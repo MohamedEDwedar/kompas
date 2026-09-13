@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+playwright-report/
+design/visual-report/
+.playwright-mcp/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,9 +1,371 @@
 {
-  "_comment": "Prototype screen id → app route. Fill in as screens are implemented; unmapped ids are skipped. The app must accept ?lang=en|nl|ar and ?demo=1 (renders the spec's demo dataset, §11.2 of kompas-ui-spec.md).",
-  "today": "/",
-  "transactions": "/transactions",
-  "tx-detail": "/transactions/demo-ah-67-42",
-  "plan": "/plan",
-  "insights": "/insights",
-  "settings": "/settings"
+  "_comment": "One entry per prototype screen (design/screens.json). status: planned = listed, not tested yet; done = implemented, visual test runs against design/reference. The app must accept ?lang=en|nl|ar and ?demo=1 on every route. Do not delete entries; the drift check requires all screens to be present.",
+  "screens": {
+    "today": {
+      "route": "/",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — data"
+    },
+    "today-setup": {
+      "route": "/?state=setup",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — first run"
+    },
+    "today-payday": {
+      "route": "/?state=payday",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — payday + Sunday"
+    },
+    "today-negative": {
+      "route": "/?state=negative",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — negative + stale"
+    },
+    "today-nopayday": {
+      "route": "/?state=nopayday",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Today — no payday"
+    },
+    "review": {
+      "route": "/review",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Weekly review (Sunday)"
+    },
+    "inbox": {
+      "route": "/inbox",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Inbox"
+    },
+    "chat": {
+      "route": "/chat",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Chat"
+    },
+    "inbox-empty": {
+      "route": "/inbox?state=empty",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Inbox — empty"
+    },
+    "chat-empty": {
+      "route": "/chat?state=empty",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Chat — empty"
+    },
+    "transactions": {
+      "route": "/transactions",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Transactions"
+    },
+    "transactions-empty": {
+      "route": "/transactions?state=empty",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Transactions — empty"
+    },
+    "tx-detail": {
+      "route": "/transactions/demo-ah-67-42",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Transaction detail"
+    },
+    "receipt-detail": {
+      "route": "/receipts/demo-ah-10sep",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Receipt detail"
+    },
+    "tx-detail-commit": {
+      "route": "/transactions/demo-huur-1150",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Detail — fixed cost"
+    },
+    "tx-detail-pending": {
+      "route": "/purchases/demo-bol-103",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Detail — pending purchase (mail, Klarna)"
+    },
+    "scan-camera": {
+      "route": "/scan",
+      "status": "planned",
+      "group": "Scan",
+      "label": "Camera"
+    },
+    "scan-processing": {
+      "route": "/scan?state=processing",
+      "status": "planned",
+      "group": "Scan",
+      "label": "Processing"
+    },
+    "scan-review": {
+      "route": "/scan/review/demo-lidl-34-18",
+      "status": "planned",
+      "group": "Scan",
+      "label": "Receipt review"
+    },
+    "scan-failed": {
+      "route": "/scan?state=failed",
+      "status": "planned",
+      "group": "Scan",
+      "label": "Processing — failed"
+    },
+    "plan": {
+      "route": "/plan",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Plan hub"
+    },
+    "plan-confirm": {
+      "route": "/plan/confirm",
+      "status": "planned",
+      "group": "Plan",
+      "label": "To confirm"
+    },
+    "plan-confirm-mail": {
+      "route": "/plan/confirm?filter=mail",
+      "status": "planned",
+      "group": "Plan",
+      "label": "To confirm — mail senders"
+    },
+    "plan-income": {
+      "route": "/plan/income",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Income"
+    },
+    "plan-fixed": {
+      "route": "/plan/fixed",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Fixed costs"
+    },
+    "plan-fixed-detail": {
+      "route": "/plan/fixed/demo-huur",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Fixed cost detail"
+    },
+    "plan-provisions": {
+      "route": "/plan/provisions",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Provisions & calendar"
+    },
+    "plan-goals": {
+      "route": "/plan/goals",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Goals"
+    },
+    "plan-budgets": {
+      "route": "/plan/budgets",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Budgets"
+    },
+    "plan-proposal": {
+      "route": "/plan/proposal",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Proposal"
+    },
+    "plan-whatif": {
+      "route": "/plan/what-if",
+      "status": "planned",
+      "group": "Plan",
+      "label": "What-if"
+    },
+    "plan-wishlist": {
+      "route": "/plan/wishlist",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Wishlist"
+    },
+    "plan-liabilities": {
+      "route": "/plan/outstanding",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Outstanding (Klarna)"
+    },
+    "plan-contracts": {
+      "route": "/plan/contracts",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Contracts"
+    },
+    "plan-empty": {
+      "route": "/plan?state=empty",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Plan — empty"
+    },
+    "insights": {
+      "route": "/insights",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Overview"
+    },
+    "insights-category": {
+      "route": "/insights/category/boodschappen",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Category"
+    },
+    "insights-groceries": {
+      "route": "/insights/groceries",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Groceries → subcategories"
+    },
+    "insights-subcategory": {
+      "route": "/insights/groceries/fruit",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Subcategory → products"
+    },
+    "insights-product": {
+      "route": "/insights/groceries/fruit/banaan",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Product patterns"
+    },
+    "insights-movers": {
+      "route": "/insights/movers",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Movers"
+    },
+    "insights-compare": {
+      "route": "/insights/compare",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Compare + narration"
+    },
+    "insights-leaks": {
+      "route": "/insights/leaks",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Leaks"
+    },
+    "insights-health": {
+      "route": "/insights/health",
+      "status": "planned",
+      "group": "Inzicht",
+      "label": "Health"
+    },
+    "settings": {
+      "route": "/settings",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Settings hub"
+    },
+    "settings-server": {
+      "route": "/settings/server",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Server"
+    },
+    "settings-banks": {
+      "route": "/settings/banks",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Banks"
+    },
+    "settings-bank-add": {
+      "route": "/settings/banks/add",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Add bank"
+    },
+    "settings-bank": {
+      "route": "/settings/banks/demo-abnamro",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Bank accounts"
+    },
+    "settings-receipts": {
+      "route": "/settings/receipts",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Receipt sources"
+    },
+    "settings-webview": {
+      "route": "/settings/receipts/login/jumbo",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "WebView login"
+    },
+    "settings-mail": {
+      "route": "/settings/mail",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "E-mail"
+    },
+    "settings-ai": {
+      "route": "/settings/ai",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "AI provider"
+    },
+    "settings-import": {
+      "route": "/settings/import",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Import CAMT"
+    },
+    "settings-backup": {
+      "route": "/settings/backup",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Backup"
+    },
+    "settings-notifications": {
+      "route": "/settings/notifications",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Notifications"
+    },
+    "settings-telegram": {
+      "route": "/settings/telegram",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Telegram"
+    },
+    "settings-language": {
+      "route": "/settings/language",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Language & theme"
+    },
+    "settings-diagnostics": {
+      "route": "/settings/diagnostics",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Diagnostics"
+    },
+    "settings-log": {
+      "route": "/settings/diagnostics/log",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "Log viewer"
+    },
+    "settings-about": {
+      "route": "/settings/about",
+      "status": "planned",
+      "group": "Instellingen",
+      "label": "About"
+    }
+  }
 }

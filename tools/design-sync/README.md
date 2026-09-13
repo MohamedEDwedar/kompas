@@ -18,7 +18,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 ## Wire into the app
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.
 - **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.
-- **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. Map screen ids to routes in `tests/routes.json` as they are built; unmapped screens are skipped, so the suite grows with the app.
+- **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. `tests/routes.json` already lists all 61 screens with their intended route and `"status": "planned"`; flip a screen to `"done"` when it is implemented and the visual test starts guarding it. The drift check fails if any screen is missing from the map, so the map doubles as the implementation checklist (`KOMPAS_ALL=1` runs planned screens too, to see what is still missing).
   ```
   npm i -D @playwright/test && npx playwright install chromium
   KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts

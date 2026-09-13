@@ -7,13 +7,16 @@ import path from 'node:path';
 
 const root = path.resolve(__dirname, '../../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'design/screens.json'), 'utf8'));
-const routes: Record<string, string> = JSON.parse(fs.readFileSync(path.join(__dirname, 'routes.json'), 'utf8'));
+const routes: Record<string, { route: string; status: 'planned' | 'done' }> = JSON.parse(fs.readFileSync(path.join(__dirname, 'routes.json'), 'utf8')).screens;
 const LANGS = (process.env.KOMPAS_LANGS || 'en,nl,ar').split(',');
 const THRESHOLD = Number(process.env.KOMPAS_DIFF || 0.02); // 2 % of pixels may differ (fonts render slightly differently per platform)
+const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
 
 for (const screen of manifest.screens) {
-  const route = routes[screen.id];
-  if (!route) continue; // not implemented yet: no route mapped
+  const entry = routes[screen.id];
+  if (!entry || !entry.route) continue;
+  if (entry.status !== 'done' && !ALL) { test.skip(`${screen.id} · planned, not implemented yet`, () => {}); continue; }
+  const route = entry.route;
   for (const lang of LANGS) {
     test(`${screen.id} · ${lang} matches the prototype`, async ({ page }) => {
       await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
