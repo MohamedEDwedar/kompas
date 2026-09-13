@@ -1,0 +1,177 @@
+[
+  {
+    "source": "/gezien (\\d+)×, laatste/gi",
+    "en": "seen $1×, last",
+    "ar": "شوهد $1×، آخر مرة"
+  },
+  {
+    "source": "/^van$/",
+    "en": "of",
+    "ar": "من"
+  },
+  {
+    "source": "/^(\\d+) te bevestigen$/",
+    "en": "$1 to confirm",
+    "ar": "$1 للتأكيد"
+  },
+  {
+    "source": "/^vaste last (.+)$/",
+    "en": "fixed cost $1",
+    "ar": "تكلفة ثابتة $1"
+  },
+  {
+    "source": "/^Dit is (.+) dag van je dagbudget\\.$/",
+    "en": "That's $1 days of your daily budget.",
+    "ar": "هذا $1 يوم من ميزانيتك اليومية."
+  },
+  {
+    "source": "/^(.+) staat dan op (.+) van (.+)\\.$/",
+    "en": "$1 would then be at $2 of $3.",
+    "ar": "(function)"
+  },
+  {
+    "source": "/^Daarna (.+) per dag tot salaris\\.$/",
+    "en": "Then $1 per day until payday.",
+    "ar": "بعدها $1 في اليوم حتى الراتب."
+  },
+  {
+    "source": "/^Je zit dan (.+) onder nul deze periode\\.$/",
+    "en": "You'd then be $1 below zero this period.",
+    "ar": "ستكون $1 تحت الصفر هذه الفترة."
+  },
+  {
+    "source": "/^Categorie (.+) opgeslagen, ook toegepast op 14 eerdere transacties$/",
+    "en": "Category $1 saved, also applied to 14 earlier transactions",
+    "ar": "(function)"
+  },
+  {
+    "source": "/^Prijs aangepast: (.+)$/",
+    "en": "Price changed: $1",
+    "ar": "تم تعديل السعر: $1"
+  },
+  {
+    "source": "/^Bewerken: (.+)$/",
+    "en": "Edit: $1",
+    "ar": "تعديل: $1"
+  },
+  {
+    "source": "/^Niets gevonden voor '(.+)'$/",
+    "en": "Nothing found for '$1'",
+    "ar": "لا نتائج لـ '$1'"
+  },
+  {
+    "source": "/^Som artikelen (.+) ✓$/",
+    "en": "Item sum $1 ✓",
+    "ar": "مجموع الأصناف $1 ✓"
+  },
+  {
+    "source": "/^Som (.+) ≠ totaal (.+)$/",
+    "en": "Sum $1 ≠ total $2",
+    "ar": "المجموع $1 ≠ الإجمالي $2"
+  },
+  {
+    "source": "/· tik een artikel om te corrigeren/",
+    "en": "· tap an item to correct",
+    "ar": "· اضغط على صنف لتصحيحه"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) van (€ [\\d.,]+)$/",
+    "en": "$1 of $2",
+    "ar": "$1 من $2"
+  },
+  {
+    "source": "/^van (€ [\\d.,]+)$/",
+    "en": "of $1",
+    "ar": "من $1"
+  },
+  {
+    "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
+    "en": "(function)",
+    "ar": "(function)"
+  },
+  {
+    "source": "/\\bmaandelijks\\b/g",
+    "en": "monthly",
+    "ar": "شهريًا"
+  },
+  {
+    "source": "/\\bper kwartaal\\b/g",
+    "en": "quarterly",
+    "ar": "كل ربع سنة"
+  },
+  {
+    "source": "/\\bjaarlijks\\b/g",
+    "en": "yearly",
+    "ar": "سنويًا"
+  },
+  {
+    "source": "/\\bbetaald\\b/g",
+    "en": "paid",
+    "ar": "مدفوع"
+  },
+  {
+    "source": "/\\bverwacht\\b/g",
+    "en": "expected",
+    "ar": "متوقع"
+  },
+  {
+    "source": "/\\bmediaan\\b/g",
+    "en": "median",
+    "ar": "الوسيط"
+  },
+  {
+    "source": "/(\\d+) bezoeken\\b/g",
+    "en": "$1 visits",
+    "ar": "$1 زيارات"
+  },
+  {
+    "source": "/(\\d+) bestellingen\\b/g",
+    "en": "$1 orders",
+    "ar": "$1 طلبات"
+  },
+  {
+    "source": "/(\\d+) bonnen\\b/g",
+    "en": "$1 receipts",
+    "ar": "$1 إيصالات"
+  },
+  {
+    "source": "/van boodschappen/g",
+    "en": "of groceries",
+    "ar": "من البقالة"
+  },
+  {
+    "source": "/\\bgisteren\\b/g",
+    "en": "yesterday",
+    "ar": "أمس"
+  },
+  {
+    "source": "/\\bvandaag\\b/g",
+    "en": "today",
+    "ar": "اليوم"
+  },
+  {
+    "source": "/\\b(\\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\\b/g",
+    "en": "(function)",
+    "ar": "(function)"
+  },
+  {
+    "source": "/\\b(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec) '(\\d\\d)\\b/g",
+    "en": "(function)",
+    "ar": "(function)"
+  },
+  {
+    "source": "/\\b(Boodschappen|Uit eten|Bezorgd|Koffie & snacks|Vervoer|Kleding|Overig|Inkomen|Openstaand|Abonnementen|Wonen)\\b/g",
+    "en": "(function)",
+    "ar": "(function)"
+  },
+  {
+    "source": "/^(\\d+)× gekocht$/",
+    "en": "$1× bought",
+    "ar": "$1× مشتراة"
+  },
+  {
+    "source": "/^termijn (\\d) van (\\d) · (.+)$/",
+    "en": "instalment $1 of $2 · $3",
+    "ar": "القسط $1 من $2 · $3"
+  }
+]

@@ -1,0 +1,153 @@
+        <div class="sheet" id="sh-accounts" hidden data-component="Sheet/Accounts">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Saldo per rekening</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Alleen rekeningen met "Meetellen in budget" tellen mee.</div>
+            <div class="list" style="margin-top:12px">
+              <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO betaal</span></div><div class="l2">NL•• •••• 1234 · 14:02</div></div><span class="t-amount">€ 1.812,40</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span></div><div class="l2">NL•• •••• 4421 · 13:40</div></div><span class="t-amount">€ 240,15</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO spaar</span><span class="chip sm">telt niet mee</span></div><div class="l2">NL•• •••• 5678 · spaardoel Buffer</div></div><span class="t-amount ink-2">€ 960,00</span></div>
+              <div class="kv" style="min-height:48px;font-weight:600"><span>Saldo voor budget</span><span class="t-amount">€ 2.052,55</span></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet();go('settings-banks')">Rekeningen beheren</button></div>
+        </div>
+
+        <div class="sheet" id="sh-link-receipt" hidden data-component="Sheet/LinkReceipt">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Koppel bon</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Bonnen zonder transactie, ± 3 dagen rond 24 aug</div>
+            <div class="list" style="margin-top:12px">
+              <button class="row two" onclick="closeSheet();toast('Bon gekoppeld')"><svg class="i ink-2"><use href="#i-receipt"/></svg><div class="main"><div class="l1"><span class="name">Jumbo, 8 artikelen</span></div><div class="l2">23 aug · foto</div></div><span class="t-amount">€ 23,90</span></button>
+              <button class="row two" onclick="closeSheet();toast('Bon gekoppeld')"><svg class="i ink-2"><use href="#i-receipt"/></svg><div class="main"><div class="l1"><span class="name">Lidl, 11 artikelen</span></div><div class="l2">26 aug · Lidl Plus</div></div><span class="t-amount">€ 41,12</span></button>
+            </div>
+            <div class="empty" style="padding:20px 16px 0;gap:8px"><div class="t-meta ink-2">Geen passende bon? Scan hem nu.</div><button class="btn secondary" onclick="closeSheet();go('scan-camera')">Scan bon</button></div>
+          </div>
+        </div>
+
+        <div class="sheet" id="sh-item-edit" hidden data-component="Sheet/ItemEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Artikel bewerken</div>
+            <div class="field"><label>Naam op de bon</label><label class="input"><input value="Kipfilet 600g"></label></div>
+            <div class="field"><label>Prijs</label><div class="amount-input"><span class="euro">€</span><input value="6,49" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Product</div><label class="input"><input value="kipfilet"><span class="chip sm ink-2">2 aliassen</span></label></div>
+            <div class="field"><div class="lbl">Subcategorie</div><div class="chips"><button class="chip filter">Fruit</button><button class="chip filter">Groente</button><button class="chip filter">Zuivel &amp; eieren</button><button class="chip filter" aria-pressed="true">Vlees &amp; vis</button><button class="chip filter">Brood</button><button class="chip filter">Snacks &amp; zoet</button><button class="chip filter">Dranken</button><button class="chip filter">Kant-en-klaar</button><button class="chip filter">Huishouden</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Wordt ook toegepast op 3 eerdere artikelen met dezelfde naam.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Artikel opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-provision" hidden data-component="Sheet/ProvisionEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">APK &amp; onderhoud</div>
+            <div class="field"><label>Naam</label><label class="input"><input value="APK &amp; onderhoud"></label></div>
+            <div class="field"><label>Per jaar</label><div class="amount-input"><span class="euro">€</span><input value="400,00" inputmode="decimal" oninput="provCalc(this)"></div></div>
+            <div class="field"><label>Maand</label><div class="seg"><button aria-pressed="true">april</button><button>oktober</button><button>anders</button></div></div>
+            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none"><div class="kv"><span class="k">Per maand opzij</span><span class="t-amount" id="prov-monthly">€ 33,33</span></div><div class="t-meta ink-2">Automatisch berekend; pas aan als je wilt</div></div>
+            <div class="toggle" style="margin-top:8px"><span>Soort</span><div class="seg" style="width:200px"><button aria-pressed="true">kosten</button><button>inkomen</button><button>admin</button></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-goal" hidden data-component="Sheet/GoalEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Buffer</div>
+            <div class="field"><label>Doel</label><div class="amount-input"><span class="euro">€</span><input value="3000,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Per maand</label><div class="amount-input"><span class="euro">€</span><input value="250,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Streefdatum (optioneel)</label><label class="input"><input value="juni 2027"></label></div>
+            <div class="field"><div class="lbl">Saldo</div><div class="seg"><button aria-pressed="true">Spaarrekening NL•• 5678</button><button>Handmatig</button></div></div>
+            <div class="t-meta ink-2" style="margin-top:12px">Kompas controleert na elke salarisdag of de overboeking is gedaan.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-liability" hidden data-component="Sheet/LiabilityEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Klarna</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Eerste betaling gezien op 5 aug. Wat staat er nog open?</div>
+            <div class="field"><label>Openstaand saldo</label><div class="amount-input"><span class="euro">€</span><input value="412,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Termijn</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
+            <div class="field"><label>Dag van de maand</label><label class="input"><input value="5e"></label></div>
+            <div class="toggle" style="margin-top:8px"><span>Bronnen</span><span class="t-meta ink-2">bank ✓ · e-mail ✓</span></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-purchase" hidden data-component="Sheet/PurchaseAdd">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Klarna-aankoop</div>
+            <div class="field"><label>Winkel</label><label class="input"><input placeholder="Bijv. Zalando"></label></div>
+            <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input placeholder="0,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Betaal later 30 dagen</button><button>In 3 delen</button></div></div>
+            <div class="field"><div class="lbl">Categorie</div><div class="chips"><button class="chip filter" aria-pressed="true">Kleding</button><button class="chip filter">Overig</button><button class="chip filter">Boodschappen</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Telt nu volledig mee als uitgave, niet als eerste termijn.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Aankoop toegevoegd')">Toevoegen</button></div>
+        </div>
+
+        <div class="sheet" id="sh-contract" hidden data-component="Sheet/ContractEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Energie · Eneco</div>
+            <div class="field"><div class="lbl">Soort</div><div class="chips"><button class="chip filter" aria-pressed="true">Energie</button><button class="chip filter">Zorg</button><button class="chip filter">Telefoon</button><button class="chip filter">Internet</button><button class="chip filter">Verzekering</button><button class="chip filter">Anders</button></div></div>
+            <div class="field"><label>Aanbieder</label><label class="input"><input value="Eneco"></label></div>
+            <div class="field"><label>Einddatum</label><label class="input"><input value="1 mrt 2027"></label></div>
+            <div class="field"><label>Opzegtermijn (dagen)</label><label class="input"><input value="30"></label></div>
+            <div class="field"><div class="lbl">Gekoppelde vaste last</div><div class="chips"><span class="chip cat" style="--c:var(--cat-potjes)">Energie · Eneco € 145</span></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Melding 14 dagen vóór de opzegdeadline (30 jan) en op de dag zelf.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-quiet" hidden data-component="Sheet/QuietHours">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Stille uren</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Geen meldingen, behalve "komt in de knel" en "bankkoppeling verlopen".</div>
+            <div class="field"><label>Van</label><label class="input"><input value="22:00"></label></div>
+            <div class="field"><label>Tot</label><label class="input"><input value="07:00"></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <div class="sheet" id="sh-ai-test" hidden data-component="Sheet/AiTest">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Test: categoriseren</div>
+            <div class="t-meta ink-2" style="margin-top:4px">DeepSeek · deepseek-chat · 50 transacties uit de testset</div>
+            <div class="card" style="margin-top:16px;padding:14px 16px;background:var(--color-paper);box-shadow:none"><div class="kv"><span class="t-amount-l">94 %</span><span class="chip fine sm">goed</span></div><div class="t-meta ink-2">47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100</div></div>
+            <div class="section-header"><span class="t-section">Fout ingedeeld</span></div>
+            <div class="list">
+              <div class="row"><div class="main"><div class="l1"><span class="name">Bakkerij Van Dijk</span></div><div class="l2">Boodschappen → verwacht Koffie &amp; snacks</div></div></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name">Q-Park</span></div><div class="l2">Overig → verwacht Vervoer</div></div></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name">Etos</span></div><div class="l2">Boodschappen → verwacht Verzorging</div></div></div>
+            </div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Sluiten</button></div>
+        </div>
+
+        <div class="sheet" id="sh-provider" hidden data-component="Sheet/ProviderPicker">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Categoriseren</div>
+            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>OpenRouter</button><button>Ollama (LAN)</button><button>Custom</button></div></div>
+            <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
+            <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
+          </div>
+          <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
+        </div>
+
+        <!-- Dialogs (destructive confirmations, consent) -->
+        <div class="dialog" id="dlg-inactive" hidden data-component="Dialog"><div class="t-section">Huur niet meer actief?</div><p>De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Huur op niet actief gezet')">Niet meer actief</button></div></div>
+        <div class="dialog" id="dlg-restore" hidden data-component="Dialog"><div class="t-section">Back-up herstellen?</div><p>Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren 14:00.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Hersteld')">Herstellen</button></div></div>
+        <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Verbinding met ABN AMRO verbreken?</div><p>Nieuwe transacties komen niet meer binnen. Je bestaande gegevens blijven bewaard.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Verbinding verbroken')">Verbreken</button></div></div>
+        <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Bon verwijderen?</div><p>De 14 artikelen verdwijnen uit je inzichten. De transactie blijft staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Bon verwijderd')">Verwijderen</button></div></div>
+        <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">Naar ING</div><p>Je logt in bij ING in de browser. Kompas ziet alleen de rekeningen die je daar kiest, 180 dagen.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Annuleren</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING gekoppeld, 1 rekening')">Doorgaan</button></div></div>
+        <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Mailbox toevoegen</div><p>Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail gekoppeld, alleen lezen')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook gekoppeld, alleen lezen')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Andere (IMAP)</div><span class="val">alleen server</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Annuleren</button></div></div>
+        <div class="dialog" id="dlg-mail-disconnect" hidden data-component="Dialog"><div class="t-section">Mailbox verbreken?</div><p>De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Aankopen blijven staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Mailbox verbroken')">Verbreken</button></div></div>

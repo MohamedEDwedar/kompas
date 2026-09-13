@@ -1,0 +1,153 @@
+<style>
+.fx-panel{position:fixed;right:16px;bottom:16px;z-index:999;background:var(--sh-panel);border:1px solid var(--sh-line);border-radius:14px;padding:14px 16px;width:300px;box-shadow:0 10px 30px rgba(0,0,0,.18);font:13px/18px var(--font-family);color:var(--sh-fg)}
+.fx-panel h4{margin:0 0 8px;font-size:14px}
+.fx-panel label{display:flex;gap:8px;align-items:center;margin:4px 0}
+.fx-panel .row{display:flex;gap:8px;margin-top:10px}
+.fx-panel button{border:1px solid var(--sh-line);background:var(--sh-panel);border-radius:8px;padding:6px 10px;color:var(--sh-fg);cursor:pointer}
+.fx-panel button.primary{background:var(--sh-accent);color:#fff;border-color:var(--sh-accent)}
+.fx-panel .log{margin-top:8px;max-height:120px;overflow:auto;font:11px/15px ui-monospace,Consolas,monospace;color:var(--sh-fg2);white-space:pre-wrap}
+</style>
+<div class="fx-panel" id="fx-panel">
+  <h4>Push to Figma</h4>
+  <label><input type="checkbox" id="fx-tokens" checked> Design tokens, text and effect styles</label>
+  <label><input type="checkbox" id="fx-comps" checked> Components (from the Today screen and sheets)</label>
+  <label><input type="checkbox" id="fx-screens" checked> All screens · English · light</label>
+  <label><input type="checkbox" id="fx-ar"> Also Today, Plan, Insights in Arabic (RTL)</label>
+  <label><input type="checkbox" id="fx-dark"> Also Today, Plan, Insights in dark</label>
+  <div class="row"><button class="primary" id="fx-run">Push</button><button id="fx-stop">Stop</button></div>
+  <div class="log" id="fx-log">Ready. Run inside the Figma plugin.</div>
+</div>
+<script>
+/* ===== Kompas → Figma exporter. Walks the rendered DOM of the phone and posts a flat node list per screen to code.js. ===== */
+const FX = { stop:false, log(m){ const l=document.getElementById('fx-log'); l.textContent += '\n'+m; l.scrollTop=l.scrollHeight; } };
+const post = (msg) => parent.postMessage({ pluginMessage: msg }, '*');
+const px = v => Math.round(parseFloat(v)||0);
+const hexOf = (rgb) => { const m = rgb && rgb.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/); if (!m) return null; const a = m[4]===undefined?1:parseFloat(m[4]); if (a===0) return null; return { r:+m[1]/255, g:+m[2]/255, b:+m[3]/255, a }; };
+function fillOf(cs){
+  const bg = cs.backgroundImage;
+  if (bg && bg.startsWith('linear-gradient')){
+    const stops = [...bg.matchAll(/rgba?\([^)]*\)/g)].map(m=>hexOf(m[0])).filter(Boolean);
+    const ang = (bg.match(/(-?[\d.]+)deg/)||[])[1];
+    if (stops.length>=2) return { type:'gradient', angle: ang?+ang:180, stops };
+  }
+  if (bg && bg.startsWith('radial-gradient')) return null; // hero glow: dropped, the tile keeps its gradient
+  const c = hexOf(cs.backgroundColor); return c ? { type:'solid', color:c } : null;
+}
+function shadowsOf(cs){
+  if (!cs.boxShadow || cs.boxShadow==='none') return [];
+  // split on commas outside parentheses
+  const parts = []; let depth=0, cur='';
+  for (const ch of cs.boxShadow){ if (ch==='(') depth++; if (ch===')') depth--; if (ch===',' && depth===0){ parts.push(cur); cur=''; } else cur+=ch; } parts.push(cur);
+  return parts.map(p=>{ const col = hexOf((p.match(/rgba?\([^)]*\)/)||[])[0]); const nums = p.replace(/rgba?\([^)]*\)/,'').trim().split(/\s+/).map(parseFloat).filter(n=>!isNaN(n)); if (!col||nums.length<2) return null; return { x:nums[0], y:nums[1], blur:nums[2]||0, spread:nums[3]||0, color:col }; }).filter(Boolean);
+}
+function radiusOf(cs){ return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(v => { if (v.endsWith('%')) return 999; return px(v); }); }
+function inlineSvg(svg, color){
+  // resolve <use href="#id"> against the symbol sheet, set currentColor, force explicit size
+  const clone = svg.cloneNode(true);
+  clone.querySelectorAll('use').forEach(u => { const id = (u.getAttribute('href')||u.getAttribute('xlink:href')||'').slice(1); const sym = document.getElementById(id); if (sym){ const g = document.createElementNS('http://www.w3.org/2000/svg','g'); g.innerHTML = sym.innerHTML; if (sym.getAttribute('viewBox') && !clone.getAttribute('viewBox')) clone.setAttribute('viewBox', sym.getAttribute('viewBox')); u.replaceWith(g); } });
+  const cs = getComputedStyle(svg); const r = svg.getBoundingClientRect();
+  clone.setAttribute('width', Math.max(1,Math.round(r.width))); clone.setAttribute('height', Math.max(1,Math.round(r.height)));
+  clone.removeAttribute('class'); clone.removeAttribute('style');
+  const stroke = cs.stroke && cs.stroke!=='none' ? cs.stroke : 'none'; const fill = cs.fill && cs.fill!=='none' ? cs.fill : 'none';
+  if (!clone.getAttribute('viewBox')) clone.setAttribute('viewBox','0 0 24 24');
+  // apply computed presentation attrs where the markup relied on CSS (svg.i)
+  if (svg.classList.contains('i')){ clone.setAttribute('stroke', stroke); clone.setAttribute('fill', 'none'); clone.setAttribute('stroke-width', cs.strokeWidth||'1.75'); clone.setAttribute('stroke-linecap','round'); clone.setAttribute('stroke-linejoin','round'); }
+  else if (svg.classList.contains('spark')){ clone.querySelectorAll('polyline').forEach(p=>{p.setAttribute('stroke',cs.color);p.setAttribute('fill','none');p.setAttribute('stroke-width','1.75');}); clone.querySelectorAll('polygon').forEach(p=>{p.setAttribute('fill',cs.color);p.setAttribute('opacity','.14');}); clone.querySelectorAll('circle').forEach(p=>{p.setAttribute('fill',cs.color);}); }
+  let s = new XMLSerializer().serializeToString(clone);
+  s = s.replace(/currentColor/g, color || cs.color).replace(/var\(--color-hero-glow\)/g, getComputedStyle(document.getElementById('phone')).getPropertyValue('--color-hero-glow').trim() || '#7FB0F0').replace(/rgba\(255,255,255,\.55\)/g,'rgba(255,255,255,0.55)');
+  if (svg.classList.contains('donut')) s = s.replace('<svg', '<svg transform="rotate(-90)"');
+  return s;
+}
+function fontStyle(w){ w=+w; return w>=700?'Bold':w>=600?'SemiBold':w>=500?'Medium':'Regular'; }
+function exportRoot(root, name, opts={}){
+  const base = root.getBoundingClientRect(); const nodes = []; const W = Math.round(base.width), H = Math.round(base.height);
+  const rel = r => ({ x: Math.round(r.left-base.left), y: Math.round(r.top-base.top), w: Math.round(r.width), h: Math.round(r.height) });
+  const visible = el => { const cs = getComputedStyle(el); return cs.display!=='none' && cs.visibility!=='hidden' && parseFloat(cs.opacity)>0 && !el.closest('[hidden]'); };
+  const walk = (el) => {
+    if (!(el instanceof Element) || !visible(el)) return;
+    if (el.classList.contains('fx-panel')) return;
+    if (el===root && opts.skipRoot){ for (const n of el.childNodes) if (n.nodeType===1) walk(n); return; }
+    const r = el.getBoundingClientRect(); if (r.width===0||r.height===0) return;
+    if (r.top-base.top >= H || r.bottom-base.top <= 0) return; // outside the phone
+    const cs = getComputedStyle(el);
+    if (el.tagName==='svg' || el.tagName==='SVG'){ const R = rel(r); nodes.push({ t:'svg', name: el.getAttribute('data-component')||'icon', ...R, svg: inlineSvg(el, cs.color), op:+cs.opacity }); return; }
+    const fill = fillOf(cs), sh = shadowsOf(cs), bw = px(cs.borderTopWidth), bc = bw ? hexOf(cs.borderTopColor) : null, bl = px(cs.borderLeftWidth), blc = bl ? hexOf(cs.borderLeftColor) : null, rad = radiusOf(cs);
+    const clip = cs.overflow==='hidden' || cs.overflowY==='auto' || cs.overflowX==='auto';
+    if (fill || sh.length || (bw&&bc) || (bl&&blc&&bl!==bw) || clip){
+      const R = rel(r); nodes.push({ t:'rect', name: el.getAttribute('data-component') || (el.id ? '#'+el.id : el.className && typeof el.className==='string' ? '.'+el.className.split(' ')[0] : el.tagName.toLowerCase()), ...R, fill, shadows: sh, stroke: bw&&bc ? { w:bw, color:bc } : null, strokeLeft: bl&&blc&&bl!==bw ? { w:bl, color:blc } : null, radius: rad, op:+cs.opacity, clip, isCard: el.classList.contains('card')||el.classList.contains('confirm')||el.classList.contains('banner')||el.classList.contains('sheet')||el.classList.contains('dialog')||el.classList.contains('hero')||el.classList.contains('notif') });
+    }
+    // pseudo elements we care about
+    const before = getComputedStyle(el,'::before'), after = getComputedStyle(el,'::after');
+    if (el.classList.contains('label') && el.parentElement && el.parentElement.classList.contains('top') && before.content!=='none'){ const R = rel(r); nodes.push({ t:'rect', name:'dot', x:R.x, y:R.y+Math.round((R.h-10)/2), w:10, h:10, fill:{type:'solid',color:hexOf(before.backgroundColor)}, radius:[3,3,3,3], shadows:[], op:1 }); }
+    if (el.classList.contains('lbl') && el.closest('.barpair') && before.content!=='none'){ const R = rel(r); nodes.push({ t:'rect', name:'dot', x:R.x, y:R.y+Math.round((R.h-10)/2), w:10, h:10, fill:{type:'solid',color:hexOf(before.backgroundColor)}, radius:[3,3,3,3], shadows:[], op:1 }); }
+    if (el.classList.contains('switch')){ const R = rel(r); const on = el.getAttribute('aria-checked')==='true'; const rtl = getComputedStyle(root).direction==='rtl'; const kx = on ? 21 : 3; nodes.push({ t:'rect', name:'knob', x: rtl ? R.x+R.w-kx-20 : R.x+kx, y:R.y+3, w:20, h:20, fill:{type:'solid',color:{r:1,g:1,b:1,a:1}}, radius:[999,999,999,999], shadows:[{x:0,y:1,blur:2,spread:0,color:{r:0,g:0,b:0,a:.2}}], op:1 }); }
+    if (el.classList.contains('sync') && before.content!=='none' && !el.querySelector('.spin')){ const R = rel(r); const rtl = getComputedStyle(root).direction==='rtl'; nodes.push({ t:'rect', name:'dot', x: rtl ? R.x+R.w-8 : R.x, y:R.y+Math.round((R.h-8)/2), w:8, h:8, fill:{type:'solid',color:hexOf(before.backgroundColor)}, radius:[999,999,999,999], shadows:[], op:1 }); }
+    // inputs
+    if (el.tagName==='INPUT' && el.type!=='range' && el.type!=='checkbox'){ const R = rel(r); const txt = el.value || el.placeholder; if (txt){ nodes.push({ t:'text', name:'input', x:R.x, y:R.y, w:R.w, h:R.h, text: txt, family: cs.fontFamily, style: fontStyle(cs.fontWeight), size: parseFloat(cs.fontSize), lh: R.h, color: el.value ? hexOf(cs.color) : hexOf(getComputedStyle(root).getPropertyValue('--color-ink-3')) || hexOf(cs.color), align: cs.textAlign, dir: cs.direction, valign:'center' }); } return; }
+    if (el.tagName==='SELECT'){ const R = rel(r); nodes.push({ t:'text', name:'select', x:R.x, y:R.y, w:R.w, h:R.h, text: el.options[el.selectedIndex]?.text||'', family: cs.fontFamily, style: fontStyle(cs.fontWeight), size: parseFloat(cs.fontSize), lh:R.h, color: hexOf(cs.color), align:'start', dir: cs.direction, valign:'center' }); return; }
+    if (el.tagName==='INPUT' && el.type==='range'){ const R = rel(r); const pct = (el.value-el.min)/(el.max-el.min); nodes.push({ t:'rect', name:'track', x:R.x, y:R.y+Math.round(R.h/2)-2, w:R.w, h:4, fill:{type:'solid',color:hexOf(getComputedStyle(root).getPropertyValue('--color-rule'))||{r:.9,g:.9,b:.9,a:1}}, radius:[2,2,2,2], shadows:[], op:1 }); nodes.push({ t:'rect', name:'fill', x:R.x, y:R.y+Math.round(R.h/2)-2, w:Math.round(R.w*pct), h:4, fill:{type:'solid',color:hexOf(getComputedStyle(root).getPropertyValue('--color-brand'))}, radius:[2,2,2,2], shadows:[], op:1 }); nodes.push({ t:'rect', name:'thumb', x:R.x+Math.round(R.w*pct)-8, y:R.y+Math.round(R.h/2)-8, w:16, h:16, fill:{type:'solid',color:hexOf(getComputedStyle(root).getPropertyValue('--color-brand'))}, radius:[999,999,999,999], shadows:[], op:1 }); return; }
+    // text nodes
+    for (const n of el.childNodes){
+      if (n.nodeType===3 && n.nodeValue.trim()){
+        const range = document.createRange(); range.selectNodeContents(n); const rr = range.getBoundingClientRect(); if (rr.width===0) continue;
+        const R = rel(rr); const lh = parseFloat(cs.lineHeight) || Math.round(parseFloat(cs.fontSize)*1.4);
+        nodes.push({ t:'text', name:'text', x:R.x, y:R.y, w:Math.max(2,R.w), h:R.h, text: n.nodeValue.replace(/\s+/g,' ').trim(), family: cs.fontFamily, style: fontStyle(cs.fontWeight), size: parseFloat(cs.fontSize), lh, color: hexOf(cs.color), align: cs.textAlign, dir: cs.direction, ls: cs.letterSpacing, wrap: rr.height > lh*1.5 });
+      } else if (n.nodeType===1) walk(n);
+    }
+  };
+  walk(root);
+  return { name, w:W, h:H, nodes, bg: hexOf(getComputedStyle(root).backgroundColor), ...opts };
+}
+function ownRules(){ const out=[]; for (const sh of document.styleSheets){ try { for (const r of sh.cssRules) out.push(r); } catch(e){} } return out; }
+function tokensPayload(){
+  const ph = document.getElementById('phone'); const out = { color:{}, cat:{}, space:{}, radius:{}, size:{}, text:{}, effect:{} };
+  const read = (theme) => { ph.dataset.appTheme = theme; const cs = getComputedStyle(ph); const grab = (prefix, into) => { for (const rule of ownRules()){ if (!rule.style) continue; for (const p of rule.style){ if (p.startsWith('--'+prefix)){ const v = cs.getPropertyValue(p).trim(); if (v) { into[p.slice(2)] = into[p.slice(2)]||{}; into[p.slice(2)][theme] = v; } } } } }; grab('color-', out.color); grab('cat-', out.cat); };
+  const prev = ph.dataset.appTheme; read('light'); read('dark'); ph.dataset.appTheme = prev;
+  const cs = getComputedStyle(document.documentElement);
+  for (const rule of ownRules()){ if (!rule.style) continue; for (const p of rule.style){ if (p.startsWith('--space-')) out.space[p.slice(2)] = px(cs.getPropertyValue(p)); if (p.startsWith('--radius-')) out.radius[p.slice(2)] = px(cs.getPropertyValue(p)); if (p.startsWith('--size-')) out.size[p.slice(2)] = px(cs.getPropertyValue(p)); } }
+  for (const cls of ['t-hero','t-amount-l','t-title','t-section','t-body','t-amount','t-meta','t-small']){ const el = document.createElement('span'); el.className = cls; el.textContent='x'; ph.appendChild(el); const c = getComputedStyle(el); out.text[cls.slice(2)] = { size: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight), style: fontStyle(c.fontWeight), ls: c.letterSpacing }; el.remove(); }
+  for (const [name, sel] of [['shadow/card','.card'],['shadow/button','.btn.primary'],['shadow/fab','.fab'],['shadow/hero','.hero']]){ const el = ph.querySelector(sel); if (el) out.effect[name] = shadowsOf(getComputedStyle(el)); }
+  return out;
+}
+const COMPONENTS = [ // [name, selector, variant props, prep]
+  ['BrandBar', '#s-today .brandbar', {}], ['HeroNumber', '#hero', {State:'normal'}], ['HeroNumber', '#s-today-negative .hero', {State:'negative'}],
+  ['QuickAction', '#s-today .quick', {}], ['Figures', '#s-today .figures', {}],
+  ['PaceRuler', '#today-rulers .ruler:nth-child(1)', {Status:'fine'}], ['PaceRuler', '#today-rulers .ruler:nth-child(2)', {Status:'over'}], ['PaceRuler', '#s-today-negative .ruler:nth-child(1)', {Status:'tight'}],
+  ['Chip', '#s-today .chip.count', {Kind:'count'}], ['Chip', '#today-tx .chip.cat', {Kind:'category'}], ['Chip', '#s-today .chip.fine', {Kind:'status-fine'}], ['Chip', '#s-today-negative .chip.over', {Kind:'status-over'}], ['Chip', '#s-transactions #tx-review-filter', {Kind:'filter'}],
+  ['TransactionRow', '#today-tx .row:nth-child(1)', {State:'default'}], ['TransactionRow', '#today-tx .row:nth-child(2)', {State:'needs-review'}],
+  ['ListRow', '#s-plan .list.card .row:nth-child(2)', {}], ['ConfirmCard', '#plan-confirm-preview .confirm:nth-child(1)', {}], ['SenderCard', '#s-plan-confirm-mail .confirm', {}],
+  ['AlertRow', '#s-inbox .alert.warn', {Severity:'warn'}], ['AlertRow', '#s-inbox .alert:not(.warn):not(.critical):not(.read)', {Severity:'info'}], ['AlertRow', '#s-inbox .alert.critical', {Severity:'critical'}],
+  ['Banner', '#s-today-setup .banner:nth-child(1)', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
+  ['Button', '#s-scan-review .btn.primary', {Kind:'primary'}], ['Button', '#s-plan-budgets .btn.secondary', {Kind:'secondary'}], ['Button', '#s-tx-detail .btn.text', {Kind:'text'}],
+  ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'],
+  ['Toggle', '#s-settings-notifications .toggle', {}], ['Segmented', '#sh-income .seg', {}, 'sh-income'], ['Tile', '#s-settings .tile', {}], ['Avatar', '#today-tx .avatar', {}],
+  ['BarPair', '#barpairs .barpair', {}], ['Donut', '#s-insights .donut-wrap', {}], ['HealthFigure', '#s-insights .health', {}], ['Sparkline', '#leaks-preview .spark', {}], ['RankedRow', '#subcat-list .row:nth-child(1)', {}], ['MoverRow', '#movers-up .row:nth-child(1)', {}],
+  ['LiabilityCard', '#s-plan-liabilities .card', {}], ['CoverageBar', '#s-insights-groceries .card', {}], ['Narration', '#s-insights-compare [data-component=Narration]', {}], ['NotificationCard', '#s-settings-notifications .notif', {}], ['Dialog', '#dlg-disconnect', {}, 'dlg-disconnect'], ['EmptyState', '#s-transactions-empty .empty', {}], ['SyncStatus', '#sync', {}], ['ReviewCard', '#s-today-payday [data-component=ReviewCard]', {}], ['MonthStrip', '#s-plan-provisions .month-strip', {}], ['ProgressBar', '#s-plan-goals .progress', {}], ['Toast', '#toast', {}, 'toast'],
+];
+async function settle(){ await new Promise(r=>setTimeout(r,60)); }
+async function captureComponents(){ const list = []; for (const [name, sel, props, prep] of COMPONENTS){ if (FX.stop) return list; const screen = sel.match(/^#s-([\w-]+)/); if (screen) go(screen[1], false); else if (sel.startsWith('#today-') || sel.startsWith('#hero') || sel.startsWith('#sync') || sel.startsWith('#tabbar') || sel.startsWith('#tx-review')) go('today', false); if (sel.startsWith('#plan-confirm-preview')) go('plan', false); if (sel.startsWith('#barpairs') || sel.startsWith('#leaks-preview')) go('insights', false); if (sel.startsWith('#subcat-list')) go('insights-groceries', false); if (sel.startsWith('#movers-up')) go('insights-movers', false); if (sel.startsWith('#check-verdict')) go('today', false); if (prep && prep.startsWith('sh-')) openSheet(prep); if (prep && prep.startsWith('dlg-')) openDialog(prep); if (prep==='toast') toast('Categorie opgeslagen, ook toegepast op 14 eerdere transacties','Ongedaan maken'); await settle(); const el = document.querySelector(sel); if (!el){ FX.log('missing '+sel); continue; } list.push(exportRoot(el, name, { props })); closeSheet(); } return list; }
+    
+async function pushAll(){
+  FX.stop=false; const phone = document.getElementById('phone'); const savedLang = lang, savedTheme = phone.dataset.appTheme;
+  const opts = { tokens: fxc('fx-tokens'), comps: fxc('fx-comps'), screens: fxc('fx-screens'), ar: fxc('fx-ar'), dark: fxc('fx-dark') };
+  if (opts.tokens){ FX.log('tokens…'); post({ type:'tokens', payload: tokensPayload() }); await waitAck(); }
+  setLang('en'); setAppTheme('light');
+  if (opts.comps){ FX.log('components…'); const list = await captureComponents(); post({ type:'components', payload: list }); await waitAck(); }
+  const ids = SCREENS.flatMap(g=>g[1].map(s=>s[0])); 
+  const runs = []; if (opts.screens) runs.push(['en','light',ids]); if (opts.ar) runs.push(['ar','light',['today','plan','insights','transactions','settings']]); if (opts.dark) runs.push(['en','dark',['today','plan','insights','transactions','settings']]);
+  for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
+    if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
+      go('today', false); for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-contract','sh-quiet','sh-ai-test','sh-provider']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
+      for (const d of ['dlg-inactive','dlg-restore','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
+      closeSheet(); }
+  }
+  setLang(savedLang); setAppTheme(savedTheme); post({ type:'done' }); FX.log('done');
+}
+function fxc(id){ return document.getElementById(id).checked; }
+let ackResolve = null; function waitAck(){ return new Promise(r => { ackResolve = r; setTimeout(r, 15000); }); }
+window.addEventListener('message', e => { const m = e.data && e.data.pluginMessage; if (!m) return; if (m.type==='ack' && ackResolve){ const r = ackResolve; ackResolve=null; r(); } if (m.type==='log') FX.log(m.text); });
+document.getElementById('fx-run').onclick = () => pushAll().catch(e => FX.log('error: '+e.message));
+document.getElementById('fx-stop').onclick = () => { FX.stop = true; FX.log('stopped'); };
+window.fxCaptureComponents = captureComponents;
+window.fxExport = (id) => { go(id,false); return exportRoot(document.getElementById('phone'), id); };
+</script>

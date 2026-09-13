@@ -1,0 +1,48 @@
+# Kompas — instructions for any AI agent or developer working in this repo
+
+Read this before touching UI code. It is short on purpose; every rule here exists because breaking it makes the app drift from the approved design.
+
+## 1. Source of truth, in order
+1. **`prototype/kompas.html`** (built from `prototype/parts/`) — the approved, clickable design of every screen, sheet, dialog and state, in English, Dutch and Arabic, light and dark. If code and prototype disagree, the prototype is right.
+2. **`kompas-ui-spec.md`** (v2) — words for what the prototype shows: tokens, components, screens §5.1–§5.53, flows, copy rules, states, accessibility, decisions §12.
+3. **`docs/brand-guidelines.md`** — name, mark, colour names, voice per language.
+4. **`kompas-build-spec.md`** — architecture and features. Its §12.2 design guide is **superseded** by the UI spec; never take colours or fonts from it.
+5. **Figma file** https://www.figma.com/design/TL771MO76d1ChdfWqCPMop — a human review copy pushed from the prototype by `prototype/figma-plugin/`. Never the source for code.
+
+## 2. Generated files you must use and must not edit
+| Use this | Generated from | Never |
+|---|---|---|
+| `theme/tokens.ts` / `theme/tokens.css` | `design/tokens.json` | type a colour, radius, spacing or font size by hand |
+| `i18n/en.json`, `nl.json`, `ar.json`, `patterns.json` | `design/strings.json` | write a user-facing string inline in code |
+| `design/screens.json` + `design/reference/<lang>/<id>.png` | the prototype | invent a screen or state that has no reference image |
+
+Regenerate with `node tools/design-sync/extract.mjs && node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs` after a prototype change. Check with `node tools/design-sync/check-drift.mjs`.
+
+## 3. Hard rules
+- **No hex or rgb literals** outside `theme/` and `design/`. Import from `theme/tokens.ts`.
+- **No inline user-facing text.** Every string comes from `i18n/<lang>.json` by its id; composed sentences (amounts, dates, "seen 3×, last 11 Sep") use `i18n/patterns.json`.
+- **Three languages always.** A new string is added to the prototype dictionaries first (`prototype/parts/9-i18n.html` for EN, `8-ar.html` or `10-extra-i18n.html` for AR, Dutch is the key), then regenerated. Arabic mirrors the layout (`dir="rtl"`); amounts, dates, IBANs and the logo never mirror. Western digits and Dutch number format (`€ 1.234,56`) in every language.
+- **One code component per prototype component.** Names are the `data-component` values in the prototype (`HeroNumber`, `PaceRuler`, `Chip`, `TransactionRow`, `ConfirmCard`, `AlertRow`, `Banner`, `BrandBar`, `Tile`, `Avatar`, `Card`, `Dialog`, `RankedRow`, …). Screens compose these; they do not restyle them.
+- **Screens are named by prototype id** (`today`, `plan-liabilities`, `insights-groceries`, …). A route serves one id. The route accepts `?lang=en|nl|ar` and `?demo=1` (renders the demo dataset from UI spec §11.2) so the visual test can run.
+- **Colour has three jobs**: brand, category, status. Status colours (`fine`, `tight`, `over`) never mean anything but budget status. Category hues come from `category.*` tokens and are used consistently across chips, avatars, rulers and charts.
+- **Voice**: calm, factual, numbers first, no exclamation marks, no praise or blame. Buttons are verbs. Errors say what happened and what to do.
+- **Empty states are instructions with one button. Destructive actions use `Dialog` with the safe choice as default focus.**
+
+## 4. Workflow for a UI task
+1. Open the reference: `design/screens.json` → find the id → look at `design/reference/en/<id>.png` (and `nl`, `ar`). Read the matching §5.x in `kompas-ui-spec.md`.
+2. Check which components the screen uses (the prototype's `data-component` attributes in `prototype/parts/*.html`). Reuse existing code components; create a missing one first, as its own unit, before the screen.
+3. Build the screen with tokens and string ids only.
+4. Add the route to `tools/design-sync/tests/routes.json`.
+5. Run `node tools/design-sync/check-drift.mjs` and the visual test (`npx playwright test -c tools/design-sync/playwright.config.ts`). A difference above the threshold means the screen is wrong, not the reference.
+6. In the PR description, name the screen id and paste the reference next to the implementation.
+
+## 5. Changing the design (the only allowed direction)
+prototype → UI spec → Figma → code.
+1. Edit `prototype/parts/*.html`, run `python prototype/build.py`, review in a browser.
+2. Update `kompas-ui-spec.md` (the relevant §5.x, §4 component, or §2 token).
+3. Re-push the frame with the Figma plugin so reviewers see the same thing.
+4. Regenerate `design/`, `theme/`, `i18n/` and the reference screenshots (`tools/design-sync/README.md`), commit them with the change.
+5. Only then change the code. Never "fix" a design in code and leave the prototype behind.
+
+## 6. When unsure
+Do not guess a colour, spacing, string or state. Look at the reference image and the spec section. If the spec and prototype are silent, ask the owner and record the answer in `kompas-ui-spec.md` §12 before building.

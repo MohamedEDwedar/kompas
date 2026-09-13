@@ -1,0 +1,78 @@
+    <!-- ================= DESIGN SYSTEM PAGE ================= -->
+    <div class="ds" id="ds">
+      <h2>Kompas design system</h2>
+      <p>Everything the app is built from, in the order it will be pushed to Figma: brand, colour variables (light and dark modes), text styles, spacing and shape, then components. Names below are the Figma variable, style and component names.</p>
+
+      <h3>Brand</h3>
+      <div class="brandmark" data-component="Brand">
+        <div class="mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>
+        <div>
+          <div class="word" style="color:var(--sh-fg)">Kompas</div>
+          <p style="margin-top:4px">The "Dial" mark: a ring with a bright tick at north and a floating needle. The tick is the same tick that sits on every pace ruler, so the logo and the signature component share one idea. The app icon sets it on the brand gradient. In the UI the brand appears only on the Settings › Over row and the first-run screen; the product itself carries the identity through type and the pace ruler.</p>
+        </div>
+      </div>
+      <p style="margin-top:12px">Voice: calm, factual, on the owner's side. Numbers first, one sentence of context, no exclamation marks. Sentence case everywhere.</p>
+
+      <h3>Colour · collections "Color" and "Category", modes Light / Dark</h3>
+      <div class="swatches" id="swatches"></div>
+      <p style="margin-top:12px">Three colour jobs: <b>brand</b> (the blue gradient hero, primary actions, active tab), <b>category</b> (every spending category owns a hue, carried through chips, avatars, rulers and charts so the owner learns them once), and <b>status</b> (green / amber / red for fine / tight / over). Tints are 12 to 14 % of the base colour. Dark mode swaps the whole set.</p>
+
+      <h3>Typography · IBM Plex Sans, tabular lining figures</h3>
+      <div id="typerows"></div>
+
+      <h3>Spacing, shape, elevation · collections "Spacing" and "Radius"</h3>
+      <div class="spacing-bars" id="spacing"></div>
+      <p style="margin-top:12px">Radius: buttons and inputs 12 · chips 8 · cards 16 · hero 20 · sheets 24 (top corners). Elevation: one soft card shadow for cards, banners and confirm cards; a brand-tinted shadow under primary buttons, the FAB and the hero. Sheets use a scrim plus a top shadow.</p>
+
+      <h3>Icons · Lucide, stroke 1.75, 20 px in rows, 24 px in the tab bar</h3>
+      <div class="comp" style="display:flex;gap:16px;flex-wrap:wrap" id="iconset"></div>
+
+      <h3>Components</h3>
+      <div class="comp-grid">
+        <div class="comp"><h5>HeroNumber · normal / negative / no-payday</h5><div class="stack">
+          <div class="hero" style="padding-top:0"><div class="label">Vrij te besteden</div><div class="num t-hero">€ 412,<span class="cents">30</span></div><div class="meta">€ 23 per dag, nog 11 dagen tot salaris</div></div>
+          <div class="hero negative" style="padding-top:0"><div class="label">Vrij te besteden</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">Je zit € 84 onder nul deze periode</div></div>
+          <div class="hero" style="padding-top:0"><div class="label">Vrij te besteden</div><div class="num t-hero ink-3">—</div><a class="link body" href="#">Stel je salarisdag in</a></div>
+        </div></div>
+        <div class="comp"><h5>PaceRuler · fine / tight / over / compact</h5><div class="stack" id="ds-rulers"></div></div>
+        <div class="comp"><h5>Chip · category / status / count / filter</h5><div class="rowx"><span class="chip cat" style="--c:var(--cat-boodschappen)">Boodschappen</span><span class="chip cat" style="--c:var(--cat-uiteten)">Uit eten</span><span class="chip cat" style="--c:var(--cat-vervoer)">Vervoer</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="chip fine">op schema</span><span class="chip tight">krap</span><span class="chip over">over</span><span class="chip count">3 te bevestigen</span><span class="chip">?</span><span class="chip filter" aria-pressed="true">Te controleren · 4</span></div></div>
+        <div class="comp"><h5>Buttons · primary / secondary / text · 48 px</h5><div class="stack"><button class="btn primary">Bevestigen</button><button class="btn secondary">Koppel ABN AMRO</button><button class="btn text" style="width:auto">Ongedaan maken</button><div class="quick" style="margin-top:0"><button><span class="qa-icon" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span>Check</button><button><span class="qa-icon" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button><button><span class="qa-icon" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button></div></div></div>
+        <div class="comp"><h5>TransactionRow · default / needs review / commitment / income</h5><div class="list">
+          <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span><svg class="i ink-2"><use href="#i-receipt"/></svg></div><div class="l2">gisteren <span class="chip sm cat" style="--c:var(--cat-boodschappen)">Boodschappen</span></div></div><span class="t-amount">€ 67,42</span></div>
+          <div class="row two"><span class="avatar" style="--c:var(--color-ink-3)">CC</span><div class="main"><div class="l1"><span class="name">Coffee Company</span><span class="chip sm">?</span></div><div class="l2">12 sep</div></div><span class="t-amount">€ 4,20</span></div>
+          <div class="row two"><span class="avatar" style="--c:var(--cat-abonnementen)">ZI</span><div class="main"><div class="l1"><span class="name">Ziggo</span></div><div class="l2">10 sep · vaste last Ziggo</div></div><span class="t-amount">€ 52,00</span></div>
+          <div class="row two"><span class="avatar income">WB</span><div class="main"><div class="l1"><span class="name">Werkgever B.V.</span></div><div class="l2">24 aug <span class="chip sm cat" style="--c:var(--cat-inkomen)">Inkomen</span></div></div><span class="t-amount">+ € 2.450,00</span></div>
+        </div></div>
+        <div class="comp"><h5>ReceiptItemRow · item / qty / discount</h5><div class="list">
+          <div class="item-row"><span class="name">Halfvolle melk 2L</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,29</span></div>
+          <div class="item-row"><span class="name">Chips paprika<br><span class="t-meta ink-2">2×</span></span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="t-amount">€ 2,98</span></div>
+          <div class="item-row discount"><span class="name">Bonus korting</span><span class="t-amount">− € 0,50</span></div>
+        </div></div>
+        <div class="comp"><h5>ConfirmCard</h5><div class="confirm" style="margin-top:0"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-abonnementen)">D</span>Disney+</span><span class="t-amount">€ 8,99</span></div><div class="meta">maandelijks · gezien 3×, laatste 11 sep</div><div class="chips" style="margin-top:8px"><span class="chip sm cat" style="--c:var(--cat-abonnementen)">Abonnementen</span></div><div class="actions"><button class="btn primary">Bevestigen</button><button class="btn text">Negeren</button></div></div></div>
+        <div class="comp"><h5>AlertRow · info / warn / critical</h5><div class="list">
+          <div class="alert"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bon van Lidl te controleren<small>Som wijkt € 0,50 af.</small></div><span class="time">08:42</span></div>
+          <div class="alert warn"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Nieuwe vaste last gevonden<small>Disney+ € 9, gezien 3×.</small></div><span class="time">09:10</span></div>
+          <div class="alert critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Huur komt in de knel<small>Op donderdag kom je € 210 tekort.</small></div><span class="time">nu</span></div>
+        </div></div>
+        <div class="comp"><h5>Tile · Avatar</h5><div class="rowx"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-plan"/></svg></span><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><span class="avatar" style="--c:var(--cat-koffie)">CC</span><span class="avatar" style="--c:var(--cat-abonnementen)">ZI</span><span class="avatar income">WB</span></div></div>
+        <div class="comp"><h5>ListRow · SectionHeader</h5><div class="section-header" style="margin-top:0"><span class="t-section">Budgetten</span><a href="#">Alles</a></div><div class="list"><div class="row"><div class="main">Inkomen</div><span class="val">€ 2.450 op de 24e</span><svg class="i chev"><use href="#i-chev-r"/></svg></div><div class="row"><div class="main">Bank</div><span class="val c-tight">verloopt over 3 dagen</span><svg class="i chev"><use href="#i-chev-r"/></svg></div></div></div>
+        <div class="comp"><h5>Banner · default / tight / over</h5><div class="stack"><div class="banner" style="margin-top:0"><div class="txt">Importeer je banktransacties</div><button class="btn text">Kies bestand</button></div><div class="banner tight" style="margin-top:0"><div class="txt">Stel een back-up in<small>Na 7 dagen verplicht</small></div><button class="btn text">Instellen</button></div><div class="banner over" style="margin-top:0"><div class="txt">Salaris nog niet ontvangen<small>verwacht 24 sep</small></div></div></div></div>
+        <div class="comp"><h5>AmountInput · Input · Toggle · Segmented</h5><div class="stack"><div class="amount-input"><span class="euro">€</span><input value="80" readonly></div><label class="input"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label><div class="toggle"><span>Ook eerdere transacties</span><span class="switch" role="switch" aria-checked="true"></span></div><div class="seg"><button aria-pressed="true">Maandelijks</button><button>Per kwartaal</button><button>Jaarlijks</button></div></div></div>
+        <div class="comp"><h5>Verdict · Past / Krap / Niet nu</h5><div class="stack"><div><span class="t-title c-fine">Past.</span> <span class="ink-2">Dit is 1,2 dag van je dagbudget.</span></div><div><span class="t-title c-tight">Krap.</span> <span class="ink-2">Dit is 3,5 dag van je dagbudget.</span></div><div><span class="t-title c-over">Niet nu.</span> <span class="ink-2">Kleding staat dan op € 296 van € 150.</span></div></div></div>
+        <div class="comp"><h5>SyncStatus · EmptyState · Toast</h5><div class="stack"><div class="sync">bijgewerkt 14:02</div><div class="sync"><span class="spin"></span>bijwerken…</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div><div class="sync over">niet bijgewerkt</div><div class="empty" style="padding:16px"><svg class="i"><use href="#i-tx"/></svg><div>Nog geen transacties</div><button class="btn secondary">Importeer CAMT</button></div><div class="toast" data-show style="position:static">Categorie opgeslagen, ook toegepast op 14 eerdere transacties<button>Ongedaan maken</button></div></div></div>
+        <div class="comp"><h5>Sparkline · BarPair · Donut</h5><div class="stack"><div id="ds-spark" style="display:flex;gap:16px;align-items:center"></div><div class="barpair" style="padding:0;--c:var(--cat-boodschappen)"><span class="lbl">Boodschappen</span><div class="bars"><div class="bar planned" style="width:100%"></div><div class="bar" style="width:65%"></div></div><span class="amt"><b>€ 312</b> van € 480</span></div></div></div>
+        <div class="comp"><h5>NotificationCard</h5><div class="notif" style="margin-top:0"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Huur € 1.150 op donderdag</div><div class="bd">Saldo na overige vaste lasten: € 1.340.</div></div></div>
+      </div>
+
+      <h3>Figma mapping</h3>
+      <div class="overflow"><table>
+        <tr><th>Layer</th><th>Figma</th><th>Source in this prototype</th></tr>
+        <tr><td>Colour tokens</td><td>Collection <code>Color</code>, modes Light / Dark, variables <code>color/paper … color/over-bg</code>, code syntax <code>var(--color-…)</code></td><td><code>:root</code> and <code>.phone[data-app-theme=dark]</code> blocks</td></tr>
+        <tr><td>Spacing / radius / size</td><td>Collections <code>Spacing</code>, <code>Radius</code>, <code>Size</code> (1 mode)</td><td><code>--space-*</code>, <code>--radius-*</code>, <code>--size-*</code></td></tr>
+        <tr><td>Text styles</td><td><code>hero, amount-l, title, section, body, amount, meta, small</code></td><td><code>.t-*</code> classes</td></tr>
+        <tr><td>Components</td><td>One page per component, variants as listed in §4 of the spec</td><td>elements tagged <code>data-component</code></td></tr>
+        <tr><td>Screens</td><td>412 × 915 frames, one per <code>Screen/*</code>, plus sheets as <code>Sheet/*</code></td><td>each <code>section.screen</code></td></tr>
+      </table></div>
+    </div>
+  </div><!-- /stage -->
+</div><!-- /shell -->

@@ -1,0 +1,236 @@
+      <!-- ================= SCAN: CAMERA ================= -->
+      <section class="screen no-tabs" id="s-scan-camera" data-component="Screen/ScanCamera">
+        <div class="camera">
+          <button class="ctl close" onclick="back()" aria-label="Sluiten"><svg class="i"><use href="#i-x"/></svg></button>
+          <div class="hint">Leg de bon plat, alles in beeld</div>
+          <div class="guide"></div>
+          <button class="chip" style="position:absolute;left:50%;transform:translateX(-50%);bottom:130px;height:34px;padding:0 14px;background:rgba(255,255,255,.15);color:#fff;border:0;font-size:14px" onclick="toast('Tweede foto toegevoegd')">Nog een foto (lange bon)</button>
+          <div class="ctrls">
+            <button class="ctl" aria-label="Galerij"><svg class="i"><use href="#i-image"/></svg></button>
+            <button class="shutter" aria-label="Foto maken" onclick="go('scan-processing');runProcessing()"></button>
+            <button class="ctl" aria-label="Flits"><svg class="i"><use href="#i-zap"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCAN: PROCESSING ================= -->
+      <section class="screen no-tabs" id="s-scan-processing" data-component="Screen/ScanProcessing">
+        <div class="header sub"><button class="back" onclick="go('scan-camera')"><svg class="i"><use href="#i-chev-l"/></svg>Annuleren</button></div>
+        <div class="scroll">
+          <div class="receipt-thumb"><i style="width:60%"></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:50%"></i><i></i><i style="width:70%"></i></div>
+          <div class="steps" id="proc-steps">
+            <div class="cur"><span class="spin"></span>Bon lezen…</div>
+            <div>Artikelen indelen…</div>
+            <div>Koppelen aan transactie…</div>
+          </div>
+          <div style="margin-top:40px;display:none" id="proc-fail">
+            <p class="c-over" style="text-align:center;margin:0 0 16px">Kon de bon niet lezen. Probeer een scherpere foto.</p>
+            <div class="btn-row"><button class="btn secondary" onclick="go('scan-camera')">Opnieuw</button><button class="btn secondary" onclick="go('scan-review')">Handmatig invoeren</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCAN: REVIEW ================= -->
+      <section class="screen no-tabs" id="s-scan-review" data-component="Screen/ReceiptReview">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Terug</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">Lidl, Veghel</span><span class="t-meta ink-2">ma 12 sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 34,18</span><span class="t-meta ink-2">totaal</span></div>
+          <div class="t-meta ink-2" style="margin-top:8px;display:flex;gap:6px;align-items:center">Gekoppeld aan: Lidl € 34,18 gisteren <svg class="i c-fine" style="width:16px;height:16px"><use href="#i-check"/></svg></div>
+
+          <div class="list" id="receipt-items" style="margin-top:24px"></div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="toast('Artikel toegevoegd')">+ Artikel toevoegen</button>
+          <div class="t-meta" id="receipt-sum" style="margin-top:20px"></div>
+          <button class="btn primary" style="margin-top:20px" onclick="go('today');toast('Bon opgeslagen, gekoppeld aan Lidl € 34,18')">Bevestigen</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL ================= -->
+      <section class="screen" id="s-receipt-detail" data-tab="transactions" data-component="Screen/ReceiptDetail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Terug</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="go('scan-review')">Bewerken</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">Albert Heijn, Veghel</span><span class="t-meta ink-2">10 sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 67,42</span><span class="t-meta ink-2">14 artikelen</span></div>
+          <div class="section-header"><span class="t-section">Transactie</span></div>
+          <button class="row" onclick="go('tx-detail')" style="border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule)"><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2">gisteren · Boodschappen</div></div><span class="t-amount">€ 67,42</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <div class="section-header"><span class="t-section">Artikelen</span></div>
+          <div class="list card">
+            <div class="item-row"><span class="name">Halfvolle melk 1,5L<br><span class="t-meta ink-2">2×</span></span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,58</span></div>
+            <div class="item-row"><span class="name">Komkommer</span><span class="chip sm cat" style="--c:var(--cat-vers)">vers</span><span class="t-amount">€ 0,99</span></div>
+            <div class="item-row"><span class="name">Kipfilet 500g</span><span class="chip sm cat" style="--c:var(--cat-vers)">vers</span><span class="t-amount">€ 6,49</span></div>
+            <div class="item-row"><span class="name">Doritos nacho</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="t-amount">€ 2,19</span></div>
+            <div class="item-row"><span class="name">Cola zero 1,5L</span><span class="chip sm cat" style="--c:var(--cat-vervoer)">drank</span><span class="t-amount">€ 2,09</span></div>
+            <div class="item-row discount"><span class="name">Bonus korting</span><span class="t-amount">− € 1,20</span></div>
+            <div class="item-row"><span class="name ink-2">… 9 meer</span></div>
+          </div>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Verwijder bon</button>
+        </div>
+      </section>
+
+      <!-- ================= PLAN HUB ================= -->
+      <section class="screen" id="s-plan" data-tab="plan" data-component="Screen/Plan">
+        <div class="header"><div class="h-left"><div class="t-title">Plan</div></div></div>
+        <div class="scroll">
+          <div class="section-header" style="margin-top:8px"><span class="t-section">Te bevestigen</span><a href="#" onclick="go('plan-confirm');return false">Alle 14 bekijken</a></div>
+          <div class="chips"><button class="chip count" onclick="go('plan-confirm')"><svg class="i" style="width:16px;height:16px"><use href="#i-bank"/></svg>12 vaste lasten</button><button class="chip count" onclick="go('plan-confirm')"><svg class="i" style="width:16px;height:16px"><use href="#i-cash"/></svg>2 inkomen</button><button class="chip count" onclick="go('plan-confirm-mail')"><svg class="i" style="width:16px;height:16px"><use href="#i-chat"/></svg>2 afzenders</button></div>
+          <div id="plan-confirm-preview"></div>
+
+          <div class="section-header"><span class="t-section">Je plan</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row" onclick="go('plan-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Inkomen</span></div></div><span class="val">€ 2.450 op de 24e</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-fixed')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Vaste lasten</span></div></div><span class="val">€ 1.830 per maand, 14 posten</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-provisions')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main"><div class="l1"><span class="name">Potjes &amp; kalender</span></div></div><span class="val">€ 165 per maand opzij</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-goals')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Spaardoelen</span></div></div><span class="val">Buffer 32 %</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-budgets')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Budgetten</span></div></div><span class="val">€ 1.120 per periode</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-wishlist')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wensenlijst</span></div></div><span class="val">€ 329 geparkeerd</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Openstaand</span></div></div><span class="val">€ 412</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-contracts')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name">Contracten</span></div></div><span class="val">Energie loopt af 1 mrt</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: TO CONFIRM ================= -->
+      <section class="screen" id="s-plan-confirm" data-tab="plan" data-component="Screen/PlanConfirm">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-check"/></svg></span><div class="t-title" id="confirm-count">14 te bevestigen</div></div>
+          <div class="chips" style="margin-top:12px">
+            <button class="chip filter" aria-pressed="true">Vaste lasten · 12</button>
+            <button class="chip filter" aria-pressed="false">Inkomen · 2</button>
+          </div>
+          <button class="btn secondary" style="margin-top:16px" onclick="confirmAllSure()">Bevestig alles met hoge zekerheid (9)</button>
+          <div id="confirm-list"></div>
+          <div class="empty" id="confirm-empty" style="display:none" data-component="EmptyState"><svg class="i"><use href="#i-check"/></svg><div>Alles bevestigd. Nieuwe posten verschijnen hier vanzelf.</div></div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: FIXED COSTS ================= -->
+      <section class="screen" id="s-plan-fixed" data-tab="plan" data-component="Screen/PlanFixed">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Vaste lasten</div>
+          <div class="t-meta ink-2">€ 1.830 per maand · deze periode betaald € 680, nog € 1.150</div>
+          <div class="section-header"><span class="t-section">Wonen</span></div>
+          <div class="list card">
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name">Huur</span></div><div class="l2">maandelijks, 24e</div></div><div style="text-align:right"><div class="t-amount">€ 1.150,00</div><div class="t-meta ink-2">verwacht 24 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Energie · Eneco</span></div><div class="l2">maandelijks, 1e</div></div><div style="text-align:right"><div class="t-amount">€ 145,00</div><div class="t-meta ink-2">betaald 1 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Gemeente</span></div><div class="l2">per kwartaal</div></div><div style="text-align:right"><div class="t-amount">€ 95,00</div><div class="t-meta c-tight">2 periodes niet gezien</div></div></button>
+          </div>
+          <div class="section-header"><span class="t-section">Verzekeringen</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Zorgverzekering</span></div><div class="l2">maandelijks, 28e</div></div><div style="text-align:right"><div class="t-amount">€ 142,00</div><div class="t-meta ink-2">verwacht 28 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Autoverzekering</span></div><div class="l2">maandelijks, 3e</div></div><div style="text-align:right"><div class="t-amount">€ 68,00</div><div class="t-meta ink-2">betaald 3 sep</div></div></button>
+          </div>
+          <div class="section-header"><span class="t-section">Abonnementen</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Ziggo</span></div><div class="l2">maandelijks, 10e</div></div><div style="text-align:right"><div class="t-amount">€ 52,00</div><div class="t-meta ink-2">betaald 10 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Odido</span></div><div class="l2">maandelijks, 15e</div></div><div style="text-align:right"><div class="t-amount">€ 27,00</div><div class="t-meta ink-2">verwacht 15 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Sportschool</span></div><div class="l2">maandelijks, 1e</div></div><div style="text-align:right"><div class="t-amount">€ 29,00</div><div class="t-meta ink-2">betaald 1 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">maandelijks, 6e</div></div><div style="text-align:right"><div class="t-amount">€ 12,00</div><div class="t-meta ink-2">betaald 6 sep</div></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Spotify</span></div><div class="l2">maandelijks, 9e</div></div><div style="text-align:right"><div class="t-amount">€ 11,00</div><div class="t-meta ink-2">betaald 9 sep</div></div></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: PROVISIONS ================= -->
+      <section class="screen" id="s-plan-provisions" data-tab="plan" data-component="Screen/PlanProvisions">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Potjes &amp; kalender</div>
+          <div class="t-meta ink-2">€ 165 per maand opzij</div>
+          <div class="month-strip" data-component="MonthStrip">
+            <span><i class="on"></i>jan</span><span><i></i>feb</span><span><i class="on"></i>mrt</span><span><i class="on"></i>apr</span><span><i class="on"></i>mei</span><span><i></i>jun</span><span><i class="on"></i>jul</span><span><i></i>aug</span><span class="now"><i></i>sep</span><span><i></i>okt</span><span><i class="on"></i>nov</span><span><i class="on"></i>dec</span>
+          </div>
+          <div class="section-header"><span class="t-section">Gebeurtenissen</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-provision')"><div class="main"><div class="l1"><span class="name">Vakantie</span></div><div class="l2">juli · € 1.200 per jaar</div></div><div style="text-align:right"><div class="t-amount">€ 100 /mnd</div><span class="chip fine sm">gedekt</span></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Eigen risico</span></div><div class="l2">januari · € 385 per jaar</div></div><div style="text-align:right"><div class="t-amount">€ 32 /mnd</div><span class="chip fine sm">gedekt</span></div></button>
+            <button class="row two" onclick="openSheet('sh-provision')"><div class="main"><div class="l1"><span class="name">APK &amp; onderhoud</span></div><div class="l2">april · € 400 per jaar</div></div><div style="text-align:right"><div class="t-amount">€ 33 /mnd</div><span class="chip tight sm">niet gedekt</span></div></button>
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Vakantiegeld</span></div><div class="l2">mei · inkomen</div></div><div style="text-align:right"><div class="t-amount">+ € 1.960</div></div></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: GOALS ================= -->
+      <section class="screen" id="s-plan-goals" data-tab="plan" data-component="Screen/PlanGoals">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Spaardoelen</div>
+          <div class="section-header"><span class="t-section">Buffer</span><a href="#" onclick="openSheet('sh-goal');return false">Bewerken</a></div>
+          <div class="kv"><span class="t-amount-l">€ 960</span><span class="t-meta ink-2">van € 3.000 · 32 %</span></div>
+          <div class="progress" data-component="ProgressBar"><i style="width:32%"></i></div>
+          <div class="t-meta ink-2" style="margin-top:8px">€ 250 per maand · op koers</div>
+          <div class="block" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;margin-top:20px;font-size:14px;line-height:20px;color:var(--color-ink-2)">Zet een periodieke overboeking in de ABN AMRO app op de 25e: € 250 naar je spaarrekening. Kompas controleert of het gelukt is.</div>
+          <div class="section-header"><span class="t-section">Na buffer</span></div>
+          <div class="list card">
+            <button class="row two"><div class="main"><div class="l1"><span class="name">Nieuwe laptop</span></div><div class="l2">€ 1.400 · na buffer</div></div><span class="val">€ 0</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: BUDGETS ================= -->
+      <section class="screen" id="s-plan-budgets" data-tab="plan" data-component="Screen/PlanBudgets">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Budgetten</div>
+          <div class="t-meta ink-2">€ 1.120 per periode · 24 aug – 23 sep</div>
+          <div class="btn-row"><button class="btn secondary" onclick="go('plan-proposal')">Voorstel maken</button><button class="btn secondary" onclick="go('plan-whatif')">Wat als…</button></div>
+          <div class="card" style="margin-top:20px;padding:10px 16px 8px"><table class="tbl" id="budget-table" data-component="BudgetTable"><thead><tr><th>Categorie</th><th>Nibud</th><th>Jouw mediaan</th><th>Limiet</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: PROPOSAL ================= -->
+      <section class="screen" id="s-plan-proposal" data-tab="plan" data-component="Screen/PlanProposal">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Budgetten</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Voorstel</div>
+          <p style="margin:8px 0 0;color:var(--color-ink-2)">Je variabele uitgaven liggen € 120 boven je limieten. Boodschappen zit op je mediaan; het verschil zit in uit eten en kleding. Dit voorstel houdt boodschappen gelijk en verlaagt de rest tot je mediaan van de laatste 6 periodes, zodat Buffer op koers blijft.</p>
+          <div class="card" style="margin-top:20px;padding:10px 16px 8px"><table class="tbl"><thead><tr><th>Categorie</th><th>Huidig</th><th>Voorstel</th><th>Verschil</th></tr></thead><tbody>
+            <tr><td>Boodschappen<br><span class="t-small ink-2">waarvan snacks/drank € 71</span></td><td>€ 480</td><td class="edit">€ 480</td><td>—</td></tr>
+            <tr><td>Uit eten</td><td>€ 90</td><td class="edit c-tight">€ 70</td><td class="c-tight">− € 20</td></tr>
+            <tr><td>Bezorgd</td><td>€ 60</td><td class="edit c-tight">€ 40</td><td class="c-tight">− € 20</td></tr>
+            <tr><td>Koffie &amp; snacks</td><td>€ 40</td><td class="edit">€ 40</td><td>—</td></tr>
+            <tr><td>Vervoer</td><td>€ 120</td><td class="edit">€ 120</td><td>—</td></tr>
+            <tr><td>Kleding</td><td>€ 150</td><td class="edit c-tight">€ 100</td><td class="c-tight">− € 50</td></tr>
+            <tr><td>Overig</td><td>€ 80</td><td class="edit">€ 80</td><td>—</td></tr>
+            <tr><td><b style="font-weight:500">Totaal</b></td><td>€ 1.020</td><td class="edit">€ 930</td><td>− € 90</td></tr>
+          </tbody></table></div>
+          <div class="btn-row"><button class="btn primary" onclick="go('plan-budgets');toast('Voorstel toegepast')">Toepassen</button><button class="btn secondary" onclick="back()">Niet nu</button></div>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: WHAT-IF ================= -->
+      <section class="screen" id="s-plan-whatif" data-tab="plan" data-component="Screen/PlanWhatIf">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Budgetten</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Wat als…</div>
+          <div class="hero" style="margin-top:12px" data-component="WhatIfResult">
+            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Vrij te besteden per periode</span><span class="t-amount" id="wi-period">€ 412</span></div>
+            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Per dag</span><span class="t-amount" id="wi-day">€ 23</span></div>
+            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Sparen per maand</span><span class="t-amount" id="wi-save">€ 250</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Variabel</span></div>
+          <div class="field"><div class="lbl" style="display:flex;justify-content:space-between"><span>Uit eten</span><span id="wi-l1">€ 90</span></div><input class="slider" type="range" min="0" max="150" value="90" id="wi-s1" oninput="whatIf()"></div>
+          <div class="field"><div class="lbl" style="display:flex;justify-content:space-between"><span>Kleding</span><span id="wi-l2">€ 150</span></div><input class="slider" type="range" min="0" max="250" value="150" id="wi-s2" oninput="whatIf()"></div>
+          <div class="field"><div class="lbl" style="display:flex;justify-content:space-between"><span>Bezorgd</span><span id="wi-l3">€ 60</span></div><input class="slider" type="range" min="0" max="120" value="60" id="wi-s3" oninput="whatIf()"></div>
+          <div class="section-header"><span class="t-section">Vaste lasten</span></div>
+          <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'));whatIf()"><span>Zonder sportschool<br><span class="t-meta ink-2">€ 29 per maand</span></span><span class="switch" id="wi-gym" role="switch" aria-checked="false"></span></button>
+          <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'));whatIf()"><span>Zonder Netflix<br><span class="t-meta ink-2">€ 12 per maand</span></span><span class="switch" id="wi-nf" role="switch" aria-checked="false"></span></button>
+          <div class="section-header"><span class="t-section">Sparen</span></div>
+          <div class="field"><div class="lbl" style="display:flex;justify-content:space-between"><span>Buffer per maand</span><span id="wi-l4">€ 250</span></div><input class="slider" type="range" min="0" max="500" step="10" value="250" id="wi-s4" oninput="whatIf()"></div>
+          <button class="btn primary" style="margin-top:24px" onclick="go('plan-budgets');toast('Plan opgeslagen')">Maak dit mijn plan</button>
+        </div>
+      </section>
+
+      <!-- ================= PLAN: WISHLIST ================= -->
+      <section class="screen" id="s-plan-wishlist" data-tab="plan" data-component="Screen/PlanWishlist">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Wensenlijst</div>
+          <div class="t-meta ink-2">€ 329 geparkeerd</div>
+          <div class="list card" style="margin-top:20px">
+            <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Sneakers</span></div><div class="l2 c-tight">beslis nu</div></div><span class="t-amount">€ 80,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-decide')"><div class="main"><div class="l1"><span class="name">Koptelefoon</span></div><div class="l2">beslis over 14 dagen</div></div><span class="t-amount">€ 249,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>

@@ -1,0 +1,29 @@
+# Design sync — keeping the app aligned with the prototype
+
+The prototype (`prototype/kompas.html`) is the machine-readable source of truth. Figma is the human review surface (see `prototype/figma-plugin/README.md`). Three generated artefacts stop the code from drifting:
+
+| Artefact | Generated from | Consumed by | Guard |
+|---|---|---|---|
+| `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
+| `design/strings.json` | the prototype's EN/NL/AR dictionaries | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on missing Arabic) |
+| `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than 2 % of pixels |
+
+## Regenerate after a prototype change
+1. `python prototype/build.py`
+2. `node tools/design-sync/extract.mjs` → rewrites `design/tokens.json`, `design/strings.json`, `design/screens.json` from the prototype parts (no browser needed).
+3. Reference screenshots: serve the prototype (`python -m http.server 8765` inside `prototype/`) and run `tools/design-sync/capture.js` with Playwright (`npx playwright install chromium` once, then a short runner that calls the exported function with a page; Claude Code runs it through its Playwright MCP). Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/`.
+4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
+5. Commit `design/`, `theme/`, `i18n/` together with the prototype change.
+
+## Wire into the app
+- **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.
+- **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.
+- **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. Map screen ids to routes in `tests/routes.json` as they are built; unmapped screens are skipped, so the suite grows with the app.
+  ```
+  npm i -D @playwright/test && npx playwright install chromium
+  KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts
+  ```
+  Font rendering differs slightly between the prototype (Chrome) and a device; tune `KOMPAS_DIFF` (default 0.02) rather than lowering the bar per screen.
+
+## Review ritual
+A design change goes **prototype → Figma (plugin re-push) → code**, never code first. A pull request that changes a screen includes the screen next to its Figma frame (frames are named `Screen/<id>` like the prototype), and the visual test must pass or its reference must be updated in the same PR with the prototype change that justifies it.

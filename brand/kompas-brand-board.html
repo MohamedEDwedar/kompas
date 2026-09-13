@@ -1,0 +1,302 @@
+<title>Kompas Brand Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#EEF1F7; --panel:#FFFFFF; --fg:#141C33; --fg2:#5A6479; --fg3:#9AA3B8; --line:#E1E6EF;
+  --brand:#2557D6; --deep:#173C9C; --glow:#7FB0F0; --soft:#E6EDFF; --hero1:#1E3F98; --hero2:#3A6FE0;
+  --fine:#1E9A63; --tight:#D98A00; --over:#DA3B34; --fine-bg:#E3F6EC; --tight-bg:#FFF3DC; --over-bg:#FDE7E5;
+  --shadow:0 1px 2px rgba(20,28,51,.05),0 10px 28px rgba(20,28,51,.08);
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --arabic:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B111D;--panel:#141E30;--fg:#EEF2F9;--fg2:#9AA6BE;--fg3:#66738E;--line:#22304A;--brand:#7FA6FF;--deep:#3A6FE0;--soft:#213258;--fine:#4CCB8E;--tight:#F0B24A;--over:#F26B62;--fine-bg:#153A2C;--tight-bg:#3E2E10;--over-bg:#442023;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#0B111D;--panel:#141E30;--fg:#EEF2F9;--fg2:#9AA6BE;--fg3:#66738E;--line:#22304A;--brand:#7FA6FF;--deep:#3A6FE0;--soft:#213258;--fine:#4CCB8E;--tight:#F0B24A;--over:#F26B62;--fine-bg:#153A2C;--tight-bg:#3E2E10;--over-bg:#442023;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans);padding:0 16px 64px}
+.wrap{max-width:1040px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:14px;padding-block:28px 12px;flex-wrap:wrap}
+header.top .mark{width:44px;height:44px}
+header.top h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em}
+header.top p{margin:0;color:var(--fg2)}
+section{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:28px;margin-top:20px}
+h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em}
+h3{margin:22px 0 8px;font-size:15px;color:var(--fg2);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+p{margin:0 0 10px;max-width:72ch}
+.lede{color:var(--fg2)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.tile{border:1px solid var(--line);border-radius:14px;padding:16px}
+.tile h4{margin:0 0 6px;font-size:15px}
+.tile p{font-size:14px;color:var(--fg2);margin:0}
+.verdict{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:600}
+.ok{background:var(--fine-bg);color:var(--fine)} .warn{background:var(--tight-bg);color:var(--tight)} .no{background:var(--over-bg);color:var(--over)} .rec{background:var(--soft);color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--fg2);font-weight:600;font-size:13px}
+.overflow{overflow-x:auto}
+.ar{font-family:var(--arabic);direction:rtl;unicode-bidi:isolate}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--fg2)}
+/* logo directions */
+.logo-card{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.logo-card .stage{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.appicon{width:88px;height:88px;border-radius:22px;background:linear-gradient(135deg,var(--hero1),var(--hero2));display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(30,63,152,.32);flex:none}
+.appicon svg{width:56px;height:56px}
+.appicon.sm{width:48px;height:48px;border-radius:12px}.appicon.sm svg{width:30px;height:30px}
+.appicon.xs{width:28px;height:28px;border-radius:8px;box-shadow:none}.appicon.xs svg{width:18px;height:18px}
+.appicon.dark{background:#0E1524;border:1px solid #273350}
+.appicon.mono{background:#fff;border:1px solid #E1E6EF;box-shadow:none}
+.appicon.paper{background:#F2F4FA;border:1px solid #E1E6EF;box-shadow:none}
+.lockup{display:flex;align-items:center;gap:12px}
+.lockup .word{font-weight:600;letter-spacing:-.02em;font-size:28px}
+.lockup .word.ar{font-family:var(--arabic);font-size:30px}
+.stacked{display:flex;flex-direction:column;align-items:center;gap:10px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12px}
+.sw .c{height:60px}
+.sw .n{padding:8px 10px}
+.sw .n b{display:block;font-size:13px}
+.sw .n span{color:var(--fg2)}
+.spec{border:1px solid var(--line);border-radius:14px;padding:18px}
+.spec .big{font-size:40px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.spec .big.ar{font-family:var(--arabic)}
+.phone{width:300px;background:#F2F4FA;color:#141C33;border-radius:22px;padding:14px;box-shadow:var(--shadow);font-family:var(--sans)}
+.phone.rtl{direction:rtl;font-family:var(--arabic)}
+.phone .bar{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-bottom:8px}
+.phone .bar .sp{flex:1}
+.phone .ic{width:28px;height:28px;border-radius:9px;background:#fff;box-shadow:var(--shadow)}
+.phone .hero{border-radius:16px;padding:14px;background:linear-gradient(135deg,#1E3F98,#3A6FE0);color:#fff}
+.phone .hero .l{font-size:12px;opacity:.8}
+.phone .hero .n{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.phone .hero .n small{font-size:18px;font-weight:500}
+.phone .hero .m{font-size:12px;opacity:.85}
+.phone .hero .bar2{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:10px;position:relative}
+.phone .hero .bar2 i{position:absolute;inset:0 auto 0 0;width:68%;background:#fff;border-radius:3px}
+.phone.rtl .hero .bar2 i{inset:0 0 0 auto}
+.phone .hero .bar2 b{position:absolute;top:-4px;left:68%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateX(-50%)}
+.phone.rtl .hero .bar2 b{left:auto;right:68%;transform:translateX(50%)}
+.phone .row{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px;box-shadow:var(--shadow)}
+.phone .row .sq{width:10px;height:10px;border-radius:3px;background:#1F9D6A}
+.phone .row .sp{flex:1}
+.phone .row .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.voice{border-left:3px solid var(--brand);padding:10px 14px;border-radius:0 12px 12px 0;background:var(--bg);margin-top:8px}
+.voice b{display:block;font-size:12px;color:var(--fg2);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.dont{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.dont div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--fg2)}
+.dont div b{color:var(--over);display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.dont div.do b{color:var(--fine)}
+.decide{background:var(--soft);border-radius:14px;padding:16px 18px}
+.decide ol{margin:6px 0 0;padding-left:20px}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="url(#g0)"/><defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1E3F98"/><stop offset="1" stop-color="#3A6FE0"/></linearGradient></defs><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M12 2.6v2.2" stroke="#7FB0F0" stroke-width="1.8" stroke-linecap="round"/><path d="M12 7.2 13.6 12 12 16.8 10.4 12Z" fill="#fff"/></svg>
+  <div><h1>Kompas brand board</h1><p>Name check in three languages, three mark directions, and the concrete system the app will carry.</p></div>
+</header>
+
+<section>
+  <h2>1. The name</h2>
+  <p class="lede">The app answers one question: how much can I spend today without breaking my plan. A compass gives a heading, not a map. The name fits the job, and it travels.</p>
+  <div class="overflow"><table>
+    <tr><th>Language</th><th>Reads as</th><th>Meaning</th><th>Pronunciation</th><th>Verdict</th></tr>
+    <tr><td>English (default)</td><td>Kompas</td><td>Instantly read as "compass". The K makes it a name, not a word, which is what you want in a store listing.</td><td>KOM-pas</td><td><span class="verdict ok">works</span></td></tr>
+    <tr><td>Dutch</td><td>Kompas</td><td>The everyday Dutch word for compass. Native, warm, no explanation needed.</td><td>kom-PAS</td><td><span class="verdict ok">native</span></td></tr>
+    <tr><td>Arabic</td><td class="ar" style="font-size:18px">كومباس</td><td>Transliteration. Arabic speakers know the loanword; the native word is <span class="ar">بوصلة</span> (bawṣala). Keep the transliteration as the brand name and use <span class="ar">بوصلة</span> only in copy that explains the metaphor.</td><td>kūm-bās</td><td><span class="verdict ok">works</span></td></tr>
+  </table></div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="tile"><h4>Store name</h4><p><b>Kompas – safe to spend</b>. The suffix explains the promise in three words and helps search. Localised: "Kompas – vrij te besteden", <span class="ar">كومباس – المتاح للإنفاق</span>.</p></div>
+    <div class="tile"><h4>Name conflicts to know</h4><p>"Kompas" is an Indonesian newspaper and a common word in several markets; "Compass" is a US real-estate brand. For personal use and sharing with friends none of that matters. If it ever goes to a store, register as "Kompas Budget" or "Kompas Finance" as the developer name.</p></div>
+    <div class="tile"><h4>Alternatives considered</h4><p><b>Koers</b> (NL: heading) fails in English and Arabic. <b>Noord</b> and <b>Peil</b> are Dutch-only. <b>Heading</b> is generic. Kompas is the only candidate that reads in all three languages without a footnote.</p></div>
+  </div>
+  <h3>Tagline</h3>
+  <div class="grid g3">
+    <div class="tile"><h4>English</h4><p style="color:var(--fg);font-size:17px;font-weight:500">Know what you can spend today.</p></div>
+    <div class="tile"><h4>Dutch</h4><p style="color:var(--fg);font-size:17px;font-weight:500">Weet wat je vandaag kunt uitgeven.</p></div>
+    <div class="tile"><h4>Arabic</h4><p class="ar" style="color:var(--fg);font-size:19px;font-weight:500">اعرف كم تستطيع أن تنفق اليوم.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>2. The mark</h2>
+  <p class="lede">Three directions were explored. Direction C, the dial, was chosen on 13 September 2026. A and B stay here for the record.</p>
+  <div class="grid g3">
+    <div class="logo-card">
+      <div class="stage">
+        <div class="appicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 3.5 14.4 12 12 20.5 9.6 12Z" fill="#fff"/><path d="M12 3.5 14.4 12H9.6Z" fill="#7FB0F0"/></svg></div>
+        <div class="appicon sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 3.5 14.4 12 12 20.5 9.6 12Z" fill="#fff"/><path d="M12 3.5 14.4 12H9.6Z" fill="#7FB0F0"/></svg></div>
+        <div class="appicon xs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 3.5 14.4 12 12 20.5 9.6 12Z" fill="#fff"/><path d="M12 3.5 14.4 12H9.6Z" fill="#7FB0F0"/></svg></div>
+      </div>
+      <div><h4 style="margin:0 0 4px">A · Needle <span class="verdict" style="background:var(--bg);color:var(--fg2)">current</span></h4><p style="font-size:14px;color:var(--fg2)">The prototype's mark. Clean and legible at 28 px, but the full-height needle touches the ring and reads as a generic "location" glyph at small sizes.</p></div>
+    </div>
+    <div class="logo-card">
+      <div class="stage">
+        <div class="appicon"><svg viewBox="0 0 24 24"><path d="M7 4v16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12.5 15 20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12 14.5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12.5 3.5h6v6" fill="none" stroke="#7FB0F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="appicon sm"><svg viewBox="0 0 24 24"><path d="M7 4v16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12.5 15 20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12 14.5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12.5 3.5h6v6" fill="none" stroke="#7FB0F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="appicon xs"><svg viewBox="0 0 24 24"><path d="M7 4v16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12.5 15 20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12 14.5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12.5 3.5h6v6" fill="none" stroke="#7FB0F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div><h4 style="margin:0 0 4px">B · K-arrow monogram</h4><p style="font-size:14px;color:var(--fg2)">The K's upper arm becomes an arrowhead pointing north-east. Ownable and letter-based, but it drops the ring, so the "compass" story is only implied, and it doesn't work with the Arabic wordmark.</p></div>
+    </div>
+    <div class="logo-card" style="border-color:var(--brand);box-shadow:0 0 0 3px var(--soft)">
+      <div class="stage">
+        <div class="appicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>
+        <div class="appicon sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>
+        <div class="appicon xs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>
+      </div>
+      <div><h4 style="margin:0 0 4px">C · Dial <span class="verdict ok">chosen</span></h4><p style="font-size:14px;color:var(--fg2)">A ring with a bright tick at north and a needle inside. The tick is the same tick that sits on every pace ruler in the app ("where you are in the cycle"), so the logo and the signature component share one idea. The needle floats inside the ring, which keeps it crisp at 16 px. At the smallest size the side ticks drop away.</p></div>
+    </div>
+  </div>
+
+  <h3>Lockups (direction C)</h3>
+  <div class="grid g3">
+    <div class="tile"><div class="lockup"><div class="appicon sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div><span class="word">Kompas</span></div><p style="margin-top:10px">Horizontal, Latin. App header, store listing, documents.</p></div>
+    <div class="tile"><div class="lockup" style="direction:rtl"><div class="appicon sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div><span class="word ar">كومباس</span></div><p style="margin-top:10px">Horizontal, Arabic. The mark stays on the reading-start side, so it moves to the right in RTL. The needle still points north; it is never mirrored.</p></div>
+    <div class="tile"><div class="stacked"><div class="appicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div><span class="word" style="font-weight:600;font-size:22px;letter-spacing:-.02em">Kompas</span></div><p style="margin-top:10px;text-align:center">Stacked. Splash screen, share card, avatar.</p></div>
+  </div>
+
+  <h3>Colour variants and where each goes</h3>
+  <div class="grid g4">
+    <div class="tile" style="text-align:center"><div class="appicon" style="margin:0 auto 8px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div><b>App icon</b><p>Gradient tile, white mark, glow tick. Android adaptive icon: this is the foreground on a gradient background layer.</p></div>
+    <div class="tile" style="text-align:center"><div class="appicon dark" style="margin:0 auto 8px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#7FA6FF" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#9CC3FF" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(127,166,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#7FA6FF"/></svg></div><b>On dark</b><p>Brand blue mark on ink. Dark-theme splash and headers.</p></div>
+    <div class="tile" style="text-align:center"><div class="appicon paper" style="margin:0 auto 8px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#2557D6" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#2557D6" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(37,87,214,.5)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#2557D6"/></svg></div><b>On light</b><p>Brand blue on paper. In-app light headers, documents.</p></div>
+    <div class="tile" style="text-align:center"><div class="appicon mono" style="margin:0 auto 8px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#141C33" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#141C33" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#141C33"/></svg></div><b>Mono</b><p>Single colour. Notification icon (Android renders it white), print, favicon at 16 px.</p></div>
+  </div>
+  <h3>Rules</h3>
+  <div class="dont">
+    <div class="do"><b>Do</b>Keep clear space equal to the ring's diameter on all sides. Minimum size 16 px mark, 96 px lockup.</div>
+    <div class="do"><b>Do</b>Use the mark alone when the word "Kompas" is already on screen (tab bar, sub-screen headers).</div>
+    <div><b>Don't</b>Rotate or mirror the needle. North stays up in every language, including right-to-left.</div>
+    <div><b>Don't</b>Recolour the mark in category or status colours. It only appears in brand blue, white, ink, or the gradient tile.</div>
+    <div><b>Don't</b>Add a drop shadow to the mark itself; the tile carries the shadow.</div>
+    <div><b>Don't</b>Set the wordmark in any face other than IBM Plex Sans (Latin) or IBM Plex Sans Arabic.</div>
+  </div>
+</section>
+
+<section>
+  <h2>3. Colour</h2>
+  <p class="lede">Three jobs, three families. Names are what they will be called in Figma and in conversation.</p>
+  <h3>Brand</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#2557D6"></div><div class="n"><b>Kompas Blue</b><span>#2557D6 · actions, links, active tab</span></div></div>
+    <div class="sw"><div class="c" style="background:#173C9C"></div><div class="n"><b>Deep Blue</b><span>#173C9C · gradient end, pressed</span></div></div>
+    <div class="sw"><div class="c" style="background:linear-gradient(135deg,#1E3F98,#3A6FE0)"></div><div class="n"><b>Heading gradient</b><span>#1E3F98 → #3A6FE0 · hero, FAB, icon</span></div></div>
+    <div class="sw"><div class="c" style="background:#7FB0F0"></div><div class="n"><b>Glow</b><span>#7FB0F0 · the north tick, highlights</span></div></div>
+    <div class="sw"><div class="c" style="background:#E6EDFF"></div><div class="n"><b>Soft Blue</b><span>#E6EDFF · tinted backgrounds</span></div></div>
+    <div class="sw"><div class="c" style="background:#141C33"></div><div class="n"><b>Ink</b><span>#141C33 · text, mono mark</span></div></div>
+    <div class="sw"><div class="c" style="background:#F2F4FA;border-bottom:1px solid var(--line)"></div><div class="n"><b>Paper</b><span>#F2F4FA · app background</span></div></div>
+  </div>
+  <h3>Status (the only colours that carry judgement)</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#1E9A63"></div><div class="n"><b>On track</b><span>#1E9A63 · fine</span></div></div>
+    <div class="sw"><div class="c" style="background:#D98A00"></div><div class="n"><b>Ahead of pace</b><span>#D98A00 · tight</span></div></div>
+    <div class="sw"><div class="c" style="background:#DA3B34"></div><div class="n"><b>Over</b><span>#DA3B34 · over limit</span></div></div>
+  </div>
+  <h3>Categories (one hue each, learned once)</h3>
+  <div class="swatches">
+    <div class="sw"><div class="c" style="background:#1F9D6A"></div><div class="n"><b>Groceries</b><span>#1F9D6A</span></div></div>
+    <div class="sw"><div class="c" style="background:#E8772E"></div><div class="n"><b>Eating out</b><span>#E8772E</span></div></div>
+    <div class="sw"><div class="c" style="background:#E0455E"></div><div class="n"><b>Delivery</b><span>#E0455E</span></div></div>
+    <div class="sw"><div class="c" style="background:#B5722A"></div><div class="n"><b>Coffee & snacks</b><span>#B5722A</span></div></div>
+    <div class="sw"><div class="c" style="background:#2F80ED"></div><div class="n"><b>Transport</b><span>#2F80ED</span></div></div>
+    <div class="sw"><div class="c" style="background:#8E4BD6"></div><div class="n"><b>Clothing</b><span>#8E4BD6</span></div></div>
+    <div class="sw"><div class="c" style="background:#0E8C8C"></div><div class="n"><b>Housing / fixed</b><span>#0E8C8C</span></div></div>
+    <div class="sw"><div class="c" style="background:#5B5BD6"></div><div class="n"><b>Subscriptions</b><span>#5B5BD6</span></div></div>
+    <div class="sw"><div class="c" style="background:#7C3AED"></div><div class="n"><b>Savings</b><span>#7C3AED</span></div></div>
+    <div class="sw"><div class="c" style="background:#6B7A99"></div><div class="n"><b>Other</b><span>#6B7A99</span></div></div>
+  </div>
+  <p style="margin-top:12px;font-size:14px;color:var(--fg2)">Green is shared between "on track" and "groceries / income" on purpose: both mean "as planned". Red is shared between "over" and "delivery": the one category that most often breaks the plan. Every other category hue is distinct from the status set.</p>
+</section>
+
+<section>
+  <h2>4. Typography for three scripts</h2>
+  <p class="lede">One family, two scripts. IBM Plex Sans for English and Dutch, IBM Plex Sans Arabic for Arabic. They share weights, x-height logic and tabular figures, so mixed lines (an Arabic label next to a euro amount) sit on one baseline.</p>
+  <div class="grid g2">
+    <div class="spec"><div class="mono" style="margin-bottom:8px">IBM Plex Sans · 400 / 500 / 600 / 700</div><div class="big">€ 412,<span style="font-size:24px;font-weight:500">30</span></div><div style="margin-top:8px;font-weight:600;font-size:20px">Safe to spend</div><div style="color:var(--fg2)">€ 23 per day, 11 days to payday</div><div style="margin-top:8px;font-weight:600;font-size:20px">Vrij te besteden</div><div style="color:var(--fg2)">€ 23 per dag, nog 11 dagen tot salaris</div></div>
+    <div class="spec ar"><div class="mono" style="margin-bottom:8px;direction:ltr;text-align:right">IBM Plex Sans Arabic · 400 / 500 / 600 / 700</div><div class="big" style="direction:ltr;text-align:right">€ 412,<span style="font-size:24px;font-weight:500">30</span></div><div style="margin-top:8px;font-weight:600;font-size:22px">المتاح للإنفاق</div><div style="color:var(--fg2)">€ 23 في اليوم، 11 يومًا حتى الراتب</div><div style="margin-top:8px;font-weight:600;font-size:22px">الميزانيات</div><div style="color:var(--fg2)">البقالة € 312 من € 480</div></div>
+  </div>
+  <div class="overflow" style="margin-top:14px"><table>
+    <tr><th>Rule</th><th>Detail</th></tr>
+    <tr><td>Digits</td><td>Western digits (0–9) in all three languages, with Dutch formatting (€ 1.234,56) because the money is Dutch. Amounts are always left-to-right, isolated inside Arabic text so the euro sign and cents don't flip.</td></tr>
+    <tr><td>Sizes</td><td>Arabic runs one to two px larger than Latin at the same role (body 16 → 17, meta 14 → 15) to match visual size. Line height 1.6 for Arabic paragraphs.</td></tr>
+    <tr><td>Weights</td><td>Wordmark 600. Headings 600. Body 400. Amounts 500. Same in all scripts.</td></tr>
+    <tr><td>Case</td><td>Sentence case in English and Dutch. No all-caps anywhere.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>5. Three languages, one app</h2>
+  <p class="lede">English is the default. Dutch and Arabic are full peers, not translations bolted on. Arabic flips the layout; the brand and the numbers hold still.</p>
+  <div class="grid g2" style="align-items:start">
+    <div class="phone">
+      <div class="bar"><div class="appicon xs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>Kompas<span class="sp"></span><span class="ic"></span><span class="ic"></span></div>
+      <div class="hero"><div class="l">Safe to spend</div><div class="n">€ 412,<small>30</small></div><div class="m">€ 23 per day, 11 days to payday</div><div class="bar2"><i></i><b></b></div></div>
+      <div class="row"><span class="sq"></span>Groceries<span class="sp"></span><span class="num">€ 312 of € 480</span></div>
+      <div class="row"><span class="sq" style="background:#E8772E"></span>Eating out<span class="sp"></span><span class="num" style="color:#DA3B34">€ 96 of € 90</span></div>
+    </div>
+    <div class="phone rtl">
+      <div class="bar"><div class="appicon xs"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="#7FB0F0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></div>كومباس<span class="sp"></span><span class="ic"></span><span class="ic"></span></div>
+      <div class="hero"><div class="l">المتاح للإنفاق</div><div class="n" style="direction:ltr;text-align:right">€ 412,<small>30</small></div><div class="m">€ 23 في اليوم، 11 يومًا حتى الراتب</div><div class="bar2"><i></i><b></b></div></div>
+      <div class="row"><span class="sq"></span>البقالة<span class="sp"></span><span class="num">€ 312 من € 480</span></div>
+      <div class="row"><span class="sq" style="background:#E8772E"></span>الأكل خارج المنزل<span class="sp"></span><span class="num" style="color:#DA3B34">€ 96 من € 90</span></div>
+    </div>
+  </div>
+  <div class="overflow" style="margin-top:14px"><table>
+    <tr><th>Element</th><th>English / Dutch</th><th>Arabic (RTL)</th></tr>
+    <tr><td>Layout</td><td>Left to right</td><td>Mirrored: brand bar mark on the right, amounts on the left, chevrons flipped, tab order reversed</td></tr>
+    <tr><td>Pace ruler</td><td>Fills left to right</td><td>Fills right to left, tick mirrored with it. Time runs with the reading direction.</td></tr>
+    <tr><td>Charts with a time axis</td><td>Oldest left</td><td>Oldest right. Donut and bar pairs mirror with the layout.</td></tr>
+    <tr><td>Logo</td><td>Mark left of wordmark</td><td>Mark right of wordmark; needle never mirrored</td></tr>
+    <tr><td>Amounts, dates, IBANs</td><td>As is</td><td>Kept left-to-right as isolated runs; Dutch number format everywhere</td></tr>
+    <tr><td>Icons</td><td>Lucide</td><td>Directional icons (chevrons, arrows, send) mirror; symmetric icons don't</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>6. Voice in three languages</h2>
+  <p class="lede">Calm, factual, on the owner's side. Numbers first, one sentence of context, no exclamation marks, no praise, no blame. The same rules hold in every language; the register adapts.</p>
+  <div class="grid g3">
+    <div class="tile"><h4>English</h4><p>Plain, direct, second person. Contractions are fine. No "great job", no "oops".</p>
+      <div class="voice"><b>Budget over</b>€ 96 of € 90, € 6 over. Then € 16 per day until payday.</div>
+      <div class="voice"><b>Error</b>Bank not reachable. Your data is from yesterday. Try again later.</div></div>
+    <div class="tile"><h4>Dutch</h4><p>Informal "je", Dutch directness, no marketing warmth. Never "helaas", "weer", "nog steeds".</p>
+      <div class="voice"><b>Budget over</b>€ 96 van € 90, € 6 over. Daarna € 16 per dag tot salaris.</div>
+      <div class="voice"><b>Error</b>Bank niet bereikbaar. Je gegevens zijn van gisteren. Probeer later opnieuw.</div></div>
+    <div class="tile"><h4>Arabic</h4><p>Modern Standard Arabic, addressed to "you" (masculine default is avoided by phrasing around the thing, not the person, where possible). No religious formulas, no exclamation marks.</p>
+      <div class="voice ar"><b style="direction:rtl">تجاوز الميزانية</b>€ 96 من € 90، زيادة € 6. بعدها € 16 في اليوم حتى الراتب.</div>
+      <div class="voice ar"><b style="direction:rtl">خطأ</b>تعذّر الوصول إلى البنك. بياناتك من الأمس. حاول لاحقًا.</div></div>
+  </div>
+  <h3>The five words that recur</h3>
+  <div class="overflow"><table>
+    <tr><th>English</th><th>Dutch</th><th>Arabic</th><th>Where</th></tr>
+    <tr><td>Safe to spend</td><td>Vrij te besteden</td><td class="ar">المتاح للإنفاق</td><td>Hero label, store tagline</td></tr>
+    <tr><td>Payday</td><td>Salaris</td><td class="ar">الراتب</td><td>Every cycle sentence</td></tr>
+    <tr><td>On track / Ahead / Over</td><td>Op schema / Voor op schema / Over</td><td class="ar">على المسار / متقدّم / تجاوز</td><td>Status chips</td></tr>
+    <tr><td>Fits. / Tight. / Not now.</td><td>Past. / Krap. / Niet nu.</td><td class="ar">يناسب. / ضيّق. / ليس الآن.</td><td>Check verdict</td></tr>
+    <tr><td>Confirm</td><td>Bevestigen</td><td class="ar">تأكيد</td><td>Primary buttons</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>7. Sharing it with friends</h2>
+  <p class="lede">Built for one person, but designed so a friend can install it without it feeling like someone else's tool.</p>
+  <div class="grid g3">
+    <div class="tile"><h4>Nothing personal in the brand</h4><p>No owner name in the app name, splash or default data. The demo dataset is replaced by the first import; the empty state says "Import your transactions" in the user's language.</p></div>
+    <div class="tile"><h4>Language follows the phone</h4><p>First launch picks the phone's language if it is English, Dutch or Arabic; otherwise English. The switch lives in Settings, not onboarding.</p></div>
+    <div class="tile"><h4>Bank-neutral wording</h4><p>"Connect your bank" instead of "Koppel ABN AMRO" once more than one bank is supported; the bank name appears in the row, not the button.</p></div>
+    <div class="tile"><h4>Share card</h4><p>A stacked lockup on the gradient with the tagline, 1080 × 1080, for sending the install link. No numbers on it, ever.</p></div>
+    <div class="tile"><h4>Privacy line</h4><p>One sentence, same in every language: "Your data stays on your phone." It appears on the splash and in About. It is part of the brand promise, not a legal footer.</p></div>
+    <div class="tile"><h4>Notifications</h4><p>Mono mark as the small icon, app name "Kompas", title ≤ 40 characters, one action. Same calm voice.</p></div>
+  </div>
+</section>
+
+<section class="decide">
+  <h2>What needs your decision</h2>
+  <ol>
+    <li><b>Mark:</b> C (dial). Decided.</li>
+    <li><b>Store name suffix:</b> "safe to spend". Kept.</li>
+    <li><b>Arabic digits:</b> Western 0–9. Decided.</li>
+    <li><b>Prototype languages:</b> English default, Dutch and Arabic (right-to-left) all in the prototype. Done.</li>
+  </ol>
+</section>
+</div>

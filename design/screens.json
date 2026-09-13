@@ -1,0 +1,826 @@
+{
+  "generated": "2026-09-13T20:13:41.920Z",
+  "size": {
+    "width": 412,
+    "height": 915
+  },
+  "languages": [
+    "en",
+    "nl",
+    "ar"
+  ],
+  "screens": [
+    {
+      "id": "today",
+      "label": "Today — data",
+      "group": "Vandaag",
+      "component": "Screen/Today",
+      "files": {
+        "en": "reference/en/today.png",
+        "nl": "reference/nl/today.png",
+        "ar": "reference/ar/today.png"
+      }
+    },
+    {
+      "id": "today-setup",
+      "label": "Today — first run",
+      "group": "Vandaag",
+      "component": "Screen/Today-FirstRun",
+      "files": {
+        "en": "reference/en/today-setup.png",
+        "nl": "reference/nl/today-setup.png",
+        "ar": "reference/ar/today-setup.png"
+      }
+    },
+    {
+      "id": "today-payday",
+      "label": "Today — payday + Sunday",
+      "group": "Vandaag",
+      "component": "Screen/Today-Payday",
+      "files": {
+        "en": "reference/en/today-payday.png",
+        "nl": "reference/nl/today-payday.png",
+        "ar": "reference/ar/today-payday.png"
+      }
+    },
+    {
+      "id": "today-negative",
+      "label": "Today — negative + stale",
+      "group": "Vandaag",
+      "component": "Screen/Today-Negative",
+      "files": {
+        "en": "reference/en/today-negative.png",
+        "nl": "reference/nl/today-negative.png",
+        "ar": "reference/ar/today-negative.png"
+      }
+    },
+    {
+      "id": "today-nopayday",
+      "label": "Today — no payday",
+      "group": "Vandaag",
+      "component": "Screen/Today-NoPayday",
+      "files": {
+        "en": "reference/en/today-nopayday.png",
+        "nl": "reference/nl/today-nopayday.png",
+        "ar": "reference/ar/today-nopayday.png"
+      }
+    },
+    {
+      "id": "review",
+      "label": "Weekly review (Sunday)",
+      "group": "Vandaag",
+      "component": "Screen/WeeklyReview",
+      "files": {
+        "en": "reference/en/review.png",
+        "nl": "reference/nl/review.png",
+        "ar": "reference/ar/review.png"
+      }
+    },
+    {
+      "id": "inbox",
+      "label": "Inbox",
+      "group": "Vandaag",
+      "component": "Screen/Inbox",
+      "files": {
+        "en": "reference/en/inbox.png",
+        "nl": "reference/nl/inbox.png",
+        "ar": "reference/ar/inbox.png"
+      }
+    },
+    {
+      "id": "chat",
+      "label": "Chat",
+      "group": "Vandaag",
+      "component": "Screen/Chat",
+      "files": {
+        "en": "reference/en/chat.png",
+        "nl": "reference/nl/chat.png",
+        "ar": "reference/ar/chat.png"
+      }
+    },
+    {
+      "id": "inbox-empty",
+      "label": "Inbox — empty",
+      "group": "Vandaag",
+      "component": "Screen/Inbox-Empty",
+      "files": {
+        "en": "reference/en/inbox-empty.png",
+        "nl": "reference/nl/inbox-empty.png",
+        "ar": "reference/ar/inbox-empty.png"
+      }
+    },
+    {
+      "id": "chat-empty",
+      "label": "Chat — empty",
+      "group": "Vandaag",
+      "component": "Screen/Chat-Empty",
+      "files": {
+        "en": "reference/en/chat-empty.png",
+        "nl": "reference/nl/chat-empty.png",
+        "ar": "reference/ar/chat-empty.png"
+      }
+    },
+    {
+      "id": "transactions",
+      "label": "Transactions",
+      "group": "Transacties",
+      "component": "Screen/Transactions",
+      "files": {
+        "en": "reference/en/transactions.png",
+        "nl": "reference/nl/transactions.png",
+        "ar": "reference/ar/transactions.png"
+      }
+    },
+    {
+      "id": "transactions-empty",
+      "label": "Transactions — empty",
+      "group": "Transacties",
+      "component": "Screen/Transactions-Empty",
+      "files": {
+        "en": "reference/en/transactions-empty.png",
+        "nl": "reference/nl/transactions-empty.png",
+        "ar": "reference/ar/transactions-empty.png"
+      }
+    },
+    {
+      "id": "tx-detail",
+      "label": "Transaction detail",
+      "group": "Transacties",
+      "component": "Screen/TransactionDetail",
+      "files": {
+        "en": "reference/en/tx-detail.png",
+        "nl": "reference/nl/tx-detail.png",
+        "ar": "reference/ar/tx-detail.png"
+      }
+    },
+    {
+      "id": "receipt-detail",
+      "label": "Receipt detail",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail",
+      "files": {
+        "en": "reference/en/receipt-detail.png",
+        "nl": "reference/nl/receipt-detail.png",
+        "ar": "reference/ar/receipt-detail.png"
+      }
+    },
+    {
+      "id": "tx-detail-commit",
+      "label": "Detail — fixed cost",
+      "group": "Transacties",
+      "component": "Screen/TransactionDetail-Commitment",
+      "files": {
+        "en": "reference/en/tx-detail-commit.png",
+        "nl": "reference/nl/tx-detail-commit.png",
+        "ar": "reference/ar/tx-detail-commit.png"
+      }
+    },
+    {
+      "id": "tx-detail-pending",
+      "label": "Detail — pending purchase (mail, Klarna)",
+      "group": "Transacties",
+      "component": "Screen/TransactionDetail-PendingPurchase",
+      "files": {
+        "en": "reference/en/tx-detail-pending.png",
+        "nl": "reference/nl/tx-detail-pending.png",
+        "ar": "reference/ar/tx-detail-pending.png"
+      }
+    },
+    {
+      "id": "scan-camera",
+      "label": "Camera",
+      "group": "Scan",
+      "component": "Screen/ScanCamera",
+      "files": {
+        "en": "reference/en/scan-camera.png",
+        "nl": "reference/nl/scan-camera.png",
+        "ar": "reference/ar/scan-camera.png"
+      }
+    },
+    {
+      "id": "scan-processing",
+      "label": "Processing",
+      "group": "Scan",
+      "component": "Screen/ScanProcessing",
+      "files": {
+        "en": "reference/en/scan-processing.png",
+        "nl": "reference/nl/scan-processing.png",
+        "ar": "reference/ar/scan-processing.png"
+      }
+    },
+    {
+      "id": "scan-review",
+      "label": "Receipt review",
+      "group": "Scan",
+      "component": "Screen/ReceiptReview",
+      "files": {
+        "en": "reference/en/scan-review.png",
+        "nl": "reference/nl/scan-review.png",
+        "ar": "reference/ar/scan-review.png"
+      }
+    },
+    {
+      "id": "scan-failed",
+      "label": "Processing — failed",
+      "group": "Scan",
+      "component": "Screen/ScanFailed",
+      "files": {
+        "en": "reference/en/scan-failed.png",
+        "nl": "reference/nl/scan-failed.png",
+        "ar": "reference/ar/scan-failed.png"
+      }
+    },
+    {
+      "id": "plan",
+      "label": "Plan hub",
+      "group": "Plan",
+      "component": "Screen/Plan",
+      "files": {
+        "en": "reference/en/plan.png",
+        "nl": "reference/nl/plan.png",
+        "ar": "reference/ar/plan.png"
+      }
+    },
+    {
+      "id": "plan-confirm",
+      "label": "To confirm",
+      "group": "Plan",
+      "component": "Screen/PlanConfirm",
+      "files": {
+        "en": "reference/en/plan-confirm.png",
+        "nl": "reference/nl/plan-confirm.png",
+        "ar": "reference/ar/plan-confirm.png"
+      }
+    },
+    {
+      "id": "plan-confirm-mail",
+      "label": "To confirm — mail senders",
+      "group": "Plan",
+      "component": "Screen/PlanConfirm-Senders",
+      "files": {
+        "en": "reference/en/plan-confirm-mail.png",
+        "nl": "reference/nl/plan-confirm-mail.png",
+        "ar": "reference/ar/plan-confirm-mail.png"
+      }
+    },
+    {
+      "id": "plan-income",
+      "label": "Income",
+      "group": "Plan",
+      "component": "Screen/PlanIncome",
+      "files": {
+        "en": "reference/en/plan-income.png",
+        "nl": "reference/nl/plan-income.png",
+        "ar": "reference/ar/plan-income.png"
+      }
+    },
+    {
+      "id": "plan-fixed",
+      "label": "Fixed costs",
+      "group": "Plan",
+      "component": "Screen/PlanFixed",
+      "files": {
+        "en": "reference/en/plan-fixed.png",
+        "nl": "reference/nl/plan-fixed.png",
+        "ar": "reference/ar/plan-fixed.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail",
+      "label": "Fixed cost detail",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail",
+      "files": {
+        "en": "reference/en/plan-fixed-detail.png",
+        "nl": "reference/nl/plan-fixed-detail.png",
+        "ar": "reference/ar/plan-fixed-detail.png"
+      }
+    },
+    {
+      "id": "plan-provisions",
+      "label": "Provisions & calendar",
+      "group": "Plan",
+      "component": "Screen/PlanProvisions",
+      "files": {
+        "en": "reference/en/plan-provisions.png",
+        "nl": "reference/nl/plan-provisions.png",
+        "ar": "reference/ar/plan-provisions.png"
+      }
+    },
+    {
+      "id": "plan-goals",
+      "label": "Goals",
+      "group": "Plan",
+      "component": "Screen/PlanGoals",
+      "files": {
+        "en": "reference/en/plan-goals.png",
+        "nl": "reference/nl/plan-goals.png",
+        "ar": "reference/ar/plan-goals.png"
+      }
+    },
+    {
+      "id": "plan-budgets",
+      "label": "Budgets",
+      "group": "Plan",
+      "component": "Screen/PlanBudgets",
+      "files": {
+        "en": "reference/en/plan-budgets.png",
+        "nl": "reference/nl/plan-budgets.png",
+        "ar": "reference/ar/plan-budgets.png"
+      }
+    },
+    {
+      "id": "plan-proposal",
+      "label": "Proposal",
+      "group": "Plan",
+      "component": "Screen/PlanProposal",
+      "files": {
+        "en": "reference/en/plan-proposal.png",
+        "nl": "reference/nl/plan-proposal.png",
+        "ar": "reference/ar/plan-proposal.png"
+      }
+    },
+    {
+      "id": "plan-whatif",
+      "label": "What-if",
+      "group": "Plan",
+      "component": "Screen/PlanWhatIf",
+      "files": {
+        "en": "reference/en/plan-whatif.png",
+        "nl": "reference/nl/plan-whatif.png",
+        "ar": "reference/ar/plan-whatif.png"
+      }
+    },
+    {
+      "id": "plan-wishlist",
+      "label": "Wishlist",
+      "group": "Plan",
+      "component": "Screen/PlanWishlist",
+      "files": {
+        "en": "reference/en/plan-wishlist.png",
+        "nl": "reference/nl/plan-wishlist.png",
+        "ar": "reference/ar/plan-wishlist.png"
+      }
+    },
+    {
+      "id": "plan-liabilities",
+      "label": "Outstanding (Klarna)",
+      "group": "Plan",
+      "component": "Screen/PlanLiabilities",
+      "files": {
+        "en": "reference/en/plan-liabilities.png",
+        "nl": "reference/nl/plan-liabilities.png",
+        "ar": "reference/ar/plan-liabilities.png"
+      }
+    },
+    {
+      "id": "plan-contracts",
+      "label": "Contracts",
+      "group": "Plan",
+      "component": "Screen/PlanContracts",
+      "files": {
+        "en": "reference/en/plan-contracts.png",
+        "nl": "reference/nl/plan-contracts.png",
+        "ar": "reference/ar/plan-contracts.png"
+      }
+    },
+    {
+      "id": "plan-empty",
+      "label": "Plan — empty",
+      "group": "Plan",
+      "component": "Screen/Plan-Empty",
+      "files": {
+        "en": "reference/en/plan-empty.png",
+        "nl": "reference/nl/plan-empty.png",
+        "ar": "reference/ar/plan-empty.png"
+      }
+    },
+    {
+      "id": "insights",
+      "label": "Overview",
+      "group": "Inzicht",
+      "component": "Screen/Insights",
+      "files": {
+        "en": "reference/en/insights.png",
+        "nl": "reference/nl/insights.png",
+        "ar": "reference/ar/insights.png"
+      }
+    },
+    {
+      "id": "insights-category",
+      "label": "Category",
+      "group": "Inzicht",
+      "component": "Screen/InsightsCategory",
+      "files": {
+        "en": "reference/en/insights-category.png",
+        "nl": "reference/nl/insights-category.png",
+        "ar": "reference/ar/insights-category.png"
+      }
+    },
+    {
+      "id": "insights-groceries",
+      "label": "Groceries → subcategories",
+      "group": "Inzicht",
+      "component": "Screen/InsightsGroceries",
+      "files": {
+        "en": "reference/en/insights-groceries.png",
+        "nl": "reference/nl/insights-groceries.png",
+        "ar": "reference/ar/insights-groceries.png"
+      }
+    },
+    {
+      "id": "insights-subcategory",
+      "label": "Subcategory → products",
+      "group": "Inzicht",
+      "component": "Screen/InsightsSubcategory",
+      "files": {
+        "en": "reference/en/insights-subcategory.png",
+        "nl": "reference/nl/insights-subcategory.png",
+        "ar": "reference/ar/insights-subcategory.png"
+      }
+    },
+    {
+      "id": "insights-product",
+      "label": "Product patterns",
+      "group": "Inzicht",
+      "component": "Screen/InsightsProduct",
+      "files": {
+        "en": "reference/en/insights-product.png",
+        "nl": "reference/nl/insights-product.png",
+        "ar": "reference/ar/insights-product.png"
+      }
+    },
+    {
+      "id": "insights-movers",
+      "label": "Movers",
+      "group": "Inzicht",
+      "component": "Screen/InsightsMovers",
+      "files": {
+        "en": "reference/en/insights-movers.png",
+        "nl": "reference/nl/insights-movers.png",
+        "ar": "reference/ar/insights-movers.png"
+      }
+    },
+    {
+      "id": "insights-compare",
+      "label": "Compare + narration",
+      "group": "Inzicht",
+      "component": "Screen/InsightsCompare",
+      "files": {
+        "en": "reference/en/insights-compare.png",
+        "nl": "reference/nl/insights-compare.png",
+        "ar": "reference/ar/insights-compare.png"
+      }
+    },
+    {
+      "id": "insights-leaks",
+      "label": "Leaks",
+      "group": "Inzicht",
+      "component": "Screen/InsightsLeaks",
+      "files": {
+        "en": "reference/en/insights-leaks.png",
+        "nl": "reference/nl/insights-leaks.png",
+        "ar": "reference/ar/insights-leaks.png"
+      }
+    },
+    {
+      "id": "insights-health",
+      "label": "Health",
+      "group": "Inzicht",
+      "component": "Screen/InsightsHealth",
+      "files": {
+        "en": "reference/en/insights-health.png",
+        "nl": "reference/nl/insights-health.png",
+        "ar": "reference/ar/insights-health.png"
+      }
+    },
+    {
+      "id": "settings",
+      "label": "Settings hub",
+      "group": "Instellingen",
+      "component": "Screen/Settings",
+      "files": {
+        "en": "reference/en/settings.png",
+        "nl": "reference/nl/settings.png",
+        "ar": "reference/ar/settings.png"
+      }
+    },
+    {
+      "id": "settings-server",
+      "label": "Server",
+      "group": "Instellingen",
+      "component": "Screen/SettingsServer",
+      "files": {
+        "en": "reference/en/settings-server.png",
+        "nl": "reference/nl/settings-server.png",
+        "ar": "reference/ar/settings-server.png"
+      }
+    },
+    {
+      "id": "settings-banks",
+      "label": "Banks",
+      "group": "Instellingen",
+      "component": "Screen/SettingsBanks",
+      "files": {
+        "en": "reference/en/settings-banks.png",
+        "nl": "reference/nl/settings-banks.png",
+        "ar": "reference/ar/settings-banks.png"
+      }
+    },
+    {
+      "id": "settings-bank-add",
+      "label": "Add bank",
+      "group": "Instellingen",
+      "component": "Screen/SettingsBankAdd",
+      "files": {
+        "en": "reference/en/settings-bank-add.png",
+        "nl": "reference/nl/settings-bank-add.png",
+        "ar": "reference/ar/settings-bank-add.png"
+      }
+    },
+    {
+      "id": "settings-bank",
+      "label": "Bank accounts",
+      "group": "Instellingen",
+      "component": "Screen/SettingsBank",
+      "files": {
+        "en": "reference/en/settings-bank.png",
+        "nl": "reference/nl/settings-bank.png",
+        "ar": "reference/ar/settings-bank.png"
+      }
+    },
+    {
+      "id": "settings-receipts",
+      "label": "Receipt sources",
+      "group": "Instellingen",
+      "component": "Screen/SettingsReceipts",
+      "files": {
+        "en": "reference/en/settings-receipts.png",
+        "nl": "reference/nl/settings-receipts.png",
+        "ar": "reference/ar/settings-receipts.png"
+      }
+    },
+    {
+      "id": "settings-webview",
+      "label": "WebView login",
+      "group": "Instellingen",
+      "component": "Screen/WebViewLogin",
+      "files": {
+        "en": "reference/en/settings-webview.png",
+        "nl": "reference/nl/settings-webview.png",
+        "ar": "reference/ar/settings-webview.png"
+      }
+    },
+    {
+      "id": "settings-mail",
+      "label": "E-mail",
+      "group": "Instellingen",
+      "component": "Screen/SettingsMail",
+      "files": {
+        "en": "reference/en/settings-mail.png",
+        "nl": "reference/nl/settings-mail.png",
+        "ar": "reference/ar/settings-mail.png"
+      }
+    },
+    {
+      "id": "settings-ai",
+      "label": "AI provider",
+      "group": "Instellingen",
+      "component": "Screen/SettingsAI",
+      "files": {
+        "en": "reference/en/settings-ai.png",
+        "nl": "reference/nl/settings-ai.png",
+        "ar": "reference/ar/settings-ai.png"
+      }
+    },
+    {
+      "id": "settings-import",
+      "label": "Import CAMT",
+      "group": "Instellingen",
+      "component": "Screen/SettingsImport",
+      "files": {
+        "en": "reference/en/settings-import.png",
+        "nl": "reference/nl/settings-import.png",
+        "ar": "reference/ar/settings-import.png"
+      }
+    },
+    {
+      "id": "settings-backup",
+      "label": "Backup",
+      "group": "Instellingen",
+      "component": "Screen/SettingsBackup",
+      "files": {
+        "en": "reference/en/settings-backup.png",
+        "nl": "reference/nl/settings-backup.png",
+        "ar": "reference/ar/settings-backup.png"
+      }
+    },
+    {
+      "id": "settings-notifications",
+      "label": "Notifications",
+      "group": "Instellingen",
+      "component": "Screen/SettingsNotifications",
+      "files": {
+        "en": "reference/en/settings-notifications.png",
+        "nl": "reference/nl/settings-notifications.png",
+        "ar": "reference/ar/settings-notifications.png"
+      }
+    },
+    {
+      "id": "settings-telegram",
+      "label": "Telegram",
+      "group": "Instellingen",
+      "component": "Screen/SettingsTelegram",
+      "files": {
+        "en": "reference/en/settings-telegram.png",
+        "nl": "reference/nl/settings-telegram.png",
+        "ar": "reference/ar/settings-telegram.png"
+      }
+    },
+    {
+      "id": "settings-language",
+      "label": "Language & theme",
+      "group": "Instellingen",
+      "component": "Screen/SettingsLanguage",
+      "files": {
+        "en": "reference/en/settings-language.png",
+        "nl": "reference/nl/settings-language.png",
+        "ar": "reference/ar/settings-language.png"
+      }
+    },
+    {
+      "id": "settings-diagnostics",
+      "label": "Diagnostics",
+      "group": "Instellingen",
+      "component": "Screen/SettingsDiagnostics",
+      "files": {
+        "en": "reference/en/settings-diagnostics.png",
+        "nl": "reference/nl/settings-diagnostics.png",
+        "ar": "reference/ar/settings-diagnostics.png"
+      }
+    },
+    {
+      "id": "settings-log",
+      "label": "Log viewer",
+      "group": "Instellingen",
+      "component": "Screen/SettingsLog",
+      "files": {
+        "en": "reference/en/settings-log.png",
+        "nl": "reference/nl/settings-log.png",
+        "ar": "reference/ar/settings-log.png"
+      }
+    },
+    {
+      "id": "settings-about",
+      "label": "About",
+      "group": "Instellingen",
+      "component": "Screen/SettingsAbout",
+      "files": {
+        "en": "reference/en/settings-about.png",
+        "nl": "reference/nl/settings-about.png",
+        "ar": "reference/ar/settings-about.png"
+      }
+    }
+  ],
+  "sheets": [
+    {
+      "id": "sh-check",
+      "component": "Sheet/Check",
+      "file": "reference/en/sh-check.png"
+    },
+    {
+      "id": "sh-wish",
+      "component": "Sheet/Wish",
+      "file": "reference/en/sh-wish.png"
+    },
+    {
+      "id": "sh-cash",
+      "component": "Sheet/Cash",
+      "file": "reference/en/sh-cash.png"
+    },
+    {
+      "id": "sh-income",
+      "component": "Sheet/IncomeEdit",
+      "file": "reference/en/sh-income.png"
+    },
+    {
+      "id": "sh-candidate",
+      "component": "Sheet/CandidateEdit",
+      "file": "reference/en/sh-candidate.png"
+    },
+    {
+      "id": "sh-category",
+      "component": "Sheet/CategoryPicker",
+      "file": "reference/en/sh-category.png"
+    },
+    {
+      "id": "sh-explain",
+      "component": "Sheet/HeroExplain",
+      "file": "reference/en/sh-explain.png"
+    },
+    {
+      "id": "sh-decide",
+      "component": "Sheet/WishDecide",
+      "file": "reference/en/sh-decide.png"
+    },
+    {
+      "id": "sh-accounts",
+      "component": "Sheet/Accounts",
+      "file": "reference/en/sh-accounts.png"
+    },
+    {
+      "id": "sh-link-receipt",
+      "component": "Sheet/LinkReceipt",
+      "file": "reference/en/sh-link-receipt.png"
+    },
+    {
+      "id": "sh-item-edit",
+      "component": "Sheet/ItemEdit",
+      "file": "reference/en/sh-item-edit.png"
+    },
+    {
+      "id": "sh-provision",
+      "component": "Sheet/ProvisionEdit",
+      "file": "reference/en/sh-provision.png"
+    },
+    {
+      "id": "sh-goal",
+      "component": "Sheet/GoalEdit",
+      "file": "reference/en/sh-goal.png"
+    },
+    {
+      "id": "sh-liability",
+      "component": "Sheet/LiabilityEdit",
+      "file": "reference/en/sh-liability.png"
+    },
+    {
+      "id": "sh-purchase",
+      "component": "Sheet/PurchaseAdd",
+      "file": "reference/en/sh-purchase.png"
+    },
+    {
+      "id": "sh-contract",
+      "component": "Sheet/ContractEdit",
+      "file": "reference/en/sh-contract.png"
+    },
+    {
+      "id": "sh-quiet",
+      "component": "Sheet/QuietHours",
+      "file": "reference/en/sh-quiet.png"
+    },
+    {
+      "id": "sh-ai-test",
+      "component": "Sheet/AiTest",
+      "file": "reference/en/sh-ai-test.png"
+    },
+    {
+      "id": "sh-provider",
+      "component": "Sheet/ProviderPicker",
+      "file": "reference/en/sh-provider.png"
+    }
+  ],
+  "dialogs": [
+    {
+      "id": "dlg-inactive",
+      "component": "Dialog",
+      "file": "reference/en/dlg-inactive.png"
+    },
+    {
+      "id": "dlg-restore",
+      "component": "Dialog",
+      "file": "reference/en/dlg-restore.png"
+    },
+    {
+      "id": "dlg-disconnect",
+      "component": "Dialog",
+      "file": "reference/en/dlg-disconnect.png"
+    },
+    {
+      "id": "dlg-delete-receipt",
+      "component": "Dialog",
+      "file": "reference/en/dlg-delete-receipt.png"
+    },
+    {
+      "id": "dlg-consent",
+      "component": "Dialog",
+      "file": "reference/en/dlg-consent.png"
+    },
+    {
+      "id": "dlg-mail",
+      "component": "Dialog",
+      "file": "reference/en/dlg-mail.png"
+    },
+    {
+      "id": "dlg-mail-disconnect",
+      "component": "Dialog",
+      "file": "reference/en/dlg-mail-disconnect.png"
+    }
+  ],
+  "dark": [
+    "reference/en-dark/today.png",
+    "reference/en-dark/plan.png",
+    "reference/en-dark/insights.png",
+    "reference/en-dark/transactions.png",
+    "reference/en-dark/settings.png"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "Prototype screen id → app route. Fill in as screens are implemented; unmapped ids are skipped. The app must accept ?lang=en|nl|ar and ?demo=1 (renders the spec's demo dataset, §11.2 of kompas-ui-spec.md).",
+  "today": "/",
+  "transactions": "/transactions",
+  "tx-detail": "/transactions/demo-ah-67-42",
+  "plan": "/plan",
+  "insights": "/insights",
+  "settings": "/settings"
+}

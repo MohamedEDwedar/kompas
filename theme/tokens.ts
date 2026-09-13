@@ -1,0 +1,145 @@
+// GENERATED from design/tokens.json on 2026-09-13T20:12:43.736Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+export type ThemeName = 'light' | 'dark';
+
+export const color = {
+  light: {
+    'paper': '#F2F4FA',
+    'sheet': '#FFFFFF',
+    'rule': '#E3E7F0',
+    'ink': '#141C33',
+    'ink-2': '#5A6479',
+    'ink-3': '#9AA3B8',
+    'brand': '#2557D6',
+    'brand-deep': '#173C9C',
+    'brand-soft': '#E6EDFF',
+    'on-brand': '#FFFFFF',
+    'hero-1': '#1E3F98',
+    'hero-2': '#3A6FE0',
+    'hero-glow': '#7FB0F0',
+    'fine': '#1E9A63',
+    'fine-bg': '#E3F6EC',
+    'tight': '#D98A00',
+    'tight-bg': '#FFF3DC',
+    'over': '#DA3B34',
+    'over-bg': '#FDE7E5',
+    'scrim': 'rgba(20,28,51,.45)',
+  },
+  dark: {
+    'paper': '#0E1524',
+    'sheet': '#182238',
+    'rule': '#273350',
+    'ink': '#EEF2F9',
+    'ink-2': '#9AA6BE',
+    'ink-3': '#66738E',
+    'brand': '#7FA6FF',
+    'brand-deep': '#3A6FE0',
+    'brand-soft': '#213258',
+    'on-brand': '#0C1320',
+    'hero-1': '#1C3A8E',
+    'hero-2': '#3564D2',
+    'hero-glow': '#9CC3FF',
+    'fine': '#4CCB8E',
+    'fine-bg': '#153A2C',
+    'tight': '#F0B24A',
+    'tight-bg': '#3E2E10',
+    'over': '#F26B62',
+    'over-bg': '#442023',
+    'scrim': 'rgba(0,0,0,.6)',
+  },
+} as const;
+
+export const category = {
+  light: {
+    'boodschappen': '#1F9D6A',
+    'uiteten': '#E8772E',
+    'bezorgd': '#E0455E',
+    'koffie': '#B5722A',
+    'vervoer': '#2F80ED',
+    'kleding': '#8E4BD6',
+    'overig': '#6B7A99',
+    'inkomen': '#1E9A63',
+    'wonen': '#0E8C8C',
+    'abonnementen': '#5B5BD6',
+    'verzekeringen': '#2A9DB5',
+    'openstaand': '#DA3B34',
+    'sparen': '#7C3AED',
+    'vers': '#14A085',
+    'huishouden': '#6B7A99',
+    'potjes': '#D98A00',
+    'contracten': '#5A6479',
+  },
+  dark: {
+    'boodschappen': '#4CCB8E',
+    'uiteten': '#F59A5C',
+    'bezorgd': '#F27083',
+    'koffie': '#D9A066',
+    'vervoer': '#6AA6FF',
+    'kleding': '#B689F0',
+    'overig': '#93A0BC',
+    'inkomen': '#4CCB8E',
+    'wonen': '#3FC2C2',
+    'abonnementen': '#8E8EF5',
+    'verzekeringen': '#5BC4DC',
+    'openstaand': '#F26B62',
+    'sparen': '#A78BFA',
+    'vers': '#3FCFB0',
+    'huishouden': '#93A0BC',
+    'potjes': '#F0B24A',
+    'contracten': '#9AA6BE',
+  },
+} as const;
+
+export const space = {
+  '1': 4,
+  '2': 8,
+  '3': 12,
+  '4': 16,
+  '5': 20,
+  '6': 24,
+  '8': 32,
+  'screen': 20,
+  'sheet': 24,
+  'section': 28,
+} as const;
+
+export const radius = {
+  'button': 12,
+  'chip': 8,
+  'sheet': 24,
+  'input': 12,
+  'card': 16,
+  'hero': 20,
+  'tile': 10,
+} as const;
+
+export const size = {
+  'row': 56,
+  'row-2': 64,
+  'button': 48,
+  'chip': 28,
+  'fab': 56,
+  'icon': 20,
+  'icon-tab': 24,
+  'avatar': 40,
+  'tile': 36,
+} as const;
+
+export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;
+
+export const text = {
+  'hero': { fontSize: 44, lineHeight: 48, fontWeight: '600' as const, letterSpacing: -0.44 },
+  'amount-l': { fontSize: 28, lineHeight: 32, fontWeight: '600' as const, letterSpacing: 0 },
+  'title': { fontSize: 22, lineHeight: 28, fontWeight: '600' as const, letterSpacing: -0.22 },
+  'section': { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: 0 },
+  'body': { fontSize: 16, lineHeight: 24, fontWeight: '400' as const, letterSpacing: 0 },
+  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '500' as const, letterSpacing: 0 },
+  'meta': { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0 },
+  'small': { fontSize: 12, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
+} as const;
+
+export const shadow = {
+  'card': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(20,28,51,.05)"},{"x":0,"y":8,"blur":24,"spread":0,"color":"rgba(20,28,51,.07)"}],
+  'button': [{"x":0,"y":6,"blur":16,"spread":0,"color":"rgba(37,87,214,.28)"}],
+  'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(37,87,214,.38)"}],
+  'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
+} as const;
