@@ -396,7 +396,7 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
 ```
 (The tick uses `left` on purpose: in RTL the bar mirrors as a whole, so the fraction is measured from the visual start; verify against `ar/today.png`. If the reference shows the tick from the right edge, switch to `start`.)
 
-`HeroNumber` from `.hero` (lines 157–168): margin-top 12, padding 20/20/18, `radius.hero`, gradient 135° `hero-1 → hero-2` (`expo-linear-gradient`), overflow hidden, plus a 220 px radial glow circle at end −60 / top −70 (`hero-glow` at 45 % opacity, draw with `react-native-svg` `RadialGradient`), `shadow.hero`. Label 14 px white 78 %; number = `MoneyText size="hero"`; meta 14 px white 85 % margin-top 4; bar: height 6 radius 3 bg white 22 %, fill white, knob 14 px white with a 3 px 30 % ring at `tick`; foot: 12 px white 75 % three spans spaced between, margin-top 8. `negative`: gradient `#8E1F1A → over` — add a token: this hex is not in `theme/`; use `color.over` for both stops mixed with `color['brand-deep']`? No: the design change path applies. Use `color['over']` → `color['over']` gradient for now and file the missing `hero-negative-1` token as a prototype change in the PR description (AGENTS.md §5). `safeCents === null` renders `—` in white 50 % at hero size; `metaLink` renders an underlined white link line.
+`HeroNumber` from `.hero` (lines 157–168): margin-top 12, padding 20/20/18, `radius.hero`, gradient 135° `hero-1 → hero-2` (`expo-linear-gradient`), overflow hidden, plus a 220 px radial glow circle at end −60 / top −70 (`hero-glow` at 45 % opacity, draw with `react-native-svg` `RadialGradient`), `shadow.hero`. Label 14 px white 78 %; number = `MoneyText size="hero"`; meta 14 px white 85 % margin-top 4; bar: height 6 radius 3 bg white 22 %, fill white, knob 14 px white with a 3 px 30 % ring at `tick`; foot: 12 px white 75 % three spans spaced between, margin-top 8. `negative`: gradient `color['hero-negative-1'] → color.over` (token added in Stage 0 Task 14). `safeCents === null` renders `—` in white 50 % at hero size; `metaLink` renders an underlined white link line.
 
 `Banner` (`.banner` 243–247): sheet bg, radius 14, padding 12 14, row, gap 12, margin-top 12, `shadow.card`, start border 4 px brand (tight/over tones; over also uses `over-bg` background). Title weight 500; sub 13/18 ink-2. Actions are `Button variant="text"` with padding 0 (muted → ink-2).
 
@@ -552,7 +552,7 @@ git commit -m "D1: tab bar, sheet, dialog, toast and overlay store"
   export function useToday(): UseQueryResult<TodayModel>;
   export interface TodayModel { setup: boolean; payday: number | null; cycle: Cycle | null; hero: { safeCents: number; perDayEuros: number; negative: boolean } | null; balance: { cents: number; asOf: string; accounts: number } | null; fixed: { remainingCents: number; foundCents: number; next: { label: string; date: string; status: 'fine' | 'tight' | 'over'; shortCents?: number } | null }; liabilitiesCents: number; rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[]; toConfirm: { fixed: number; receipts: number }; latest: TxRowModel[]; inboxUnread: number; sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string }; banners: BannerModel[]; showReview: boolean; paydayBanner: boolean }
   ```
-- The hooks own all mapping to view models (`TxRowModel` from Task 4) and call `cycleFor`, `safeToSpend`, `paceStatus` from `src/engine/`. Today's `perDayEuros` for the demo reference is read from `settings.heroPerDayEuros` when present (Stage 0 Task 8 note); otherwise `Math.floor(perDayCents / 100)`.
+- The hooks own all mapping to view models (`TxRowModel` from Task 4) and call `cycleFor`, `safeToSpend`, `paceStatus` from `src/engine/`. Today's `perDayEuros` is `safeToSpend(...).perDayEuros` (37 on the demo fixture; the prototype was corrected in Stage 0 Task 14, `docs/DECISIONS.md` #15).
 
 - [ ] **Step 1: Write the failing test (hook logic on the fixture, no SQLite)**
 
@@ -638,13 +638,19 @@ git commit -m "D1: Today screen in five states"
   export function purchaseCheck(i: { amountCents: number; safeCents: number; perDayCents: number; left: number; category?: { spentCents: number; limitCents: number; label: string } }): { word: 'fits' | 'tight' | 'notNow'; daysOfAllowance: number; categoryAfterCents?: number; perDayAfterCents: number };
   ```
 
-- [ ] **Step 1: Write the failing engine test** (rule from `runCheck()` in `7-js.html` line 50: fits when amount ≤ safe and per-day-after ≥ 60 % of per-day; tight when amount ≤ safe; notNow otherwise — read the function and encode exactly what it does)
+- [ ] **Step 1: Write the failing engine test** (rule = phone spec §11.5, which Stage 0 Task 14 also wrote into the prototype's `runCheck()`: `fine` when safeAfter ≥ 0 and categoryAfter ≤ 1; `tight` when safeAfter ≥ 0 and (categoryAfter > 1 or dailyAfter < 0.5 × daily); `notNow` otherwise)
 
 ```ts
 import { purchaseCheck } from '../purchaseCheck';
-test('€ 80 sneakers against € 412,30 fits, 3.5 days of allowance, clothing would be 176 of 150', () => {
-  const r = purchaseCheck({ amountCents: 8000, safeCents: 41230, perDayCents: 2300, left: 11, category: { spentCents: 9600, limitCents: 15000, label: 'Kleding' } });
-  expect(r.word).toBe('fits'); expect(r.daysOfAllowance).toBeCloseTo(3.5, 1); expect(r.categoryAfterCents).toBe(17600);
+test('€ 80 sneakers against € 412,30 is tight: clothing would be 176 of 150', () => {
+  const r = purchaseCheck({ amountCents: 8000, safeCents: 41230, perDayCents: 3748, left: 11, category: { spentCents: 9600, limitCents: 15000, label: 'Kleding' } });
+  expect(r.word).toBe('tight'); expect(r.daysOfAllowance).toBeCloseTo(2.1, 1); expect(r.categoryAfterCents).toBe(17600);
+});
+test('€ 20 coffee with no category fits', () => {
+  expect(purchaseCheck({ amountCents: 2000, safeCents: 41230, perDayCents: 3748, left: 11 }).word).toBe('fits');
+});
+test('€ 500 is over when it exceeds safe-to-spend', () => {
+  expect(purchaseCheck({ amountCents: 50000, safeCents: 41230, perDayCents: 3748, left: 11 }).word).toBe('notNow');
 });
 ```
 
@@ -711,7 +717,7 @@ References: `3-scan-plan.html` 1–48, `4b-extra-screens.html` 138–152; CSS 38
 
 - [ ] **Step 1: `/scan` renders by `session.state`**
 
-- default (`scan-camera`): full-bleed `.camera` view: bg `#0B0F17` is not a token → use `color.ink` darkened? No: request the token through the design-change path in the PR; until then use `color.ink` (the diff will be small on a solid area; if it exceeds the budget, the token is added to the prototype `:root` as `--color-camera` and regenerated, per AGENTS.md §5). Close `IconButton`-like control top-start (`x`), hint 14 px white 90 % at 12 % height `t('leg-de-bon-plat-alles-in-beeld')`, guide 240 × 400 rounded 12 with 2 px white 70 % border, corner brackets 28 px `hero-glow` 3 px, dimmed surroundings (35 % black overlay outside the guide: draw four `View`s), a translucent chip `t('nog-een-foto-lange-bon')` at bottom 130, controls row at bottom 36: gallery (`image`), shutter (72 px white ring — read `.shutter` in `1-head.html` for exact size), flash (`zap`). On native the background is `CameraView` from expo-camera; on web and in demo mode it is the solid colour. Shutter → `router.push('/scan?state=processing')` in demo, else Phase 4.
+- default (`scan-camera`): full-bleed `.camera` view: bg `color.camera` (token added in Stage 0 Task 14). Close `IconButton`-like control top-start (`x`), hint 14 px white 90 % at 12 % height `t('leg-de-bon-plat-alles-in-beeld')`, guide 240 × 400 rounded 12 with 2 px white 70 % border, corner brackets 28 px `hero-glow` 3 px, dimmed surroundings (35 % black overlay outside the guide: draw four `View`s), a translucent chip `t('nog-een-foto-lange-bon')` at bottom 130, controls row at bottom 36: gallery (`image`), shutter (72 px white ring — read `.shutter` in `1-head.html` for exact size), flash (`zap`). On native the background is `CameraView` from expo-camera; on web and in demo mode it is the solid colour. Shutter → `router.push('/scan?state=processing')` in demo, else Phase 4.
 - `processing`: header `back` `t('annuleren')` → `/scan`; `ReceiptThumb` (96 × 140 sheet card with 8 grey lines, margin 32 auto 24); `Steps` column gap 12 centred: current step with 16 px spinner + `t('bon-lezen')` (500 ink), then `t('artikelen-indelen')`, `t('koppelen-aan-transactie')` in ink-3.
 - `failed`: same with the thumb at 50 % opacity, steps: done (`check`, fine) / failed (`x`, over) / pending; paragraph `t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto')` in over centred margin 32 0 16; `btn-row` (gap 12) of two secondary buttons `t('opnieuw')` → `/scan`, `t('handmatig-invoeren')` → `/scan/review/demo-lidl-34-18`.
 
@@ -777,4 +783,4 @@ Open `http://localhost:8081/?demo=1&theme=dark` and compare Today with `design/r
 
 - [ ] **Step 4: PR**
 
-Open a pull request titled "D1: Today, Transactions, Scan (20 screens)". In the description list the 20 ids, paste the drift-check output and the visual-test summary, and list the two design-change requests raised (camera background token, negative hero gradient token) with the prototype lines they come from.
+Open a pull request titled "D1: Today, Transactions, Scan (20 screens)". In the description list the 20 ids and paste the drift-check output and the visual-test summary.

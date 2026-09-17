@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Precondition (`docs/DECISIONS.md` #19): this phase starts only after the owner confirms an Apple Developer Program membership and an Expo (EAS) account. Until then nothing here is executed; the iOS-readiness rules from Stage 0 keep applying to every earlier phase.
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - `Platform.OS` checks are allowed only inside `src/platform/` (phone spec §28.1.1). Task 1 enforces this with a grep in the drift check.
 - Notification planner schedules at most **56** per reschedule (headroom of 8 under the iOS 64 cap); dropped candidates still land in the inbox (§28.1.2).

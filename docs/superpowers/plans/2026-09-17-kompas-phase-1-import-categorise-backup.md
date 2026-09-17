@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Owner decisions (`docs/DECISIONS.md` #5, #6): the default preset is DeepSeek and the owner has a key; the backup folder is a Google Drive folder chosen via the Android folder picker, images excluded, passphrase remembered in SecureStore. The Settings screens keep the other presets and options selectable.
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - Stage 0 interfaces are the contract: `schema` (`src/data/schema.ts`), `getDb()`/`openDb()` (`src/data/db.ts`), `useSession` (`src/state/session.ts`), `getClock()`/`useClock()` (`src/lib/clock.ts`), `log` (`src/lib/log.ts`), `t()`/`tr()` and `src/i18n/compose.ts`, `useOverlay` (`src/state/overlay.ts`, D1). Repos take `db: Db` first and return plain objects.
 - Money: integer cents parsed from the CAMT string by splitting on `.` — never `parseFloat`. Dates `yyyy-MM-dd`, timestamps ISO-8601 UTC from `getClock()`.

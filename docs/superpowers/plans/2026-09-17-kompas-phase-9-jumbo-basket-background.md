@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Scope per `docs/DECISIONS.md` #10 and #19: this phase is in scope; the Jumbo online-orders client is built (the owner shops online and in store; in-store stays on the photo path).
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - Phases 0–8 are done: `ReceiptSource` interface and `receiptSources` registry (Phase 7), `subcategories`/`products`/`product_aliases` and `receipt_items.product_id/quantity_norm/unit_norm` (Phase 4), `SyncOrchestrator.runSync(trigger)` with throttles and `sync_runs` (Phase 5), Settings → Bonnen rendered from the registry (D3/Phase 7), `BasketCompare` and `BarPair` components (D2), `Diagnostics` screen with sync runs (D3).
 - Money is integer cents; unit prices are integer cents per normalised unit (`kg`, `l`, `pc`).
@@ -575,9 +576,7 @@ Work through the "deferred" entries in `docs/DECISIONS.md`. The ones known when 
 
 - [ ] **Step 1: Camera background token** (D1 Task 10). Add `--color-camera: #0B0F17` to the prototype `:root` in `prototype/parts/1-head.html` (and its dark value), use `var(--color-camera)` in `.camera`, rebuild, `extract.mjs`, `gen-theme.mjs`, regenerate `scan-camera` references; replace the interim `color.ink` in `src/screens/ScanCamera.tsx` with `color.camera`. Visual test for `scan-camera` green.
 
-- [ ] **Step 2: Negative hero gradient token** (D1 Task 3). Same path: `--color-hero-negative-1: #8E1F1A`, use it in `.hero.negative`, regenerate, `HeroNumber` uses `color['hero-negative-1']` → `color.over`. Visual test for `today-negative` green.
-
-- [ ] **Step 3: "€ 23 per day" rule** (Stage 0 Task 8). Read the owner's answer in `docs/DECISIONS.md`. If the rule is "safe-to-spend ÷ remaining calendar days", update the demo fixture's `heroPerDayEuros` setting to be removed and `useToday` to use `perDayEuros` from the engine; if the owner chose spending days (weekdays or a configurable count), implement `spendingDaysLeft(cycle, now, rule)` in `src/engine/cycle.ts` with a test, and delete the fixture setting. Either way the `today` reference must still show `€ 23`; if it cannot, the prototype changes first (AGENTS.md §5).
+- [ ] **Steps 2 and 3: closed before D1.** The negative-hero and camera tokens and the per-day rule were settled in Stage 0 Task 14 (`docs/DECISIONS.md` #15, #18); confirm `git log -S'hero-negative-1' -- theme/tokens.ts` shows the Stage 0 commit and `heroPerDayEuros` no longer appears in `src/`.
 
 - [ ] **Step 4: Pending purchase placement** (Stage 0 Task 7). Confirm Phase 6c moved the bol.com demo row to `purchases`; delete the interim `transactions` row from the fixture if still present and re-run the D1 hook tests.
 

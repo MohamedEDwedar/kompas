@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Scope per `docs/DECISIONS.md` #14: Lidl Plus and Albert Heijn only. Plus and Aldi have no usable app API and stay on the photo path; bol.com and Amazon arrive through the mail integration (Phase 6c). Jumbo is Phase 9.
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - Unofficial APIs (phone spec §16.6): they violate the retailers' terms and can change any day. Single user, low frequency, **max 1 retry per sync**, never a tight loop. Every failure degrades to the photo path. Endpoints, headers and the OAuth parameters are taken from the referenced projects (`ilidl`, `Andre0512/lidl-plus`, the AH gist), **not guessed**; each client file cites the upstream file and commit it mirrors.
 - **Never commit real tokens, cookies, account ids or personal receipts.** Fixtures under `tests/fixtures/stores/` are recorded by the owner from their own session and anonymised (names of items may stay; ids, card numbers and store addresses are replaced). `.gitignore` gets `tests/fixtures/stores/**/raw-*.json`.

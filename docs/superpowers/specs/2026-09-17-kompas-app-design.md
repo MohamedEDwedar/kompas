@@ -18,6 +18,12 @@ Reading order for an implementer: `AGENTS.md` → this file → the stage plan i
 | 6 | Charts are drawn with `react-native-svg`; no chart library. | The prototype fixes exact shapes and the visual test compares pixels. |
 | 7 | Screens are addressed by URL on every platform (`expo-router`), including `?lang`, `?demo`, `?state`. | The Playwright visual test drives Expo web with those parameters. |
 | 8 | Composed strings (amounts, counts, dates) come from `i18n/patterns.json`; ids in `i18n/<lang>.json` that contain demo numbers are treated as demo literals and never rendered from code. Stage 0 audits the 802 ids and adds missing patterns through the prototype (design-change path), not in code. | The generated dictionaries were extracted from the prototype text, so many ids carry demo values ("14-artikelen"). |
+| 9 | Payday is an app setting (default 24); weekend shifts use the phone spec §11.1 actual-credit rule. Nibud household type and income band are an app setting (default single, € 2.000–2.750). | Owner answers of 2026-09-17, `docs/DECISIONS.md` #1 and #7. |
+| 10 | Hero per-day allowance = safe-to-spend ÷ days left, floored to whole euros; the prototype's "€ 23 per dag" is corrected to "€ 37" in Stage 0. | `docs/DECISIONS.md` #15; one rule, matches the explain sheet. |
+| 11 | Pre-purchase check uses phone spec §11.5; the prototype's `runCheck()` is corrected in Stage 0. | `docs/DECISIONS.md` #16. |
+| 12 | Buffer target = 1 × monthly fixed costs, stepping to 3 × after 6 closed cycles. | `docs/DECISIONS.md` #17; Nibud BufferBerekenaar is not reproducible offline. |
+| 13 | Tokens `--color-camera` and `--color-hero-negative-1` are added to the prototype in Stage 0. | `docs/DECISIONS.md` #18; no hex outside `theme/`. |
+| 14 | Phase 9 is in scope; Phase 10 starts only once the owner has Apple Developer and Expo accounts. | `docs/DECISIONS.md` #19. |
 
 ## 2. Architecture
 
@@ -41,7 +47,7 @@ Rules that bind every stage:
 - Screens never call repositories; they call hooks. Hooks never contain arithmetic; they call the engine with repository results.
 - Money is integer cents end to end. `MoneyText` and `lib/money.ts` are the only formatters.
 - Colours, spacing, radii, type: `theme/tokens.ts` only. Two helpers resolve semantic colour: `categoryColor(categoryId)` and `statusColor(status)`; nothing else maps names to colours.
-- Strings: `t(id)` for static text, `pattern(id, args)` for composed text. No inline text.
+- Strings: `t(id)` for static text, `tr(nl)` through a named composer in `src/i18n/compose.ts` for composed text (the only file with Dutch literals). No inline text.
 
 ## 3. Demo mode and the fixture
 
@@ -83,7 +89,7 @@ Two additions:
 
 | Stage | Content | Done when |
 |---|---|---|
-| 0 Scaffold | Expo dev build (Android APK), expo-router skeleton with all 61 routes as stubs, `theme/tokens.ts` and `i18n` wiring with `t()`/`pattern()`, Drizzle schema §6 and first migration, logger, Zustand store for lang/demo/state, `Clock`, demo database seeding with the full §11.2 fixture, web SQLite spike, Playwright visual test running against Expo web, CI running `check-drift.mjs` and the engine tests, string audit (decision 8). Ask the owner the 14 questions in phone spec §20; record answers in `docs/DECISIONS.md`. | APK installs; `http://localhost:8081/?demo=1&lang=ar` renders the Today stub in RTL; visual test executes (and fails on every planned screen); demo engine test passes. |
+| 0 Scaffold | Expo dev build (Android APK), expo-router skeleton with all 61 routes as stubs, `theme/tokens.ts` and `i18n` wiring with `t()`/`tr()`, Drizzle schema §6 and first migration, logger, Zustand store for lang/demo/state, `Clock`, demo database seeding with the full §11.2 fixture, web SQLite spike, Playwright visual test running against Expo web, CI running `check-drift.mjs` and the engine tests, string audit (decision 8), prototype corrections (decisions 10, 11, 13: hero € 37, check verdict, two tokens) with regenerated references. Owner answers are already in `docs/DECISIONS.md`. | APK installs; `http://localhost:8081/?demo=1&lang=ar` renders the Today stub in RTL; visual test executes (and fails on every planned screen); demo engine test passes. |
 | D1 Today, Transactions, Scan | Components used by these groups (most of the inventory) and 20 screens: the 10 Vandaag ids, 6 Transacties ids, 4 Scan ids. Chat and Inbox screens are included here because they are in the Vandaag group. | Those 20 routes `done`, visual test green for them in EN/NL/AR. |
 | D2 Plan and Insights | Remaining components and 24 screens: 15 Plan ids, 9 Inzicht ids. | 44 routes `done`. |
 | D3 Settings | 17 Instellingen ids including the WebView login and log viewer screens, the server-only pair per decision 5. | All 61 `done`; `check-drift.mjs` clean. |

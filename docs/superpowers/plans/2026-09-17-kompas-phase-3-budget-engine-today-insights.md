@@ -593,18 +593,18 @@ test('hero, per-day, pace and medians all come from the engine', () => {
 
 ---
 
-### Task 9: Design change — hero per-day rule (prototype → spec → references → code)
+### Task 9: Nibud profile setting (decision #7) and the §11.1 actual-credit payday rule (decision #1)
 
 **Files:**
-- Modify: `prototype/parts/2-shell.html` (Today hero meta), `kompas-ui-spec.md` §11.2 and §5.2, `design/` + `theme/` + `i18n/` (regenerated), `docs/DECISIONS.md`
+- Modify (design-change path first): `prototype/parts/5b-extra-sheets.html` (new `Sheet/NibudProfile`), the part that holds `Screen/PlanBudgets` (the "Nibud" column header becomes a link that opens the sheet), `9-i18n.html`/`8-ar.html` (new strings), `kompas-ui-spec.md` §4 (component) and §5.20, then regenerated `design/`, `theme/`, `i18n/`
+- Create: `src/components/sheets/NibudProfile.tsx`; settings keys `nibud.household` and `nibud.band` in `src/data/repos/settings.ts`
+- Modify: `src/engine/cycle.ts` (`cycleFor(payday, now, credits?)`), `src/engine/__tests__/cycle.test.ts`, `src/hooks/useBudgets.ts`
 
-The prototype's Today shows `€ 23 per dag, nog 11 dagen tot salaris` while its own explain sheet and UI spec §11.2 give € 37,48 per day (412,30 / 11). The engine rule is phone spec §11.2: `daily_allowance = max(0, safe_to_spend) / days_left`, shown as whole euros (`Math.floor`). The payday state (`€ 1.005 / 31 dagen = € 32`) already follows this rule; only the base Today state does not.
-
-- [ ] **Step 1: Ask the owner** (one message): "Today's hero will read `€ 37 per dag` (412,30 / 11 days), matching the explain sheet. The prototype currently says € 23. OK to change the prototype?" Record the answer in `docs/DECISIONS.md` under "Per-day rule". If the owner wants a different rule (e.g. a reserve), stop and record it; the engine then implements that rule in Task 2 instead.
-- [ ] **Step 2: Change the prototype**: in `2-shell.html` the hero meta `€ 23 per dag, nog 11 dagen tot salaris` → `€ 37 per dag, nog 11 dagen tot salaris`; the EN dictionary entry in `9-i18n.html` and AR in `8-ar.html` follow (search the exact Dutch string). Leave the notification/inbox literals (`€ 23 vandaag`) alone: they are alert examples, not the hero.
-- [ ] **Step 3: Regenerate**: `python prototype/build.py`, `node tools/design-sync/extract.mjs`, recapture references per `tools/design-sync/README.md` (only `today.png` in three languages changes; verify with `git status design/reference`), `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs && node tools/design-sync/check-drift.mjs`.
-- [ ] **Step 4: Update `kompas-ui-spec.md` §11.2** ("→ € 37 per day (11 days); the exact € 37,48 in the explain sheet") and add to §12: "Per-day allowance = safe-to-spend / days left, floored to whole euros (Phase 3)." Also record in §12: "Pace band is +0.10 (phone spec §11.3); the prototype's +0.05 produced identical demo statuses."
-- [ ] **Step 5: Visual test** `-g "today"` → 15 passed. Commit prototype, design, spec, DECISIONS and code together: `git commit -m "Phase 3: per-day rule = safe-to-spend / days left; prototype and references updated"`.
+- [ ] **Step 1: Prototype.** Add `Sheet/NibudProfile` (title `Nibud-profiel`; `Segmented` `Alleen` / `Samen` / `Gezin`; `Segmented` income bands `< € 2.000` / `€ 2.000–2.750` / `€ 2.750–3.500` / `> € 3.500`; sticky `Opslaan`) with EN and AR strings; make the "Nibud" label on `Screen/PlanBudgets` a link opening it. Rebuild, extract, capture `sh-nibud.png` and the `plan-budgets` references (three languages), gen-theme, gen-strings, drift check. Document in `kompas-ui-spec.md` §4 and §5.20.
+- [ ] **Step 2: Setting + sheet.** `settings` keys `nibud.household: 'single' | 'couple' | 'family'` (default `single`) and `nibud.band: 'lt2000' | '2000-2750' | '2750-3500' | 'gt3500'` (default `2000-2750`). The sheet reads and writes them with a mutation that invalidates `['plan','budgets']` and `['insights']`. `referenceRows(db)` (Task 5) selects the Nibud row by both keys.
+- [ ] **Step 3: Test** the `useBudgets` mapper: with `household = 'couple'` the reference for Boodschappen changes from the single amount to the couple amount in `config/nibud.json`.
+- [ ] **Step 4: Actual-credit payday rule.** Extend `cycleFor(payday: number, now: Date, credits?: string[])`: when a primary-income credit date in `credits` lies within `D−3..D` of the candidate start, use that date as `start` (same rule for `nextPayday` when a credit already exists). Tests: 24 Sep 2026 is a Thursday → unchanged; a credit on Friday 22 Jan 2027 (24 Jan is a Sunday) → cycle starts 22 Jan; no credits → clamped `D` as in Stage 0. `useToday` passes the primary-income credit dates from `listTransactions({ incomeSourceId })`.
+- [ ] **Step 5: Commit** `git add prototype kompas-ui-spec.md design theme i18n config src && git commit -m "Phase 3: Nibud profile setting and actual-credit payday rule"`.
 
 ---
 
@@ -625,4 +625,4 @@ The prototype's Today shows `€ 23 per dag, nog 11 dagen tot salaris` while its
 - `npm run drift` → `no drift`; full visual run green for all `done` screens including `today` after the Task 9 reference update.
 - Today's safe-to-spend on the owner's real data matches the hand calculation in `docs/superpowers/phase-3-acceptance.md`.
 - Insights shows Nibud reference beside actuals and the top 5 leaks; `cycles` has a closed row with `summary_json` after the first payday passes on the device.
-- `docs/DECISIONS.md` records: per-day rule, pace band +0.10, household type, Gemeente cadence in the demo fixture.
+- `docs/DECISIONS.md` records (execution facts): pace band +0.10, Nibud amounts entered and their source date, Gemeente cadence in the demo fixture. The per-day rule and the default profile are decisions #15 and #7, already recorded.

@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Owner decisions (`docs/DECISIONS.md` #3, #5, #6, #8): no credit card; vision runs on DeepSeek's Flash line (verify with the eval fixture, keep `ai.receiptVision` separately routable); auto backup excludes images; liabilities start empty and are entered in Plan → Openstaand.
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - Stage 0, D1–D3 and Phases 1–3 are done. Assumed interfaces (use the real names if the earlier plan chose different ones; do not create parallel ones):
   - Phase 1 exposes `complete<T>(db, task: LlmTask, messages: ChatMessage[], opts: CompleteOptions<T>): Promise<CompleteResult<T>>` and `LlmError` (codes `not-configured | auth | network | invalid-json | schema | rate-limit | no-vision`) from `src/integrations/llm/openaiCompatible.ts`, `getTaskConfig(db, task)` from `src/integrations/llm/settings.ts`, `postProcessNew(db, ids)` from `src/app/sync/postProcess.ts`, and `exportBackup(db, { includeImages })` / `restoreBackup(...)` from `src/app/backup/BackupService.ts`. Phase 3 added `rolloverCyclesIfNeeded(db, now)` in `src/app/sync/`.

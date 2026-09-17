@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- Decisions already taken (`docs/DECISIONS.md`): #11 the payday notification action and Today banner open the ABN AMRO app via `abnamro://` with a Play Store fallback; #16 the check rule is phone spec §11.5 (prototype corrected in Stage 0 Task 14); #17 the Buffer target rule.
 - Names of repositories, hooks, composers or engine helpers that this plan uses but no earlier plan defines are created in the task that first uses them, with the signature given at the use site, in the module named there; do not invent a different name for the same thing.
 - Stage 0, D1–D3, Phases 1–5 and 6a are done. Assumed 6a interfaces (verify names in `src/app/alerts/` before starting; if they differ, adapt this plan's imports, not 6a):
   ```ts
@@ -131,7 +132,7 @@ export function purchaseCheck(i: CheckInput): CheckResult {
 
 - [ ] **Step 4: Update `Verdict` and the `Check` sheet**
 
-`Verdict` maps `fine → t('past')`, `tight → t('krap')`, `over → t('niet-nu')` and the background `statusColor(word).bg` (over → `over-bg`). `Check.tsx` builds lines with the composers: `daysOfAllowance(r.allowanceDays)`, `categoryAfter(label, r.categoryAfterCents, limit)` when a category is chosen, and `r.safeAfterCents >= 0 ? thenPerDay(r.dailyAfterCents) : belowZeroBy(-r.safeAfterCents)` as the muted last line. The demo reference (`sh-check.png`: € 80, Kleding, "Past.") shows the prototype's own rule; with §11.5 the same input is `tight` ("Krap."). Sheets are not in the visual test; record in `docs/DECISIONS.md` that the prototype sheet copy is superseded by §11.5 and re-push the sheet through the design-change path (prototype `runCheck()` → §11.5 rule) in this task: edit `7-js.html` `runCheck()` to the §11.5 thresholds, `python prototype/build.py`, regenerate `design/` references for `sh-check` and `sh-decide` per `tools/design-sync/README.md`.
+`Verdict` maps `fine → t('past')`, `tight → t('krap')`, `over → t('niet-nu')` and the background `statusColor(word).bg` (over → `over-bg`). `Check.tsx` builds lines with the composers: `daysOfAllowance(r.allowanceDays)`, `categoryAfter(label, r.categoryAfterCents, limit)` when a category is chosen, and `r.safeAfterCents >= 0 ? thenPerDay(r.dailyAfterCents) : belowZeroBy(-r.safeAfterCents)` as the muted last line. The prototype's `runCheck()` and `sh-check.png` were already corrected to §11.5 in Stage 0 Task 14 (`docs/DECISIONS.md` #16), so the demo input (€ 80, Kleding) reads "Krap." everywhere; this task only implements the engine and the sheet against that reference.
 
 `newCommitmentRisk` input: `usePurchaseCheck` (Task 2) computes it with the Phase 3 projection (`projectCommitments(balanceCents - amountCents, …)` from `src/engine/projection.ts`; if that export is named differently, use the Phase 3 function that returns per-commitment `risk`).
 
@@ -139,7 +140,7 @@ export function purchaseCheck(i: CheckInput): CheckResult {
 
 ```powershell
 npx jest src/engine src/components; npm run drift
-git add src/engine src/components src/i18n prototype design i18n theme docs/DECISIONS.md
+git add src/engine src/components src/i18n
 git commit -m "Phase 6b: pre-purchase check per §11.5"
 ```
 

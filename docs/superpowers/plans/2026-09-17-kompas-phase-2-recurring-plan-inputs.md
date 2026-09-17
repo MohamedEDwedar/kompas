@@ -356,7 +356,7 @@ test('after import, Ziggo and the salary appear as candidates once; re-run inser
   export async function ensureBufferGoal(db: Db): Promise<number | null>;
   // if no goal with isBuffer=1: target = 1 × Σ confirmed monthly commitments (or 3 × when at least 6 closed cycles exist — Phase 3 sets settings.closedCycles; until then 1 ×), monthlyContribution = 10 % of primary income, label 'Buffer', savingsAccountId = the first account with role 'savings' or null. Returns the id. Idempotent.
   ```
-  Spec §15.7 asks for Nibud BufferBerekenaar; that logic is not reproducible offline, so the flagged fallback `3 × fixed_due` is used, staged as 1 × first per the phase directive; record in `docs/DECISIONS.md`.
+  Buffer target rule is decided (`docs/DECISIONS.md` #17): 1 × monthly fixed costs now, 3 × after 6 closed cycles; nothing to ask.
 
 - [ ] **Step 1: Failing test**
 ```ts
@@ -544,7 +544,7 @@ test('banner ladder: no tx → import; tx no payday → payday; payday + candida
 
 - [ ] **Step 1:** `npm test`, `npm run test:repos`, `npm run typecheck`, `npm run drift`, full visual run → all green, 61 screens still `done`.
 - [ ] **Step 2:** On the phone with the owner's real CAMT import (Phase 1): open Plan → Te bevestigen. Time the session.
-- [ ] **Step 3:** Record in `docs/DECISIONS.md`: buffer target rule (1 × now, 3 × after 6 closed cycles), calendar defaults used, any owner corrections to detected cadences.
+- [ ] **Step 3:** Record in `docs/DECISIONS.md` (execution facts): calendar defaults used and any owner corrections to detected cadences. Payday default is 24 and is edited in IncomeEdit → Dag (`docs/DECISIONS.md` #1); there is no weekend toggle — the §11.1 actual-credit rule handles weekends in Phase 3. Shared costs: none (#4); the Buffer balance is manual until Phase 5 links the savings account (#2).
 - [ ] **Step 4:** PR "Phase 2: recurring detection and plan inputs" with the exit checklist below pasted and ticked.
 
 ## Phase 2 acceptance (exit checklist, from phone spec §17)

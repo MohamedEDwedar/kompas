@@ -1179,7 +1179,7 @@ export function paceStatus(spentCents: number, limitCents: number, c: Cycle): Pa
 
 - [ ] **Step 4: Run tests**
 
-Run: `npx jest src/engine` → Expected: pass (note: `perDayEuros` for 3748 is 37, and the hero meta shows whole euros "€ 23" only because the prototype divides safe-to-spend by 18 remaining "spending days"; D1 reproduces the prototype's literal meta text from the fixture setting `heroPerDayEuros = 23` until Phase 3 defines the rule. Record in `docs/DECISIONS.md` as an open question for the owner.)
+Run: `npx jest src/engine` → Expected: pass. `perDayEuros` for 3748 is 37, which is what the hero shows after Task 14 corrects the prototype's "€ 23 per dag" (`docs/DECISIONS.md` #15). Add to `budget.test.ts`: `expect(r.perDayEuros).toBe(37);`.
 
 - [ ] **Step 5: Commit**
 
@@ -1406,16 +1406,14 @@ git commit -m "Stage 0: Android dev build and APK"
 
 ---
 
-### Task 13: Owner questions → `docs/DECISIONS.md`
+### Task 13: Record execution facts in `docs/DECISIONS.md`
 
 **Files:**
-- Create/modify: `docs/DECISIONS.md`
+- Modify: `docs/DECISIONS.md` (the owner's 19 answers are already there under 2026-09-17; do not ask them again)
 
-- [ ] **Step 1: Ask the owner the 14 questions of `kompas-phone-spec.md` §20**
+- [ ] **Step 1: Read `docs/DECISIONS.md`** and confirm every default the code assumes matches it (payday 24, DeepSeek preset, Drive folder without images, Nibud single € 2.000–2.750, no seeds).
 
-Put them to the owner verbatim (one message, numbered). Record each answer under a dated heading in `docs/DECISIONS.md`. Unanswered questions are recorded as "open" with the default the code will assume (payday 24, provider DeepSeek, backup to a user-chosen folder, no images in backup, household type single, no BNPL seed, no contracts seed, Jumbo online only, reminder-only payday notification, mail not connected).
-
-- [ ] **Step 2: Also record**
+- [ ] **Step 2: Record**
 
 The Expo SDK version installed, the web-SQLite spike outcome (Task 7 Step 7), the schema additions (Task 6), the "€ 23 per day" rule question (Task 8 Step 4), and the pending-purchase placement (Task 7 Step 3).
 
@@ -1428,10 +1426,31 @@ git commit -m "Stage 0: owner decisions and open questions"
 
 ---
 
+### Task 14: Prototype corrections decided by the owner (design-change path)
+
+**Files:**
+- Modify: `prototype/parts/1-head.html` (`:root` light and dark token blocks), `prototype/parts/2-shell.html` (Today hero meta), `prototype/parts/7-js.html` (`runCheck()`), `prototype/parts/9-i18n.html` and `8-ar.html` (dictionary entries for the changed Dutch strings), `kompas-ui-spec.md` §2 (tokens), §5.2 (hero meta), §5.3 (check rule), §11.2, §12 (decisions), then regenerated `design/`, `theme/`, `i18n/`.
+
+These are `docs/DECISIONS.md` #15, #16 and #18. Doing them before D1 keeps every reference image stable for the rest of the build.
+
+- [ ] **Step 1: Tokens.** In both `:root` blocks of `1-head.html` add `--color-camera:#0B0F17;` and `--color-hero-negative-1:#8E1F1A;` (dark block: same values). Replace the literals in `.camera{…background:#0B0F17…}` and `.hero.negative{background:linear-gradient(135deg,#8E1F1A,var(--color-over))}` with `var(--color-camera)` and `var(--color-hero-negative-1)`. Add both to the token table in `kompas-ui-spec.md` §2.
+- [ ] **Step 2: Hero meta.** In `2-shell.html` change `€ 23 per dag, nog 11 dagen tot salaris` to `€ 37 per dag, nog 11 dagen tot salaris`; update the EN entry in `9-i18n.html` (`'€ 37 per dag, nog 11 dagen tot salaris':'€ 37 per day, 11 days to payday'`) and the AR entry in `8-ar.html` (same key, Arabic text with the digits unchanged). Leave `€ 23 vandaag` in the notification examples alone. Update `kompas-ui-spec.md` §11.2 ("→ € 37 per day (11 days); € 37,48 in the explain sheet") and §5.2.
+- [ ] **Step 3: Check rule.** Rewrite `runCheck()` in `7-js.html` to phone spec §11.5: `safeAfter = safe − amount`, `dailyAfter = max(0, safeAfter) / daysLeft`, `categoryAfter = (spent + amount) / limit` when a category is chosen; verdict `fine` if `safeAfter ≥ 0 && categoryAfter ≤ 1`, `tight` if `safeAfter ≥ 0 && (categoryAfter > 1 || dailyAfter < 0.5 × daily)`, `over` otherwise. With the demo inputs (€ 80, Kleding 96/150) the verdict word becomes `Krap.` and the second line `Kleding staat dan op € 176 van € 150.` Update `kompas-ui-spec.md` §5.3 to quote §11.5.
+- [ ] **Step 4: Rebuild and regenerate.** `python prototype/build.py`, `node tools/design-sync/extract.mjs`, recapture references per `tools/design-sync/README.md` (expected changes: `today.png` in en/nl/ar, `sh-check.png`; `scan-camera` and `today-negative` must be pixel-identical since only the token name changed — verify with `git diff --stat design/reference`), `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs && node tools/design-sync/check-drift.mjs` → `no drift`. Confirm `theme/tokens.ts` now exports `camera` and `hero-negative-1` in both themes.
+- [ ] **Step 5: Add to `kompas-ui-spec.md` §12** three lines: "Per-day allowance = safe-to-spend ÷ days left, floored (17 Sep 2026)", "Pre-purchase check follows phone spec §11.5", "Tokens camera and hero-negative-1 added". Re-push the changed frames with the Figma plugin (`prototype/figma-plugin/README.md`).
+- [ ] **Step 6: Commit** prototype, spec, `design/`, `theme/`, `i18n/` together:
+
+```powershell
+git add prototype kompas-ui-spec.md design theme i18n
+git commit -m "Stage 0: prototype corrections from owner decisions 15, 16, 18 (hero per-day, check rule, tokens)"
+```
+
+---
+
 ## Stage exit checklist
 
 - `npm run typecheck`, `npm test`, `npm run drift` all green.
 - `http://localhost:8081/?demo=1&lang=ar` renders the Today stub in RTL with the demo state seeded (no `db-error`).
 - `KOMPAS_ALL=1` visual run executes 183 tests (all failing on mismatch, none erroring).
 - APK installed on the owner's phone.
-- `docs/DECISIONS.md` has the owner's answers or explicit defaults.
+- `docs/DECISIONS.md` execution facts recorded; Task 14 references regenerated and `git diff --stat design/reference` shows only the four expected files.

@@ -1,6 +1,6 @@
 # Kompas implementation plans
 
-Spec: `docs/superpowers/specs/2026-09-17-kompas-app-design.md`. Every plan assumes the ones before it are complete and that `AGENTS.md` is followed. Run each plan with `docs/agent-kickoff-prompt.md` and the superpowers `subagent-driven-development` or `executing-plans` skill.
+Spec: `docs/superpowers/specs/2026-09-17-kompas-app-design.md`. Owner decisions: `docs/DECISIONS.md` (all 19 opens closed on 2026-09-17; no plan asks the owner a design question). Every plan assumes the ones before it are complete and that `AGENTS.md` is followed. Run each plan with `docs/agent-kickoff-prompt.md` and the superpowers `subagent-driven-development` or `executing-plans` skill.
 
 | Order | Plan | Builds | Done when |
 |---|---|---|---|
