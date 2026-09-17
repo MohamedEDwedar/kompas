@@ -1,0 +1,7 @@
+import { useSession } from '@/state/session';
+export type Clock = () => Date;
+export const DEMO_NOW = new Date('2026-09-13T12:00:00+02:00');
+export const systemClock: Clock = () => new Date();
+export const demoClock: Clock = () => new Date(DEMO_NOW);
+export function getClock(): Clock { return useSession.getState().demo ? demoClock : systemClock; }
+export function useClock(): Date { const demo = useSession((s) => s.demo); return demo ? demoClock() : systemClock(); }
