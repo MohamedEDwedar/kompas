@@ -895,7 +895,7 @@ test('budgets match the prototype BUDGETS table', () => {
   expect(Object.values(byKey).sort((a, b) => a - b)).toEqual([4000, 6000, 8000, 9000, 12000, 15000, 48000]);
 });
 test('fixed costs due this cycle total € 1.830 with € 680 paid', () => {
-  const due = fixture.commitments!.filter((c) => c.active).reduce((a, c) => a + c.amountCents, 0);
+  const due = fixture.commitments!.filter((c) => c.active).reduce((a, c) => a + c.amountCents, 0); // the fixture stores each commitment's amount due this cycle (14 rows, € 1.830); Phase 3 introduces cadence spreading
   expect(due).toBe(183000);
 });
 test('setup overlay empties transactions and unsets payday', () => {
@@ -1122,8 +1122,8 @@ test('the demo fixture reproduces the hero € 412,30', () => {
   const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
   const income = fixture.transactions!.filter((t) => t.incomeSourceId).reduce((a, t) => a + t.amountCents, 0);
   const fixedDue = fixture.commitments!.reduce((a, c) => a + c.amountCents, 0);
-  const provisions = fixture.provisions!.reduce((a, p) => a + Math.round(p.yearlyCents / 12), 0);
-  const savings = fixture.goals![0].monthlyCents;
+  const provisions = fixture.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0);
+  const savings = fixture.goals!.filter((g) => g.isBuffer).reduce((a, g) => a + g.monthlyContributionCents, 0);
   const variable = -fixture.transactions!.filter((t) => t.categoryId && t.categoryId <= 7 && t.amountCents < 0).reduce((a, t) => a + t.amountCents, 0);
   expect(safeToSpend({ incomeCents: income, fixedDueCents: fixedDue, provisionsCents: provisions, savingsCents: savings, variableSpentCents: variable, cycle }).safeCents).toBe(41230);
 });

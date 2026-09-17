@@ -358,7 +358,7 @@ test('hero shows an em dash when there is no figure', () => {
 
 - [ ] **Step 3: Implement**
 
-`PaceRuler` from `.ruler` (lines 185–198): block, padding 10 vertical; top row: label with a 10 px square swatch (radius 3) in the category colour, gap 8, weight 500; right: `MoneyText whole` spent (ink, 500) + " " + `t('van')` + limit (ink-2, 400) in `meta`; when over, a pill `+ € 32` (over on over-bg, 13 px 600, padding 1 6, radius 6, margin-start 6). Track: height 8, radius 4, bg = 14 % tint of category colour (over: `over-bg`), margin-top 8; fill: category colour (tight: `color.tight`, over: `color.over` at 100 %); tick: 2 px wide, top −4 bottom −4, radius 1, `ink`, at `elapsed * 100 %`. Compact hides the label.
+`PaceRuler` from `.ruler` (lines 185–198): block, padding 10 vertical; top row: label with a 10 px square swatch (radius 3) in the category colour, gap 8, weight 500; right: `MoneyText whole` spent (ink, 500) + " " + `tr('van')` + limit (ink-2, 400) in `meta`; when over, a pill `+ € 32` (over on over-bg, 13 px 600, padding 1 6, radius 6, margin-start 6). Track: height 8, radius 4, bg = 14 % tint of category colour (over: `over-bg`), margin-top 8; fill: category colour (tight: `color.tight`, over: `color.over` at 100 %); tick: 2 px wide, top −4 bottom −4, radius 1, `ink`, at `elapsed * 100 %`. Compact hides the label.
 
 ```tsx
 import { View } from 'react-native';
@@ -366,7 +366,7 @@ import { Txt } from './primitives/Txt';
 import { MoneyText } from './MoneyText';
 import { Press } from './primitives/Pressable';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
-import { t } from '@/i18n';
+import { tr } from '@/i18n';
 import { formatCents } from '@/lib/money';
 
 export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, elapsed, compact, onPress }: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over'; elapsed: number; compact?: boolean; onPress?: () => void }) {
@@ -376,12 +376,12 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
   const fill = status === 'fine' ? cat : statusColor(status).fg;
   const track = status === 'over' ? statusColor('over').bg : tint(cat, 0.14);
   return (
-    <Press onPress={onPress} style={{ paddingVertical: 10 }} accessibilityLabel={`${label}, ${formatCents(spentCents, { whole: true })} ${t('van')} ${formatCents(limitCents, { whole: true })}`}>
+    <Press onPress={onPress} style={{ paddingVertical: 10 }} accessibilityLabel={`${label}, ${formatCents(spentCents, { whole: true })} ${tr('van')} ${formatCents(limitCents, { whole: true })}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         {!compact && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: cat }} /><Txt weight="500">{label}</Txt></View>}
         <View style={{ flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
           <MoneyText cents={spentCents} size="meta" whole color={color.ink} />
-          <Txt style="meta" color={color['ink-2']}>{` ${t('van')} `}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{` ${tr('van')} `}</Txt>
           <MoneyText cents={limitCents} size="meta" whole color={color['ink-2']} />
           {status === 'over' && <View testID="ruler-over" style={{ marginStart: 6, backgroundColor: statusColor('over').bg, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}><Txt style="small" weight="600" color={statusColor('over').fg} textStyle={{ fontSize: 13, lineHeight: 18 }}>{`+ ${formatCents(spentCents - limitCents, { whole: true })}`}</Txt></View>}
         </View>
