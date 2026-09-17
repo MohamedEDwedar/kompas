@@ -9,19 +9,24 @@ const T = '2026-09-13T12:00:00.000Z';
 
 /*
  * Cycle 24 Aug - 23 Sep 2026 (payday 24th), today 13 Sep, 11 days left.
+ * The salary rose to EUR 3.300 with the 24 Aug 2026 payment; the six closed cycles before it keep EUR 2.450.
  * Arithmetic the engine (Task 8) reads back out of these rows:
- *   income_expected      245000   Salaris Werkgever B.V., monthly on the 24th (the only source due in the cycle)
+ *   income_expected      330000   Salaris Werkgever B.V., monthly on the 24th (the only source due in the cycle)
  *   fixed_due            183000   14 active commitments, each storing the amount due in this cycle
  *   fixed_paid            68000   13 in-cycle debits with a commitmentId (everything except Huur)
  *   fixed_remaining      115000   Huur, expected 24 Sep -> Today's "Vaste lasten nog te betalen EUR 1.150,00"
  *   provisions_monthly    16500   Vakantie 10000 + Eigen risico 3200 + APK/onderhoud 3300
  *   savings_target        25000   Buffer goal (the laptop goal contributes 0 until the buffer is full)
  *   variable_spent        64270   debits in categories 1-7 without a commitmentId, 24 Aug - 23 Sep
+ *   safe_to_spend         41230   330000 - 183000 - 16500 - 25000 - 64270, the hero's EUR 412,30 over 11 days
  * Per-category variable spend equals the prototype's BUDGETS.spent, except Boodschappen, which carries the
  * 70 cents by which the agreed total (642,70) exceeds the prototype's rounded rulers (642,00): 31270, not 31200.
  * The Huur debit is dated 23 Aug (August's rent, previous cycle) so September's rent is still outstanding;
  * the prototype groups it under "24 aug" but then also claims EUR 680 paid / EUR 1.150 left, which only holds here.
  */
+
+// Ids for the three transactions a receipt points back at, so neither side depends on array position.
+const TX = { albertHeijn: 101, lidl: 102, jumbo: 103 } as const;
 
 let txId = 0;
 type Tx = InferInsertModel<typeof t.transactions>;
@@ -96,7 +101,7 @@ export const fixture: Fixture = {
   ],
 
   incomeSources: [
-    { id: 1, label: 'Salaris · Werkgever B.V.', amountCents: 245000, cadence: 'monthly', dayOfMonth: 24, merchantRuleId: 22, isPrimary: 1, confirmed: 1, active: 1 },
+    { id: 1, label: 'Salaris · Werkgever B.V.', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, merchantRuleId: 22, isPrimary: 1, confirmed: 1, active: 1 },
     { id: 2, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly', month: 5, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-05-24"}' },
     { id: 3, label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2025-12-24"}' },
   ],
@@ -154,7 +159,7 @@ export const fixture: Fixture = {
     { id: 4, startDate: '2026-05-24', endDate: '2026-06-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
     { id: 5, startDate: '2026-06-24', endDate: '2026-07-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
     { id: 6, startDate: '2026-07-24', endDate: '2026-08-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
-    { id: 7, startDate: '2026-08-24', endDate: '2026-09-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 0 },
+    { id: 7, startDate: '2026-08-24', endDate: '2026-09-23', expectedIncomeCents: 330000, actualIncomeCents: 330000, closed: 0 },
   ],
 
   healthScores: [
@@ -167,9 +172,9 @@ export const fixture: Fixture = {
   ],
 
   receipts: [
-    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: 16, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
-    { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 15, matchConfidence: 1, status: 'confirmed', createdAt: T },
-    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: 17, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
+    { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
+    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
   ],
 
   // The Lidl receipt, exactly the prototype's RECEIPT constant: 11 lines summing to EUR 34,18.
@@ -196,7 +201,7 @@ export const fixture: Fixture = {
 
   transactions: [
     // -- income and rent at the cycle boundary (ids 1-2) -----------------------------------------
-    tx('2026-08-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris augustus' }),
+    tx('2026-08-24', 330000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris augustus' }),
     tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · Woningstichting · Huur augustus' }),
 
     // -- fixed costs paid inside the cycle, EUR 680,00 (ids 3-14) ---------------------------------
@@ -214,9 +219,9 @@ export const fixture: Fixture = {
     tx('2026-09-10', -5200, 'Ziggo', { categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
 
     // -- Boodschappen EUR 312,70 (ids 15-21) ------------------------------------------------------
-    tx('2026-09-12', -6742, 'Albert Heijn', { categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
-    tx('2026-09-12', -3418, 'Lidl', { categoryId: 1, categorySource: 'rule', receiptId: 1, descriptionRaw: 'BEA, Betaalpas · LIDL 512 VEGHEL' }),
-    tx('2026-09-08', -2390, 'Jumbo', { categoryId: 1, categorySource: 'rule', receiptId: 3 }),
+    tx('2026-09-12', -6742, 'Albert Heijn', { id: TX.albertHeijn, categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
+    tx('2026-09-12', -3418, 'Lidl', { id: TX.lidl, categoryId: 1, categorySource: 'rule', receiptId: 1, descriptionRaw: 'BEA, Betaalpas · LIDL 512 VEGHEL' }),
+    tx('2026-09-08', -2390, 'Jumbo', { id: TX.jumbo, categoryId: 1, categorySource: 'rule', receiptId: 3 }),
     tx('2026-09-04', -4110, 'Lidl', { categoryId: 1, categorySource: 'rule' }),
     tx('2026-09-01', -4530, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
     tx('2026-08-28', -4210, 'Jumbo', { categoryId: 1, categorySource: 'rule' }),

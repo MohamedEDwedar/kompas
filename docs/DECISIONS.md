@@ -93,3 +93,46 @@ settles on. An owner decision is needed on which of the two the hero shows.
 | B | The `negative` demo state adds one 496,40 debit so the hero reads − € 84,10 (the prototype's gap between the two screens). | Follows from A. | One number. |
 | C | A commitment due on the payday (Huur, 24th) counts as *still to pay* in the cycle that ends the day before, i.e. `fixed_due` for cycle 24 Aug–23 Sep includes the 24 Sep rent; the 24 Aug rent belongs to the previous cycle. Engine rule for Phase 3; until then the fixture stores each commitment's amount due this cycle explicitly. | The prototype's Today shows "Vaste lasten nog te betalen € 1.150 · Huur, 24 sep" and plan-fixed "betaald € 680, nog € 1.150"; salary and rent move on the same day, so rent is reserved from the incoming salary's cycle. | Phase 3 changes one boundary predicate. |
 | D | Web database = **sql.js behind `drizzle-orm/sqlite-proxy`** (`src/data/db.web.ts`), same migrations, `Db` typed as the async base type; the design spec's `memoryRepos` fallback is withdrawn. | The spike showed the SDK 57 dev server ignores Metro `enhanceMiddleware` (no COOP/COEP → no SharedArrayBuffer) and drizzle's expo driver is sync-only while web expo-sqlite is async-only. A proxy driver keeps one repository implementation for native and web, which the visual test depends on. | If sql.js cannot load under Metro, memoryRepos stands (recorded then). |
+
+### Execution outcome (fix round 1)
+
+Ruling D succeeded, so the fallback recorded on 2026-09-17 is **withdrawn**: `src/data/demo/memoryRepos.ts` is deleted
+and web seeds through the same `seedDemo` as Android. `src/data/db.web.ts` opens sql.js, loads
+`sql.js/dist/sql-wasm.wasm` through Metro (`Asset.fromModule(require(...))`, `assetExts` already contained `wasm`,
+`expo-asset` added as a dependency) and wraps it with `drizzle-orm/sqlite-proxy`; the migration is applied statement
+by statement per database instance and `useDbReady` resolves after that. Verified in a browser: the wasm is fetched
+from `/assets/?unstable_path=./node_modules/sql.js/dist/sql-wasm.wasm`, `?demo=1` and `?demo=1&state=payday` render
+past `DemoGate` with no `db-error` and no console output at all — which can only happen after `seedDemo` resolved.
+`Db` is now `BaseSQLiteDatabase<'async', unknown, typeof schema>` on both platforms, so D1's repositories await every
+query and need no per-platform branch. The 2026-09-17 note about expo-sqlite's "Sync operation timeout" still stands
+as the reason expo-sqlite is not used on web.
+
+`seedDemo` no longer uses `db.transaction`: it issues `BEGIN`, `PRAGMA defer_foreign_keys = ON`, the deletes and
+inserts, then `COMMIT`, with `ROLLBACK` in a catch that rethrows — atomic on the synchronous native driver and on the
+proxy driver, neither of which supports drizzle's transaction wrapper across an async callback. Tests cover it:
+all eight states seed with `PRAGMA foreign_keys = ON` and leave `foreign_key_check` empty, a duplicate
+`dedupe_hash` mid-seed leaves every table count unchanged, and the insert order provably covers every table once.
+
+The € 412,30 conflict recorded on 2026-09-17 is **resolved by ruling A** and needs no owner decision.
+
+### Prototype inconsistencies found by the fixture
+
+Each is a prototype defect, not a fixture deviation. D2/D3 resolve them through the design-change path when the
+screens that show them are built (the prototype is the source of truth, so the prototype changes first).
+
+- **Fixed-cost count.** The plan hub's chip says "12 vaste lasten" to confirm while the Today first-run banner says
+  "14 gevonden" and the hub row says "€ 1.830 per maand, 14 posten". The fixture stores 14 commitments totalling
+  € 1.830, of which 5 are unconfirmed (the CANDIDATES list).
+- **Fixed-cost total.** The ten rows on `Screen/PlanFixed` add up to € 1.731, not the € 1.830 that screen's own header,
+  the plan hub and UI spec §11.2 state. The fixture closes the € 99 with Disney+ € 8,99, Waterschap Aa en Maas
+  € 17,67, Inboedel- & aansprakelijkheidsverzekering € 43,34 and Brabant Water € 29,00 per kwartaal.
+- **Waterschap cadence.** CANDIDATES has it as € 212 yearly, last seen 12 mrt — a yearly March charge is not due in
+  the 24 Aug–23 Sep cycle and so cannot contribute to € 1.830. Stored as a monthly instalment of € 17,67.
+- **Leak counts.** LEAKS claims Coffee Company 9 visits / € 38, Bakkerij Van Dijk 6 / € 25 and Parkeren 8 / € 36 in
+  this cycle; together that is more than the Koffie & snacks ruler's € 31 and the Vervoer ruler's € 41. The fixture
+  follows BUDGETS (the rulers are on Today, the leak list is one screen deeper), so the leak figures are the ones
+  that will have to move.
+- **Sportschool amount.** € 29,00 on `Screen/PlanFixed`, € 29,99 in CANDIDATES for the same subscription. The fixture
+  uses 29,00, which is the number that makes the € 1.830 total work.
+- **bunq balance.** UI spec §11.2 says € 214,10, but Today's "€ 2.052,55 · 2 rekeningen" minus the ABN € 1.812,40
+  leaves € 240,15. The fixture uses 240,15.

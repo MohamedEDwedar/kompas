@@ -45,13 +45,17 @@ const GARAGE = {
   createdAt: '2026-09-11T10:00:00.000Z',
 };
 
-/* The 24 Sep credit and rent debit that open the next cycle for `payday`. */
+/*
+ * `payday` opens the next cycle (24 Sep - 23 Oct) on Sunday 27 Sep: the salary credit, one small variable debit,
+ * and the balance that follows from both. Engine result: 330000 - 183000 - 16500 - 25000 - 5000 = 100500 over
+ * 31 days = EUR 32 per day, which is what Screen/Today-Payday shows.
+ */
 const PAYDAY_ROWS = [
   {
     id: 901,
     accountId: 1,
     bookingDate: '2026-09-24',
-    amountCents: 245000,
+    amountCents: 330000,
     descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris september',
     merchantKey: 'werkgever b.v.',
     displayName: 'Werkgever B.V.',
@@ -66,18 +70,17 @@ const PAYDAY_ROWS = [
   {
     id: 902,
     accountId: 1,
-    bookingDate: '2026-09-24',
-    amountCents: -115000,
-    descriptionRaw: 'SEPA Overboeking · Woningstichting · Huur september',
-    merchantKey: 'woningstichting',
-    displayName: 'Huur · Woningstichting',
-    categoryId: 11,
-    categorySource: 'commitment' as const,
-    commitmentId: 1,
+    bookingDate: '2026-09-25',
+    amountCents: -5000,
+    descriptionRaw: 'BEA, Betaalpas · BAKKERIJ VAN DIJK VEGHEL',
+    merchantKey: 'bakkerij van dijk',
+    displayName: 'Bakkerij Van Dijk',
+    categoryId: 7,
+    categorySource: 'manual' as const,
     source: 'camt' as const,
-    dedupeHash: 'demo-huur-2026-09-24',
+    dedupeHash: 'demo-bakkerij-2026-09-25',
     needsReview: 0,
-    createdAt: '2026-09-24T06:05:00.000Z',
+    createdAt: '2026-09-25T09:10:00.000Z',
   },
 ];
 
@@ -103,27 +106,39 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
     settings: [],
   }),
 
-  // Payday morning, Sunday 27 Sep 2026 (see demoNow): salary in, rent paid, the weekly-review card shows.
+  // Payday, Sunday 27 Sep 2026 (see demoNow): salary in, the weekly-review card shows.
   payday: (f) =>
-    withSync({ ...f, transactions: [...(f.transactions ?? []), ...PAYDAY_ROWS] }, '2026-09-24T08:02:00.000Z'),
+    withSync(
+      {
+        ...f,
+        transactions: [...(f.transactions ?? []), ...PAYDAY_ROWS],
+        accounts: (f.accounts ?? []).map((a) =>
+          a.id === 1 ? { ...a, balanceCents: (a.balanceCents ?? 0) + 325000, balanceAsOf: '2026-09-27' } : a,
+        ),
+      },
+      '2026-09-27T09:00:00Z',
+    ),
 
   negative: (f) =>
     withSync(
       {
         ...f,
         transactions: [...(f.transactions ?? []), GARAGE],
+        // Both in-budget accounts are three days stale; together they are the screen's EUR 1.296,40.
         accounts: (f.accounts ?? []).map((a) =>
-          a.id === 1 ? { ...a, balanceCents: 129640, balanceAsOf: '2026-09-10' } : a,
+          a.id === 1
+            ? { ...a, balanceCents: 129640, balanceAsOf: '2026-09-10' }
+            : a.id === 3
+              ? { ...a, balanceCents: 0, balanceAsOf: '2026-09-10' }
+              : a,
         ),
       },
       '2026-09-10T14:00:00.000Z',
     ),
 
-  // No payday set: the hero shows an em dash and only the ABN account counts (EUR 1.812,40).
-  nopayday: (f) => ({
-    ...without(f, 'payday'),
-    accounts: (f.accounts ?? []).map((a) => (a.role === 'current' && a.id !== 1 ? { ...a, inBudget: 0 } : a)),
-  }),
+  // No payday set: the hero shows an em dash. Screen/Today-NoPayday's EUR 1.812,40 is the ABN row on its own,
+  // which D1 renders from account 1; the accounts themselves are untouched, bunq stays in budget.
+  nopayday: (f) => without(f, 'payday'),
 
   empty: (f) => ({
     ...f,
