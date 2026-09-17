@@ -41,3 +41,46 @@ Defaults implied by the answers, so no plan has to ask again: language follows t
 - Phase 6c: OAuth client ids, rate limits and refresh-token behaviour observed.
 - Phase 9: `expo-background-task` substitution for the deprecated `expo-background-fetch`; each deferred item closed with a commit hash.
 - Phase 10: Apple team id, App Store Connect app id, TestFlight group, checklist results.
+
+## 2026-09-17 — Stage 0 execution facts (Task 7: demo fixture, state overlays and seeding)
+
+**Web SQLite spike — fallback taken.** `expo start --web` + `?demo=1`:
+
+- Metro's `config.server.enhanceMiddleware` (metro.config.js) is **not applied** by the Expo SDK 57 dev server, so
+  `http://localhost:8081/` answers without `Cross-Origin-Embedder-Policy` / `Cross-Origin-Opener-Policy`;
+  `crossOriginIsolated` is `false` and `SharedArrayBuffer` is undefined. The `expo-router` `headers` plugin option in
+  `app.json` covers EAS Hosting and the static export, not `expo start`.
+- Behind a proxy that adds those two headers, `crossOriginIsolated` is `true` and `SharedArrayBuffer` exists — the wasm
+  side of the Expo "Web setup" section works — but `openDatabaseSync` then throws **`Sync operation timeout`**:
+  expo-sqlite's web build blocks the main thread on `Atomics.wait` for a worker that needs that same thread.
+  `drizzle-orm/expo-sqlite` is sync-only, so no async route around it exists.
+- Therefore the design-spec §3 fallback is in place: `src/data/demo/memoryRepos.ts` serves the fixture arrays from
+  memory and `DemoGate` (app/_layout.tsx) skips the database entirely when `Platform.OS === 'web' && demo`. Android
+  keeps the real SQLite database and `seedDemo`. Web with `?demo=1` renders with no `db-error` and no console error.
+- Proof that the seeding SQL itself is correct: `src/data/demo/__tests__/fixture.test.ts` runs the real `seedDemo`
+  against the real migration in `better-sqlite3` (added as a devDependency, with `@types/better-sqlite3`) with
+  `PRAGMA foreign_keys = ON`, for every state, and asserts `PRAGMA foreign_key_check` is empty. `PRAGMA
+  defer_foreign_keys = ON` is accepted as the first statement inside the seeding transaction, which is what lets
+  `transactions` and `receipts` reference each other.
+
+**Pending purchase.** §25.5 `purchases` is not in the first migration, so the bol.com purchase (€ 103, 3 × € 34,33,
+next 5 Oct) is a `transactions` row with `source: 'manual'`, `dedupeHash: 'demo-bol-103'`, `needsReview: 0` and
+`categoryId: null` — null so it stays out of `variable_spent` and Kleding keeps the prototype's € 96. Phase 6c moves it.
+
+**Fixture facts that later tasks depend on.** Income € 2.450, fixed due € 1.830 over 14 commitments (the ten on
+Screen/PlanFixed plus Disney+ € 8,99, Waterschap Aa en Maas € 17,67, Inboedel- & aansprakelijkheidsverzekering
+€ 43,34 and Brabant Water € 29,00, which close the € 99 gap the prototype leaves), fixed paid € 680 / remaining
+€ 1.150 (August's rent is dated 23 Aug so September's is still open), provisions € 165, Buffer € 250 of € 3.000 with
+€ 960 saved, variable spend € 642,70 (Boodschappen carries the 70 cents over the prototype's rounded € 312).
+Balances: ABN betaalrekening € 1.812,40, bunq € 240,15 (together the Today row's € 2.052,55; §11.2's € 214,10 for
+bunq would not add up), spaarrekening € 960,00.
+
+**Open conflict for Task 8.** § 11.2 of the phone spec computes
+`safe_to_spend = income_expected − fixed_due − provisions_monthly − savings_target − variable_spent`
+= 245000 − 183000 − 16500 − 25000 − 64270 = **−43770**, not the € 412,30 the prototype's hero and the UI spec state
+(the UI spec's own line, "2.450 − 1.830 − 165 − 250 − 642 = € 412,30", evaluates to −437,00). With fixed due € 1.830,
+provisions € 165 and savings € 250 fixed by the screens, € 412,30 is unreachable for any non-negative variable spend
+— the maximum is € 205,00. The closest figure the data does produce is balance − fixed_remaining − savings_target
+= 1812,40 − 1150 − 250 = € 412,40. The fixture is built to the prototype's data, and the `negative` overlay adds one
+€ 496,40 debit so that the gap between the two hero screens (€ 412,30 → − € 84,10) is exact whatever base Task 8
+settles on. An owner decision is needed on which of the two the hero shows.
