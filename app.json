@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Kompas",
+    "slug": "kompas",
+    "scheme": "kompas",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": { "package": "nl.kompas.app", "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#2557D6" } },
+    "ios": { "bundleIdentifier": "nl.kompas.app", "supportsTablet": false },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      ["expo-router", { "headers": { "Cross-Origin-Embedder-Policy": "credentialless", "Cross-Origin-Opener-Policy": "same-origin" } }],
+      "expo-sqlite",
+      "expo-font",
+      "expo-localization"
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
