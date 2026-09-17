@@ -136,3 +136,10 @@ screens that show them are built (the prototype is the source of truth, so the p
   uses 29,00, which is the number that makes the € 1.830 total work.
 - **bunq balance.** UI spec §11.2 says € 214,10, but Today's "€ 2.052,55 · 2 rekeningen" minus the ABN € 1.812,40
   leaves € 240,15. The fixture uses 240,15.
+
+## 2026-09-18 — Stage 0 controller rulings (Task 9)
+
+- **Arabic counted nouns: 3–10 plural, otherwise singular-accusative; the dual for 1–2 is a known simplification.**
+  Every pattern in `i18n/patterns.json` whose Arabic side counts a noun is a pair — a `([3-9]|10)` rule first,
+  then the general `(\d+)` rule — so `3 dagen geleden` reads قبل 3 أيام and `12 dagen geleden` reads قبل 12 يومًا.
+  The English replacement is the same in both rules; the split exists only for Arabic agreement.

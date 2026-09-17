@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Lists i18n ids that carry numbers and checks whether the app can still translate the
-// string when the numbers change. Coverage is probed, not guessed: every digit run in the
-// Dutch string is bumped by one, the probe is run through the same lookup order the app
-// uses (src/i18n/index.ts: exact value -> first matching pattern -> token pass) and the
-// result is compared with the English string bumped the same way.
+// string when the numbers change. Coverage is probed, not guessed, and probed per language:
+// every digit run in the Dutch string is bumped by one, the probe is run through the same
+// lookup order the app uses (src/i18n/index.ts: exact value -> first matching pattern ->
+// token pass) and the result is compared with the target-language string bumped the same way.
+// A row counts as covered only when English AND Arabic both pass.
 //   node tools/design-sync/audit-strings.mjs   -> writes docs/superpowers/strings-audit.md
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,91 +12,123 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const R = n => JSON.parse(fs.readFileSync(path.join(root, n), 'utf8'));
-const nl = R('i18n/nl.json'), en = R('i18n/en.json');
+const nl = R('i18n/nl.json');
+const DICT = { en: R('i18n/en.json'), ar: R('i18n/ar.json') };
+const LANGS = ['en', 'ar'];
 
 // Same filter as src/i18n/index.ts: rules whose replacement is a JS function cannot be
 // applied by the app, extract.mjs writes them out as the string "(function)".
 const rules = R('i18n/patterns.json')
   .filter(p => p.en !== '(function)' && p.ar !== '(function)')
-  .map(p => { const m = /^\/(.*)\/([a-z]*)$/s.exec(p.source); return { re: new RegExp(m[1], m[2]), en: p.en }; });
+  .map(p => { const m = /^\/(.*)\/([a-z]*)$/s.exec(p.source); return { re: new RegExp(m[1], m[2]), en: p.en, ar: p.ar }; });
 
 const NL_TO_ID = new Map(Object.entries(nl).map(([id, v]) => [v, id]));
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
-const tokenPass = s => s.replace(WORD_RE, w => { const id = NL_TO_ID.get(w); return id && en[id] ? en[id] : w; });
-function applyRule(text, re, tpl) {
+const tokenPass = (s, lang) => s.replace(WORD_RE, w => { const id = NL_TO_ID.get(w); return id && DICT[lang][id] ? DICT[lang][id] : w; });
+function applyRule(text, re, tpl, lang) {
   let out = '', last = 0; re.lastIndex = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
-    out += tokenPass(text.slice(last, m.index));
-    out += tpl.replace(/\$(\d)/g, (_, n) => tokenPass(m[Number(n)] ?? ''));
+    out += tokenPass(text.slice(last, m.index), lang);
+    out += tpl.replace(/\$(\d)/g, (_, n) => tokenPass(m[Number(n)] ?? '', lang));
     last = m.index + m[0].length;
     if (!re.global) break;
     if (m[0].length === 0) re.lastIndex += 1;
   }
-  return out + tokenPass(text.slice(last));
+  return out + tokenPass(text.slice(last), lang);
 }
-function translate(text) { // tr() minus the exact-value shortcut, which the probe must not take
-  for (const r of rules) { r.re.lastIndex = 0; if (r.re.test(text)) return { via: 'pattern', out: applyRule(text, r.re, r.en), src: r.re.toString() }; }
-  return { via: 'token pass', out: tokenPass(text) };
+// tr() minus the exact-value shortcut, which the probe must not be allowed to take.
+function translate(text, lang) {
+  for (const r of rules) { r.re.lastIndex = 0; if (r.re.test(text)) return { via: 'pattern', out: applyRule(text, r.re, r[lang], lang) }; }
+  return { via: 'token pass', out: tokenPass(text, lang) };
 }
 
-const bump = (s, by) => s.replace(/\d+/g, d => String(Number(d) + by));
+const bump = (s, by) => (typeof s === 'string' ? s.replace(/\d+/g, d => String(Number(d) + by)) : s);
 const generic = s => s.replace(/\d+([.,]\d+)?/g, 'N');
+const cell = s => String(s).replace(/\|/g, '\\|');
 
 // class: how the app produces this string at runtime.
-//   static       - fixed label, digits never vary; rendered with t(id).
+//   static       - fixed label, digits never vary (or the id's digit is only a slug dedupe
+//                  suffix and the text carries no number at all); rendered with t(id).
 //   composed     - digits vary; built at runtime and translated with tr() (composer named).
-//   demo-literal - only ever appears with demo data; at runtime it comes out of a composed
-//                  family listed above, so the id itself needs no pattern of its own.
-// Anything not listed here is demo-literal: a demo merchant, amount, IBAN or sync time.
-const COMPOSED = JSON.parse(fs.readFileSync(path.join(root, 'tools/design-sync/audit-classes.json'), 'utf8'));
+//   demo-literal - only ever appears with demo data.
+const CLASSES = R('tools/design-sync/audit-classes.json');
 
 const rows = [];
-let none = 0;
+const counts = { static: 0, composed: 0, 'demo-literal': 0 };
+const uncovered = [];
+const needsComposer = [];
+
 for (const [id, text] of Object.entries(nl)) {
-  if (!/\d/.test(text) && !/\d/.test(id)) continue;
   if (!/\d/.test(id)) continue;
   const hasDigits = /\d/.test(text);
-  let by = 1; while (hasDigits && by < 9 && NL_TO_ID.has(bump(text, by))) by++;
-  const want = bump(en[id], by);
-  const got = translate(bump(text, by));
-  const ok = got.out === want;
-  const cls = COMPOSED.static.includes(id) ? ['static', '']
-    : COMPOSED.composed[id] ? ['composed', '`' + COMPOSED.composed[id] + '`']
-    : ['demo-literal', ''];
-  // A static label never changes its digits, so the probe does not apply to it.
-  const coverage = cls[0] === 'static' || !hasDigits ? 'n/a (fixed label)' : ok ? got.via : '**none**';
-  if (coverage === '**none**') none++;
-  rows.push(`| \`${id}\` | ${text.replace(/\|/g, '\|')} | ${generic(text).replace(/\|/g, '\|')} | ${coverage} | ${cls[0]} | ${cls[1]} |`);
+  const composer = CLASSES.composed[id];
+  // Ids whose only digit is the slug dedupe suffix (`buffer-3`, `totaal-2`, ...) carry no
+  // number in the string itself, so nothing can vary: they are static by construction.
+  const cls = !hasDigits || CLASSES.static.includes(id) ? 'static' : composer ? 'composed' : 'demo-literal';
+  counts[cls]++;
+
+  let by = 1;
+  while (hasDigits && by < 9 && NL_TO_ID.has(bump(text, by))) by++;
+  const cov = {};
+  let ok = true;
+  for (const lang of LANGS) {
+    const target = DICT[lang][id];
+    if (!hasDigits || cls === 'static') { cov[lang] = 'n/a (fixed label)'; continue; }
+    if (typeof target !== 'string') { cov[lang] = '**missing**'; ok = false; continue; }
+    // Some Arabic entries spell the number out. The probe has nothing to compare against,
+    // and the rules deliberately keep Western digits rather than reproduce those forms.
+    if (bump(target, by) === target) { cov[lang] = 'n/a (number spelled out)'; continue; }
+    const got = translate(bump(text, by), lang);
+    if (got.out === bump(target, by)) cov[lang] = got.via;
+    else { cov[lang] = '**none**'; ok = false; }
+  }
+  if (!ok) {
+    uncovered.push(id);
+    if (cls === 'demo-literal' && hasDigits) needsComposer.push(`| \`${id}\` | ${cell(text)} | ${cell(DICT.en[id] ?? '')} |`);
+  }
+  rows.push(`| \`${id}\` | ${cell(text)} | ${cell(generic(text))} | ${cov.en} | ${cov.ar} | ${cls} | ${composer ? '`' + composer + '`' : ''} |`);
 }
-const count = c => rows.filter(r => r.endsWith(`| ${c} |  |`) || r.includes(`| ${c} | \``)).length;
+
 const header = [
   '# String audit (Stage 0, decision 8)',
   '',
   'Generated by `node tools/design-sync/audit-strings.mjs`. Do not edit by hand — the',
   '`class` and composer columns live in `tools/design-sync/audit-classes.json`.',
   '',
-  `${rows.length} ids contain digits: ${count('static')} static, ${count('composed')} composed, ${count('demo-literal')} demo-literal.`,
-  `${none} rows are still uncovered — all of them demo-literal: whole fixture sentences whose every`,
-  'number comes from the demo data. The runtime applies one pattern per string, so a sentence with two',
-  'Dutch fragments around two numbers cannot be covered by fragment rules; at runtime those screens',
-  'compose their text from the families above instead of rendering the sentence verbatim.',
+  `${rows.length} ids contain digits: ${counts.static} static, ${counts.composed} composed, ${counts['demo-literal']} demo-literal.`,
+  `${uncovered.length} rows are not covered in both languages.`,
   '',
   '**class** — how the app produces the string at runtime:',
   '',
-  '- `static` — fixed label, the digits never vary; rendered with `t(id)`, no pattern needed.',
+  '- `static` — fixed label, the digits never vary; rendered with `t(id)`, no pattern needed. This also covers ids whose only digit is the slug dedupe suffix (`buffer-3`, `totaal-2`): the string itself carries no number.',
   '- `composed` — the digits vary; the app builds the Dutch source and translates it with `tr()`. The composer column names the function in `src/i18n/compose.ts`.',
-  '- `demo-literal` — only ever shown with demo data (a demo merchant, amount, IBAN or sync time). At runtime the string comes out of a composed family listed above, so the id needs no pattern of its own.',
+  '- `demo-literal` — the string as written only ever appears with demo data (a demo merchant, amount, IBAN or sync time). Most come out of a composed family listed above once the number changes. Some do **not** yet: they have no family, and will get their own composer when the screen that shows them is built (D1-D3). Those are listed under "Needs a composer later" below.',
   '',
-  '**coverage** — probed, not assumed: every digit run in the Dutch string is bumped by one and the',
-  'probe is translated the way the app does it (first matching pattern in `i18n/patterns.json`,',
-  'otherwise the token pass), then compared with the English string bumped the same way.',
-  '`pattern` = a rule carried it, `token pass` = the dictionary words around the number carried it,',
-  '`**none**` = the translation would break if the number changed.',
+  '**coverage** — probed per language, not assumed: every digit run in the Dutch string is bumped by',
+  'one and the probe is translated the way the app does it (first matching pattern in',
+  '`i18n/patterns.json`, otherwise the token pass), then compared with that language\'s string bumped',
+  'the same way. `pattern` = a rule carried it, `token pass` = the dictionary words around the number',
+  'carried it, `**none**` = the translation would break if the number changed, `n/a (number spelled',
+  'out)` = the Arabic entry writes the number as a word so there is nothing to compare — the rules',
+  'deliberately keep Western digits there.',
   '',
-  '| id | Dutch | family | coverage | class | composer |',
-  '|---|---|---|---|---|---|',
+  '| id | Dutch | family | coverage (en) | coverage (ar) | class | composer |',
+  '|---|---|---|---|---|---|---|',
 ];
+const tail = needsComposer.length ? [
+  '',
+  '## Needs a composer later',
+  '',
+  `${needsComposer.length} demo-literal rows have no pattern family at all: the runtime applies one`,
+  'pattern per string, so a fixture sentence with two Dutch fragments around two numbers cannot be',
+  'carried by fragment rules. The screen that shows each of these gets its own composer when it is',
+  'built (D1-D3).',
+  '',
+  '| id | Dutch | English |',
+  '|---|---|---|',
+  ...needsComposer,
+] : [];
+
 fs.mkdirSync(path.join(root, 'docs/superpowers'), { recursive: true });
-fs.writeFileSync(path.join(root, 'docs/superpowers/strings-audit.md'), header.concat(rows).join('\n') + '\n');
-console.log(`${rows.length} ids written to docs/superpowers/strings-audit.md; ${none} uncovered (static ${count('static')}, composed ${count('composed')}, demo-literal ${count('demo-literal')})`);
-process.exitCode = 0;
+fs.writeFileSync(path.join(root, 'docs/superpowers/strings-audit.md'), header.concat(rows, tail).join('\n') + '\n');
+console.log(`${rows.length} ids written to docs/superpowers/strings-audit.md; ${uncovered.length} not covered in both languages (static ${counts.static}, composed ${counts.composed}, demo-literal ${counts['demo-literal']}); ${needsComposer.length} need a composer later`);

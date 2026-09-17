@@ -1,7 +1,8 @@
 import { t, tr, dirOf, ruleCount } from '../index';
 import * as compose from '../compose';
-const { toConfirm } = compose;
 import patterns from '@i18n/patterns.json';
+
+const { toConfirm } = compose;
 
 test('t returns the language text by id', () => {
   expect(t('vandaag', 'en')).toBe('Today');
@@ -38,46 +39,101 @@ test('tr matches rules against the Dutch text, not pre-tokenised text', () => {
   expect(tr('Som 5 ≠ totaal 10', 'ar')).not.toMatch(/Som|totaal/);
 });
 
-// One line per composed family found by the string audit (docs/superpowers/strings-audit.md).
-// Each asserts the English a *non-demo* number produces, so a missing or shadowed pattern fails.
+// One row per composed family found by the string audit (docs/superpowers/strings-audit.md).
+// Each asserts the English a *non-demo* number produces, so a missing or shadowed pattern
+// fails. The composer runs inside the callback so a throw is reported against its own row.
 test.each([
-  [compose.itemCount(7), '7 items'],
-  [compose.receiptCount(1), '1 receipt'],
-  [compose.receiptCount(5), '5 receipts'],
-  [compose.receiptsToCheck(1), '1 receipt to check'],
-  [compose.receiptsToCheck(3), '3 receipts to check'],
-  [compose.wishesToDecide(1), '1 wish to decide'],
-  [compose.wishesToDecide(2), '2 wishes to decide'],
-  [compose.visits(1), '1 visit'],
-  [compose.visits(6), '6 visits'],
-  [compose.orders(8), '8 orders'],
-  [compose.senders(3), '3 senders'],
-  [compose.sendersFound(3), '3 senders found'],
-  [compose.aliases(4), '4 aliases'],
-  [compose.viewAll(22), 'View all 22'],
-  [compose.fixedCostsToConfirm(5), '5 fixed costs to confirm'],
-  [compose.uncategorised(9), '9 transactions without a category'],
-  [compose.notSeenPeriods(3), 'not seen for 3 periods'],
-  [compose.dayOfCycle(4, 30), 'day 4 of 30'],
-  [compose.stepOf(2, 4), 'Step 2 of 4'],
-  [compose.daysLeft(5), '5 more days'],
-  [compose.daysAgo(6), '6 days ago'],
-  [compose.expiresInDays(8), 'expires in 8 days'],
-  [compose.decideInDays(9), 'Decide in 9 days'],
-  [compose.decideInDays(9, true), 'decide in 9 days'],
-  [compose.daysToPaydayCovered(6), '6 days to payday. Fixed costs are covered.'],
-  [compose.perDayUntilPayday('€ 18', 9), '€ 18 per day, 9 days to payday'],
-  [compose.updatedAt('09:41'), 'updated 09:41'],
-  [compose.tabBadge('Te controleren', 7), 'To check · 7'],
-  [compose.tabBadge('Actief', 3), 'Active · 3'],
-  [compose.tabBadge('Voorgesteld', 5), 'Proposed · 5'],
-  [compose.tabBadge('Geblokkeerd', 2), 'Blocked · 2'],
-  [compose.tabBadge('Vaste lasten', 9), 'Fixed costs · 9'],
-  [compose.confirmAllHighConfidence(4), 'Confirm all with high confidence (4)'],
-  [compose.inboxUnread(5), 'Inbox, 5 unread'],
-  [compose.moreItems(12), '… 12 more'],
-  [compose.toConfirm(4), '4 to confirm'],
-  [compose.seenTimes(5, '11 sep'), 'seen 5×, last 11 Sep'],
-])('composed family translates with a fresh number: %s', (got, want) => {
-  expect(got).toBe(want);
+  ['itemCount', () => compose.itemCount(7, 'en'), '7 items'],
+  ['receiptCount 1', () => compose.receiptCount(1, 'en'), '1 receipt'],
+  ['receiptCount 5', () => compose.receiptCount(5, 'en'), '5 receipts'],
+  ['receiptsToCheck 1', () => compose.receiptsToCheck(1, 'en'), '1 receipt to check'],
+  ['receiptsToCheck 3', () => compose.receiptsToCheck(3, 'en'), '3 receipts to check'],
+  ['receiptsToCheck 12', () => compose.receiptsToCheck(12, 'en'), '12 receipts to check'],
+  ['wishesToDecide 1', () => compose.wishesToDecide(1, 'en'), '1 wish to decide'],
+  ['wishesToDecide 2', () => compose.wishesToDecide(2, 'en'), '2 wishes to decide'],
+  ['visits 1', () => compose.visits(1, 'en'), '1 visit'],
+  ['visits 6', () => compose.visits(6, 'en'), '6 visits'],
+  ['orders', () => compose.orders(8, 'en'), '8 orders'],
+  ['senders 3', () => compose.senders(3, 'en'), '3 senders'],
+  ['senders 15', () => compose.senders(15, 'en'), '15 senders'],
+  ['sendersFound', () => compose.sendersFound(3, 'en'), '3 senders found'],
+  ['aliases 4', () => compose.aliases(4, 'en'), '4 aliases'],
+  ['aliases 15', () => compose.aliases(15, 'en'), '15 aliases'],
+  ['viewAll', () => compose.viewAll(22, 'en'), 'View all 22'],
+  ['fixedCostsToConfirm', () => compose.fixedCostsToConfirm(5, 'en'), '5 fixed costs to confirm'],
+  ['uncategorised', () => compose.uncategorised(9, 'en'), '9 transactions without a category'],
+  ['notSeenPeriods', () => compose.notSeenPeriods(3, 'en'), 'not seen for 3 periods'],
+  ['dayOfCycle', () => compose.dayOfCycle(4, 30, 'en'), 'day 4 of 30'],
+  ['stepOf', () => compose.stepOf(2, 4, 'en'), 'Step 2 of 4'],
+  ['daysLeft 3', () => compose.daysLeft(3, 'en'), '3 more days'],
+  ['daysLeft 11', () => compose.daysLeft(11, 'en'), '11 more days'],
+  ['daysAgo 4', () => compose.daysAgo(4, 'en'), '4 days ago'],
+  ['daysAgo 12', () => compose.daysAgo(12, 'en'), '12 days ago'],
+  ['expiresInDays', () => compose.expiresInDays(8, 'en'), 'expires in 8 days'],
+  ['decideInDays', () => compose.decideInDays(9, false, 'en'), 'Decide in 9 days'],
+  ['decideInDays lower', () => compose.decideInDays(9, true, 'en'), 'decide in 9 days'],
+  ['daysToPaydayCovered', () => compose.daysToPaydayCovered(6, 'en'), '6 days to payday. Fixed costs are covered.'],
+  ['perDayUntilPayday', () => compose.perDayUntilPayday('€ 18', 9, 'en'), '€ 18 per day, 9 days to payday'],
+  ['updatedAt', () => compose.updatedAt('09:41', 'en'), 'updated 09:41'],
+  ['tabBadge Te controleren', () => compose.tabBadge('Te controleren', 7, 'en'), 'To check · 7'],
+  ['tabBadge Actief', () => compose.tabBadge('Actief', 3, 'en'), 'Active · 3'],
+  ['tabBadge Voorgesteld', () => compose.tabBadge('Voorgesteld', 5, 'en'), 'Proposed · 5'],
+  ['tabBadge Geblokkeerd', () => compose.tabBadge('Geblokkeerd', 2, 'en'), 'Blocked · 2'],
+  ['tabBadge E-mail', () => compose.tabBadge('E-mail', 4, 'en'), 'E-mail · 4'],
+  ['tabBadge Vaste lasten', () => compose.tabBadge('Vaste lasten', 9, 'en'), 'Fixed costs · 9'],
+  ['confirmAllHighConfidence', () => compose.confirmAllHighConfidence(4, 'en'), 'Confirm all with high confidence (4)'],
+  ['inboxUnread', () => compose.inboxUnread(5, 'en'), 'Inbox, 5 unread'],
+  ['moreItems', () => compose.moreItems(12, 'en'), '… 12 more'],
+  ['toConfirm', () => compose.toConfirm(4, 'en'), '4 to confirm'],
+  ['seenTimes', () => compose.seenTimes(5, '11 sep', 'en'), 'seen 5×, last 11 Sep'],
+])('en: %s', (_name, run, want) => {
+  expect(run()).toBe(want);
+});
+
+// Arabic number agreement (decision recorded in docs/DECISIONS.md, 2026-09-18): a counted
+// noun takes the plural for 3-10 and the singular-accusative everywhere else, so every
+// counted family is asserted on both sides of that boundary.
+test.each([
+  ['itemCount 7 (plural)', () => compose.itemCount(7, 'ar'), '7 أصناف'],
+  ['itemCount 14 (accusative)', () => compose.itemCount(14, 'ar'), '14 صنفًا'],
+  ['daysLeft 3 (plural)', () => compose.daysLeft(3, 'ar'), '3 أيام أخرى'],
+  ['daysLeft 11 (accusative)', () => compose.daysLeft(11, 'ar'), '11 يومًا آخر'],
+  ['daysAgo 4 (plural)', () => compose.daysAgo(4, 'ar'), 'قبل 4 أيام'],
+  ['daysAgo 12 (accusative)', () => compose.daysAgo(12, 'ar'), 'قبل 12 يومًا'],
+  ['receiptsToCheck 5 (plural)', () => compose.receiptsToCheck(5, 'ar'), '5 إيصالات للمراجعة'],
+  ['receiptsToCheck 12 (accusative)', () => compose.receiptsToCheck(12, 'ar'), '12 إيصالًا للمراجعة'],
+  ['aliases 4 (plural)', () => compose.aliases(4, 'ar'), '4 أسماء بديلة'],
+  ['aliases 15 (accusative)', () => compose.aliases(15, 'ar'), '15 اسمًا بديلًا'],
+  ['senders 5 (plural)', () => compose.senders(5, 'ar'), '5 مرسلين'],
+  ['senders 15 (accusative)', () => compose.senders(15, 'ar'), '15 مرسلًا'],
+  ['fixedCostsToConfirm 5 (plural)', () => compose.fixedCostsToConfirm(5, 'ar'), '5 تكاليف ثابتة للتأكيد'],
+  ['fixedCostsToConfirm 12 (accusative)', () => compose.fixedCostsToConfirm(12, 'ar'), '12 تكلفةً ثابتةً للتأكيد'],
+  ['uncategorised 6 (plural)', () => compose.uncategorised(6, 'ar'), '6 معاملات بلا فئة'],
+  ['daysToPaydayCovered 6 (plural)', () => compose.daysToPaydayCovered(6, 'ar'), '6 أيام حتى الراتب. التكاليف الثابتة مغطّاة.'],
+  ['daysToPaydayCovered 12 (accusative)', () => compose.daysToPaydayCovered(12, 'ar'), '12 يومًا حتى الراتب. التكاليف الثابتة مغطّاة.'],
+  ['perDayUntilPayday 9 (plural)', () => compose.perDayUntilPayday('€ 18', 9, 'ar'), '€ 18 في اليوم، 9 أيام حتى الراتب'],
+  ['perDayUntilPayday 11 (accusative)', () => compose.perDayUntilPayday('€ 18', 11, 'ar'), '€ 18 في اليوم، 11 يومًا حتى الراتب'],
+  ['tabBadge Te controleren', () => compose.tabBadge('Te controleren', 7, 'ar'), 'للمراجعة · 7'],
+  ['tabBadge Actief', () => compose.tabBadge('Actief', 3, 'ar'), 'نشط · 3'],
+  ['tabBadge Voorgesteld', () => compose.tabBadge('Voorgesteld', 5, 'ar'), 'مقترح · 5'],
+  ['tabBadge Geblokkeerd', () => compose.tabBadge('Geblokkeerd', 2, 'ar'), 'محظور · 2'],
+  ['tabBadge E-mail', () => compose.tabBadge('E-mail', 4, 'ar'), 'البريد · 4'],
+  ['tabBadge Vaste lasten', () => compose.tabBadge('Vaste lasten', 9, 'ar'), 'التكاليف الثابتة · 9'],
+  ['updatedAt', () => compose.updatedAt('09:41', 'ar'), 'حُدّث 09:41'],
+  ['viewAll', () => compose.viewAll(22, 'ar'), 'عرض الـ 22 كلها'],
+  ['stepOf', () => compose.stepOf(2, 4, 'ar'), 'الخطوة 2 من 4'],
+  ['dayOfCycle', () => compose.dayOfCycle(4, 30, 'ar'), 'اليوم 4 من 30'],
+  ['inboxUnread', () => compose.inboxUnread(5, 'ar'), 'الوارد، 5 غير مقروءة'],
+  ['moreItems', () => compose.moreItems(12, 'ar'), '… 12 أخرى'],
+  ['notSeenPeriods 3 (plural)', () => compose.notSeenPeriods(3, 'ar'), 'لم تُرَ منذ 3 فترات'],
+  ['decideInDays 9 (plural)', () => compose.decideInDays(9, false, 'ar'), 'قرّر بعد 9 أيام'],
+  ['decideInDays 14 (accusative)', () => compose.decideInDays(14, false, 'ar'), 'قرّر بعد 14 يومًا'],
+  ['confirmAllHighConfidence', () => compose.confirmAllHighConfidence(4, 'ar'), 'تأكيد كل ما هو عالي الثقة (4)'],
+  ['sendersFound 5 (plural)', () => compose.sendersFound(5, 'ar'), 'وُجد 5 مرسلين'],
+  ['sendersFound 15 (accusative)', () => compose.sendersFound(15, 'ar'), 'وُجد 15 مرسلًا'],
+  ['expiresInDays 8 (plural)', () => compose.expiresInDays(8, 'ar'), 'ينتهي بعد 8 أيام'],
+  ['expiresInDays 12 (accusative)', () => compose.expiresInDays(12, 'ar'), 'ينتهي بعد 12 يومًا'],
+  ['wishesToDecide 9 (plural)', () => compose.wishesToDecide(9, 'ar'), '9 أمنيات للبتّ فيها'],
+])('ar: %s', (_name, run, want) => {
+  expect(run()).toBe(want);
 });
