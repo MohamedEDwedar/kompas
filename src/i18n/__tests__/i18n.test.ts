@@ -1,5 +1,6 @@
-import { t, tr, dirOf } from '../index';
+import { t, tr, dirOf, ruleCount } from '../index';
 import { toConfirm } from '../compose';
+import patterns from '@i18n/patterns.json';
 
 test('t returns the language text by id', () => {
   expect(t('vandaag', 'en')).toBe('Today');
@@ -21,3 +22,13 @@ test('composers are thin', () => {
   expect(toConfirm(3, 'en')).toBe('3 to confirm');
 });
 test('direction', () => { expect(dirOf('ar')).toBe('rtl'); expect(dirOf('nl')).toBe('ltr'); });
+test('tr skips "(function)"-sentinel rules and falls through to the token pass', () => {
+  expect(tr('11 sep', 'en')).toBe('11 Sep');
+  expect(tr('11 sep', 'ar')).not.toContain('(function)');
+});
+test('rules whose en/ar is the "(function)" sentinel are excluded from the compiled rule set', () => {
+  const expected = (patterns as { en: unknown; ar: unknown }[]).filter(
+    (p) => p.en !== '(function)' && p.ar !== '(function)'
+  ).length;
+  expect(ruleCount()).toBe(expected);
+});
