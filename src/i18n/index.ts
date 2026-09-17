@@ -40,21 +40,41 @@ export function t(id: string, lang: Lang = useSession.getState().lang): string {
   return DICT[lang][id] ?? DICT.nl[id] ?? id;
 }
 
+// Applies one matched rule against the ORIGINAL Dutch text (never against already-tokenised
+// text — a rule's own regex may contain literal Dutch words, e.g. "totaal", that would stop
+// matching if tokenPass ran on the whole string first and happened to translate that word on
+// its own). Only the regex's captured fragments get tokenPass'd through `$1`/`$2` placeholders
+// in the template, so the rule's own English/Arabic literal text is never re-translated. Any
+// text the rule's regex does not cover (leading/trailing, or between repeated matches for a
+// global rule) is still Dutch and gets tokenPass'd on its own.
+function applyRule(nlText: string, re: RegExp, template: string, lang: Lang): string {
+  let out = '';
+  let last = 0;
+  re.lastIndex = 0;
+  let m = re.exec(nlText);
+  while (m) {
+    out += tokenPass(nlText.slice(last, m.index), lang);
+    out += template.replace(/\$(\d)/g, (_, n) => tokenPass(m![Number(n)] ?? '', lang));
+    last = m.index + m[0].length;
+    if (!re.global) break;
+    if (m[0].length === 0) re.lastIndex += 1;
+    m = re.exec(nlText);
+  }
+  out += tokenPass(nlText.slice(last), lang);
+  return out;
+}
+
 export function tr(nlText: string, lang: Lang = useSession.getState().lang): string {
   if (lang === 'nl') return nlText;
   const id = NL_TO_ID.get(nlText);
   if (id && DICT[lang][id]) return DICT[lang][id];
-  // Token pass first, on the Dutch text, so a rule never re-translates an already-translated
-  // English/Arabic word that happens to collide with a Dutch dictionary value.
-  const tokenised = tokenPass(nlText, lang);
   for (const r of RULES) {
     r.re.lastIndex = 0;
-    if (r.re.test(tokenised)) {
-      r.re.lastIndex = 0;
-      return tokenised.replace(r.re, lang === 'ar' ? r.ar : r.en);
+    if (r.re.test(nlText)) {
+      return applyRule(nlText, r.re, lang === 'ar' ? r.ar : r.en, lang);
     }
   }
-  return tokenised;
+  return tokenPass(nlText, lang);
 }
 
 export function useT() {

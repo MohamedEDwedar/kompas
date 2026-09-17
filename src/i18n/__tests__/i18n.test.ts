@@ -32,3 +32,7 @@ test('rules whose en/ar is the "(function)" sentinel are excluded from the compi
   ).length;
   expect(ruleCount()).toBe(expected);
 });
+test('tr matches rules against the Dutch text, not pre-tokenised text', () => {
+  expect(tr('Som 5 ≠ totaal 10', 'en')).toBe('Sum 5 ≠ total 10');
+  expect(tr('Som 5 ≠ totaal 10', 'ar')).not.toMatch(/Som|totaal/);
+});
