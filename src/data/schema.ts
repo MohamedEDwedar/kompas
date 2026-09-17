@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, real, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 export const accounts = sqliteTable('accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -18,7 +19,7 @@ export const categories = sqliteTable('categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   key: text('key').notNull().unique(),               // token key: 'boodschappen', 'uiteten', … (theme/tokens.ts category)
-  parentId: integer('parent_id'),
+  parentId: integer('parent_id').references((): AnySQLiteColumn => categories.id),
   kind: text('kind', { enum: ['income', 'fixed', 'variable', 'savings', 'transfer', 'ignore'] }).notNull(),
 });
 
@@ -36,9 +37,9 @@ export const transactions = sqliteTable('transactions', {
   displayName: text('display_name'),
   categoryId: integer('category_id').references(() => categories.id),
   categorySource: text('category_source', { enum: ['rule', 'llm', 'manual', 'commitment'] }),
-  commitmentId: integer('commitment_id'),
-  incomeSourceId: integer('income_source_id'),
-  receiptId: integer('receipt_id'),
+  commitmentId: integer('commitment_id').references((): AnySQLiteColumn => commitments.id),
+  incomeSourceId: integer('income_source_id').references((): AnySQLiteColumn => incomeSources.id),
+  receiptId: integer('receipt_id').references((): AnySQLiteColumn => receipts.id),
   source: text('source', { enum: ['camt', 'enablebanking', 'manual'] }).notNull(),
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
@@ -72,7 +73,7 @@ export const receipts = sqliteTable('receipts', {
   currency: text('currency').notNull().default('EUR'),
   imagePath: text('image_path'),
   rawJson: text('raw_json'),
-  transactionId: integer('transaction_id'),
+  transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
   matchConfidence: real('match_confidence'),
   status: text('status', { enum: ['parsed', 'needs_review', 'confirmed'] }).notNull(),
   createdAt: text('created_at').notNull(),

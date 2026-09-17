@@ -33,6 +33,7 @@ Defaults implied by the answers, so no plan has to ask again: language follows t
 ## To be recorded during execution (facts, not decisions)
 
 - Stage 0: Expo SDK version installed; web-SQLite spike outcome; schema additions (`transactions.displayName`, `categories.key`, `accounts.inBudget`); pending-purchase placement until Phase 6c; APK signing keystore location (outside the repo).
+- Stage 0: schema additions beyond §6: `accounts.balanceCents`, `accounts.balanceAsOf` (Today balance row), plus the three from the brief.
 - Phase 1: provider base URLs verified against vendor docs; acceptance numbers from the owner's 18 months of CAMT.
 - Phase 3: Nibud amounts entered per profile and their source date.
 - Phase 4: receipt eval summary.
