@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-13T20:13:41.920Z",
+  "generated": "2026-09-17T23:37:53.174Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 802,
@@ -4138,6 +4138,16 @@
       "ar": "الوسيط"
     },
     {
+      "source": "/^(\\d+) bon te controleren$/",
+      "en": "$1 receipt to check",
+      "ar": "$1 إيصال للمراجعة"
+    },
+    {
+      "source": "/^(\\d+) bonnen te controleren$/",
+      "en": "$1 receipts to check",
+      "ar": "$1 إيصالات للمراجعة"
+    },
+    {
       "source": "/(\\d+) bezoeken\\b/g",
       "en": "$1 visits",
       "ar": "$1 زيارات"
@@ -4191,6 +4201,156 @@
       "source": "/^termijn (\\d) van (\\d) · (.+)$/",
       "en": "instalment $1 of $2 · $3",
       "ar": "القسط $1 من $2 · $3"
+    },
+    {
+      "source": "/^(\\d+) wens te beslissen$/",
+      "en": "$1 wish to decide",
+      "ar": "$1 أمنية للبتّ فيها"
+    },
+    {
+      "source": "/^(\\d+) wensen te beslissen$/",
+      "en": "$1 wishes to decide",
+      "ar": "$1 أمنيات للبتّ فيها"
+    },
+    {
+      "source": "/^(\\d+) vaste lasten te bevestigen$/",
+      "en": "$1 fixed costs to confirm",
+      "ar": "$1 تكاليف ثابتة للتأكيد"
+    },
+    {
+      "source": "/^(\\d+) transacties zonder categorie$/",
+      "en": "$1 transactions without a category",
+      "ar": "$1 معاملات بدون فئة"
+    },
+    {
+      "source": "/^(\\d+) afzenders gevonden$/",
+      "en": "$1 senders found",
+      "ar": "عُثر على $1 مرسلين"
+    },
+    {
+      "source": "/^(\\d+) aliassen$/",
+      "en": "$1 aliases",
+      "ar": "$1 أسماء بديلة"
+    },
+    {
+      "source": "/^Alle (\\d+) bekijken$/",
+      "en": "View all $1",
+      "ar": "عرض الكل ($1)"
+    },
+    {
+      "source": "/^dag (\\d+) van (\\d+)$/",
+      "en": "day $1 of $2",
+      "ar": "اليوم $1 من $2"
+    },
+    {
+      "source": "/^Stap (\\d+) van (\\d+)$/",
+      "en": "Step $1 of $2",
+      "ar": "الخطوة $1 من $2"
+    },
+    {
+      "source": "/^(\\d+) van (\\d+)$/",
+      "en": "$1 of $2",
+      "ar": "$1 من $2"
+    },
+    {
+      "source": "/^Nog (\\d+) dagen$/",
+      "en": "$1 more days",
+      "ar": "باقي $1 يوم"
+    },
+    {
+      "source": "/^(\\d+) dagen geleden$/",
+      "en": "$1 days ago",
+      "ar": "قبل $1 يوم"
+    },
+    {
+      "source": "/^verloopt over (\\d+) dagen$/",
+      "en": "expires in $1 days",
+      "ar": "ينتهي خلال $1 يوم"
+    },
+    {
+      "source": "/^Nog (\\d+) dagen tot salaris\\. Vaste lasten zijn gedekt\\.$/",
+      "en": "$1 days to payday. Fixed costs are covered.",
+      "ar": "باقي $1 يوم حتى الراتب. التكاليف الثابتة مغطاة."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per dag, nog (\\d+) dagen tot salaris$/",
+      "en": "$1 per day, $2 days to payday",
+      "ar": "$1 في اليوم، باقي $2 يوم حتى الراتب"
+    },
+    {
+      "source": "/^Te controleren · (\\d+)$/",
+      "en": "To check · $1",
+      "ar": "للمراجعة · $1"
+    },
+    {
+      "source": "/^Actief · (\\d+)$/",
+      "en": "Active · $1",
+      "ar": "نشط · $1"
+    },
+    {
+      "source": "/^Voorgesteld · (\\d+)$/",
+      "en": "Proposed · $1",
+      "ar": "مقترح · $1"
+    },
+    {
+      "source": "/^Geblokkeerd · (\\d+)$/",
+      "en": "Blocked · $1",
+      "ar": "محظور · $1"
+    },
+    {
+      "source": "/^Bevestig alles met hoge zekerheid \\((\\d+)\\)$/",
+      "en": "Confirm all with high confidence ($1)",
+      "ar": "أكّد الكل بثقة عالية ($1)"
+    },
+    {
+      "source": "/^Inbox, (\\d+) ongelezen$/",
+      "en": "Inbox, $1 unread",
+      "ar": "الوارد، $1 غير مقروءة"
+    },
+    {
+      "source": "/^… (\\d+) meer$/",
+      "en": "… $1 more",
+      "ar": "… $1 أخرى"
+    },
+    {
+      "source": "/^(\\d+) periodes niet gezien$/",
+      "en": "not seen for $1 periods",
+      "ar": "لم يُشاهد منذ $1 فترات"
+    },
+    {
+      "source": "/^Beslis over (\\d+) dagen$/",
+      "en": "Decide in $1 days",
+      "ar": "قرّر خلال $1 يوم"
+    },
+    {
+      "source": "/^beslis over (\\d+) dagen$/",
+      "en": "decide in $1 days",
+      "ar": "قرّر خلال $1 يوم"
+    },
+    {
+      "source": "/(\\d+) artikelen\\b/g",
+      "en": "$1 items",
+      "ar": "$1 صنف"
+    },
+    {
+      "source": "/(\\d+) bezoek\\b/g",
+      "en": "$1 visit",
+      "ar": "$1 زيارة"
+    },
+    {
+      "source": "/(\\d+) bon\\b/g",
+      "en": "$1 receipt",
+      "ar": "$1 إيصال"
+    },
+    {
+      "source": "/(\\d+) afzenders\\b/g",
+      "en": "$1 senders",
+      "ar": "$1 مرسلين"
+    },
+    {
+      "source": "/\\bbijgewerkt (\\d{1,2}:\\d{1,2})/g",
+      "en": "updated $1",
+      "ar": "آخر تحديث $1"
     }
   ]
 }

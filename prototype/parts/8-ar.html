@@ -38,6 +38,7 @@ const AR_RULES = [
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${AR_CATS[a]||a}، ${b} من ${c} يورو، ${{ 'op schema':'على المسار','voor op schema':'متقدّم','over':'تجاوز' }[d]||d}`],
   [/\bmaandelijks\b/g, 'شهريًا'], [/\bper kwartaal\b/g, 'كل ربع سنة'], [/\bjaarlijks\b/g, 'سنويًا'],
   [/\bbetaald\b/g, 'مدفوع'], [/\bverwacht\b/g, 'متوقع'], [/\bmediaan\b/g, 'الوسيط'],
+  [/^(\d+) bon te controleren$/, '$1 إيصال للمراجعة'], [/^(\d+) bonnen te controleren$/, '$1 إيصالات للمراجعة'],
   [/(\d+) bezoeken\b/g, '$1 زيارات'], [/(\d+) bestellingen\b/g, '$1 طلبات'], [/(\d+) bonnen\b/g, '$1 إيصالات'], [/van boodschappen/g, 'من البقالة'],
   [/\bgisteren\b/g, 'أمس'], [/\bvandaag\b/g, 'اليوم'],
   [/\b(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/g, (m,d,mo)=>`${d} ${AR_MONTHS[mo]}`],
