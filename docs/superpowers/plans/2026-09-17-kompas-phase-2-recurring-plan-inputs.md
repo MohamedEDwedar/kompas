@@ -332,7 +332,7 @@ test('after import, Ziggo and the salary appear as candidates once; re-run inser
   expect(await detectRecurringCandidates(db, now)).toMatchObject({ inserted: 2 });
   expect(await detectRecurringCandidates(db, now)).toMatchObject({ inserted: 0 });
   const income = (await listCandidates(db)).find((c) => c.kind === 'income');
-  expect(income?.amountCents).toBe(245000);
+  expect(income?.amountCents).toBe(330000); // demo salary € 3.300 from 24 Aug 2026 (docs/DECISIONS.md ruling A)
 });
 ```
 

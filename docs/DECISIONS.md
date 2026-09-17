@@ -84,3 +84,12 @@ provisions € 165 and savings € 250 fixed by the screens, € 412,30 is unrea
 = 1812,40 − 1150 − 250 = € 412,40. The fixture is built to the prototype's data, and the `negative` overlay adds one
 € 496,40 debit so that the gap between the two hero screens (€ 412,30 → − € 84,10) is exact whatever base Task 8
 settles on. An owner decision is needed on which of the two the hero shows.
+
+## 2026-09-18 — Stage 0 controller rulings (Task 7)
+
+| Ruling | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| A | The demo salary is **€ 3.300 per month from 24 Aug 2026** (a raise; the closed cycles before it keep € 2.450). Fixture income 330000; Task 14 changes the prototype literals and regenerates references; UI spec §11.2 corrected. | UI spec §11.2's line "2.450 − 1.830 − 165 − 250 − 642 = 412,30" evaluates to −437,00; with income 2.450 and fixed 1.830 no positive hero exists. 3.300 − 1.830 − 165 − 250 − 642,70 = 412,30 exactly and every other visible number stays. | One find-and-replace in the prototype and one fixture constant. |
+| B | The `negative` demo state adds one 496,40 debit so the hero reads − € 84,10 (the prototype's gap between the two screens). | Follows from A. | One number. |
+| C | A commitment due on the payday (Huur, 24th) counts as *still to pay* in the cycle that ends the day before, i.e. `fixed_due` for cycle 24 Aug–23 Sep includes the 24 Sep rent; the 24 Aug rent belongs to the previous cycle. Engine rule for Phase 3; until then the fixture stores each commitment's amount due this cycle explicitly. | The prototype's Today shows "Vaste lasten nog te betalen € 1.150 · Huur, 24 sep" and plan-fixed "betaald € 680, nog € 1.150"; salary and rent move on the same day, so rent is reserved from the incoming salary's cycle. | Phase 3 changes one boundary predicate. |
+| D | Web database = **sql.js behind `drizzle-orm/sqlite-proxy`** (`src/data/db.web.ts`), same migrations, `Db` typed as the async base type; the design spec's `memoryRepos` fallback is withdrawn. | The spike showed the SDK 57 dev server ignores Metro `enhanceMiddleware` (no COOP/COEP → no SharedArrayBuffer) and drizzle's expo driver is sync-only while web expo-sqlite is async-only. A proxy driver keeps one repository implementation for native and web, which the visual test depends on. | If sql.js cannot load under Metro, memoryRepos stands (recorded then). |

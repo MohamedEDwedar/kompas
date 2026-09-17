@@ -193,14 +193,14 @@ import { cycleQuantities, dueDate, paceStatus, projection, commitmentRisks, type
 const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
 const monthly = (id: number, label: string, amountCents: number, dueDay: number): CommitmentRow => ({ id, label, amountCents, cadence: 'monthly', dueDay, dueMonth: null, categoryKey: 'wonen' });
 const base: CycleInputs = {
-  cycle, incomes: [{ id: 1, amountCents: 245000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true }],
+  cycle, incomes: [{ id: 1, amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true }],
   commitments: [monthly(1, 'Huur', 115000, 24), monthly(2, 'Energie', 14500, 1), monthly(3, 'Zorgverzekering', 14200, 28), monthly(4, 'Odido', 2700, 15), monthly(5, 'Ziggo', 5200, 10), monthly(6, 'Sportschool', 2900, 1), monthly(7, 'Netflix', 1200, 6), monthly(8, 'Spotify', 1100, 9), { id: 9, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 28, dueMonth: 2, categoryKey: 'wonen' }, monthly(10, 'Autoverzekering', 6800, 3)],
-  paidCommitmentIds: [2, 4, 5, 6, 7, 8, 10, 3, 9], receivedIncomeCents: 245000, provisionsMonthlyCents: 16500, savingsTargetCents: 25000,
+  paidCommitmentIds: [2, 4, 5, 6, 7, 8, 10, 3, 9], receivedIncomeCents: 330000, provisionsMonthlyCents: 16500, savingsTargetCents: 25000,
   variableSpentCents: 64270, cashCents: 0, pendingPurchasesCents: 0, liabilitiesCents: 41200, balanceNowCents: 181240,
 };
 test('§11.2 quantities on the demo cycle', () => {
   const q = cycleQuantities(base);
-  expect(q.incomeExpectedCents).toBe(245000);
+  expect(q.incomeExpectedCents).toBe(330000);
   expect(q.fixedDueCents).toBe(183000);          // 1150+145+142+27+52+29+12+11+95+68 (quarterly Gemeente due Sep 28 in Aug–Nov quarter months 2,5,8,11)
   expect(q.fixedRemainingCents).toBe(115000);
   expect(q.remaining.map((r) => r.label)).toEqual(['Huur']);

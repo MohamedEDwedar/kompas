@@ -273,7 +273,7 @@ git commit -m "D2: confirm/sender/liability cards, what-if result and seven plan
 // whatIf.test.ts
 import { simulate } from '../whatIf';
 test('defaults reproduce the prototype: € 412 per period, € 13 per day, € 250 save', () => {
-  const r = simulate({ incomeCents: 245000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 72000, sliders: [{ key: 'uiteten', cents: 9000 }, { key: 'kleding', cents: 15000 }, { key: 'bezorgd', cents: 6000 }], toggles: [{ key: 'gym', cents: 2900, off: false }, { key: 'netflix', cents: 1200, off: false }], saveCents: 25000, days: 31 });
+  const r = simulate({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 72000, sliders: [{ key: 'uiteten', cents: 9000 }, { key: 'kleding', cents: 15000 }, { key: 'bezorgd', cents: 6000 }], toggles: [{ key: 'gym', cents: 2900, off: false }, { key: 'netflix', cents: 1200, off: false }], saveCents: 25000, days: 31 });
   expect(r.periodCents).toBe(41200 - 0); // 2450-1830-165-250-(720+90+150+60)=−… see note
 });
 ```
@@ -362,7 +362,7 @@ import { fixtureViews } from './views';   // shared helper from D1 Task 6, moved
 test('plan hub rows carry the prototype values', () => {
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.counts).toEqual({ fixed: 12, income: 2, senders: 2 });
-  expect(m.rows.map((r) => r.value)).toEqual(['€ 2.450 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412', 'Energie loopt af 1 mrt']);
+  expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412', 'Energie loopt af 1 mrt']);
   expect(m.preview).toHaveLength(3);
 });
 test('fixed costs grouped by category with paid/expected labels', () => {
