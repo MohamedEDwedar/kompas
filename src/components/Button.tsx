@@ -11,24 +11,29 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
   const [s1] = shadow.button;
   const height = small ? 36 : size.button;
   const isText = variant === 'text';
-  const wide = !isText && !autoWidth;
+  // small reproduces the prototype's .confirm .actions .btn exactly: fixed auto width, no shadow.
+  const wide = !isText && !autoWidth && !small;
+  const borderRadius = small ? 10 : radius.button;
+  const padH = isText ? 8 : small ? 18 : 20;
+  const fontSize = small ? 14 : 16;
+  const lineHeight = small ? 20 : 24;
 
   const bg = variant === 'secondary' ? color['brand-soft'] : 'transparent';
   const fg = variant === 'primary' ? color['on-brand'] : variant === 'danger' ? color.over : color.brand;
 
-  const shadowStyle: ViewStyle = variant !== 'primary' ? {} : Platform.OS === 'web'
+  const shadowStyle: ViewStyle = small || variant !== 'primary' ? {} : Platform.OS === 'web'
     ? ({ boxShadow: `${s1.x}px ${s1.y}px ${s1.blur}px ${s1.spread}px ${s1.color}` } as ViewStyle)
     : { shadowColor: s1.color, shadowOffset: { width: s1.x, height: s1.y }, shadowOpacity: 1, shadowRadius: s1.blur, elevation: 3 };
 
   const outerStyle: ViewStyle[] = [
-    { height, borderRadius: radius.button, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },
+    { height, borderRadius, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },
     shadowStyle,
     style as ViewStyle,
   ];
   const row = (
-    <View style={{ flex: 1, paddingHorizontal: isText ? 8 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View style={{ flex: 1, paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {icon && <Icon name={icon} size={20} color={fg} />}
-      <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize: 16, lineHeight: 24 }}>{label}</Txt>
+      <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize, lineHeight }}>{label}</Txt>
     </View>
   );
 
