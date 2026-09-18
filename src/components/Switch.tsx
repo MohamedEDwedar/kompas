@@ -8,7 +8,7 @@ export function Switch({ value, onChange, label, sub }: { value: boolean; onChan
   const { color } = useTheme();
   const knob = palette.light['on-brand']; // prototype .switch::after is literally white in both themes
   return (
-    <Press onPress={() => onChange(!value)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%' }}>
+    <Press onPress={() => onChange(!value)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%' }} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt>{label}</Txt>
         {sub && <Txt style="meta" color={color['ink-2']}>{sub}</Txt>}

@@ -19,7 +19,7 @@ export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount,
   onPress?: () => void;
 }) {
   const { color } = useTheme();
-  const catKey = kindKey ?? (kind ? KIND_KEY[kind] : undefined);
+  const catKey = kindKey ?? (kind ? (KIND_KEY[kind] ?? 'overig') : undefined);
   const fg = discount ? categoryColor('inkomen') : muted ? color['ink-3'] : color.ink;
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>

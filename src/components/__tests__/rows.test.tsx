@@ -117,6 +117,8 @@ test('SearchField renders value and calls onChange', async () => {
 test('Segmented marks the selected option and calls onChange with its index', async () => {
   const onChange = jest.fn();
   const { getByText } = await render(<Segmented options={['A', 'B', 'C']} value={1} onChange={onChange} />);
+  expect(getByText('B').parent?.parent?.props.accessibilityState).toEqual({ selected: true });
+  expect(getByText('A').parent?.parent?.props.accessibilityState).toEqual({ selected: false });
   fireEvent.press(getByText('C'));
   expect(onChange).toHaveBeenCalledWith(2);
 });
@@ -126,6 +128,7 @@ test('Switch toggles and shows label/sub', async () => {
   const { getByText } = await render(<Switch value={false} onChange={onChange} label="Meldingen" sub="stil 22:00" />);
   expect(getByText('Meldingen')).toBeTruthy();
   expect(getByText('stil 22:00')).toBeTruthy();
+  expect(getByText('Meldingen').parent?.parent?.props.accessibilityState).toEqual({ checked: false });
   fireEvent.press(getByText('Meldingen'));
   expect(onChange).toHaveBeenCalledWith(true);
 });
