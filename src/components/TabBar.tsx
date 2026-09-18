@@ -6,6 +6,7 @@ import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
+import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
 const TABS: Record<string, { icon: IconName; labelId: string }> = {
@@ -68,7 +69,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   end={{ x: 1, y: 1 }}
                   style={{ width: size.fab, height: size.fab, borderRadius: size.fab / 2, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Icon name="plus" size={26} color={color['on-brand']} strokeWidth={2.25} />
+                  <Icon name="plus" size={26} color={palette.light['on-brand']} strokeWidth={2.25} />
                 </LinearGradient>
               </Press>
             </View>
