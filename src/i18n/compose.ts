@@ -23,6 +23,7 @@ export const aliases = (n: number, lang?: Lang) => tr(`${n} aliassen`, lang);
 export const viewAll = (n: number, lang?: Lang) => tr(`Alle ${n} bekijken`, lang);
 
 export const fixedCostsToConfirm = (n: number, lang?: Lang) => tr(`${n} vaste lasten te bevestigen`, lang);
+export const fixedCostLabel = (label: string, lang?: Lang) => tr(`vaste last ${label}`, lang);
 export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transacties zonder categorie`, lang);
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`${n} periodes niet gezien`, lang);
 

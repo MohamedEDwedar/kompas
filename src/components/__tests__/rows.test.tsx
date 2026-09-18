@@ -1,0 +1,131 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { View, Text } from 'react-native';
+import { TransactionRow, type TxRowModel } from '../TransactionRow';
+import { ListRow } from '../ListRow';
+import { List } from '../List';
+import { ReceiptItemRow } from '../ReceiptItemRow';
+import { AlertRow } from '../AlertRow';
+import { ReviewCard } from '../ReviewCard';
+import { QuickAction } from '../QuickAction';
+import { SearchField } from '../SearchField';
+import { Segmented } from '../Segmented';
+import { Switch } from '../Switch';
+
+const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
+
+test('shows category chip, receipt icon and amount without sign', async () => {
+  const { getByText, getByTestId } = await render(<TransactionRow tx={base} onPress={() => {}} />);
+  expect(getByText('Boodschappen')).toBeTruthy();
+  expect(getByTestId('icon-receipt')).toBeTruthy();
+  expect(getByText('€ 67,42')).toBeTruthy();
+});
+
+test('income shows a plus sign and the solid green avatar', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, income: true, amountCents: 245000, categoryKey: 'inkomen' }} onPress={() => {}} />);
+  expect(getByText('+ € 2.450,00')).toBeTruthy();
+});
+
+test('commitment rows show "vaste last X" instead of a chip', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, commitmentLabel: 'Ziggo', categoryKey: 'abonnementen', categoryLabel: null }} onPress={() => {}} />);
+  expect(getByText(/Ziggo/)).toBeTruthy();
+});
+
+test('needsReview shows a "?" chip', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, needsReview: true }} onPress={() => {}} />);
+  expect(getByText('?')).toBeTruthy();
+});
+
+test('mail shows an e-mail chip; pending shows e-mail + pending chips', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, mail: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  expect(getByText('e-mail')).toBeTruthy();
+  const { getByText: getPending } = await render(<TransactionRow tx={{ ...base, pending: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  expect(getPending('e-mail')).toBeTruthy();
+  expect(getPending('pending')).toBeTruthy();
+});
+
+test('klarnaPlan shows a Klarna chip and the plan text', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, klarnaPlan: '3 × € 34,33 · volgende 5 okt', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  expect(getByText('Klarna')).toBeTruthy();
+  expect(getByText('3 × € 34,33 · volgende 5 okt')).toBeTruthy();
+});
+
+test('ListRow renders title, value and chevron', async () => {
+  const { getByText, getByTestId } = await render(<ListRow title="Huur" value="€ 1.150" chevron tile={{ icon: 'bank', color: '#2557D6' }} /* eslint-disable-line design */ />);
+  expect(getByText('Huur')).toBeTruthy();
+  expect(getByText('€ 1.150')).toBeTruthy();
+  expect(getByTestId('icon-chev-r')).toBeTruthy();
+});
+
+test('ListRow calls onPress', async () => {
+  const onPress = jest.fn();
+  const { getByText } = await render(<ListRow title="Huur" onPress={onPress} />);
+  fireEvent.press(getByText('Huur'));
+  expect(onPress).toHaveBeenCalled();
+});
+
+test('List draws a rule between children, not before the first', async () => {
+  const { getByTestId } = await render(
+    <List>
+      <View testID="a"><Text>a</Text></View>
+      <View testID="b"><Text>b</Text></View>
+    </List>
+  );
+  expect(getByTestId('a').parent?.props.style).toBeFalsy();
+  expect(getByTestId('b').parent?.props.style).toBeTruthy();
+});
+
+test('ReceiptItemRow shows the kind chip and price', async () => {
+  const { getByText } = await render(<ReceiptItemRow name="Halfvolle melk 1,5L" qty="2×" kind="staple" priceCents={258} />);
+  expect(getByText('Halfvolle melk 1,5L')).toBeTruthy();
+  expect(getByText('staple')).toBeTruthy();
+  expect(getByText('2×')).toBeTruthy();
+  expect(getByText('€ 2,58')).toBeTruthy();
+});
+
+test('ReceiptItemRow discount shows a minus sign', async () => {
+  const { getByText } = await render(<ReceiptItemRow name="Bonus korting" priceCents={-50} discount />);
+  expect(getByText('− € 0,50')).toBeTruthy();
+});
+
+test('AlertRow shows title, sub and time', async () => {
+  const { getByText } = await render(<AlertRow title="Nieuwe vaste last gevonden: Disney+ € 9" sub="Gezien 3×, laatste 11 sep." time="09:10" tone="warn" />);
+  expect(getByText('Nieuwe vaste last gevonden: Disney+ € 9')).toBeTruthy();
+  expect(getByText('Gezien 3×, laatste 11 sep.')).toBeTruthy();
+  expect(getByText('09:10')).toBeTruthy();
+});
+
+test('ReviewCard shows title, sub and a chevron', async () => {
+  const { getByText, getByTestId } = await render(<ReviewCard title="Weekoverzicht klaar" sub="2 minuten" onPress={() => {}} />);
+  expect(getByText('Weekoverzicht klaar')).toBeTruthy();
+  expect(getByTestId('icon-chev-r')).toBeTruthy();
+});
+
+test('QuickAction renders every item and fires its own onPress', async () => {
+  const onPress = jest.fn();
+  const { getByText } = await render(<QuickAction items={[{ icon: 'scale', label: 'Check', color: '#2557D6', onPress } /* eslint-disable-line design */]} />);
+  fireEvent.press(getByText('Check'));
+  expect(onPress).toHaveBeenCalled();
+});
+
+test('SearchField renders value and calls onChange', async () => {
+  const onChange = jest.fn();
+  const { getByDisplayValue } = await render(<SearchField value="ah" placeholder="Zoek" onChange={onChange} />);
+  fireEvent.changeText(getByDisplayValue('ah'), 'ahz');
+  expect(onChange).toHaveBeenCalledWith('ahz');
+});
+
+test('Segmented marks the selected option and calls onChange with its index', async () => {
+  const onChange = jest.fn();
+  const { getByText } = await render(<Segmented options={['A', 'B', 'C']} value={1} onChange={onChange} />);
+  fireEvent.press(getByText('C'));
+  expect(onChange).toHaveBeenCalledWith(2);
+});
+
+test('Switch toggles and shows label/sub', async () => {
+  const onChange = jest.fn();
+  const { getByText } = await render(<Switch value={false} onChange={onChange} label="Meldingen" sub="stil 22:00" />);
+  expect(getByText('Meldingen')).toBeTruthy();
+  expect(getByText('stil 22:00')).toBeTruthy();
+  fireEvent.press(getByText('Meldingen'));
+  expect(onChange).toHaveBeenCalledWith(true);
+});

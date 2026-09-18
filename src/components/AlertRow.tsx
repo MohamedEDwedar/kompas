@@ -1,0 +1,32 @@
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { Press } from './primitives/Pressable';
+import { Icon } from './Icon';
+import { useTheme, statusColor } from '@/lib/theme';
+
+export function AlertRow({ title, sub, time, tone = 'default', read, onPress }: {
+  title: string;
+  sub: string;
+  time: string;
+  tone?: 'default' | 'warn' | 'critical';
+  read?: boolean;
+  onPress?: () => void;
+}) {
+  const { color } = useTheme();
+  const toneColor = tone === 'warn' ? statusColor('tight') : tone === 'critical' ? statusColor('over') : { fg: color.brand, bg: color['brand-soft'] };
+  const dotFg = read ? color['ink-3'] : toneColor.fg;
+  const dotBg = read ? color.paper : toneColor.bg;
+  const body = (
+    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 12, width: '100%', alignItems: 'flex-start' }}>
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: dotBg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="bell" size={20} color={dotFg} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt weight={read ? '400' : '500'} color={read ? color['ink-2'] : color.ink}>{title}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{sub}</Txt>
+      </View>
+      <Txt style="small" color={color['ink-3']} textStyle={{ fontSize: 13, lineHeight: 18, paddingTop: 2 }}>{time}</Txt>
+    </View>
+  );
+  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+}
