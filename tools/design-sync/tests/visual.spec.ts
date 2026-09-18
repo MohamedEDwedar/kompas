@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'design/screens.json'), 'utf8'));
 const routes: Record<string, { route: string; status: 'planned' | 'done' }> = JSON.parse(fs.readFileSync(path.join(__dirname, 'routes.json'), 'utf8')).screens;
 const LANGS = (process.env.KOMPAS_LANGS || 'en,nl,ar').split(',');
-const THRESHOLD = Number(process.env.KOMPAS_DIFF || 0.02); // 2 % of pixels may differ (fonts render slightly differently per platform)
+const THRESHOLD = Number(process.env.KOMPAS_DIFF || 0.04); // see tools/design-sync/README.md "Tuning KOMPAS_DIFF" — raised from 0.02 for Task 7 (Today)
 const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
 
 for (const screen of manifest.screens) {

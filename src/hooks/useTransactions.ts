@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { useClock } from '@/lib/clock';
 import { relativeDay } from '@/lib/dates';
+import { tr } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
 
@@ -38,7 +39,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang): TxRowModel {
     name: raw.displayName,
     initials: initialsOf(raw.displayName),
     categoryKey: raw.categoryKey,
-    categoryLabel: raw.categoryLabel,
+    categoryLabel: raw.categoryLabel ? tr(raw.categoryLabel, lang) : raw.categoryLabel,
     commitmentLabel: raw.commitmentLabel,
     amountCents: raw.amountCents,
     income: raw.categoryKind === 'income' || (raw.categoryKind == null && raw.amountCents > 0),

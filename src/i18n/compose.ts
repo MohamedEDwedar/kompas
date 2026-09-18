@@ -5,6 +5,7 @@
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
 import { tr } from './index';
 import { useSession, type Lang } from '@/state/session';
+import { formatCents } from '@/lib/money';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -40,6 +41,24 @@ export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`,
 // tr() applies the /\bverwacht\b/g rule and tokenises the day label the same way it already does for
 // seenTimes()'s lastDay argument.
 export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`verwacht ${dayLabel}`, lang);
+
+// Today screen (Task 7). dayLabel arguments are the Dutch source (e.g. relativeDay(iso, now, 'nl')
+// or formatDay(iso, 'nl')), not the already-translated text — tr() needs the Dutch sentence whole,
+// as extracted verbatim from the prototype (e.g. "gisteren · 2 rekeningen", "salaris 24 sep"), to hit
+// the exact dictionary match. None of these have a prototype pattern rule for arbitrary numbers (only
+// the demo's own values are extracted), so an out-of-demo count degrades to a partly-untranslated
+// token pass; see i18n.test.ts for the values this is verified against.
+export const accountsCount = (n: number, dayLabel?: string, lang?: Lang) =>
+  dayLabel ? tr(`${dayLabel} · ${n} ${plural(n, 'rekening', 'rekeningen')}`, lang) : tr(`${n} ${plural(n, 'rekening', 'rekeningen')}`, lang);
+export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`salaris ${dayLabel}`, lang);
+export const belowZero = (cents: number, lang?: Lang) => tr(`Je zit ${formatCents(cents, { whole: true })} onder nul deze periode`, lang);
+export const notUpdatedSince = (days: number, lang?: Lang) => tr(`niet bijgewerkt sinds ${days} ${plural(days, 'dag', 'dagen')}`, lang);
+export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents, { whole: true })} tekort`, lang);
+// The Today "Te bevestigen" chip's plain count ("3 vaste lasten"), distinct from fixedCostsToConfirm's
+// longer "... te bevestigen" phrase used elsewhere.
+export const fixedCostsCount = (n: number, lang?: Lang) => tr(`${n} vaste lasten`, lang);
+// label is the raw (Dutch) commitment label from data (e.g. "Huur"); dayLabel is its Dutch due-date source.
+export const commitmentDue = (label: string, dayLabel: string, lang?: Lang) => tr(`${label}, ${dayLabel}`, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
 export type BadgeLabel = 'Te controleren' | 'Actief' | 'Voorgesteld' | 'Geblokkeerd' | 'E-mail' | 'Vaste lasten';

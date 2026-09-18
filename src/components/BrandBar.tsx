@@ -1,0 +1,41 @@
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { Txt } from './primitives/Txt';
+import { IconButton } from './IconButton';
+import type { IconName } from './icons.gen';
+import { useTheme, tint } from '@/lib/theme';
+import { color as palette } from '@theme';
+import { t } from '@/i18n';
+
+// Every top-level tab screen gets this row above its own ScreenHeader (prototype/parts/7-js.html's
+// "Brand in every header": a BrandBar carries the logo, wordmark and the header's icon cluster,
+// moved out of the screen's own header row). Sub-screens (with a back button) get a small mark
+// instead (`.brand-mini`) — out of scope here since Task 7 only covers Today's own header.
+export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => void; count?: number; label: string }[] }) {
+  const { color, space, shadow } = useTheme();
+  const [s1] = shadow.card;
+  const white = palette.light['on-brand']; // prototype mark is literally white in both themes, like HeroNumber's
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, paddingHorizontal: space.screen }}>
+      <LinearGradient
+        colors={[color['hero-1'], color['hero-2']]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowColor: s1.color, shadowOffset: { width: s1.x, height: s1.y }, shadowOpacity: 1, shadowRadius: s1.blur, elevation: 2 }}
+      >
+        <Svg width={19} height={19} viewBox="0 0 24 24">
+          <Circle cx={12} cy={12} r={8.2} fill="none" stroke={white} strokeWidth={1.5} />
+          <Path d="M12 1.8v2.6" stroke={tint(white, 0.85)} strokeWidth={2.2} strokeLinecap="round" />
+          <Path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill={white} />
+        </Svg>
+      </LinearGradient>
+      <Txt weight="600" color={color.ink} textStyle={{ fontSize: 18, lineHeight: 24, letterSpacing: -0.36, flex: 1 }}>{t('kompas')}</Txt>
+      {icons && icons.length > 0 && (
+        <View style={{ flexDirection: 'row', gap: 4, marginEnd: -8 }}>
+          {icons.map((ic) => <IconButton key={`${ic.name}-${ic.label}`} {...ic} />)}
+        </View>
+      )}
+    </View>
+  );
+}

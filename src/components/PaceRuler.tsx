@@ -22,7 +22,7 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
         {!compact && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: cat }} />
-            <Txt weight="500">{label}</Txt>
+            <Txt weight="500">{tr(label)}</Txt>
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
