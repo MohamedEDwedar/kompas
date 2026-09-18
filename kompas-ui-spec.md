@@ -402,18 +402,20 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 │ [ Zet op wensenlijst ]      [ Sluiten ]      │
 ```
 Verdict words: **Past.** (`fine`) / **Krap.** (`tight`) / **Niet nu.** (`over`) — the verdict line is the only coloured text. Result recomputes as the amount changes (debounced).
-The rule is phone spec §11.5, no other thresholds:
+The rule is phone spec §11.5 as resolved on 18 Sep 2026 (over → tight → fine):
 ```
 allowance_days_cost = amount / daily_allowance
 category_after      = (spent + amount) / limit         (if budgeted)
 safe_after          = safe_to_spend − amount
 daily_after         = max(0, safe_after) / days_left
-verdict: 'over'  (safe_after < 0 ∨ new commitment risk)
-         'tight' (category_after > 1 ∨ daily_after < 0.5 × daily_allowance)
-         'fine'  (otherwise)
+verdict, evaluated in this order:
+  'over'  if safe_after < 0 ∨ new commitment risk
+  'tight' if category_after > 1 ∨ daily_after < 0.5 × daily_allowance
+  'fine'  otherwise
 ```
 A BNPL purchase is checked at full price now, never as the first instalment.
 Demo: € 80 in Kleding (96 of 150) against € 412,30 → safe_after € 332,30, category_after 1,17 → **Krap.**
+The order matters: € 250 with no category is `tight` (safe_after € 162,30, daily_after € 14,75 < 0,5 × € 37,48), not `fine`.
 
 ### 5.13 Wish sheet — label, amount, optional URL/category; "Beslis over 7 dagen" (14 if ≥ €250, editable). Confirmation toast "Geparkeerd tot 19 sep".
 
@@ -721,11 +723,11 @@ All frames below exist in the clickable prototype, in English, Dutch and Arabic,
 Not in the prototype (server-side or trivial): Telegram message layouts, the share card (see brand board), pull-to-refresh gesture, long-press gestures (the quick category sheet is reachable from the row).
 
 ### 11.2 Demo dataset (use these exact values so screens are consistent)
-- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul / 24 jun / 24 mei credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
+- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul and 24 jun credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
 - Fixed (monthly): Huur € 1.150 (24th), Energie (Eneco) € 145 (1st), Zorgverzekering € 142 (28th), Odido € 27 (15th), Ziggo € 52 (10th), Sportschool € 29 (1st), Netflix € 12, Spotify € 11, Gemeente (quarterly) € 95, Autoverzekering € 68. Fixed due this cycle € 1.830; paid so far € 680; remaining € 1.150 (rent).
 - Provisions: Vakantie € 1.200/yr → € 100/mo; Eigen risico € 385/yr → € 32/mo; APK/onderhoud € 400/yr → € 33/mo. Total € 165.
 - Goals: Buffer target € 3.000, saved € 960 (32 %), € 250/mo.
-- Budgets (limit / spent so far / Nibud): Boodschappen 480 / 312 / 420 · Uit eten 90 / 96 / 60 · Bezorgd 60 / 44 / — · Koffie & snacks 40 / 31 / — · Vervoer 120 / 41 / 110 · Kleding 150 / 96 / 70 · Overig 80 / 22 / —.
+- Budgets (limit / spent so far / Nibud): Boodschappen 480 / 312 / 420 · Uit eten 90 / 96 / 60 · Bezorgd 60 / 44 / — · Koffie & snacks 40 / 31 / — · Vervoer 120 / 41 / 110 · Kleding 150 / 96 / 70 · Overig 80 / 22,70 / —. Overig spent € 22,70 renders as € 23; the 70 cents are real.
 - Safe to spend: 3.300 − 1.830 − 165 − 250 − 642,70 (variable spent) = **€ 412,30** → **€ 37** per day (11 days; € 412,30 ÷ 11 = € 37,48, shown in full only in the "Hoe is dit berekend?" sheet — the hero meta floors to whole euros per day).
 - Liabilities: Klarna € 412 outstanding — purchases: Zalando € 103 (3 × € 34,33, next 5 okt), Coolblue € 309 (30 dagen, due 28 sep); paths active: bank ✓, e‑mail ✓.
 - Contracts: Energie ends 1 mrt, notice 30 days. Zorgverzekering switch window shown.

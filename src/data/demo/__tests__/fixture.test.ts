@@ -56,7 +56,7 @@ test('variable spend per category matches the prototype rulers', () => {
           t.bookingDate! < '2026-09-24',
       )
       .reduce((a, t) => a - t.amountCents, 0);
-  expect([1, 2, 3, 4, 5, 6, 7].map(spent)).toEqual([31270, 9600, 4400, 3100, 4100, 9600, 2200]);
+  expect([1, 2, 3, 4, 5, 6, 7].map(spent)).toEqual([31200, 9600, 4400, 3100, 4100, 9600, 2270]);
   expect([1, 2, 3, 4, 5, 6, 7].reduce((a, c) => a + spent(c), 0)).toBe(64270);
 });
 

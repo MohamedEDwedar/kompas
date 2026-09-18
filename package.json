@@ -50,6 +50,7 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "capture": "node tools/design-sync/capture-run.mjs",
     "drift": "node tools/design-sync/check-drift.mjs",
     "visual": "playwright test -c tools/design-sync/playwright.config.ts",
     "db:generate": "drizzle-kit generate"

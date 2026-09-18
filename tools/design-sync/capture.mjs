@@ -1,9 +1,16 @@
 // Exported for tools/design-sync/capture-run.mjs, which serves the prototype and supplies the page.
-module.exports = async (page) => {
-  const OUT = 'C:/Work/Kompas/design/reference';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../design/reference').replaceAll(path.sep, '/');
+
+export default async (page) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('http://127.0.0.1:8765/kompas.html?lang=en&v=' + Date.now() + '#today');
-  await page.waitForFunction(() => document.fonts && document.fonts.status === 'loaded' && typeof SCREENS !== 'undefined');
+  await page.waitForFunction(() => typeof SCREENS !== 'undefined');
+  await page.evaluate(() => document.fonts.ready);
+  if (!await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans"')))
+    throw new Error('IBM Plex Sans did not load - refusing to capture references in a fallback font');
   await page.evaluate(() => setAppTheme('light'));
   const ids = await page.evaluate(() => SCREENS.flatMap(g => g[1].map(s => s[0])));
   const phone = page.locator('#phone');

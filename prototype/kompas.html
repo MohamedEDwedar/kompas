@@ -833,8 +833,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Wat als…</div>
           <div class="hero" style="margin-top:12px" data-component="WhatIfResult">
-            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Vrij te besteden per periode</span><span class="t-amount" id="wi-period">€ 412</span></div>
-            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Per dag</span><span class="t-amount" id="wi-day">€ 23</span></div>
+            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Vrij te besteden per periode</span><span class="t-amount" id="wi-period">€ 35</span></div>
+            <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Per dag</span><span class="t-amount" id="wi-day">€ 1</span></div>
             <div class="kv"><span class="k" style="color:rgba(255,255,255,.8)">Sparen per maand</span><span class="t-amount" id="wi-save">€ 250</span></div>
           </div>
           <div class="section-header"><span class="t-section">Variabel</span></div>
@@ -1797,7 +1797,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Vaste lasten</span><span class="t-amount">€ 1.830,00</span></button>
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Potjes</span><span class="t-amount">€ 165,00</span></button>
               <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Sparen (Buffer)</span><span class="t-amount">€ 250,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variabel uitgegeven</span><span class="t-amount">€ 642,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variabel uitgegeven</span><span class="t-amount">€ 642,70</span></button>
               <div class="kv" style="min-height:48px;font-weight:500"><span>Vrij te besteden</span><span class="t-amount">€ 412,30</span></div>
               <div class="kv t-meta ink-2" style="min-height:40px"><span>Per dag, 11 dagen</span><span class="money">€ 37,48</span></div>
             </div>
@@ -2061,7 +2061,7 @@ const BUDGETS = [
   { key:'koffie',       name:'Koffie & snacks',limit:40, spent:31,  nibud:null,median:38 },
   { key:'vervoer',      name:'Vervoer',       limit:120, spent:41,  nibud:110, median:95 },
   { key:'kleding',      name:'Kleding',       limit:150, spent:96,  nibud:70,  median:120 },
-  { key:'overig',       name:'Overig',        limit:80,  spent:22,  nibud:null,median:40 },
+  { key:'overig',       name:'Overig',        limit:80,  spent:22.7,nibud:null,median:40 },
 ];
 const TX = [
   { d:'gisteren', sub:67.42, rows:[ { m:'Albert Heijn', cat:'Boodschappen', amt:67.42, receipt:true } ] },

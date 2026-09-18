@@ -19,8 +19,8 @@ const T = '2026-09-13T12:00:00.000Z';
  *   savings_target        25000   Buffer goal (the laptop goal contributes 0 until the buffer is full)
  *   variable_spent        64270   debits in categories 1-7 without a commitmentId, 24 Aug - 23 Sep
  *   safe_to_spend         41230   330000 - 183000 - 16500 - 25000 - 64270, the hero's EUR 412,30 over 11 days
- * Per-category variable spend equals the prototype's BUDGETS.spent, except Boodschappen, which carries the
- * 70 cents by which the agreed total (642,70) exceeds the prototype's rounded rulers (642,00): 31270, not 31200.
+ * Per-category variable spend equals the prototype's BUDGETS.spent. The 70 cents by which the agreed total
+ * (642,70) exceeds the rounded rulers sits in Overig (2270, rendered "EUR 23 van EUR 80"), per ruling K.
  * The Huur debit is dated 23 Aug (August's rent, previous cycle) so September's rent is still outstanding;
  * the prototype groups it under "24 aug" but then also claims EUR 680 paid / EUR 1.150 left, which only holds here.
  */
@@ -218,14 +218,14 @@ export const fixture: Fixture = {
     tx('2026-09-09', -1100, 'Spotify', { categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
     tx('2026-09-10', -5200, 'Ziggo', { categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
 
-    // -- Boodschappen EUR 312,70 (ids 15-21) ------------------------------------------------------
+    // -- Boodschappen EUR 312,00 (ids 15-21) ------------------------------------------------------
     tx('2026-09-12', -6742, 'Albert Heijn', { id: TX.albertHeijn, categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
     tx('2026-09-12', -3418, 'Lidl', { id: TX.lidl, categoryId: 1, categorySource: 'rule', receiptId: 1, descriptionRaw: 'BEA, Betaalpas · LIDL 512 VEGHEL' }),
     tx('2026-09-08', -2390, 'Jumbo', { id: TX.jumbo, categoryId: 1, categorySource: 'rule', receiptId: 3 }),
     tx('2026-09-04', -4110, 'Lidl', { categoryId: 1, categorySource: 'rule' }),
     tx('2026-09-01', -4530, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
     tx('2026-08-28', -4210, 'Jumbo', { categoryId: 1, categorySource: 'rule' }),
-    tx('2026-08-25', -5870, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
+    tx('2026-08-25', -5800, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
 
     // -- Uit eten EUR 96,00 -----------------------------------------------------------------------
     tx('2026-09-09', -3000, 'Café Zwart', { categoryId: 2, categorySource: 'manual' }),
@@ -252,9 +252,9 @@ export const fixture: Fixture = {
     tx('2026-09-06', -3150, 'Zeeman', { categoryId: 6, categorySource: 'manual' }),
     tx('2026-08-30', -6450, 'H&M', { categoryId: 6, categorySource: 'manual' }),
 
-    // -- Overig EUR 22,00 -------------------------------------------------------------------------
+    // -- Overig EUR 22,70 (carries the 70 cents, ruling K) ----------------------------------------
     tx('2026-09-04', -950, 'Action', { categoryId: 7, categorySource: 'manual' }),
-    tx('2026-08-27', -1250, 'Kruidvat', { categoryId: 7, categorySource: 'manual' }),
+    tx('2026-08-27', -1320, 'Kruidvat', { categoryId: 7, categorySource: 'manual' }),
 
     // -- to review, the "Te controleren · 4" chip --------------------------------------------------
     tx('2026-09-12', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
