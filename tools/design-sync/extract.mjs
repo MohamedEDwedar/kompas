@@ -47,7 +47,9 @@ const js = [
 const ctx = {}; vm.createContext(ctx); vm.runInContext(js + '\nthis.EN = EN; this.AR = AR; this.RULES = RULES; this.AR_RULES = AR_RULES;', ctx);
 const slug = s => s.toLowerCase().replace(/€/g, 'eur').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'str';
 const seen = {}; const strings = {};
-for (const nl of Object.keys(ctx.EN)) { let id = slug(nl); if (seen[id]) { seen[id]++; id += '-' + seen[id]; } else seen[id] = 1; strings[id] = { nl, en: ctx.EN[nl], ar: ctx.AR[nl] === undefined ? null : ctx.AR[nl] }; }
+// EN ∪ AR: a string the prototype leaves untranslated in English (Plan, Inbox, Chat, …) still needs its
+// Arabic entry; en is null for those so the app falls back to the Dutch value / the token rules.
+for (const nl of [...new Set([...Object.keys(ctx.EN), ...Object.keys(ctx.AR)])]) { let id = slug(nl); if (seen[id]) { seen[id]++; id += '-' + seen[id]; } else seen[id] = 1; strings[id] = { nl, en: ctx.EN[nl] === undefined ? null : ctx.EN[nl], ar: ctx.AR[nl] === undefined ? null : ctx.AR[nl] }; }
 const patterns = ctx.RULES.map((r, i) => ({ source: r[0].toString(), en: typeof r[1] === 'string' ? r[1] : '(function)', ar: ctx.AR_RULES[i] ? (typeof ctx.AR_RULES[i][1] === 'string' ? ctx.AR_RULES[i][1] : '(function)') : null }));
 const missingAr = Object.values(strings).filter(v => v.ar === null).length;
 fs.writeFileSync(path.join(out, 'strings.json'), JSON.stringify({ generated, source: 'prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html', note: 'Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.', count: Object.keys(strings).length, missingAr, strings, patterns }, null, 2) + '\n');

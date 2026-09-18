@@ -14,8 +14,8 @@ const check = process.argv.includes('--check');
 const tables = { en: {}, nl: {}, ar: {} };
 const missing = [];
 for (const [id, v] of Object.entries(src.strings)) {
-  tables.nl[id] = v.nl; tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en;
-  if (v.ar == null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
+  tables.nl[id] = v.nl; if (v.en != null) tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en ?? v.nl; // en null = untranslated in the prototype: t() falls back to nl
+  if (v.ar == null && v.en != null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
 }
 const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns };
 let stale = false;
