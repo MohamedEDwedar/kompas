@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 
-export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; testID?: string }) {
+export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; testID?: string }) {
   const { color, radius, size, shadow } = useTheme();
   const [s1] = shadow.button;
   const height = small ? 36 : size.button;
@@ -14,12 +14,12 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
   // small reproduces the prototype's .confirm .actions .btn exactly: fixed auto width, no shadow.
   const wide = !isText && !autoWidth && !small;
   const borderRadius = small ? 10 : radius.button;
-  const padH = isText ? 8 : small ? 18 : 20;
+  const padH = padding ?? (isText ? 8 : small ? 18 : 20);
   const fontSize = small ? 14 : 16;
   const lineHeight = small ? 20 : 24;
 
   const bg = variant === 'secondary' ? color['brand-soft'] : 'transparent';
-  const fg = variant === 'primary' ? color['on-brand'] : variant === 'danger' ? color.over : color.brand;
+  const fg = fgOverride ?? (variant === 'primary' ? color['on-brand'] : variant === 'danger' ? color.over : color.brand);
 
   const shadowStyle: ViewStyle = small || variant !== 'primary' ? {} : Platform.OS === 'web'
     ? ({ boxShadow: `${s1.x}px ${s1.y}px ${s1.blur}px ${s1.spread}px ${s1.color}` } as ViewStyle)

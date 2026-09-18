@@ -1,0 +1,79 @@
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
+import { Txt } from './primitives/Txt';
+import { LtrText } from './primitives/LtrText';
+import { Press } from './primitives/Pressable';
+import { MoneyText } from './MoneyText';
+import { useTheme, tint } from '@/lib/theme';
+import { t } from '@/i18n';
+
+export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPress }: {
+  safeCents: number | null;
+  meta: string;
+  metaLink?: { label: string; onPress: () => void };
+  progress?: { fraction: number; tick: number; start: string; middle: string; end: string };
+  negative?: boolean;
+  onPress?: () => void;
+}) {
+  const { color, radius, shadow } = useTheme();
+  const [s1] = shadow.hero;
+  const white = color['on-brand'];
+  const gradient: [string, string] = negative ? [color['hero-negative-1'], color.over] : [color['hero-1'], color['hero-2']];
+  const body = (
+    <LinearGradient
+      colors={gradient}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{
+        marginTop: 12,
+        paddingTop: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 18,
+        borderRadius: radius.hero,
+        overflow: 'hidden',
+        shadowColor: s1.color,
+        shadowOffset: { width: s1.x, height: s1.y },
+        shadowOpacity: 1,
+        shadowRadius: s1.blur,
+        elevation: 6,
+      }}
+    >
+      <Svg width={220} height={220} style={{ position: 'absolute', top: -70, end: -60 }} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color['hero-glow']} stopOpacity={0.45} />
+            <Stop offset="0.72" stopColor={color['hero-glow']} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={110} cy={110} r={110} fill="url(#hero-glow)" />
+      </Svg>
+      <Txt style="meta" color={white} textStyle={{ opacity: 0.78, fontSize: 14, lineHeight: 20 }}>{t('vrij-te-besteden')}</Txt>
+      <View style={{ marginTop: 2 }}>
+        {safeCents === null
+          ? <LtrText style="hero" color={white} textStyle={{ opacity: 0.5 }}>{'—'}</LtrText>
+          : <MoneyText cents={safeCents} size="hero" color={white} />}
+      </View>
+      <Txt style="meta" color={white} textStyle={{ opacity: 0.85, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{meta}</Txt>
+      {metaLink && (
+        <Press onPress={metaLink.onPress}>
+          <Txt style="meta" color={white} textStyle={{ opacity: 0.85, fontSize: 14, lineHeight: 20, marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
+        </Press>
+      )}
+      {progress && (
+        <>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: tint(white, 0.22), marginTop: 16 }}>
+            <View style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: `${progress.fraction * 100}%`, borderRadius: 3, backgroundColor: white }} />
+            <View style={{ position: 'absolute', top: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: white, start: `${progress.tick * 100}%`, marginStart: -7, borderWidth: 3, borderColor: tint(white, 0.3) }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.start}</Txt>
+            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.middle}</Txt>
+            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.end}</Txt>
+          </View>
+        </>
+      )}
+    </LinearGradient>
+  );
+  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+}
