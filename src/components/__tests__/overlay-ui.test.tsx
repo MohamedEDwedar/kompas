@@ -93,7 +93,7 @@ test('Toast shows its text and an optional action', async () => {
 test('OverlayHost renders a toast from the overlay store and lets it auto-hide', async () => {
   jest.useFakeTimers();
   const { getByText, queryByText } = await render(<OverlayHost />);
-  await act(async () => { useOverlay.getState().toast('Categorie opgeslagen'); });
+  await act(async () => { useOverlay.getState().showToast('Categorie opgeslagen'); });
   expect(getByText('Categorie opgeslagen')).toBeTruthy();
   await act(async () => { jest.advanceTimersByTime(2500); });
   expect(queryByText('Categorie opgeslagen')).toBeNull();

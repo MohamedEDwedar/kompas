@@ -9,11 +9,10 @@ type DialogProps = { title: string; body: string; actions: { label: string; vari
 export function OverlayHost() {
   const sheet = useOverlay((s) => s.sheet);
   const dialog = useOverlay((s) => s.dialog);
-  const rawToast = useOverlay((s) => s.toast);
+  const toast = useOverlay((s) => s.toast);
   const closeSheet = useOverlay((s) => s.closeSheet);
 
   const SheetContent = sheet ? SHEETS[sheet.id] : null;
-  const toastText = rawToast?.text;
 
   return (
     <>
@@ -23,7 +22,7 @@ export function OverlayHost() {
         </Sheet>
       )}
       {dialog && <DialogFromState id={dialog.id} props={dialog.props} />}
-      {toastText && <Toast text={toastText} action={rawToast?.action} />}
+      {toast && <Toast text={toast.text} action={toast.action} />}
     </>
   );
 }
