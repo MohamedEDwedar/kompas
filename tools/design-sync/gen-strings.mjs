@@ -22,7 +22,7 @@ let stale = false;
 for (const [name, obj] of Object.entries(files)) {
   const content = JSON.stringify(obj, null, 2) + '\n';
   const file = path.join(outDir, name);
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   if (check) { if (current !== content) { console.error(`stale: i18n/${name}`); stale = true; } }
   else { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(file, content); console.log(`wrote i18n/${name} (${Object.keys(obj).length} entries)`); }
 }

@@ -52,7 +52,7 @@ const files = { 'tokens.ts': ts, 'tokens.css': css };
 let stale = false;
 for (const [name, content] of Object.entries(files)) {
   const file = path.join(outDir, name);
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   const same = current !== null && current.replace(/on .* Do not edit/, '') === content.replace(/on .* Do not edit/, '');
   if (check) { if (!same) { console.error(`stale: theme/${name} differs from design/tokens.json`); stale = true; } }
   else { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(file, content); console.log(`wrote theme/${name}`); }
