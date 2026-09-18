@@ -97,13 +97,14 @@ test('payday overlay opens the next cycle: salary in, one small debit, balance m
   expect(added.map((t) => t.amountCents)).toEqual([330000, -5000]);
   const abn = f.accounts!.find((a) => a.id === 1)!;
   expect([abn.balanceCents, abn.balanceAsOf]).toEqual([506240, '2026-09-27']);
-  expect(f.settings!.find((s) => s.key === 'lastSyncAt')!.value).toBe('"2026-09-27T09:00:00Z"');
+  expect(f.settings!.find((s) => s.key === 'lastSyncAt')!.value).toBe('"2026-09-27T07:00:00.000Z"');
 });
 
 /*
  * Seeding proof: the same seedDemo that the app runs, against the real migration in better-sqlite3 with
- * foreign keys on. expo-sqlite has no Node build, so the only shim is the transaction wrapper (better-sqlite3
- * is synchronous and would commit before an async callback resolves).
+ * foreign keys on. expo-sqlite has no Node build; there is no shim here — seedDemo issues its own manual
+ * BEGIN/COMMIT (ruling E) instead of drizzle's `db.transaction`, because better-sqlite3 is synchronous and
+ * would commit before an async callback resolves.
  */
 const MIGRATION: string = migrations.migrations.m0000;
 

@@ -1,4 +1,4 @@
-import { addDays, toIso } from '@/lib/dates';
+import { addDays, toIso } from '@/lib/dateMath';
 
 export interface Cycle { start: string; end: string; days: number; elapsed: number; left: number; nextPayday: string }
 

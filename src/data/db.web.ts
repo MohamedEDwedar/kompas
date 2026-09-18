@@ -31,7 +31,9 @@ function proxy(raw: SqlJsDatabase): Db {
         stmt.bind(bind(params));
         const rows: SqlValue[][] = [];
         while (stmt.step()) rows.push(stmt.get());
-        return { rows: method === 'get' ? (rows[0] ?? []) : rows };
+        // `rows[0]` is undefined when there is no row; drizzle's mapGetResult treats a truthy `[]` as a row, so
+        // 'get' must return undefined rather than an empty array.
+        return { rows: (method === 'get' ? rows[0] : rows) as unknown as SqlValue[][] };
       } finally {
         stmt.free();
       }
@@ -77,13 +79,21 @@ export function useDbReady() {
   const [ready, setReady] = useState(() => open.has(name));
   const [error, setError] = useState<Error | undefined>(undefined);
   useEffect(() => {
+    let cancelled = false;
+    setError(undefined);
     if (open.has(name)) {
       setReady(true);
-      return;
+      return () => { cancelled = true; };
     }
     setReady(false);
     loading = (loading ?? Promise.resolve()).then(() => (open.has(name) ? undefined : load(name)));
-    loading.then(() => setReady(true)).catch((e) => setError(e instanceof Error ? e : new Error(String(e))));
+    loading
+      .then(() => { if (!cancelled) setReady(true); })
+      .catch((e) => {
+        loading = undefined; // don't inherit a rejected promise on the next mount; let it retry
+        if (!cancelled) setError(e instanceof Error ? e : new Error(String(e)));
+      });
+    return () => { cancelled = true; };
   }, [name]);
   return { ready, error };
 }

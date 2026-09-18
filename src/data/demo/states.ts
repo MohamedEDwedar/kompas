@@ -26,8 +26,7 @@ const withSync = (f: Fixture, at: string): Fixture => ({
  * rent short. Safe-to-spend is income_expected - fixed_due - provisions - savings - variable_spent, so the
  * only lever an overlay has on the hero is variable_spent: one extra debit moves the hero down by its amount.
  * Base hero EUR 412,30 - EUR 496,40 = - EUR 84,10, so the debit is 49640 cents (Garage De Wit, 11 Sep).
- * See the report and docs/DECISIONS.md: the absolute base figure of EUR 412,30 is not reachable from the
- * prototype's own numbers (245000 - 183000 - 16500 - 25000 - 64270 = -43770); the 496,40 delta is.
+ * Base salary is 330000 (ruling A): 330000 - 183000 - 16500 - 25000 - 64270 = 41230.
  */
 const GARAGE = {
   id: 900,
@@ -116,7 +115,7 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
           a.id === 1 ? { ...a, balanceCents: (a.balanceCents ?? 0) + 325000, balanceAsOf: '2026-09-27' } : a,
         ),
       },
-      '2026-09-27T09:00:00Z',
+      '2026-09-27T07:00:00.000Z',
     ),
 
   negative: (f) =>
@@ -164,5 +163,5 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
 
 export function demoNow(state: DemoState | null): Date {
   // 27 Sep 2026 is a Sunday: payday plus the weekly review card.
-  return new Date(state === 'payday' ? '2026-09-27T09:00:00+02:00' : '2026-09-13T12:00:00+02:00');
+  return new Date(state === 'payday' ? '2026-09-27T09:00:00+02:00' : '2026-09-13T14:10:00+02:00');
 }
