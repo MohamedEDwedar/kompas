@@ -16,7 +16,8 @@ export function QuickAction({ items }: { items: { icon: IconName; label: string;
             <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: tint(item.color, 0.14), alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={item.icon} size={size.icon} color={item.color} strokeWidth={2} />
             </View>
-            <Txt weight="500" color={color.ink} textStyle={{ fontSize: 13, lineHeight: 16, textAlign: 'center' }}>{item.label}</Txt>
+            {/* prototype's `.quick button` sets only font-size:13px; line-height inherits .phone's body 24px. */}
+            <Txt weight="500" color={color.ink} textStyle={{ fontSize: 13, lineHeight: 24, textAlign: 'center' }}>{item.label}</Txt>
           </Card>
         </Press>
       ))}

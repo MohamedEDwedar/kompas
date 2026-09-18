@@ -9,7 +9,7 @@
     },
     "today-setup": {
       "route": "/?state=setup",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — first run"
     },

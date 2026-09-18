@@ -12,8 +12,9 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { formatDay, formatTime } from '@/lib/dates';
+import { daysBetween, toIso } from '@/lib/dateMath';
 import { t } from '@/i18n';
-import { expectedOn, updatedAt } from '@/i18n/compose';
+import { expectedOn, notUpdatedSince, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -73,29 +74,36 @@ export interface TodayInput {
 // Today shows exactly these three PaceRulers (Task 7 brief), in this order.
 const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer'] as const;
 
-function buildSync(lastSyncAt: string | null, now: Date, lang: Lang): TodayModel['sync'] {
+// 'payday' always shows the spinner (Screen/Today-Payday is mid-sync in the prototype); its
+// lastSyncAt is otherwise indistinguishable from 'ok' (the demo overlay syncs it seconds before "now").
+function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: string | null): TodayModel['sync'] {
+  if (state === 'payday') return { state: 'syncing', text: t('bijwerken', lang) };
   if (!lastSyncAt) return { state: 'never', text: t('nog-niet-bijgewerkt', lang) };
   const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
-  return { state: elapsedHours > 24 ? 'stale' : 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
+  if (elapsedHours > 24) {
+    const days = daysBetween(toIso(new Date(lastSyncAt)), toIso(now));
+    return { state: 'stale', text: notUpdatedSince(days, lang) };
+  }
+  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
 }
 
 // Banner copy per demo state (task-6-brief.md Step 3); real (non-demo) banners are Phase 2+ work.
 function buildBanners(state: string | null, cycle: Cycle | null, lang: Lang): BannerModel[] {
   if (state === 'setup') {
     return [
-      { tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import' },
-      { tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income' },
-      { tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub: t('14-gevonden', lang), route: '/plan/confirm' },
-      { tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', mutedAction: t('later', lang) },
+      { tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) },
+      { tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income', action: t('instellen', lang) },
+      { tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub: t('14-gevonden', lang), route: '/plan/confirm', action: t('bekijken', lang) },
+      { tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang) },
     ];
   }
   if (state === 'nopayday') {
-    return [{ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income' }];
+    return [{ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income', action: t('instellen', lang) }];
   }
   if (state === 'negative') {
     return [
-      { tone: 'over', title: t('salaris-nog-niet-ontvangen', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '' },
-      { tone: 'tight', title: t('bank-niet-bereikbaar-je-gegevens-zijn-van-3-dage', lang), sub: t('probeer-later-opnieuw', lang), route: '/settings/diagnostics' },
+      { tone: 'over', title: t('salaris-nog-niet-ontvangen', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '', sheet: 'income', action: t('bekijk', lang) },
+      { tone: 'tight', title: t('bank-niet-bereikbaar-je-gegevens-zijn-van-3-dage', lang), sub: t('probeer-later-opnieuw', lang), route: '/settings/diagnostics', action: t('diagnose', lang) },
     ];
   }
   if (state === 'payday') {
@@ -156,7 +164,7 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     inboxUnread: input.inboxUnread,
-    sync: buildSync(input.lastSyncAt, now, lang),
+    sync: buildSync(input.lastSyncAt, now, lang, state),
     banners: buildBanners(state, cycle, lang),
     showReview: state === 'payday',
     paydayBanner: state === 'nopayday',

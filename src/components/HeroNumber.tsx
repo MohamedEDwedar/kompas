@@ -11,7 +11,7 @@ import { t } from '@/i18n';
 
 export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPress }: {
   safeCents: number | null;
-  meta: string;
+  meta?: string;
   metaLink?: { label: string; onPress: () => void };
   progress?: { fraction: number; tick: number; start: string; middle: string; end: string };
   negative?: boolean;
@@ -49,16 +49,18 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
         </Defs>
         <Circle cx={110} cy={110} r={110} fill="url(#hero-glow)" />
       </Svg>
-      <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('vrij-te-besteden')}</Txt>
+      {/* prototype/parts/1-head.html's .hero .label/.meta/.hero-foot only override font-size; line-height
+          is inherited from .phone's 16px/24px body font, not the shorter meta/small token pairing. */}
+      <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 24 }}>{t('vrij-te-besteden')}</Txt>
       <View style={{ marginTop: 2 }}>
         {safeCents === null
           ? <LtrText style="hero" color={tint(white, 0.5)}>{'—'}</LtrText>
           : <MoneyText cents={safeCents} size="hero" color={white} />}
       </View>
-      <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 4 }}>{meta}</Txt>
+      {meta && <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 24, marginTop: 4 }}>{meta}</Txt>}
       {metaLink && (
         <Press onPress={metaLink.onPress}>
-          <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
+          <Txt style="body" color={white} textStyle={{ marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
         </Press>
       )}
       {progress && (
@@ -68,9 +70,9 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
             <View style={{ position: 'absolute', top: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: white, start: `${progress.tick * 100}%`, marginStart: -7, borderWidth: 3, borderColor: tint(white, 0.3) }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-            <Txt style="small" color={tint(white, 0.75)}>{progress.start}</Txt>
-            <Txt style="small" color={tint(white, 0.75)}>{progress.middle}</Txt>
-            <Txt style="small" color={tint(white, 0.75)}>{progress.end}</Txt>
+            <Txt style="small" color={tint(white, 0.75)} textStyle={{ lineHeight: 24 }}>{progress.start}</Txt>
+            <Txt style="small" color={tint(white, 0.75)} textStyle={{ lineHeight: 24 }}>{progress.middle}</Txt>
+            <Txt style="small" color={tint(white, 0.75)} textStyle={{ lineHeight: 24 }}>{progress.end}</Txt>
           </View>
         </>
       )}

@@ -90,6 +90,13 @@ test.each([
   ['rulerLabel fine', () => compose.rulerLabel('Boodschappen', 312, 400, 'fine', 'en'), 'Groceries, 312 of 400 euro, on track'],
   ['fixedCostLabel', () => compose.fixedCostLabel('Huur', 'en'), 'fixed cost Rent'],
   ['expectedOn', () => compose.expectedOn('24 sep', 'en'), 'expected 24 Sep'],
+  ['accountsCount with day', () => compose.accountsCount(2, 'gisteren', 'en'), 'yesterday · 2 accounts'],
+  ['paydayOn', () => compose.paydayOn('24 sep', 'en'), 'payday 24 Sep'],
+  ['belowZero', () => compose.belowZero(8410, 'en'), 'You are € 84 below zero this period'],
+  ['notUpdatedSince', () => compose.notUpdatedSince(3, 'en'), 'not updated for 3 days'],
+  ['shortfall', () => compose.shortfall(21000, 'en'), '€ 210 short'],
+  ['fixedCostsCount', () => compose.fixedCostsCount(3, 'en'), '3 fixed costs'],
+  ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'en'), 'Rent, 24 Sep'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -141,6 +148,13 @@ test.each([
   ['wishesToDecide 9 (plural)', () => compose.wishesToDecide(9, 'ar'), '9 أمنيات للبتّ فيها'],
   ['rulerLabel over', () => compose.rulerLabel('Uit eten', 96, 90, 'over', 'ar'), 'الأكل خارج المنزل، 96 من 90 يورو، تجاوز'],
   ['fixedCostLabel', () => compose.fixedCostLabel('Huur', 'ar'), 'تكلفة ثابتة الإيجار'],
+  ['accountsCount with day', () => compose.accountsCount(2, 'gisteren', 'ar'), 'أمس · حسابان'],
+  ['paydayOn', () => compose.paydayOn('24 sep', 'ar'), 'الراتب 24 سبتمبر'],
+  ['belowZero', () => compose.belowZero(8410, 'ar'), 'أنت € 84 تحت الصفر هذه الفترة'],
+  ['notUpdatedSince', () => compose.notUpdatedSince(3, 'ar'), 'لم يُحدَّث منذ 3 أيام'],
+  ['shortfall', () => compose.shortfall(21000, 'ar'), 'نقص € 210'],
+  ['fixedCostsCount', () => compose.fixedCostsCount(3, 'ar'), '3 تكاليف ثابتة'],
+  ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'ar'), 'الإيجار، 24 سبتمبر'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

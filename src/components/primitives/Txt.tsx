@@ -10,8 +10,11 @@ export function Txt({ style = 'body', color, weight, numeric, textStyle, childre
   const { color: c } = useTheme();
   const t = text[style];
   const w = weight ?? t.fontWeight;
+  // prototype/parts/1-head.html's RTL rules bump only body/meta text by 1px (16->17, 14->15);
+  // title/section/small/amount styles are untouched.
+  const rtlBump = lang === 'ar' && (style === 'body' || style === 'meta') ? 1 : 0;
   return (
-    <Text {...rest} style={StyleSheet.flatten([{ fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] }, textStyle])}>
+    <Text {...rest} style={StyleSheet.flatten([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] }, textStyle])}>
       {children}
     </Text>
   );
