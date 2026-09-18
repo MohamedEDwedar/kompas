@@ -13,3 +13,8 @@ export function relativeDay(iso: string, now: Date, lang: Lang): string {
   if (iso === addDays(today, -1)) return tr('gisteren', lang);
   return formatDay(iso, lang);
 }
+// Amounts, dates and times never mirror per language (AGENTS.md §3); "14:02" is the same in all three, so
+// this needs no tr() — it fixes the IANA zone (ruling H, docs/DECISIONS.md) rather than the runtime's own.
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' }).format(new Date(iso));
+}

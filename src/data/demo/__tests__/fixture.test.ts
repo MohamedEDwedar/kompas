@@ -1,12 +1,9 @@
 import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { sql } from 'drizzle-orm';
 import { fixture } from '../fixture';
 import { states as overlays, type DemoState } from '../states';
 import { ORDER, seedDemo } from '../seed';
 import { schema } from '../../schema';
-import type { Db } from '../../db';
-import migrations from '../../migrations/migrations';
+import { makeTestDb } from '../../__tests__/testDb';
 
 test('accounts: ABN current, ABN savings (Buffer), bunq', () => {
   expect(fixture.accounts!.map((a) => a.name)).toEqual([
@@ -106,15 +103,6 @@ test('payday overlay opens the next cycle: salary in, one small debit, balance m
  * BEGIN/COMMIT (ruling E) instead of drizzle's `db.transaction`, because better-sqlite3 is synchronous and
  * would commit before an async callback resolves.
  */
-const MIGRATION: string = migrations.migrations.m0000;
-
-function openTestDb() {
-  const raw = new Database(':memory:');
-  raw.pragma('foreign_keys = ON');
-  for (const stmt of MIGRATION.split('--> statement-breakpoint')) raw.exec(stmt);
-  return { raw, db: drizzle(raw, { schema }) as unknown as Db };
-}
-
 const tableName = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 const counts = (raw: InstanceType<typeof Database>) =>
   Object.fromEntries(
@@ -124,7 +112,7 @@ const counts = (raw: InstanceType<typeof Database>) =>
 const STATES: (DemoState | null)[] = [null, 'setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed'];
 
 test.each(STATES)('seedDemo(%s) writes the fixture without breaking a foreign key', async (state) => {
-  const { raw, db } = openTestDb();
+  const { raw, db } = makeTestDb();
   await seedDemo(db, state);
   expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   const expected = state ? overlays[state](fixture) : fixture;
@@ -133,7 +121,7 @@ test.each(STATES)('seedDemo(%s) writes the fixture without breaking a foreign ke
 });
 
 test('seedDemo is idempotent: re-seeding replaces rather than duplicates', async () => {
-  const { raw, db } = openTestDb();
+  const { raw, db } = makeTestDb();
   await seedDemo(db, null);
   await seedDemo(db, 'negative');
   await seedDemo(db, null);
@@ -149,7 +137,7 @@ test('the seed order covers every table in the schema exactly once', () => {
 });
 
 test('a failing insert rolls the whole seed back', async () => {
-  const { raw, db } = openTestDb();
+  const { raw, db } = makeTestDb();
   await seedDemo(db, null);
   const before = counts(raw);
   // Same dedupe_hash as the row before it: the UNIQUE index rejects it mid-seed.

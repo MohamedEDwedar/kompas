@@ -1,0 +1,221 @@
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { listAccounts } from '@/data/repos/accounts';
+import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
+import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { countReceiptsToConfirm } from '@/data/repos/receipts';
+import { countUnreadAlerts } from '@/data/repos/alerts';
+import { getSetting } from '@/data/repos/settings';
+import { planTotals } from '@/data/repos/plan';
+import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { cycleFor, type Cycle } from '@/engine/cycle';
+import { paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
+import { useClock } from '@/lib/clock';
+import { formatDay, formatTime } from '@/lib/dates';
+import { t } from '@/i18n';
+import { expectedOn, updatedAt } from '@/i18n/compose';
+import { useSession, type Lang } from '@/state/session';
+import type { SheetId } from '@/state/overlay';
+import type { TxRowModel } from '@/components/TransactionRow';
+import { mapTxRow } from './useTransactions';
+
+export interface BannerModel {
+  tone: 'info' | 'tight' | 'over' | 'brand';
+  title: string;
+  sub: string;
+  route?: string;
+  sheet?: SheetId;
+  action?: string;
+  mutedAction?: string;
+}
+
+export interface TodayModel {
+  setup: boolean;
+  payday: number | null;
+  cycle: Cycle | null;
+  hero: { safeCents: number; perDayEuros: number; negative: boolean } | null;
+  balance: { cents: number; asOf: string; accounts: number } | null;
+  fixed: {
+    remainingCents: number;
+    foundCents: number;
+    next: { label: string; date: string; status: 'fine' | 'tight' | 'over'; shortCents?: number } | null;
+  };
+  liabilitiesCents: number;
+  rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
+  toConfirm: { fixed: number; receipts: number };
+  latest: TxRowModel[];
+  inboxUnread: number;
+  sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
+  banners: BannerModel[];
+  showReview: boolean;
+  paydayBanner: boolean;
+}
+
+/** Shaped exactly like what the repos above return, so buildToday never sees a database. */
+export interface TodayInput {
+  now: Date;
+  lang: Lang;
+  state: string | null;
+  payday: number | null;
+  incomeCents: number;
+  fixed: FixedDueAndPaid;
+  budgets: BudgetWithSpend[];
+  provisionsCents: number;
+  savingsCents: number;
+  liabilitiesCents: number;
+  balance: { cents: number; asOf: string; accounts: number } | null;
+  toConfirm: { fixed: number; receipts: number };
+  latest: TxRowRaw[];
+  inboxUnread: number;
+  lastSyncAt: string | null;
+}
+
+// Today shows exactly these three PaceRulers (Task 7 brief), in this order.
+const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer'] as const;
+
+function buildSync(lastSyncAt: string | null, now: Date): TodayModel['sync'] {
+  if (!lastSyncAt) return { state: 'never', text: t('nog-niet-bijgewerkt') };
+  const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
+  return { state: elapsedHours > 24 ? 'stale' : 'ok', text: updatedAt(formatTime(lastSyncAt)) };
+}
+
+// Banner copy per demo state (task-6-brief.md Step 3); real (non-demo) banners are Phase 2+ work.
+function buildBanners(state: string | null, cycle: Cycle | null, lang: Lang): BannerModel[] {
+  if (state === 'setup') {
+    return [
+      { tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import' },
+      { tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income' },
+      { tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub: t('14-gevonden', lang), route: '/plan/confirm' },
+      { tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', mutedAction: t('later', lang) },
+    ];
+  }
+  if (state === 'nopayday') {
+    return [{ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income' }];
+  }
+  if (state === 'negative') {
+    return [
+      { tone: 'over', title: t('salaris-nog-niet-ontvangen', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '' },
+      { tone: 'tight', title: t('bank-niet-bereikbaar-je-gegevens-zijn-van-3-dage', lang), sub: t('probeer-later-opnieuw', lang), route: '/settings/diagnostics' },
+    ];
+  }
+  if (state === 'payday') {
+    return [
+      {
+        tone: 'brand',
+        title: t('salaris-ontvangen-zet-eur-250-apart-voor-buffer', lang),
+        sub: t('periodieke-overboeking-op-de-25e', lang),
+        action: t('open-abn-amro', lang),
+        mutedAction: t('gedaan', lang),
+      },
+    ];
+  }
+  return [];
+}
+
+export function buildToday(input: TodayInput): TodayModel {
+  const { now, lang, state, payday } = input;
+  const cycle = payday != null ? cycleFor(payday, now) : null;
+
+  let hero: TodayModel['hero'] = null;
+  const variableSpentCents = input.budgets.reduce((a, b) => a + b.spentCents, 0);
+  if (cycle) {
+    const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
+    const { safeCents, perDayEuros } = safeToSpend({
+      incomeCents: input.incomeCents,
+      fixedDueCents,
+      provisionsCents: input.provisionsCents,
+      savingsCents: input.savingsCents,
+      variableSpentCents,
+      cycle,
+    });
+    hero = { safeCents, perDayEuros, negative: safeCents < 0 };
+  }
+
+  const rulers = cycle
+    ? RULER_KEYS.flatMap((key) => {
+        const b = input.budgets.find((x) => x.key === key);
+        return b ? [{ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) }] : [];
+      })
+    : [];
+
+  const rawNext = input.fixed.next;
+  const short = rawNext && input.balance && rawNext.amountCents > input.balance.cents ? rawNext.amountCents - input.balance.cents : undefined;
+  const next = rawNext
+    ? { label: rawNext.label, date: rawNext.date, status: (short !== undefined ? 'over' : 'fine') as 'fine' | 'over', shortCents: short }
+    : null;
+
+  return {
+    setup: state === 'setup',
+    payday,
+    cycle,
+    hero,
+    balance: input.balance,
+    fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
+    liabilitiesCents: input.liabilitiesCents,
+    rulers,
+    toConfirm: input.toConfirm,
+    latest: input.latest.map((r) => mapTxRow(r, now, lang)),
+    inboxUnread: input.inboxUnread,
+    sync: buildSync(input.lastSyncAt, now),
+    banners: buildBanners(state, cycle, lang),
+    showReview: state === 'payday',
+    paydayBanner: state === 'nopayday',
+  };
+}
+
+export function useToday() {
+  const now = useClock();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+
+  return useQuery({
+    queryKey: ['today', demo, state],
+    queryFn: async (): Promise<TodayModel> => {
+      const db = getDb();
+      const payday = await getSetting<number>(db, 'payday');
+      const cycle = payday != null ? cycleFor(payday, now) : null;
+
+      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, inboxUnread, cycleTx, latest] = await Promise.all([
+        listAccounts(db),
+        cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
+        cycle ? fixedDueAndPaid(db, cycle.start, cycle.end) : Promise.resolve({ dueCents: 0, paidCents: 0, next: null }),
+        planTotals(db),
+        getSetting<string>(db, 'lastSyncAt'),
+        countCommitmentsToConfirm(db),
+        countReceiptsToConfirm(db),
+        countUnreadAlerts(db),
+        cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
+        listTransactions(db, { limit: 2 }),
+      ]);
+
+      const incomeCents = cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
+      const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
+      const balance = inBudget.length
+        ? {
+            cents: inBudget.reduce((a, x) => a + (x.balanceCents ?? 0), 0),
+            asOf: inBudget.reduce<string | null>((min, x) => (x.balanceAsOf && (!min || x.balanceAsOf < min) ? x.balanceAsOf : min), null) ?? '',
+            accounts: inBudget.length,
+          }
+        : null;
+
+      return buildToday({
+        now,
+        lang,
+        state,
+        payday,
+        incomeCents,
+        fixed,
+        budgets,
+        provisionsCents: plan.provisionsMonthlyCents,
+        savingsCents: plan.savingsMonthlyCents,
+        liabilitiesCents: plan.liabilitiesOutstandingCents,
+        balance,
+        toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
+        latest,
+        inboxUnread,
+        lastSyncAt,
+      });
+    },
+  });
+}

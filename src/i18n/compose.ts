@@ -36,6 +36,10 @@ export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${low
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`Nog ${n} dagen tot salaris. Vaste lasten zijn gedekt.`, lang);
 export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
 export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);
+// dayLabel is the Dutch day label from formatDay()/relativeDay() (src/lib/dates.ts), e.g. "24 sep" —
+// tr() applies the /\bverwacht\b/g rule and tokenises the day label the same way it already does for
+// seenTimes()'s lastDay argument.
+export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`verwacht ${dayLabel}`, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
 export type BadgeLabel = 'Te controleren' | 'Actief' | 'Voorgesteld' | 'Geblokkeerd' | 'E-mail' | 'Vaste lasten';

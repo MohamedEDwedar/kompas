@@ -60,7 +60,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/tools/"
+      "/tools/",
+      "/data/__tests__/testDb.ts"
     ]
   },
   "private": true
