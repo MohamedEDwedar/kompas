@@ -18,8 +18,10 @@ export interface TxDetailModel extends TxRowModel {
 export function useTransaction(id: number) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['transaction', id],
+    queryKey: ['transaction', demo, state, lang, id],
     queryFn: async (): Promise<TxDetailModel | null> => {
       const db = getDb();
       const raw = await getTransaction(db, id);

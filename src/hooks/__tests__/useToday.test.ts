@@ -1,6 +1,7 @@
 import { buildToday, type TodayInput } from '../useToday';
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
+import { updatedAt } from '@/i18n/compose';
 import type { TxRowRaw } from '@/data/repos/transactions';
 
 /**
@@ -46,7 +47,9 @@ function fixtureViews(f: Fixture): Omit<TodayInput, 'now' | 'lang'> {
 
   const spentByCategory = (categoryId: number) =>
     f
-      .transactions!.filter((t) => t.categoryId === categoryId && t.amountCents! < 0 && inCycle(t.bookingDate!))
+      .transactions!.filter(
+        (t) => t.categoryId === categoryId && t.amountCents! < 0 && t.commitmentId == null && inCycle(t.bookingDate!),
+      )
       .reduce((a, t) => a - t.amountCents!, 0);
   const budgets = f.budgets!.map((b) => {
     const c = categoriesById.get(b.categoryId)!;
@@ -106,4 +109,12 @@ test('buildToday reproduces the Today reference figures', () => {
   expect(m.rulers.map((r) => r.status)).toEqual(['fine', 'over', 'fine']);
   expect(m.latest).toHaveLength(2);
   expect(m.toConfirm).toEqual({ fixed: 3, receipts: 2 });
+});
+
+// buildToday must never read the session store itself — sync.text (like every other translated string on
+// the model) comes only from the `lang` argument it was called with (ruling H: 12:02Z -> 14:02 local).
+test('buildToday resolves sync.text from its lang argument, not the session store', () => {
+  const base = fixtureViews(fixture);
+  expect(buildToday({ ...base, now: DEMO_NOW, lang: 'nl' }).sync.text).toBe(updatedAt('14:02', 'nl'));
+  expect(buildToday({ ...base, now: DEMO_NOW, lang: 'en' }).sync.text).toBe(updatedAt('14:02', 'en'));
 });

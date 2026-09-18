@@ -56,8 +56,12 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang): TxRowModel {
 export function useTransactions(filters: TransactionFilters = {}) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['transactions', filters],
+    // lang: TxRowModel bakes in translated relativeDay() text. demo/state: same demo dataset switch as
+    // useToday's key, so a session-mode change doesn't serve a stale cached result from the other database.
+    queryKey: ['transactions', demo, state, lang, filters],
     queryFn: async () => {
       const db = getDb();
       const rows = await listTransactions(db, filters);

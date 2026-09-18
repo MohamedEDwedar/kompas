@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, transactions } from '../schema';
 
@@ -36,6 +36,9 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
         gte(transactions.bookingDate, cycleStart),
         lte(transactions.bookingDate, cycleEnd),
         lt(transactions.amountCents, 0),
+        // Variable spend excludes commitment rows (fixed costs), same rule as src/data/demo/fixture.ts's
+        // own comment and Stage 0's fixture.test.ts.
+        isNull(transactions.commitmentId),
       ),
     )
     .groupBy(transactions.categoryId);

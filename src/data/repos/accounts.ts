@@ -15,9 +15,15 @@ export interface AccountRow {
 
 // "NL•• •••• 1234": country code kept, check digits and bank code masked, last 4 digits kept
 // (matches the prototype's copy block, prototype/parts/4b-extra-screens.html:107).
-function maskIban(iban: string | null): string {
+export function maskIban(iban: string | null): string {
   if (!iban || iban.length < 4) return '';
   return `${iban.slice(0, 2)}•• •••• ${iban.slice(-4)}`;
+}
+
+// No "short name" column exists; the first word of the account name is close enough for the demo banks
+// ("ABN AMRO betaalrekening" -> "ABN", "bunq" -> "bunq"). Shared with transactions.ts's accountShort.
+export function shortName(name: string): string {
+  return name.split(' ')[0] ?? '';
 }
 
 export async function listAccounts(db: Db): Promise<AccountRow[]> {
@@ -25,7 +31,7 @@ export async function listAccounts(db: Db): Promise<AccountRow[]> {
   return rows.map((a) => ({
     id: a.id,
     name: a.name,
-    short: a.name.split(' ')[0],
+    short: shortName(a.name),
     ibanMasked: maskIban(a.iban),
     role: a.role,
     inBudget: !!a.inBudget,

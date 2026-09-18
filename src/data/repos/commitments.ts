@@ -1,5 +1,6 @@
 import { and, eq, gte, isNotNull, lte } from 'drizzle-orm';
 import { toIso } from '@/lib/dateMath';
+import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 
@@ -34,11 +35,6 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
 }
 
 const CADENCE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
-
-function clampedDate(y: number, m0: number, day: number): Date {
-  const last = new Date(y, m0 + 1, 0).getDate();
-  return new Date(y, m0, Math.min(day, last));
-}
 
 /**
  * The single occurrence of a commitment's due day that falls in the cycle starting at `cycleStart` (the

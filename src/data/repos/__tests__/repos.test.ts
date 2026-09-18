@@ -1,3 +1,4 @@
+import { transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
@@ -19,6 +20,28 @@ test('listBudgetsWithSpend sums variable spend to the fixture total (€ 642,70)
   const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
   const total = rows.reduce((a, r) => a + r.spentCents, 0);
   expect(total).toBe(64270);
+});
+
+test('listBudgetsWithSpend excludes a commitment-linked debit from variable spend', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  // A debit in a budgeted (variable) category that also carries a commitmentId — e.g. a fixed cost the
+  // categoriser filed under Boodschappen by mistake — must not count as variable spend.
+  await db.insert(transactions).values({
+    accountId: 1,
+    bookingDate: '2026-09-10',
+    amountCents: -9999,
+    descriptionRaw: 'Test — commitment-linked debit in a budgeted category',
+    merchantKey: 'test-commitment-debit',
+    categoryId: 1,
+    commitmentId: 1,
+    source: 'camt',
+    dedupeHash: 'test-commitment-debit-1',
+    needsReview: 0,
+    createdAt: '2026-09-10T00:00:00.000Z',
+  });
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.find((r) => r.key === 'boodschappen')?.spentCents).toBe(31200);
 });
 
 test('fixedDueAndPaid reports € 680 paid, € 1.150 still due, next = Huur on 24 Sep', async () => {
@@ -76,13 +99,15 @@ test('getReceipt returns null for a missing id', async () => {
   expect(await getReceipt(db, 999)).toBeNull();
 });
 
-test('listAlerts maps the demo dedupeKeys to their title strings and countUnreadAlerts matches', async () => {
+test('listAlerts returns raw rows (no i18n) with the link resolved from the demo copy table', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
   expect(rows).toHaveLength(7);
-  // t() with no explicit lang reads the current session language (default 'en' with no provider mounted).
-  expect(rows.find((a) => a.kind === 'commitment_detected')?.title).toBe('New fixed cost found: Disney+ € 9');
+  const detected = rows.find((a) => a.kind === 'commitment_detected')!;
+  expect(detected.dedupeKey).toBe('commitment_detected:11');
+  expect(detected.payloadJson).toContain('Disney+');
+  expect(detected.link).toBe('/plan/confirm');
   expect(await countUnreadAlerts(db)).toBe(3);
 });
 

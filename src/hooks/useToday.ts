@@ -73,10 +73,10 @@ export interface TodayInput {
 // Today shows exactly these three PaceRulers (Task 7 brief), in this order.
 const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer'] as const;
 
-function buildSync(lastSyncAt: string | null, now: Date): TodayModel['sync'] {
-  if (!lastSyncAt) return { state: 'never', text: t('nog-niet-bijgewerkt') };
+function buildSync(lastSyncAt: string | null, now: Date, lang: Lang): TodayModel['sync'] {
+  if (!lastSyncAt) return { state: 'never', text: t('nog-niet-bijgewerkt', lang) };
   const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
-  return { state: elapsedHours > 24 ? 'stale' : 'ok', text: updatedAt(formatTime(lastSyncAt)) };
+  return { state: elapsedHours > 24 ? 'stale' : 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
 }
 
 // Banner copy per demo state (task-6-brief.md Step 3); real (non-demo) banners are Phase 2+ work.
@@ -156,7 +156,7 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     inboxUnread: input.inboxUnread,
-    sync: buildSync(input.lastSyncAt, now),
+    sync: buildSync(input.lastSyncAt, now, lang),
     banners: buildBanners(state, cycle, lang),
     showReview: state === 'payday',
     paydayBanner: state === 'nopayday',
@@ -170,7 +170,7 @@ export function useToday() {
   const state = useSession((s) => s.state);
 
   return useQuery({
-    queryKey: ['today', demo, state],
+    queryKey: ['today', demo, state, lang],
     queryFn: async (): Promise<TodayModel> => {
       const db = getDb();
       const payday = await getSetting<number>(db, 'payday');

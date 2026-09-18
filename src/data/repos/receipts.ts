@@ -1,4 +1,4 @@
-import { asc, eq, ne } from 'drizzle-orm';
+import { asc, count, eq, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { receiptItems, receipts } from '../schema';
 
@@ -40,6 +40,6 @@ export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | nu
 
 /** Receipts still needing the owner's attention (not yet `confirmed`) — Today's "te bevestigen" badge. */
 export async function countReceiptsToConfirm(db: Db): Promise<number> {
-  const rows = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed'));
-  return rows.length;
+  const [row] = await db.select({ n: count() }).from(receipts).where(ne(receipts.status, 'confirmed'));
+  return row?.n ?? 0;
 }

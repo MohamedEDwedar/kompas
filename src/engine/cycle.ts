@@ -2,7 +2,7 @@ import { addDays, toIso } from '@/lib/dateMath';
 
 export interface Cycle { start: string; end: string; days: number; elapsed: number; left: number; nextPayday: string }
 
-function clampedDate(y: number, m0: number, day: number): Date {
+export function clampedDate(y: number, m0: number, day: number): Date {
   const last = new Date(y, m0 + 1, 0).getDate();
   return new Date(y, m0, Math.min(day, last));
 }

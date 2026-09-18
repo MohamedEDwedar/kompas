@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, like, lte, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, transactions } from '../schema';
+import { maskIban, shortName } from './accounts';
 
 export interface TxRowRaw {
   id: number;
@@ -75,7 +76,7 @@ function toRow(r: Record<string, unknown>): TxRowRaw {
     externalRef: (r.externalRef as string | null) ?? null,
     source: r.source as TxRowRaw['source'],
     accountId: r.accountId as number,
-    accountShort: accountName.split(' ')[0] ?? '',
+    accountShort: shortName(accountName),
     incomeSourceId: (r.incomeSourceId as number | null) ?? null,
   };
 }
@@ -131,13 +132,12 @@ export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | 
     .limit(1);
   const r = rows[0];
   if (!r) return null;
-  const iban = r.accountIban as string | null;
   return {
     ...toRow(r),
     valueDate: r.valueDate,
     counterpartyName: r.counterpartyName,
     counterpartyIban: r.counterpartyIban,
     accountName: (r.accountName as string) ?? '',
-    accountIbanMasked: iban && iban.length >= 4 ? `${iban.slice(0, 2)}•• •••• ${iban.slice(-4)}` : '',
+    accountIbanMasked: maskIban(r.accountIban as string | null),
   };
 }
