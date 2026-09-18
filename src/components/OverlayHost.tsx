@@ -1,0 +1,37 @@
+import { useOverlay, type DialogId } from '@/state/overlay';
+import { Sheet } from './Sheet';
+import { Dialog } from './Dialog';
+import { Toast } from './Toast';
+import { SHEETS } from './sheets';
+
+type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[] };
+
+export function OverlayHost() {
+  const sheet = useOverlay((s) => s.sheet);
+  const dialog = useOverlay((s) => s.dialog);
+  const rawToast = useOverlay((s) => s.toast);
+  const closeSheet = useOverlay((s) => s.closeSheet);
+
+  const SheetContent = sheet ? SHEETS[sheet.id] : null;
+  const toastText = rawToast?.text;
+
+  return (
+    <>
+      {sheet && SheetContent && (
+        <Sheet onClose={closeSheet}>
+          <SheetContent {...sheet.props} />
+        </Sheet>
+      )}
+      {dialog && <DialogFromState id={dialog.id} props={dialog.props} />}
+      {toastText && <Toast text={toastText} action={rawToast?.action} />}
+    </>
+  );
+}
+
+// A dialog's copy and actions are supplied by the caller of openSheet/openDialog via `props`
+// (there is no per-id content registry like sheets/index.ts — nothing in D1 opens a dialog yet).
+function DialogFromState({ props }: { id: DialogId; props?: Record<string, unknown> }) {
+  const p = (props ?? {}) as Partial<DialogProps>;
+  if (!p.title || !p.body || !p.actions) return null;
+  return <Dialog title={p.title} body={p.body} actions={p.actions} />;
+}
