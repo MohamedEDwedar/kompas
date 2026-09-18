@@ -4,7 +4,7 @@
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
 import { tr } from './index';
-import type { Lang } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -42,3 +42,19 @@ export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${lab
 export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Bevestig alles met hoge zekerheid (${n})`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} ongelezen`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} meer`, lang);
+
+// PaceRuler's accessibility label. Ports a prototype JS-function rule that tr() cannot apply:
+// i18n/patterns.json marks /^(.+), (\d+) van (\d+) euro, (.+)$/ as the "(function)" sentinel
+// (prototype/parts/9-i18n.html:40, 8-ar.html:38), so src/i18n/index.ts skips it at runtime.
+const RULER_STATUS_WORD: Record<Lang, Record<'fine' | 'tight' | 'over', string>> = {
+  nl: { fine: 'op schema', tight: 'voor op schema', over: 'over' },
+  en: { fine: 'on track', tight: 'ahead of pace', over: 'over' },
+  ar: { fine: 'على المسار', tight: 'متقدّم', over: 'تجاوز' },
+};
+export const rulerLabel = (category: string, spentEuros: number, limitEuros: number, status: 'fine' | 'tight' | 'over', lang: Lang = useSession.getState().lang): string => {
+  const cat = tr(category, lang);
+  const word = RULER_STATUS_WORD[lang][status];
+  if (lang === 'ar') return `${cat}، ${spentEuros} من ${limitEuros} يورو، ${word}`;
+  if (lang === 'en') return `${cat}, ${spentEuros} of ${limitEuros} euro, ${word}`;
+  return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
+};

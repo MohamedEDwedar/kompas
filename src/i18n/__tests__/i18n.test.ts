@@ -86,6 +86,8 @@ test.each([
   ['moreItems', () => compose.moreItems(12, 'en'), '… 12 more'],
   ['toConfirm', () => compose.toConfirm(4, 'en'), '4 to confirm'],
   ['seenTimes', () => compose.seenTimes(5, '11 sep', 'en'), 'seen 5×, last 11 Sep'],
+  ['rulerLabel over', () => compose.rulerLabel('Uit eten', 96, 90, 'over', 'en'), 'Eating out, 96 of 90 euro, over'],
+  ['rulerLabel fine', () => compose.rulerLabel('Boodschappen', 312, 400, 'fine', 'en'), 'Groceries, 312 of 400 euro, on track'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -134,6 +136,7 @@ test.each([
   ['expiresInDays 8 (plural)', () => compose.expiresInDays(8, 'ar'), 'ينتهي بعد 8 أيام'],
   ['expiresInDays 12 (accusative)', () => compose.expiresInDays(12, 'ar'), 'ينتهي بعد 12 يومًا'],
   ['wishesToDecide 9 (plural)', () => compose.wishesToDecide(9, 'ar'), '9 أمنيات للبتّ فيها'],
+  ['rulerLabel over', () => compose.rulerLabel('Uit eten', 96, 90, 'over', 'ar'), 'الأكل خارج المنزل، 96 من 90 يورو، تجاوز'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

@@ -6,6 +6,7 @@ import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
 import { MoneyText } from './MoneyText';
 import { useTheme, tint } from '@/lib/theme';
+import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
 export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPress }: {
@@ -18,7 +19,7 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
 }) {
   const { color, radius, shadow } = useTheme();
   const [s1] = shadow.hero;
-  const white = color['on-brand'];
+  const white = palette.light['on-brand']; // prototype .hero text is literally white in both themes
   const gradient: [string, string] = negative ? [color['hero-negative-1'], color.over] : [color['hero-1'], color['hero-2']];
   const body = (
     <LinearGradient
@@ -48,16 +49,16 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
         </Defs>
         <Circle cx={110} cy={110} r={110} fill="url(#hero-glow)" />
       </Svg>
-      <Txt style="meta" color={white} textStyle={{ opacity: 0.78, fontSize: 14, lineHeight: 20 }}>{t('vrij-te-besteden')}</Txt>
+      <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('vrij-te-besteden')}</Txt>
       <View style={{ marginTop: 2 }}>
         {safeCents === null
-          ? <LtrText style="hero" color={white} textStyle={{ opacity: 0.5 }}>{'—'}</LtrText>
+          ? <LtrText style="hero" color={tint(white, 0.5)}>{'—'}</LtrText>
           : <MoneyText cents={safeCents} size="hero" color={white} />}
       </View>
-      <Txt style="meta" color={white} textStyle={{ opacity: 0.85, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{meta}</Txt>
+      <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 4 }}>{meta}</Txt>
       {metaLink && (
         <Press onPress={metaLink.onPress}>
-          <Txt style="meta" color={white} textStyle={{ opacity: 0.85, fontSize: 14, lineHeight: 20, marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
+          <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
         </Press>
       )}
       {progress && (
@@ -67,9 +68,9 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
             <View style={{ position: 'absolute', top: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: white, start: `${progress.tick * 100}%`, marginStart: -7, borderWidth: 3, borderColor: tint(white, 0.3) }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.start}</Txt>
-            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.middle}</Txt>
-            <Txt style="small" color={white} textStyle={{ opacity: 0.75 }}>{progress.end}</Txt>
+            <Txt style="small" color={tint(white, 0.75)}>{progress.start}</Txt>
+            <Txt style="small" color={tint(white, 0.75)}>{progress.middle}</Txt>
+            <Txt style="small" color={tint(white, 0.75)}>{progress.end}</Txt>
           </View>
         </>
       )}

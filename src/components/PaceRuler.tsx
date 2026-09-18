@@ -4,10 +4,8 @@ import { MoneyText } from './MoneyText';
 import { Press } from './primitives/Pressable';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
 import { tr } from '@/i18n';
+import { rulerLabel } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-
-// Dutch source; tr() looks it up via i18n/patterns.json rule /^(.+), (\d+) van (\d+) euro, (.+)$/
-const STATUS_WORD: Record<'fine' | 'tight' | 'over', string> = { fine: 'op schema', tight: 'voor op schema', over: 'over' };
 
 export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, elapsed, compact, onPress }: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over'; elapsed: number; compact?: boolean; onPress?: () => void }) {
   const { color } = useTheme();
@@ -17,7 +15,7 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
   const track = status === 'over' ? statusColor('over').bg : tint(cat, 0.14);
   const spentEuros = Math.round(spentCents / 100);
   const limitEuros = Math.round(limitCents / 100);
-  const a11yLabel = tr(`${label}, ${spentEuros} van ${limitEuros} euro, ${STATUS_WORD[status]}`);
+  const a11yLabel = rulerLabel(label, spentEuros, limitEuros, status);
   return (
     <Press onPress={onPress} style={{ paddingVertical: 10 }} accessibilityLabel={a11yLabel}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
