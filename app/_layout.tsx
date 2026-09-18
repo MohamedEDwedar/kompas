@@ -3,6 +3,7 @@ import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Text } from 'react-native';
 import { sessionFromParams, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
+import { OverlayHost } from '@/components/OverlayHost';
 import { getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
 import { isDemoState } from '@/data/demo/states';
@@ -42,6 +43,7 @@ export default function RootLayout() {
       <DemoGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
       </DemoGate>
+      <OverlayHost />
     </AppProviders>
   );
 }

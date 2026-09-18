@@ -1,0 +1,71 @@
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { Press } from './primitives/Pressable';
+import { Icon } from './Icon';
+import { Avatar } from './Avatar';
+import { Chip } from './Chip';
+import { MoneyText } from './MoneyText';
+import { useTheme } from '@/lib/theme';
+import { t } from '@/i18n';
+import { fixedCostLabel } from '@/i18n/compose';
+
+export interface TxRowModel {
+  id: number;
+  kind: 'transaction' | 'purchase';
+  name: string;
+  initials: string;
+  categoryKey: string | null;
+  categoryLabel: string | null;
+  commitmentLabel: string | null;
+  amountCents: number;
+  income: boolean;
+  dateLabel: string;
+  hasReceipt: boolean;
+  needsReview: boolean;
+  pending: boolean;
+  mail: boolean;
+  refunded: boolean;
+  klarnaPlan: string | null;
+  accountShort: string | null;
+}
+
+export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () => void }) {
+  const { color, size } = useTheme();
+  const mainColor = tx.pending ? color['ink-2'] : color.ink;
+  return (
+    <Press onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
+      <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt weight="500" color={mainColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tx.name}</Txt>
+          {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-2']} />}
+          {tx.needsReview && <Chip label="?" sm />}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+          <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
+          {tx.commitmentLabel ? (
+            <Txt style="meta" color={color['ink-2']}>{fixedCostLabel(tx.commitmentLabel)}</Txt>
+          ) : tx.categoryLabel && tx.categoryKey ? (
+            <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
+          ) : null}
+          {tx.pending ? (
+            <>
+              <Chip label={t('e-mail')} sm />
+              <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
+            </>
+          ) : tx.mail ? (
+            <Chip label={t('e-mail')} sm />
+          ) : null}
+          {tx.klarnaPlan && (
+            <>
+              <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
+              <Txt style="meta" color={color['ink-2']}>{tx.klarnaPlan}</Txt>
+            </>
+          )}
+          {tx.accountShort && <Txt style="meta" color={color['ink-2']}>{tx.accountShort}</Txt>}
+        </View>
+      </View>
+      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} color={tx.pending ? mainColor : undefined} />
+    </Press>
+  );
+}

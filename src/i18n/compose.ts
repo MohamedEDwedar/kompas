@@ -4,7 +4,7 @@
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
 import { tr } from './index';
-import type { Lang } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -23,6 +23,7 @@ export const aliases = (n: number, lang?: Lang) => tr(`${n} aliassen`, lang);
 export const viewAll = (n: number, lang?: Lang) => tr(`Alle ${n} bekijken`, lang);
 
 export const fixedCostsToConfirm = (n: number, lang?: Lang) => tr(`${n} vaste lasten te bevestigen`, lang);
+export const fixedCostLabel = (label: string, lang?: Lang) => tr(`vaste last ${label}`, lang);
 export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transacties zonder categorie`, lang);
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`${n} periodes niet gezien`, lang);
 
@@ -35,6 +36,10 @@ export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${low
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`Nog ${n} dagen tot salaris. Vaste lasten zijn gedekt.`, lang);
 export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
 export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);
+// dayLabel is the Dutch day label from formatDay()/relativeDay() (src/lib/dates.ts), e.g. "24 sep" —
+// tr() applies the /\bverwacht\b/g rule and tokenises the day label the same way it already does for
+// seenTimes()'s lastDay argument.
+export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`verwacht ${dayLabel}`, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
 export type BadgeLabel = 'Te controleren' | 'Actief' | 'Voorgesteld' | 'Geblokkeerd' | 'E-mail' | 'Vaste lasten';
@@ -42,3 +47,19 @@ export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${lab
 export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Bevestig alles met hoge zekerheid (${n})`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} ongelezen`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} meer`, lang);
+
+// PaceRuler's accessibility label. Ports a prototype JS-function rule that tr() cannot apply:
+// i18n/patterns.json marks /^(.+), (\d+) van (\d+) euro, (.+)$/ as the "(function)" sentinel
+// (prototype/parts/9-i18n.html:40, 8-ar.html:38), so src/i18n/index.ts skips it at runtime.
+const RULER_STATUS_WORD: Record<Lang, Record<'fine' | 'tight' | 'over', string>> = {
+  nl: { fine: 'op schema', tight: 'voor op schema', over: 'over' },
+  en: { fine: 'on track', tight: 'ahead of pace', over: 'over' },
+  ar: { fine: 'على المسار', tight: 'متقدّم', over: 'تجاوز' },
+};
+export const rulerLabel = (category: string, spentEuros: number, limitEuros: number, status: 'fine' | 'tight' | 'over', lang: Lang = useSession.getState().lang): string => {
+  const cat = tr(category, lang);
+  const word = RULER_STATUS_WORD[lang][status];
+  if (lang === 'ar') return `${cat}، ${spentEuros} من ${limitEuros} يورو، ${word}`;
+  if (lang === 'en') return `${cat}, ${spentEuros} of ${limitEuros} euro, ${word}`;
+  return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
+};

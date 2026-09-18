@@ -1,0 +1,111 @@
+import { and, eq, gte, isNotNull, lte } from 'drizzle-orm';
+import { toIso } from '@/lib/dateMath';
+import { clampedDate } from '@/engine/cycle';
+import type { Db } from '../db';
+import { categories, commitments, transactions } from '../schema';
+
+export interface CommitmentRow {
+  id: number;
+  label: string;
+  amountCents: number;
+  dueDay: number;
+  active: boolean;
+  categoryKey: string;
+}
+
+export interface FixedDueAndPaid {
+  dueCents: number;
+  paidCents: number;
+  next: { label: string; date: string; amountCents: number } | null;
+}
+
+export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
+  const rows = await db
+    .select({
+      id: commitments.id,
+      label: commitments.label,
+      amountCents: commitments.amountCents,
+      dueDay: commitments.dueDay,
+      active: commitments.active,
+      categoryKey: categories.key,
+    })
+    .from(commitments)
+    .innerJoin(categories, eq(commitments.categoryId, categories.id));
+  return rows.map((r) => ({ ...r, dueDay: r.dueDay ?? 1, active: !!r.active }));
+}
+
+const CADENCE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+/**
+ * The single occurrence of a commitment's due day that falls in the cycle starting at `cycleStart` (the
+ * payday). A commitment due on the payday itself belongs to the cycle before (docs/DECISIONS.md ruling C):
+ * its occurrence for *this* cycle is one cadence period later, not `cycleStart` again. Phase 3 will replace
+ * this with the full recurring-schedule engine; until then every active commitment is treated as due once
+ * per cycle, same as the fixture comment in src/data/demo/fixture.ts.
+ */
+function occurrenceInCycle(dueDay: number, cadence: string, cycleStart: string): string {
+  const months = CADENCE_MONTHS[cadence] ?? 1;
+  const [sy, sm, sd] = cycleStart.split('-').map(Number);
+  if (dueDay === sd) return toIso(clampedDate(sy, sm - 1 + months, dueDay));
+  if (dueDay > sd) return toIso(clampedDate(sy, sm - 1, dueDay));
+  return toIso(clampedDate(sy, sm, dueDay));
+}
+
+export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: string): Promise<FixedDueAndPaid> {
+  const active = await db
+    .select({
+      id: commitments.id,
+      label: commitments.label,
+      amountCents: commitments.amountCents,
+      dueDay: commitments.dueDay,
+      cadence: commitments.cadence,
+    })
+    .from(commitments)
+    .where(eq(commitments.active, 1));
+
+  const paidRows = await db
+    .select({ commitmentId: transactions.commitmentId })
+    .from(transactions)
+    .where(
+      and(
+        isNotNull(transactions.commitmentId),
+        gte(transactions.bookingDate, cycleStart),
+        lte(transactions.bookingDate, cycleEnd),
+      ),
+    );
+  const paidIds = new Set(paidRows.map((r) => r.commitmentId));
+
+  const totalCents = active.reduce((a, c) => a + c.amountCents, 0);
+  const paidCents = active.filter((c) => paidIds.has(c.id)).reduce((a, c) => a + c.amountCents, 0);
+  const dueCents = totalCents - paidCents;
+
+  const unpaid = active.filter((c) => !paidIds.has(c.id));
+  let next: FixedDueAndPaid['next'] = null;
+  for (const c of unpaid) {
+    const date = occurrenceInCycle(c.dueDay ?? 1, c.cadence, cycleStart);
+    if (!next || date < next.date) next = { label: c.label, date, amountCents: c.amountCents };
+  }
+
+  return { dueCents, paidCents, next };
+}
+
+/**
+ * Commitments detected with high confidence but not yet confirmed by the owner — the "te bevestigen" badge
+ * on Today (not in the brief's Interfaces block; `listCommitments` deliberately omits `confirmed`/detected
+ * fields, so this is a small additional query rather than widening that shape).
+ */
+export async function countCommitmentsToConfirm(db: Db): Promise<number> {
+  const rows = await db
+    .select({ detectedJson: commitments.detectedJson })
+    .from(commitments)
+    .where(and(eq(commitments.confirmed, 0), eq(commitments.active, 1)));
+  return rows.filter((r) => {
+    if (!r.detectedJson) return false;
+    try {
+      return (JSON.parse(r.detectedJson) as { sure?: boolean }).sure === true;
+    } catch {
+      return false;
+    }
+  }).length;
+}
+

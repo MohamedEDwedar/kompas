@@ -1,0 +1,150 @@
+import { transactions } from '../../schema';
+import { makeTestDb } from '../../__tests__/testDb';
+import { seedDemo } from '../../demo/seed';
+import { listAccounts } from '../accounts';
+import { getTransaction, listTransactions } from '../transactions';
+import { listBudgetsWithSpend } from '../budgets';
+import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
+import { countReceiptsToConfirm, getReceipt } from '../receipts';
+import { countUnreadAlerts, listAlerts } from '../alerts';
+import { getSetting } from '../settings';
+import { planTotals } from '../plan';
+
+// The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
+const CYCLE_START = '2026-08-24';
+const CYCLE_END = '2026-09-23';
+
+test('listBudgetsWithSpend sums variable spend to the fixture total (€ 642,70)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  const total = rows.reduce((a, r) => a + r.spentCents, 0);
+  expect(total).toBe(64270);
+});
+
+test('listBudgetsWithSpend excludes a commitment-linked debit from variable spend', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  // A debit in a budgeted (variable) category that also carries a commitmentId — e.g. a fixed cost the
+  // categoriser filed under Boodschappen by mistake — must not count as variable spend.
+  await db.insert(transactions).values({
+    accountId: 1,
+    bookingDate: '2026-09-10',
+    amountCents: -9999,
+    descriptionRaw: 'Test — commitment-linked debit in a budgeted category',
+    merchantKey: 'test-commitment-debit',
+    categoryId: 1,
+    commitmentId: 1,
+    source: 'camt',
+    dedupeHash: 'test-commitment-debit-1',
+    needsReview: 0,
+    createdAt: '2026-09-10T00:00:00.000Z',
+  });
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.find((r) => r.key === 'boodschappen')?.spentCents).toBe(31200);
+});
+
+test('fixedDueAndPaid reports € 680 paid, € 1.150 still due, next = Huur on 24 Sep', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const result = await fixedDueAndPaid(db, CYCLE_START, CYCLE_END);
+  expect(result.paidCents).toBe(68000);
+  expect(result.dueCents).toBe(115000);
+  expect(result.next).toEqual({ label: 'Huur', date: '2026-09-24', amountCents: 115000 });
+});
+
+// Smoke tests for the remaining repo functions — one runnable check per non-trivial query, against the
+// real migration, so a join/groupBy mistake fails here rather than only surfacing inside a screen later.
+test('listAccounts masks the IBAN and keeps the three demo accounts', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listAccounts(db);
+  expect(rows).toHaveLength(3);
+  expect(rows[0].ibanMasked).toBe('NL•• •••• 1234');
+  expect(rows.filter((r) => r.inBudget)).toHaveLength(2);
+});
+
+test('listCommitments returns all 14 fixture rows with their category key', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listCommitments(db);
+  expect(rows).toHaveLength(14);
+  expect(rows.find((r) => r.label === 'Huur')?.categoryKey).toBe('wonen');
+});
+
+test('countCommitmentsToConfirm counts the 3 high-confidence unconfirmed candidates', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await countCommitmentsToConfirm(db)).toBe(3);
+});
+
+test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await countReceiptsToConfirm(db)).toBe(2);
+});
+
+test('getReceipt returns the Lidl receipt with its 11 items', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const receipt = await getReceipt(db, 1);
+  expect(receipt?.merchant).toBe('Lidl');
+  expect(receipt?.items).toHaveLength(11);
+  expect(receipt?.items[8]).toEqual({ name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -50, discount: true });
+});
+
+test('getReceipt returns null for a missing id', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await getReceipt(db, 999)).toBeNull();
+});
+
+test('listAlerts returns raw rows (no i18n) with the link resolved from the demo copy table', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listAlerts(db);
+  expect(rows).toHaveLength(7);
+  const detected = rows.find((a) => a.kind === 'commitment_detected')!;
+  expect(detected.dedupeKey).toBe('commitment_detected:11');
+  expect(detected.payloadJson).toContain('Disney+');
+  expect(detected.link).toBe('/plan/confirm');
+  expect(await countUnreadAlerts(db)).toBe(3);
+});
+
+test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await getSetting<number>(db, 'payday')).toBe(24);
+  expect(await getSetting<string>(db, 'lastSyncAt')).toBe('2026-09-13T12:02:00.000Z');
+  expect(await getSetting(db, 'no-such-key')).toBeNull();
+});
+
+test('planTotals sums provisions, savings and liabilities and finds the Buffer goal', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const totals = await planTotals(db);
+  expect(totals.provisionsMonthlyCents).toBe(16500);
+  expect(totals.savingsMonthlyCents).toBe(25000);
+  expect(totals.liabilitiesOutstandingCents).toBe(41200);
+  expect(totals.buffer).toEqual({ targetCents: 300000, savedCents: 96000, monthlyCents: 25000 });
+});
+
+test('listTransactions filters by cycle and orders booking_date desc, id desc', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const latest = await listTransactions(db, { limit: 2 });
+  expect(latest).toHaveLength(2);
+  expect(latest[0].bookingDate >= latest[1].bookingDate).toBe(true);
+  const inCycle = await listTransactions(db, { cycleStart: CYCLE_START, cycleEnd: CYCLE_END });
+  expect(inCycle.every((t) => t.bookingDate >= CYCLE_START && t.bookingDate <= CYCLE_END)).toBe(true);
+});
+
+test('getTransaction joins category, commitment and account detail', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const tx = await getTransaction(db, 101); // Albert Heijn, TX.albertHeijn
+  expect(tx?.categoryKey).toBe('boodschappen');
+  expect(tx?.accountIbanMasked).toBe('NL•• •••• 1234');
+  expect(tx?.receiptId).toBe(2);
+  expect(await getTransaction(db, 999999)).toBeNull();
+});

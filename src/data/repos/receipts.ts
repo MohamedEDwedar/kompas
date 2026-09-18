@@ -1,0 +1,45 @@
+import { asc, count, eq, ne } from 'drizzle-orm';
+import type { Db } from '../db';
+import { receiptItems, receipts } from '../schema';
+
+export interface ReceiptDetail {
+  id: number;
+  merchant: string;
+  store: string | null;
+  purchasedAt: string;
+  totalCents: number;
+  items: { name: string; qty: number; kind: string | null; priceCents: number; discount: boolean }[];
+  transactionId: number | null;
+}
+
+export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | null> {
+  const rows = await db.select().from(receipts).where(eq(receipts.id, id)).limit(1);
+  const r = rows[0];
+  if (!r) return null;
+  const items = await db
+    .select()
+    .from(receiptItems)
+    .where(eq(receiptItems.receiptId, id))
+    .orderBy(asc(receiptItems.id));
+  return {
+    id: r.id,
+    merchant: r.merchant,
+    store: r.store,
+    purchasedAt: r.purchasedAt,
+    totalCents: r.totalCents,
+    transactionId: r.transactionId,
+    items: items.map((i) => ({
+      name: i.name,
+      qty: i.qty,
+      kind: i.itemKind,
+      priceCents: i.lineTotalCents,
+      discount: i.discountCents > 0,
+    })),
+  };
+}
+
+/** Receipts still needing the owner's attention (not yet `confirmed`) — Today's "te bevestigen" badge. */
+export async function countReceiptsToConfirm(db: Db): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(receipts).where(ne(receipts.status, 'confirmed'));
+  return row?.n ?? 0;
+}

@@ -11,6 +11,7 @@
     "expo-asset": "~57.0.17",
     "expo-constants": "~57.0.18",
     "expo-font": "~57.0.4",
+    "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.10",
     "expo-localization": "~57.0.2",
     "expo-router": "~57.0.21",
@@ -59,7 +60,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/tools/"
+      "/tools/",
+      "/data/__tests__/testDb.ts"
     ]
   },
   "private": true

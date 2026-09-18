@@ -14,15 +14,15 @@ const check = process.argv.includes('--check');
 const tables = { en: {}, nl: {}, ar: {} };
 const missing = [];
 for (const [id, v] of Object.entries(src.strings)) {
-  tables.nl[id] = v.nl; tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en;
-  if (v.ar == null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
+  tables.nl[id] = v.nl; if (v.en != null) tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en ?? v.nl; // en null = untranslated in the prototype: t() falls back to nl
+  if (v.ar == null && v.en != null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
 }
 const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns };
 let stale = false;
 for (const [name, obj] of Object.entries(files)) {
   const content = JSON.stringify(obj, null, 2) + '\n';
   const file = path.join(outDir, name);
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   if (check) { if (current !== content) { console.error(`stale: i18n/${name}`); stale = true; } }
   else { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(file, content); console.log(`wrote i18n/${name} (${Object.keys(obj).length} entries)`); }
 }

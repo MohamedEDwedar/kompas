@@ -1,0 +1,35 @@
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { Press } from './primitives/Pressable';
+import { Chip } from './Chip';
+import { MoneyText } from './MoneyText';
+import { useTheme, categoryColor } from '@/lib/theme';
+
+// KINDKEY from prototype/parts/7-js.html: maps a receipt item's kind label to its category colour.
+const KIND_KEY: Record<string, string> = { staple: 'boodschappen', vers: 'vers', snack: 'uiteten', drank: 'vervoer', 'kant-en-klaar': 'kleding', huishouden: 'huishouden', verzorging: 'sparen', 'non-food': 'overig' };
+
+export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount, muted, onPress }: {
+  name: string;
+  qty?: string;
+  kind?: string | null;
+  kindKey?: string | null;
+  priceCents: number;
+  discount?: boolean;
+  muted?: boolean;
+  onPress?: () => void;
+}) {
+  const { color } = useTheme();
+  const catKey = kindKey ?? (kind ? (KIND_KEY[kind] ?? 'overig') : undefined);
+  const fg = discount ? categoryColor('inkomen') : muted ? color['ink-3'] : color.ink;
+  const body = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt color={fg} numberOfLines={1}>{name}</Txt>
+        {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
+      </View>
+      {kind && <Chip label={kind} variant="category" categoryKey={catKey} sm />}
+      <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />
+    </View>
+  );
+  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+}

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-18T00:56:23.205Z",
+  "generated": "2026-09-18T05:23:44.695Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 802,
+  "count": 824,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4014,6 +4014,116 @@
       "nl": "Vervoer · OV",
       "en": "Transport · Public transport",
       "ar": "المواصلات · النقل العام"
+    },
+    "betaald-1-sep": {
+      "nl": "betaald 1 sep",
+      "en": null,
+      "ar": "مدفوع 1 سبتمبر"
+    },
+    "inbox": {
+      "nl": "Inbox",
+      "en": null,
+      "ar": "الوارد"
+    },
+    "kompas-08-00": {
+      "nl": "Kompas · 08:00",
+      "en": null,
+      "ar": "كومباس · 08:00"
+    },
+    "plan": {
+      "nl": "Plan",
+      "en": null,
+      "ar": "الخطة"
+    },
+    "check": {
+      "nl": "Check",
+      "en": null,
+      "ar": "فحص"
+    },
+    "chat": {
+      "nl": "Chat",
+      "en": null,
+      "ar": "محادثة"
+    },
+    "test": {
+      "nl": "Test",
+      "en": null,
+      "ar": "اختبار"
+    },
+    "kompas-0-1": {
+      "nl": "Kompas 0.1",
+      "en": null,
+      "ar": "كومباس 0.1"
+    },
+    "kompas": {
+      "nl": "Kompas",
+      "en": null,
+      "ar": "كومباس"
+    },
+    "nibud-eur-420": {
+      "nl": "Nibud € 420",
+      "en": null,
+      "ar": "Nibud € 420"
+    },
+    "bank": {
+      "nl": "Bank",
+      "en": null,
+      "ar": "البنك"
+    },
+    "sneakers-eur-80-beslis-nu": {
+      "nl": "Sneakers € 80 — beslis nu",
+      "en": null,
+      "ar": "حذاء رياضي € 80 — قرّر الآن"
+    },
+    "sneakers-eur-80": {
+      "nl": "Sneakers · € 80",
+      "en": null,
+      "ar": "حذاء رياضي · € 80"
+    },
+    "sneakers": {
+      "nl": "Sneakers",
+      "en": null,
+      "ar": "حذاء رياضي"
+    },
+    "lidl-veghel": {
+      "nl": "Lidl, Veghel",
+      "en": null,
+      "ar": "Lidl، Veghel"
+    },
+    "albert-heijn-veghel": {
+      "nl": "Albert Heijn, Veghel",
+      "en": null,
+      "ar": "Albert Heijn، Veghel"
+    },
+    "lidl-ah-jumbo": {
+      "nl": "Lidl ✓, AH ✓, Jumbo –",
+      "en": null,
+      "ar": "Lidl ✓، AH ✓، Jumbo –"
+    },
+    "doritos-nacho": {
+      "nl": "Doritos nacho",
+      "en": null,
+      "ar": "Doritos ناتشو"
+    },
+    "cola-zero-1-5l": {
+      "nl": "Cola zero 1,5L",
+      "en": null,
+      "ar": "كولا زيرو 1,5 ل"
+    },
+    "english": {
+      "nl": "English",
+      "en": null,
+      "ar": "الإنجليزية"
+    },
+    "ing": {
+      "nl": "ING",
+      "en": null,
+      "ar": "ING"
+    },
+    "rabobank": {
+      "nl": "Rabobank",
+      "en": null,
+      "ar": "Rabobank"
     }
   },
   "patterns": [

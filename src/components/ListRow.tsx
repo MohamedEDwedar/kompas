@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { Press } from './primitives/Pressable';
+import { Icon } from './Icon';
+import type { IconName } from './icons.gen';
+import { Tile } from './Tile';
+import { useTheme, statusColor } from '@/lib/theme';
+
+export function ListRow({ title, sub, tile, value, valueTone = 'default', chevron, onPress, right }: {
+  title: string;
+  sub?: string;
+  tile?: { icon: IconName; color: string };
+  value?: string;
+  valueTone?: 'default' | 'tight' | 'over';
+  chevron?: boolean;
+  onPress?: () => void;
+  right?: ReactNode;
+}) {
+  const { color, size } = useTheme();
+  const valueColor = valueTone === 'default' ? color['ink-2'] : statusColor(valueTone).fg;
+  const body = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, width: '100%' }}>
+      {tile && <Tile icon={tile.icon} color={tile.color} />}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt weight="500" numberOfLines={1}>{title}</Txt>
+        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }} numberOfLines={1}>{sub}</Txt>}
+      </View>
+      {right ?? (
+        <>
+          {value && <Txt style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</Txt>}
+          {chevron && <Icon name="chev-r" size={20} color={color['ink-3']} />}
+        </>
+      )}
+    </View>
+  );
+  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+}
