@@ -1,12 +1,11 @@
 name: Design drift
 
-# Runs on every pull request and on pushes to main.
+# Runs on every pull request and on pushes to any branch.
 # Fails the check when theme/ or i18n/ are stale, when colour literals or inline text appear in app code,
 # or when routes.json maps an id that is not a prototype screen.
 on:
   pull_request:
   push:
-    branches: [main]
 
 jobs:
   drift:
@@ -37,7 +36,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Start the app
-        run: npm run web -- --port 8081 &
+        run: npm run web &
       - name: Wait for the app
         run: npx wait-on http://localhost:8081
       - name: Visual test
