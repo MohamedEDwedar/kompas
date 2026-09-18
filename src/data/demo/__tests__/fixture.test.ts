@@ -1,0 +1,166 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { sql } from 'drizzle-orm';
+import { fixture } from '../fixture';
+import { states as overlays, type DemoState } from '../states';
+import { ORDER, seedDemo } from '../seed';
+import { schema } from '../../schema';
+import type { Db } from '../../db';
+import migrations from '../../migrations/migrations';
+
+test('accounts: ABN current, ABN savings (Buffer), bunq', () => {
+  expect(fixture.accounts!.map((a) => a.name)).toEqual([
+    'ABN AMRO betaalrekening',
+    'ABN AMRO spaarrekening',
+    'bunq',
+  ]);
+});
+
+test('in-budget balances sum to the Today balance row (€ 2.052,55)', () => {
+  const inBudget = fixture.accounts!.filter((a) => a.inBudget).reduce((a, x) => a + (x.balanceCents ?? 0), 0);
+  expect(inBudget).toBe(205255);
+});
+
+test('budgets match the prototype BUDGETS table', () => {
+  const byKey = Object.fromEntries(fixture.budgets!.map((b) => [b.categoryId, b.limitCents]));
+  expect(Object.values(byKey).sort((a, b) => a - b)).toEqual([4000, 6000, 8000, 9000, 12000, 15000, 48000]);
+});
+
+test('fixed costs due this cycle total € 1.830 with € 680 paid', () => {
+  const due = fixture.commitments!.filter((c) => c.active).reduce((a, c) => a + c.amountCents, 0);
+  expect(fixture.commitments!.length).toBe(14);
+  expect(due).toBe(183000);
+  const paid = fixture
+    .transactions!.filter((t) => t.commitmentId != null && t.bookingDate! >= '2026-08-24' && t.bookingDate! < '2026-09-24')
+    .reduce((a, t) => a - t.amountCents, 0);
+  expect(paid).toBe(68000);
+});
+
+test('income, provisions and savings match the plan screens', () => {
+  const credits = fixture.transactions!.filter((t) => t.incomeSourceId != null).reduce((a, t) => a + t.amountCents, 0);
+  expect(credits).toBe(330000);
+  expect(fixture.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0)).toBe(16500);
+  const buffer = fixture.goals!.find((g) => g.isBuffer)!;
+  expect([buffer.targetCents, buffer.monthlyContributionCents, buffer.manualBalanceCents]).toEqual([300000, 25000, 96000]);
+});
+
+test('variable spend per category matches the prototype rulers', () => {
+  const spent = (categoryId: number) =>
+    fixture
+      .transactions!.filter(
+        (t) =>
+          t.categoryId === categoryId &&
+          t.amountCents < 0 &&
+          t.commitmentId == null &&
+          t.bookingDate! >= '2026-08-24' &&
+          t.bookingDate! < '2026-09-24',
+      )
+      .reduce((a, t) => a - t.amountCents, 0);
+  expect([1, 2, 3, 4, 5, 6, 7].map(spent)).toEqual([31200, 9600, 4400, 3100, 4100, 9600, 2270]);
+  expect([1, 2, 3, 4, 5, 6, 7].reduce((a, c) => a + spent(c), 0)).toBe(64270);
+});
+
+test('setup overlay empties transactions and unsets payday', () => {
+  const f = overlays.setup(fixture);
+  expect(f.transactions).toEqual([]);
+  expect(f.settings!.find((s) => s.key === 'payday')).toBeUndefined();
+});
+
+test('negative overlay adds € 496,40 of extra variable spend and a stale balance', () => {
+  const extra = overlays.negative(fixture).transactions!.length - fixture.transactions!.length;
+  expect(extra).toBe(1);
+  const added = overlays.negative(fixture).transactions!.at(-1)!;
+  expect(added.amountCents).toBe(-49640);
+  const abn = overlays.negative(fixture).accounts!.find((a) => a.id === 1)!;
+  expect([abn.balanceCents, abn.balanceAsOf]).toEqual([129640, '2026-09-10']);
+});
+
+test('nopayday overlay unsets payday and leaves the accounts alone', () => {
+  const f = overlays.nopayday(fixture);
+  expect(f.settings!.find((s) => s.key === 'payday')).toBeUndefined();
+  expect(f.accounts).toEqual(fixture.accounts);
+  // Screen/Today-NoPayday's € 1.812,40 is the ABN row on its own, not the in-budget sum.
+  expect(f.accounts!.find((a) => a.id === 1)!.balanceCents).toBe(181240);
+});
+
+test('negative overlay makes the in-budget balance € 1.296,40', () => {
+  const inBudget = overlays
+    .negative(fixture)
+    .accounts!.filter((a) => a.inBudget)
+    .reduce((a, x) => a + (x.balanceCents ?? 0), 0);
+  expect(inBudget).toBe(129640);
+});
+
+test('payday overlay opens the next cycle: salary in, one small debit, balance moved', () => {
+  const f = overlays.payday(fixture);
+  const added = f.transactions!.slice(fixture.transactions!.length);
+  expect(added.map((t) => t.amountCents)).toEqual([330000, -5000]);
+  const abn = f.accounts!.find((a) => a.id === 1)!;
+  expect([abn.balanceCents, abn.balanceAsOf]).toEqual([506240, '2026-09-27']);
+  expect(f.settings!.find((s) => s.key === 'lastSyncAt')!.value).toBe('"2026-09-27T07:00:00.000Z"');
+});
+
+/*
+ * Seeding proof: the same seedDemo that the app runs, against the real migration in better-sqlite3 with
+ * foreign keys on. expo-sqlite has no Node build; there is no shim here — seedDemo issues its own manual
+ * BEGIN/COMMIT (ruling E) instead of drizzle's `db.transaction`, because better-sqlite3 is synchronous and
+ * would commit before an async callback resolves.
+ */
+const MIGRATION: string = migrations.migrations.m0000;
+
+function openTestDb() {
+  const raw = new Database(':memory:');
+  raw.pragma('foreign_keys = ON');
+  for (const stmt of MIGRATION.split('--> statement-breakpoint')) raw.exec(stmt);
+  return { raw, db: drizzle(raw, { schema }) as unknown as Db };
+}
+
+const tableName = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+const counts = (raw: InstanceType<typeof Database>) =>
+  Object.fromEntries(
+    ORDER.map((k) => [k, (raw.prepare(`SELECT count(*) AS n FROM "${tableName(k)}"`).get() as { n: number }).n]),
+  );
+
+const STATES: (DemoState | null)[] = [null, 'setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed'];
+
+test.each(STATES)('seedDemo(%s) writes the fixture without breaking a foreign key', async (state) => {
+  const { raw, db } = openTestDb();
+  await seedDemo(db, state);
+  expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  const expected = state ? overlays[state](fixture) : fixture;
+  expect(counts(raw)).toEqual(Object.fromEntries(ORDER.map((k) => [k, expected[k]?.length ?? 0])));
+  raw.close();
+});
+
+test('seedDemo is idempotent: re-seeding replaces rather than duplicates', async () => {
+  const { raw, db } = openTestDb();
+  await seedDemo(db, null);
+  await seedDemo(db, 'negative');
+  await seedDemo(db, null);
+  expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  const n = raw.prepare('SELECT count(*) AS n FROM transactions').get() as { n: number };
+  expect(n.n).toBe(fixture.transactions!.length);
+  raw.close();
+});
+
+test('the seed order covers every table in the schema exactly once', () => {
+  expect([...ORDER].sort()).toEqual(Object.keys(schema).sort());
+  expect(new Set(ORDER).size).toBe(ORDER.length);
+});
+
+test('a failing insert rolls the whole seed back', async () => {
+  const { raw, db } = openTestDb();
+  await seedDemo(db, null);
+  const before = counts(raw);
+  // Same dedupe_hash as the row before it: the UNIQUE index rejects it mid-seed.
+  const clash = { ...fixture.transactions!.at(-1)!, id: 990 };
+  fixture.transactions!.push(clash);
+  try {
+    await expect(seedDemo(db, null)).rejects.toThrow();
+  } finally {
+    fixture.transactions!.pop();
+  }
+  expect(counts(raw)).toEqual(before);
+  expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  raw.close();
+});

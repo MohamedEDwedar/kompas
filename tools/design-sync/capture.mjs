@@ -1,13 +1,21 @@
-async (page) => {
-  const OUT = 'C:/Work/Kompas/design/reference';
+// Exported for tools/design-sync/capture-run.mjs, which serves the prototype and supplies the page.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../design/reference').replaceAll(path.sep, '/');
+
+export default async (page) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('http://127.0.0.1:8765/kompas.html?lang=en&v=' + Date.now() + '#today');
-  await page.waitForFunction(() => document.fonts && document.fonts.status === 'loaded' && typeof SCREENS !== 'undefined');
+  await page.waitForFunction(() => typeof SCREENS !== 'undefined');
+  await page.evaluate(() => document.fonts.ready);
+  if (!await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans"')))
+    throw new Error('IBM Plex Sans did not load - refusing to capture references in a fallback font');
   await page.evaluate(() => setAppTheme('light'));
   const ids = await page.evaluate(() => SCREENS.flatMap(g => g[1].map(s => s[0])));
   const phone = page.locator('#phone');
   let n = 0;
-  const shoot = async (file) => { await phone.screenshot({ path: file, scale: 'css' }); n++; };
+  const shoot = async (file) => { const box = await phone.boundingBox(); await page.screenshot({ path: file, clip: { x: Math.round(box.x), y: Math.round(box.y), width: 412, height: 915 } }); n++; };
   for (const lang of ['en', 'nl', 'ar']) {
     await page.evaluate(l => setLang(l), lang);
     for (const id of ids) { await page.evaluate(i => { closeSheet(); go(i, false); }, id); await page.waitForTimeout(70); await shoot(`${OUT}/${lang}/${id}.png`); }
@@ -19,4 +27,4 @@ async (page) => {
   for (const id of ['today','plan','insights','transactions','settings']) { await page.evaluate(i => go(i, false), id); await page.waitForTimeout(70); await shoot(`${OUT}/en-dark/${id}.png`); }
   await page.evaluate(() => setAppTheme('light'));
   return { screenshots: n, screens: ids.length };
-}
+};

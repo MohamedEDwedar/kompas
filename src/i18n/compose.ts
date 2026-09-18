@@ -1,0 +1,44 @@
+// The only file under src/ that may contain Dutch literals. Every composed sentence
+// the UI shows is a named function here, so the string audit can list them.
+// Each composer builds the Dutch source and hands it to tr(); the matching rule lives in
+// the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
+// i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
+import { tr } from './index';
+import type { Lang } from '@/state/session';
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+export const toConfirm = (n: number, lang?: Lang) => tr(`${n} te bevestigen`, lang);
+export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`gezien ${n}×, laatste ${lastDay}`, lang);
+
+export const itemCount = (n: number, lang?: Lang) => tr(`${n} artikelen`, lang);
+export const receiptCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'bon', 'bonnen')}`, lang);
+export const receiptsToCheck = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'bon', 'bonnen')} te controleren`, lang);
+export const wishesToDecide = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'wens', 'wensen')} te beslissen`, lang);
+export const visits = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'bezoek', 'bezoeken')}`, lang);
+export const orders = (n: number, lang?: Lang) => tr(`${n} bestellingen`, lang);
+export const senders = (n: number, lang?: Lang) => tr(`${n} afzenders`, lang);
+export const sendersFound = (n: number, lang?: Lang) => tr(`${n} afzenders gevonden`, lang);
+export const aliases = (n: number, lang?: Lang) => tr(`${n} aliassen`, lang);
+export const viewAll = (n: number, lang?: Lang) => tr(`Alle ${n} bekijken`, lang);
+
+export const fixedCostsToConfirm = (n: number, lang?: Lang) => tr(`${n} vaste lasten te bevestigen`, lang);
+export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transacties zonder categorie`, lang);
+export const notSeenPeriods = (n: number, lang?: Lang) => tr(`${n} periodes niet gezien`, lang);
+
+export const dayOfCycle = (day: number, total: number, lang?: Lang) => tr(`dag ${day} van ${total}`, lang);
+export const stepOf = (step: number, total: number, lang?: Lang) => tr(`Stap ${step} van ${total}`, lang);
+export const daysLeft = (n: number, lang?: Lang) => tr(`Nog ${n} dagen`, lang);
+export const daysAgo = (n: number, lang?: Lang) => tr(`${n} dagen geleden`, lang);
+export const expiresInDays = (n: number, lang?: Lang) => tr(`verloopt over ${n} dagen`, lang);
+export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'beslis' : 'Beslis'} over ${n} dagen`, lang);
+export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`Nog ${n} dagen tot salaris. Vaste lasten zijn gedekt.`, lang);
+export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
+export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);
+
+// Tab and filter badges: "<label> · <count>". Only these labels have a rule.
+export type BadgeLabel = 'Te controleren' | 'Actief' | 'Voorgesteld' | 'Geblokkeerd' | 'E-mail' | 'Vaste lasten';
+export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
+export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Bevestig alles met hoge zekerheid (${n})`, lang);
+export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} ongelezen`, lang);
+export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} meer`, lang);

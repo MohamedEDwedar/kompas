@@ -1,0 +1,327 @@
+import { sqliteTable, text, integer, real, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+
+export const accounts = sqliteTable('accounts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  provider: text('provider').notNull(),
+  externalId: text('external_id'),
+  iban: text('iban').unique(),
+  name: text('name').notNull(),
+  currency: text('currency').notNull().default('EUR'),
+  role: text('role', { enum: ['current', 'savings'] }).notNull().default('current'),
+  inBudget: integer('in_budget').notNull().default(1),
+  balanceCents: integer('balance_cents'),
+  balanceAsOf: text('balance_as_of'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const categories = sqliteTable('categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  key: text('key').notNull().unique(),               // token key: 'boodschappen', 'uiteten', … (theme/tokens.ts category)
+  parentId: integer('parent_id').references((): AnySQLiteColumn => categories.id),
+  kind: text('kind', { enum: ['income', 'fixed', 'variable', 'savings', 'transfer', 'ignore'] }).notNull(),
+});
+
+export const transactions = sqliteTable('transactions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  accountId: integer('account_id').notNull().references(() => accounts.id),
+  bookingDate: text('booking_date').notNull(),
+  valueDate: text('value_date'),
+  amountCents: integer('amount_cents').notNull(),      // negative = debit
+  currency: text('currency').notNull().default('EUR'),
+  counterpartyName: text('counterparty_name'),
+  counterpartyIban: text('counterparty_iban'),
+  descriptionRaw: text('description_raw').notNull(),
+  merchantKey: text('merchant_key').notNull(),
+  displayName: text('display_name'),
+  categoryId: integer('category_id').references(() => categories.id),
+  categorySource: text('category_source', { enum: ['rule', 'llm', 'manual', 'commitment'] }),
+  commitmentId: integer('commitment_id').references((): AnySQLiteColumn => commitments.id),
+  incomeSourceId: integer('income_source_id').references((): AnySQLiteColumn => incomeSources.id),
+  receiptId: integer('receipt_id').references((): AnySQLiteColumn => receipts.id),
+  source: text('source', { enum: ['camt', 'enablebanking', 'manual'] }).notNull(),
+  externalRef: text('external_ref'),
+  dedupeHash: text('dedupe_hash').notNull().unique(),
+  needsReview: integer('needs_review').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+}, (t) => [
+  index('transactions_booking_date_idx').on(t.bookingDate),
+  index('transactions_merchant_key_idx').on(t.merchantKey),
+  index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
+]);
+
+export const merchantRules = sqliteTable('merchant_rules', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  merchantKey: text('merchant_key').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  confidence: real('confidence').notNull(),
+  source: text('source', { enum: ['seed', 'llm', 'manual'] }).notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const receipts = sqliteTable('receipts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  source: text('source', { enum: ['photo', 'lidl', 'ah', 'jumbo'] }).notNull(),
+  externalId: text('external_id'),                      // UNIQUE(source, external_id)
+  merchant: text('merchant').notNull(),
+  store: text('store'),
+  purchasedAt: text('purchased_at').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  currency: text('currency').notNull().default('EUR'),
+  imagePath: text('image_path'),
+  rawJson: text('raw_json'),
+  transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
+  matchConfidence: real('match_confidence'),
+  status: text('status', { enum: ['parsed', 'needs_review', 'confirmed'] }).notNull(),
+  createdAt: text('created_at').notNull(),
+}, (t) => [
+  uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
+  index('receipts_purchased_at_idx').on(t.purchasedAt),
+]);
+
+export const receiptItems = sqliteTable('receipt_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  receiptId: integer('receipt_id').notNull().references(() => receipts.id),
+  name: text('name').notNull(),
+  canonicalName: text('canonical_name'),
+  qty: real('qty').notNull().default(1),
+  unitPriceCents: integer('unit_price_cents'),
+  lineTotalCents: integer('line_total_cents').notNull(),
+  discountCents: integer('discount_cents').notNull().default(0),
+  itemKind: text('item_kind', {
+    enum: ['staple', 'fresh', 'snack', 'drink', 'alcohol', 'ready_meal', 'household', 'personal_care', 'nonfood', 'other'],
+  }),
+  categoryId: integer('category_id').references(() => categories.id),
+  kindSource: text('kind_source'),
+}, (t) => [
+  index('receipt_items_receipt_id_idx').on(t.receiptId),
+]);
+
+export const itemKindCache = sqliteTable('item_kind_cache', {
+  nameNorm: text('name_norm').primaryKey(),
+  itemKind: text('item_kind').notNull(),
+  canonicalName: text('canonical_name'),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const incomeSources = sqliteTable('income_sources', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  cadence: text('cadence', { enum: ['monthly', 'yearly', 'once'] }).notNull(),
+  dayOfMonth: integer('day_of_month'),
+  month: integer('month'),
+  merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),
+  isPrimary: integer('is_primary').notNull().default(0),
+  confirmed: integer('confirmed').notNull().default(0),
+  active: integer('active').notNull().default(1),
+  detectedJson: text('detected_json'),
+});
+
+export const commitments = sqliteTable('commitments', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  cadence: text('cadence', { enum: ['monthly', 'quarterly', 'yearly'] }).notNull(),
+  dueDay: integer('due_day'),
+  dueMonth: integer('due_month'),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),
+  confirmed: integer('confirmed').notNull().default(0),
+  active: integer('active').notNull().default(1),
+  detectedJson: text('detected_json'),
+});
+
+export const provisions = sqliteTable('provisions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  annualAmountCents: integer('annual_amount_cents').notNull(),
+  monthlySetAsideCents: integer('monthly_set_aside_cents').notNull(),
+  nextDue: text('next_due'),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  active: integer('active').notNull().default(1),
+});
+
+export const budgets = sqliteTable('budgets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  limitCents: integer('limit_cents').notNull(),
+  referenceCents: integer('reference_cents'),          // Nibud
+  medianCents: integer('median_cents'),                // last 6 cycles, recomputed at cycle close
+  createdAt: text('created_at').notNull(),
+});
+
+export const goals = sqliteTable('goals', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  targetCents: integer('target_cents').notNull(),
+  monthlyContributionCents: integer('monthly_contribution_cents').notNull(),
+  deadline: text('deadline'),
+  savingsAccountId: integer('savings_account_id').references(() => accounts.id),
+  manualBalanceCents: integer('manual_balance_cents'),
+  isBuffer: integer('is_buffer').notNull().default(0),
+  active: integer('active').notNull().default(1),
+});
+
+export const cycles = sqliteTable('cycles', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  startDate: text('start_date').notNull(),
+  endDate: text('end_date').notNull(),
+  expectedIncomeCents: integer('expected_income_cents').notNull(),
+  actualIncomeCents: integer('actual_income_cents'),
+  closed: integer('closed').notNull().default(0),
+  summaryJson: text('summary_json'),
+  note: text('note'),
+});
+
+export const bankSessions = sqliteTable('bank_sessions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  provider: text('provider').notNull(),
+  sessionId: text('session_id').notNull(),
+  validUntil: text('valid_until').notNull(),
+  accountUidsJson: text('account_uids_json').notNull(),
+  createdAt: text('created_at').notNull(),
+  revoked: integer('revoked').notNull().default(0),
+});
+
+export const syncRuns = sqliteTable('sync_runs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  job: text('job').notNull(),
+  startedAt: text('started_at').notNull(),
+  finishedAt: text('finished_at'),
+  status: text('status').notNull(),
+  inserted: integer('inserted').notNull(),
+  skipped: integer('skipped').notNull(),
+  error: text('error'),
+});
+
+export const alerts = sqliteTable('alerts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  kind: text('kind').notNull(),
+  dedupeKey: text('dedupe_key').notNull(),
+  payloadJson: text('payload_json').notNull(),
+  severity: text('severity').notNull(),
+  createdAt: text('created_at').notNull(),
+  scheduledFor: text('scheduled_for'),
+  notificationId: text('notification_id'),
+  deliveredAt: text('delivered_at'),
+  acknowledgedAt: text('acknowledged_at'),
+}, (t) => [
+  index('alerts_dedupe_key_idx').on(t.dedupeKey),
+  index('alerts_scheduled_for_idx').on(t.scheduledFor),
+]);
+
+export const wishlist = sqliteTable('wishlist', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  categoryId: integer('category_id').references(() => categories.id),
+  url: text('url'),
+  createdAt: text('created_at').notNull(),
+  decideAfter: text('decide_after').notNull(),
+  status: text('status', { enum: ['parked', 'bought', 'dropped'] }).notNull(),
+  decidedAt: text('decided_at'),
+  transactionId: integer('transaction_id').references(() => transactions.id),
+});
+
+export const liabilities = sqliteTable('liabilities', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  provider: text('provider').notNull(),
+  openingBalanceCents: integer('opening_balance_cents').notNull(),
+  currentBalanceCents: integer('current_balance_cents').notNull(),
+  instalmentCents: integer('instalment_cents'),
+  dueDay: integer('due_day'),
+  aprBps: integer('apr_bps'),
+  merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),
+  active: integer('active').notNull().default(1),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const contracts = sqliteTable('contracts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  kind: text('kind').notNull(),
+  provider: text('provider').notNull(),
+  commitmentId: integer('commitment_id').references(() => commitments.id),
+  startDate: text('start_date'),
+  endDate: text('end_date'),
+  noticeDays: integer('notice_days').notNull().default(30),
+  notes: text('notes'),
+  active: integer('active').notNull().default(1),
+});
+
+export const referenceBudgets = sqliteTable('reference_budgets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  householdType: text('household_type').notNull(),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  monthlyCents: integer('monthly_cents').notNull(),
+  source: text('source').notNull(),
+  validYear: integer('valid_year').notNull(),
+});
+
+export const calendarEvents = sqliteTable('calendar_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  label: text('label').notNull(),
+  month: integer('month').notNull(),
+  day: integer('day'),
+  typicalAmountCents: integer('typical_amount_cents'),
+  provisionId: integer('provision_id').references(() => provisions.id),
+  kind: text('kind', { enum: ['cost', 'income', 'admin'] }).notNull(),
+  seeded: integer('seeded').notNull().default(0),
+});
+
+export const healthScores = sqliteTable('health_scores', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  cycleId: integer('cycle_id').notNull().references(() => cycles.id),
+  savingsRateBps: integer('savings_rate_bps').notNull(),
+  bufferMonthsX100: integer('buffer_months_x100').notNull(),
+  fixedRatioBps: integer('fixed_ratio_bps').notNull(),
+  discretionaryRatioBps: integer('discretionary_ratio_bps').notNull(),
+  computedAt: text('computed_at').notNull(),
+});
+
+export const cashLog = sqliteTable('cash_log', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  spentAt: text('spent_at').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  note: text('note'),
+  source: text('source').notNull(),
+});
+
+export const settings = sqliteTable('settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),                      // JSON
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const schema = {
+  accounts,
+  categories,
+  transactions,
+  merchantRules,
+  receipts,
+  receiptItems,
+  itemKindCache,
+  incomeSources,
+  commitments,
+  provisions,
+  budgets,
+  goals,
+  cycles,
+  bankSessions,
+  syncRuns,
+  alerts,
+  wishlist,
+  liabilities,
+  contracts,
+  referenceBudgets,
+  calendarEvents,
+  healthScores,
+  cashLog,
+  settings,
+};

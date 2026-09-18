@@ -551,9 +551,10 @@ allowance_days_cost = amount / daily_allowance
 category_after      = (spent + amount) / limit         (if budgeted)
 safe_after          = safe_to_spend − amount
 daily_after         = max(0, safe_after) / days_left
-verdict: 'fine' (safe_after ≥ 0 ∧ category_after ≤ 1 ∧ no new commitment risk)
-         'tight' (safe_after ≥ 0 ∧ (category_after > 1 ∨ daily_after < 0.5 × daily_allowance))
-         'over'  (safe_after < 0 ∨ new commitment risk)
+verdict, evaluated in this order (resolved 18 Sep 2026, ruling L):
+  'over'  if safe_after < 0 ∨ new commitment risk
+  'tight' if category_after > 1 ∨ daily_after < 0.5 × daily_allowance
+  'fine'  otherwise
 ```
 A BNPL purchase is checked at full price now, never as the first instalment.
 

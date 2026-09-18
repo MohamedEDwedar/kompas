@@ -11,7 +11,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 ## Regenerate after a prototype change
 1. `python prototype/build.py`
 2. `node tools/design-sync/extract.mjs` → rewrites `design/tokens.json`, `design/strings.json`, `design/screens.json` from the prototype parts (no browser needed).
-3. Reference screenshots: serve the prototype (`python -m http.server 8765` inside `prototype/`) and run `tools/design-sync/capture.js` with Playwright (`npx playwright install chromium` once, then a short runner that calls the exported function with a page; Claude Code runs it through its Playwright MCP). Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/`.
+3. `node tools/design-sync/capture-run.mjs` → serves `prototype/` on 127.0.0.1:8765 (`python -m http.server`), launches the repo's own Playwright Chromium at `deviceScaleFactor: 1` and runs `capture.mjs`. Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/` — 214 files, each clipped to exactly 412 × 915 from the `#phone` bounding box. Run `npx playwright install chromium` once beforehand.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. Commit `design/`, `theme/`, `i18n/` together with the prototype change.
 
@@ -20,10 +20,18 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 - **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.
 - **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. `tests/routes.json` already lists all 61 screens with their intended route and `"status": "planned"`; flip a screen to `"done"` when it is implemented and the visual test starts guarding it. The drift check fails if any screen is missing from the map, so the map doubles as the implementation checklist (`KOMPAS_ALL=1` runs planned screens too, to see what is still missing).
   ```
-  npm i -D @playwright/test && npx playwright install chromium
-  KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts
+  npm run web
+  KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts visual
   ```
+  Demo mode seeds `kompas-demo.db` from `src/data/demo/`; `?state=` selects an overlay from `src/data/demo/states.ts`.
+
   Font rendering differs slightly between the prototype (Chrome) and a device; tune `KOMPAS_DIFF` (default 0.02) rather than lowering the bar per screen.
+
+## Web database
+On web the app has no native SQLite, so it uses [sql.js](https://sql.js.org/) (SQLite compiled to WebAssembly) behind drizzle's `sqlite-proxy` driver — see `src/data/db.web.ts`. Every query is proxied through that WASM instance instead of `expo-sqlite`, so the same drizzle schema and queries work unchanged on web and native.
+
+## CI notes
+`better-sqlite3` (a devDependency, used by the fixture seeding test) has a native build step; `npm ci` needs Python and build tools for it, which the `ubuntu-latest` GitHub-hosted runner provides out of the box, so no extra setup step is required in the workflow.
 
 ## Review ritual
 A design change goes **prototype → Figma (plugin re-push) → code**, never code first. A pull request that changes a screen includes the screen next to its Figma frame (frames are named `Screen/<id>` like the prototype), and the visual test must pass or its reference must be updated in the same PR with the prototype change that justifies it.

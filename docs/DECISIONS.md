@@ -1,0 +1,175 @@
+# Kompas decisions
+
+Answers from the owner and design rulings that the specs leave open. Each entry names the plan that binds it. Later phases append under a new dated heading; an entry is never edited, only superseded by a newer one that says so.
+
+## 2026-09-17 — owner answers before Stage 0
+
+Questions 1–14 are `kompas-phone-spec.md` §20; 15–19 were raised by the implementation plans.
+
+| # | Question | Decision | Binds |
+|---|---|---|---|
+| 1 | Payday day, weekend behaviour | Payday is an **app setting** (IncomeEdit → "Dag"), default **24**. Weekend shifts follow phone spec §11.1: if a primary-income credit exists within `D−3..D`, the cycle starts on its actual date; otherwise on `D`. No separate weekend toggle. | Stage 0 Task 8 (cycle), Phase 2 (payday setting), Phase 3 (actual-credit rule) |
+| 2 | Savings account for Buffer | ABN AMRO savings account exists; it is **included in the Enable Banking consent** and linked to the Buffer goal. Until Phase 5 the Buffer balance is entered manually in Goals. | Phase 2 (manual balance), Phase 5 (consent + link) |
+| 3 | Credit card / ICS | **None.** No card liability, no card importer. | Phase 4, Phase 5 |
+| 4 | Shared household costs | **None.** Every commitment and budget is 100 % the owner's; no share factor, no joint account. | Phase 2 |
+| 5 | AI provider | **DeepSeek**, key available, sending merchant names, item names and receipt photos is acceptable. Presets for Gemini/OpenAI/custom stay in the picker. | Phase 1 (default preset), Phase 4 (vision on DeepSeek Flash) |
+| 6 | Backup destination | **Google Drive folder** chosen once via the Android folder picker, **without images**. Passphrase remembered in SecureStore. | Phase 1 (export), Phase 4 (auto backup) |
+| 7 | Nibud profile | Household type and income band are an **app setting** (sheet opened from Plan → Budgets), default **single, € 2.000–2.750 net**. | Phase 3 (new Sheet/NibudProfile + setting) |
+| 8 | BNPL / credit balances to seed | **None seeded**; the owner enters them in Plan → Openstaand. | Phase 4 |
+| 9 | Contracts to seed | **None seeded**; entered in Plan → Contracten. The health-insurance switch window is always shown. | Phase 6a |
+| 10 | Jumbo usage | **Both online and in store.** Phase 9 builds the online-orders client; in-store receipts use the photo path. | Phase 9 (F14 kept) |
+| 11 | Payday notification tap | **Opens the ABN AMRO app** (`abnamro://`, Play Store fallback) from the notification action and the Today banner. | Phase 6b |
+| 12 | Other banks | **ABN AMRO only now**, others later through the generic multi-bank flow. No Enable Banking application exists yet: the owner registers a Restricted Production application at the start of Phase 5 (owner action, ~1 day). No joint accounts. | Phase 5 |
+| 13 | Mail | **Both Gmail and Outlook/Microsoft 365**, read-only, Gmail first. No senders blocked up front. The owner creates the Google OAuth client (consent screen in production) and the Azure app registration at the start of Phase 6c. | Phase 6c |
+| 14 | Other stores | **bol.com and Amazon** through the mail integration (default proposed senders); **Plus and Aldi** through the photo path only. | Phase 6c (sender defaults), Phase 7 (no extra clients) |
+| 15 | Hero per-day rule | **Safe-to-spend ÷ days left, floored to whole euros** (phone spec §11.2). The prototype's "€ 23 per dag" is corrected to "€ 37 per dag" in Stage 0; references regenerated. No `heroPerDayEuros` shortcut. | Stage 0 Task 8 and Task 14, D1 Task 6, Phase 3 |
+| 16 | Pre-purchase check thresholds | **Phone spec §11.5 rule.** € 80 Kleding against € 412,30 is `tight` ("Krap."); the prototype's `runCheck()` is corrected in Stage 0 Task 14. | D1 Task 8 (test), Phase 6b Task 1 |
+| 17 | Buffer target rule | **1 × monthly fixed costs first, 3 × after 6 closed cycles**; editable in Goals. Nibud BufferBerekenaar is not reproduced. | Phase 2, Phase 3 (step-up at cycle close) |
+| 18 | Missing tokens | Add `--color-camera: #0B0F17` and `--color-hero-negative-1: #8E1F1A` to the prototype `:root` blocks (light and dark) in Stage 0 Task 14; `theme/tokens.ts` regenerated; D1 uses `color.camera` and `color['hero-negative-1']`. | Stage 0 Task 14, D1 Tasks 3 and 10 |
+| 19 | Optional phases | **Phase 9 runs in order. Phase 10 (iOS) starts only after the owner has an Apple Developer membership and an Expo account**; until then it stays a plan and the Phase 0 iOS-readiness rules still apply. | Phase 9, Phase 10 |
+
+Defaults implied by the answers, so no plan has to ask again: language follows the device with English default; theme light; notifications on with quiet hours 22:00–07:00; demo mode off on the phone.
+
+## To be recorded during execution (facts, not decisions)
+
+- Stage 0: Expo SDK version installed; web-SQLite spike outcome; schema additions (`transactions.displayName`, `categories.key`, `accounts.inBudget`); pending-purchase placement until Phase 6c; APK signing keystore location (outside the repo).
+- Stage 0: schema additions beyond §6: `accounts.balanceCents`, `accounts.balanceAsOf` (Today balance row), plus the three from the brief.
+- Phase 1: provider base URLs verified against vendor docs; acceptance numbers from the owner's 18 months of CAMT.
+- Phase 3: Nibud amounts entered per profile and their source date.
+- Phase 4: receipt eval summary.
+- Phase 5: Enable Banking application id (never the key), endpoint deviations from the docs.
+- Phase 6c: OAuth client ids, rate limits and refresh-token behaviour observed.
+- Phase 9: `expo-background-task` substitution for the deprecated `expo-background-fetch`; each deferred item closed with a commit hash.
+- Phase 10: Apple team id, App Store Connect app id, TestFlight group, checklist results.
+
+## 2026-09-17 — Stage 0 execution facts (Task 7: demo fixture, state overlays and seeding)
+
+**Web SQLite spike — fallback taken.** `expo start --web` + `?demo=1`:
+
+- Metro's `config.server.enhanceMiddleware` (metro.config.js) is **not applied** by the Expo SDK 57 dev server, so
+  `http://localhost:8081/` answers without `Cross-Origin-Embedder-Policy` / `Cross-Origin-Opener-Policy`;
+  `crossOriginIsolated` is `false` and `SharedArrayBuffer` is undefined. The `expo-router` `headers` plugin option in
+  `app.json` covers EAS Hosting and the static export, not `expo start`.
+- Behind a proxy that adds those two headers, `crossOriginIsolated` is `true` and `SharedArrayBuffer` exists — the wasm
+  side of the Expo "Web setup" section works — but `openDatabaseSync` then throws **`Sync operation timeout`**:
+  expo-sqlite's web build blocks the main thread on `Atomics.wait` for a worker that needs that same thread.
+  `drizzle-orm/expo-sqlite` is sync-only, so no async route around it exists.
+- Therefore the design-spec §3 fallback is in place: `src/data/demo/memoryRepos.ts` serves the fixture arrays from
+  memory and `DemoGate` (app/_layout.tsx) skips the database entirely when `Platform.OS === 'web' && demo`. Android
+  keeps the real SQLite database and `seedDemo`. Web with `?demo=1` renders with no `db-error` and no console error.
+- Proof that the seeding SQL itself is correct: `src/data/demo/__tests__/fixture.test.ts` runs the real `seedDemo`
+  against the real migration in `better-sqlite3` (added as a devDependency, with `@types/better-sqlite3`) with
+  `PRAGMA foreign_keys = ON`, for every state, and asserts `PRAGMA foreign_key_check` is empty. `PRAGMA
+  defer_foreign_keys = ON` is accepted as the first statement inside the seeding transaction, which is what lets
+  `transactions` and `receipts` reference each other.
+
+**Pending purchase.** §25.5 `purchases` is not in the first migration, so the bol.com purchase (€ 103, 3 × € 34,33,
+next 5 Oct) is a `transactions` row with `source: 'manual'`, `dedupeHash: 'demo-bol-103'`, `needsReview: 0` and
+`categoryId: null` — null so it stays out of `variable_spent` and Kleding keeps the prototype's € 96. Phase 6c moves it.
+
+**Fixture facts that later tasks depend on.** Income € 3.300 from 24 Aug 2026 (ruling A, 2026-09-18), fixed due
+€ 1.830 over 14 commitments (the ten on
+Screen/PlanFixed plus Disney+ € 8,99, Waterschap Aa en Maas € 17,67, Inboedel- & aansprakelijkheidsverzekering
+€ 43,34 and Brabant Water € 29,00, which close the € 99 gap the prototype leaves), fixed paid € 680 / remaining
+€ 1.150 (August's rent is dated 23 Aug so September's is still open), provisions € 165, Buffer € 250 of € 3.000 with
+€ 960 saved, variable spend € 642,70 (Overig carries the 70 cents, ruling K).
+Balances: ABN betaalrekening € 1.812,40, bunq € 240,15 (together the Today row's € 2.052,55; §11.2's € 214,10 for
+bunq would not add up), spaarrekening € 960,00.
+
+**Open conflict for Task 8.** § 11.2 of the phone spec computes
+`safe_to_spend = income_expected − fixed_due − provisions_monthly − savings_target − variable_spent`
+= 245000 − 183000 − 16500 − 25000 − 64270 = **−43770**, not the € 412,30 the prototype's hero and the UI spec state
+(the UI spec's own line, "2.450 − 1.830 − 165 − 250 − 642 = € 412,30", evaluates to −437,00). With fixed due € 1.830,
+provisions € 165 and savings € 250 fixed by the screens, € 412,30 is unreachable for any non-negative variable spend
+— the maximum is € 205,00. The closest figure the data does produce is balance − fixed_remaining − savings_target
+= 1812,40 − 1150 − 250 = € 412,40. The fixture is built to the prototype's data, and the `negative` overlay adds one
+€ 496,40 debit so that the gap between the two hero screens (€ 412,30 → − € 84,10) is exact whatever base Task 8
+settles on. An owner decision is needed on which of the two the hero shows.
+
+## 2026-09-18 — Stage 0 controller rulings (Task 7)
+
+| Ruling | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| A | The demo salary is **€ 3.300 per month from 24 Aug 2026** (a raise; the closed cycles before it keep € 2.450). Fixture income 330000; Task 14 changes the prototype literals and regenerates references; UI spec §11.2 corrected. | UI spec §11.2's line "2.450 − 1.830 − 165 − 250 − 642 = 412,30" evaluates to −437,00; with income 2.450 and fixed 1.830 no positive hero exists. 3.300 − 1.830 − 165 − 250 − 642,70 = 412,30 exactly and every other visible number stays. | One find-and-replace in the prototype and one fixture constant. |
+| B | The `negative` demo state adds one 496,40 debit so the hero reads − € 84,10 (the prototype's gap between the two screens). | Follows from A. | One number. |
+| C | A commitment due on the payday (Huur, 24th) counts as *still to pay* in the cycle that ends the day before, i.e. `fixed_due` for cycle 24 Aug–23 Sep includes the 24 Sep rent; the 24 Aug rent belongs to the previous cycle. Engine rule for Phase 3; until then the fixture stores each commitment's amount due this cycle explicitly. | The prototype's Today shows "Vaste lasten nog te betalen € 1.150 · Huur, 24 sep" and plan-fixed "betaald € 680, nog € 1.150"; salary and rent move on the same day, so rent is reserved from the incoming salary's cycle. | Phase 3 changes one boundary predicate. |
+| D | Web database = **sql.js behind `drizzle-orm/sqlite-proxy`** (`src/data/db.web.ts`), same migrations, `Db` typed as the async base type; the design spec's `memoryRepos` fallback is withdrawn. | The spike showed the SDK 57 dev server ignores Metro `enhanceMiddleware` (no COOP/COEP → no SharedArrayBuffer) and drizzle's expo driver is sync-only while web expo-sqlite is async-only. A proxy driver keeps one repository implementation for native and web, which the visual test depends on. | If sql.js cannot load under Metro, memoryRepos stands (recorded then). |
+
+### Execution outcome (fix round 1)
+
+Ruling D succeeded, so the fallback recorded on 2026-09-17 is **withdrawn**: `src/data/demo/memoryRepos.ts` is deleted
+and web seeds through the same `seedDemo` as Android. `src/data/db.web.ts` opens sql.js, loads
+`sql.js/dist/sql-wasm.wasm` through Metro (`Asset.fromModule(require(...))`, `assetExts` already contained `wasm`,
+`expo-asset` added as a dependency) and wraps it with `drizzle-orm/sqlite-proxy`; the migration is applied statement
+by statement per database instance and `useDbReady` resolves after that. Verified in a browser: the wasm is fetched
+from `/assets/?unstable_path=./node_modules/sql.js/dist/sql-wasm.wasm`, `?demo=1` and `?demo=1&state=payday` render
+past `DemoGate` with no `db-error` and no console output at all — which can only happen after `seedDemo` resolved.
+`Db` is now `BaseSQLiteDatabase<'async', unknown, typeof schema>` on both platforms, so D1's repositories await every
+query and need no per-platform branch. The 2026-09-17 note about expo-sqlite's "Sync operation timeout" still stands
+as the reason expo-sqlite is not used on web.
+
+`seedDemo` no longer uses `db.transaction`: it issues `BEGIN`, `PRAGMA defer_foreign_keys = ON`, the deletes and
+inserts, then `COMMIT`, with `ROLLBACK` in a catch that rethrows — atomic on the synchronous native driver and on the
+proxy driver, neither of which supports drizzle's transaction wrapper across an async callback. Tests cover it:
+all eight states seed with `PRAGMA foreign_keys = ON` and leave `foreign_key_check` empty, a duplicate
+`dedupe_hash` mid-seed leaves every table count unchanged, and the insert order provably covers every table once.
+
+The € 412,30 conflict recorded on 2026-09-17 is **resolved by ruling A** and needs no owner decision.
+
+### Prototype inconsistencies found by the fixture
+
+Each is a prototype defect, not a fixture deviation. D2/D3 resolve them through the design-change path when the
+screens that show them are built (the prototype is the source of truth, so the prototype changes first).
+
+- **Fixed-cost count.** The plan hub's chip says "12 vaste lasten" to confirm while the Today first-run banner says
+  "14 gevonden" and the hub row says "€ 1.830 per maand, 14 posten". The fixture stores 14 commitments totalling
+  € 1.830, of which 5 are unconfirmed (the CANDIDATES list).
+- **Fixed-cost total.** The ten rows on `Screen/PlanFixed` add up to € 1.731, not the € 1.830 that screen's own header,
+  the plan hub and UI spec §11.2 state. The fixture closes the € 99 with Disney+ € 8,99, Waterschap Aa en Maas
+  € 17,67, Inboedel- & aansprakelijkheidsverzekering € 43,34 and Brabant Water € 29,00 per kwartaal.
+- **Waterschap cadence.** CANDIDATES has it as € 212 yearly, last seen 12 mrt — a yearly March charge is not due in
+  the 24 Aug–23 Sep cycle and so cannot contribute to € 1.830. Stored as a monthly instalment of € 17,67.
+- **Leak counts.** LEAKS claims Coffee Company 9 visits / € 38, Bakkerij Van Dijk 6 / € 25 and Parkeren 8 / € 36 in
+  this cycle; together that is more than the Koffie & snacks ruler's € 31 and the Vervoer ruler's € 41. The fixture
+  follows BUDGETS (the rulers are on Today, the leak list is one screen deeper), so the leak figures are the ones
+  that will have to move.
+- **Sportschool amount.** € 29,00 on `Screen/PlanFixed`, € 29,99 in CANDIDATES for the same subscription. The fixture
+  uses 29,00, which is the number that makes the € 1.830 total work.
+- **bunq balance.** UI spec §11.2 says € 214,10, but Today's "€ 2.052,55 · 2 rekeningen" minus the ABN € 1.812,40
+  leaves € 240,15. The fixture uses 240,15.
+
+## 2026-09-18 — Stage 0 controller rulings (Task 9)
+
+- **Arabic counted nouns: 3–10 plural, otherwise singular-accusative; the dual for 1–2 is a known simplification.**
+  Every pattern in `i18n/patterns.json` whose Arabic side counts a noun is a pair — a `([3-9]|10)` rule first,
+  then the general `(\d+)` rule — so `3 dagen geleden` reads قبل 3 أيام and `12 dagen geleden` reads قبل 12 يومًا.
+  The English replacement is the same in both rules; the split exists only for Arabic agreement.
+
+## 2026-09-18 — Stage 0 execution facts and later rulings
+
+| Item | Fact | Source |
+|---|---|---|
+| Expo SDK version | **SDK 57**: `expo@~57.0.23`, `react-native@0.86.3`, `react@19.2.3`, from `create-expo-app@4.0.0`'s `blank-typescript` template. | task-1-report.md; `package.json` |
+| TypeScript / `ignoreDeprecations` | Template pins `typescript@~6.0.3`. `tsc` errors `TS5101` on `baseUrl` (deprecated ahead of TS 7.0 removal) unless `tsconfig.json` sets `"ignoreDeprecations": "6.0"`. Added; `baseUrl`/`paths` otherwise unchanged. | task-1-report.md |
+| `babel-preset-expo` | Not hoisted to top-level `node_modules` by the brief's install list even though `babel.config.js` requires it (`presets: ['babel-preset-expo']`); `npm run web` failed with `Cannot find module 'babel-preset-expo'` until installed explicitly (`~57.0.0`, moved to `devDependencies` in fix round 1). | task-1-report.md |
+| tsconfig `types` | `"types": ["jest"]` added to `tsconfig.json` `compilerOptions` so test files typecheck. | task-2-report.md |
+| Schema additions (Task 6) | Beyond the brief's `transactions.displayName` / `categories.key` / `accounts.inBudget`: `accounts.balanceCents`, `accounts.balanceAsOf` (Today balance row) and `settings.updatedAt` (part of the brief's verbatim `settings` shape). | task-6-report.md |
+| `drizzle-kit` version | `drizzle-kit@0.31.10`; accepted `driver: 'expo'` in `drizzle.config.ts` with no adaptation. | task-6-report.md; `package.json` |
+| Web-SQLite spike outcome | SDK 57's dev server does not apply Metro's `enhanceMiddleware`, so `expo start --web` sends no COOP/COEP headers and `SharedArrayBuffer` is undefined; behind a proxy that adds them, `expo-sqlite`'s web build throws `Sync operation timeout` (sync-only `drizzle-orm/expo-sqlite` blocked on `Atomics.wait`). Resolved by ruling D (sql.js behind `drizzle-orm/sqlite-proxy`, `src/data/db.web.ts`); the memoryRepos fallback recorded 2026-09-17 was withdrawn. | task-7-report.md; ruling D above |
+| `better-sqlite3` test harness | Added as a devDependency (with `@types/better-sqlite3`) so `src/data/demo/__tests__/fixture.test.ts` runs the real `seedDemo` against the real migration with `PRAGMA foreign_keys = ON`, asserting `PRAGMA foreign_key_check` is empty for every demo state. | task-7-report.md |
+| Pending-purchase placement | The bol.com purchase (€ 103, 3 × € 34,33, next 5 Oct) is a `transactions` row (`source: 'manual'`, `dedupeHash: 'demo-bol-103'`, `needsReview: 0`, `categoryId: null`) rather than a `purchases` row, because §25.5 `purchases` is not in the first migration; null category keeps it out of `variable_spent` so Kleding stays at the prototype's € 96. Phase 6c moves it. | task-7-report.md |
+| String audit counts | 272 string ids audited; after fix round 1 (per-language probe): `static` 42, `composed` 38 (0 uncovered), `demo-literal` 192 (174 not covered in both languages, listed in a generated "Needs a composer later" table). | task-9-report.md |
+| `@playwright/test` version | `1.63.0`, added as a devDependency (not previously installed at the repo root); Chromium browser was already present locally. | task-10-report.md; `package.json` |
+| CI run | Run `35290890007` (after fix round 1 widening the trigger off `branches: [main]`) green on both jobs: `drift` (`npm ci`, typecheck, `npm test -- --ci`, drift check) and `visual` (Playwright `visual` spec, all 61 screens `skip`ped as `planned, not implemented yet`). | task-11-report.md |
+| Ruling C — payday-boundary rent rule | A commitment due on the payday (Huur, 24th) counts as still to pay in the cycle that ends the day before: `fixed_due` for cycle 24 Aug–23 Sep includes the 24 Sep rent, not the 24 Aug rent. Phase 3 engine work; until then the fixture stores each commitment's amount due this cycle explicitly. | 2026-09-18 Stage 0 controller rulings (Task 7), ruling C above |
+| Ruling E — manual BEGIN/COMMIT seeding | `seedDemo` issues `BEGIN`, `PRAGMA defer_foreign_keys = ON`, the deletes and inserts, then `COMMIT`, with `ROLLBACK` in a catch that rethrows, instead of `db.transaction` — neither the synchronous native driver nor the async proxy driver supports Drizzle's transaction wrapper across an async callback. | task-7-report.md, fix round 1 |
+| Ruling F — payday overlay | The `payday` demo state adds the 24 Sep salary credit (+€ 3.300) and one € 50 variable debit (Bakkerij Van Dijk, 25 Sep); the 24 Sep rent debit is not added. ABN balance moves 181 240 → 506 240 as of 2026-09-27. Engine result € 1.005,00 over 31 days = € 32 per day, matching `Screen/Today-Payday`. | task-7-report.md, fix round 1 |
+| Ruling G — negative/nopayday balances | `negative` also sets bunq to `balanceCents: 0`, `balanceAsOf: '2026-09-10'`, making the in-budget sum exactly € 1.296,40. `nopayday` no longer touches the accounts at all (`without(f, 'payday')` only); its € 1.812,40 is the ABN row alone, as account 1 renders it. | task-7-report.md, fix round 1 |
+| Ruling H — timestamps and demo clock | Timestamps are UTC. Demo clock time of day is 14:10 local. Base `lastSyncAt` is `2026-09-13T12:02:00Z`; payday `lastSyncAt` is `2026-09-27T07:00:00Z`. To be applied in the final-review fix wave. | Controller (Task 13 instructions) |
+| Ruling I — reference PNG dimensions | Reference PNGs were 413×915. **Measured cause (Task 14): not a fractional width** — `#phone.boundingBox()` is exactly `{x:566, y:83, width:412, height:915}`. The old captures came from the Playwright-MCP Chromium, which laid out **classic, space-consuming scrollbars** inside the phone; the element screenshot inherited that width and that chrome. `capture.mjs` now clips the page to a whole-pixel 412×915 box and `capture-run.mjs` drives the repo’s own `@playwright/test` Chromium — the browser the visual spec uses. All 214 references recaptured. Captures are **not bit-reproducible**: two runs of the same prototype differ by up to 0,63 % of a frame (±1–2 per channel, tab-bar edge and shadows), so `git diff --stat design/reference` is **not** a “nothing changed” proof — compare pixels, not file lists. | Controller (Task 13 instructions); task-11-report.md; task-14-report.md |
+| Ruling J — Task 12 Android build parked | No Android SDK, JDK or device on the build machine, so Task 12 (`npx expo prebuild --platform android --clean` / `npx expo run:android --device`) is parked. The owner installs Android Studio with SDK 35 and JDK 17, then runs those two commands themselves. | Controller (Task 13 instructions); task-12-brief.md |
+| Ruling K — the 70 cents | Variable spend is € 642,70. The prototype’s rulers are whole euros and summed to 642, so the demo was over-constrained by 70 cents. Resolution: **Overig carries them** — prototype `BUDGETS` Overig `spent: 22.7` (renders “€ 23 van € 80”), the explain sheet reads “− Variabel uitgegeven € 642,70”, and the fixture moves 70 cents from the 25 Aug Boodschappen debit to the 27 Aug Kruidvat debit, so Boodschappen is 31200 and Overig 2270. `variable_spent` stays 64270 and `safe_to_spend` stays 41230. Today’s three rulers (Boodschappen, Uit eten, Vervoer) are untouched. | Controller (Task 14 review round 1); task-14-report.md |
+| Ruling L — check verdict order | Phone spec §11.5 listed `fine` and `tight` as overlapping conditions. The rule is the **ladder `over` → `tight` → `fine`**, evaluated in that order: `over` if `safe_after < 0`, else `tight` if `category_after > 1 ∨ daily_after < 0.5 × daily_allowance`, else `fine`. Fine-first would make the `daily_after` clause unreachable. Example: € 250 with no category against € 412,30 → safe_after € 162,30, daily_after € 14,75 < 0,5 × € 37,48 → **“Krap.”** (it would read “Past.” fine-first). §11.5 and UI spec §5.12 corrected. | Controller (Task 14 review round 1); task-14-report.md |
+| H applied — 2026-09-18 final fix wave | Ruling H's timestamps are now applied in code: `DEMO_NOW` (`src/lib/clock.ts`) is `2026-09-13T14:10:00+02:00`; `demoNow()`'s base instant (`src/data/demo/states.ts`) matches, payday stays `2026-09-27T09:00:00+02:00`; the base `lastSyncAt` (`src/data/demo/fixture.ts`) stays `2026-09-13T12:02:00.000Z`; the payday overlay `lastSyncAt` (`src/data/demo/states.ts`) is now `2026-09-27T07:00:00.000Z`. | Controller (final-review fix wave instructions), ruling H above |
+
+**Defaults check (Step 1).** `grep -riE "payday|deepseek|nibud|drive" src/` and a search for a `config/` directory: no `config/` directory exists in the repo. The only matches are the demo fixture's `settings` row `{ key: 'payday', value: '24', ... }` (`src/data/demo/fixture.ts`), the `reference_budgets` table's Nibud *category* amounts (unrelated to the household-profile setting), and code comments/tests referencing "payday" as a domain concept (`src/engine/cycle.ts`, `src/i18n/compose.ts`). Nothing implements a DeepSeek preset, a Drive-folder-without-images default, or a Nibud single € 2.000–2.750 household default yet — those are Phase 1/3/4 work per the 2026-09-17 table. The owner answers are not contradicted by any code default.

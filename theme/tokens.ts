@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-13T20:12:43.736Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-18T00:56:23.205Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -16,12 +16,14 @@ export const color = {
     'hero-1': '#1E3F98',
     'hero-2': '#3A6FE0',
     'hero-glow': '#7FB0F0',
+    'hero-negative-1': '#8E1F1A',
     'fine': '#1E9A63',
     'fine-bg': '#E3F6EC',
     'tight': '#D98A00',
     'tight-bg': '#FFF3DC',
     'over': '#DA3B34',
     'over-bg': '#FDE7E5',
+    'camera': '#0B0F17',
     'scrim': 'rgba(20,28,51,.45)',
   },
   dark: {
@@ -38,12 +40,14 @@ export const color = {
     'hero-1': '#1C3A8E',
     'hero-2': '#3564D2',
     'hero-glow': '#9CC3FF',
+    'hero-negative-1': '#8E1F1A',
     'fine': '#4CCB8E',
     'fine-bg': '#153A2C',
     'tight': '#F0B24A',
     'tight-bg': '#3E2E10',
     'over': '#F26B62',
     'over-bg': '#442023',
+    'camera': '#0B0F17',
     'scrim': 'rgba(0,0,0,.6)',
   },
 } as const;

@@ -1,0 +1,334 @@
+import type { InferInsertModel } from 'drizzle-orm';
+import { schema } from '../schema';
+import * as t from '../schema';
+
+export type Fixture = { [K in keyof typeof schema]?: InferInsertModel<(typeof schema)[K]>[] };
+
+/** Every row is written at this instant; DEMO_NOW is 13 Sep 2026 12:00 +02:00. */
+const T = '2026-09-13T12:00:00.000Z';
+
+/*
+ * Cycle 24 Aug - 23 Sep 2026 (payday 24th), today 13 Sep, 11 days left.
+ * The salary rose to EUR 3.300 with the 24 Aug 2026 payment; the six closed cycles before it keep EUR 2.450.
+ * Arithmetic the engine (Task 8) reads back out of these rows:
+ *   income_expected      330000   Salaris Werkgever B.V., monthly on the 24th (the only source due in the cycle)
+ *   fixed_due            183000   14 active commitments, each storing the amount due in this cycle
+ *   fixed_paid            68000   13 in-cycle debits with a commitmentId (everything except Huur)
+ *   fixed_remaining      115000   Huur, expected 24 Sep -> Today's "Vaste lasten nog te betalen EUR 1.150,00"
+ *   provisions_monthly    16500   Vakantie 10000 + Eigen risico 3200 + APK/onderhoud 3300
+ *   savings_target        25000   Buffer goal (the laptop goal contributes 0 until the buffer is full)
+ *   variable_spent        64270   debits in categories 1-7 without a commitmentId, 24 Aug - 23 Sep
+ *   safe_to_spend         41230   330000 - 183000 - 16500 - 25000 - 64270, the hero's EUR 412,30 over 11 days
+ * Per-category variable spend equals the prototype's BUDGETS.spent. The 70 cents by which the agreed total
+ * (642,70) exceeds the rounded rulers sits in Overig (2270, rendered "EUR 23 van EUR 80"), per ruling K.
+ * The Huur debit is dated 23 Aug (August's rent, previous cycle) so September's rent is still outstanding;
+ * the prototype groups it under "24 aug" but then also claims EUR 680 paid / EUR 1.150 left, which only holds here.
+ */
+
+// Ids for the three transactions a receipt points back at, so neither side depends on array position.
+const TX = { albertHeijn: 101, lidl: 102, jumbo: 103 } as const;
+
+let txId = 0;
+type Tx = InferInsertModel<typeof t.transactions>;
+const tx = (bookingDate: string, amountCents: number, displayName: string, extra: Partial<Tx> = {}): Tx => ({
+  id: ++txId,
+  accountId: 1,
+  bookingDate,
+  amountCents,
+  descriptionRaw: 'BEA, Betaalpas - ' + displayName.toUpperCase(),
+  merchantKey: displayName.toLowerCase(),
+  displayName,
+  source: 'camt',
+  dedupeHash: 'demo-tx-' + txId,
+  needsReview: 0,
+  createdAt: T,
+  ...extra,
+});
+
+const rule = (id: number, merchantKey: string, displayName: string, categoryId: number, confidence = 0.98) => ({
+  id, merchantKey, displayName, categoryId, confidence, source: 'seed' as const, createdAt: T, updatedAt: T,
+});
+
+export const fixture: Fixture = {
+  categories: [
+    { id: 1, key: 'boodschappen', name: 'Boodschappen', kind: 'variable' },
+    { id: 2, key: 'uiteten', name: 'Uit eten', kind: 'variable' },
+    { id: 3, key: 'bezorgd', name: 'Bezorgd', kind: 'variable' },
+    { id: 4, key: 'koffie', name: 'Koffie & snacks', kind: 'variable' },
+    { id: 5, key: 'vervoer', name: 'Vervoer', kind: 'variable' },
+    { id: 6, key: 'kleding', name: 'Kleding', kind: 'variable' },
+    { id: 7, key: 'overig', name: 'Overig', kind: 'variable' },
+    { id: 8, key: 'inkomen', name: 'Inkomen', kind: 'income' },
+    { id: 9, key: 'openstaand', name: 'Openstaand', kind: 'fixed' },
+    { id: 10, key: 'abonnementen', name: 'Abonnementen', kind: 'fixed' },
+    { id: 11, key: 'wonen', name: 'Wonen', kind: 'fixed' },
+    { id: 12, key: 'verzekeringen', name: 'Verzekeringen', kind: 'fixed' },
+    { id: 13, key: 'sparen', name: 'Sparen', kind: 'savings' },
+  ],
+
+  // 181240 + 24015 = 205255 -> Today "EUR 2.052,55 - 2 rekeningen"; ABN alone is the nopayday "EUR 1.812,40".
+  accounts: [
+    { id: 1, provider: 'abnamro', iban: 'NL00ABNA0000001234', name: 'ABN AMRO betaalrekening', role: 'current', inBudget: 1, balanceCents: 181240, balanceAsOf: '2026-09-12', createdAt: T },
+    { id: 2, provider: 'abnamro', iban: 'NL00ABNA0000005678', name: 'ABN AMRO spaarrekening', role: 'savings', inBudget: 0, balanceCents: 96000, balanceAsOf: '2026-09-12', createdAt: T },
+    { id: 3, provider: 'bunq', iban: 'NL00BUNQ0000009012', name: 'bunq', role: 'current', inBudget: 1, balanceCents: 24015, balanceAsOf: '2026-09-12', createdAt: T },
+  ],
+
+  merchantRules: [
+    rule(1, 'albert heijn', 'Albert Heijn', 1),
+    rule(2, 'lidl', 'Lidl', 1),
+    rule(3, 'jumbo', 'Jumbo', 1),
+    rule(4, 'coffee company', 'Coffee Company', 4, 0.72),
+    rule(5, 'bakkerij van dijk', 'Bakkerij Van Dijk', 4, 0.64),
+    rule(6, 'thuisbezorgd', 'Thuisbezorgd', 3),
+    rule(7, 'ns', 'NS', 5),
+    rule(8, 'ziggo', 'Ziggo', 10),
+    rule(9, 'spotify', 'Spotify', 10),
+    rule(10, 'netflix', 'Netflix', 10),
+    rule(11, 'disney+', 'Disney+', 10, 0.81),
+    rule(12, 'odido', 'Odido', 10),
+    rule(13, 'sportschool basicfit', 'Sportschool BasicFit', 10),
+    rule(14, 'zorgverzekering cz', 'Zorgverzekering · CZ', 12),
+    rule(15, 'autoverzekering anwb', 'Autoverzekering · ANWB', 12),
+    rule(16, 'inboedelverzekering', 'Inboedelverzekering', 12),
+    rule(17, 'eneco', 'Eneco', 11),
+    rule(18, 'woningstichting', 'Huur · Woningstichting', 11),
+    rule(19, 'gemeente veghel', 'Gemeente Veghel', 11),
+    rule(20, 'waterschap aa en maas', 'Waterschap Aa en Maas', 11, 0.7),
+    rule(21, 'brabant water', 'Brabant Water', 11),
+    rule(22, 'werkgever b.v.', 'Werkgever B.V.', 8),
+    rule(23, 'klarna', 'Klarna', 9),
+    rule(24, 'bol.com', 'bol.com', 6),
+  ],
+
+  incomeSources: [
+    { id: 1, label: 'Salaris · Werkgever B.V.', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, merchantRuleId: 22, isPrimary: 1, confirmed: 1, active: 1 },
+    { id: 2, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly', month: 5, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-05-24"}' },
+    { id: 3, label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2025-12-24"}' },
+  ],
+
+  /*
+   * 14 rows, EUR 1.830,00 due this cycle. Ten come from Screen/PlanFixed; the four that close the EUR 99,00 gap
+   * between those ten (EUR 1.731,00) and the EUR 1.830,00 the plan hub and UI spec 11.2 both state are:
+   *   Disney+ 8,99 - Waterschap Aa en Maas 17,67 - Inboedel- & aansprakelijkheidsverzekering 43,34
+   *   - Brabant Water 29,00 (per kwartaal).
+   * The five unconfirmed rows are exactly the prototype's CANDIDATES list (Screen/PlanConfirm).
+   */
+  commitments: [
+    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1 },
+    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1 },
+    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}' },
+    { id: 4, label: 'Gemeente Veghel', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}' },
+    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1 },
+    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1 },
+    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1 },
+    { id: 8, label: 'Sportschool', amountCents: 2900, cadence: 'monthly', dueDay: 1, categoryId: 10, merchantRuleId: 13, confirmed: 0, active: 1, detectedJson: '{"seen":6,"lastSeen":"2026-09-01","sure":true}' },
+    { id: 9, label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: 10, merchantRuleId: 10, confirmed: 1, active: 1 },
+    { id: 10, label: 'Spotify', amountCents: 1100, cadence: 'monthly', dueDay: 9, categoryId: 10, merchantRuleId: 9, confirmed: 1, active: 1 },
+    { id: 11, label: 'Disney+', amountCents: 899, cadence: 'monthly', dueDay: 11, categoryId: 10, merchantRuleId: 11, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-09-11","sure":true}' },
+    { id: 12, label: 'Waterschap Aa en Maas', amountCents: 1767, cadence: 'monthly', dueDay: 8, categoryId: 11, merchantRuleId: 20, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2026-03-12","sure":false}' },
+    { id: 13, label: 'Inboedel- & aansprakelijkheidsverzekering', amountCents: 4334, cadence: 'monthly', dueDay: 5, categoryId: 12, merchantRuleId: 16, confirmed: 1, active: 1 },
+    { id: 14, label: 'Brabant Water', amountCents: 2900, cadence: 'quarterly', dueDay: 5, categoryId: 11, merchantRuleId: 21, confirmed: 1, active: 1 },
+  ],
+
+  provisions: [
+    { id: 1, label: 'Vakantie', annualAmountCents: 120000, monthlySetAsideCents: 10000, nextDue: '2027-07-01', categoryId: 7, active: 1 },
+    { id: 2, label: 'Eigen risico', annualAmountCents: 38500, monthlySetAsideCents: 3200, nextDue: '2027-01-01', categoryId: 12, active: 1 },
+    { id: 3, label: 'APK & onderhoud', annualAmountCents: 40000, monthlySetAsideCents: 3300, nextDue: '2027-04-01', categoryId: 5, active: 1 },
+  ],
+
+  budgets: [
+    { id: 1, categoryId: 1, limitCents: 48000, referenceCents: 42000, medianCents: 54000, createdAt: T },
+    { id: 2, categoryId: 2, limitCents: 9000, referenceCents: 6000, medianCents: 11000, createdAt: T },
+    { id: 3, categoryId: 3, limitCents: 6000, referenceCents: null, medianCents: 5800, createdAt: T },
+    { id: 4, categoryId: 4, limitCents: 4000, referenceCents: null, medianCents: 3800, createdAt: T },
+    { id: 5, categoryId: 5, limitCents: 12000, referenceCents: 11000, medianCents: 9500, createdAt: T },
+    { id: 6, categoryId: 6, limitCents: 15000, referenceCents: 7000, medianCents: 12000, createdAt: T },
+    { id: 7, categoryId: 7, limitCents: 8000, referenceCents: null, medianCents: 4000, createdAt: T },
+  ],
+
+  goals: [
+    { id: 1, label: 'Buffer', targetCents: 300000, monthlyContributionCents: 25000, savingsAccountId: 2, manualBalanceCents: 96000, isBuffer: 1, active: 1 },
+    { id: 2, label: 'Nieuwe laptop', targetCents: 140000, monthlyContributionCents: 0, savingsAccountId: 2, manualBalanceCents: 0, isBuffer: 0, active: 1 },
+  ],
+
+  // Six closed cycles feed the health sparklines; cycle 7 is the open one (24 Aug - 23 Sep).
+  cycles: [
+    { id: 1, startDate: '2026-02-24', endDate: '2026-03-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
+    { id: 2, startDate: '2026-03-24', endDate: '2026-04-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
+    { id: 3, startDate: '2026-04-24', endDate: '2026-05-23', expectedIncomeCents: 245000, actualIncomeCents: 441000, closed: 1, note: 'Vakantiegeld' },
+    { id: 4, startDate: '2026-05-24', endDate: '2026-06-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
+    { id: 5, startDate: '2026-06-24', endDate: '2026-07-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
+    { id: 6, startDate: '2026-07-24', endDate: '2026-08-23', expectedIncomeCents: 245000, actualIncomeCents: 245000, closed: 1 },
+    { id: 7, startDate: '2026-08-24', endDate: '2026-09-23', expectedIncomeCents: 330000, actualIncomeCents: 330000, closed: 0 },
+  ],
+
+  healthScores: [
+    { id: 1, cycleId: 1, savingsRateBps: 500, bufferMonthsX100: 25, fixedRatioBps: 7500, discretionaryRatioBps: 2100, computedAt: T },
+    { id: 2, cycleId: 2, savingsRateBps: 600, bufferMonthsX100: 30, fixedRatioBps: 7500, discretionaryRatioBps: 1900, computedAt: T },
+    { id: 3, cycleId: 3, savingsRateBps: 500, bufferMonthsX100: 30, fixedRatioBps: 7500, discretionaryRatioBps: 2000, computedAt: T },
+    { id: 4, cycleId: 4, savingsRateBps: 600, bufferMonthsX100: 35, fixedRatioBps: 7600, discretionaryRatioBps: 1900, computedAt: T },
+    { id: 5, cycleId: 5, savingsRateBps: 600, bufferMonthsX100: 40, fixedRatioBps: 7500, discretionaryRatioBps: 1800, computedAt: T },
+    { id: 6, cycleId: 6, savingsRateBps: 600, bufferMonthsX100: 40, fixedRatioBps: 7500, discretionaryRatioBps: 1800, computedAt: T },
+  ],
+
+  receipts: [
+    { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
+    { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
+    { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+  ],
+
+  // The Lidl receipt, exactly the prototype's RECEIPT constant: 11 lines summing to EUR 34,18.
+  receiptItems: [
+    { id: 1, receiptId: 1, name: 'Halfvolle melk 2L', qty: 1, lineTotalCents: 229, itemKind: 'staple' },
+    { id: 2, receiptId: 1, name: 'Chips paprika', qty: 1, lineTotalCents: 149, itemKind: 'snack' },
+    { id: 3, receiptId: 1, name: 'Bananen 1kg', qty: 1, lineTotalCents: 179, itemKind: 'fresh' },
+    { id: 4, receiptId: 1, name: 'Kipfilet 600g', qty: 1, lineTotalCents: 699, itemKind: 'fresh' },
+    { id: 5, receiptId: 1, name: 'Cola zero 1,5L', qty: 1, lineTotalCents: 189, itemKind: 'drink' },
+    { id: 6, receiptId: 1, name: 'Pizza salami', qty: 1, lineTotalCents: 349, itemKind: 'ready_meal' },
+    { id: 7, receiptId: 1, name: 'Chocolade reep', qty: 1, lineTotalCents: 129, itemKind: 'snack' },
+    { id: 8, receiptId: 1, name: 'Wasmiddel', qty: 1, lineTotalCents: 799, itemKind: 'household' },
+    { id: 9, receiptId: 1, name: 'Bonus korting', qty: 1, lineTotalCents: -50, discountCents: 50, itemKind: 'other' },
+    { id: 10, receiptId: 1, name: 'Brood volkoren', qty: 1, lineTotalCents: 219, itemKind: 'staple' },
+    { id: 11, receiptId: 1, name: 'Kaas jong belegen', qty: 1, lineTotalCents: 527, itemKind: 'staple' },
+  ],
+
+  itemKindCache: [
+    { nameNorm: 'halfvolle melk', itemKind: 'staple', canonicalName: 'Halfvolle melk', updatedAt: T },
+    { nameNorm: 'chips paprika', itemKind: 'snack', canonicalName: 'Chips paprika', updatedAt: T },
+    { nameNorm: 'bananen', itemKind: 'fresh', canonicalName: 'Bananen', updatedAt: T },
+    { nameNorm: 'wasmiddel', itemKind: 'household', canonicalName: 'Wasmiddel', updatedAt: T },
+  ],
+
+  transactions: [
+    // -- income and rent at the cycle boundary (ids 1-2) -----------------------------------------
+    tx('2026-08-24', 330000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris augustus' }),
+    tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · Woningstichting · Huur augustus' }),
+
+    // -- fixed costs paid inside the cycle, EUR 680,00 (ids 3-14) ---------------------------------
+    tx('2026-08-28', -14200, 'Zorgverzekering · CZ', { merchantKey: 'zorgverzekering cz', categoryId: 12, categorySource: 'commitment', commitmentId: 7 }),
+    tx('2026-09-01', -14500, 'Eneco', { categoryId: 11, categorySource: 'commitment', commitmentId: 2 }),
+    tx('2026-09-01', -2900, 'Sportschool BasicFit', { categoryId: 10, categorySource: 'commitment', commitmentId: 8 }),
+    tx('2026-09-01', -9500, 'Gemeente Veghel', { categoryId: 11, categorySource: 'commitment', commitmentId: 4 }),
+    tx('2026-09-03', -6800, 'Autoverzekering · ANWB', { merchantKey: 'autoverzekering anwb', categoryId: 12, categorySource: 'commitment', commitmentId: 5 }),
+    tx('2026-09-05', -2900, 'Brabant Water', { categoryId: 11, categorySource: 'commitment', commitmentId: 14 }),
+    tx('2026-09-05', -4334, 'Inboedelverzekering', { categoryId: 12, categorySource: 'commitment', commitmentId: 13 }),
+    tx('2026-09-06', -1200, 'Netflix', { categoryId: 10, categorySource: 'commitment', commitmentId: 9 }),
+    tx('2026-09-08', -1767, 'Waterschap Aa en Maas', { categoryId: 11, categorySource: 'commitment', commitmentId: 12 }),
+    tx('2026-09-08', -2700, 'Odido', { categoryId: 10, categorySource: 'commitment', commitmentId: 3 }),
+    tx('2026-09-09', -1100, 'Spotify', { categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
+    tx('2026-09-10', -5200, 'Ziggo', { categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
+
+    // -- Boodschappen EUR 312,00 (ids 15-21) ------------------------------------------------------
+    tx('2026-09-12', -6742, 'Albert Heijn', { id: TX.albertHeijn, categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
+    tx('2026-09-12', -3418, 'Lidl', { id: TX.lidl, categoryId: 1, categorySource: 'rule', receiptId: 1, descriptionRaw: 'BEA, Betaalpas · LIDL 512 VEGHEL' }),
+    tx('2026-09-08', -2390, 'Jumbo', { id: TX.jumbo, categoryId: 1, categorySource: 'rule', receiptId: 3 }),
+    tx('2026-09-04', -4110, 'Lidl', { categoryId: 1, categorySource: 'rule' }),
+    tx('2026-09-01', -4530, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
+    tx('2026-08-28', -4210, 'Jumbo', { categoryId: 1, categorySource: 'rule' }),
+    tx('2026-08-25', -5800, 'Albert Heijn', { categoryId: 1, categorySource: 'rule' }),
+
+    // -- Uit eten EUR 96,00 -----------------------------------------------------------------------
+    tx('2026-09-09', -3000, 'Café Zwart', { categoryId: 2, categorySource: 'manual' }),
+    tx('2026-09-05', -2750, 'Pizzeria Napoli', { categoryId: 2, categorySource: 'manual' }),
+    tx('2026-08-29', -3850, 'Eetcafé De Kei', { categoryId: 2, categorySource: 'manual' }),
+
+    // -- Bezorgd EUR 44,00 ------------------------------------------------------------------------
+    tx('2026-09-11', -3095, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule', externalRef: 'mail:88213' }),
+    tx('2026-08-27', -1305, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule' }),
+
+    // -- Koffie & snacks EUR 31,00 ----------------------------------------------------------------
+    tx('2026-09-07', -420, 'Bakkerij Van Dijk', { categoryId: 4, categorySource: 'rule' }),
+    tx('2026-09-03', -1000, 'Kiosk NS', { categoryId: 4, categorySource: 'manual' }),
+    tx('2026-09-02', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
+    tx('2026-08-31', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
+    tx('2026-08-26', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
+    tx('2026-08-24', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
+
+    // -- Vervoer EUR 41,00 ------------------------------------------------------------------------
+    tx('2026-09-09', -2390, 'NS', { categoryId: 5, categorySource: 'rule' }),
+    tx('2026-08-28', -1710, 'Q8 Veghel', { categoryId: 5, categorySource: 'manual' }),
+
+    // -- Kleding EUR 96,00 ------------------------------------------------------------------------
+    tx('2026-09-06', -3150, 'Zeeman', { categoryId: 6, categorySource: 'manual' }),
+    tx('2026-08-30', -6450, 'H&M', { categoryId: 6, categorySource: 'manual' }),
+
+    // -- Overig EUR 22,70 (carries the 70 cents, ruling K) ----------------------------------------
+    tx('2026-09-04', -950, 'Action', { categoryId: 7, categorySource: 'manual' }),
+    tx('2026-08-27', -1320, 'Kruidvat', { categoryId: 7, categorySource: 'manual' }),
+
+    // -- to review, the "Te controleren · 4" chip --------------------------------------------------
+    tx('2026-09-12', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
+    tx('2026-09-11', -899, 'Disney+', { categoryId: null, needsReview: 1, commitmentId: 11 }),
+    tx('2026-09-10', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
+    tx('2026-09-03', -420, 'Bakkerij Van Dijk', { categoryId: null, needsReview: 1 }),
+
+    // -- instalment and pending purchase -----------------------------------------------------------
+    tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
+    // The 25.5 `purchases` table does not exist yet: the bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) lives
+    // here with categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96.
+    // Phase 6c moves it. Recorded in docs/DECISIONS.md.
+    tx('2026-09-11', -10300, 'bol.com', { categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+  ],
+
+  liabilities: [
+    { id: 1, label: 'Klarna', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
+  ],
+
+  contracts: [
+    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, active: 1 },
+    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'Overstappen 12 nov - 31 dec', active: 1 },
+    { id: 3, label: 'Mobiel · Odido', kind: 'mobiel', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, active: 1 },
+    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'Maandelijks opzegbaar', active: 1 },
+    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, active: 1 },
+  ],
+
+  wishlist: [
+    { id: 1, label: 'Sneakers', amountCents: 8000, categoryId: 6, createdAt: '2026-09-05T10:00:00.000Z', decideAfter: '2026-09-19', status: 'parked' },
+    { id: 2, label: 'Koptelefoon', amountCents: 24900, categoryId: 7, url: 'https://www.bol.com/nl/p/koptelefoon/', createdAt: '2026-09-13T08:00:00.000Z', decideAfter: '2026-09-27', status: 'parked' },
+  ],
+
+  alerts: [
+    { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
+    { id: 2, kind: 'receipt_needs_review', dedupeKey: 'receipt_needs_review:1', payloadJson: '{"receiptId":1,"deltaCents":50}', severity: 'info', createdAt: '2026-09-13T06:42:00.000Z' },
+    { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
+    { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
+    { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },
+    { id: 6, kind: 'savings_missing', dedupeKey: 'savings_missing:2026-08-24', payloadJson: '{"goalId":1,"amountCents":25000}', severity: 'warn', createdAt: '2026-08-27T08:00:00.000Z', acknowledgedAt: '2026-08-27T09:00:00.000Z' },
+    { id: 7, kind: 'bank_session_renewed', dedupeKey: 'bank_session_renewed:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2026-09-08T08:00:00.000Z', acknowledgedAt: '2026-09-08T08:05:00.000Z' },
+  ],
+
+  referenceBudgets: [
+    { id: 1, householdType: 'single', categoryId: 1, monthlyCents: 42000, source: 'nibud', validYear: 2026 },
+    { id: 2, householdType: 'single', categoryId: 2, monthlyCents: 6000, source: 'nibud', validYear: 2026 },
+    { id: 3, householdType: 'single', categoryId: 5, monthlyCents: 11000, source: 'nibud', validYear: 2026 },
+    { id: 4, householdType: 'single', categoryId: 6, monthlyCents: 7000, source: 'nibud', validYear: 2026 },
+  ],
+
+  // The dots on Screen/PlanProvisions' month strip.
+  calendarEvents: [
+    { id: 1, label: 'Eigen risico', month: 1, typicalAmountCents: 38500, provisionId: 2, kind: 'cost', seeded: 1 },
+    { id: 2, label: 'Energiecontract loopt af', month: 3, day: 1, kind: 'admin', seeded: 1 },
+    { id: 3, label: 'APK & onderhoud', month: 4, typicalAmountCents: 40000, provisionId: 3, kind: 'cost', seeded: 1 },
+    { id: 4, label: 'Vakantiegeld', month: 5, typicalAmountCents: 196000, kind: 'income', seeded: 1 },
+    { id: 5, label: 'Vakantie', month: 7, typicalAmountCents: 120000, provisionId: 1, kind: 'cost', seeded: 1 },
+    { id: 6, label: 'Zorgverzekering overstappen', month: 11, day: 12, kind: 'admin', seeded: 1 },
+    { id: 7, label: '13e maand', month: 12, typicalAmountCents: 245000, kind: 'income', seeded: 1 },
+  ],
+
+  bankSessions: [
+    { id: 1, provider: 'enablebanking', sessionId: 'demo-session', validUntil: '2027-03-12T00:00:00.000Z', accountUidsJson: '["demo-abn-1","demo-abn-2"]', createdAt: '2026-09-08T08:00:00.000Z', revoked: 0 },
+  ],
+
+  syncRuns: [
+    { id: 1, job: 'bank', startedAt: '2026-09-13T12:01:30.000Z', finishedAt: '2026-09-13T12:02:00.000Z', status: 'ok', inserted: 3, skipped: 41 },
+    { id: 2, job: 'mail', startedAt: '2026-09-13T06:00:00.000Z', finishedAt: '2026-09-13T06:00:20.000Z', status: 'ok', inserted: 2, skipped: 12 },
+  ],
+
+  // cash_log stays empty on purpose: 11.2 folds it into variable_spent, which must stay at 64270.
+  cashLog: [],
+
+  settings: [
+    { key: 'payday', value: '24', updatedAt: T },
+    { key: 'lastSyncAt', value: '"2026-09-13T12:02:00.000Z"', updatedAt: T },
+  ],
+};

@@ -8,7 +8,7 @@ const BUDGETS = [
   { key:'koffie',       name:'Koffie & snacks',limit:40, spent:31,  nibud:null,median:38 },
   { key:'vervoer',      name:'Vervoer',       limit:120, spent:41,  nibud:110, median:95 },
   { key:'kleding',      name:'Kleding',       limit:150, spent:96,  nibud:70,  median:120 },
-  { key:'overig',       name:'Overig',        limit:80,  spent:22,  nibud:null,median:40 },
+  { key:'overig',       name:'Overig',        limit:80,  spent:22.7,nibud:null,median:40 },
 ];
 const TX = [
   { d:'gisteren', sub:67.42, rows:[ { m:'Albert Heijn', cat:'Boodschappen', amt:67.42, receipt:true } ] },
@@ -20,7 +20,7 @@ const TX = [
   { d:'6 sep', sub:12.00, rows:[ { m:'Netflix', commit:'Netflix', amt:12.00 } ] },
   { d:'5 sep', sub:103.00, rows:[ { m:'Klarna', cat:'Openstaand', amt:103.00, plan:'termijn 1 van 3 · Zalando' } ] },
   { d:'3 sep', sub:72.20, rows:[ { m:'Autoverzekering', commit:'Autoverzekering', amt:68.00 }, { m:'Bakkerij Van Dijk', cat:null, amt:4.20, review:true } ] },
-  { d:'24 aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Inkomen', amt:2450.00, income:true }, { m:'Huur · Woningstichting', commit:'Huur', amt:1150.00 } ] },
+  { d:'24 aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Inkomen', amt:3300.00, income:true }, { m:'Huur · Woningstichting', commit:'Huur', amt:1150.00 } ] },
 ];
 const CANDIDATES = [
   { n:'Disney+', a:8.99, c:'maandelijks', seen:'gezien 3×, laatste 11 sep', cat:'Abonnementen', sure:true },
@@ -181,18 +181,22 @@ function renderDS(){
 }
 
 /* ===== Check sheet (spec §5.12) ===== */
-const DAY = 412.30 / CYCLE.left;
+const SAFE = 412.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = parseFloat(($('#check-amt').value||'0').replace(',','.')) || 0;
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').value);
-  const days = v / DAY, after = (412.30 - v) / CYCLE.left;
-  let verdict = 'fine';
-  if (v > 412.30 || (cat && cat.spent + v > cat.limit * 1.5)) verdict = 'over';
-  else if (days > 2 || (cat && cat.spent + v > cat.limit)) verdict = 'tight';
+  /* phone spec §11.5 */
+  const days = v / DAY;                                     // allowance_days_cost
+  const safeAfter = SAFE - v;                               // safe_after
+  const dailyAfter = Math.max(0, safeAfter) / CYCLE.left;   // daily_after
+  const catAfter = cat ? (cat.spent + v) / cat.limit : 0;   // category_after
+  const verdict = safeAfter < 0 ? 'over'
+    : (catAfter > 1 || dailyAfter < 0.5 * DAY) ? 'tight'
+    : 'fine';
   const word = { fine:'Past.', tight:'Krap.', over:'Niet nu.' }[verdict];
   const lines = [`Dit is ${nl.format(days).replace(',00','')} dag van je dagbudget.`];
   if (cat) lines.push(`${cat.name} staat dan op ${eur0(cat.spent+v)} van ${eur0(cat.limit)}.`);
-  lines.push(after >= 0 ? `Daarna ${eur0(after)} per dag tot salaris.` : `Je zit dan ${eur0(-after*CYCLE.left)} onder nul deze periode.`);
+  lines.push(safeAfter >= 0 ? `Daarna ${eur0(dailyAfter)} per dag tot salaris.` : `Je zit dan ${eur0(-safeAfter)} onder nul deze periode.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
 }
 
@@ -202,7 +206,7 @@ function whatIf(){
   $('#wi-l1').textContent=eur0(s1); $('#wi-l2').textContent=eur0(s2); $('#wi-l3').textContent=eur0(s3); $('#wi-l4').textContent=eur0(s4);
   const fixed = 1830 - ($('#wi-gym').getAttribute('aria-checked')==='true'?29:0) - ($('#wi-nf').getAttribute('aria-checked')==='true'?12:0);
   const variable = 480+40+120+80 + s1+s2+s3;
-  const free = 2450 - fixed - 165 - s4 - variable;
+  const free = 3300 - fixed - 165 - s4 - variable;
   $('#wi-period').textContent = eur0(free); $('#wi-period').className = 't-amount' + (free<0?' c-over':'');
   $('#wi-day').textContent = eur0(free/31); $('#wi-save').textContent = eur0(s4);
 }

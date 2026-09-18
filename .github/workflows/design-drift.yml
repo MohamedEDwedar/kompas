@@ -1,12 +1,11 @@
 name: Design drift
 
-# Runs on every pull request and on pushes to main.
+# Runs on every pull request and on pushes to any branch.
 # Fails the check when theme/ or i18n/ are stale, when colour literals or inline text appear in app code,
 # or when routes.json maps an id that is not a prototype screen.
 on:
   pull_request:
   push:
-    branches: [main]
 
 jobs:
   drift:
@@ -16,29 +15,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
       - name: Drift check
         run: node tools/design-sync/check-drift.mjs
 
-  # Visual regression against the prototype references. Enable once the app can be started headless:
-  # set the start command below and uncomment the job. It needs ?demo=1 and ?lang= support in the app.
-  # visual:
-  #   runs-on: ubuntu-latest
-  #   needs: drift
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #     - run: npm ci
-  #     - run: npx playwright install --with-deps chromium
-  #     - name: Start the app
-  #       run: npm run web -- --port 8081 &          # replace with the real start command
-  #     - name: Wait for the app
-  #       run: npx wait-on http://localhost:8081
-  #     - name: Visual test
-  #       run: KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts
-  #     - uses: actions/upload-artifact@v4
-  #       if: failure()
-  #       with:
-  #         name: visual-report
-  #         path: design/visual-report
+  # Visual regression against the prototype references. Runs after drift so a stale theme/i18n
+  # export fails fast before spending time on a browser install and screenshot comparison.
+  visual:
+    runs-on: ubuntu-latest
+    needs: drift
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the app
+        run: npm run web &
+      - name: Wait for the app
+        run: npx wait-on http://localhost:8081
+      - name: Visual test
+        run: KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-report
+          path: design/visual-report
