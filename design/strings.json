@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-17T23:52:31.323Z",
+  "generated": "2026-09-18T00:38:05.012Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 802,
@@ -550,10 +550,10 @@
       "en": "Found 6×, last 24 Aug",
       "ar": "وُجد 6×، آخر مرة 24 أغسطس"
     },
-    "gevonden-eur-2-450-op-de-24e": {
-      "nl": "Gevonden: € 2.450 op de 24e",
-      "en": "Found: € 2.450 on the 24th",
-      "ar": "وُجد: € 2.450 في يوم 24"
+    "gevonden-eur-3-300-op-de-24e": {
+      "nl": "Gevonden: € 3.300 op de 24e",
+      "en": "Found: € 3.300 on the 24th",
+      "ar": "وُجد: € 3.300 في يوم 24"
     },
     "gezien": {
       "nl": "Gezien",
@@ -1695,20 +1695,20 @@
       "en": "€ 165 per month set aside",
       "ar": "€ 165 شهريًا جانبًا"
     },
-    "eur-2-450-op-de-24e": {
-      "nl": "€ 2.450 op de 24e",
-      "en": "€ 2.450 on the 24th",
-      "ar": "€ 2.450 في يوم 24"
+    "eur-3-300-op-de-24e": {
+      "nl": "€ 3.300 op de 24e",
+      "en": "€ 3.300 on the 24th",
+      "ar": "€ 3.300 في يوم 24"
     },
     "eur-218-van-eur-253": {
       "nl": "€ 218 van € 253",
       "en": "€ 218 of € 253",
       "ar": "€ 218 من € 253"
     },
-    "eur-23-per-dag-nog-11-dagen-tot-salaris": {
-      "nl": "€ 23 per dag, nog 11 dagen tot salaris",
-      "en": "€ 23 per day, 11 days to payday",
-      "ar": "€ 23 في اليوم، 11 يومًا حتى الراتب"
+    "eur-37-per-dag-nog-11-dagen-tot-salaris": {
+      "nl": "€ 37 per dag, nog 11 dagen tot salaris",
+      "en": "€ 37 per day, 11 days to payday",
+      "ar": "€ 37 في اليوم، 11 يومًا حتى الراتب"
     },
     "eur-23-vandaag": {
       "nl": "€ 23 vandaag",
@@ -3820,10 +3820,10 @@
       "en": "€ 145 per month · 30 days notice",
       "ar": "€ 145 شهريًا · مهلة إلغاء 30 يومًا"
     },
-    "eur-2-450-per-maand-salarisdag-de-24e": {
-      "nl": "€ 2.450 per maand · salarisdag de 24e",
-      "en": "€ 2.450 per month · payday the 24th",
-      "ar": "€ 2.450 شهريًا · يوم الراتب 24"
+    "eur-3-300-per-maand-salarisdag-de-24e": {
+      "nl": "€ 3.300 per maand · salarisdag de 24e",
+      "en": "€ 3.300 per month · payday the 24th",
+      "ar": "€ 3.300 شهريًا · يوم الراتب 24"
     },
     "eur-210-tekort": {
       "nl": "€ 210 tekort",

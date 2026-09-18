@@ -1,4 +1,4 @@
-/* GENERATED from design/tokens.json on 2026-09-13T20:13:41.920Z. Do not edit. */
+/* GENERATED from design/tokens.json on 2026-09-18T00:38:05.012Z. Do not edit. */
 :root, [data-theme="light"] {
   --color-paper: #F2F4FA;
   --color-sheet: #FFFFFF;
@@ -13,12 +13,14 @@
   --color-hero-1: #1E3F98;
   --color-hero-2: #3A6FE0;
   --color-hero-glow: #7FB0F0;
+  --color-hero-negative-1: #8E1F1A;
   --color-fine: #1E9A63;
   --color-fine-bg: #E3F6EC;
   --color-tight: #D98A00;
   --color-tight-bg: #FFF3DC;
   --color-over: #DA3B34;
   --color-over-bg: #FDE7E5;
+  --color-camera: #0B0F17;
   --color-scrim: rgba(20,28,51,.45);
   --cat-boodschappen: #1F9D6A;
   --cat-uiteten: #E8772E;
@@ -78,12 +80,14 @@
   --color-hero-1: #1C3A8E;
   --color-hero-2: #3564D2;
   --color-hero-glow: #9CC3FF;
+  --color-hero-negative-1: #8E1F1A;
   --color-fine: #4CCB8E;
   --color-fine-bg: #153A2C;
   --color-tight: #F0B24A;
   --color-tight-bg: #3E2E10;
   --color-over: #F26B62;
   --color-over-bg: #442023;
+  --color-camera: #0B0F17;
   --color-scrim: rgba(0,0,0,.6);
   --cat-boodschappen: #4CCB8E;
   --cat-uiteten: #F59A5C;

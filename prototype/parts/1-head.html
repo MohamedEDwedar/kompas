@@ -8,11 +8,12 @@
   --color-paper:#F2F4FA; --color-sheet:#FFFFFF; --color-rule:#E3E7F0;
   --color-ink:#141C33; --color-ink-2:#5A6479; --color-ink-3:#9AA3B8;
   --color-brand:#2557D6; --color-brand-deep:#173C9C; --color-brand-soft:#E6EDFF; --color-on-brand:#FFFFFF;
-  --color-hero-1:#1E3F98; --color-hero-2:#3A6FE0; --color-hero-glow:#7FB0F0;
+  --color-hero-1:#1E3F98; --color-hero-2:#3A6FE0; --color-hero-glow:#7FB0F0; --color-hero-negative-1:#8E1F1A;
   --color-action:var(--color-brand);
   --color-fine:#1E9A63; --color-fine-bg:#E3F6EC; --color-tight:#D98A00; --color-tight-bg:#FFF3DC; --color-over:#DA3B34; --color-over-bg:#FDE7E5;
   --cat-boodschappen:#1F9D6A; --cat-uiteten:#E8772E; --cat-bezorgd:#E0455E; --cat-koffie:#B5722A; --cat-vervoer:#2F80ED; --cat-kleding:#8E4BD6; --cat-overig:#6B7A99;
   --cat-inkomen:#1E9A63; --cat-wonen:#0E8C8C; --cat-abonnementen:#5B5BD6; --cat-verzekeringen:#2A9DB5; --cat-openstaand:#DA3B34; --cat-sparen:#7C3AED; --cat-vers:#14A085; --cat-huishouden:#6B7A99; --cat-potjes:#D98A00; --cat-contracten:#5A6479;
+  --color-camera:#0B0F17;
   --color-scrim:rgba(20,28,51,.45);
   --shadow-card:0 1px 2px rgba(20,28,51,.05),0 8px 24px rgba(20,28,51,.07);
   --shadow-button:0 6px 16px rgba(37,87,214,.28);
@@ -22,10 +23,11 @@
   --color-paper:#0E1524; --color-sheet:#182238; --color-rule:#273350;
   --color-ink:#EEF2F9; --color-ink-2:#9AA6BE; --color-ink-3:#66738E;
   --color-brand:#7FA6FF; --color-brand-deep:#3A6FE0; --color-brand-soft:#213258; --color-on-brand:#0C1320;
-  --color-hero-1:#1C3A8E; --color-hero-2:#3564D2; --color-hero-glow:#9CC3FF;
+  --color-hero-1:#1C3A8E; --color-hero-2:#3564D2; --color-hero-glow:#9CC3FF; --color-hero-negative-1:#8E1F1A;
   --color-fine:#4CCB8E; --color-fine-bg:#153A2C; --color-tight:#F0B24A; --color-tight-bg:#3E2E10; --color-over:#F26B62; --color-over-bg:#442023;
   --cat-boodschappen:#4CCB8E; --cat-uiteten:#F59A5C; --cat-bezorgd:#F27083; --cat-koffie:#D9A066; --cat-vervoer:#6AA6FF; --cat-kleding:#B689F0; --cat-overig:#93A0BC;
   --cat-inkomen:#4CCB8E; --cat-wonen:#3FC2C2; --cat-abonnementen:#8E8EF5; --cat-verzekeringen:#5BC4DC; --cat-openstaand:#F26B62; --cat-sparen:#A78BFA; --cat-vers:#3FCFB0; --cat-huishouden:#93A0BC; --cat-potjes:#F0B24A; --cat-contracten:#9AA6BE;
+  --color-camera:#0B0F17;
   --color-scrim:rgba(0,0,0,.6);
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
   --shadow-button:0 6px 16px rgba(58,111,224,.35);
@@ -163,7 +165,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .hero .hero-bar i{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:3px;background:#fff}
 .hero .hero-bar b{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3);transform:translateX(-50%)}
 .hero .hero-foot{display:flex;justify-content:space-between;color:rgba(255,255,255,.75);font-size:12px;margin-top:8px}
-.hero.negative{background:linear-gradient(135deg,#8E1F1A,var(--color-over))}
+.hero.negative{background:linear-gradient(135deg,var(--color-hero-negative-1),var(--color-over))}
 .hero .num.ink-3{color:rgba(255,255,255,.5)}
 .hero .link{color:#fff;text-decoration:underline}
 
@@ -377,7 +379,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .tbl tr.ruler-row td{border-top:0;padding:0 0 8px}
 
 /* Camera */
-.camera{flex:1;background:#0B0F17;color:#fff;display:flex;flex-direction:column;position:relative}
+.camera{flex:1;background:var(--color-camera);color:#fff;display:flex;flex-direction:column;position:relative}
 .camera .guide{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:240px;height:400px;border:2px solid rgba(255,255,255,.7);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .camera .guide::before,.camera .guide::after{content:"";position:absolute;width:28px;height:28px;border:3px solid var(--color-hero-glow)}
 .camera .guide::before{left:-3px;top:-3px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}

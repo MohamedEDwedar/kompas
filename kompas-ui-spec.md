@@ -74,9 +74,11 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 | `color/brand-soft` | `#E6EDFF` | `#213258` | tinted backgrounds, secondary button |
 | `color/hero-1` → `hero-2` | `#1E3F98` → `#3A6FE0` | `#1C3A8E` → `#3564D2` | hero card, FAB, app icon (135°) |
 | `color/hero-glow` | `#7FB0F0` | `#9CC3FF` | hero highlight, logo north tick |
+| `color/hero-negative-1` | `#8E1F1A` | `#8E1F1A` | gradient start of the negative hero (→ `color/over`) |
 | `color/fine` / `fine-bg` | `#1E9A63` / `#E3F6EC` | `#4CCB8E` / `#153A2C` | status: on track |
 | `color/tight` / `tight-bg` | `#D98A00` / `#FFF3DC` | `#F0B24A` / `#3E2E10` | status: ahead of pace, limit reached |
 | `color/over` / `over-bg` | `#DA3B34` / `#FDE7E5` | `#F26B62` / `#442023` | status: over limit, at risk |
+| `color/camera` | `#0B0F17` | `#0B0F17` | camera viewfinder background (same in both themes) |
 | `color/scrim` | ink 45 % | black 60 % | behind sheets |
 
 | Category token | Light | Dark |
@@ -127,7 +129,7 @@ Lucide icons, stroke 1.75; 20 px in rows, 24 px in the tab bar (active tab: 2.0 
 Unchanged: sheet 220 ms ease-out; row confirm 180 ms collapse; hero count-up 300 ms after sync; reduce-motion → 0.
 
 ### 2.6 Money & date formatting
-`nl-NL` in **all** languages: `€ 1.234,56`; Western digits 0–9 (decided 13 Sep 2026). Cents always in hero, rows and sheets; whole euros on chart axes and rulers. Negative amounts never show a minus in lists; credits show `+ € 2.450,00`. Dates: relative within ±7 days ("vandaag / yesterday / أمس"), otherwise `12 sep` / `12 Sep` / `12 سبتمبر`. In Arabic every amount is wrapped in a left-to-right isolate so "€ 312 من € 480" never flips.
+`nl-NL` in **all** languages: `€ 1.234,56`; Western digits 0–9 (decided 13 Sep 2026). Cents always in hero, rows and sheets; whole euros on chart axes and rulers. Negative amounts never show a minus in lists; credits show `+ € 3.300,00`. Dates: relative within ±7 days ("vandaag / yesterday / أمس"), otherwise `12 sep` / `12 Sep` / `12 سبتمبر`. In Arabic every amount is wrapped in a left-to-right isolate so "€ 312 من € 480" never flips.
 
 ### 2.7 Brand
 - **Name:** Kompas (كومباس in Arabic). Store name "Kompas – safe to spend". Tagline: *Know what you can spend today.* / *Weet wat je vandaag kunt uitgeven.* / *اعرف كم تستطيع أن تنفق اليوم.* Promise line on splash and About: *Your data stays on your phone.*
@@ -229,7 +231,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **MoneyText** — props: `cents`, `size` (hero | l | m | meta), `sign` (none | plus). Renders `€ 1.234,56` with tabular figures; hero variant renders cents at 26 px on the same baseline. Never wraps.
 
-**HeroNumber** — gradient card (`hero-1 → hero-2`, radius 20, glow) with label, MoneyText(hero), `meta` line, a **cycle bar** (white fill + dot at elapsed fraction) and a foot row (cycle start · "dag 21 van 31" · payday) ("€ 23 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
+**HeroNumber** — gradient card (`hero-1 → hero-2`, radius 20, glow) with label, MoneyText(hero), `meta` line, a **cycle bar** (white fill + dot at elapsed fraction) and a foot row (cycle start · "dag 21 van 31" · payday) ("€ 37 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
 
 **PaceRuler** — the signature component. An 8-px track tinted with the category colour, a solid category-colour fill (tight → `tight`, over → `over` at 100 % on an `over-bg` track) from 0 to `spent/limit`, and a 2‑px `ink` tick at `elapsed` (fraction of cycle passed). Right‑aligned MoneyText `spent` of `limit` in `meta`. Variants: with label (category name left) · compact (no label, used in rows). States: fine · tight · over (fill turns solid status colour when over; fill extends to 100% and a small "+ € 32" appears after the limit).
 
@@ -290,6 +292,7 @@ Below the banners Today renders with whatever data exists (empty hero shows "—
 
 ### 5.2 Today (Vandaag)
 Purpose: answer "how much can I spend today" and surface what needs attention.
+The hero meta line is **safe‑to‑spend ÷ days left, floored to whole euros** (phone spec §11.2): € 412,30 ÷ 11 = € 37,48 → "€ 37 per dag". There is no `heroPerDayEuros` shortcut — it is always derived.
 ```
 ┌────────────────────────────────────────────┐
 │ Vandaag                          🔔3  💬  ⚙ │
@@ -297,7 +300,7 @@ Purpose: answer "how much can I spend today" and surface what needs attention.
 │                                              │
 │ Vrij te besteden                             │
 │ € 412,30                                     │  ← hero, cents at 26 px
-│ € 23 per dag, nog 11 dagen tot salaris       │
+│ € 37 per dag, nog 11 dagen tot salaris       │
 │                                              │
 │ [ Check ]  [ Wens ]  [ Contant ]             │  ← QuickActions
 │                                              │
@@ -361,7 +364,7 @@ Same as review, read‑only, with "Bewerken", linked transaction row, and "Verwi
 
 ### 5.9 Plan — hub
 Layout: To confirm block at top (ConfirmCards, max 3 visible + "Alle 14 bekijken") · then ListRows with value on the right:
-- Inkomen — `€ 2.450 op de 24e`
+- Inkomen — `€ 3.300 op de 24e`
 - Vaste lasten — `€ 1.830 per maand, 14 posten`
 - Potjes & kalender — `€ 165 per maand opzij`
 - Spaardoelen — `Buffer 32 %`
@@ -393,12 +396,24 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 │ Categorie  [Kleding ▾]   (optioneel)         │
 │ ──────────────────────────────────────────   │
 │ Krap.                          ← verdict line│
-│ Dit is 3,5 dag van je dagbudget.             │
+│ Dit is 2,13 dag van je dagbudget.            │
 │ Kleding staat dan op € 176 van € 150.        │
-│ Daarna € 16 per dag tot salaris.             │
+│ Daarna € 30 per dag tot salaris.             │
 │ [ Zet op wensenlijst ]      [ Sluiten ]      │
 ```
 Verdict words: **Past.** (`fine`) / **Krap.** (`tight`) / **Niet nu.** (`over`) — the verdict line is the only coloured text. Result recomputes as the amount changes (debounced).
+The rule is phone spec §11.5, no other thresholds:
+```
+allowance_days_cost = amount / daily_allowance
+category_after      = (spent + amount) / limit         (if budgeted)
+safe_after          = safe_to_spend − amount
+daily_after         = max(0, safe_after) / days_left
+verdict: 'over'  (safe_after < 0 ∨ new commitment risk)
+         'tight' (category_after > 1 ∨ daily_after < 0.5 × daily_allowance)
+         'fine'  (otherwise)
+```
+A BNPL purchase is checked at full price now, never as the first instalment.
+Demo: € 80 in Kleding (96 of 150) against € 412,30 → safe_after € 332,30, category_after 1,17 → **Krap.**
 
 ### 5.13 Wish sheet — label, amount, optional URL/category; "Beslis over 7 dagen" (14 if ≥ €250, editable). Confirmation toast "Geparkeerd tot 19 sep".
 
@@ -610,7 +625,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 
 ## 6. Flows to prototype (clickable paths)
 
-**A. First run** — Today (empty) → banner 1 → Import → pick file → progress → result → Today (data, banner 2) → Income sheet (prefilled "€ 2.450 op de 24e, gevonden 6×") → Bevestigen → Today (banner 3) → To confirm queue → swipe 3 cards, tap 1 to edit → Today (hero live, banner 4) → Bank → browser → callback → Today (SyncStatus "bijgewerkt").
+**A. First run** — Today (empty) → banner 1 → Import → pick file → progress → result → Today (data, banner 2) → Income sheet (prefilled "€ 3.300 op de 24e, gevonden 6×") → Bevestigen → Today (banner 3) → To confirm queue → swipe 3 cards, tap 1 to edit → Today (hero live, banner 4) → Bank → browser → callback → Today (SyncStatus "bijgewerkt").
 
 **B. Daily open** — cold start → Today renders from cache instantly → SyncStatus "bijwerken…" → hero counts to new value → "Te bevestigen [1 bon]" chip appears → tap → receipt review → Bevestigen → Today.
 
@@ -706,12 +721,12 @@ All frames below exist in the clickable prototype, in English, Dutch and Arabic,
 Not in the prototype (server-side or trivial): Telegram message layouts, the share card (see brand board), pull-to-refresh gesture, long-press gestures (the quick category sheet is reachable from the row).
 
 ### 11.2 Demo dataset (use these exact values so screens are consistent)
-- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 2.450,00 into the ABN AMRO betaalrekening. Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
+- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul / 24 jun / 24 mei credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
 - Fixed (monthly): Huur € 1.150 (24th), Energie (Eneco) € 145 (1st), Zorgverzekering € 142 (28th), Odido € 27 (15th), Ziggo € 52 (10th), Sportschool € 29 (1st), Netflix € 12, Spotify € 11, Gemeente (quarterly) € 95, Autoverzekering € 68. Fixed due this cycle € 1.830; paid so far € 680; remaining € 1.150 (rent).
 - Provisions: Vakantie € 1.200/yr → € 100/mo; Eigen risico € 385/yr → € 32/mo; APK/onderhoud € 400/yr → € 33/mo. Total € 165.
 - Goals: Buffer target € 3.000, saved € 960 (32 %), € 250/mo.
 - Budgets (limit / spent so far / Nibud): Boodschappen 480 / 312 / 420 · Uit eten 90 / 96 / 60 · Bezorgd 60 / 44 / — · Koffie & snacks 40 / 31 / — · Vervoer 120 / 41 / 110 · Kleding 150 / 96 / 70 · Overig 80 / 22 / —.
-- Safe to spend: 2.450 − 1.830 − 165 − 250 − 642 (variable spent) = **€ 412,30** → **€ 23** per day (11 days; show as € 37,48 only in the "Hoe is dit berekend?" sheet — the hero meta rounds to whole euros per day).
+- Safe to spend: 3.300 − 1.830 − 165 − 250 − 642,70 (variable spent) = **€ 412,30** → **€ 37** per day (11 days; € 412,30 ÷ 11 = € 37,48, shown in full only in the "Hoe is dit berekend?" sheet — the hero meta floors to whole euros per day).
 - Liabilities: Klarna € 412 outstanding — purchases: Zalando € 103 (3 × € 34,33, next 5 okt), Coolblue € 309 (30 dagen, due 28 sep); paths active: bank ✓, e‑mail ✓.
 - Contracts: Energie ends 1 mrt, notice 30 days. Zorgverzekering switch window shown.
 - Wishlist: Sneakers € 80 (decide 19 sep), Koptelefoon € 249 (decide 27 sep). Parked € 329.
@@ -735,6 +750,10 @@ Someone who has never seen the app can, in under a minute each: say how much the
 5. All three quick actions (Check / Wens / Contant) stay; a Klarna purchase is added from Openstaand, not from Today.
 6. Notifications follow the app language.
 7. Visual direction: colourful (§1.3) replaces the passbook restraint. Mark C "Dial". Store suffix "safe to spend". Western digits. English default, Dutch and Arabic peers.
+8. Per-day allowance = safe-to-spend ÷ days left, floored (17 Sep 2026). The prototype's "€ 23 per dag" is corrected to "€ 37 per dag".
+9. Pre-purchase check follows phone spec §11.5 (17 Sep 2026): € 80 in Kleding is `tight`, not `fine`.
+10. Tokens `camera` and `hero-negative-1` added (17 Sep 2026); the prototype's `.camera` and `.hero.negative` rules carry no colour literals any more.
+11. Demo salary € 3.300 from 24 Aug 2026 (18 Sep 2026, ruling A).
 
 ### 12.1 Conflict with the build spec
 `kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use IBM Plex Sans / IBM Plex Sans Arabic.
