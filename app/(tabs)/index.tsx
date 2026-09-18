@@ -1,4 +1,2 @@
-import { View, Text } from 'react-native';
-export default function Today() {
-  return <View testID="screen-today"><Text>{'today'}</Text></View>;
-}
+import { ScreenStub } from '@/components/ScreenStub';
+export default function Screen() { return <ScreenStub id="today" />; }
