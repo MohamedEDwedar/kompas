@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the app's string tables from design/strings.json.
-//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json
+//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json, i18n/months.json
 //   node tools/design-sync/gen-strings.mjs --check   → exits 1 when the generated files are stale or Arabic entries are missing
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ for (const [id, v] of Object.entries(src.strings)) {
   tables.nl[id] = v.nl; if (v.en != null) tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en ?? v.nl; // en null = untranslated in the prototype: t() falls back to nl
   if (v.ar == null && v.en != null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
 }
-const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns };
+const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months }; // months: full names for the date rules, which are JS functions in the prototype
 let stale = false;
 for (const [name, obj] of Object.entries(files)) {
   const content = JSON.stringify(obj, null, 2) + '\n';

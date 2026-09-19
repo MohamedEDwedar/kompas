@@ -26,7 +26,10 @@ test('composers are thin', () => {
 test('direction', () => { expect(dirOf('ar')).toBe('rtl'); expect(dirOf('nl')).toBe('ltr'); });
 test('tr skips "(function)"-sentinel rules and falls through to the token pass', () => {
   expect(tr('11 sep', 'en')).toBe('11 Sep');
-  expect(tr('11 sep', 'ar')).not.toContain('(function)');
+  expect(tr('11 sep', 'ar')).toBe('11 سبتمبر');
+  expect(tr("sep '26", 'ar')).toBe("سبتمبر '26");
+  expect(tr("sep '26", 'en')).toBe("Sep '26");
+  expect(tr('sep', 'ar')).toBe('سبت'); // bare abbreviation (chart axis) stays short
 });
 test('rules whose en/ar is the "(function)" sentinel are excluded from the compiled rule set', () => {
   const expected = (patterns as { en: unknown; ar: unknown }[]).filter(
@@ -131,7 +134,7 @@ test.each([
   ['tabBadge E-mail', () => compose.tabBadge('E-mail', 4, 'ar'), 'البريد · 4'],
   ['tabBadge Vaste lasten', () => compose.tabBadge('Vaste lasten', 9, 'ar'), 'التكاليف الثابتة · 9'],
   ['updatedAt', () => compose.updatedAt('09:41', 'ar'), 'حُدّث 09:41'],
-  ['expectedOn', () => compose.expectedOn('24 sep', 'ar'), 'متوقع 24 سبت'],
+  ['expectedOn', () => compose.expectedOn('24 sep', 'ar'), 'متوقع 24 سبتمبر'],
   ['viewAll', () => compose.viewAll(22, 'ar'), 'عرض الـ 22 كلها'],
   ['stepOf', () => compose.stepOf(2, 4, 'ar'), 'الخطوة 2 من 4'],
   ['dayOfCycle', () => compose.dayOfCycle(4, 30, 'ar'), 'اليوم 4 من 30'],
