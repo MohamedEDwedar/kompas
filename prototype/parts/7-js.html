@@ -11,8 +11,10 @@ const BUDGETS = [
   { key:'overig',       name:'Overig',        limit:80,  spent:22.7,nibud:null,median:40 },
 ];
 const TX = [
-  { d:'gisteren', sub:67.42, rows:[ { m:'Albert Heijn', cat:'Boodschappen', amt:67.42, receipt:true } ] },
-  { d:'12 sep', sub:38.38, rows:[ { m:'Lidl', cat:'Boodschappen', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
+  /* Albert Heijn, Lidl and Coffee Company are all 12 sep — Albert Heijn's own bank description says
+     12.09.26/14:31 and Lidl's receipt says "ma 12 sep" — so they are one group. They used to be split
+     across a 'gisteren' and a '12 sep' group, which are the same day and cannot both exist. */
+  { d:'gisteren', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Boodschappen', amt:67.42, receipt:true }, { m:'Lidl', cat:'Boodschappen', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
   { d:'11 sep', sub:142.94, rows:[ { m:'bol.com', cat:'Kleding', amt:103.00, pending:true, plan:'3 × € 34,33 · volgende 5 okt' }, { m:'Thuisbezorgd', cat:'Bezorgd', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
   { d:'10 sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
   { d:'9 sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Vervoer', amt:23.90 } ] },
@@ -107,7 +109,8 @@ function spark(pts, w=80, h=28, c){
 /* ===== Render ===== */
 function renderToday(){
   $('#today-rulers').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4]].map(b=>ruler(b)).join('');
-  $('#today-tx').innerHTML = TX.slice(0,2).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
+  /* slice(0,1): the most recent day. Was slice(0,2) when that same day was split across two groups. */
+  $('#today-tx').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 }
 let reviewOnly = false;
 function toggleReviewFilter(force){ reviewOnly = force===true ? true : !reviewOnly; $('#tx-review-filter').setAttribute('aria-pressed', reviewOnly); renderTx(); }
