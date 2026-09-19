@@ -25,7 +25,12 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
             <Txt weight="500">{tr(label)}</Txt>
           </View>
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
+        {/* prototype/parts/7-js.html:88 renders spent, "van X" and the over-badge as one plain text
+            run with no forced ltr wrapper (unlike `.t-amount`'s own isolate rule) — in RTL that run
+            mirrors as a whole via the ambient page direction while each MoneyText/LtrText amount
+            inside it still isolates its own digits. Forcing `direction:'ltr'` here (as this used to)
+            pinned the whole cluster to the wrong (LTR) reading order in Arabic. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MoneyText cents={spentCents} size="meta" whole color={color.ink} />
           <Txt style="meta" color={color['ink-2']}>{` ${tr(`van ${formatCents(limitCents, { whole: true })}`)}`}</Txt>
           {status === 'over' && (

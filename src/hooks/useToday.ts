@@ -184,10 +184,14 @@ export function useToday() {
       const payday = await getSetting<number>(db, 'payday');
       const cycle = payday != null ? cycleFor(payday, now) : null;
 
+      // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the
+      // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
+      // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
+      // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
       const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, inboxUnread, cycleTx, latest] = await Promise.all([
         listAccounts(db),
         cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
-        cycle ? fixedDueAndPaid(db, cycle.start, cycle.end) : Promise.resolve({ dueCents: 0, paidCents: 0, next: null }),
+        fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
         planTotals(db),
         getSetting<string>(db, 'lastSyncAt'),
         countCommitmentsToConfirm(db),

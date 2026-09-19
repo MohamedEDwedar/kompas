@@ -9,12 +9,14 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { dirOf } from '@/i18n';
 
-export function ScreenHeader({ title, sync, icons, back, right }: { title?: string; sync?: ReactNode; icons?: { name: IconName; onPress: () => void; count?: number; label: string }[]; back?: { label: string; onPress: () => void }; right?: ReactNode }) {
+export function ScreenHeader({ title, sync, icons, back, right, afterBrandBar }: { title?: string; sync?: ReactNode; icons?: { name: IconName; onPress: () => void; count?: number; label: string }[]; back?: { label: string; onPress: () => void }; right?: ReactNode; afterBrandBar?: boolean }) {
   const { color, space } = useTheme();
   const lang = useSession((s) => s.lang);
   const rtl = dirOf(lang) === 'rtl';
+  // prototype/parts/1-head.html:117 `.brandbar + .header{padding-top:10px}` — a header directly
+  // below a BrandBar gets 10px, not the plain header's 12px.
   return (
-    <View style={{ flexDirection: 'row', alignItems: back ? 'center' : 'flex-start', gap: 12, paddingTop: 12, paddingHorizontal: space.screen, paddingBottom: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: back ? 'center' : 'flex-start', gap: 12, paddingTop: afterBrandBar ? 10 : 12, paddingHorizontal: space.screen, paddingBottom: 8 }}>
       {back ? (
         <>
           <Press onPress={back.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, marginStart: -4 }}>

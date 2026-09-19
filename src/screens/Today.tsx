@@ -47,11 +47,14 @@ import {
 function FigureKey({ bold, rest }: { bold: string; rest?: string }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
+  // prototype/parts/1-head.html:123 `.phone[dir="rtl"] .kv .k{font-size:15px}` bumps only the plain
+  // (rest) part in Arabic; `.kv .k b` (the bold part) has no RTL override and stays 16px.
+  const restSize = lang === 'ar' ? 15 : 14;
   return (
     // prototype's `.kv .k` / `.kv .k b` set only font-size; line-height inherits .phone's body 24px.
     <Text style={{ fontFamily: fontFamily(lang, '400') }}>
       <Text style={{ fontSize: 16, lineHeight: 24, color: color.ink }}>{bold}</Text>
-      {rest ? <Text style={{ fontSize: 14, lineHeight: 24, color: color['ink-2'] }}>{` ${rest}`}</Text> : null}
+      {rest ? <Text style={{ fontSize: restSize, lineHeight: 24, color: color['ink-2'] }}>{` ${rest}`}</Text> : null}
     </Text>
   );
 }
@@ -83,6 +86,7 @@ export function Today() {
   const router = useRouter();
   const { color, space } = useTheme();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const now = useClock();
   const { data: model } = useToday();
   const { openSheet, showToast } = useOverlay();
@@ -142,9 +146,9 @@ export function Today() {
   const next = model.fixed.next;
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={state ? `screen-today-${state}` : 'screen-today'} style={{ flex: 1, backgroundColor: color.paper }}>
       <BrandBar icons={headerIcons} />
-      <ScreenHeader title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} />
+      <ScreenHeader title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} afterBrandBar />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {model.banners.map((b, i) => (
           <Banner key={i} title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />

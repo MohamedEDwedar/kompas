@@ -2,26 +2,31 @@ import { View, ActivityIndicator } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { useTheme } from '@/lib/theme';
 
-// 'ok' and 'never' both keep the fine (green) dot per the prototype reference; 'syncing' shows a
-// spinner instead of a dot.
-const TONE: Record<'ok' | 'syncing' | 'stale' | 'error' | 'never', 'fine' | 'tight' | 'over' | null> = {
+// prototype/parts/1-head.html:325-327 — `.sync` text is ink-2 by default; only the `.tight`/`.over`
+// modifier classes colour the TEXT too. The dot (`.sync::before`) is always coloured by state
+// ('ok'/'never' stay fine-green); 'syncing' hides the dot for a spinner instead.
+const DOT_TONE: Record<'ok' | 'syncing' | 'stale' | 'error' | 'never', 'fine' | 'tight' | 'over' | null> = {
   ok: 'fine',
   never: 'fine',
   stale: 'tight',
   error: 'over',
   syncing: null,
 };
+const TEXT_TONE: Partial<Record<'ok' | 'syncing' | 'stale' | 'error' | 'never', 'tight' | 'over'>> = {
+  stale: 'tight',
+  error: 'over',
+};
 
 export function SyncStatus({ state, text }: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string }) {
   const { color } = useTheme();
-  const tone = TONE[state];
-  const fg = tone ? color[tone] : color['ink-2'];
+  const dotTone = DOT_TONE[state];
+  const textTone = TEXT_TONE[state];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {state === 'syncing'
         ? <ActivityIndicator size="small" color={color.brand} /> // ponytail: platform spinner instead of hand-rolled CSS keyframe animation
-        : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: fg }} />}
-      <Txt style="meta" color={fg}>{text}</Txt>
+        : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotTone ? color[dotTone] : color['ink-2'] }} />}
+      <Txt style="meta" color={textTone ? color[textTone] : color['ink-2']}>{text}</Txt>
     </View>
   );
 }

@@ -3,7 +3,7 @@
   "screens": {
     "today": {
       "route": "/",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — data"
     },
@@ -15,19 +15,19 @@
     },
     "today-payday": {
       "route": "/?state=payday",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — payday + Sunday"
     },
     "today-negative": {
       "route": "/?state=negative",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — negative + stale"
     },
     "today-nopayday": {
       "route": "/?state=nopayday",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — no payday"
     },

@@ -13,8 +13,7 @@ import { t } from '@/i18n';
 // moved out of the screen's own header row). Sub-screens (with a back button) get a small mark
 // instead (`.brand-mini`) — out of scope here since Task 7 only covers Today's own header.
 export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => void; count?: number; label: string }[] }) {
-  const { color, space, shadow } = useTheme();
-  const [s1] = shadow.card;
+  const { color, space } = useTheme();
   const white = palette.light['on-brand']; // prototype mark is literally white in both themes, like HeroNumber's
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, paddingHorizontal: space.screen }}>
@@ -22,7 +21,11 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
         colors={[color['hero-1'], color['hero-2']]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowColor: s1.color, shadowOffset: { width: s1.x, height: s1.y }, shadowOpacity: 1, shadowRadius: s1.blur, elevation: 2 }}
+        // prototype/parts/1-head.html:108 .mark-sm's box-shadow: offset 0/4, blur 10, colour at 28%
+        // opacity — that colour is exactly color.hero-1 (theme/tokens.ts) tinted, so it's built with
+        // the tint() helper rather than a literal per AGENTS.md's no-colour-literal rule
+        // (shadow.card's own preset shadow didn't match this one).
+        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowColor: tint(color['hero-1'], 0.28), shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 10, elevation: 2 }}
       >
         <Svg width={19} height={19} viewBox="0 0 24 24">
           <Circle cx={12} cy={12} r={8.2} fill="none" stroke={white} strokeWidth={1.5} />
