@@ -175,6 +175,14 @@ export const fixture: Fixture = {
     { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
     { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
     { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+    /*
+     * Unlinked (no transactionId): Sheet/LinkReceipt's demo list (prototype/parts/5b-extra-sheets.html:16-28).
+     * status 'confirmed' (not 'parsed'/'needs_review'): these are already-read receipts just missing a
+     * matching bank debit, a different problem from "not yet reviewed" — countReceiptsToConfirm's "te
+     * bevestigen" badge (Today) must stay at 2, matching the reference this fixture was already tuned for.
+     */
+    { id: 4, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-08-23.jpg', createdAt: T },
+    { id: 5, source: 'lidl', externalId: 'LIDL-2026-08-26-0433', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, status: 'confirmed', createdAt: T },
   ],
 
   // The Lidl receipt, exactly the prototype's RECEIPT constant: 11 lines summing to EUR 34,18.
@@ -190,6 +198,52 @@ export const fixture: Fixture = {
     { id: 9, receiptId: 1, name: 'Bonus korting', qty: 1, lineTotalCents: -50, discountCents: 50, itemKind: 'other' },
     { id: 10, receiptId: 1, name: 'Brood volkoren', qty: 1, lineTotalCents: 219, itemKind: 'staple' },
     { id: 11, receiptId: 1, name: 'Kaas jong belegen', qty: 1, lineTotalCents: 527, itemKind: 'staple' },
+
+    /*
+     * The Albert Heijn receipt (id 2), exactly prototype/parts/3-scan-plan.html:58-64 (Screen/ReceiptDetail):
+     * 5 named items + 1 discount shown, then "... 9 meer" — 14 items total (discount doesn't count as an
+     * item), product sum 6862 - 120 discount = 6742 = the receipt's/transaction's own totalCents. This
+     * receipt had no items at all before Task 9 (a real data gap against the reference screen); added here
+     * rather than in the screen, per the "fix the fixture at its root" ruling.
+     */
+    { id: 12, receiptId: 2, name: 'Halfvolle melk 1,5L', qty: 2, lineTotalCents: 258, itemKind: 'staple' },
+    { id: 13, receiptId: 2, name: 'Komkommer', qty: 1, lineTotalCents: 99, itemKind: 'fresh' },
+    { id: 14, receiptId: 2, name: 'Kipfilet 500g', qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
+    { id: 15, receiptId: 2, name: 'Doritos nacho', qty: 1, lineTotalCents: 219, itemKind: 'snack' },
+    { id: 16, receiptId: 2, name: 'Cola zero 1,5L', qty: 1, lineTotalCents: 209, itemKind: 'drink' },
+    { id: 17, receiptId: 2, name: 'Bonus korting', qty: 1, lineTotalCents: -120, discountCents: 120, itemKind: 'other' },
+    { id: 18, receiptId: 2, name: 'Wasmiddel XL', qty: 1, lineTotalCents: 1198, itemKind: 'household' },
+    { id: 19, receiptId: 2, name: 'Kaas jong belegen 500g', qty: 1, lineTotalCents: 700, itemKind: 'staple' },
+    { id: 20, receiptId: 2, name: 'Kipfilet 1kg', qty: 1, lineTotalCents: 650, itemKind: 'fresh' },
+    { id: 21, receiptId: 2, name: 'Zalmfilet', qty: 1, lineTotalCents: 600, itemKind: 'fresh' },
+    { id: 22, receiptId: 2, name: 'Wijn rood', qty: 1, lineTotalCents: 550, itemKind: 'alcohol' },
+    { id: 23, receiptId: 2, name: 'Croissants 4-pack', qty: 1, lineTotalCents: 500, itemKind: 'staple' },
+    { id: 24, receiptId: 2, name: 'Appels 1kg', qty: 1, lineTotalCents: 450, itemKind: 'fresh' },
+    { id: 25, receiptId: 2, name: 'Yoghurt naturel', qty: 1, lineTotalCents: 400, itemKind: 'staple' },
+    { id: 26, receiptId: 2, name: 'Koffiebonen', qty: 1, lineTotalCents: 380, itemKind: 'staple' },
+
+    // Unlinked Jumbo receipt (id 4): 8 items summing to EUR 23,90 ("Jumbo, 8 artikelen" dict entry).
+    { id: 27, receiptId: 4, name: 'Product 1', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 28, receiptId: 4, name: 'Product 2', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 29, receiptId: 4, name: 'Product 3', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 30, receiptId: 4, name: 'Product 4', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 31, receiptId: 4, name: 'Product 5', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 32, receiptId: 4, name: 'Product 6', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 33, receiptId: 4, name: 'Product 7', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 34, receiptId: 4, name: 'Product 8', qty: 1, lineTotalCents: 290, itemKind: 'other' },
+
+    // Unlinked Lidl receipt (id 5): 11 items summing to EUR 41,12 ("Lidl, 11 artikelen" dict entry).
+    { id: 35, receiptId: 5, name: 'Product 1', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 36, receiptId: 5, name: 'Product 2', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 37, receiptId: 5, name: 'Product 3', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 38, receiptId: 5, name: 'Product 4', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 39, receiptId: 5, name: 'Product 5', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 40, receiptId: 5, name: 'Product 6', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 41, receiptId: 5, name: 'Product 7', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 42, receiptId: 5, name: 'Product 8', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 43, receiptId: 5, name: 'Product 9', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 44, receiptId: 5, name: 'Product 10', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 45, receiptId: 5, name: 'Product 11', qty: 1, lineTotalCents: 212, itemKind: 'other' },
   ],
 
   itemKindCache: [

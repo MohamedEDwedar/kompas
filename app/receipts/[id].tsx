@@ -1,2 +1,7 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="receipt-detail" />; }
+import { useLocalSearchParams } from 'expo-router';
+import { ReceiptDetail } from '@/screens/ReceiptDetail';
+
+export default function Screen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <ReceiptDetail id={id} />;
+}

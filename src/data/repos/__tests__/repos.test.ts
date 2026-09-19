@@ -2,7 +2,9 @@ import { transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
-import { getTransaction, listTransactions } from '../transactions';
+import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
+import { listUnlinkedReceipts } from '../receipts';
+import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
@@ -147,4 +149,46 @@ test('getTransaction joins category, commitment and account detail', async () =>
   expect(tx?.accountIbanMasked).toBe('NL•• •••• 1234');
   expect(tx?.receiptId).toBe(2);
   expect(await getTransaction(db, 999999)).toBeNull();
+});
+
+// Task 9: routes.json's tx-detail/tx-detail-commit/tx-detail-pending links a transaction by its
+// dedupeHash (stable across a reseed), not its raw autoincrement id.
+test('getTransactionByHash resolves the same row a numeric id would', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const byHash = await getTransactionByHash(db, 'demo-tx-15'); // Albert Heijn, 12 Sep, € 67,42
+  expect(byHash?.id).toBe(101);
+  expect(byHash?.displayName).toBe('Albert Heijn');
+  expect(await getTransactionByHash(db, 'no-such-hash')).toBeNull();
+});
+
+test('listCategories returns every category with its kind', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listCategories(db);
+  expect(rows).toHaveLength(13);
+  expect(rows.find((r) => r.key === 'wonen')?.kind).toBe('fixed');
+  expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
+});
+
+test('listMerchantSuggestedCategories maps bol.com to Kleding (the pending purchase\'s implied category)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listMerchantSuggestedCategories(db);
+  expect(rows.find((r) => r.merchantKey === 'bol.com')).toEqual({ merchantKey: 'bol.com', key: 'kleding', label: 'Kleding' });
+});
+
+test('getPrimaryLiabilityDueDay returns the Klarna liability\'s due day', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await getPrimaryLiabilityDueDay(db)).toBe(5);
+});
+
+test('listUnlinkedReceipts returns the Jumbo/Lidl rows with their real item counts', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listUnlinkedReceipts(db);
+  expect(rows).toHaveLength(2);
+  expect(rows.find((r) => r.merchant === 'Jumbo' && r.purchasedAt.startsWith('2026-08-23'))).toMatchObject({ itemCount: 8, totalCents: 2390, source: 'photo' });
+  expect(rows.find((r) => r.merchant === 'Lidl' && r.purchasedAt.startsWith('2026-08-26'))).toMatchObject({ itemCount: 11, totalCents: 4112, source: 'lidl' });
 });

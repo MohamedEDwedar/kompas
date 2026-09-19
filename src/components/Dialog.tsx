@@ -9,10 +9,16 @@ export function Dialog({ title, body, actions }: { title: string; body: string; 
   const [s1, s2] = shadow.card;
   const focusRef = useRef<View>(null);
   useEffect(() => {
-    if (!actions.some((a) => a.autofocus)) return;
-    // ponytail: focuses the wrapper around the safe choice, not the button itself (Button
-    // doesn't forward a ref) — good enough for screen-reader placement; wrap Button in
-    // forwardRef if this needs to focus the pressable itself.
+    // findNodeHandle throws unconditionally on web ("not supported... use the ref property
+    // instead" — react-native-web forwards refs straight to the DOM node, which has no
+    // AccessibilityInfo.setAccessibilityFocus equivalent); this dialog is the first real
+    // openDialog() call site in the app (Task 9's delete-receipt), which is what surfaced it.
+    // ponytail: native-only for now, still best-effort (see below) — a web screen-reader
+    // focus story can follow if this needs it.
+    if (Platform.OS === 'web' || !actions.some((a) => a.autofocus)) return;
+    // focuses the wrapper around the safe choice, not the button itself (Button doesn't
+    // forward a ref) — good enough for screen-reader placement; wrap Button in forwardRef
+    // if this needs to focus the pressable itself.
     const tag = findNodeHandle(focusRef.current);
     if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
   }, [actions]);

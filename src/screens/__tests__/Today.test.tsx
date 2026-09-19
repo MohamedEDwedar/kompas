@@ -9,6 +9,9 @@ import { belowZero } from '@/i18n/compose';
 // during render, so a bare stub is enough (same reasoning as TabBar's tests using fake navigation props).
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
+// TabScreen (shared BrandBar+header shell, Task 9) reads this hook for the bell/chat/settings cluster —
+// mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
+jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
 const mockUseToday = useToday as unknown as jest.Mock;
 
 // A fully-populated "data" state model; each test overrides only what that state changes, mirroring
@@ -34,7 +37,7 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     ],
     toConfirm: { fixed: 3, receipts: 2 },
     latest: [
-      { id: 1, kind: 'transaction', name: 'Albert Heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
+      { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
     ],
     inboxUnread: 2,
     sync: { state: 'ok', text: 'bijgewerkt 14:02' },

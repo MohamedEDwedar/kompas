@@ -7,8 +7,12 @@ import { Wish } from '../Wish';
 import { Cash } from '../Cash';
 import { Accounts } from '../Accounts';
 import { IncomeEdit } from '../IncomeEdit';
+import { CategoryPicker } from '../CategoryPicker';
+import { LinkReceipt } from '../LinkReceipt';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
+import { useCategories } from '@/hooks/useCategories';
+import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 
@@ -17,8 +21,12 @@ import { useSession } from '@/state/session';
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday'), useToday: jest.fn() }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
+jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
+jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
 const mockUseToday = useToday as unknown as jest.Mock;
 const mockUseAccounts = useAccountsSheet as unknown as jest.Mock;
+const mockUseCategories = useCategories as unknown as jest.Mock;
+const mockUseUnlinkedReceipts = useUnlinkedReceipts as unknown as jest.Mock;
 
 function model(overrides: Partial<TodayModel> = {}): TodayModel {
   return {
@@ -69,6 +77,20 @@ beforeEach(() => {
       ],
       totalCents: 181240,
     },
+  });
+  mockUseCategories.mockReturnValue({
+    data: [
+      { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
+      { id: 6, key: 'kleding', label: 'Kleding', kind: 'variable' },
+      { id: 11, key: 'wonen', label: 'Wonen', kind: 'fixed' },
+      { id: 8, key: 'inkomen', label: 'Inkomen', kind: 'income' },
+    ],
+  });
+  mockUseUnlinkedReceipts.mockReturnValue({
+    data: [
+      { id: 4, merchant: 'Jumbo', source: 'photo', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, itemCount: 8 },
+      { id: 5, merchant: 'Lidl', source: 'lidl', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, itemCount: 11 },
+    ],
   });
 });
 afterEach(() => jest.useRealTimers());
@@ -127,4 +149,26 @@ test('IncomeEdit shows the detected income and confirms', async () => {
   await fireEvent.press(getByText('Confirm'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+});
+
+test('CategoryPicker groups by kind, marks the selected row and saves + toasts on press', async () => {
+  const { getByText, getByTestId } = await renderSheet(<CategoryPicker />);
+  expect(getByText('Category')).toBeTruthy();
+  expect(getByText('Variable')).toBeTruthy();
+  expect(getByText('Fixed costs')).toBeTruthy();
+  // default selectedKey is 'boodschappen'
+  expect(getByTestId('icon-check')).toBeTruthy();
+  await fireEvent.press(getByText('Clothing'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 14 earlier transactions');
+});
+
+test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
+  const { getByText } = await renderSheet(<LinkReceipt />);
+  expect(getByText('Link receipt')).toBeTruthy();
+  expect(getByText('Jumbo, 8 items')).toBeTruthy();
+  expect(getByText('Lidl, 11 items')).toBeTruthy();
+  await fireEvent.press(getByText('Jumbo, 8 items'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
 });

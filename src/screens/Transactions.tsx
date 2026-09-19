@@ -1,0 +1,104 @@
+import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { TabScreen } from '@/components/TabScreen';
+import { SearchField } from '@/components/SearchField';
+import { Chip } from '@/components/Chip';
+import { EmptyState } from '@/components/EmptyState';
+import { List } from '@/components/List';
+import { TransactionRow, type TxRowModel } from '@/components/TransactionRow';
+import { Txt } from '@/components/primitives/Txt';
+import { LtrText } from '@/components/primitives/LtrText';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useTransactions } from '@/hooks/useTransactions';
+import { t } from '@/i18n';
+import { tabBadge, nothingFoundFor } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+
+interface DayGroup { label: string; subtotalCents: number; rows: TxRowModel[] }
+
+// Consecutive rows sharing a rendered day label (relativeDay/formatDay) form one group — the underlying
+// query is already booking-date descending, so same-day rows are always contiguous. Subtotal is the sum
+// of that day's debits only (prototype/parts/7-js.html's TX array's own `sub` values), shown via MoneyText
+// only when non-zero (task-9-brief.md: "empty when 0").
+export function groupByDay(rows: TxRowModel[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  for (const r of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.label === r.dateLabel) last.rows.push(r);
+    else groups.push({ label: r.dateLabel, subtotalCents: 0, rows: [r] });
+  }
+  for (const g of groups) g.subtotalCents = g.rows.reduce((a, r) => (r.amountCents < 0 ? a - r.amountCents : a), 0);
+  return groups;
+}
+
+export function Transactions() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
+  const { color, space } = useTheme();
+  const { data: rows } = useTransactions();
+  const [query, setQuery] = useState('');
+  const [reviewOnly, setReviewOnly] = useState(false);
+
+  const reviewCount = useMemo(() => (rows ?? []).filter((r) => r.needsReview).length, [rows]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (rows ?? []).filter((r) => (!reviewOnly || r.needsReview) && (!q || r.name.toLowerCase().includes(q)));
+  }, [rows, query, reviewOnly]);
+
+  const groups = useMemo(() => groupByDay(filtered), [filtered]);
+
+  function openRow(tx: TxRowModel) {
+    router.push(tx.kind === 'purchase' ? `/purchases/${tx.id}` : `/transactions/${tx.id}`);
+  }
+
+  const isEmptyDataset = state === 'empty';
+
+  return (
+    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)}>
+      <SearchField value={query} onChange={setQuery} placeholder={t('zoek-winkel-of-omschrijving', lang)} />
+      {!isEmptyDataset && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginTop: 12, marginHorizontal: -space.screen }}
+          contentContainerStyle={{ paddingHorizontal: space.screen, gap: 8 }}
+        >
+          <Chip variant="filter" icon="chev-d" label={t('deze-periode', lang)} />
+          <Chip variant="filter" icon="chev-d" label={t('categorie', lang)} />
+          <Chip variant="filter" icon="chev-d" label={t('rekening', lang)} />
+          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
+        </ScrollView>
+      )}
+
+      {isEmptyDataset ? (
+        <EmptyState
+          icon="tx"
+          text={t('nog-geen-transacties', lang)}
+          action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
+          paddingTop={96}
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
+      ) : (
+        groups.map((g) => (
+          <View key={g.label}>
+            {/* prototype/parts/1-head.html:227-228 .day-head: 13px/500/ink-2, padding 20 4 6 (first: 8 top). */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 6 }}>
+              <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{g.label}</Txt>
+              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
+            </View>
+            <List>
+              {g.rows.map((tx) => (
+                <TransactionRow key={tx.id} tx={tx} onPress={() => openRow(tx)} hideDate />
+              ))}
+            </List>
+          </View>
+        ))
+      )}
+    </TabScreen>
+  );
+}

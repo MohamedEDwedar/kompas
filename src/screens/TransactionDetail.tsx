@@ -1,0 +1,173 @@
+import { useMemo } from 'react';
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { LtrText } from '@/components/primitives/LtrText';
+import { Avatar } from '@/components/Avatar';
+import { MoneyText } from '@/components/MoneyText';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Chip } from '@/components/Chip';
+import { Card } from '@/components/Card';
+import { Switch } from '@/components/Switch';
+import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { CopyBlock } from '@/components/CopyBlock';
+import { PurchasePlan } from '@/components/PurchasePlan';
+import { List } from '@/components/List';
+import { ReceiptItemRow } from '@/components/ReceiptItemRow';
+import { Press } from '@/components/primitives/Pressable';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useTransaction } from '@/hooks/useTransaction';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useMerchantCount } from '@/hooks/useMerchantCount';
+import { t, tr } from '@/i18n';
+import { partOfFixedCost, receiptItems } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
+
+// bol.com's order number lives only in its raw description text (no order-number field/purchases
+// table yet, fixture.ts's own comment: "Phase 6 moves it") — derived here rather than fabricated.
+function orderNumberFrom(descriptionRaw: string): string | null {
+  return /bestelnummer ([\d ]+)/i.exec(descriptionRaw)?.[1]?.trim() ?? null;
+}
+
+export function TransactionDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space } = useTheme();
+  const { openSheet, showToast } = useOverlay();
+  const { data: tx } = useTransaction(id);
+  const { data: receipt } = useReceipt(tx?.receiptId);
+  const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
+
+  const back = useMemo(() => ({ label: t('transacties', lang), onPress: () => router.back() }), [lang, router]);
+
+  if (!tx) return null;
+
+  const isPending = tx.pending;
+  const isCommitment = !!tx.commitmentLabel;
+
+  return (
+    <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={back} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <MoneyText cents={tx.amountCents} size="l" color={color.ink} testID="tx-amount" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+          <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
+          <Txt weight="600">{tx.name}</Txt>
+        </View>
+
+        {isPending ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+            <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
+            <Chip label={t('e-mail')} sm />
+            <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
+            {tx.categoryKey && <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} sm />}
+          </View>
+        ) : (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
+            {tx.dateLabel} · {tx.accountName} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
+          </Txt>
+        )}
+
+        {isCommitment && (
+          <Card style={{ marginTop: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
+            <Switch value onChange={() => { /* demo: visual-only, no persistence */ }} label={partOfFixedCost(tx.commitmentLabel!, lang)} sub={t('zet-uit-om-te-ontkoppelen', lang)} />
+          </Card>
+        )}
+
+        {isPending && tx.klarnaInstalments && tx.klarnaPerInstalmentCents != null && tx.klarnaNextDate && (
+          <PurchasePlan
+            installments={tx.klarnaInstalments}
+            perInstallmentCents={tx.klarnaPerInstalmentCents}
+            nextDateLabel={formatDay(tx.klarnaNextDate, lang)}
+            orderNumber={orderNumberFrom(tx.descriptionRaw) ?? ''}
+          />
+        )}
+
+        {isPending && (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
+            {t('nog-niet-gezien-op-je-bankrekening-telt-al-mee-i', lang)}
+          </Txt>
+        )}
+
+        {isPending && (
+          <>
+            <SectionHeader title={t('artikelen', lang)} />
+            {/* prototype/parts/4b-extra-screens.html:124-127 — bol.com's own two items; no purchases/
+                items table yet (see the module comment), so these are the demo's own fixed content. */}
+            <List card>
+              <ReceiptItemRow name={t('sneakers-maat-43', lang)} priceCents={8995} />
+              <ReceiptItemRow name={t('sokken-3-pack', lang)} priceCents={1305} />
+            </List>
+          </>
+        )}
+
+        {!isPending && (
+          <>
+            <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
+            {tx.categoryKey && (
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />
+              </View>
+            )}
+          </>
+        )}
+
+        {!isPending && (
+          <>
+            <SectionHeader title={t('bon', lang)} />
+            {tx.receiptId && receipt ? (
+              <Press
+                onPress={() => router.push(`/receipts/${receipt.id}`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}
+              >
+                <Icon name="receipt" size={20} color={color['ink-2']} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt weight="500" numberOfLines={1}>{receiptItems(receipt.merchant, receipt.items.length, lang)}</Txt>
+                  <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+                </View>
+                <MoneyText cents={receipt.totalCents} size="m" />
+                <Icon name="chev-r" size={20} color={color['ink-3']} />
+              </Press>
+            ) : (
+              <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt')} />
+            )}
+          </>
+        )}
+
+        {!isPending && (
+          <>
+            <SectionHeader title={t('bankomschrijving', lang)} />
+            <CopyBlock text={tx.descriptionRaw} />
+          </>
+        )}
+
+        {isPending ? (
+          <View style={{ marginTop: 32, gap: 4 }}>
+            <Button
+              label={t('betaald-met-cadeaukaart-of-contant', lang)}
+              variant="text"
+              padding={0}
+              onPress={() => showToast(t('gemarkeerd-als-betaald-met-cadeaukaart', lang))}
+            />
+            <Button
+              label={t('negeer-deze-aankoop', lang)}
+              variant="text"
+              color={color.over}
+              padding={0}
+              onPress={() => showToast(t('aankoop-genegeerd', lang))}
+            />
+          </View>
+        ) : (
+          <View style={{ marginTop: 32, gap: 4 }}>
+            <Button label={t('markeer-als-vaste-last', lang)} variant="text" padding={0} onPress={() => showToast(t('kandidaat-aangemaakt-bevestig-in-plan', lang))} />
+            <Button label={t('markeer-als-inkomen', lang)} variant="text" padding={0} onPress={() => showToast(t('kandidaat-aangemaakt-bevestig-in-plan', lang))} />
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}

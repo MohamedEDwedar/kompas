@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, like, lte, or } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, categories, commitments, transactions } from '../schema';
+import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { maskIban, shortName } from './accounts';
 
 export interface TxRowRaw {
@@ -116,7 +116,8 @@ export async function listTransactions(
   return rows.map(toRow);
 }
 
-export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | null> {
+// Shared query body for getTransaction/getTransactionByHash: only the where-clause differs.
+async function selectDetail(db: Db, where: ReturnType<typeof eq>): Promise<TxDetailRaw | null> {
   const rows = await db
     .select({
       ...ROW_COLUMNS,
@@ -128,7 +129,7 @@ export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | 
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .leftJoin(commitments, eq(transactions.commitmentId, commitments.id))
     .leftJoin(accounts, eq(transactions.accountId, accounts.id))
-    .where(eq(transactions.id, id))
+    .where(where)
     .limit(1);
   const r = rows[0];
   if (!r) return null;
@@ -140,4 +141,44 @@ export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | 
     accountName: (r.accountName as string) ?? '',
     accountIbanMasked: maskIban(r.accountIban as string | null),
   };
+}
+
+export async function getTransaction(db: Db, id: number): Promise<TxDetailRaw | null> {
+  return selectDetail(db, eq(transactions.id, id));
+}
+
+// Demo routes reference a transaction by its dedupeHash rather than its numeric id (routes.json's
+// tx-detail/tx-detail-commit/tx-detail-pending), since a hash is stable across a reseed and a raw
+// autoincrement id isn't; app/(tabs)/transactions/[id].tsx and app/purchases/[id].tsx resolve a
+// non-numeric route param through this.
+export async function getTransactionByHash(db: Db, hash: string): Promise<TxDetailRaw | null> {
+  return selectDetail(db, eq(transactions.dedupeHash, hash));
+}
+
+/** Every category, grouped by kind for CategoryPicker (Task 9) — the real taxonomy, not a curated subset. */
+export interface CategoryRow { id: number; key: string; label: string; kind: string }
+export async function listCategories(db: Db): Promise<CategoryRow[]> {
+  const rows = await db.select({ id: categories.id, key: categories.key, label: categories.name, kind: categories.kind }).from(categories);
+  return rows;
+}
+
+/** Count of other transactions sharing this merchant (CategoryPicker's "apply to N earlier transactions"). */
+export async function countByMerchant(db: Db, merchantKey: string, excludeId: number): Promise<number> {
+  const rows = await db.select({ id: transactions.id }).from(transactions).where(eq(transactions.merchantKey, merchantKey));
+  return rows.filter((r) => r.id !== excludeId).length;
+}
+
+/**
+ * Every merchant's rule-suggested category, keyed by merchantKey — a "pending purchase" (manual source,
+ * no categoryId/commitmentId yet, e.g. the demo's bol.com row) has no real category assigned, but its
+ * merchant rule already names one (merchantRules seeds 'bol.com' -> Kleding); mapTxRow (useTransactions.ts)
+ * uses this to show that suggested category for a pending row specifically, never for a plain needsReview
+ * row (which intentionally shows no category chip, only "?").
+ */
+export interface MerchantCategory { merchantKey: string; key: string; label: string }
+export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantCategory[]> {
+  return db
+    .select({ merchantKey: merchantRules.merchantKey, key: categories.key, label: categories.name })
+    .from(merchantRules)
+    .innerJoin(categories, eq(merchantRules.categoryId, categories.id));
 }

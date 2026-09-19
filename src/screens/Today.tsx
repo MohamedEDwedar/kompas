@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { useRouter, type Href } from 'expo-router';
-import { ScrollView, View, Text } from 'react-native';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { BrandBar } from '@/components/BrandBar';
+import { View, Text } from 'react-native';
+import { TabScreen } from '@/components/TabScreen';
 import { SyncStatus } from '@/components/SyncStatus';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
@@ -34,7 +33,6 @@ import {
   daysAgo,
   dayOfCycle,
   fixedCostsCount,
-  inboxUnread,
   paydayOn,
   perDayUntilPayday,
   receiptCount,
@@ -84,7 +82,7 @@ function Figures({ children }: { children: ReactNode }) {
 
 export function Today() {
   const router = useRouter();
-  const { color, space } = useTheme();
+  const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const now = useClock();
@@ -115,12 +113,6 @@ export function Today() {
     return actions;
   }
 
-  const headerIcons = [
-    { name: 'bell' as const, onPress: () => router.push('/inbox'), count: model.inboxUnread, label: model.inboxUnread > 0 ? inboxUnread(model.inboxUnread, lang) : t('inbox', lang) },
-    { name: 'chat' as const, onPress: () => router.push('/chat'), label: t('chat', lang) },
-    { name: 'settings' as const, onPress: () => router.push('/settings'), label: t('instellingen', lang) },
-  ];
-
   const heroMeta = isSetup
     ? t('importeer-eerst-je-transacties', lang)
     : isNoPayday
@@ -146,10 +138,7 @@ export function Today() {
   const next = model.fixed.next;
 
   return (
-    <View testID={state ? `screen-today-${state}` : 'screen-today'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <BrandBar icons={headerIcons} />
-      <ScreenHeader title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} afterBrandBar />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+    <TabScreen testID={state ? `screen-today-${state}` : 'screen-today'} title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />}>
         {model.banners.map((b, i) => (
           <Banner key={i} title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
         ))}
@@ -274,7 +263,6 @@ export function Today() {
             </List>
           </>
         )}
-      </ScrollView>
-    </View>
+    </TabScreen>
   );
 }

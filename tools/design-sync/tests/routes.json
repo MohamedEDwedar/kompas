@@ -63,37 +63,37 @@
     },
     "transactions": {
       "route": "/transactions",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Transactions"
     },
     "transactions-empty": {
       "route": "/transactions?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Transactions — empty"
     },
     "tx-detail": {
-      "route": "/transactions/demo-ah-67-42",
-      "status": "planned",
+      "route": "/transactions/demo-tx-15",
+      "status": "done",
       "group": "Transacties",
       "label": "Transaction detail"
     },
     "receipt-detail": {
-      "route": "/receipts/demo-ah-10sep",
-      "status": "planned",
+      "route": "/receipts/2",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail"
     },
     "tx-detail-commit": {
-      "route": "/transactions/demo-huur-1150",
-      "status": "planned",
+      "route": "/transactions/demo-tx-2",
+      "status": "done",
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
     "tx-detail-pending": {
       "route": "/purchases/demo-bol-103",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Detail — pending purchase (mail, Klarna)"
     },
@@ -375,11 +375,11 @@
     "sh-cash": { "route": "/?sheet=sh-cash", "status": "done", "label": "Cash" },
     "sh-income": { "route": "/?sheet=sh-income", "status": "done", "label": "IncomeEdit" },
     "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "planned", "label": "CandidateEdit" },
-    "sh-category": { "route": "/?sheet=sh-category", "status": "planned", "label": "CategoryPicker" },
+    "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
     "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
     "sh-decide": { "route": "/?sheet=sh-decide", "status": "planned", "label": "WishDecide" },
     "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
-    "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "planned", "label": "LinkReceipt" },
+    "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "done", "label": "LinkReceipt" },
     "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "planned", "label": "ItemEdit" },
     "sh-provision": { "route": "/?sheet=sh-provision", "status": "planned", "label": "ProvisionEdit" },
     "sh-goal": { "route": "/?sheet=sh-goal", "status": "planned", "label": "GoalEdit" },

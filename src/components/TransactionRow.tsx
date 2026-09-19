@@ -13,6 +13,7 @@ export interface TxRowModel {
   id: number;
   kind: 'transaction' | 'purchase';
   name: string;
+  merchantKey: string;
   initials: string;
   categoryKey: string | null;
   categoryLabel: string | null;
@@ -21,6 +22,7 @@ export interface TxRowModel {
   income: boolean;
   dateLabel: string;
   hasReceipt: boolean;
+  receiptId: number | null;
   needsReview: boolean;
   pending: boolean;
   mail: boolean;
@@ -29,7 +31,7 @@ export interface TxRowModel {
   accountShort: string | null;
 }
 
-export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () => void }) {
+export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPress: () => void; hideDate?: boolean }) {
   const { color, size } = useTheme();
   const mainColor = tx.pending ? color['ink-2'] : color.ink;
   return (
@@ -42,7 +44,10 @@ export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () =>
           {tx.needsReview && <Chip label="?" sm />}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-          <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
+          {/* prototype/parts/7-js.html txRow(): the day is only in `l2` when the caller merges its own
+              group's `d` in (Today's mixed preview); the dedicated Transactions list already has a
+              per-day header, so its own rows never repeat the date (hideDate, Task 9). */}
+          {!hideDate && <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>}
           {tx.commitmentLabel ? (
             <Txt style="meta" color={color['ink-2']}>{fixedCostLabel(tx.commitmentLabel)}</Txt>
           ) : tx.categoryLabel && tx.categoryKey ? (

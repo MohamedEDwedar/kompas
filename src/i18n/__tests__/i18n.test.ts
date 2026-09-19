@@ -107,6 +107,16 @@ test.each([
   ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'en'), 'Clothing would then be at € 176 of € 150.'],
   ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'en'), 'Per day, 11 days'],
   ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'en'), '24th'],
+  ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'en'), 'Albert Heijn, 14 items'],
+  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'en'), 'Jumbo, 8 items'],
+  ['receiptSource (demo)', () => compose.receiptSource('23 aug', 'foto', 'en'), '23 Aug · photo'],
+  ['receiptSource (demo 2)', () => compose.receiptSource('26 aug', 'Lidl Plus', 'en'), '26 Aug · Lidl Plus'],
+  ['receiptsNear (demo)', () => compose.receiptsNear(3, '24 aug', 'en'), 'Receipts without a transaction, ± 3 days around 24 Aug'],
+  ['partOfFixedCost (demo)', () => compose.partOfFixedCost('Huur', 'en'), 'Part of fixed cost: Rent'],
+  ['applyToEarlier (demo)', () => compose.applyToEarlier(14, 'Albert Heijn', 'en'), 'Also apply to 14 earlier Albert Heijn transactions'],
+  ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'en'), 'Category Groceries saved, also applied to 14 earlier transactions'],
+  ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'en'), 'Category Clothing saved, also applied to 2 earlier transactions'],
+  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'en'), 'The 14 items disappear from your insights. The transaction stays.'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -171,6 +181,16 @@ test.each([
   ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح € 176 من € 150.'],
   ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
   ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
+  ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'ar'), 'Albert Heijn، 14 صنفًا'],
+  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'ar'), 'Jumbo، 8 أصناف'],
+  ['receiptSource (demo)', () => compose.receiptSource('23 aug', 'foto', 'ar'), '23 أغسطس · صورة'],
+  ['receiptSource (demo 2)', () => compose.receiptSource('26 aug', 'Lidl Plus', 'ar'), '26 أغسطس · Lidl Plus'],
+  ['receiptsNear (demo)', () => compose.receiptsNear(3, '24 aug', 'ar'), 'إيصالات بلا معاملة، ± 3 أيام حول 24 أغسطس'],
+  ['partOfFixedCost (demo)', () => compose.partOfFixedCost('Huur', 'ar'), 'جزء من التكلفة الثابتة: الإيجار'],
+  ['applyToEarlier (demo)', () => compose.applyToEarlier(14, 'Albert Heijn', 'ar'), 'طبّق أيضًا على 14 معاملة سابقة من Albert Heijn'],
+  ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'ar'), 'حُفظت الفئة البقالة، وطُبّقت أيضًا على 14 معاملة سابقة'],
+  ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'ar'), 'حُفظت الفئة الملابس، وطُبّقت أيضًا على 2 معاملة سابقة'],
+  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'ar'), 'تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة.'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

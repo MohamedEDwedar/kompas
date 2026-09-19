@@ -1,0 +1,81 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { TransactionDetail } from '../TransactionDetail';
+import { useTransaction, type TxDetailModel } from '@/hooks/useTransaction';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useMerchantCount } from '@/hooks/useMerchantCount';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
+jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
+jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
+const mockUseTransaction = useTransaction as unknown as jest.Mock;
+const mockUseReceipt = useReceipt as unknown as jest.Mock;
+const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
+
+// showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same reasoning
+// as src/components/sheets/__tests__/sheets.test.tsx).
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
+  return {
+    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH',
+    categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
+    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
+    mail: false, refunded: false, klarnaPlan: null, accountShort: 'Current',
+    accountName: 'ABN AMRO betaalrekening', accountIbanMasked: 'NL•• •••• 1234',
+    counterpartyName: null, counterpartyIban: null, valueDate: null,
+    descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31',
+    klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
+    ...overrides,
+  };
+}
+
+function renderScreen(tx: TxDetailModel | null, receipt: unknown = null) {
+  useSession.setState({ lang: 'en' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseTransaction.mockReturnValue({ data: tx });
+  mockUseReceipt.mockReturnValue({ data: receipt });
+  mockUseMerchantCount.mockReturnValue({ data: 14 });
+  return render(<TransactionDetail id="101" />);
+}
+
+test('plain variant shows the amount, receipt link and the two "mark as" actions', async () => {
+  const receipt = { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, items: new Array(14).fill({ name: 'x' }), transactionId: 101 };
+  const { getByTestId, getByText } = await renderScreen(base(), receipt);
+  expect(getByTestId('screen-tx-detail')).toBeTruthy();
+  expect(getByText('€ 67,42')).toBeTruthy();
+  expect(getByText('Albert Heijn, 14 items')).toBeTruthy();
+  expect(getByText('Mark as fixed cost')).toBeTruthy();
+  await fireEvent.press(getByText('Albert Heijn, 14 items'));
+  expect(mockPush).toHaveBeenCalledWith('/receipts/2');
+});
+
+test('commitment variant shows the fixed-cost switch card and a Link receipt button (no receipt yet)', async () => {
+  const { getByText, getByTestId } = await renderScreen(base({ id: 2, name: 'Huur · Woningstichting', merchantKey: 'woningstichting', categoryKey: 'wonen', categoryLabel: 'Wonen', commitmentLabel: 'Huur', amountCents: -115000, hasReceipt: false, receiptId: null, dateLabel: '23 Aug', accountShort: null }));
+  expect(getByTestId('screen-tx-detail-commit')).toBeTruthy();
+  expect(getByText('Part of fixed cost: Rent')).toBeTruthy();
+  expect(getByText('Link receipt')).toBeTruthy();
+  await fireEvent.press(getByText('Link receipt'));
+  expect(useOverlay.getState().sheet?.id).toBe('link-receipt');
+});
+
+test('pending purchase variant shows the Klarna chips, PurchasePlan and its own actions', async () => {
+  const { getByTestId, getByText } = await renderScreen(base({
+    id: 44, name: 'bol.com', merchantKey: 'bol.com', categoryKey: 'kleding', categoryLabel: 'Kleding', commitmentLabel: null,
+    amountCents: -10300, hasReceipt: false, receiptId: null, pending: true, mail: true, dateLabel: '11 Sep', accountShort: null,
+    descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33',
+    klarnaInstalments: 3, klarnaPerInstalmentCents: 3433, klarnaNextDate: '2026-10-05',
+  }));
+  expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
+  expect(getByText('pending')).toBeTruthy();
+  expect(getByText('3 × € 34,33')).toBeTruthy();
+  expect(getByText('1027 4431 88')).toBeTruthy();
+  expect(getByText('Dismiss this purchase')).toBeTruthy();
+  await fireEvent.press(getByText('Dismiss this purchase'));
+  expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
+});

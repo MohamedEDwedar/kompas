@@ -66,6 +66,9 @@ export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${lab
 export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Bevestig alles met hoge zekerheid (${n})`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} ongelezen`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} meer`, lang);
+// Transactions' search-empty state (prototype/parts/7-js.html renderTx()): i18n/patterns.json has a
+// real rule for an arbitrary query, so this fully translates for any search text.
+export const nothingFoundFor = (q: string, lang?: Lang) => tr(`Niets gevonden voor '${q}'`, lang);
 
 // PaceRuler's accessibility label. Ports a prototype JS-function rule that tr() cannot apply:
 // i18n/patterns.json marks /^(.+), (\d+) van (\d+) euro, (.+)$/ as the "(function)" sentinel
@@ -115,3 +118,47 @@ export const perDayDays = (days: number, lang?: Lang) => tr(`Per dag, ${days} da
 // IncomeEdit's "Dag" field (Task 8): only the demo's own days ("11e", "24e") have a dictionary id — no
 // pattern covers an arbitrary ordinal, same tradeoff as perDayDays above.
 export const dayOrdinal = (day: number, lang?: Lang) => tr(`${day}e`, lang);
+
+// Task 9 (Transactions, transaction/receipt detail, CategoryPicker, LinkReceipt). name/merchant/dayLabel
+// arguments are Dutch-source values (a raw data-layer name, or a relativeDay/formatDay(iso, 'nl') result),
+// same convention as Task 7/8's composers above.
+
+// "Albert Heijn, 14 artikelen" (TransactionDetail's receipt row, LinkReceipt's rows): i18n/patterns.json
+// has a real (\d+) artikelen rule for any count, so this fully translates for any name/n, not just the demo's.
+export const receiptItems = (name: string, n: number, lang?: Lang) => tr(`${name}, ${n} artikelen`, lang);
+
+// LinkReceipt's row subtitle ("23 aug · foto" / "26 aug · Lidl Plus"): both demo values are literal
+// dictionary entries; any other day/source degrades to a partial token pass, same tradeoff as accountsCount.
+export const receiptSource = (dayLabel: string, source: string, lang?: Lang) => tr(`${dayLabel} · ${source}`, lang);
+
+// LinkReceipt's subtitle ("Bonnen zonder transactie, ± 3 dagen rond 24 aug"). No patterns.json rule covers
+// an arbitrary day count/date, so this degrades to a partial token pass outside the demo's own 3/"24 aug".
+export const receiptsNear = (days: number, dayLabel: string, lang?: Lang) => tr(`Bonnen zonder transactie, ± ${days} dagen rond ${dayLabel}`, lang);
+
+// TransactionDetail-Commitment's switch row title ("Onderdeel van vaste last: Huur"): a literal dictionary
+// entry for the demo's one commitment-linked transaction (Huur); any other label falls back to a partial
+// token pass (same tradeoff as categoryAfter/perDayDays), since patterns.json has no generic rule for it.
+export const partOfFixedCost = (label: string, lang?: Lang) => tr(`Onderdeel van vaste last: ${label}`, lang);
+
+// CategoryPicker's switch row ("Ook toepassen op 14 eerdere transacties van Albert Heijn"): literal for the
+// demo's own count/merchant; degrades to a partial token pass for any other pair, same tradeoff as above.
+export const applyToEarlier = (n: number, merchant: string, lang?: Lang) => tr(`Ook toepassen op ${n} eerdere transacties van ${merchant}`, lang);
+
+// CategoryPicker's save toast ("Categorie Boodschappen opgeslagen, ook toegepast op 14 eerdere transacties",
+// prototype/parts/7-js.html pickCategory()). i18n/patterns.json's rule for this hardcodes "14" in its own
+// regex source (prototype/parts/9-i18n.html:33) — it is not actually parametrised by count — and its
+// Arabic side is the "(function)" sentinel (a per-category-gender AR_CATS lookup, prototype/parts/8-ar.html:32),
+// so the whole rule is dropped from patterns.json at build time (same reason as categoryAfter). Ported by
+// hand; like categoryAfter, this doesn't gender-agree the Arabic verb per category — upgrade to a
+// per-category table if a native reviewer flags a specific category.
+const CATEGORY_SAVED_TEMPLATE: Record<Lang, (cat: string, n: number) => string> = {
+  nl: (c, n) => `Categorie ${c} opgeslagen, ook toegepast op ${n} eerdere transacties`,
+  en: (c, n) => `Category ${c} saved, also applied to ${n} earlier transactions`,
+  ar: (c, n) => `حُفظت الفئة ${c}، وطُبّقت أيضًا على ${n} معاملة سابقة`,
+};
+export const categorySaved = (category: string, n: number, lang: Lang = useSession.getState().lang) =>
+  CATEGORY_SAVED_TEMPLATE[lang](tr(category, lang), n);
+
+// ReceiptDetail's delete dialog body ("De 14 artikelen verdwijnen uit je inzichten. De transactie blijft
+// staan."): literal for the demo's own count; degrades to a partial token pass for any other count.
+export const itemsDisappear = (n: number, lang?: Lang) => tr(`De ${n} artikelen verdwijnen uit je inzichten. De transactie blijft staan.`, lang);

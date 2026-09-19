@@ -13,7 +13,8 @@ export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount,
   qty?: string;
   kind?: string | null;
   kindKey?: string | null;
-  priceCents: number;
+  // Optional: the muted "… N more" row (prototype/parts/3-scan-plan.html:64) has no price/chip at all.
+  priceCents?: number;
   discount?: boolean;
   muted?: boolean;
   onPress?: () => void;
@@ -28,7 +29,7 @@ export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount,
         {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
       </View>
       {kind && <Chip label={kind} variant="category" categoryKey={catKey} sm />}
-      <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />
+      {priceCents !== undefined && <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />}
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
