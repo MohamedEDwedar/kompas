@@ -100,6 +100,13 @@ test.each([
   ['shortfall', () => compose.shortfall(21000, 'en'), '€ 210 short'],
   ['fixedCostsCount', () => compose.fixedCostsCount(3, 'en'), '3 fixed costs'],
   ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'en'), 'Rent, 24 Sep'],
+  ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'en'), "That's 2,13 days of your daily budget."],
+  ['daysOfAllowance whole', () => compose.daysOfAllowance(3, 'en'), "That's 3 days of your daily budget."],
+  ['thenPerDay', () => compose.thenPerDay('€ 30', 'en'), 'Then € 30 per day until payday.'],
+  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'en'), "You'd then be € 88 below zero this period."],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'en'), 'Clothing would then be at € 176 of € 150.'],
+  ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'en'), 'Per day, 11 days'],
+  ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'en'), '24th'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -158,6 +165,12 @@ test.each([
   ['shortfall', () => compose.shortfall(21000, 'ar'), 'نقص € 210'],
   ['fixedCostsCount', () => compose.fixedCostsCount(3, 'ar'), '3 تكاليف ثابتة'],
   ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'ar'), 'الإيجار، 24 سبتمبر'],
+  ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'ar'), 'هذا 2,13 يوم من ميزانيتك اليومية.'],
+  ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها € 30 في اليوم حتى الراتب.'],
+  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون € 88 تحت الصفر هذه الفترة.'],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح € 176 من € 150.'],
+  ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
+  ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

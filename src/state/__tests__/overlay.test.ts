@@ -1,4 +1,4 @@
-import { useOverlay } from '../overlay';
+import { useOverlay, sheetIdFromPrototype } from '../overlay';
 
 test('opening a sheet replaces the previous one; toast auto-hides after 2500 ms', () => {
   jest.useFakeTimers();
@@ -17,4 +17,18 @@ test('a second showToast before the first hides replaces the text and restarts t
   expect(useOverlay.getState().toast?.text).toBe('y');
   jest.advanceTimersByTime(500);
   expect(useOverlay.getState().toast).toBeNull();
+});
+
+test('openSheet carries an instant flag for the visual gate (?sheet=), defaulting to undefined', () => {
+  useOverlay.getState().openSheet('check');
+  expect(useOverlay.getState().sheet?.instant).toBeUndefined();
+  useOverlay.getState().openSheet('explain', undefined, true);
+  expect(useOverlay.getState().sheet).toEqual({ id: 'explain', props: undefined, instant: true });
+});
+
+test('sheetIdFromPrototype maps "sh-<id>" (and bare ids) to a real SheetId, rejecting unknown ones', () => {
+  expect(sheetIdFromPrototype('sh-explain')).toBe('explain');
+  expect(sheetIdFromPrototype('sh-link-receipt')).toBe('link-receipt');
+  expect(sheetIdFromPrototype('check')).toBe('check');
+  expect(sheetIdFromPrototype('sh-nope')).toBeNull();
 });

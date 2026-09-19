@@ -5,10 +5,10 @@ export type DialogId = 'delete-receipt' | 'inactive' | 'restore' | 'disconnect' 
 export type ToastAction = { label: string; onPress: () => void };
 
 export interface Overlay {
-  sheet: { id: SheetId; props?: Record<string, unknown> } | null;
+  sheet: { id: SheetId; props?: Record<string, unknown>; instant?: boolean } | null;
   dialog: { id: DialogId; props?: Record<string, unknown> } | null;
   toast: { text: string; action?: ToastAction } | null;
-  openSheet(id: SheetId, props?: Record<string, unknown>): void;
+  openSheet(id: SheetId, props?: Record<string, unknown>, instant?: boolean): void;
   closeSheet(): void;
   openDialog(id: DialogId, props?: Record<string, unknown>): void;
   closeDialog(): void;
@@ -22,7 +22,7 @@ export const useOverlay = create<Overlay>((set) => {
     sheet: null,
     dialog: null,
     toast: null,
-    openSheet: (id, props) => set({ sheet: { id, props } }),
+    openSheet: (id, props, instant) => set({ sheet: { id, props, instant } }),
     closeSheet: () => set({ sheet: null }),
     openDialog: (id, props) => set({ dialog: { id, props } }),
     closeDialog: () => set({ dialog: null }),
@@ -34,3 +34,12 @@ export const useOverlay = create<Overlay>((set) => {
     hideToast: () => { clearTimeout(timer); set({ toast: null }); },
   };
 });
+
+// Every prototype sheet id is "sh-" + this store's SheetId, verbatim (design/screens.json's `sheets[].id`,
+// tools/design-sync's routes.json, and the `?sheet=` URL param app/_layout.tsx reads for the visual gate
+// all go through this one place, per task-8-brief.md's "map in one place" instruction).
+const SHEET_IDS: SheetId[] = ['explain', 'check', 'wish', 'cash', 'income', 'category', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'contract', 'quiet', 'ai-test', 'provider'];
+export function sheetIdFromPrototype(id: string): SheetId | null {
+  const stripped = id.replace(/^sh-/, '');
+  return (SHEET_IDS as string[]).includes(stripped) ? (stripped as SheetId) : null;
+}

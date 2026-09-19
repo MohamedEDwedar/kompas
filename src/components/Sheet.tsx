@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Easing, ScrollView, View } from 'react-native';
 import { Press } from './primitives/Pressable';
 import { useTheme } from '@/lib/theme';
@@ -7,14 +7,30 @@ import { t } from '@/i18n';
 const SLIDE_MS = 220; // dur.sheet fallback: theme/tokens.ts exports no durations yet
 const SLIDE_DISTANCE = Dimensions.get('window').height;
 
-export function Sheet({ children, sticky, onClose }: { children: ReactNode; sticky?: ReactNode; onClose: () => void }) {
-  const { color, radius, space } = useTheme();
-  const progress = useRef(new Animated.Value(0)).current;
+const StickyCtx = createContext<(node: ReactNode) => void>(() => {});
+// Every prototype sheet has a `.sticky` action bar (prototype/parts/5-sheets.html, 5b-extra-sheets.html);
+// rather than OverlayHost wiring that per sheet id, a sheet's own content registers it here and Sheet
+// renders it fixed below the scrolling body (task-8-brief.md's sheets all call this once, at their end).
+export function useSheetSticky(node: ReactNode) {
+  const setSticky = useContext(StickyCtx);
   useEffect(() => {
+    setSticky(node);
+    return () => setSticky(null);
+  }, [node, setSticky]);
+}
+
+export function Sheet({ children, onClose, instant }: { children: ReactNode; onClose: () => void; instant?: boolean }) {
+  const { color, radius, space } = useTheme();
+  const [sticky, setSticky] = useState<ReactNode>(null);
+  const progress = useRef(new Animated.Value(instant ? 1 : 0)).current;
+  useEffect(() => {
+    // instant: the visual-gate capture (`?sheet=` in app/_layout.tsx) opens a sheet with no entrance
+    // animation, so the screenshot never lands mid-slide.
+    if (instant) return;
     const anim = Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-  }, [progress]);
+  }, [progress, instant]);
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_DISTANCE, 0] });
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}>
@@ -36,7 +52,9 @@ export function Sheet({ children, sticky, onClose }: { children: ReactNode; stic
         }}
       >
         <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: color.rule, alignSelf: 'center', marginBottom: 12 }} />
-        <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        <StickyCtx.Provider value={setSticky}>
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        </StickyCtx.Provider>
         {sticky && <View style={{ paddingTop: 16 }}>{sticky}</View>}
       </Animated.View>
     </View>

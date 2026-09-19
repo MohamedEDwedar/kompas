@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { useTheme, fontFamily } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { t } from '@/i18n';
+
+// prototype/parts/1-head.html:277-280 `.amount-input`: 64px row, paper bg, rule border, a 500/28px
+// ink-3 euro sign and 600/28px tabular digits. Dutch comma decimals in every language (amounts never
+// mirror, AGENTS.md §3) — this never routes through i18n, only through Intl.NumberFormat('nl-NL').
+function centsToText(cents: number | null): string {
+  if (cents == null) return '';
+  const neg = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  const euros = Math.floor(abs / 100);
+  const rest = abs % 100;
+  return `${neg}${euros},${rest.toString().padStart(2, '0')}`;
+}
+function textToCents(text: string): number | null {
+  const cleaned = text.trim().replace(',', '.');
+  if (cleaned === '' || cleaned === '-') return null;
+  const n = parseFloat(cleaned);
+  return Number.isNaN(n) ? null : Math.round(n * 100);
+}
+
+export function AmountInput({ valueCents, onChange, autoFocus }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean }) {
+  const lang = useSession((s) => s.lang);
+  const { color, radius } = useTheme();
+  const [text, setText] = useState(() => centsToText(valueCents));
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16 }}>
+      <Txt weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</Txt>
+      <TextInput
+        value={text}
+        onChangeText={(v) => {
+          setText(v);
+          onChange(textToCents(v));
+        }}
+        inputMode="decimal"
+        autoFocus={autoFocus}
+        placeholder="0,00"
+        placeholderTextColor={color['ink-3']}
+        accessibilityLabel={t('bedrag', lang)}
+        style={{ flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'] }}
+      />
+    </View>
+  );
+}

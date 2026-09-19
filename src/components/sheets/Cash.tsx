@@ -1,0 +1,52 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Txt } from '../primitives/Txt';
+import { TextField } from '../primitives/Field';
+import { Button } from '../Button';
+import { Chip } from '../Chip';
+import { AmountInput } from '../AmountInput';
+import { useSheetSticky } from '../Sheet';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useToday } from '@/hooks/useToday';
+import { t, tr } from '@/i18n';
+
+// prototype/parts/5-sheets.html:44-51 Sheet/Cash's chip filter is a curated 5, not the demo's full 7
+// budget categories (matches Boodschappen/Koffie & snacks/Uit eten/Vervoer/Overig, in that order — a cash
+// purchase is rarely Bezorgd or Kleding, which the prototype leaves out here even though it budgets them).
+const CASH_CATEGORY_KEYS = ['boodschappen', 'koffie', 'uiteten', 'vervoer', 'overig'];
+
+// Sheet/Cash: amount, that category filter (Boodschappen pressed by default, matching the prototype),
+// an optional note. Demo mode: Save only closes the sheet and toasts.
+export function Cash() {
+  const lang = useSession((s) => s.lang);
+  const { color } = useTheme();
+  const { closeSheet, showToast } = useOverlay();
+  const { data: model } = useToday();
+  const allCategories = model?.categories ?? [];
+  const categories = CASH_CATEGORY_KEYS.flatMap((key) => allCategories.filter((c) => c.categoryKey === key));
+  const [amountCents, setAmountCents] = useState<number | null>(null);
+  const [categoryKey, setCategoryKey] = useState('boodschappen');
+  const [note, setNote] = useState('');
+
+  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('contant-genoteerd', lang)); }} />);
+
+  return (
+    <>
+      <Txt style="title">{t('contant', lang)}</Txt>
+      <View style={{ marginTop: 16 }}>
+        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+      </View>
+      <View style={{ marginTop: 16 }}>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('categorie', lang)}</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {categories.map((c) => (
+            <Chip key={c.categoryKey} variant="filter" label={tr(c.label, lang)} pressed={categoryKey === c.categoryKey} onPress={() => setCategoryKey(c.categoryKey)} />
+          ))}
+        </View>
+      </View>
+      <TextField label={t('notitie', lang)} value={note} onChangeText={setNote} placeholder={t('optioneel', lang)} />
+    </>
+  );
+}

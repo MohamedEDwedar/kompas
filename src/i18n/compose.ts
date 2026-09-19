@@ -82,3 +82,36 @@ export const rulerLabel = (category: string, spentEuros: number, limitEuros: num
   if (lang === 'en') return `${cat}, ${spentEuros} of ${limitEuros} euro, ${word}`;
   return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
 };
+
+// Check sheet verdict lines (Task 8, prototype/parts/7-js.html runCheck()). Days uses the prototype's own
+// `nl.format(days).replace(',00','')` — Dutch-style comma decimals in every language (amounts/numbers never
+// mirror, AGENTS.md §3), which is why the reference screenshot shows "That's 2,13 days..." in English too.
+const DAYS_FMT = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatDaysNl = (n: number) => DAYS_FMT.format(n).replace(',00', '');
+// i18n/patterns.json has a real (non-"(function)") rule for this exact sentence shape in every language,
+// so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
+export const daysOfAllowance = (days: number, lang?: Lang) => tr(`Dit is ${formatDaysNl(days)} dag van je dagbudget.`, lang);
+export const thenPerDay = (amount: string, lang?: Lang) => tr(`Daarna ${amount} per dag tot salaris.`, lang);
+export const thenBelowZero = (amount: string, lang?: Lang) => tr(`Je zit dan ${amount} onder nul deze periode.`, lang);
+
+// "X staat dan op Y van Z." (prototype/parts/8-ar.html:29): the pattern's Arabic side is the "(function)"
+// sentinel (a per-category-gender AR_CATS lookup the extractor can't serialise), so the whole rule — EN
+// included — is dropped from patterns.json at build time (src/i18n/index.ts's RULES filter). Ported by hand,
+// like rulerLabel. ponytail: unlike the prototype's AR_CATS table, this doesn't gender-agree the Arabic verb
+// per category (سيصبح is masculine); upgrade to a per-category table if a native reviewer flags a category.
+const CATEGORY_AFTER_TEMPLATE: Record<Lang, (cat: string, after: string, limit: string) => string> = {
+  nl: (c, a, l) => `${c} staat dan op ${a} van ${l}.`,
+  en: (c, a, l) => `${c} would then be at ${a} of ${l}.`,
+  ar: (c, a, l) => `${c} سيصبح ${a} من ${l}.`,
+};
+export const categoryAfter = (category: string, afterAmount: string, limitAmount: string, lang: Lang = useSession.getState().lang) =>
+  CATEGORY_AFTER_TEMPLATE[lang](tr(category, lang), afterAmount, limitAmount);
+
+// HeroExplain's "Per dag, N dagen" row. No patterns.json rule covers an arbitrary N (only the demo's own
+// "Per dag, 11 dagen" has a literal dictionary id), so any other cycle length degrades to a partly-untranslated
+// token pass, same tradeoff as accountsCount above.
+export const perDayDays = (days: number, lang?: Lang) => tr(`Per dag, ${days} dagen`, lang);
+
+// IncomeEdit's "Dag" field (Task 8): only the demo's own days ("11e", "24e") have a dictionary id — no
+// pattern covers an arbitrary ordinal, same tradeoff as perDayDays above.
+export const dayOrdinal = (day: number, lang?: Lang) => tr(`${day}e`, lang);

@@ -1,0 +1,43 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { AmountInput } from '../AmountInput';
+import { Verdict } from '../Verdict';
+import { useSession } from '@/state/session';
+
+const prevLang = useSession.getState().lang;
+beforeAll(() => useSession.setState({ lang: 'en' }));
+afterAll(() => useSession.setState({ lang: prevLang }));
+
+test('AmountInput shows the seeded cents value formatted with a comma', async () => {
+  const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} />);
+  expect(getByLabelText('Amount').props.value).toBe('80,00');
+});
+
+test('AmountInput typing digits reports cents to onChange', async () => {
+  const onChange = jest.fn();
+  const { getByLabelText } = await render(<AmountInput valueCents={null} onChange={onChange} />);
+  await fireEvent.changeText(getByLabelText('Amount'), '80');
+  expect(onChange).toHaveBeenCalledWith(8000);
+  await fireEvent.changeText(getByLabelText('Amount'), '12,5');
+  expect(onChange).toHaveBeenCalledWith(1250);
+});
+
+test('AmountInput clears to null', async () => {
+  const onChange = jest.fn();
+  const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={onChange} />);
+  await fireEvent.changeText(getByLabelText('Amount'), '');
+  expect(onChange).toHaveBeenCalledWith(null);
+});
+
+test('Verdict shows the word and every line, tone per word', async () => {
+  const { getByText } = await render(<Verdict word="tight" lines={["That's 2,13 days of your daily budget.", 'Then € 30 per day until payday.']} />);
+  expect(getByText('Tight.')).toBeTruthy();
+  expect(getByText("That's 2,13 days of your daily budget.")).toBeTruthy();
+  expect(getByText('Then € 30 per day until payday.')).toBeTruthy();
+});
+
+test('Verdict is announced as a live region', async () => {
+  const { getByTestId } = await render(<Verdict word="fits" lines={['x']} />);
+  const verdict = getByTestId('verdict');
+  expect(verdict.props.accessibilityRole).toBe('alert');
+  expect(verdict.props.accessibilityLiveRegion).toBe('polite');
+});

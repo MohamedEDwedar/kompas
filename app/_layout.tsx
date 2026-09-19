@@ -1,6 +1,6 @@
 import { Stack, useGlobalSearchParams } from 'expo-router';
 import { useEffect, useState, type PropsWithChildren } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { sessionFromParams, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
@@ -8,6 +8,7 @@ import { getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
+import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
 
 function DemoGate({ children }: PropsWithChildren) {
   const { demo, state } = useSession();
@@ -28,6 +29,18 @@ function DemoGate({ children }: PropsWithChildren) {
       });
     return () => { cancelled = true; };
   }, [demo, ready, demoState]);
+
+  // Visual gate for sheets (task-8-brief.md): once the demo db is ready, `?sheet=<id>` opens that sheet
+  // over the current route with no entrance animation, so a screenshot can be taken of it directly.
+  const sheetParam = useGlobalSearchParams().sheet;
+  const openSheet = useOverlay((s) => s.openSheet);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !demo || !seeded) return;
+    const raw = Array.isArray(sheetParam) ? sheetParam[0] : sheetParam;
+    const id = raw ? sheetIdFromPrototype(raw) : null;
+    if (id) openSheet(id, undefined, true);
+  }, [demo, seeded, sheetParam, openSheet]);
+
   if (error) return <Text testID="db-error">{String(error.message)}</Text>;
   if (seedError) return <Text testID="db-error">{seedError}</Text>;
   if (!ready || !seeded) return null;

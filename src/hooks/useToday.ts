@@ -43,6 +43,21 @@ export interface TodayModel {
   };
   liabilitiesCents: number;
   rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
+  // All variable-category budgets (not just the 3 Today rulers) — HeroExplain's breakdown and Check's
+  // category picker (Task 8) need the full set, e.g. "Kleding"/"Overig" which aren't Today rulers.
+  categories: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
+  // HeroExplain's line items (Task 8): the same numbers safeToSpend() already combines into `hero`,
+  // kept individually here since the sheet shows each one. null exactly when `hero` is (no cycle).
+  explain: {
+    incomeCents: number;
+    fixedCents: number;
+    provisionsCents: number;
+    savingsCents: number;
+    variableCents: number;
+    freeCents: number;
+    perDayCents: number;
+    days: number;
+  } | null;
   toConfirm: { fixed: number; receipts: number };
   latest: TxRowModel[];
   inboxUnread: number;
@@ -125,10 +140,11 @@ export function buildToday(input: TodayInput): TodayModel {
   const cycle = payday != null ? cycleFor(payday, now) : null;
 
   let hero: TodayModel['hero'] = null;
+  let explain: TodayModel['explain'] = null;
   const variableSpentCents = input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
     const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
-    const { safeCents, perDayEuros } = safeToSpend({
+    const { safeCents, perDayCents, perDayEuros } = safeToSpend({
       incomeCents: input.incomeCents,
       fixedDueCents,
       provisionsCents: input.provisionsCents,
@@ -137,6 +153,16 @@ export function buildToday(input: TodayInput): TodayModel {
       cycle,
     });
     hero = { safeCents, perDayEuros, negative: safeCents < 0 };
+    explain = {
+      incomeCents: input.incomeCents,
+      fixedCents: fixedDueCents,
+      provisionsCents: input.provisionsCents,
+      savingsCents: input.savingsCents,
+      variableCents: variableSpentCents,
+      freeCents: safeCents,
+      perDayCents,
+      days: cycle.left,
+    };
   }
 
   const rulers = cycle
@@ -161,6 +187,8 @@ export function buildToday(input: TodayInput): TodayModel {
     fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
     liabilitiesCents: input.liabilitiesCents,
     rulers,
+    categories: input.budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
+    explain,
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     inboxUnread: input.inboxUnread,

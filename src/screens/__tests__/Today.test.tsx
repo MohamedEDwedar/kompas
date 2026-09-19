@@ -22,6 +22,11 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     balance: { cents: 205255, asOf: '2026-09-12', accounts: 2 },
     fixed: { remainingCents: 115000, foundCents: 183000, next: { label: 'Huur', date: '2026-09-24', status: 'fine' } },
     liabilitiesCents: 41200,
+    categories: [
+      { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000 },
+      { categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 },
+    ],
+    explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
     rulers: [
       { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000, status: 'fine' },
       { categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000, status: 'over' },

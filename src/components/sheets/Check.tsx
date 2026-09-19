@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { Txt } from '../primitives/Txt';
+import { SelectField } from '../primitives/Field';
+import { Button } from '../Button';
+import { AmountInput } from '../AmountInput';
+import { Verdict } from '../Verdict';
+import { useSheetSticky } from '../Sheet';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useToday } from '@/hooks/useToday';
+import { purchaseCheck } from '@/engine/purchaseCheck';
+import { t, tr } from '@/i18n';
+import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+
+// prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
+// category, then the live verdict. The default amount (€ 80) and category (Kleding) match the prototype's
+// own defaults; every category the demo actually budgets is offered, not just the prototype's four.
+export function Check() {
+  const lang = useSession((s) => s.lang);
+  const { closeSheet, showToast } = useOverlay();
+  const { data: model } = useToday();
+  const [amountCents, setAmountCents] = useState<number | null>(8000);
+  const categories = model?.categories ?? [];
+  const [catIndex, setCatIndex] = useState(0);
+  // Defaults to Kleding once useToday()'s categories arrive (they aren't there yet on first render,
+  // unlike in tests where the hook is mocked synchronously) — matches the prototype's own default.
+  const defaulted = useRef(false);
+  useEffect(() => {
+    if (defaulted.current || categories.length === 0) return;
+    defaulted.current = true;
+    const idx = categories.findIndex((c) => c.categoryKey === 'kleding');
+    if (idx >= 0) setCatIndex(idx + 1);
+  }, [categories]);
+
+  useSheetSticky(
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
+          Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
+          (Dialog.tsx's action row already avoids this the same way). */}
+      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
+    </View>,
+  );
+
+  const category = catIndex > 0 ? categories[catIndex - 1] : undefined;
+
+  const verdict = useMemo(() => {
+    if (!model?.cycle || !model.explain) return null;
+    const amount = amountCents ?? 0;
+    const result = purchaseCheck({
+      amountCents: amount,
+      safeCents: model.explain.freeCents,
+      perDayCents: model.explain.perDayCents,
+      left: model.cycle.left,
+      category: category ? { spentCents: category.spentCents, limitCents: category.limitCents, label: category.label } : undefined,
+    });
+    const lines = [daysOfAllowance(result.daysOfAllowance, lang)];
+    if (category && result.categoryAfterCents != null) {
+      lines.push(categoryAfter(category.label, formatCents(result.categoryAfterCents, { whole: true }), formatCents(category.limitCents, { whole: true }), lang));
+    }
+    lines.push(
+      result.word === 'notNow'
+        ? thenBelowZero(formatCents(amount - model.explain.freeCents, { whole: true }), lang)
+        : thenPerDay(formatCents(Math.round(result.perDayAfterCents), { whole: true }), lang),
+    );
+    return { word: result.word, lines };
+  }, [model, amountCents, category, lang]);
+
+  if (!model) return null;
+
+  return (
+    <>
+      <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
+      <View style={{ marginTop: 16 }}>
+        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+      </View>
+      <SelectField
+        label={t('categorie-optioneel', lang)}
+        valueLabel={category ? tr(category.label, lang) : '—'}
+        onPress={() => setCatIndex((i) => (i + 1) % (categories.length + 1))}
+      />
+      {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
+    </>
+  );
+}
