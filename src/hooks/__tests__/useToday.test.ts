@@ -81,7 +81,6 @@ function fixtureViews(f: Fixture): Omit<TodayInput, 'now' | 'lang'> {
     .slice(0, 2)
     .map(toRaw);
 
-  const inboxUnread = f.alerts!.filter((a) => a.acknowledgedAt == null).length;
   const lastSyncAt = JSON.parse(f.settings!.find((s) => s.key === 'lastSyncAt')!.value) as string;
   const payday = Number(JSON.parse(f.settings!.find((s) => s.key === 'payday')!.value));
 
@@ -97,7 +96,6 @@ function fixtureViews(f: Fixture): Omit<TodayInput, 'now' | 'lang'> {
     balance,
     toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
     latest,
-    inboxUnread,
     lastSyncAt,
   };
 }

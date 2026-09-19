@@ -34,7 +34,7 @@ function receipt(overrides: Partial<ReceiptDetailModel> = {}): ReceiptDetailMode
 
 function tx(): TxDetailModel {
   return {
-    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH',
+    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn x', initials: 'AH',
     categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
     income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
     mail: false, refunded: false, klarnaPlan: null, accountShort: null,

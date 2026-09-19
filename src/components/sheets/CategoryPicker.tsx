@@ -46,7 +46,7 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
 
   function pick(label: string) {
     closeSheet();
-    showToast(categorySaved(label, applyCount, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
+    showToast(categorySaved(label, applyAll ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
   }
 
   return (

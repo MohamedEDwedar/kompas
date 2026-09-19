@@ -37,9 +37,8 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     ],
     toConfirm: { fixed: 3, receipts: 2 },
     latest: [
-      { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
+      { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
     ],
-    inboxUnread: 2,
     sync: { state: 'ok', text: 'bijgewerkt 14:02' },
     banners: [],
     showReview: false,

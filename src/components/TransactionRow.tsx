@@ -14,6 +14,9 @@ export interface TxRowModel {
   kind: 'transaction' | 'purchase';
   name: string;
   merchantKey: string;
+  // Lowercased "name + raw bank description" (Transactions' search field promises "shop or
+  // description" — task-9-fix-round-1). Computed once in mapTxRow rather than per-keystroke.
+  searchHaystack: string;
   initials: string;
   categoryKey: string | null;
   categoryLabel: string | null;

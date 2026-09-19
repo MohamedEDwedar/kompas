@@ -11,7 +11,7 @@ import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 
-const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
+const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
 
 test('shows category chip, receipt icon and amount without sign', async () => {
   const { getByText, getByTestId } = await render(<TransactionRow tx={base} onPress={() => {}} />);

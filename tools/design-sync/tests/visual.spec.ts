@@ -11,7 +11,14 @@ const routesJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'routes.json'
 const routes: Record<string, { route: string; status: 'planned' | 'done' }> = routesJson.screens;
 const sheetRoutes: Record<string, { route: string; status: 'planned' | 'done' }> = routesJson.sheets || {};
 const LANGS = (process.env.KOMPAS_LANGS || 'en,nl,ar').split(',');
-const THRESHOLD = Number(process.env.KOMPAS_DIFF || 0.04); // see tools/design-sync/README.md "Tuning KOMPAS_DIFF" — raised from 0.02 for Task 7 (Today)
+// Per-language default (task-9-fix-round-1, controller ruling): 0.04 was only ever needed for Arabic
+// font rendering — it let real en/nl content bugs through (a missing chip + section stayed under 4%
+// of pixels). en/nl screens that are actually correct measure <= 0.017; sheets are EN-only so they use
+// the same 0.02 floor as en/nl. `KOMPAS_DIFF`, when set, overrides every language unconditionally (see
+// tools/design-sync/README.md "Tuning KOMPAS_DIFF").
+const DEFAULT_THRESHOLD: Record<string, number> = { en: 0.02, nl: 0.02, ar: 0.04 };
+const THRESHOLD_OVERRIDE = process.env.KOMPAS_DIFF ? Number(process.env.KOMPAS_DIFF) : undefined;
+const thresholdFor = (lang: string) => THRESHOLD_OVERRIDE ?? DEFAULT_THRESHOLD[lang] ?? 0.04;
 const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
 
 for (const screen of manifest.screens) {
@@ -24,7 +31,7 @@ for (const screen of manifest.screens) {
       await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
-      await expect(page).toHaveScreenshot([`${lang}`, `${screen.id}.png`], { maxDiffPixelRatio: THRESHOLD, animations: 'disabled' });
+      await expect(page).toHaveScreenshot([`${lang}`, `${screen.id}.png`], { maxDiffPixelRatio: thresholdFor(lang), animations: 'disabled' });
     });
   }
 }
@@ -40,6 +47,6 @@ for (const sheet of manifest.sheets ?? []) {
     await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
     await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=en&demo=1`);
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: THRESHOLD, animations: 'disabled' });
+    await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: thresholdFor('en'), animations: 'disabled' });
   });
 }

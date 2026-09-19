@@ -23,8 +23,8 @@ afterEach(() => jest.useRealTimers());
 
 function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
   return {
-    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH',
-    categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
+    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn',
+    initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
     income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
     mail: false, refunded: false, klarnaPlan: null, accountShort: 'Current',
     accountName: 'ABN AMRO betaalrekening', accountIbanMasked: 'NL•• •••• 1234',
@@ -44,28 +44,32 @@ function renderScreen(tx: TxDetailModel | null, receipt: unknown = null) {
   return render(<TransactionDetail id="101" />);
 }
 
-test('plain variant shows the amount, receipt link and the two "mark as" actions', async () => {
+test('plain variant: amount, receipt link, Category section and both "mark as" actions', async () => {
   const receipt = { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, items: new Array(14).fill({ name: 'x' }), transactionId: 101 };
   const { getByTestId, getByText } = await renderScreen(base(), receipt);
   expect(getByTestId('screen-tx-detail')).toBeTruthy();
   expect(getByText('€ 67,42')).toBeTruthy();
   expect(getByText('Albert Heijn, 14 items')).toBeTruthy();
+  expect(getByText('Groceries')).toBeTruthy(); // Category chip
   expect(getByText('Mark as fixed cost')).toBeTruthy();
+  expect(getByText('Mark as income')).toBeTruthy();
   await fireEvent.press(getByText('Albert Heijn, 14 items'));
   expect(mockPush).toHaveBeenCalledWith('/receipts/2');
 });
 
-test('commitment variant shows the fixed-cost switch card and a Link receipt button (no receipt yet)', async () => {
-  const { getByText, getByTestId } = await renderScreen(base({ id: 2, name: 'Huur · Woningstichting', merchantKey: 'woningstichting', categoryKey: 'wonen', categoryLabel: 'Wonen', commitmentLabel: 'Huur', amountCents: -115000, hasReceipt: false, receiptId: null, dateLabel: '23 Aug', accountShort: null }));
+test('commitment variant: switch card present, no "mark as" actions', async () => {
+  const { getByText, queryByText, getByTestId } = await renderScreen(base({ id: 2, name: 'Huur · Woningstichting', merchantKey: 'woningstichting', categoryKey: 'wonen', categoryLabel: 'Wonen', commitmentLabel: 'Huur', amountCents: -115000, hasReceipt: false, receiptId: null, dateLabel: '23 Aug', accountShort: null }));
   expect(getByTestId('screen-tx-detail-commit')).toBeTruthy();
   expect(getByText('Part of fixed cost: Rent')).toBeTruthy();
   expect(getByText('Link receipt')).toBeTruthy();
+  expect(queryByText('Mark as fixed cost')).toBeNull();
+  expect(queryByText('Mark as income')).toBeNull();
   await fireEvent.press(getByText('Link receipt'));
   expect(useOverlay.getState().sheet?.id).toBe('link-receipt');
 });
 
-test('pending purchase variant shows the Klarna chips, PurchasePlan and its own actions', async () => {
-  const { getByTestId, getByText } = await renderScreen(base({
+test('pending purchase variant: Klarna chip, Category section, its own two actions, no receipt/bank-description sections', async () => {
+  const { getByTestId, getByText, queryByText } = await renderScreen(base({
     id: 44, name: 'bol.com', merchantKey: 'bol.com', categoryKey: 'kleding', categoryLabel: 'Kleding', commitmentLabel: null,
     amountCents: -10300, hasReceipt: false, receiptId: null, pending: true, mail: true, dateLabel: '11 Sep', accountShort: null,
     descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33',
@@ -73,9 +77,15 @@ test('pending purchase variant shows the Klarna chips, PurchasePlan and its own 
   }));
   expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
   expect(getByText('pending')).toBeTruthy();
+  expect(getByText('Klarna')).toBeTruthy();
+  expect(getByText('Clothing')).toBeTruthy(); // Category section's chip
   expect(getByText('3 × € 34,33')).toBeTruthy();
   expect(getByText('1027 4431 88')).toBeTruthy();
+  expect(getByText('Paid with gift card or cash')).toBeTruthy();
   expect(getByText('Dismiss this purchase')).toBeTruthy();
+  expect(queryByText('Bank description')).toBeNull();
+  expect(queryByText('Receipt')).toBeNull();
+  expect(queryByText('Link receipt')).toBeNull();
   await fireEvent.press(getByText('Dismiss this purchase'));
   expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
 });

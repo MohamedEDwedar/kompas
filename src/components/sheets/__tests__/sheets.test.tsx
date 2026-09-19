@@ -46,7 +46,6 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
     toConfirm: { fixed: 0, receipts: 0 },
     latest: [],
-    inboxUnread: 0,
     sync: { state: 'ok', text: 'x' },
     banners: [],
     showReview: false,

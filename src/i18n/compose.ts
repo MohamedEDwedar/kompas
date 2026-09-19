@@ -151,12 +151,18 @@ export const applyToEarlier = (n: number, merchant: string, lang?: Lang) => tr(`
 // so the whole rule is dropped from patterns.json at build time (same reason as categoryAfter). Ported by
 // hand; like categoryAfter, this doesn't gender-agree the Arabic verb per category — upgrade to a
 // per-category table if a native reviewer flags a specific category.
-const CATEGORY_SAVED_TEMPLATE: Record<Lang, (cat: string, n: number) => string> = {
-  nl: (c, n) => `Categorie ${c} opgeslagen, ook toegepast op ${n} eerdere transacties`,
-  en: (c, n) => `Category ${c} saved, also applied to ${n} earlier transactions`,
-  ar: (c, n) => `حُفظت الفئة ${c}، وطُبّقت أيضًا على ${n} معاملة سابقة`,
+//
+// `n === null` (the "apply to earlier transactions" switch is off) drops the "also applied…" tail —
+// the prototype's own pickCategory() never actually reads that switch (it's cosmetic there), and
+// neither patterns.json nor either dictionary has a distinct string for this case, so the "no tail"
+// half is a plain truncation of the same sentence (not a separate literal), same convention as the
+// "with tail" half's own hand-porting.
+const CATEGORY_SAVED_TEMPLATE: Record<Lang, (cat: string, n: number | null) => string> = {
+  nl: (c, n) => (n == null ? `Categorie ${c} opgeslagen` : `Categorie ${c} opgeslagen, ook toegepast op ${n} eerdere transacties`),
+  en: (c, n) => (n == null ? `Category ${c} saved` : `Category ${c} saved, also applied to ${n} earlier transactions`),
+  ar: (c, n) => (n == null ? `حُفظت الفئة ${c}` : `حُفظت الفئة ${c}، وطُبّقت أيضًا على ${n} معاملة سابقة`),
 };
-export const categorySaved = (category: string, n: number, lang: Lang = useSession.getState().lang) =>
+export const categorySaved = (category: string, n: number | null, lang: Lang = useSession.getState().lang) =>
   CATEGORY_SAVED_TEMPLATE[lang](tr(category, lang), n);
 
 // ReceiptDetail's delete dialog body ("De 14 artikelen verdwijnen uit je inzichten. De transactie blijft

@@ -46,7 +46,7 @@ export function Transactions() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (rows ?? []).filter((r) => (!reviewOnly || r.needsReview) && (!q || r.name.toLowerCase().includes(q)));
+    return (rows ?? []).filter((r) => (!reviewOnly || r.needsReview) && (!q || r.searchHaystack.includes(q)));
   }, [rows, query, reviewOnly]);
 
   const groups = useMemo(() => groupByDay(filtered), [filtered]);

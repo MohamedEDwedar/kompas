@@ -18,7 +18,9 @@ export function useHeaderIcons(): HeaderIcon[] {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const { data } = useQuery({
-    queryKey: ['inboxUnread', demo, state],
+    // [name, demo, state, lang, …] convention (repo-wide): the fetched count itself isn't
+    // language-dependent, but `lang` stays in the key for consistency with every other hook here.
+    queryKey: ['inboxUnread', demo, state, lang],
     queryFn: () => countUnreadAlerts(getDb()),
   });
   const unread = data ?? 0;

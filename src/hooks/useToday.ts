@@ -4,7 +4,6 @@ import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { countReceiptsToConfirm } from '@/data/repos/receipts';
-import { countUnreadAlerts } from '@/data/repos/alerts';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
@@ -60,7 +59,6 @@ export interface TodayModel {
   } | null;
   toConfirm: { fixed: number; receipts: number };
   latest: TxRowModel[];
-  inboxUnread: number;
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
   showReview: boolean;
@@ -82,7 +80,6 @@ export interface TodayInput {
   balance: { cents: number; asOf: string; accounts: number } | null;
   toConfirm: { fixed: number; receipts: number };
   latest: TxRowRaw[];
-  inboxUnread: number;
   lastSyncAt: string | null;
 }
 
@@ -191,7 +188,6 @@ export function buildToday(input: TodayInput): TodayModel {
     explain,
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
-    inboxUnread: input.inboxUnread,
     sync: buildSync(input.lastSyncAt, now, lang, state),
     banners: buildBanners(state, cycle, lang),
     showReview: state === 'payday',
@@ -216,7 +212,7 @@ export function useToday() {
       // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
       // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
       // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
-      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, inboxUnread, cycleTx, latest] = await Promise.all([
+      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest] = await Promise.all([
         listAccounts(db),
         cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
         fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
@@ -224,7 +220,6 @@ export function useToday() {
         getSetting<string>(db, 'lastSyncAt'),
         countCommitmentsToConfirm(db),
         countReceiptsToConfirm(db),
-        countUnreadAlerts(db),
         cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
         listTransactions(db, { limit: 2 }),
       ]);
@@ -253,7 +248,6 @@ export function useToday() {
         balance,
         toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
         latest,
-        inboxUnread,
         lastSyncAt,
       });
     },

@@ -54,6 +54,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
     kind: pending ? 'purchase' : 'transaction',
     name: raw.displayName,
     merchantKey: raw.merchantKey,
+    searchHaystack: `${raw.displayName} ${raw.descriptionRaw}`.toLowerCase(),
     initials: initialsOf(raw.displayName),
     categoryKey,
     categoryLabel: categoryLabelNl ? tr(categoryLabelNl, lang) : categoryLabelNl,

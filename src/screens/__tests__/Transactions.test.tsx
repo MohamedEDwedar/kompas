@@ -11,7 +11,7 @@ const mockUseTransactions = useTransactions as unknown as jest.Mock;
 
 function row(overrides: Partial<TxRowModel> = {}): TxRowModel {
   return {
-    id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen',
+    id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen',
     commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'yesterday', hasReceipt: false, receiptId: null,
     needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null,
     ...overrides,
@@ -19,10 +19,12 @@ function row(overrides: Partial<TxRowModel> = {}): TxRowModel {
 }
 
 const ROWS: TxRowModel[] = [
-  row({ id: 1, name: 'Albert Heijn', dateLabel: 'yesterday', amountCents: -6742 }),
-  row({ id: 2, name: 'Lidl', dateLabel: '12 Sep', amountCents: -3418, categoryLabel: 'Groceries' }),
-  row({ id: 3, name: 'Coffee Company', dateLabel: '12 Sep', amountCents: -420, categoryKey: null, categoryLabel: null, needsReview: true }),
-  row({ id: 4, name: 'Werkgever B.V.', dateLabel: '24 Aug', amountCents: 330000, income: true, categoryKey: 'inkomen' }),
+  row({ id: 1, name: 'Albert Heijn', searchHaystack: 'albert heijn bea, betaalpas · albert heijn 1633 veghel', dateLabel: 'yesterday', amountCents: -6742 }),
+  row({ id: 2, name: 'Lidl', searchHaystack: 'lidl bea, betaalpas · lidl 512 veghel', dateLabel: '12 Sep', amountCents: -3418, categoryLabel: 'Groceries' }),
+  // Its own displayed name never mentions "kiosk" — only the raw bank description does, so a search for
+  // "kiosk" must still find it (task-9-fix-round-1 finding 3: search matches merchant AND description).
+  row({ id: 3, name: 'Coffee Company', searchHaystack: 'coffee company bea, betaalpas · kiosk ns veghel', dateLabel: '12 Sep', amountCents: -420, categoryKey: null, categoryLabel: null, needsReview: true }),
+  row({ id: 4, name: 'Werkgever B.V.', searchHaystack: 'werkgever b.v. sepa salarisbetaling · werkgever b.v.', dateLabel: '24 Aug', amountCents: 330000, income: true, categoryKey: 'inkomen' }),
 ];
 
 function renderScreen(rows: TxRowModel[] | undefined, state: string | null = null) {
@@ -65,6 +67,13 @@ test('search narrows the list and shows the no-results empty state when nothing 
   expect(getByText("Nothing found for 'zzz'")).toBeTruthy();
   await fireEvent.press(getByText('Clear search'));
   expect(getByText('Albert Heijn')).toBeTruthy();
+});
+
+test('search matches the raw bank description, not just the displayed merchant name', async () => {
+  const { getByPlaceholderText, getByText, queryByText } = await renderScreen(ROWS);
+  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'kiosk');
+  expect(getByText('Coffee Company')).toBeTruthy();
+  expect(queryByText('Lidl')).toBeNull();
 });
 
 test('state=empty shows the no-transactions empty state and no filter chips', async () => {

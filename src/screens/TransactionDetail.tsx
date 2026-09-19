@@ -64,7 +64,10 @@ export function TransactionDetail({ id }: { id: string }) {
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
             <Chip label={t('e-mail')} sm />
             <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
-            {tx.categoryKey && <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} sm />}
+            {/* prototype/parts/4b-extra-screens.html:116 — "Klarna" has no dictionary id anywhere (a
+                brand name, identical in every language, like TransactionRow.tsx's own Klarna chip and
+                Today.tsx's `rest="Klarna"`), so it stays a literal here too rather than inventing one. */}
+            <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
@@ -105,15 +108,15 @@ export function TransactionDetail({ id }: { id: string }) {
           </>
         )}
 
-        {!isPending && (
-          <>
-            <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
-            {tx.categoryKey && (
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />
-              </View>
-            )}
-          </>
+        {/* prototype/parts/4b-extra-screens.html:102 (commitment) and :128 (pending) both have a
+            Categorie section — only the plain variant is missing one from the code below; the
+            pending variant's own tx.categoryKey is already the merchant-rule-suggested category
+            (useTransactions.ts's mapTxRow), so this renders identically for every variant. */}
+        <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
+        {tx.categoryKey && (
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />
+          </View>
         )}
 
         {!isPending && (
@@ -161,12 +164,15 @@ export function TransactionDetail({ id }: { id: string }) {
               onPress={() => showToast(t('aankoop-genegeerd', lang))}
             />
           </View>
-        ) : (
+        ) : !isCommitment ? (
+          // prototype/parts/2-shell.html:171-174 (plain) has these two text links; s-tx-detail-commit
+          // (prototype/parts/4b-extra-screens.html:92-108) ends right after the bank description — a
+          // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".
           <View style={{ marginTop: 32, gap: 4 }}>
             <Button label={t('markeer-als-vaste-last', lang)} variant="text" padding={0} onPress={() => showToast(t('kandidaat-aangemaakt-bevestig-in-plan', lang))} />
             <Button label={t('markeer-als-inkomen', lang)} variant="text" padding={0} onPress={() => showToast(t('kandidaat-aangemaakt-bevestig-in-plan', lang))} />
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );
