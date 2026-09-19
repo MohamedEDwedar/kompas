@@ -12,10 +12,12 @@ export default async (page) => {
   if (!await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans"')))
     throw new Error('IBM Plex Sans did not load - refusing to capture references in a fallback font');
   await page.evaluate(() => setAppTheme('light'));
+  // References show the app only: the prototype's device chrome (1px frame, rounded corners, fake status bar) is not part of it.
+  await page.addStyleTag({ content: '#phone{border:0!important;border-radius:0!important;box-shadow:none!important}#phone .statusbar{display:none!important}' });
   const ids = await page.evaluate(() => SCREENS.flatMap(g => g[1].map(s => s[0])));
   const phone = page.locator('#phone');
   let n = 0;
-  const shoot = async (file) => { const box = await phone.boundingBox(); await page.screenshot({ path: file, clip: { x: Math.round(box.x), y: Math.round(box.y), width: 412, height: 915 } }); n++; };
+  const shoot = async (file) => { const box = await phone.boundingBox(); await page.screenshot({ path: file, animations: 'disabled', clip: { x: Math.round(box.x), y: Math.round(box.y), width: 412, height: 915 } }); n++; };
   for (const lang of ['en', 'nl', 'ar']) {
     await page.evaluate(l => setLang(l), lang);
     for (const id of ids) { await page.evaluate(i => { closeSheet(); go(i, false); }, id); await page.waitForTimeout(70); await shoot(`${OUT}/${lang}/${id}.png`); }

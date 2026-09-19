@@ -16,6 +16,7 @@ export default defineConfig({
     viewport: { width: 412, height: 915 },
     deviceScaleFactor: 1,
     colorScheme: 'light',
+    launchOptions: { args: ['--disable-lcd-text'] }, // references are captured with the same flag (capture-run.mjs)
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 } }],
 });

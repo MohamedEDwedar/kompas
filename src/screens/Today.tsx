@@ -24,7 +24,7 @@ import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
-import { relativeDay, formatDay, formatTime } from '@/lib/dates';
+import { relativeDay, formatDay } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
 import {
@@ -65,22 +65,6 @@ function FigureRow({ children, value, right, onPress }: { children: ReactNode; v
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
-}
-
-// The phone-frame chrome every prototype reference screenshot carries above the screen itself
-// (prototype's `.statusbar`, 32px, outside any `.screen` section): real time / today's date, never
-// mirrored in RTL. Local to this screen for now — the next screen to need it should promote this
-// (and BrandBar's placement) into the shared tab layout instead of copying it.
-function PhoneStatus() {
-  const { color, space } = useTheme();
-  const lang = useSession((s) => s.lang);
-  const now = useClock();
-  return (
-    <View style={{ height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.screen }}>
-      <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24, direction: 'ltr' }}>{formatTime(now.toISOString())}</Txt>
-      <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24, direction: 'ltr' }}>{formatDay(toIso(now), lang)}</Txt>
-    </View>
-  );
 }
 
 function Figures({ children }: { children: ReactNode }) {
@@ -159,7 +143,6 @@ export function Today() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
-      <PhoneStatus />
       <BrandBar icons={headerIcons} />
       <ScreenHeader title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>

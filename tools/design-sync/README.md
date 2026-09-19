@@ -28,17 +28,12 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 
   Font rendering differs slightly between the prototype (Chrome) and a device; tune `KOMPAS_DIFF` (default 0.04, raised from 0.02 by Task 7/Today — see below) rather than lowering the bar per screen.
 
-  **Tuning KOMPAS_DIFF (Task 7, Today):** even after fixing real layout bugs (a missing `BrandBar`/phone-status
-  chrome, and several `.hero`/`.quick`/`.kv` CSS rules that only override `font-size` and inherit the
-  body's 24px line-height, which several components had paired with the shorter `meta`/`small` token
-  line-height instead), `today`/`today-negative`/`today-payday`/`today-nopayday` still sit at roughly
-  3–5 % pixel diff in en/nl and 5–6 % in ar, with no further single bug found — it reads as diffuse
-  font-rasterisation noise, not a layout offset (a reference landmark, the Figures card's "on track"
-  chip, now lands on the exact same row in the actual screenshot). `today-setup` (the simplest of the
-  five, no hero progress bar, no rulers, no transaction rows) clears 0.04 in all three languages, so the
-  default was raised to 0.04 rather than past the cap this file's own rule allows. The other four Today
-  ids are left `"planned"` in `routes.json` pending a closer look (ideally with the actual prototype
-  capture's browser/OS build compared side-by-side) — see task-7-report.md for the exact ratios.
+  **References show the app only (2026-09-19):** `capture.mjs` strips the prototype's device chrome before shooting (the
+  `#phone` 1px frame, rounded corners and shadow, and the fake `.statusbar`), screenshots with `animations: 'disabled'`,
+  and both the capture and the visual test launch Chromium with `--disable-lcd-text`. Before this, every reference was
+  offset by 1px and used a different text antialiasing than the app, which read as a diffuse 3–6 % diff on every screen.
+  The app does not draw a status bar; on a device the OS does. `KOMPAS_DIFF` defaults to 0.04 until the Today states
+  are re-measured against the new references.
 
 ## Web database
 On web the app has no native SQLite, so it uses [sql.js](https://sql.js.org/) (SQLite compiled to WebAssembly) behind drizzle's `sqlite-proxy` driver — see `src/data/db.web.ts`. Every query is proxied through that WASM instance instead of `expo-sqlite`, so the same drizzle schema and queries work unchanged on web and native.
