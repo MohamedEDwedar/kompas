@@ -16,7 +16,11 @@ import { formatCents } from '@/lib/money';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
 // category, then the live verdict. The default amount (€ 80) and category (Kleding) match the prototype's
-// own defaults; every category the demo actually budgets is offered, not just the prototype's four.
+// own defaults; every category the demo actually budgets is offered, not just the prototype's four —
+// deliberately kept data-driven (reviewer ruling, fix round 1): the select is collapsed in the reference
+// screenshot either way, the prototype's four options are demo shorthand, and a real affordability check
+// must be able to hit any budget. Cash.tsx instead keeps the prototype's curated five chips, since those
+// are visibly laid out (not collapsed) and the extra two categories failed the visual gate there.
 export function Check() {
   const lang = useSession((s) => s.lang);
   const { closeSheet, showToast } = useOverlay();

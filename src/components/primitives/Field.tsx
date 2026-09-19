@@ -57,6 +57,7 @@ export function SelectField({ label, valueLabel, onPress }: { label: string; val
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityValue={{ text: valueLabel }}
         style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
       >
         <Txt numberOfLines={1}>{valueLabel}</Txt>

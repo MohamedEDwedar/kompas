@@ -71,11 +71,15 @@ beforeEach(() => {
   mockUseToday.mockReturnValue({ data: model() });
   mockUseAccounts.mockReturnValue({
     data: {
+      // Already in orderAccountRows()'s output order (in-budget first, excluded last) — this mock
+      // bypasses the hook entirely, so the order here is what the *component* is asserted to render;
+      // the hook's own sort is covered separately in src/hooks/__tests__/useAccounts.test.ts.
       rows: [
         { id: 1, name: 'ABN AMRO betaalrekening', short: 'ABN', ibanMasked: 'NL•• •••• 1234', role: 'current', inBudget: true, balanceCents: 181240, balanceAsOf: '2026-09-12', goalLabel: null },
+        { id: 3, name: 'bunq', short: 'bunq', ibanMasked: 'NL•• •••• 9012', role: 'current', inBudget: true, balanceCents: 24015, balanceAsOf: '2026-09-12', goalLabel: null },
         { id: 2, name: 'ABN AMRO spaarrekening', short: 'ABN', ibanMasked: 'NL•• •••• 5678', role: 'savings', inBudget: false, balanceCents: 96000, balanceAsOf: '2026-09-12', goalLabel: 'Buffer' },
       ],
-      totalCents: 181240,
+      totalCents: 205255,
     },
   });
   mockUseCategories.mockReturnValue({
@@ -140,6 +144,12 @@ test('Accounts lists every account with its balance and totals the in-budget one
   expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Manage accounts'));
   expect(useOverlay.getState().sheet).toBeNull();
+});
+
+test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)', async () => {
+  const { getAllByText } = await renderSheet(<Accounts />);
+  const names = getAllByText(/^(ABN AMRO betaalrekening|bunq|ABN AMRO spaarrekening)$/);
+  expect(names.map((n) => n.props.children)).toEqual(['ABN AMRO betaalrekening', 'bunq', 'ABN AMRO spaarrekening']);
 });
 
 test('IncomeEdit shows the detected income and confirms', async () => {

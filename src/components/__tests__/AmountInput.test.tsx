@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { AmountInput } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSession } from '@/state/session';
@@ -26,6 +26,14 @@ test('AmountInput clears to null', async () => {
   const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={onChange} />);
   await fireEvent.changeText(getByLabelText('Amount'), '');
   expect(onChange).toHaveBeenCalledWith(null);
+});
+
+test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored', async () => {
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  const { getByTestId } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} testID="amt" />);
+  expect(getByTestId('amt').props.style).toEqual(expect.objectContaining({ direction: 'ltr' }));
+  expect(getByTestId('amt-input').props.style).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
+  await act(async () => { useSession.setState({ lang: 'en' }); });
 });
 
 test('Verdict shows the word and every line, tone per word', async () => {

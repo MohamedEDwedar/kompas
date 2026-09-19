@@ -12,6 +12,17 @@ export interface AccountsSheetModel {
   totalCents: number;
 }
 
+// prototype/parts/5b-extra-sheets.html:7-9 lists in-budget accounts first, excluded ones last (ABN
+// betaal, bunq, then ABN spaar "telt niet mee"). listAccounts() orders by id, which only reproduces
+// that order by coincidence of the demo fixture's own account ids (1, 2=savings, 3) — sort explicitly
+// here, a pure function so it's testable without a db, rather than relying on insertion order (and
+// never by renumbering the fixture to fake it).
+export function orderAccountRows(accounts: AccountRow[], goalLabels: Map<number, string>): AccountsSheetRow[] {
+  return accounts
+    .map((a) => ({ ...a, goalLabel: goalLabels.get(a.id) ?? null }))
+    .sort((a, b) => Number(b.inBudget) - Number(a.inBudget) || a.id - b.id);
+}
+
 // Accounts sheet (Task 8). Separate from useToday() because it needs the full per-account rows
 // (mask, role, goal name) that Today's own model has no reason to carry.
 export function useAccountsSheet() {
@@ -22,7 +33,7 @@ export function useAccountsSheet() {
     queryFn: async (): Promise<AccountsSheetModel> => {
       const db = getDb();
       const [accounts, goalLabels] = await Promise.all([listAccounts(db), goalLabelsBySavingsAccount(db)]);
-      const rows = accounts.map((a) => ({ ...a, goalLabel: goalLabels.get(a.id) ?? null }));
+      const rows = orderAccountRows(accounts, goalLabels);
       const totalCents = rows.filter((a) => a.inBudget && a.balanceCents != null).reduce((sum, a) => sum + (a.balanceCents ?? 0), 0);
       return { rows, totalCents };
     },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { Txt } from './primitives/Txt';
+import { LtrText } from './primitives/LtrText';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
@@ -23,13 +23,16 @@ function textToCents(text: string): number | null {
   return Number.isNaN(n) ? null : Math.round(n * 100);
 }
 
-export function AmountInput({ valueCents, onChange, autoFocus }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean }) {
+export function AmountInput({ valueCents, onChange, autoFocus, testID }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const [text, setText] = useState(() => centsToText(valueCents));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16 }}>
-      <Txt weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</Txt>
+    // prototype/parts/1-head.html:124 `.phone[dir="rtl"] .amount-input{direction:ltr;unicode-bidi:isolate}`
+    // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English
+    // (€ first, left-anchored, no mirroring), the same treatment MoneyText/LtrText give every amount.
+    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16, direction: 'ltr' }}>
+      <LtrText weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</LtrText>
       <TextInput
         value={text}
         onChangeText={(v) => {
@@ -41,7 +44,8 @@ export function AmountInput({ valueCents, onChange, autoFocus }: { valueCents: n
         placeholder="0,00"
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={t('bedrag', lang)}
-        style={{ flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'] }}
+        testID={testID && `${testID}-input`}
+        style={{ flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }}
       />
     </View>
   );

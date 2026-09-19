@@ -16,10 +16,16 @@ export interface PurchaseCheckResult {
 }
 
 export function purchaseCheck(i: PurchaseCheckInput): PurchaseCheckResult {
-  const daysOfAllowance = i.perDayCents > 0 ? i.amountCents / i.perDayCents : 0;
-  const safeAfterCents = i.safeCents - i.amountCents;
+  // AmountInput never produces a negative value (it's a price, not a refund) — a negative amountCents
+  // can only reach here from a caller bug, so it's clamped to 0 (a free "purchase" always fits) rather
+  // than let it silently subtract from safe-to-spend / a category's spend.
+  const amountCents = Math.max(0, i.amountCents);
+  const daysOfAllowance = i.perDayCents > 0 ? amountCents / i.perDayCents : 0;
+  const safeAfterCents = i.safeCents - amountCents;
   const perDayAfterCents = i.left > 0 ? Math.max(0, safeAfterCents) / i.left : Math.max(0, safeAfterCents);
-  const categoryAfterCents = i.category ? i.category.spentCents + i.amountCents : undefined;
+  const categoryAfterCents = i.category ? i.category.spentCents + amountCents : undefined;
+  // A category limit of 0 cents (no budget set) can't be divided into a ratio, so this compares the
+  // cents directly rather than (spent+amount)/limit > 1 — any spend at all is immediately "over".
   const categoryOver = i.category ? categoryAfterCents! > i.category.limitCents : false;
 
   const word: PurchaseCheckResult['word'] =
