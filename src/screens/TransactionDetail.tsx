@@ -53,7 +53,11 @@ export function TransactionDetail({ id }: { id: string }) {
     <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <MoneyText cents={tx.amountCents} size="l" color={color.ink} testID="tx-amount" />
+        {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
+            all show the hero amount with no minus sign, even for debits — MoneyText's own "auto" default
+            is for list rows/summaries where the sign disambiguates in/out, not needed on this dedicated
+            per-transaction screen. */}
+        <MoneyText cents={tx.amountCents} size="l" color={color.ink} sign="none" testID="tx-amount" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
           <Txt weight="600">{tx.name}</Txt>
@@ -71,7 +75,7 @@ export function TransactionDetail({ id }: { id: string }) {
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-            {tx.dateLabel} · {tx.accountName} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
+            {tx.dateLabel} · {tx.accountRoleLabel} <LtrText style="meta" color={color['ink-2']}>{tx.accountIbanMasked}</LtrText>
           </Txt>
         )}
 
@@ -129,7 +133,9 @@ export function TransactionDetail({ id }: { id: string }) {
               >
                 <Icon name="receipt" size={20} color={color['ink-2']} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt weight="500" numberOfLines={1}>{receiptItems(receipt.merchant, receipt.items.length, lang)}</Txt>
+                  {/* ReceiptDetail.tsx's own productCount: a discount line isn't an "item" (fixture.ts's
+                      comment on receipt id 2 — 15 rows, 14 items, discount doesn't count). */}
+                  <Txt weight="500" numberOfLines={1}>{receiptItems(receipt.merchant, receipt.items.filter((i) => !i.discount).length, lang)}</Txt>
                   <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
                 </View>
                 <MoneyText cents={receipt.totalCents} size="m" />

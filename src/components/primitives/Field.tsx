@@ -58,9 +58,11 @@ export function SelectField({ label, valueLabel, onPress }: { label: string; val
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: valueLabel }}
-        style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}
       >
-        <Txt numberOfLines={1}>{valueLabel}</Txt>
+        {/* prototype/parts/5-sheets.html:21 is a native <select>: the browser's own dropdown arrow sits
+            right after the value text, not pinned to the field's far edge (no space-between). */}
+        <Txt numberOfLines={1} textStyle={{ flexShrink: 1 }}>{valueLabel}</Txt>
         <Icon name="chev-d" size={18} color={color['ink-2']} />
       </Press>
     </Field>

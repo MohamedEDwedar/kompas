@@ -70,7 +70,6 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
               <Txt style="meta" color={color['ink-2']}>{tx.klarnaPlan}</Txt>
             </>
           )}
-          {tx.accountShort && <Txt style="meta" color={color['ink-2']}>{tx.accountShort}</Txt>}
         </View>
       </View>
       <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} color={tx.pending ? mainColor : undefined} />

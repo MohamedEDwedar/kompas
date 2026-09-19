@@ -39,7 +39,10 @@ export function Check() {
   }, [categories]);
 
   useSheetSticky(
-    <View style={{ flexDirection: 'row', gap: 12 }}>
+    // prototype/parts/5-sheets.html:24 `<div class="sticky btn-row">` — Sheet.tsx's own wrapper supplies
+    // `.sticky`'s 16px padding-top; `.btn-row{margin-top:16px}` is a second, additive 16px this row
+    // itself must carry (32px total above the buttons, not 16).
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
@@ -78,7 +81,7 @@ export function Check() {
     <>
       <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
       <View style={{ marginTop: 16 }}>
-        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+        <AmountInput valueCents={amountCents} onChange={setAmountCents} initialText="80" />
       </View>
       <SelectField
         label={t('categorie-optioneel', lang)}

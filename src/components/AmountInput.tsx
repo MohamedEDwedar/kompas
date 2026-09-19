@@ -23,10 +23,14 @@ function textToCents(text: string): number | null {
   return Number.isNaN(n) ? null : Math.round(n * 100);
 }
 
-export function AmountInput({ valueCents, onChange, autoFocus, testID }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean; testID?: string }) {
+export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean; initialText?: string; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const [text, setText] = useState(() => centsToText(valueCents));
+  // initialText: the field's seed value is typed text, not a formatted number (prototype/parts/5-sheets.html:20
+  // Sheet/Check's `value="80"` vs :56 Sheet/IncomeEdit's `value="3300,00"` — two different literal seeds,
+  // not one formatting rule "whole euros never show decimals" (IncomeEdit's does), so Check passes its
+  // own seed text rather than have centsToText reformat 8000 into "80,00").
+  const [text, setText] = useState(() => initialText ?? centsToText(valueCents));
   return (
     // prototype/parts/1-head.html:124 `.phone[dir="rtl"] .amount-input{direction:ltr;unicode-bidi:isolate}`
     // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English

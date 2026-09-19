@@ -20,8 +20,11 @@ export type TransactionFilters = {
   limit?: number;
 };
 
+// prototype/parts/7-js.html:81 `initials()`: truncate at the first "·" or "," (a row's l2 separator,
+// not part of the name) before splitting on whitespace — without it "Huur · Woningstichting" reads its
+// middot as its own one-letter "word" ("H·" instead of "H").
 function initialsOf(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
+  const words = name.replace(/[·,].*$/, '').split(/\s+/).filter(Boolean);
   return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
@@ -52,7 +55,10 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
   return {
     id: raw.id,
     kind: pending ? 'purchase' : 'transaction',
-    name: raw.displayName,
+    // Most display names are proper nouns (tr() passes them through unchanged) but a commitment-style
+    // compound like "Huur · Woningstichting" has a real dictionary entry (i18n/en.json's
+    // "huur-woningstichting") and must translate like any other row text.
+    name: tr(raw.displayName, lang),
     merchantKey: raw.merchantKey,
     searchHaystack: `${raw.displayName} ${raw.descriptionRaw}`.toLowerCase(),
     initials: initialsOf(raw.displayName),

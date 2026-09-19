@@ -27,7 +27,7 @@ function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
     initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
     income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
     mail: false, refunded: false, klarnaPlan: null, accountShort: 'Current',
-    accountName: 'ABN AMRO betaalrekening', accountIbanMasked: 'NL•• •••• 1234',
+    accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234',
     counterpartyName: null, counterpartyIban: null, valueDate: null,
     descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31',
     klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
@@ -46,9 +46,11 @@ function renderScreen(tx: TxDetailModel | null, receipt: unknown = null) {
 
 test('plain variant: amount, receipt link, Category section and both "mark as" actions', async () => {
   const receipt = { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, items: new Array(14).fill({ name: 'x' }), transactionId: 101 };
-  const { getByTestId, getByText } = await renderScreen(base(), receipt);
+  const { getByTestId, getAllByText, getByText } = await renderScreen(base(), receipt);
   expect(getByTestId('screen-tx-detail')).toBeTruthy();
-  expect(getByText('€ 67,42')).toBeTruthy();
+  // The hero amount (no minus, prototype/parts/2-shell.html:151) and the receipt row's own MoneyText
+  // both read "€ 67,42" now that neither carries a sign.
+  expect(getAllByText('€ 67,42').length).toBeGreaterThan(0);
   expect(getByText('Albert Heijn, 14 items')).toBeTruthy();
   expect(getByText('Groceries')).toBeTruthy(); // Category chip
   expect(getByText('Mark as fixed cost')).toBeTruthy();

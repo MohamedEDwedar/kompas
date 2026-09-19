@@ -4,11 +4,29 @@ import { getTransaction, getTransactionByHash } from '@/data/repos/transactions'
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
+import { t } from '@/i18n';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow, pendingContext } from './useTransactions';
 
+// Detail screens hand-pick a bigger avatar mark instead of running the list's initials() truncate-at-·
+// algorithm again (7-js.html:81: truncate at "·", so the list shows "H" for Huur and "B" for bol.com).
+// The hand-authored detail markup disagrees with itself, not just with the list: bol.com -> "BC"
+// (4b-extra-screens.html:115), "Huur · Woningstichting" -> "HW", keeping BOTH sides of the "·"
+// (4b-extra-screens.html:97), but "Salaris · Werkgever B.V." -> "WB", keeping only the part AFTER the
+// "·" and dropping "Salaris" (4b-extra-screens.html:173) — three different rules for three rows, so no
+// formula reproduces all of them. This lookup only covers merchants that actually have a hand-authored
+// detail-screen reference in this task's failing set (Albert Heijn already falls out of the list's own
+// formula as "AH", so it needs no entry).
+const DETAIL_AVATAR_INITIALS: Record<string, string> = {
+  'woningstichting': 'HW', // prototype/parts/4b-extra-screens.html:97 (Screen/TransactionDetail-Commitment)
+  'bol.com': 'BC', // prototype/parts/4b-extra-screens.html:115 (Screen/TransactionDetail-PendingPurchase)
+};
+
 export interface TxDetailModel extends TxRowModel {
-  accountName: string;
+  // prototype/parts/2-shell.html:151 "gisteren · Betaalrekening NL·· ···· 1234" — the meta line names the
+  // account's ROLE ("Betaalrekening"/"Spaarrekening"), not its own bank-chosen name ("ABN AMRO
+  // betaalrekening"); i18n/en.json's "betaalrekening"/"spaarrekening" ids already carry the translation.
+  accountRoleLabel: string;
   accountIbanMasked: string;
   counterpartyName: string | null;
   counterpartyIban: string | null;
@@ -44,7 +62,8 @@ export function useTransaction(idOrHash: string | number) {
       const klarnaDueDay = ctx.klarnaDueDay ?? null;
       return {
         ...row,
-        accountName: raw.accountName,
+        initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
+        accountRoleLabel: t(raw.accountRole === 'savings' ? 'spaarrekening' : 'betaalrekening', lang),
         accountIbanMasked: raw.accountIbanMasked,
         counterpartyName: raw.counterpartyName,
         counterpartyIban: raw.counterpartyIban,

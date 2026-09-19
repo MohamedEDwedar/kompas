@@ -173,7 +173,10 @@ export const fixture: Fixture = {
 
   receipts: [
     { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
-    { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
+    // purchasedAt is 10 Sep (not the tx's own 12 Sep booking date): the receipt was scanned two days
+    // before the card transaction settled (prototype/parts/2-shell.html:161 "10 sep",
+    // 3-scan-plan.html:52 "Albert Heijn, Veghel · 10 sep" — both screens agree independently).
+    { id: 2, source: 'ah', externalId: 'AH-2026-09-10-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-10T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
     { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
     /*
      * Unlinked (no transactionId): Sheet/LinkReceipt's demo list (prototype/parts/5b-extra-sheets.html:16-28).
@@ -256,7 +259,12 @@ export const fixture: Fixture = {
   transactions: [
     // -- income and rent at the cycle boundary (ids 1-2) -----------------------------------------
     tx('2026-08-24', 330000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris augustus' }),
-    tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · Woningstichting · Huur augustus' }),
+    // descriptionRaw matches prototype/parts/4b-extra-screens.html:107 verbatim ("Huur september": rent
+    // is paid a month ahead, so the 24 Aug debit already covers September; the 24 Sep occurrence still
+    // outstanding above is October's). bookingDate stays 23 Aug (one day before the 24 Aug cycle start,
+    // not the prototype's own "24 aug" label) — moving it into the cycle would count Huur as this
+    // cycle's fixed_paid and break fixed_remaining €1.150,00 (see this file's header comment, line 24-25).
+    tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september' }),
 
     // -- fixed costs paid inside the cycle, EUR 680,00 (ids 3-14) ---------------------------------
     tx('2026-08-28', -14200, 'Zorgverzekering · CZ', { merchantKey: 'zorgverzekering cz', categoryId: 12, categorySource: 'commitment', commitmentId: 7 }),

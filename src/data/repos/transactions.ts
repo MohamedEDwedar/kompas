@@ -30,6 +30,7 @@ export interface TxDetailRaw extends TxRowRaw {
   counterpartyName: string | null;
   counterpartyIban: string | null;
   accountName: string;
+  accountRole: 'current' | 'savings';
   accountIbanMasked: string;
 }
 
@@ -53,6 +54,7 @@ const ROW_COLUMNS = {
   accountId: transactions.accountId,
   incomeSourceId: transactions.incomeSourceId,
   accountName: accounts.name,
+  accountRole: accounts.role,
   accountIban: accounts.iban,
 } as const;
 
@@ -139,6 +141,7 @@ async function selectDetail(db: Db, where: ReturnType<typeof eq>): Promise<TxDet
     counterpartyName: r.counterpartyName,
     counterpartyIban: r.counterpartyIban,
     accountName: (r.accountName as string) ?? '',
+    accountRole: (r.accountRole as 'current' | 'savings') ?? 'current',
     accountIbanMasked: maskIban(r.accountIban as string | null),
   };
 }

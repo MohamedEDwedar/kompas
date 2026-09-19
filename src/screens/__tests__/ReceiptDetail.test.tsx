@@ -38,7 +38,7 @@ function tx(): TxDetailModel {
     categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
     income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
     mail: false, refunded: false, klarnaPlan: null, accountShort: null,
-    accountName: 'ABN AMRO betaalrekening', accountIbanMasked: 'NL•• •••• 1234',
+    accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234',
     counterpartyName: null, counterpartyIban: null, valueDate: null, descriptionRaw: 'x',
     klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
   };
@@ -57,7 +57,7 @@ test('shows the total, item count, first 6 items and the "9 more" row', async ()
   expect(getByTestId('screen-receipt-detail')).toBeTruthy();
   expect(getAllByText('€ 67,42').length).toBeGreaterThan(0);
   expect(getByText('14 items')).toBeTruthy();
-  expect(getByText('Halfvolle melk 1,5L')).toBeTruthy();
+  expect(getByText('Semi-skimmed milk 1,5L')).toBeTruthy();
   expect(getByText('staple')).toBeTruthy();
   expect(getByText('− € 1,20')).toBeTruthy();
   expect(getByText('… 9 more')).toBeTruthy();

@@ -43,9 +43,10 @@ export function IncomeEdit() {
         <Segmented options={[t('maandelijks', lang), t('per-4-weken', lang), t('jaarlijks', lang)]} value={frequency} onChange={setFrequency} />
       </Field>
       <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
-      <View style={{ marginTop: 16 }}>
-        <Switch value={mainIncome} onChange={setMainIncome} label={t('dit-is-mijn-hoofdinkomen', lang)} sub={t('bepaalt-de-salarisdag', lang)} />
-      </View>
+      {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
+          no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a
+          `.field`) — so this needs no extra wrapper margin the way TextField/AmountInput's Field does. */}
+      <Switch value={mainIncome} onChange={setMainIncome} label={t('dit-is-mijn-hoofdinkomen', lang)} sub={t('bepaalt-de-salarisdag', lang)} />
     </>
   );
 }

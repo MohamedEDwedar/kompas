@@ -4,6 +4,7 @@ import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { BrandMini } from './BrandMini';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -37,6 +38,9 @@ export function ScreenHeader({ title, sync, icons, back, right, afterBrandBar }:
           {icons.map((ic) => <IconButton key={`${ic.name}-${ic.label}`} {...ic} />)}
         </View>
       )}
+      {/* prototype/parts/7-js.html: every `.header.sub` gets a brand-mini appended last, after any
+          right-side content (receipt-detail's "Edit" button included) — back-only headers get it too. */}
+      {back && <BrandMini />}
     </View>
   );
 }

@@ -76,7 +76,7 @@ export function ReceiptDetail({ id }: { id: string }) {
           {visible.map((item) => (
             <ReceiptItemRow
               key={`${item.name}-${item.priceCents}`}
-              name={item.name}
+              name={tr(item.name, lang)}
               qty={item.qty > 1 ? `${item.qty}×` : undefined}
               kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
               kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
