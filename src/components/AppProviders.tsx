@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts, IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { I18nManager, Platform, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, type PropsWithChildren } from 'react';
 import { useSession } from '@/state/session';
 import { dirOf } from '@/i18n';
@@ -26,7 +27,27 @@ export function AppProviders({ children }: PropsWithChildren) {
   if (!loaded && !fontError) return null;
   return (
     <QueryClientProvider client={client}>
-      <View style={{ flex: 1, backgroundColor: color.paper, direction: dir }}>{children}</View>
+      <SafeAreaProvider>
+        <Shell dir={dir}>{children}</Shell>
+      </SafeAreaProvider>
     </QueryClientProvider>
+  );
+}
+
+/**
+ * The OS draws the status bar, so the app must not draw under it — the prototype's own fake statusbar
+ * was dropped from the references for exactly that reason (tools/design-sync/README.md, "References
+ * show the app only"), but nothing ever reserved the space on a device, so the brand bar sat behind
+ * the clock. Padding comes from the measured inset rather than a constant: in a browser every inset
+ * is 0, so the 412x915 references and the whole visual gate are unaffected.
+ * Only the top is handled here; the tab bar's own bottom inset is a separate question.
+ */
+function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
+  const { color } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
+      {children}
+    </View>
   );
 }
