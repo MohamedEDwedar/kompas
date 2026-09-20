@@ -21,6 +21,21 @@ const THRESHOLD_OVERRIDE = process.env.KOMPAS_DIFF ? Number(process.env.KOMPAS_D
 const thresholdFor = (lang: string) => THRESHOLD_OVERRIDE ?? DEFAULT_THRESHOLD[lang] ?? 0.04;
 const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
 
+// Expo's LogBox toast (expo/log-box/src/toast/ErrorToast.module.css) renders a dark badge over the
+// bottom-left tab whenever the dev bundle logs a warning, and the app currently logs ~70 of RN Web's
+// `"shadow*" style props are deprecated` on every load. It is dev-server furniture, not the app: the
+// references have white there, and it costs ~0.7% of the diff budget on EVERY screen, including ones
+// that pass. It lives in a shadow root on a plain body <div>, so it can only be reached by hiding its
+// host. Migrating shadow* -> boxShadow removes the warnings at the source and is tracked as stage-exit
+// debt; until then this keeps the gate measuring the app rather than the dev server.
+async function hideDevOverlay(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    for (const el of Array.from(document.body.children)) {
+      if ((el as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot) (el as HTMLElement).style.display = 'none';
+    }
+  });
+}
+
 for (const screen of manifest.screens) {
   const entry = routes[screen.id];
   if (!entry || !entry.route) continue;
@@ -31,6 +46,7 @@ for (const screen of manifest.screens) {
       await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
+      await hideDevOverlay(page);
       await expect(page).toHaveScreenshot([`${lang}`, `${screen.id}.png`], { maxDiffPixelRatio: thresholdFor(lang), animations: 'disabled' });
     });
   }
@@ -47,6 +63,7 @@ for (const sheet of manifest.sheets ?? []) {
     await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
     await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=en&demo=1`);
     await page.waitForLoadState('networkidle');
+    await hideDevOverlay(page);
     await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: thresholdFor('en'), animations: 'disabled' });
   });
 }
