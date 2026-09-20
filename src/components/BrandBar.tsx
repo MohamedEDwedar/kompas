@@ -26,9 +26,10 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
   // so it cannot reach a release build, and it adds nothing visible, so the visual gate is untouched.
   // Not persisted: each launch starts on the real (empty) database, which is the honest default.
   const devToggleDemo = __DEV__ ? () => set({ demo: !demo }) : undefined;
+  // hitSlop so the 30px mark is a comfortable long-press target on a device.
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, paddingHorizontal: space.screen }}>
-      <Press onLongPress={devToggleDemo} disabled={!devToggleDemo}>
+      <Press onLongPress={devToggleDemo} disabled={!devToggleDemo} hitSlop={12}>
       <LinearGradient
         colors={[color['hero-1'], color['hero-2']]}
         start={{ x: 0, y: 0 }}
