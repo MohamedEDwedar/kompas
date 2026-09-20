@@ -40,6 +40,13 @@ export function seedDemo(db: Db, state: DemoState | null): Promise<void> {
 
 async function seedOnce(db: Db, state: DemoState | null): Promise<void> {
   const data: Fixture = state ? states[state](fixture) : fixture;
+  // The connection is cached for the life of the app (src/data/db.ts), so a transaction left open by
+  // an earlier failure outlives that failure and makes every later BEGIN fail with "cannot start a
+  // transaction within a transaction" until the app is restarted. Roll back first and ignore the
+  // error the normal case raises (no transaction is open), so a seed can always recover on its own.
+  // `db.run` throws synchronously on the sync drivers, so the call itself has to sit inside the try -
+  // wrapping only its result (Promise.resolve(...).catch) never sees the throw.
+  try { await db.run(sql`ROLLBACK`); } catch { /* the normal case: no transaction was open */ }
   await db.run(sql`BEGIN`);
   try {
     await db.run(sql`PRAGMA defer_foreign_keys = ON`);
@@ -58,7 +65,9 @@ async function seedOnce(db: Db, state: DemoState | null): Promise<void> {
     }
     await db.run(sql`COMMIT`);
   } catch (e) {
-    await Promise.resolve(db.run(sql`ROLLBACK`)).catch(() => undefined);
+    // Same synchronous-throw trap as above: a failed ROLLBACK here would both mask the real error and
+    // leave the transaction open, which is what stranded the connection until the app was restarted.
+    try { await db.run(sql`ROLLBACK`); } catch { /* keep the original failure, not this one */ }
     throw e;
   }
 }
