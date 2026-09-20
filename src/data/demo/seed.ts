@@ -20,10 +20,10 @@ export const ORDER = [
 const CHUNK = 25;
 
 /**
- * BEGIN/COMMIT by hand rather than `db.transaction`, so the whole seed is one atomic unit on both drivers:
- * the synchronous expo-sqlite driver commits a `transaction()` before an async callback resolves, and the
- * proxy driver used on web has no transaction support at all. `PRAGMA defer_foreign_keys` has to sit inside
- * the transaction (SQLite resets it at commit); it is what lets transactions and receipts point at each other.
+ * BEGIN/COMMIT by hand rather than `db.transaction`, because the synchronous expo-sqlite driver commits a
+ * `transaction()` before an async callback resolves. `PRAGMA defer_foreign_keys` has to sit inside the
+ * transaction (SQLite resets it at commit); it is what lets transactions and receipts point at each other.
+ * See seedOnce for why native runs without a transaction at all.
  */
 /**
  * Seeds run one at a time. React re-invokes effects in development, so two seeds can overlap, and the
@@ -47,9 +47,16 @@ async function seedOnce(db: Db, state: DemoState | null): Promise<void> {
   // `db.run` throws synchronously on the sync drivers, so the call itself has to sit inside the try -
   // wrapping only its result (Promise.resolve(...).catch) never sees the throw.
   try { await db.run(sql`ROLLBACK`); } catch { /* the normal case: no transaction was open */ }
-  await db.run(sql`BEGIN`);
+  // Native cannot take a transaction here at all: drizzle's expo-sqlite session runs every statement
+  // through `prepareSync`, and transaction-control statements cannot be prepared, so BEGIN throws.
+  // It is also unnecessary there - `PRAGMA foreign_keys = ON` is set only on web (db.web.ts) and in
+  // tests (testDb.ts), never on native, so `defer_foreign_keys` has nothing to defer. Seed without
+  // one when it is unavailable instead of failing outright; on web and in tests the seed stays
+  // atomic exactly as before.
+  let inTransaction = false;
+  try { await db.run(sql`BEGIN`); inTransaction = true; } catch { /* native: seed unwrapped */ }
   try {
-    await db.run(sql`PRAGMA defer_foreign_keys = ON`);
+    if (inTransaction) await db.run(sql`PRAGMA defer_foreign_keys = ON`);
     for (const name of [...ORDER].reverse()) {
       const table = schema[name];
       if (!is(table, SQLiteTable)) continue;
@@ -63,11 +70,11 @@ async function seedOnce(db: Db, state: DemoState | null): Promise<void> {
         await db.insert(table).values(rows.slice(i, i + CHUNK) as never);
       }
     }
-    await db.run(sql`COMMIT`);
+    if (inTransaction) await db.run(sql`COMMIT`);
   } catch (e) {
     // Same synchronous-throw trap as above: a failed ROLLBACK here would both mask the real error and
     // leave the transaction open, which is what stranded the connection until the app was restarted.
-    try { await db.run(sql`ROLLBACK`); } catch { /* keep the original failure, not this one */ }
+    if (inTransaction) { try { await db.run(sql`ROLLBACK`); } catch { /* keep the original failure */ } }
     throw e;
   }
 }

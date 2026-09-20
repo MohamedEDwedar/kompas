@@ -24,8 +24,12 @@ function DemoGate({ children }: PropsWithChildren) {
     seedDemo(getDb(), demoState)
       .then(() => !cancelled && setSeeded(true))
       .catch((e) => {
-        log.error('seedDemo', String(e));
-        if (!cancelled) setSeedError(e instanceof Error ? e.message : String(e));
+        // DrizzleError's own message is only "Failed to run the query '<sql>'"; the driver's real
+        // error (what SQLite actually objected to) is on `cause`, so surface both or the screen and
+        // the log both say nothing useful.
+        const cause = e instanceof Error && e.cause ? ` — ${String((e.cause as Error).message ?? e.cause)}` : '';
+        log.error('seedDemo', `${String(e)}${cause}`);
+        if (!cancelled) setSeedError(`${e instanceof Error ? e.message : String(e)}${cause}`);
       });
     return () => { cancelled = true; };
   }, [demo, ready, demoState]);
