@@ -72,7 +72,11 @@ export function TransactionDetail({ id }: { id: string }) {
         </View>
 
         {isPending ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+          // The plain variant's meta is a `.t-meta` text line (14/20) and takes the 4px gap below the
+          // name row. This one is a chip row: `.chip.sm` is 22px (1-head.html:205) against that 20px
+          // line box, so the row already carries the extra 2px above and below and a 4px margin on top
+          // of it double-counts — measured 23px from the name row where the reference has 19px.
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {/* prototype/parts/4b-extra-screens.html:116 — the date is followed by a middot before the
                 chip row (task-9 fix-round-4: it was missing). */}
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
