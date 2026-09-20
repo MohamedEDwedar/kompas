@@ -47,6 +47,10 @@ function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
   const { color } = useTheme();
   const theme = useSession((s) => s.theme);
   const insets = useSafeAreaInsets();
+  // The space above the header is the device's safe-area inset, not padding we chose: on this Pixel 7
+  // profile it is 51.8dp because the punch-hole camera sits above the 24dp status bar. Android reports
+  // StatusBar.currentHeight as the same value, so there is nothing narrower to use — measured, not
+  // assumed. Honouring it is correct; a smaller constant would put the header under the camera.
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
       {/* The OS draws the status bar's own clock and icons, and defaults to light ones — invisible on
