@@ -65,7 +65,10 @@ export function Transactions() {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginTop: 12, marginHorizontal: -space.screen }}
-          contentContainerStyle={{ paddingHorizontal: space.screen, gap: 8 }}
+          // prototype/parts/1-head.html:213 `.chips.scroll-x{padding:0 var(--space-screen) 4px}` — the
+          // 4px bottom padding is inside the scroll box and adds to its height, so without it every
+          // day-head (and the whole list below it) sits 4px too high.
+          contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 4, gap: 8 }}
         >
           <Chip variant="filter" icon="chev-d" label={t('deze-periode', lang)} />
           <Chip variant="filter" icon="chev-d" label={t('categorie', lang)} />
