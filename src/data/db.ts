@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { openDatabaseSync } from 'expo-sqlite';
+import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import migrations from './migrations/migrations';
 import * as schema from './schema';
 import { useSession } from '@/state/session';
+import { log } from '@/lib/log';
 
 /**
  * One repository implementation serves both platforms: every query is awaited. Native runs the synchronous
@@ -15,11 +16,14 @@ import { useSession } from '@/state/session';
 export type Db = BaseSQLiteDatabase<'async', unknown, typeof schema>;
 export type DbName = 'kompas.db' | 'kompas-demo.db';
 const open = new Map<DbName, ExpoSQLiteDatabase<typeof schema>>();
+const raw = new Map<DbName, SQLiteDatabase>();
 
 function nativeDb(name: DbName): ExpoSQLiteDatabase<typeof schema> {
   let db = open.get(name);
   if (!db) {
-    db = drizzle(openDatabaseSync(name, { enableChangeListener: true }), { schema });
+    const client = openDatabaseSync(name, { enableChangeListener: true });
+    raw.set(name, client);
+    db = drizzle(client, { schema });
     open.set(name, db);
   }
   return db;
@@ -42,10 +46,16 @@ const migrated = new Map<DbName, Promise<unknown>>();
 function migrateOnce(name: DbName): Promise<unknown> {
   let run = migrated.get(name);
   if (!run) {
-    run = migrate(nativeDb(name), migrations).catch((e) => {
-      migrated.delete(name); // a failed run must not latch; let the next mount retry
-      throw e;
-    });
+    run = migrate(nativeDb(name), migrations).then(
+      () => { log.info('migrate', `${name} ok`); },
+      (e) => {
+        // Surface the driver's own message: drizzle wraps it and the wrapper says nothing useful.
+        const cause = e instanceof Error && e.cause ? ` — ${String((e.cause as Error).message ?? e.cause)}` : '';
+        log.error('migrate', `${name} failed: ${String(e)}${cause}`);
+        migrated.delete(name); // a failed run must not latch; let the next mount retry
+        throw e;
+      },
+    );
     migrated.set(name, run);
   }
   return run;
