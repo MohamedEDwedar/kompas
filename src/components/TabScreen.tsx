@@ -10,8 +10,8 @@ import { useTheme } from '@/lib/theme';
 // used to render its own BrandBar + ScreenHeader + ScrollView inline; Transactions is the second tab
 // screen to need the exact same shell, so it's hoisted here instead of copied. Sub-screens (pushed
 // routes, with a `back` header) don't use this — they render ScreenHeader directly with no BrandBar.
-export function TabScreen({ testID, title, sync, children }: { testID?: string; title: string; sync?: ReactNode; children: ReactNode }) {
-  const icons = useHeaderIcons();
+export function TabScreen({ testID, title, sync, settings, children }: { testID?: string; title: string; sync?: ReactNode; settings?: boolean; children: ReactNode }) {
+  const icons = useHeaderIcons(settings);
   const { color, space } = useTheme();
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: color.paper }}>

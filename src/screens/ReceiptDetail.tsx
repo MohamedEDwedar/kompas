@@ -47,7 +47,10 @@ export function ReceiptDetail({ id }: { id: string }) {
         right={<Button label={t('bewerken', lang)} variant="text" onPress={() => router.push(`/scan/review/${receipt.id}`)} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
+            task-9-fix-round-3: without it the merchant line sits flush under the header instead of 4px
+            below it (the header itself, incl. BrandMini, measures pixel-identical to the reference). */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
           <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
           <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>

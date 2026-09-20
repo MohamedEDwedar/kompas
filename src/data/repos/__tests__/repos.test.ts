@@ -141,10 +141,33 @@ test('listTransactions filters by cycle and orders booking_date desc, id desc', 
   expect(inCycle.every((t) => t.bookingDate >= CYCLE_START && t.bookingDate <= CYCLE_END)).toBe(true);
 });
 
+// task-9-fix-round-3: bookingDate carries no time, so within one day listTransactions' order
+// collapses to `desc(id)` alone — a plain row count or "is it in the cycle" assertion can't see two
+// rows swapped (same shape, same day), which is exactly the bug that shipped (and, earlier this
+// stage, the same class of bug that slipped through on the Accounts sheet). Assert the actual name
+// order per day against the prototype's authored TX array (prototype/parts/7-js.html) for every day
+// that has more than one row there, not just the one that happened to fail visually.
+test('listTransactions orders same-day rows to match the prototype (desc(id) tie-break)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const namesOn = async (day: string) => (await listTransactions(db, { cycleStart: day, cycleEnd: day })).map((t) => t.displayName);
+  expect(await namesOn('2026-09-12')).toEqual(['Albert Heijn', 'Lidl', 'Coffee Company']);
+  expect(await namesOn('2026-09-11')).toEqual(['bol.com', 'Thuisbezorgd', 'Disney+']);
+  // 2026-09-10 and 2026-09-03 each carry one extra fixture-only row beyond the prototype's own two
+  // (Coffee Company/Bakkerij Van Dijk repeat on other dates for insights/budget data) — assert the
+  // two prototype rows' relative order with a filter rather than the exact array.
+  const tenSep = await namesOn('2026-09-10');
+  expect(tenSep.indexOf('Ziggo')).toBeLessThan(tenSep.indexOf('Coffee Company'));
+  const nineSep = await namesOn('2026-09-09');
+  expect(nineSep.indexOf('Spotify')).toBeLessThan(nineSep.indexOf('NS'));
+  const threeSep = await namesOn('2026-09-03');
+  expect(threeSep.indexOf('Autoverzekering · ANWB')).toBeLessThan(threeSep.indexOf('Bakkerij Van Dijk'));
+});
+
 test('getTransaction joins category, commitment and account detail', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  const tx = await getTransaction(db, 101); // Albert Heijn, TX.albertHeijn
+  const tx = await getTransaction(db, 102); // Albert Heijn, TX.albertHeijn
   expect(tx?.categoryKey).toBe('boodschappen');
   expect(tx?.accountIbanMasked).toBe('NL•• •••• 1234');
   expect(tx?.receiptId).toBe(2);
@@ -157,7 +180,7 @@ test('getTransactionByHash resolves the same row a numeric id would', async () =
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const byHash = await getTransactionByHash(db, 'demo-tx-15'); // Albert Heijn, 12 Sep, € 67,42
-  expect(byHash?.id).toBe(101);
+  expect(byHash?.id).toBe(102);
   expect(byHash?.displayName).toBe('Albert Heijn');
   expect(await getTransactionByHash(db, 'no-such-hash')).toBeNull();
 });

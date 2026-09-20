@@ -56,8 +56,13 @@ export function TransactionDetail({ id }: { id: string }) {
         {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
             all show the hero amount with no minus sign, even for debits — MoneyText's own "auto" default
             is for list rows/summaries where the sign disambiguates in/out, not needed on this dedicated
-            per-transaction screen. */}
-        <MoneyText cents={tx.amountCents} size="l" color={color.ink} sign="none" testID="tx-amount" />
+            per-transaction screen. Same three lines also all set `style="margin-top:8px"` on this
+            `.t-amount-l` — task-9-fix-round-3: without it the amount sits flush under the header instead
+            of 8px below it, which reads as "everything below the header offset" once the header's own
+            geometry (measured pixel-for-pixel against the reference, incl. BrandMini) turned out fine. */}
+        <View style={{ marginTop: 8 }}>
+          <MoneyText cents={tx.amountCents} size="l" color={color.ink} sign="none" testID="tx-amount" />
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
           <Txt weight="600">{tx.name}</Txt>

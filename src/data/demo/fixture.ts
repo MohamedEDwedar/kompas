@@ -26,7 +26,25 @@ const T = '2026-09-13T12:00:00.000Z';
  */
 
 // Ids for the three transactions a receipt points back at, so neither side depends on array position.
-const TX = { albertHeijn: 101, lidl: 102, jumbo: 103 } as const;
+// albertHeijn > lidl (both > every other 12 Sep id) so `desc(id)` reproduces the prototype's authored
+// within-day row order (Albert Heijn, Lidl, Coffee Company) — see ORDER below for the same fix on
+// every other multi-row day (task-9-fix-round-3: transactions.ts's listTransactions orders by
+// desc(bookingDate), desc(id), and bookingDate carries no time, so ties collapse to id order).
+const TX = { albertHeijn: 102, lidl: 101, jumbo: 103 } as const;
+
+// Explicit ids for transactions that share a bookingDate with another transaction shown the same day
+// in the prototype's TX array (prototype/parts/7-js.html) — high-to-low within each day reproduces
+// that day's authored row order under `desc(id)`. Values are well outside the natural 1-44 / 101-103
+// ranges so they can't collide with another row's id; only the relative order within each group
+// matters, not the absolute numbers.
+// (the prototype's "24 aug" group needs no entry here: Werkgever books 24 Aug and Huur 23 Aug — see
+// Huur's own comment below — so bookingDate desc alone already orders them correctly, no id tie to break.)
+const ORDER = {
+  bakkerij3Sep: 230, auto3Sep: 231, // 3 sep: Autoverzekering, then Bakkerij Van Dijk
+  disney11Sep: 201, thuisbezorgd11Sep: 202, bolcom11Sep: 203, // 11 sep: bol.com, Thuisbezorgd, Disney+
+  cc10Sep: 210, ziggo10Sep: 211, // 10 sep: Ziggo, then Coffee Company
+  ns9Sep: 220, spotify9Sep: 221, // 9 sep: Spotify, then NS
+} as const;
 
 let txId = 0;
 type Tx = InferInsertModel<typeof t.transactions>;
@@ -271,14 +289,14 @@ export const fixture: Fixture = {
     tx('2026-09-01', -14500, 'Eneco', { categoryId: 11, categorySource: 'commitment', commitmentId: 2 }),
     tx('2026-09-01', -2900, 'Sportschool BasicFit', { categoryId: 10, categorySource: 'commitment', commitmentId: 8 }),
     tx('2026-09-01', -9500, 'Gemeente Veghel', { categoryId: 11, categorySource: 'commitment', commitmentId: 4 }),
-    tx('2026-09-03', -6800, 'Autoverzekering · ANWB', { merchantKey: 'autoverzekering anwb', categoryId: 12, categorySource: 'commitment', commitmentId: 5 }),
+    tx('2026-09-03', -6800, 'Autoverzekering · ANWB', { id: ORDER.auto3Sep, merchantKey: 'autoverzekering anwb', categoryId: 12, categorySource: 'commitment', commitmentId: 5 }),
     tx('2026-09-05', -2900, 'Brabant Water', { categoryId: 11, categorySource: 'commitment', commitmentId: 14 }),
     tx('2026-09-05', -4334, 'Inboedelverzekering', { categoryId: 12, categorySource: 'commitment', commitmentId: 13 }),
     tx('2026-09-06', -1200, 'Netflix', { categoryId: 10, categorySource: 'commitment', commitmentId: 9 }),
     tx('2026-09-08', -1767, 'Waterschap Aa en Maas', { categoryId: 11, categorySource: 'commitment', commitmentId: 12 }),
     tx('2026-09-08', -2700, 'Odido', { categoryId: 10, categorySource: 'commitment', commitmentId: 3 }),
-    tx('2026-09-09', -1100, 'Spotify', { categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
-    tx('2026-09-10', -5200, 'Ziggo', { categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
+    tx('2026-09-09', -1100, 'Spotify', { id: ORDER.spotify9Sep, categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
+    tx('2026-09-10', -5200, 'Ziggo', { id: ORDER.ziggo10Sep, categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
 
     // -- Boodschappen EUR 312,00 (ids 15-21) ------------------------------------------------------
     tx('2026-09-12', -6742, 'Albert Heijn', { id: TX.albertHeijn, categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
@@ -295,7 +313,7 @@ export const fixture: Fixture = {
     tx('2026-08-29', -3850, 'Eetcafé De Kei', { categoryId: 2, categorySource: 'manual' }),
 
     // -- Bezorgd EUR 44,00 ------------------------------------------------------------------------
-    tx('2026-09-11', -3095, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule', externalRef: 'mail:88213' }),
+    tx('2026-09-11', -3095, 'Thuisbezorgd', { id: ORDER.thuisbezorgd11Sep, categoryId: 3, categorySource: 'rule', externalRef: 'mail:88213' }),
     tx('2026-08-27', -1305, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule' }),
 
     // -- Koffie & snacks EUR 31,00 ----------------------------------------------------------------
@@ -307,7 +325,7 @@ export const fixture: Fixture = {
     tx('2026-08-24', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
 
     // -- Vervoer EUR 41,00 ------------------------------------------------------------------------
-    tx('2026-09-09', -2390, 'NS', { categoryId: 5, categorySource: 'rule' }),
+    tx('2026-09-09', -2390, 'NS', { id: ORDER.ns9Sep, categoryId: 5, categorySource: 'rule' }),
     tx('2026-08-28', -1710, 'Q8 Veghel', { categoryId: 5, categorySource: 'manual' }),
 
     // -- Kleding EUR 96,00 ------------------------------------------------------------------------
@@ -320,16 +338,16 @@ export const fixture: Fixture = {
 
     // -- to review, the "Te controleren · 4" chip --------------------------------------------------
     tx('2026-09-12', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
-    tx('2026-09-11', -899, 'Disney+', { categoryId: null, needsReview: 1, commitmentId: 11 }),
-    tx('2026-09-10', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
-    tx('2026-09-03', -420, 'Bakkerij Van Dijk', { categoryId: null, needsReview: 1 }),
+    tx('2026-09-11', -899, 'Disney+', { id: ORDER.disney11Sep, categoryId: null, needsReview: 1, commitmentId: 11 }),
+    tx('2026-09-10', -420, 'Coffee Company', { id: ORDER.cc10Sep, categoryId: null, needsReview: 1 }),
+    tx('2026-09-03', -420, 'Bakkerij Van Dijk', { id: ORDER.bakkerij3Sep, categoryId: null, needsReview: 1 }),
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
     // The 25.5 `purchases` table does not exist yet: the bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) lives
     // here with categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96.
     // Phase 6c moves it. Recorded in docs/DECISIONS.md.
-    tx('2026-09-11', -10300, 'bol.com', { categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
   ],
 
   liabilities: [

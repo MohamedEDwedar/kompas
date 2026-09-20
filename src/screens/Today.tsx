@@ -138,7 +138,7 @@ export function Today() {
   const next = model.fixed.next;
 
   return (
-    <TabScreen testID={state ? `screen-today-${state}` : 'screen-today'} title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />}>
+    <TabScreen testID={state ? `screen-today-${state}` : 'screen-today'} title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} settings>
         {model.banners.map((b, i) => (
           <Banner key={i} title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
         ))}
