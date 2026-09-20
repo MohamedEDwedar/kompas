@@ -86,10 +86,13 @@ export function Transactions() {
       ) : (
         groups.map((g) => (
           <View key={g.label}>
-            {/* prototype/parts/1-head.html:227-228 .day-head: 13px/500/ink-2, padding 20 4 6 (first: 8 top). */}
+            {/* prototype/parts/1-head.html:227-228 .day-head: 13px/500/ink-2, padding 20 4 6 (first: 8
+                top). No line-height is set on `.day-head` itself, so it inherits `.phone`'s 24px
+                (a length, not a unitless multiplier) rather than scaling with the 13px font — task-9
+                fix-round-4: 18 here made every day-head (and so every row below it) 6px short. */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 6 }}>
-              <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{g.label}</Txt>
-              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
+              <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{g.label}</Txt>
+              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
             </View>
             <List>
               {g.rows.map((tx) => (

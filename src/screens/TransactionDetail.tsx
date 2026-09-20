@@ -65,12 +65,17 @@ export function TransactionDetail({ id }: { id: string }) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
-          <Txt weight="600">{tx.name}</Txt>
+          {/* prototype/parts/2-shell.html:152 (plain), 4b-extra-screens.html:97,115 (commitment,
+              pending) all use `.t-title` (600 22px/28px) for the merchant name here, not body text at
+              600 weight — task-9 fix-round-4: `weight="600"` alone left it at the 16px body size. */}
+          <Txt style="title">{tx.name}</Txt>
         </View>
 
         {isPending ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-            <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
+            {/* prototype/parts/4b-extra-screens.html:116 — the date is followed by a middot before the
+                chip row (task-9 fix-round-4: it was missing). */}
+            <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
             <Chip label={t('e-mail')} sm />
             <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — "Klarna" has no dictionary id anywhere (a

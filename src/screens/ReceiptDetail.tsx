@@ -49,8 +49,12 @@ export function ReceiptDetail({ id }: { id: string }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
             task-9-fix-round-3: without it the merchant line sits flush under the header instead of 4px
-            below it (the header itself, incl. BrandMini, measures pixel-identical to the reference). */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+            below it (the header itself, incl. BrandMini, measures pixel-identical to the reference).
+            task-9-fix-round-4: `.kv` is also `min-height:32px` — this row's own content (16/24 name +
+            14/20 date) is only 24px tall, so without the min-height it and everything below it sit 8px
+            too high; the second `.kv` row below already reaches 32px on its own (the `t-amount-l` line
+            height), which is why only this one needed it. */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
           <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
           <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>

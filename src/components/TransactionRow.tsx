@@ -46,7 +46,11 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-2']} />}
           {tx.needsReview && <Chip label="?" sm />}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+        {/* prototype/parts/1-head.html:222 `.row .main .l2{display:flex;...}` has no `flex-wrap` (default
+            nowrap) — chips keep their own size (task-9 fix-round-4: `flexWrap:'wrap'` let them reflow
+            onto a second line instead; only the trailing Klarna instalment text below shrinks to wrap,
+            matching a plain-CSS flex row where every item but that last one is a fixed-size badge). */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'nowrap', marginTop: 2 }}>
           {/* prototype/parts/7-js.html txRow(): the day is only in `l2` when the caller merges its own
               group's `d` in (Today's mixed preview); the dedicated Transactions list already has a
               per-day header, so its own rows never repeat the date (hideDate, Task 9). */}
@@ -67,7 +71,7 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           {tx.klarnaPlan && (
             <>
               <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
-              <Txt style="meta" color={color['ink-2']}>{tx.klarnaPlan}</Txt>
+              <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{tx.klarnaPlan}</Txt>
             </>
           )}
         </View>
