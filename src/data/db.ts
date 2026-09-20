@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { openDatabaseSync } from 'expo-sqlite';
 import migrations from './migrations/migrations';
@@ -36,8 +37,40 @@ export function getDb(): Db {
   return openDb(dbNameFor(useSession.getState().demo));
 }
 
+// One migration run per database file, kept so a second switch back is instant.
+const migrated = new Map<DbName, Promise<unknown>>();
+function migrateOnce(name: DbName): Promise<unknown> {
+  let run = migrated.get(name);
+  if (!run) {
+    run = migrate(nativeDb(name), migrations).catch((e) => {
+      migrated.delete(name); // a failed run must not latch; let the next mount retry
+      throw e;
+    });
+    migrated.set(name, run);
+  }
+  return run;
+}
+
+/**
+ * Mirrors the web hook (src/data/db.web.ts): readiness is tracked per database FILE, not once per
+ * mount. drizzle's own `useMigrations` runs its effect with an empty dependency array, so it captures
+ * the database from the first render and never migrates another one — while still reporting
+ * `success: true` from the first. Switching into demo mode swaps kompas.db for kompas-demo.db, so the
+ * app read "ready" against a database with no tables and seeding died on `DELETE FROM "settings"`.
+ * Web never showed this because it already keyed readiness by name.
+ */
 export function useDbReady() {
   const demo = useSession((s) => s.demo);
-  const { success, error } = useMigrations(nativeDb(dbNameFor(demo)), migrations);
-  return { ready: success, error: error ?? undefined };
+  const name = dbNameFor(demo);
+  const [state, setState] = useState<{ ready: boolean; error?: Error }>({ ready: false });
+  useEffect(() => {
+    let cancelled = false;
+    setState({ ready: false });
+    migrateOnce(name).then(
+      () => { if (!cancelled) setState({ ready: true }); },
+      (e: unknown) => { if (!cancelled) setState({ ready: false, error: e as Error }); },
+    );
+    return () => { cancelled = true; };
+  }, [name]);
+  return state;
 }
