@@ -3,6 +3,7 @@ import { useFonts, IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_60
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, type PropsWithChildren } from 'react';
 import { useSession } from '@/state/session';
 import { dirOf } from '@/i18n';
@@ -44,9 +45,15 @@ export function AppProviders({ children }: PropsWithChildren) {
  */
 function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
   const { color } = useTheme();
+  const theme = useSession((s) => s.theme);
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
+      {/* The OS draws the status bar's own clock and icons, and defaults to light ones — invisible on
+          Kompas's light paper. `style` names the CONTENT colour, so it is the inverse of the theme:
+          dark glyphs on the light theme, light glyphs on the dark one. Renders nothing on web, so the
+          visual gate is untouched. */}
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       {children}
     </View>
   );
