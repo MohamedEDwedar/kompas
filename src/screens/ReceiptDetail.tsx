@@ -21,8 +21,10 @@ import { formatCents } from '@/lib/money';
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
 // expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
 // enum (schema.ts's receiptItems.itemKind), not that vocabulary directly.
-const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'vers', snack: 'snack', drink: 'drank', alcohol: 'drank', ready_meal: 'kant-en-klaar', household: 'huishouden', personal_care: 'verzorging', nonfood: 'non-food', other: 'non-food' };
-const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
+// Exported so ReceiptReview (Task 10) can label the same receipt items the same way instead of
+// re-declaring this lookup.
+export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'vers', snack: 'snack', drink: 'drank', alcohol: 'drank', ready_meal: 'kant-en-klaar', household: 'huishouden', personal_care: 'verzorging', nonfood: 'non-food', other: 'non-food' };
+export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
 
 const VISIBLE_ROWS = 6; // prototype/parts/3-scan-plan.html:58-64: 6 rows shown (5 items + 1 discount), then "… N meer"
 

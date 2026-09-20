@@ -168,3 +168,24 @@ export const categorySaved = (category: string, n: number | null, lang: Lang = u
 // ReceiptDetail's delete dialog body ("De 14 artikelen verdwijnen uit je inzichten. De transactie blijft
 // staan."): literal for the demo's own count; degrades to a partial token pass for any other count.
 export const itemsDisappear = (n: number, lang?: Lang) => tr(`De ${n} artikelen verdwijnen uit je inzichten. De transactie blijft staan.`, lang);
+
+// Task 10 (Scan: receipt review, prototype/parts/3-scan-plan.html Screen/ReceiptReview). dayNl is a
+// Dutch-source day label (relativeDay(iso, now, 'nl')), same convention as receiptSource/accountsCount
+// above. Only the demo's own "Gekoppeld aan: Lidl € 34,18 gisteren" is a literal dictionary entry — any
+// other merchant/amount/day degrades to a partial token pass.
+export const linkedTo = (merchant: string, cents: number, dayNl: string, lang?: Lang) =>
+  tr(`Gekoppeld aan: ${merchant} ${formatCents(cents)} ${dayNl}`, lang);
+
+// The review screen's item-sum line. i18n/patterns.json has real (non-"(function)") rules for both
+// shapes ("^Som artikelen (.+) ✓$", "^Som (.+) ≠ totaal (.+)$"), so these fully translate for any amount.
+export const itemSumOk = (cents: number, lang?: Lang) => tr(`Som artikelen ${formatCents(cents)} ✓`, lang);
+export const itemSumMismatch = (sumCents: number, totalCents: number, lang?: Lang) =>
+  tr(`Som ${formatCents(sumCents)} ≠ totaal ${formatCents(totalCents)}`, lang);
+// The mismatch line's second sentence, rendered as its own Txt node (a separate colour from the sum
+// itself) — patterns.json's rule for it has no capture group, just a fixed phrase in every language.
+export const tapItemToCorrect = (lang?: Lang) => tr('· tik een artikel om te corrigeren', lang);
+
+// The confirm button's toast ("Bon opgeslagen, gekoppeld aan Lidl € 34,18"): literal for the demo's own
+// merchant/amount; degrades to a partial token pass for any other pair, same tradeoff as linkedTo above.
+export const receiptSavedLinked = (merchant: string, cents: number, lang?: Lang) =>
+  tr(`Bon opgeslagen, gekoppeld aan ${merchant} ${formatCents(cents)}`, lang);

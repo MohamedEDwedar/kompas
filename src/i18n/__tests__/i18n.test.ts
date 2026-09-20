@@ -117,6 +117,11 @@ test.each([
   ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'en'), 'Category Groceries saved, also applied to 14 earlier transactions'],
   ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'en'), 'Category Clothing saved, also applied to 2 earlier transactions'],
   ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'en'), 'The 14 items disappear from your insights. The transaction stays.'],
+  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'en'), 'Linked to: Lidl € 34,18 yesterday'],
+  ['itemSumOk', () => compose.itemSumOk(3418, 'en'), 'Item sum € 34,18 ✓'],
+  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'en'), 'Sum € 33,68 ≠ total € 34,18'],
+  ['tapItemToCorrect', () => compose.tapItemToCorrect('en'), '· tap an item to correct'],
+  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -191,6 +196,11 @@ test.each([
   ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'ar'), 'حُفظت الفئة البقالة، وطُبّقت أيضًا على 14 معاملة سابقة'],
   ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'ar'), 'حُفظت الفئة الملابس، وطُبّقت أيضًا على 2 معاملة سابقة'],
   ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'ar'), 'تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة.'],
+  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'ar'), 'مرتبط بـ: Lidl € 34,18 أمس'],
+  ['itemSumOk', () => compose.itemSumOk(3418, 'ar'), 'مجموع الأصناف € 34,18 ✓'],
+  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'ar'), 'المجموع € 33,68 ≠ الإجمالي € 34,18'],
+  ['tapItemToCorrect', () => compose.tapItemToCorrect('ar'), '· اضغط على صنف لتصحيحه'],
+  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
+import { Txt } from '../primitives/Txt';
+import { Field, TextField } from '../primitives/Field';
+import { Button } from '../Button';
+import { Chip } from '../Chip';
+import { AmountInput } from '../AmountInput';
+import { useSheetSticky } from '../Sheet';
+import { useTheme, fontFamily } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { t } from '@/i18n';
+import { aliases } from '@/i18n/compose';
+
+// The subcategory chip row's ids, in prototype/parts/5b-extra-sheets.html:36 order.
+const SUBCATEGORIES = ['fruit', 'groente', 'zuivel-eieren', 'vlees-vis', 'brood', 'snacks-zoet', 'dranken', 'kant-en-klaar-2', 'huishouden-2'] as const;
+type SubcategoryKey = (typeof SUBCATEGORIES)[number];
+
+// prototype/parts/5b-extra-sheets.html:29-40 Sheet/ItemEdit (task-10-brief.md). Demo mode: saving only
+// closes the sheet and toasts, like every Task 8/9 sheet — no persistence yet. There is no product/
+// subcategory/alias data model (a receipt item only carries name/qty/kind, src/data/repos/receipts.ts's
+// ReceiptDetail type), so `product`/`aliasCount`/`subcategoryKey` always default to the prototype's own
+// seed values regardless of which real receipt row opened this sheet — only `name`/`priceCents` come
+// from the pressed row (ReceiptReview passes them; the bare `/?sheet=sh-item-edit` visual-gate route
+// opens with no props at all, landing on the same defaults the prototype itself shows).
+export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 649, product = 'kipfilet', aliasCount = 2, subcategoryKey = 'vlees-vis' }: {
+  name?: string;
+  priceCents?: number;
+  product?: string;
+  aliasCount?: number;
+  subcategoryKey?: SubcategoryKey;
+}) {
+  const lang = useSession((s) => s.lang);
+  const { color, radius } = useTheme();
+  const { closeSheet, showToast } = useOverlay();
+  const [name, setName] = useState(initialName ?? t('kipfilet-600g', lang));
+  const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents);
+  const [productText, setProductText] = useState(product);
+  const [sub, setSub] = useState<SubcategoryKey>(subcategoryKey);
+
+  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('artikel-opgeslagen', lang)); }} />);
+
+  return (
+    <>
+      <Txt style="title">{t('artikel-bewerken', lang)}</Txt>
+      <TextField label={t('naam-op-de-bon', lang)} value={name} onChangeText={setName} />
+      <View style={{ marginTop: 16 }}>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('prijs', lang)}</Txt>
+        <AmountInput valueCents={priceCents} onChange={setPriceCents} />
+      </View>
+      <Field label={t('product', lang)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 }}>
+          <TextInput
+            value={productText}
+            onChangeText={setProductText}
+            accessibilityLabel={t('product', lang)}
+            style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+          />
+          <Chip label={aliases(aliasCount, lang)} sm />
+        </View>
+      </Field>
+      <Field label={t('subcategorie', lang)}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {SUBCATEGORIES.map((key) => (
+            <Chip key={key} label={t(key, lang)} variant="filter" pressed={sub === key} onPress={() => setSub(key)} />
+          ))}
+        </View>
+      </Field>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
+        {t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang)}
+      </Txt>
+    </>
+  );
+}

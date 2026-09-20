@@ -99,25 +99,25 @@
     },
     "scan-camera": {
       "route": "/scan",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Camera"
     },
     "scan-processing": {
       "route": "/scan?state=processing",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Processing"
     },
     "scan-review": {
-      "route": "/scan/review/demo-lidl-34-18",
-      "status": "planned",
+      "route": "/scan/review/1",
+      "status": "done",
       "group": "Scan",
       "label": "Receipt review"
     },
     "scan-failed": {
       "route": "/scan?state=failed",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Processing — failed"
     },
@@ -380,7 +380,7 @@
     "sh-decide": { "route": "/?sheet=sh-decide", "status": "planned", "label": "WishDecide" },
     "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
     "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "done", "label": "LinkReceipt" },
-    "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "planned", "label": "ItemEdit" },
+    "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "done", "label": "ItemEdit" },
     "sh-provision": { "route": "/?sheet=sh-provision", "status": "planned", "label": "ProvisionEdit" },
     "sh-goal": { "route": "/?sheet=sh-goal", "status": "planned", "label": "GoalEdit" },
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "planned", "label": "LiabilityEdit" },

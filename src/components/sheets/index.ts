@@ -8,6 +8,7 @@ import { IncomeEdit } from './IncomeEdit';
 import { Accounts } from './Accounts';
 import { CategoryPicker } from './CategoryPicker';
 import { LinkReceipt } from './LinkReceipt';
+import { ItemEdit } from './ItemEdit';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit); this file is just the registry
@@ -21,7 +22,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'category': CategoryPicker,
   'accounts': Accounts,
   'link-receipt': LinkReceipt,
-  'item-edit': null,
+  'item-edit': ItemEdit,
   'candidate': null,
   'decide': null,
   'provision': null,

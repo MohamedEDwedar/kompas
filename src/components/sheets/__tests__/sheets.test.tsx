@@ -9,6 +9,7 @@ import { Accounts } from '../Accounts';
 import { IncomeEdit } from '../IncomeEdit';
 import { CategoryPicker } from '../CategoryPicker';
 import { LinkReceipt } from '../LinkReceipt';
+import { ItemEdit } from '../ItemEdit';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -170,6 +171,22 @@ test('CategoryPicker groups by kind, marks the selected row and saves + toasts o
   await fireEvent.press(getByText('Clothing'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 14 earlier transactions');
+});
+
+test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
+  const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
+  expect(getByText('Edit item')).toBeTruthy();
+  expect(getByLabelText('Name on the receipt').props.value).toBe('Chicken fillet 600g');
+  expect(getByText('2 aliases')).toBeTruthy();
+  await fireEvent.press(getByText('Vegetables'));
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Item saved');
+});
+
+test('ItemEdit seeds name/price from the pressed row when given props', async () => {
+  const { getByLabelText } = await renderSheet(<ItemEdit name="Cucumber" priceCents={99} />);
+  expect(getByLabelText('Name on the receipt').props.value).toBe('Cucumber');
 });
 
 test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
