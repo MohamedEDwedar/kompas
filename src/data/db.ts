@@ -46,6 +46,7 @@ const migrated = new Map<DbName, Promise<unknown>>();
 function migrateOnce(name: DbName): Promise<unknown> {
   let run = migrated.get(name);
   if (!run) {
+    log.info('migrate', `${name} starting (${Object.keys(migrations.migrations ?? {}).length} files, journal ${(migrations.journal?.entries ?? []).length} entries)`);
     run = migrate(nativeDb(name), migrations).then(
       () => { log.info('migrate', `${name} ok`); },
       (e) => {
@@ -69,18 +70,25 @@ function migrateOnce(name: DbName): Promise<unknown> {
  * app read "ready" against a database with no tables and seeding died on `DELETE FROM "settings"`.
  * Web never showed this because it already keyed readiness by name.
  */
+const done = new Set<DbName>();
+const failed = new Map<DbName, Error>();
+
 export function useDbReady() {
   const demo = useSession((s) => s.demo);
   const name = dbNameFor(demo);
-  const [state, setState] = useState<{ ready: boolean; error?: Error }>({ ready: false });
+  const [, bump] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setState({ ready: false });
     migrateOnce(name).then(
-      () => { if (!cancelled) setState({ ready: true }); },
-      (e: unknown) => { if (!cancelled) setState({ ready: false, error: e as Error }); },
+      () => { done.add(name); if (!cancelled) bump((n) => n + 1); },
+      (e: unknown) => { failed.set(name, e as Error); if (!cancelled) bump((n) => n + 1); },
     );
     return () => { cancelled = true; };
   }, [name]);
-  return state;
+  // Derived during render, NOT held in state: `demo` flips one render before this hook's effect runs,
+  // so a state-held `ready` stays true from the previous database for that render — and the consumer's
+  // own effect (app/_layout.tsx seeds on [demo, ready]) fires in that window, against a getDb() that
+  // already points at the new, unmigrated file. That is what "no such table: settings" was: the seed
+  // ran before the migration, not after it. Keying off the name makes the stale render impossible.
+  return { ready: done.has(name), error: done.has(name) ? undefined : failed.get(name) };
 }
