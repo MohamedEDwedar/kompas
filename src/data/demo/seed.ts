@@ -25,7 +25,20 @@ const CHUNK = 25;
  * proxy driver used on web has no transaction support at all. `PRAGMA defer_foreign_keys` has to sit inside
  * the transaction (SQLite resets it at commit); it is what lets transactions and receipts point at each other.
  */
-export async function seedDemo(db: Db, state: DemoState | null): Promise<void> {
+/**
+ * Seeds run one at a time. React re-invokes effects in development, so two seeds can overlap, and the
+ * second `BEGIN` then fails against the first's open transaction ("cannot start a transaction within a
+ * transaction"). Web never showed this: its proxy driver has no transaction support and ignores BEGIN.
+ * Serialising is enough because a seed is idempotent — it clears every table before inserting.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+export function seedDemo(db: Db, state: DemoState | null): Promise<void> {
+  const run = queue.then(() => seedOnce(db, state), () => seedOnce(db, state));
+  queue = run.catch(() => undefined); // a failed seed must not poison the ones after it
+  return run;
+}
+
+async function seedOnce(db: Db, state: DemoState | null): Promise<void> {
   const data: Fixture = state ? states[state](fixture) : fixture;
   await db.run(sql`BEGIN`);
   try {
