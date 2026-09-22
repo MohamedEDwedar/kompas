@@ -6,6 +6,6 @@ Quick commands
 - Rebuild the prototype: `python prototype/build.py`
 - Regenerate design exports: `node tools/design-sync/extract.mjs && node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 - Drift check (run before finishing any UI task): `node tools/design-sync/check-drift.mjs`
-- Visual regression: `KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts`
+- Visual regression (preferred — Metro degrades under load, a static export doesn't): `npm run visual:static` (exports + serves `dist/` on :8090), then in another terminal `KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/playwright.config.ts`. Dev server also works: `npm run web` (:8081), then point `KOMPAS_APP_URL` at that port.
 
 Never edit files under `theme/`, `i18n/` or `design/` by hand; they are generated. Never take design values from `kompas-build-spec.md` §12.2; it is superseded by `kompas-ui-spec.md` §1–§2.
