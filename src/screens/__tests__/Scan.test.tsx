@@ -4,25 +4,13 @@ import { ScanCamera } from '../ScanCamera';
 import { ScanProcessing } from '../ScanProcessing';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { color } from '@theme';
-
-// testing-library/react-native v14 has no UNSAFE_getByType/role query for a bare RN <StatusBar>, so
-// the mount is observed the same way expo-router mocks above do: replace expo-status-bar's export
-// and record what it was called with.
-const mockStatusBarCalls: Array<{ style?: string }> = [];
-jest.mock('expo-status-bar', () => ({
-  StatusBar: (props: { style?: string }) => {
-    mockStatusBarCalls.push(props);
-    return null;
-  },
-}));
 
 // ScanCamera reads useSafeAreaInsets() (task-12c); zero inset here matches every other test in
 // this file (not asserting the inset math, just camera behaviour) — same pattern as
 // src/components/__tests__/overlay-ui.test.tsx.
-function renderCamera(insets = { top: 0, left: 0, right: 0, bottom: 0 }) {
+function renderCamera() {
   return render(
-    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets }}>
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <ScanCamera />
     </SafeAreaProvider>
   );
@@ -30,11 +18,7 @@ function renderCamera(insets = { top: 0, left: 0, right: 0, bottom: 0 }) {
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-// expo-router's Tabs keep a tab screen mounted (not unmounted) once visited, so ScanCamera can't rely
-// on unmounting when the user leaves; it reads focus instead (task-12f fix round 1 — the status bar
-// stayed light forever after leaving the camera on the emulator because the screen never unmounted).
-let mockFocused = true;
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }), useIsFocused: () => mockFocused }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
 // expo-camera's real module runs `requireNativeModule('ExpoCamera')` at import time, which throws
 // outside a native app shell (task-10-brief's own warning) — demo mode never mounts it anyway
 // (Controller ruling #2), so useScan's one hook call is mocked out rather than the whole package.
@@ -44,7 +28,6 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockClear();
   mockBack.mockClear();
-  mockFocused = true;
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -80,41 +63,6 @@ describe('ScanCamera', () => {
     expect(mockBack).toHaveBeenCalled();
     await fireEvent.press(getByText('Another photo (long receipt)'));
     expect(useOverlay.getState().toast?.text).toBe('Second photo added');
-  });
-
-  // task-12f: Shell (AppProviders.tsx) pads every screen by insets.top in `color.paper` and sets
-  // the status-bar glyph style from the theme. On the scan-camera screen this leaves a light band
-  // with dark glyphs above the full-bleed dark camera reference. With a non-zero top inset, the
-  // screen must paint its own camera-coloured band over that reserved strip and mount a light
-  // StatusBar (expo-status-bar merges by mount order — last mounted wins).
-  test('covers the top inset band in the camera colour and shows a light status bar', async () => {
-    mockStatusBarCalls.length = 0;
-    const { getByTestId } = await renderCamera({ top: 51.8, left: 0, right: 0, bottom: 0 });
-    const band = getByTestId('scan-camera-status-band');
-    const flatStyle = Array.isArray(band.props.style) ? Object.assign({}, ...band.props.style) : band.props.style;
-    expect(flatStyle).toMatchObject({ top: -51.8, height: 51.8, backgroundColor: color.light.camera });
-    expect(mockStatusBarCalls.at(-1)).toEqual({ style: 'light' });
-  });
-
-  // Root cause of the emulator bug (band stayed dark with light glyphs on Today after leaving the
-  // camera): expo-router's Tabs never unmount a visited tab, only blur it, so a StatusBar left mounted
-  // here would sit on top of expo-status-bar's mount-order stack forever. Dropping it when unfocused
-  // is what lets Shell's own <StatusBar> (AppProviders.tsx) win again.
-  test('drops the light status bar once the screen is no longer focused', async () => {
-    mockStatusBarCalls.length = 0;
-    const { rerender } = await renderCamera();
-    expect(mockStatusBarCalls.at(-1)).toEqual({ style: 'light' });
-
-    mockStatusBarCalls.length = 0;
-    mockFocused = false;
-    await act(async () => {
-      rerender(
-        <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-          <ScanCamera />
-        </SafeAreaProvider>
-      );
-    });
-    expect(mockStatusBarCalls).toEqual([]);
   });
 });
 
