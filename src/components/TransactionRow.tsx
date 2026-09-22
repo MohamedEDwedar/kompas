@@ -68,13 +68,12 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           ) : tx.mail ? (
             <Chip label={t('e-mail')} sm />
           ) : null}
-          {tx.klarnaPlan && (
-            <>
-              <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
-              <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{tx.klarnaPlan}</Txt>
-            </>
-          )}
+          {tx.klarnaPlan && <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />}
         </View>
+        {/* prototype/parts/1-head.html `.row .main .l3` (task-12e): the plan text gets its own line
+            under the chips instead of trailing them in the nowrap `l2` row — Yoga has no min-content
+            floor, so a shrinking trailing Text there collapsed to near-0 width on native (task-12e brief). */}
+        {tx.klarnaPlan && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tx.klarnaPlan}</Txt>}
       </View>
       <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} color={tx.pending ? mainColor : undefined} />
     </Press>

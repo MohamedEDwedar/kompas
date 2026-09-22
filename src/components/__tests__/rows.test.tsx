@@ -49,6 +49,17 @@ test('klarnaPlan shows a Klarna chip and the plan text', async () => {
   expect(getByText('3 × € 34,33 · volgende 5 okt')).toBeTruthy();
 });
 
+// task-12e: the plan text moved off the nowrap chip row onto its own line (prototype's new `.l3`) —
+// on native, Yoga has no min-content floor, so a shrinking trailing Text there collapsed to ~0 width.
+test('pending row with a plan renders the plan text on its own line, not inside the chip row', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  const chip = getByText('Klarna');
+  const pendingChip = getByText('pending');
+  const plan = getByText('termijn 1 van 3 · Zalando');
+  expect(plan.parent).not.toBe(chip.parent);
+  expect(plan.parent).not.toBe(pendingChip.parent);
+});
+
 test('ListRow renders title, value and chevron', async () => {
   const { getByText, getByTestId } = await render(<ListRow title="Huur" value="€ 1.150" chevron tile={{ icon: 'bank', color: '#2557D6' }} /* eslint-disable-line design */ />);
   expect(getByText('Huur')).toBeTruthy();
