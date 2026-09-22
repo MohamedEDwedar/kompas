@@ -56,6 +56,7 @@ test('an empty-state suggestion opens the thread instead of toasting', async () 
   const { getByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
   await fireEvent.press(getByText(SUGGESTIONS_4[0]));
   expect(mockPush).toHaveBeenCalledWith('/chat');
+  expect(useSession.getState().state).toBeNull();
   expect(useOverlay.getState().toast).toBeNull();
 });
 

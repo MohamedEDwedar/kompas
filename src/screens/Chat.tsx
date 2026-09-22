@@ -19,6 +19,7 @@ export function Chat() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
+  const setSession = useSession((s) => s.set);
   const { color, space, radius } = useTheme();
   const { showToast } = useOverlay();
   const { thread, suggestions } = useChat();
@@ -29,7 +30,9 @@ export function Chat() {
   function pressSuggestion() {
     // Chat-Empty's suggestions just open the (non-empty) thread (`onclick="go('chat')"`); Chat's own
     // suggestions toast, same as SuggestList everywhere else (task-11-brief.md Step 2).
-    if (isEmpty) router.push('/chat');
+    // session.state only changes when the URL carries ?state=, so clear it before the push or the
+    // screen stays empty (final review #2).
+    if (isEmpty) { setSession({ state: null }); router.push('/chat'); }
     else showToast(t('vraag-verstuurd', lang));
   }
 

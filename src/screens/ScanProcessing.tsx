@@ -16,7 +16,11 @@ import { t } from '@/i18n';
 export function ScanProcessing({ failed }: { failed?: boolean }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const setSession = useSession((s) => s.set);
   const { color, space } = useTheme();
+  // Leaving this screen ends the processing/failed state; session.state only changes when the URL
+  // carries ?state=, so a plain push would land back on this screen (final review #2).
+  const leave = (href: '/scan' | '/scan/review/1') => { setSession({ state: null }); router.push(href); };
 
   const steps: StepItem[] = failed
     ? [
@@ -32,7 +36,7 @@ export function ScanProcessing({ failed }: { failed?: boolean }) {
 
   return (
     <View testID={failed ? 'screen-scan-failed' : 'screen-scan-processing'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('annuleren', lang), onPress: () => router.push('/scan') }} />
+      <ScreenHeader back={{ label: t('annuleren', lang), onPress: () => leave('/scan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <ReceiptThumb failed={failed} />
         <Steps items={steps} />
@@ -42,8 +46,8 @@ export function ScanProcessing({ failed }: { failed?: boolean }) {
               {t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang)}
             </Txt>
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
-              <Button label={t('opnieuw', lang)} variant="secondary" autoWidth onPress={() => router.push('/scan')} />
-              <Button label={t('handmatig-invoeren', lang)} variant="secondary" autoWidth onPress={() => router.push('/scan/review/1')} />
+              <Button label={t('opnieuw', lang)} variant="secondary" autoWidth onPress={() => leave('/scan')} />
+              <Button label={t('handmatig-invoeren', lang)} variant="secondary" autoWidth onPress={() => leave('/scan/review/1')} />
             </View>
           </>
         )}

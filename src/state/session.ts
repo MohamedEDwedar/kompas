@@ -20,8 +20,9 @@ export function sessionFromParams(p: Record<string, string | string[] | undefine
   const lang = one(p.lang);
   if (lang && (LANGS as string[]).includes(lang)) out.lang = lang as Lang;
   if (one(p.demo) === '1') out.demo = true;
+  // `?state=` present but empty clears the state (an in-app push can't drop a param it doesn't send).
   const state = one(p.state);
-  if (state) out.state = state;
+  if (state !== undefined) out.state = state || null;
   const theme = one(p.theme);
   if (theme === 'dark' || theme === 'light') out.theme = theme;
   return out;

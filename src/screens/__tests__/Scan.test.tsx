@@ -76,17 +76,21 @@ describe('ScanProcessing', () => {
     expect(queryByText("Couldn't read the receipt. Try a sharper photo.")).toBeNull();
   });
 
-  test('cancel goes to the camera', async () => {
+  test('cancel clears the processing state and goes to the camera', async () => {
+    useSession.setState({ state: 'processing' });
     const { getByText } = await render(<ScanProcessing />);
     await fireEvent.press(getByText('Cancel'));
+    expect(useSession.getState().state).toBeNull();
     expect(mockPush).toHaveBeenCalledWith('/scan');
   });
 
   test('failed shows the done/failed steps, the error paragraph and both retry buttons', async () => {
+    useSession.setState({ state: 'failed' });
     const { getByTestId, getByText } = await render(<ScanProcessing failed />);
     expect(getByTestId('screen-scan-failed')).toBeTruthy();
     expect(getByText("Couldn't read the receipt. Try a sharper photo.")).toBeTruthy();
     await fireEvent.press(getByText('Retry'));
+    expect(useSession.getState().state).toBeNull();
     expect(mockPush).toHaveBeenCalledWith('/scan');
     await fireEvent.press(getByText('Enter manually'));
     expect(mockPush).toHaveBeenCalledWith('/scan/review/1');
