@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
@@ -50,6 +51,7 @@ export function ScanCamera() {
   const { color } = useTheme();
   const { showToast } = useOverlay();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   useScan(); // requests the native permission when a real camera is about to mount; no-op on web/demo
 
   const guideLeft = (width - GUIDE_W) / 2;
@@ -84,7 +86,9 @@ export function ScanCamera() {
         <View style={{ position: 'absolute', right: -3, bottom: -3, width: 28, height: 28, borderBottomWidth: 3, borderRightWidth: 3, borderColor: color['hero-glow'], borderBottomRightRadius: 12 }} />
       </View>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 130, alignItems: 'center' }}>
+      {/* bottom offsets carry insets.bottom so a taller nav bar (3-button nav runs ~48dp, wider
+          than this row's fixed 36) never draws over the controls; zero on web. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 130 + insets.bottom, alignItems: 'center' }}>
         <Press
           onPress={() => showToast(t('tweede-foto-toegevoegd', lang))}
           accessibilityRole="button"
@@ -94,7 +98,7 @@ export function ScanCamera() {
         </Press>
       </View>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36 + insets.bottom, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
         <CamControl name="image" label={t('galerij', lang)} onPress={() => {}} />
         <Press
           onPress={() => { if (demo) router.push('/scan?state=processing'); }}

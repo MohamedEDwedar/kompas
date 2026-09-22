@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Easing, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Press } from './primitives/Pressable';
 import { useTheme } from '@/lib/theme';
 import { t } from '@/i18n';
@@ -21,6 +22,7 @@ export function useSheetSticky(node: ReactNode) {
 
 export function Sheet({ children, onClose, instant }: { children: ReactNode; onClose: () => void; instant?: boolean }) {
   const { color, radius, space } = useTheme();
+  const insets = useSafeAreaInsets();
   const [sticky, setSticky] = useState<ReactNode>(null);
   const progress = useRef(new Animated.Value(instant ? 1 : 0)).current;
   useEffect(() => {
@@ -42,12 +44,17 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
         style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: color.scrim }}
       />
       <Animated.View
+        testID="sheet-panel"
         accessibilityViewIsModal
         style={{
           position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: '88%',
           backgroundColor: color.sheet,
           borderTopStartRadius: radius.sheet, borderTopEndRadius: radius.sheet,
-          paddingTop: 8, paddingHorizontal: space.sheet, paddingBottom: space.sheet,
+          paddingTop: 8, paddingHorizontal: space.sheet,
+          // The sheet's own background must extend under the gesture handle / nav bar rather
+          // than leaving the last inset.bottom px of the save row for the OS to draw over —
+          // zero on web, so the reference screenshots (taken at inset 0) are unaffected.
+          paddingBottom: space.sheet + insets.bottom,
           transform: [{ translateY }],
         }}
       >
