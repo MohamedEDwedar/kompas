@@ -4,6 +4,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PNG } from 'pngjs';
 
 const root = path.resolve(__dirname, '../../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'design/screens.json'), 'utf8'));
@@ -20,6 +21,25 @@ const DEFAULT_THRESHOLD: Record<string, number> = { en: 0.02, nl: 0.02, ar: 0.04
 const THRESHOLD_OVERRIDE = process.env.KOMPAS_DIFF ? Number(process.env.KOMPAS_DIFF) : undefined;
 const thresholdFor = (lang: string) => THRESHOLD_OVERRIDE ?? DEFAULT_THRESHOLD[lang] ?? 0.04;
 const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
+// Task 12a (static-export decision): env-gated diagnostic only, never runs by default. Prints the actual
+// diff ratio (own pixel-compare, not playwright's internal pixelmatch — same method both runs, so the two
+// numbers are comparable to each other even though the exact count won't match toHaveScreenshot's).
+const RATIO_LOG = process.env.KOMPAS_RATIO_LOG === '1';
+function logRatio(lang: string, id: string, actualPng: Buffer, refPath: string) {
+  if (!fs.existsSync(refPath)) return;
+  const a = PNG.sync.read(actualPng);
+  const b = PNG.sync.read(fs.readFileSync(refPath));
+  if (a.width !== b.width || a.height !== b.height) {
+    console.log(`RATIO ${lang} ${id} size-mismatch ${a.width}x${a.height} vs ${b.width}x${b.height}`);
+    return;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    const d = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+    if (d > 30) diff++;
+  }
+  console.log(`RATIO ${lang} ${id} ${(diff / (a.width * a.height)).toFixed(4)}`);
+}
 
 // task-11 fix-round-1 controller ruling: the pixel gate alone can't see a missing/extra tab bar (a white
 // bar over near-white paper stays under pixelmatch's per-pixel colour threshold — receipt-detail and
@@ -58,6 +78,9 @@ for (const screen of manifest.screens) {
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
       await hideDevOverlay(page);
+      if (RATIO_LOG) {
+        logRatio(lang, screen.id, await page.screenshot(), path.join(root, 'design/reference', lang, `${screen.id}.png`));
+      }
       if (entry.status === 'done') {
         // Planned screens render ScreenStub (no tab bar either way), so this only means something once
         // the screen is actually implemented — skip it under KOMPAS_ALL's "what's missing" preview.
@@ -82,6 +105,9 @@ for (const sheet of manifest.sheets ?? []) {
     await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=en&demo=1`);
     await page.waitForLoadState('networkidle');
     await hideDevOverlay(page);
+    if (RATIO_LOG) {
+      logRatio('en', sheet.id, await page.screenshot(), path.join(root, 'design/reference/en', `${sheet.id}.png`));
+    }
     await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: thresholdFor('en'), animations: 'disabled' });
   });
 }

@@ -58,6 +58,7 @@
     "capture": "node tools/design-sync/capture-run.mjs",
     "drift": "node tools/design-sync/check-drift.mjs",
     "visual": "playwright test -c tools/design-sync/playwright.config.ts",
+    "visual:static": "expo export -p web && npx --yes serve@14.2.6 -s dist -l 8090",
     "db:generate": "drizzle-kit generate"
   },
   "jest": {

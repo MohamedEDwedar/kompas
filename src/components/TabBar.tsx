@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
@@ -29,6 +30,7 @@ const ACTIVE_TAB_OVERRIDE: Record<string, string> = {
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { color, size, shadow } = useTheme();
   const [fabShadow] = shadow.fab;
+  const insets = useSafeAreaInsets();
 
   // A custom tabBar isn't hidden by the navigator for us (only the built-in BottomTabBar reads
   // tabBarStyle); the active screen's own options.tabBarStyle tells us to stay out of the way.
@@ -46,8 +48,13 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         borderTopWidth: 1,
         borderTopColor: color.rule,
         backgroundColor: color.sheet,
-        height: 74,
-        paddingBottom: 6,
+        // The bar grows by the device's bottom inset (gesture handle / nav bar) so its own
+        // background extends under it instead of the OS drawing the handle over the labels;
+        // paddingBottom carries the same amount so the labels keep their original 6px offset
+        // from the bar's top edge rather than sliding down into the reserved strip. Zero on
+        // web (and any device with no gesture/nav bar), so the visual gate is untouched.
+        height: 74 + insets.bottom,
+        paddingBottom: 6 + insets.bottom,
       }}
     >
       {state.routes.map((route) => {

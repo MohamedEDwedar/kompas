@@ -1,16 +1,21 @@
 import { Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { useTheme } from '@/lib/theme';
 
 export function Toast({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
   const { color, radius, shadow } = useTheme();
+  const insets = useSafeAreaInsets();
   const [s1, s2] = shadow.card;
   return (
     <View
       accessibilityRole="alert"
       style={{
-        position: 'absolute', start: 16, end: 16, bottom: 90,
+        // 90 clears TabBar's original 74px height by 16px; once TabBar grows by insets.bottom
+        // (above) the toast has to grow the same amount to keep that clearance instead of
+        // sliding down over the bar's now-taller background. Zero on web.
+        position: 'absolute', start: 16, end: 16, bottom: 90 + insets.bottom,
         backgroundColor: color.ink, borderRadius: radius.button,
         paddingVertical: 12, paddingHorizontal: 16,
         flexDirection: 'row', alignItems: 'center', gap: 12,

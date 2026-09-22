@@ -20,11 +20,29 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.
 - **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.
 - **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. `tests/routes.json` already lists all 61 screens with their intended route and `"status": "planned"`; flip a screen to `"done"` when it is implemented and the visual test starts guarding it. The drift check fails if any screen is missing from the map, so the map doubles as the implementation checklist (`KOMPAS_ALL=1` runs planned screens too, to see what is still missing).
+
+  **Preferred: static web export.** Metro degrades under load — the dev server's `/assets/` font requests hang and every route blanks with no console error after enough load. `npx expo export -p web` produces `dist/` (a single-page app: one `index.html`, expo-router does client-side routing, so the static server needs SPA fallback — `serve@14.2.6 -s`, pinned so the gate doesn't move under an
+  unrelated `serve` release). `npm run visual:static` does both (export + serve on :8090):
+  ```
+  npm run visual:static
+  # in another terminal
+  KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/playwright.config.ts visual
+  ```
+  Verified equal to a fresh dev server (task-12a, same commit — 8038590, 15 screens + 9 sheets `"done"`):
+  identical suite result both ways (115 passed, 0 failed, 56 skipped) and all 54 per-test diff ratios
+  (en/nl/ar screens + the EN-only sheets) matched to 4 decimal places — exact, not just inside the
+  ±0.002 bar. sql.js's wasm is included in the export (`dist/assets/.../sql-wasm.*.wasm`); `?demo=1&lang=&state=&sheet=`,
+  every done deep route (`/transactions/<id>`, `/receipts/<id>`, `/purchases/<id>`, `/scan/review/1`)
+  and every done `?sheet=` route resolve via the SPA fallback with no console errors.
+
+  Dev server still works when you need HMR while building a screen:
   ```
   npm run web
   KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts visual
   ```
   Demo mode seeds `kompas-demo.db` from `src/data/demo/`; `?state=` selects an overlay from `src/data/demo/states.ts`.
+
+  Set `KOMPAS_RATIO_LOG=1` to print each test's actual pixel-diff ratio (`RATIO <lang> <id> <ratio>`) to the console — a diagnostic added for the static-export comparison (own pixel-compare, not Playwright's internal algorithm, so it's for comparing runs to each other, not a substitute for the `maxDiffPixelRatio` gate itself).
 
   Font rendering differs slightly between the prototype (Chrome) and a device — but only for Arabic. `visual.spec.ts`'s
   default threshold is **per language**: `en`/`nl` (and every EN-only sheet) 0.02, `ar` 0.04 — a correct en/nl screen

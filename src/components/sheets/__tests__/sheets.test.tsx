@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Sheet } from '../../Sheet';
 import { HeroExplain } from '../HeroExplain';
 import { Check } from '../Check';
@@ -58,8 +59,15 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
 // Each sheet's primary action lives in its sticky bar, which only renders inside <Sheet> (it registers
 // via useSheetSticky's context — Sheet.tsx provides the context, OverlayHost is what wires them together
 // in the real app), so tests render through the same wrapper OverlayHost uses instead of the bare content.
+// Sheet reads useSafeAreaInsets() (task-12c); a real SafeAreaProvider is required now, same as
+// src/components/__tests__/overlay-ui.test.tsx. Zero inset here — these tests assert sheet
+// content/behaviour, not the inset math, which is covered there.
 function renderSheet(node: ReactNode) {
-  return render(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>);
+  return render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>
+    </SafeAreaProvider>
+  );
 }
 
 // showToast's 2500ms auto-hide (src/state/overlay.ts) would otherwise leave a real timer running past

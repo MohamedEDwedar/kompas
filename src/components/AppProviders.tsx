@@ -41,7 +41,10 @@ export function AppProviders({ children }: PropsWithChildren) {
  * show the app only"), but nothing ever reserved the space on a device, so the brand bar sat behind
  * the clock. Padding comes from the measured inset rather than a constant: in a browser every inset
  * is 0, so the 412x915 references and the whole visual gate are unaffected.
- * Only the top is handled here; the tab bar's own bottom inset is a separate question.
+ * Only the top is handled here: a single bottom pad on Shell would double up on (or leave a
+ * gap under) whichever bottom-pinned surface is on screen — TabBar, Sheet, Toast and
+ * ScanCamera's controls each read insets.bottom themselves and grow into it so their own
+ * background/position accounts for it, rather than Shell reserving space no one draws into.
  */
 function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
   const { color } = useTheme();
