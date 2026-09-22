@@ -5,10 +5,10 @@ import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 import { color as palette } from '@theme';
+import { boxShadow } from '@/lib/shadow';
 
 export function IconButton({ name, onPress, count, label }: { name: IconName; onPress: () => void; count?: number; label: string }) {
   const { color, shadow } = useTheme();
-  const [s1] = shadow.card;
   return (
     <Press
       onPress={onPress}
@@ -20,11 +20,7 @@ export function IconButton({ name, onPress, count, label }: { name: IconName; on
         backgroundColor: color.sheet,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: s1.color,
-        shadowOffset: { width: s1.x, height: s1.y },
-        shadowOpacity: 1,
-        shadowRadius: s1.blur,
-        elevation: 2,
+        ...boxShadow(shadow.card.slice(0, 1)),
       }}
     >
       <Icon name={name} size={20} color={color['ink-2']} />

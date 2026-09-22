@@ -6,6 +6,7 @@ import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
@@ -18,7 +19,6 @@ const TABS: Record<string, { icon: IconName; labelId: string }> = {
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { color, size, shadow } = useTheme();
-  const [fabShadow] = shadow.fab;
 
   // A custom tabBar isn't hidden by the navigator for us (only the built-in BottomTabBar reads
   // tabBarStyle); the active screen's own options.tabBarStyle tells us to stay out of the way.
@@ -56,11 +56,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   height: size.fab,
                   borderRadius: size.fab / 2,
                   marginTop: -18,
-                  shadowColor: fabShadow.color,
-                  shadowOffset: { width: fabShadow.x, height: fabShadow.y },
-                  shadowOpacity: 1,
-                  shadowRadius: fabShadow.blur,
-                  elevation: 8,
+                  ...boxShadow(shadow.fab),
                 }}
               >
                 <LinearGradient
