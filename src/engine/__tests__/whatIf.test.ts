@@ -24,7 +24,7 @@ test('defaults reproduce the reference: € 35 per period, € 1 per day, € 25
     days: 31,
   });
   expect(r.periodCents).toBe(3500);
-  expect(r.dayCents).toBeCloseTo(3500 / 31);
+  expect(r.dayCents).toBe(113); // Math.round(3500 / 31), whole cents — €1.13, displays as "€ 1"
   expect(r.saveCents).toBe(25000);
 });
 
