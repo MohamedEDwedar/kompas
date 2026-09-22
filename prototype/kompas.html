@@ -120,7 +120,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"]{font-family:var(--font-family-ar)}
 .phone[dir="rtl"] .t-title,.phone[dir="rtl"] .t-section,.phone[dir="rtl"] .t-body,.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .btn,.phone[dir="rtl"] .chip,.phone[dir="rtl"] .verdict .word,.phone[dir="rtl"] .tabbar button,.phone[dir="rtl"] .t-small{font-family:var(--font-family-ar)}
 .phone[dir="rtl"] .t-body,.phone[dir="rtl"] .row .main .l1{font-size:17px}
-.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .kv .k{font-size:15px}
+.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
 .phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .health .n,.phone[dir="rtl"] .sync{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .hero .num,.phone[dir="rtl"] .amount-input{text-align:start}
 .phone[dir="rtl"] .t-hero{display:inline-block}
@@ -220,6 +220,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main .l1{display:flex;align-items:center;gap:8px;font-weight:500}
 .row .main .l1 .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .main .l2{display:flex;align-items:center;gap:8px;color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
+.row .main .l3{color:var(--color-ink-2);font-size:14px;line-height:20px;margin-top:2px}
 .row .val{color:var(--color-ink-2);font-size:13px;line-height:18px;text-align:end;max-width:48%;flex:none}
 .row .main{min-width:0;flex:1 1 40%}
 .row .chev{color:var(--color-ink-3)}
@@ -2148,9 +2149,10 @@ function txRow(t){
   let l2 = t.commit ? `vaste last ${t.commit}` : t.cat ? `<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>` : '';
   if (t.mail) l2 += ' <span class="chip sm">e-mail</span>';
   if (t.pending) l2 += ' <span class="chip sm">e-mail</span> <span class="chip tight sm">in afwachting</span>';
-  if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span> <span class="ink-2">${t.plan}</span>`;
+  if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>`;
+  const l3 = t.plan ? `<div class="l3">${t.plan}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div></div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
 function spark(pts, w=80, h=28, c){
   const mn = Math.min(...pts), mx = Math.max(...pts) || 1;
