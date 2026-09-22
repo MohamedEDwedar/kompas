@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ChatBubble } from '@/components/ChatBubble';
 import { SuggestList } from '@/components/SuggestList';
@@ -34,7 +34,11 @@ export function Chat() {
   }
 
   return (
-    <View testID={state ? `screen-chat-${state}` : 'screen-chat'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <KeyboardAvoidingView
+      testID={state ? `screen-chat-${state}` : 'screen-chat'}
+      style={{ flex: 1, backgroundColor: color.paper }}
+      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+    >
       <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('chat', lang)}</Txt>
@@ -64,6 +68,6 @@ export function Chat() {
           <Icon name="send" size={20} color={color.brand} />
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

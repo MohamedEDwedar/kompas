@@ -13,18 +13,22 @@ function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
   return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', ...overrides };
 }
 
-// Same shape as the real fixture (src/data/demo/fixture.ts): 3 unread "Vandaag" rows, then 9 read
-// "Eerder" rows where two (bol.com, Netflix) keep full colour because they still have a link — order
-// matches the prototype's own hand-authored list exactly (task-11-brief.md controller ruling 5).
+// Deliberately NOT pre-grouped by read status (fix-round-1: the previous version had all 3 unread rows
+// first and all 9 read rows after, which is also the expected rendered order — a screen that forgot to
+// split by `read` at all would have passed the order test below just as well, since it would render the
+// mock's own array order unchanged). Interleaving forces Inbox.tsx's own `.filter(a => !a.read)` /
+// `.filter(a => a.read)` split to actually run: each group's *relative* order below still matches the
+// real fixture's createdAt-desc order (Disney,Lidl,Energie unread; bol.com,Netflix,Zalando,€23,Sparen,
+// Koffie,APK,Ziggo,Bankkoppeling read), but the two groups are shuffled together in the raw list.
 const ROWS: InboxAlertModel[] = [
-  row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan/confirm', time: '09:10' }),
-  row({ id: 2, title: 'Lidl', link: '/scan/review/1', time: '08:42' }),
-  row({ id: 3, title: 'Energie', tone: 'warn', toast: 'Energy ends 1 Mar', time: '08:00' }),
   row({ id: 4, title: 'bol.com', link: '/purchases/demo-bol-103', read: true, time: 'yesterday' }),
+  row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan/confirm', time: '09:10' }),
   row({ id: 5, title: 'Netflix', tone: 'warn', link: '/plan/fixed', read: true, time: 'yesterday' }),
   row({ id: 8, title: 'Zalando', read: true, time: 'yesterday' }),
+  row({ id: 2, title: 'Lidl', link: '/scan/review/1', time: '08:42' }),
   row({ id: 9, title: '€ 23 today', read: true, time: 'yesterday' }),
   row({ id: 6, title: 'Sparen', tone: 'warn', read: true, time: '27 Aug' }),
+  row({ id: 3, title: 'Energie', tone: 'warn', toast: 'Energy ends 1 Mar', time: '08:00' }),
   row({ id: 10, title: 'Koffie', read: true, time: '26 Aug' }),
   row({ id: 11, title: 'APK', read: true, time: '25 Aug' }),
   row({ id: 12, title: 'Ziggo', read: true, time: '10 Sep' }),

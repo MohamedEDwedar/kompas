@@ -48,13 +48,13 @@ export function Inbox() {
             {/* prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own
                 inline `margin-top:20px`, overriding the shared `:first-child` 8px other screens use. */}
             <SectionHeader title={t('vandaag', lang)} marginTop={20} />
-            <List card>
+            <List card autoHeight>
               {unread.map((a) => (
                 <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
               ))}
             </List>
             <SectionHeader title={t('eerder', lang)} />
-            <List card>
+            <List card autoHeight>
               {read.map((a) => (
                 <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
               ))}

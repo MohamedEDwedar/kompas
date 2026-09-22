@@ -16,6 +16,16 @@ const TABS: Record<string, { icon: IconName; labelId: string }> = {
   insights: { icon: 'insight', labelId: 'inzicht' },
 };
 
+// The hidden (tabs) routes registered with `href: null` (app/(tabs)/_layout.tsx) have no button of their
+// own — each maps to the tab its own prototype screen's `data-tab` shows active instead (task-11
+// fix-round-1: Inbox/Chat → today; ReceiptDetail/PurchaseDetail → transactions).
+const ACTIVE_TAB_OVERRIDE: Record<string, string> = {
+  inbox: 'index',
+  chat: 'index',
+  'receipts/[id]': 'transactions',
+  'purchases/[id]': 'transactions',
+};
+
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { color, size, shadow } = useTheme();
   const [fabShadow] = shadow.fab;
@@ -25,9 +35,12 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const activeStyle = descriptors[state.routes[state.index].key]?.options.tabBarStyle;
   const flatStyle = Array.isArray(activeStyle) ? Object.assign({}, ...activeStyle) : activeStyle;
   if (flatStyle && typeof flatStyle === 'object' && 'display' in flatStyle && flatStyle.display === 'none') return null;
+  const activeRouteName = state.routes[state.index].name;
+  const highlightedName = ACTIVE_TAB_OVERRIDE[activeRouteName] ?? activeRouteName;
 
   return (
     <View
+      testID="tab-bar"
       style={{
         flexDirection: 'row',
         borderTopWidth: 1,
@@ -37,8 +50,8 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         paddingBottom: 6,
       }}
     >
-      {state.routes.map((route, index) => {
-        const isFocused = state.index === index;
+      {state.routes.map((route) => {
+        const isFocused = route.name === highlightedName;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);

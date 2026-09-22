@@ -113,6 +113,32 @@ test('listAlerts returns raw rows (no i18n) with the link resolved from the demo
   expect(await countUnreadAlerts(db)).toBe(3);
 });
 
+// Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
+// fixture's own createdAt values (src/data/demo/fixture.ts) were chosen specifically to reproduce the
+// prototype's hand-authored row order (prototype/parts/4-insights-settings.html #s-inbox) — 3 unread
+// "Vandaag" rows newest-first, then the 9 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
+// labels are a year+ older than they look (formatDay drops the year) and so sort last despite the later
+// day-of-month. A wrong order here is invisible to the pixel gate (same-shaped rows), so it's pinned here.
+test('listAlerts orders alerts to match the prototype\'s exact row sequence', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listAlerts(db);
+  expect(rows.map((a) => a.dedupeKey)).toEqual([
+    'commitment_detected:11',
+    'receipt_needs_review:1',
+    'contract_ending:1',
+    'purchase_unmatched:demo-bol-103',
+    'commitment_changed:9',
+    'refund_matched:demo-zalando',
+    'daily_balance:2026-09-12',
+    'savings_missing:2026-08-24',
+    'spending_pattern:koffie',
+    'provision_shortfall:apk',
+    'commitment_paid:ziggo-2026-09-10',
+    'bank_session_renewed:1',
+  ]);
+});
+
 test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);

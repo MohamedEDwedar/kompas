@@ -21,6 +21,17 @@ const THRESHOLD_OVERRIDE = process.env.KOMPAS_DIFF ? Number(process.env.KOMPAS_D
 const thresholdFor = (lang: string) => THRESHOLD_OVERRIDE ?? DEFAULT_THRESHOLD[lang] ?? 0.04;
 const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see what is missing)
 
+// task-11 fix-round-1 controller ruling: the pixel gate alone can't see a missing/extra tab bar (a white
+// bar over near-white paper stays under pixelmatch's per-pixel colour threshold — receipt-detail and
+// inbox-empty both passed without one). Every prototype screen id is `<section class="screen[
+// no-tabs]" id="s-<id>">`; parse that directly rather than hand-maintaining a second list that could
+// drift from the prototype.
+const protoHtml = fs.readFileSync(path.join(root, 'prototype/kompas.html'), 'utf8');
+const NO_TABS = new Set<string>();
+for (const m of protoHtml.matchAll(/<section class="([^"]*)" id="s-([a-z0-9-]+)"/g)) {
+  if (m[1].includes('no-tabs')) NO_TABS.add(m[2]);
+}
+
 // Expo's LogBox toast (expo/log-box/src/toast/ErrorToast.module.css) renders a dark badge over the
 // bottom-left tab whenever the dev bundle logs a warning, and the app currently logs ~70 of RN Web's
 // `"shadow*" style props are deprecated` on every load. It is dev-server furniture, not the app: the
@@ -47,6 +58,13 @@ for (const screen of manifest.screens) {
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
       await hideDevOverlay(page);
+      if (entry.status === 'done') {
+        // Planned screens render ScreenStub (no tab bar either way), so this only means something once
+        // the screen is actually implemented — skip it under KOMPAS_ALL's "what's missing" preview.
+        const tabBar = page.getByTestId('tab-bar');
+        if (NO_TABS.has(screen.id)) await expect(tabBar).toHaveCount(0);
+        else await expect(tabBar).toBeVisible();
+      }
       await expect(page).toHaveScreenshot([`${lang}`, `${screen.id}.png`], { maxDiffPixelRatio: thresholdFor(lang), animations: 'disabled' });
     });
   }
