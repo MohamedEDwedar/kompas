@@ -1,0 +1,41 @@
+import { render } from '@testing-library/react-native';
+import { sparkPoints } from '../Sparkline';
+import { Donut } from '../Donut';
+import { CycleBars } from '../CycleBars';
+import { BarPair } from '../BarPair';
+import { MonthStrip } from '../MonthStrip';
+import { Txt } from '../../primitives/Txt';
+
+test('sparkPoints matches the prototype spark() maths', () => {
+  const r = sparkPoints([3, 5, 4, 6, 7, 9], 80, 28);
+  // x: 2 + i/5*76 ; y: 25 - (v-3)/6*20
+  expect(r.line.split(' ')[0]).toBe('2.0,25.0');
+  expect(r.line.split(' ')[5]).toBe('78.0,5.0');
+  expect(r.last).toEqual({ x: 78, y: 5 });
+  expect(r.area.startsWith('2.0,28 ')).toBe(true);
+});
+test('sparkPoints with a flat series does not divide by zero', () => {
+  expect(() => sparkPoints([5, 5, 5], 80, 28)).not.toThrow();
+});
+test('donut slices sum to 100 and leave 1.2 gaps', async () => {
+  const { getAllByTestId } = await render(<Donut slices={[{ key: 'a', label: 'a', cents: 12800, color: '#000' }, { key: 'b', label: 'b', cents: 7400, color: '#000' }]} centerTop="€ 312" centerBottom="7 bonnen" />); // eslint-disable-line design
+  // react-native-svg normalizes the strokeDasharray prop into an array of the same tokens
+  // (extractStroke.ts's extractLengthList) before it reaches the host node jest inspects here.
+  const dash = getAllByTestId('donut-slice').map((el) => (el.props.strokeDasharray as string[]).join(' '));
+  expect(dash[0]).toBe(`${(12800 / 20200 * 100 - 1.2).toFixed(4)} ${(100 - 12800 / 20200 * 100 + 1.2).toFixed(4)}`);
+});
+test('cycle bars scale heights against max and mark the current cycle', async () => {
+  const { getAllByTestId } = await render(<CycleBars values={[310, 620]} max={620} currentIndex={1} currentColor="#000" />); // eslint-disable-line design
+  const bars = getAllByTestId('cycle-bar');
+  expect(bars[0].props.style).toEqual(expect.objectContaining({ height: '50%', opacity: 0.55 }));
+  expect(bars[1].props.style).toEqual(expect.objectContaining({ height: '100%', opacity: 1 }));
+});
+test('BarPair switches the actual bar to the over colour', async () => {
+  const { getByTestId } = await render(<BarPair label="Boodschappen" color="#111111" actualFraction={1.1} over amount={<Txt>x</Txt>} />); // eslint-disable-line design
+  expect(getByTestId('barpair-actual').props.style.backgroundColor).not.toBe('#111111'); // eslint-disable-line design
+});
+test('MonthStrip colours the dot by on/income, and leaves off months on the rule colour', async () => {
+  const { getAllByTestId } = await render(<MonthStrip months={[{ label: 'jan', on: false }, { label: 'feb', on: true }, { label: 'mrt', on: true, income: true }]} />);
+  const dots = getAllByTestId('month-dot').map((el) => el.props.style.backgroundColor);
+  expect(new Set(dots).size).toBe(3); // off, on, on+income are all visually distinct
+});
