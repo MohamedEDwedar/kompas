@@ -1,6 +1,7 @@
-import { useRouter } from 'expo-router';
+import { useRouter, useIsFocused } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
@@ -52,6 +53,9 @@ export function ScanCamera() {
   const { showToast } = useOverlay();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused(); // this tab screen stays mounted when another tab is shown (expo-router
+  // Tabs don't unmount on blur), so a StatusBar left rendered here would stay on top of expo-status-bar's
+  // mount-order stack forever — only render it while this screen is actually the one on screen.
   useScan(); // requests the native permission when a real camera is about to mount; no-op on web/demo
 
   const guideLeft = (width - GUIDE_W) / 2;
@@ -60,6 +64,19 @@ export function ScanCamera() {
   return (
     <View testID="screen-scan-camera" style={{ flex: 1, backgroundColor: color.camera }}>
       {/* Native use lands in Phase 4 (task-10-brief.md); web and demo always show the solid background. */}
+
+      {/* Shell (AppProviders.tsx) reserves insets.top in `color.paper` for every screen so the header
+          sits below the status bar — right everywhere except here, where the reference
+          (design/reference/en/scan-camera.png) is full-bleed dark to the top edge. This band paints
+          over that reserved strip in the camera colour instead of paper; `top: -insets.top` reaches
+          up into it (RN doesn't clip a sibling's ancestor padding, only its own overflow). Zero on
+          web (insets are always 0 there), so the visual gate is unaffected. The status bar's own
+          light glyphs are set below — expo-status-bar merges by mount order, last one wins, so this
+          screen's `style="light"` overrides Shell's theme-based one while focused, and Shell's own
+          instance takes back over once `focused` goes false (see the `useIsFocused` note above —
+          unmounting on blur, not just hiding, is what pops this off expo-status-bar's stack). */}
+      <View testID="scan-camera-status-band" pointerEvents="none" style={{ position: 'absolute', top: -insets.top, left: 0, right: 0, height: insets.top, backgroundColor: color.camera }} />
+      {focused && <StatusBar style="light" />}
 
       {/* Dimmed surroundings: four bars outside the guide rect — prototype/parts/1-head.html:383's
           box-shadow trick has no RN equivalent, so this draws the same 35% black overlay as plain Views. */}
