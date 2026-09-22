@@ -1,0 +1,85 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { Inbox } from '../Inbox';
+import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox'), useInbox: jest.fn() }));
+const mockUseInbox = useInbox as unknown as jest.Mock;
+
+function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
+  return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', ...overrides };
+}
+
+// Same shape as the real fixture (src/data/demo/fixture.ts): 3 unread "Vandaag" rows, then 9 read
+// "Eerder" rows where two (bol.com, Netflix) keep full colour because they still have a link — order
+// matches the prototype's own hand-authored list exactly (task-11-brief.md controller ruling 5).
+const ROWS: InboxAlertModel[] = [
+  row({ id: 1, title: 'Disney+', tone: 'warn', link: '/plan/confirm', time: '09:10' }),
+  row({ id: 2, title: 'Lidl', link: '/scan/review/1', time: '08:42' }),
+  row({ id: 3, title: 'Energie', tone: 'warn', toast: 'Energy ends 1 Mar', time: '08:00' }),
+  row({ id: 4, title: 'bol.com', link: '/purchases/demo-bol-103', read: true, time: 'yesterday' }),
+  row({ id: 5, title: 'Netflix', tone: 'warn', link: '/plan/fixed', read: true, time: 'yesterday' }),
+  row({ id: 8, title: 'Zalando', read: true, time: 'yesterday' }),
+  row({ id: 9, title: '€ 23 today', read: true, time: 'yesterday' }),
+  row({ id: 6, title: 'Sparen', tone: 'warn', read: true, time: '27 Aug' }),
+  row({ id: 10, title: 'Koffie', read: true, time: '26 Aug' }),
+  row({ id: 11, title: 'APK', read: true, time: '25 Aug' }),
+  row({ id: 12, title: 'Ziggo', read: true, time: '10 Sep' }),
+  row({ id: 7, title: 'Bankkoppeling', tone: 'critical', read: true, time: '8 Sep' }),
+];
+
+function renderScreen(data: InboxAlertModel[] | undefined, state: string | null = null) {
+  useSession.setState({ state, lang: 'en' });
+  mockUseInbox.mockReturnValue({ data });
+  return render(<Inbox />);
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  useSession.setState({ state: null, lang: 'en' });
+  useOverlay.setState({ toast: null });
+  mockPush.mockClear();
+  jest.useRealTimers();
+});
+
+test('renders the unread rows under Today, then the read rows under Earlier, in fixture order', async () => {
+  const { getByTestId, getAllByText } = await renderScreen(ROWS);
+  expect(getByTestId('screen-inbox')).toBeTruthy();
+  const titles = ['Disney+', 'Lidl', 'Energie', 'bol.com', 'Netflix', 'Zalando', '€ 23 today', 'Sparen', 'Koffie', 'APK', 'Ziggo', 'Bankkoppeling'];
+  // getAllByText walks the render tree in document order, so this fails the moment a row (or a whole
+  // section) lands in the wrong place — a wrong order shipped before (controller ruling 5) precisely
+  // because only pixels were checked, never the order itself.
+  const escaped = titles.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(titles);
+});
+
+test('a row with a link navigates there on press', async () => {
+  const { getByText } = await renderScreen(ROWS);
+  await fireEvent.press(getByText('bol.com'));
+  expect(mockPush).toHaveBeenCalledWith('/purchases/demo-bol-103');
+});
+
+test('a row with no link but a toast shows the toast instead of navigating', async () => {
+  const { getByText } = await renderScreen(ROWS);
+  await fireEvent.press(getByText('Energie'));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('Energy ends 1 Mar');
+});
+
+test('a row with neither link nor toast is not pressable', async () => {
+  const { getByText } = await renderScreen(ROWS);
+  await fireEvent.press(getByText('Zalando'));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(useOverlay.getState().toast).toBeNull();
+});
+
+test('state=empty shows the empty state and no alert rows', async () => {
+  const { getByTestId, getByText, queryByText } = await renderScreen([], 'empty');
+  expect(getByTestId('screen-inbox-empty')).toBeTruthy();
+  expect(getByText('Nothing new.')).toBeTruthy();
+  expect(queryByText('Disney+')).toBeNull();
+});

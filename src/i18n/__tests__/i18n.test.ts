@@ -122,6 +122,8 @@ test.each([
   ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'en'), 'Sum € 33,68 ≠ total € 34,18'],
   ['tapItemToCorrect', () => compose.tapItemToCorrect('en'), '· tap an item to correct'],
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
+  ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'en'), '7 – 13 Sep'],
+  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'en'), '€ 218 of € 253'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -201,6 +203,8 @@ test.each([
   ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'ar'), 'المجموع € 33,68 ≠ الإجمالي € 34,18'],
   ['tapItemToCorrect', () => compose.tapItemToCorrect('ar'), '· اضغط على صنف لتصحيحه'],
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
+  ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
+  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

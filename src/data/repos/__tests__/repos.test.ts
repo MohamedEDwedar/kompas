@@ -105,7 +105,7 @@ test('listAlerts returns raw rows (no i18n) with the link resolved from the demo
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(7);
+  expect(rows).toHaveLength(12);
   const detected = rows.find((a) => a.kind === 'commitment_detected')!;
   expect(detected.dedupeKey).toBe('commitment_detected:11');
   expect(detected.payloadJson).toContain('Disney+');

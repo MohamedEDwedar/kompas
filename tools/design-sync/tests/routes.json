@@ -33,31 +33,31 @@
     },
     "review": {
       "route": "/review",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Weekly review (Sunday)"
     },
     "inbox": {
       "route": "/inbox",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox"
     },
     "chat": {
       "route": "/chat",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Chat"
     },
     "inbox-empty": {
       "route": "/inbox?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — empty"
     },
     "chat-empty": {
       "route": "/chat?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Chat — empty"
     },

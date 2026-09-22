@@ -367,14 +367,25 @@ export const fixture: Fixture = {
     { id: 2, label: 'Koptelefoon', amountCents: 24900, categoryId: 7, url: 'https://www.bol.com/nl/p/koptelefoon/', createdAt: '2026-09-13T08:00:00.000Z', decideAfter: '2026-09-27', status: 'parked' },
   ],
 
+  // Order matters (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
+  // Inbox screen's two sections split on acknowledgedAt (unread "Vandaag" vs read "Eerder") — these
+  // exact timestamps reproduce the prototype's own hand-authored row order within "Eerder"
+  // (prototype/parts/4-insights-settings.html #s-inbox), which is NOT plain chronological: Ziggo's
+  // "10 sep" and Bankkoppeling's "8 sep" are a full year older than they look (formatDay drops the
+  // year), so they sort after the August rows despite the later day-of-month.
   alerts: [
     { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
     { id: 2, kind: 'receipt_needs_review', dedupeKey: 'receipt_needs_review:1', payloadJson: '{"receiptId":1,"deltaCents":50}', severity: 'info', createdAt: '2026-09-13T06:42:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
     { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },
+    { id: 8, kind: 'refund_matched', dedupeKey: 'refund_matched:demo-zalando', payloadJson: '{"merchant":"Zalando","amountCents":3995}', severity: 'info', createdAt: '2026-09-12T07:00:00.000Z', acknowledgedAt: '2026-09-12T07:30:00.000Z' },
+    { id: 9, kind: 'daily_balance', dedupeKey: 'daily_balance:2026-09-12', payloadJson: '{"amountCents":2300}', severity: 'info', createdAt: '2026-09-12T06:00:00.000Z', acknowledgedAt: '2026-09-12T06:30:00.000Z' },
     { id: 6, kind: 'savings_missing', dedupeKey: 'savings_missing:2026-08-24', payloadJson: '{"goalId":1,"amountCents":25000}', severity: 'warn', createdAt: '2026-08-27T08:00:00.000Z', acknowledgedAt: '2026-08-27T09:00:00.000Z' },
-    { id: 7, kind: 'bank_session_renewed', dedupeKey: 'bank_session_renewed:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2026-09-08T08:00:00.000Z', acknowledgedAt: '2026-09-08T08:05:00.000Z' },
+    { id: 10, kind: 'spending_pattern', dedupeKey: 'spending_pattern:koffie', payloadJson: '{"categoryKey":"koffie","amountCents":3800,"visits":9}', severity: 'info', createdAt: '2026-08-26T08:00:00.000Z', acknowledgedAt: '2026-08-26T08:30:00.000Z' },
+    { id: 11, kind: 'provision_shortfall', dedupeKey: 'provision_shortfall:apk', payloadJson: '{"label":"APK & onderhoud","expectedCents":40000,"setAsideCents":26400}', severity: 'info', createdAt: '2026-08-25T08:00:00.000Z', acknowledgedAt: '2026-08-25T08:30:00.000Z' },
+    { id: 12, kind: 'commitment_paid', dedupeKey: 'commitment_paid:ziggo-2026-09-10', payloadJson: '{"label":"Ziggo","amountCents":5200}', severity: 'info', createdAt: '2025-09-10T08:00:00.000Z', acknowledgedAt: '2025-09-10T08:30:00.000Z' },
+    { id: 7, kind: 'bank_session_renewed', dedupeKey: 'bank_session_renewed:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2024-09-08T08:00:00.000Z', acknowledgedAt: '2024-09-08T08:05:00.000Z' },
   ],
 
   referenceBudgets: [

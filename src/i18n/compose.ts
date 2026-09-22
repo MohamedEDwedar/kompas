@@ -189,3 +189,14 @@ export const tapItemToCorrect = (lang?: Lang) => tr('· tik een artikel om te co
 // merchant/amount; degrades to a partial token pass for any other pair, same tradeoff as linkedTo above.
 export const receiptSavedLinked = (merchant: string, cents: number, lang?: Lang) =>
   tr(`Bon opgeslagen, gekoppeld aan ${merchant} ${formatCents(cents)}`, lang);
+
+// Task 11 (Weekly review meta, "7 – 13 sep"). Same-month range: `startDay` is the bare day-of-month
+// (the prototype drops the repeated month name), `endLabel` the full Dutch-source day label
+// (formatDay(iso, 'nl')). Only the demo's own "7 – 13 sep" is a literal dictionary entry (i18n/patterns.json
+// has no generic day-range rule), so any other pair degrades to a partial token pass.
+export const weekRange = (startDay: string, endLabel: string, lang?: Lang) => tr(`${startDay} – ${endLabel}`, lang);
+
+// Weekly review's "Variabel" kv value ("€ 218 van € 253"): spent/limit are already-formatted amount
+// strings (formatCents). i18n/patterns.json has a real (non-"(function)") rule for this exact shape
+// (`^(€ [\d.,]+) van (€ [\d.,]+)$`), so this fully translates for any pair, not just the demo's.
+export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit}`, lang);

@@ -1,0 +1,67 @@
+import { useRouter, type Href } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { SectionHeader } from '@/components/SectionHeader';
+import { List } from '@/components/List';
+import { AlertRow } from '@/components/AlertRow';
+import { EmptyState } from '@/components/EmptyState';
+import { Txt } from '@/components/primitives/Txt';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
+import { t } from '@/i18n';
+
+// prototype/parts/4-insights-settings.html Screen/Inbox + 4c-extra-screens.html Screen/Inbox-Empty.
+// The two sections split on `read` (unacknowledged "Vandaag" vs acknowledged "Eerder" — the same field
+// that drives the header bell badge, useHeaderIcons.ts); a row's DIM styling is a separate question —
+// only an acknowledged alert with no link/toast is fully inert in the prototype (no onclick at all), so
+// `dimmed = read && !link` reproduces bol.com/Netflix staying full-colour despite being in "Eerder".
+export function Inbox() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
+  const { color, space } = useTheme();
+  const { showToast } = useOverlay();
+  const { data } = useInbox();
+  const rows = data ?? [];
+
+  const unread = rows.filter((a) => !a.read);
+  const read = rows.filter((a) => a.read);
+
+  function press(row: InboxAlertModel) {
+    if (row.link) router.push(row.link as Href);
+    else if (row.toast) showToast(row.toast);
+  }
+
+  const isEmpty = state === 'empty';
+
+  return (
+    <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inbox', lang)}</Txt>
+        {isEmpty ? (
+          <EmptyState icon="bell" text={t('niets-nieuws', lang)} paddingTop={96} />
+        ) : (
+          <>
+            {/* prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own
+                inline `margin-top:20px`, overriding the shared `:first-child` 8px other screens use. */}
+            <SectionHeader title={t('vandaag', lang)} marginTop={20} />
+            <List card>
+              {unread.map((a) => (
+                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
+              ))}
+            </List>
+            <SectionHeader title={t('eerder', lang)} />
+            <List card>
+              {read.map((a) => (
+                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
+              ))}
+            </List>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
