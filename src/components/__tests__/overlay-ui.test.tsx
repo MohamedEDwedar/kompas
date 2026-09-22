@@ -32,7 +32,7 @@ beforeAll(() => useSession.setState({ lang: 'nl' }));
 afterAll(() => useSession.setState({ lang: prevLang }));
 
 function fakeTabBarProps(activeName: string, tabBarStyle?: object) {
-  const names = ['index', 'transactions', 'scan', 'plan', 'insights'];
+  const names = ['index', 'transactions', 'scan', 'plan', 'insights', 'inbox', 'chat', 'receipts/[id]', 'purchases/[id]'];
   const routes = names.map((name) => ({ key: name, name }));
   const descriptors = Object.fromEntries(names.map((name) => [name, { options: name === activeName ? { tabBarStyle } : {} }]));
   const navigate = jest.fn();
@@ -53,6 +53,21 @@ test('TabBar marks the active route and fires navigate on press', async () => {
   expect(getByLabelText('Transacties').props.accessibilityState).toEqual({ selected: true });
   fireEvent.press(getByLabelText('Plan'));
   expect(props.navigate).toHaveBeenCalledWith('plan');
+});
+
+test('TabBar on a hidden route highlights its mapped tab and pressing that tab navigates to it', async () => {
+  const props = fakeTabBarProps('inbox');
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
+  expect(getByLabelText('Vandaag').props.accessibilityState).toEqual({ selected: true });
+  fireEvent.press(getByLabelText('Vandaag'));
+  expect(props.navigate).toHaveBeenCalledWith('index');
+});
+
+test('TabBar does not re-navigate when the pressed tab is the real focused route', async () => {
+  const props = fakeTabBarProps('index');
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
+  fireEvent.press(getByLabelText('Vandaag'));
+  expect(props.navigate).not.toHaveBeenCalled();
 });
 
 test('TabBar renders the FAB with the scan-bon accessibility label', async () => {

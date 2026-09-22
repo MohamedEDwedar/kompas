@@ -11,17 +11,17 @@ import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
-const TABS: Record<string, { icon: IconName; labelId: string }> = {
+const TABS = {
   index: { icon: 'sun', labelId: 'vandaag' },
   transactions: { icon: 'tx', labelId: 'transacties' },
   plan: { icon: 'plan', labelId: 'plan' },
   insights: { icon: 'insight', labelId: 'inzicht' },
-};
+} satisfies Record<string, { icon: IconName; labelId: string }>;
 
-// The hidden (tabs) routes registered with `href: null` (app/(tabs)/_layout.tsx) have no button of their
-// own — each maps to the tab its own prototype screen's `data-tab` shows active instead (task-11
-// fix-round-1: Inbox/Chat → today; ReceiptDetail/PurchaseDetail → transactions).
-const ACTIVE_TAB_OVERRIDE: Record<string, string> = {
+// The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
+// app/(tabs)/_layout.tsx registers one `href: null` screen per key; the value is the tab its prototype
+// screen's `data-tab` shows active (task-11 fix-round-1). Adding a hidden route is one line here.
+export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   inbox: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
@@ -38,7 +38,9 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const flatStyle = Array.isArray(activeStyle) ? Object.assign({}, ...activeStyle) : activeStyle;
   if (flatStyle && typeof flatStyle === 'object' && 'display' in flatStyle && flatStyle.display === 'none') return null;
   const activeRouteName = state.routes[state.index].name;
-  const highlightedName = ACTIVE_TAB_OVERRIDE[activeRouteName] ?? activeRouteName;
+  // Styling and navigation are separate: a hidden route highlights its mapped tab, but pressing that tab
+  // must still navigate, since the real focused route is the hidden one.
+  const highlightedName: string = HIDDEN_ROUTES[activeRouteName] ?? activeRouteName;
 
   return (
     <View
@@ -61,7 +63,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         const isFocused = route.name === highlightedName;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+          if (route.name !== activeRouteName && !event.defaultPrevented) navigation.navigate(route.name);
         };
 
         if (route.name === 'scan') {
@@ -92,7 +94,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           );
         }
 
-        const tab = TABS[route.name];
+        const tab = TABS[route.name as keyof typeof TABS];
         if (!tab) return null;
         return (
           <Press
