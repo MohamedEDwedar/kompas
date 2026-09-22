@@ -1,14 +1,14 @@
-import { Platform, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 
 export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; testID?: string }) {
   const { color, radius, size, shadow } = useTheme();
-  const [s1] = shadow.button;
   const height = small ? 36 : size.button;
   const isText = variant === 'text';
   // small reproduces the prototype's .confirm .actions .btn exactly: fixed auto width, no shadow.
@@ -21,9 +21,7 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
   const bg = variant === 'secondary' ? color['brand-soft'] : 'transparent';
   const fg = fgOverride ?? (variant === 'primary' ? color['on-brand'] : variant === 'danger' ? color.over : color.brand);
 
-  const shadowStyle: ViewStyle = small || variant !== 'primary' ? {} : Platform.OS === 'web'
-    ? ({ boxShadow: `${s1.x}px ${s1.y}px ${s1.blur}px ${s1.spread}px ${s1.color}` } as ViewStyle)
-    : { shadowColor: s1.color, shadowOffset: { width: s1.x, height: s1.y }, shadowOpacity: 1, shadowRadius: s1.blur, elevation: 3 };
+  const shadowStyle: ViewStyle = small || variant !== 'primary' ? {} : boxShadow(shadow.button);
 
   const outerStyle: ViewStyle[] = [
     { height, borderRadius, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },

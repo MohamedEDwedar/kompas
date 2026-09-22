@@ -6,6 +6,7 @@ import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
 import { MoneyText } from './MoneyText';
 import { useTheme, tint } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t, dirOf } from '@/i18n';
 import { useSession } from '@/state/session';
@@ -19,7 +20,6 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
   onPress?: () => void;
 }) {
   const { color, radius, shadow } = useTheme();
-  const [s1] = shadow.hero;
   const rtl = dirOf(useSession((s) => s.lang)) === 'rtl';
   const white = palette.light['on-brand']; // prototype .hero text is literally white in both themes
   const numBox = safeCents === null
@@ -50,11 +50,7 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
         paddingBottom: 18,
         borderRadius: radius.hero,
         overflow: 'hidden',
-        shadowColor: s1.color,
-        shadowOffset: { width: s1.x, height: s1.y },
-        shadowOpacity: 1,
-        shadowRadius: s1.blur,
-        elevation: 6,
+        ...boxShadow(shadow.hero),
       }}
     >
       <Svg width={220} height={220} style={{ position: 'absolute', top: -70, end: -60 }} pointerEvents="none">

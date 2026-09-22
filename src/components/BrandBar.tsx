@@ -6,6 +6,7 @@ import { IconButton } from './IconButton';
 import { Press } from './primitives/Pressable';
 import type { IconName } from './icons.gen';
 import { useTheme, tint } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
@@ -38,7 +39,7 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
         // opacity — that colour is exactly color.hero-1 (theme/tokens.ts) tinted, so it's built with
         // the tint() helper rather than a literal per AGENTS.md's no-colour-literal rule
         // (shadow.card's own preset shadow didn't match this one).
-        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', shadowColor: tint(color['hero-1'], 0.28), shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 10, elevation: 2 }}
+        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', ...boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }]) }}
       >
         <Svg width={19} height={19} viewBox="0 0 24 24">
           <Circle cx={12} cy={12} r={8.2} fill="none" stroke={white} strokeWidth={1.5} />
