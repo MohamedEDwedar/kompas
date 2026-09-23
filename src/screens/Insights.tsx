@@ -47,10 +47,13 @@ export function Insights() {
           <Txt weight="400" color={color.ink} textStyle={{ fontSize: 16, lineHeight: 20 }}>{t('variabel-deze-periode', lang)}</Txt>
           <MoneyText cents={model.variableCents} size="l" whole />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Chip variant="status" status="over" sm label={formatCents(model.deltaCents, { sign: 'plus', whole: true })} />
-          <Txt style="meta" color={color['ink-2']}>{t('ten-opzichte-van-vorige-periode', lang)}</Txt>
-        </View>
+        {/* deltaCents is 0 only outside demo, where there is no previous period yet (final review I2). */}
+        {model.deltaCents !== 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Chip variant="status" status="over" sm label={formatCents(model.deltaCents, { sign: 'plus', whole: true })} />
+            <Txt style="meta" color={color['ink-2']}>{t('ten-opzichte-van-vorige-periode', lang)}</Txt>
+          </View>
+        )}
       </Card>
 
       <SectionHeader title={t('gepland-vs-werkelijk', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/category/boodschappen') }} />

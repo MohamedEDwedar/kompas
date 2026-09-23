@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
+import { analyticsFor, getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -72,9 +72,11 @@ export function buildInsights(i: InsightsInput): InsightsModel {
   // tone/glyph separate) — reused rather than duplicating that translation here.
   const health = buildHealth({ now: i.now, lang: i.lang, cards: i.analytics.health });
 
+  // Outside demo (final review I2) the headline is the real variable spend, with no previous period to
+  // compare against yet (deltaCents 0 hides the chip), never the demo literal.
   return {
-    variableCents: i.analytics.variableHeadlineCents,
-    deltaCents: i.analytics.variableHeadlineCents - i.analytics.variablePrevHeadlineCents,
+    variableCents: i.demo ? i.analytics.variableHeadlineCents : i.budgets.reduce((s, b) => s + b.spentCents, 0),
+    deltaCents: i.demo ? i.analytics.variableHeadlineCents - i.analytics.variablePrevHeadlineCents : 0,
     cycle: { start: i.cycle.start, end: i.cycle.end },
     barPairs,
     donut: {
@@ -101,11 +103,11 @@ export function useInsights() {
       const cycle = cycleFor(payday, now);
       const [budgets, donutSlices, leaks, receiptsN] = await Promise.all([
         listBudgetsWithSpend(db, cycle.start, cycle.end),
-        getDonut(db, cycle),
-        getLeaks(db, cycle),
+        getDonut(db, cycle, demo),
+        getLeaks(db, cycle, demo),
         getReceiptCount(db, cycle, demo),
       ]);
-      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...demoAnalytics, donut: donutSlices, leaks }, receiptsN });
+      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks }, receiptsN });
     },
   });
 }

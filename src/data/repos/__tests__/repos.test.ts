@@ -25,6 +25,19 @@ import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting } from '../settings';
 import { planTotals } from '../plan';
+import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
+import { demoAnalytics } from '../../demo/analytics';
+import { buildInsights } from '@/hooks/useInsights';
+import { buildCompare } from '@/hooks/useCompare';
+import { buildCategory } from '@/hooks/useCategory';
+import { buildGroceries } from '@/hooks/useGroceries';
+import { buildLeaks } from '@/hooks/useLeaks';
+import { buildHealth } from '@/hooks/useHealth';
+import { buildMovers } from '@/hooks/useMovers';
+import { buildSubcategory } from '@/hooks/useSubcategory';
+import { buildProduct } from '@/hooks/useProduct';
+import { resolveBySlug } from '@/lib/slug';
+import { cycleFor } from '@/engine/cycle';
 
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
 const CYCLE_START = '2026-08-24';
@@ -390,4 +403,102 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(detail.seriesCaption).toBe('');
   expect(detail.status.tone).toBe('fine');
   expect(detail.status.text).toContain('verwacht');
+});
+
+/**
+ * Final review I2: the Insights analytics repo and hooks were never demo-gated, so a real (non-demo)
+ * install showed the demo analytics as its own. Outside demo every repo returns an empty slice and every
+ * builder composes an empty model (the prototype has no Insights empty state). One block per hook, each
+ * mirroring its queryFn against a real seeded db with demo: false.
+ */
+describe('demo: false never leaks demo analytics (per repo/hook)', () => {
+  const cycle = cycleFor(24, DEMO_NOW);
+  const setup = async () => {
+    const { db } = makeTestDb();
+    await seedDemo(db, null);
+    return { db, budgets: await listBudgetsWithSpend(db, cycle.start, cycle.end) };
+  };
+
+  test('repos: every getter returns an empty slice outside demo, the demo module inside it', async () => {
+    const { db } = await setup();
+    expect(await getGroceriesTree(db, cycle, false)).toEqual([]);
+    expect(await getProducts(db, 'fruit', false)).toEqual([]);
+    expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
+    expect(await getMovers(db, cycle, false)).toEqual({ up: [], down: [] });
+    expect(await getComparison(db, cycle, 'previous', false)).toEqual({});
+    expect(await getLeaks(db, cycle, false)).toEqual([]);
+    expect(await getHealthSeries(db, false)).toEqual([]);
+    expect(await getDonut(db, cycle, false)).toEqual([]);
+    expect(await getCategorySeries(db, 'boodschappen', false)).toEqual([]);
+    expect(await getCategorySeries(db, 'wonen', false)).toEqual([]);
+    // The demo path is unchanged.
+    expect(await getLeaks(db, cycle, true)).toBe(demoAnalytics.leaks);
+    expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
+  });
+
+  test('useInsights: headline is the real variable spend with no delta; no demo donut/online/leaks/health', async () => {
+    const { db, budgets } = await setup();
+    const analytics = { ...analyticsFor(false), donut: await getDonut(db, cycle, false), leaks: await getLeaks(db, cycle, false) };
+    const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
+    expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
+    expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
+    expect(m.deltaCents).toBe(0);
+    expect(m.donut.slices).toEqual([]);
+    expect(m.online.cents).toBe(0);
+    expect(m.online.breakdown).not.toContain('bol.com');
+    expect(m.leaks).toEqual([]);
+    expect(m.health).toEqual([]);
+  });
+
+  test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {
+    const { db, budgets } = await setup();
+    const prev = await getComparison(db, cycle, 'previous', false);
+    const m = buildCompare({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, previousCycle: cycle, budgets, analytics: { ...analyticsFor(false), prev } }, 'previous');
+    expect(m.rows.every((r) => r.previous === '€ 0')).toBe(true);
+    expect(m.totals.a).toBe(formatCents(budgets.reduce((a, b) => a + b.spentCents, 0), { whole: true }));
+    expect(m.totals.b).toBe('€ 0');
+    expect(m.totals).not.toEqual({ a: '€ 642', b: '€ 522', delta: { text: '+ € 120', tone: 'tight' } });
+  });
+
+  test('useCategory: no demo 12-cycle series or stores, and a finite chart max', async () => {
+    const { db, budgets } = await setup();
+    for (const key of ['boodschappen', 'uiteten']) {
+      const series = await getCategorySeries(db, key, false);
+      const analytics = { ...analyticsFor(false), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series };
+      const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: cycle.elapsed, days: cycle.days }, budgets, analytics }, key)!;
+      expect(m.series).toEqual([]);
+      expect(m.stores).toEqual([]);
+      expect(Number.isFinite(m.seriesMax) && m.seriesMax > 0).toBe(true);
+    }
+  });
+
+  test('useGroceries: no demo subcategory tree or basket', async () => {
+    const { db, budgets } = await setup();
+    const subcats = await getGroceriesTree(db, cycle, false);
+    const m = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: { ...analyticsFor(false), subcats } });
+    expect(m.rows).toEqual([]);
+    expect(m.basket).toEqual([]);
+    expect(m.withoutReceipt).toEqual({ cents: 0, pct: 0 });
+  });
+
+  test('useLeaks / useHealth / useMovers: empty lists', async () => {
+    const { db } = await setup();
+    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false })).toEqual({ totalCents: 0, rows: [] });
+    expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
+    const { up, down } = await getMovers(db, cycle, false);
+    const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });
+    expect([movers.up, movers.down]).toEqual([[], []]);
+  });
+
+  test('useSubcategory / useProduct: no demo products, visits, median or Banaan figures', async () => {
+    const { db } = await setup();
+    const a = analyticsFor(false);
+    const subcatRow = resolveBySlug(a.subcats, 'fruit');
+    const sub = buildSubcategory({ now: DEMO_NOW, lang: 'nl', cycle, products: await getProducts(db, 'fruit', false), subcatRow, extra: a.subcategoryExtras.Fruit }, 'Fruit');
+    expect(sub.products).toEqual([]);
+    expect(sub.amountCents).toBe(0);
+    expect(sub.medianChip).toBeNull();
+    const p = buildProduct({ now: DEMO_NOW, lang: 'nl', product: await getProduct(db, 'fruit', 'banaan', false) }, 'Fruit', 'Banaan');
+    expect(p).toEqual(expect.objectContaining({ name: 'Banaan', sub: 'Fruit', cents: 0, series: [], pattern: [], stores: [], kiloprijsNuCents: 0 }));
+  });
 });

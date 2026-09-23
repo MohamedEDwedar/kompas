@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getLeaks } from '@/data/repos/analytics';
+import { analyticsFor, getLeaks } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
-import { demoAnalytics } from '@/data/demo/analytics';
 import { leaksTotal, rankLeaks, type LeakInput } from '@/engine/leaks';
 import { tr } from '@/i18n';
 import { formatCents } from '@/lib/money';
@@ -56,8 +55,8 @@ export function useLeaks() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const leaks = await getLeaks(db, cycle);
-      return buildLeaks({ now, lang, leaks, colors: demoAnalytics.leaksColors, demo });
+      const leaks = await getLeaks(db, cycle, demo);
+      return buildLeaks({ now, lang, leaks, colors: analyticsFor(demo).leaksColors, demo });
     },
   });
 }

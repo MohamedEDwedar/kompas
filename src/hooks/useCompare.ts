@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getComparison } from '@/data/repos/analytics';
+import { analyticsFor, getComparison } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -34,6 +34,7 @@ export interface CompareModel {
 export interface CompareInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
   cycle: Cycle;
   previousCycle: Cycle;
   budgets: BudgetWithSpend[];
@@ -61,10 +62,11 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
     };
   });
 
-  // Totals row is the prototype's own literal text (see useInsights.ts's header comment); it doesn't
-  // reconcile with summing PREV (€ 582, not € 522).
-  const a = i.analytics.variableHeadlineCents;
-  const b = i.analytics.variablePrevHeadlineCents;
+  // Demo: the totals row is the prototype's own literal text (see useInsights.ts's header comment); it
+  // doesn't reconcile with summing PREV (€ 582, not € 522). Outside demo (final review I2) it sums the
+  // real rows, never the demo literal.
+  const a = i.demo ? i.analytics.variableHeadlineCents : i.budgets.reduce((s, x) => s + x.spentCents, 0);
+  const b = i.demo ? i.analytics.variablePrevHeadlineCents : i.budgets.reduce((s, x) => s + (i.analytics.prev[x.key] ?? 0), 0);
   return {
     currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
     previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'nl'), formatDay(i.previousCycle.end, 'nl'), i.lang),
@@ -87,8 +89,8 @@ export function useCompare(mode: CompareMode = 'previous') {
       // One calendar month back from the current cycle's own start — same clamped-payday math cycleFor
       // already applies, just anchored a month earlier (see engine/cycle.ts's clampedDate).
       const previousCycle = cycleFor(payday, new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
-      const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode)]);
-      return buildCompare({ now, lang, cycle, previousCycle, budgets, analytics: { ...demoAnalytics, prev } }, mode);
+      const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode, demo)]);
+      return buildCompare({ now, lang, demo, cycle, previousCycle, budgets, analytics: { ...analyticsFor(demo), prev } }, mode);
     },
   });
 }

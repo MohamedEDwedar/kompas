@@ -101,7 +101,7 @@ export function useFixedDetail(id: number) {
       // The spark series is the commitment's own category (not always 'wonen' — task-5-fix2.md ruling
       // W4), so it's fetched after the commitment lookup, not in the same Promise.all.
       const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
-      const series = await getCategorySeries(db, categoryKey);
+      const series = await getCategorySeries(db, categoryKey, demo);
       // ponytail: demoAnalytics.fixedSeries is demo-only reference data — outside demo an empty real
       // series (getCategorySeries has no real rows yet either, this phase) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).

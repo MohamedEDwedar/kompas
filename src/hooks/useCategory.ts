@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getCategorySeries } from '@/data/repos/analytics';
+import { analyticsFor, getCategorySeries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -42,6 +42,7 @@ export interface CategoryInput {
 export function buildCategory(i: CategoryInput, key: string): CategoryModel | null {
   const b = i.budgets.find((x) => x.key === key);
   if (!b) return null;
+  const series = key === 'boodschappen' ? i.analytics.groceries12 : i.analytics.fixedSeries;
   return {
     label: tr(b.label, i.lang),
     spentCents: b.spentCents,
@@ -49,8 +50,10 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     cycle: i.cycle,
     // Only Boodschappen has a demo 12-cycle series (InsightsCategory's own reference screen); other
     // categories fall back to the same fixed-costs series shape until Phase 4's real per-category query.
-    series: key === 'boodschappen' ? i.analytics.groceries12 : i.analytics.fixedSeries,
-    seriesMax: key === 'boodschappen' ? i.analytics.groceriesMax : Math.max(...i.analytics.fixedSeries),
+    series,
+    // Outside demo the series is empty (final review I2); the max then only scales the median/reference
+    // lines, so it takes their largest value instead of Math.max() of nothing (-Infinity).
+    seriesMax: !series.length ? Math.max(1, (b.medianCents ?? 0) / 100, (b.referenceCents ?? 0) / 100) : key === 'boodschappen' ? i.analytics.groceriesMax : Math.max(...series),
     axisStartNl: AXIS_START_NL,
     axisEndNl: AXIS_END_NL,
     medianCents: b.medianCents,
@@ -70,8 +73,8 @@ export function useCategory(key: string) {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key)]);
-      return buildCategory({ now, lang, cycle: { elapsed: cycle.elapsed, days: cycle.days }, budgets, analytics: { ...demoAnalytics, [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series } }, key);
+      const [budgets, series] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getCategorySeries(db, key, demo)]);
+      return buildCategory({ now, lang, cycle: { elapsed: cycle.elapsed, days: cycle.days }, budgets, analytics: { ...analyticsFor(demo), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });
 }

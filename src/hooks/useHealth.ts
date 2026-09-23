@@ -37,7 +37,7 @@ export function useHealth() {
   return useQuery({
     queryKey: ['health', demo, state, lang],
     queryFn: async (): Promise<HealthCardModel[]> => {
-      const cards = await getHealthSeries(getDb());
+      const cards = await getHealthSeries(getDb(), demo);
       return buildHealth({ now, lang, cards });
     },
   });

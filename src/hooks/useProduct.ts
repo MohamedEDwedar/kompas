@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getProduct } from '@/data/repos/analytics';
+import { analyticsFor, getProduct } from '@/data/repos/analytics';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
@@ -30,8 +30,9 @@ export interface ProductInput {
 export function buildProduct(i: ProductInput, sub: string, productName: string): ProductModel {
   const p = i.product;
   return {
-    name: tr(p.name, i.lang),
-    sub: tr(p.sub, i.lang),
+    // Outside demo the (empty) product has no name yet — fall back to the one resolved from the route.
+    name: tr(p.name || productName, i.lang),
+    sub: tr(p.sub || sub, i.lang),
     cents: p.cents,
     delta: tr(p.delta, i.lang),
     series: p.series,
@@ -49,9 +50,9 @@ export function useProduct(subSlug: string, productSlug: string) {
   return useQuery({
     queryKey: ['product', demo, state, lang, subSlug, productSlug],
     queryFn: async (): Promise<ProductModel> => {
-      const product = await getProduct(getDb(), subSlug, productSlug);
-      const sub = resolveBySlug(demoAnalytics.subcats, subSlug)?.name ?? titleFromSlug(subSlug);
-      const productName = resolveBySlug(demoAnalytics.products, productSlug)?.name ?? titleFromSlug(productSlug);
+      const product = await getProduct(getDb(), subSlug, productSlug, demo);
+      const sub = resolveBySlug(analyticsFor(demo).subcats, subSlug)?.name ?? titleFromSlug(subSlug);
+      const productName = resolveBySlug(analyticsFor(demo).products, productSlug)?.name ?? titleFromSlug(productSlug);
       return buildProduct({ now, lang, product }, sub, productName);
     },
   });

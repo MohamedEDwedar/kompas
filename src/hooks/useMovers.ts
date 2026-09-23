@@ -54,7 +54,7 @@ export function useMovers() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const { up, down } = await getMovers(db, cycle);
+      const { up, down } = await getMovers(db, cycle, demo);
       return buildMovers({ now, lang, cycle, up, down });
     },
   });

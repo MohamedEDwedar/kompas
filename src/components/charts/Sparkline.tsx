@@ -22,6 +22,8 @@ export function sparkPoints(pts: number[], w: number, h: number): { line: string
 
 export function Sparkline({ points, width = 80, height = 28, color, fill = true }: { points: number[]; width?: number; height?: number; color: string; fill?: boolean }) {
   const { color: c } = useTheme();
+  // No series yet (non-demo, final review I2): draw nothing rather than index an empty point list.
+  if (!points.length) return <View style={{ width, height }} />;
   const { line, area, last } = sparkPoints(points, width, height);
   return (
     // direction: 'ltr' — a trend line reads left-to-right (oldest to newest) regardless of app
