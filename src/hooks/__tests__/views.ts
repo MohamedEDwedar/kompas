@@ -1,6 +1,7 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { CANDIDATES, type CandidateRaw } from '@/data/repos/candidates';
+import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 
 /**
  * Turns the fixture's raw insert-shaped arrays into the shapes the repos above would return, so a pure
@@ -86,23 +87,30 @@ export function fixtureViews(f: Fixture) {
   const lastSyncAt = JSON.parse(f.settings!.find((s) => s.key === 'lastSyncAt')!.value) as string;
   const payday = Number(JSON.parse(f.settings!.find((s) => s.key === 'payday')!.value));
 
-  // Full active-commitment detail (Task 5, buildFixed): amount/cadence/day/category plus the candidate
-  // detection fields (confirmed, detectedJson) some rows still carry.
-  const commitments = activeCommitments.map((c) => {
-    const cat = categoriesById.get(c.categoryId)!;
-    const detected = c.detectedJson ? (JSON.parse(c.detectedJson) as { seen?: number; lastSeen?: string; sure?: boolean }) : null;
-    return {
-      id: c.id!,
-      label: c.label,
-      amountCents: c.amountCents,
-      cadence: c.cadence,
-      dueDay: c.dueDay ?? 1,
-      categoryKey: cat.key!,
-      categoryLabel: cat.name!,
-      confirmed: !!c.confirmed,
-      detectedSeen: detected?.seen ?? null,
-    };
-  });
+  // Full active-commitment detail (task-5-fix1.md ruling R1): the SAME shape
+  // src/data/repos/commitments.ts's listCommitmentDetails() returns (CommitmentDetailRow), built with its
+  // exported parseDetected() rather than a second, separately-maintained JSON.parse — so this fixture view
+  // and the real hook query can't quietly diverge. Ordered the same way the repo's ORDER BY does:
+  // categoryId, then sortOrder (all demo rows carry one), then id.
+  const commitments: CommitmentDetailRow[] = [...activeCommitments]
+    .sort((a, b) => (a.categoryId - b.categoryId) || ((a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity)) || (a.id! - b.id!))
+    .map((c) => {
+      const cat = categoriesById.get(c.categoryId)!;
+      const { seen, lastSeenIso } = parseDetected(c.detectedJson ?? null);
+      return {
+        id: c.id!,
+        label: c.label,
+        amountCents: c.amountCents,
+        cadence: c.cadence,
+        dueDay: c.dueDay ?? 1,
+        categoryKey: cat.key!,
+        categoryLabel: cat.name!,
+        confirmed: !!c.confirmed,
+        detectedSeen: seen,
+        lastSeenIso,
+        showInFixed: c.showInFixed !== 0,
+      };
+    });
 
   const goals = f.goals!.map((g) => ({
     id: g.id!,
