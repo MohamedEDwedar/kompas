@@ -48,10 +48,9 @@ export function TextField({
   );
 }
 
-// The prototype's category/frequency `<select>` (e.g. Check's "Categorie (optioneel)"): a plain HTML
-// select has no native React Native equivalent, so this cycles through `options` on press — same visual
-// row (`.input` + a trailing chevron), no extra dependency. ponytail: cycling, not a real dropdown/sheet;
-// upgrade to opening sh-category (a later task) if this needs search or a long list.
+// The prototype's category/frequency `<select>` (e.g. Check's "Categorie (optioneel)"): the same visual
+// row (`.input` + a trailing chevron); React Native has no <select>, so `onPress` opens the caller's
+// picker (Check opens the category picker sheet with an `onSelect`).
 export function SelectField({ label, valueLabel, onPress }: { label: string; valueLabel: string; onPress: () => void }) {
   const { color, radius } = useTheme();
   return (

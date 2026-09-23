@@ -13,20 +13,20 @@ test('AmountInput shows the seeded cents value formatted with a comma', async ()
   expect(getByLabelText('Amount').props.value).toBe('80,00');
 });
 
-test('AmountInput typing digits reports cents to onChange', async () => {
+test('AmountInput typing digits reports cents (and the typed text) to onChange', async () => {
   const onChange = jest.fn();
   const { getByLabelText } = await render(<AmountInput valueCents={null} onChange={onChange} />);
   await fireEvent.changeText(getByLabelText('Amount'), '80');
-  expect(onChange).toHaveBeenCalledWith(8000);
+  expect(onChange).toHaveBeenCalledWith(8000, '80');
   await fireEvent.changeText(getByLabelText('Amount'), '12,5');
-  expect(onChange).toHaveBeenCalledWith(1250);
+  expect(onChange).toHaveBeenCalledWith(1250, '12,5');
 });
 
 test('AmountInput clears to null', async () => {
   const onChange = jest.fn();
   const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={onChange} />);
   await fireEvent.changeText(getByLabelText('Amount'), '');
-  expect(onChange).toHaveBeenCalledWith(null);
+  expect(onChange).toHaveBeenCalledWith(null, '');
 });
 
 test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored', async () => {

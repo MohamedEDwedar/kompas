@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { SelectField } from '../primitives/Field';
 import { Button } from '../Button';
-import { AmountInput } from '../AmountInput';
+import { AmountInput, textToCents } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
@@ -21,22 +21,19 @@ import { formatCents } from '@/lib/money';
 // screenshot either way, the prototype's four options are demo shorthand, and a real affordability check
 // must be able to hit any budget. Cash.tsx instead keeps the prototype's curated five chips, since those
 // are visibly laid out (not collapsed) and the extra two categories failed the visual gate there.
-export function Check() {
+//
+// The category field opens the category picker (CategoryPicker's `onSelect` mode), the app's list-picker
+// in place of the prototype's native <select>. Only one sheet shows at a time, so picking reopens this
+// sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
+// starts on the prototype's defaults, "80" and Kleding.
+export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string | null; amountText?: string }) {
   const lang = useSession((s) => s.lang);
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet, openSheet, showToast } = useOverlay();
   const { data: model } = useToday();
-  const [amountCents, setAmountCents] = useState<number | null>(8000);
+  const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText));
+  const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
-  const [catIndex, setCatIndex] = useState(0);
-  // Defaults to Kleding once useToday()'s categories arrive (they aren't there yet on first render,
-  // unlike in tests where the hook is mocked synchronously) — matches the prototype's own default.
-  const defaulted = useRef(false);
-  useEffect(() => {
-    if (defaulted.current || categories.length === 0) return;
-    defaulted.current = true;
-    const idx = categories.findIndex((c) => c.categoryKey === 'kleding');
-    if (idx >= 0) setCatIndex(idx + 1);
-  }, [categories]);
+  const catKey = categoryKey === undefined ? 'kleding' : categoryKey;
 
   useSheetSticky(
     // prototype/parts/5-sheets.html:24 `<div class="sticky btn-row">` — Sheet.tsx's own wrapper supplies
@@ -51,7 +48,7 @@ export function Check() {
     </View>,
   );
 
-  const category = catIndex > 0 ? categories[catIndex - 1] : undefined;
+  const category = categories.find((c) => c.categoryKey === catKey);
 
   const verdict = useMemo(() => {
     if (!model?.cycle || !model.explain) return null;
@@ -81,12 +78,15 @@ export function Check() {
     <>
       <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
       <View style={{ marginTop: 16 }}>
-        <AmountInput valueCents={amountCents} onChange={setAmountCents} initialText="80" />
+        <AmountInput valueCents={amountCents} onChange={(cents, typed) => { setAmountCents(cents); setText(typed); }} initialText={amountText} />
       </View>
       <SelectField
         label={t('categorie-optioneel', lang)}
         valueLabel={category ? tr(category.label, lang) : '—'}
-        onPress={() => setCatIndex((i) => (i + 1) % (categories.length + 1))}
+        onPress={() => openSheet('category', {
+          selectedKey: category?.categoryKey ?? null,
+          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
+        }, true)}
       />
       {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
     </>

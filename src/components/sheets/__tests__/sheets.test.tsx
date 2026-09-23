@@ -136,6 +136,31 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
   expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
 });
 
+// The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);
+// picking reopens Check with the choice and the amount as typed.
+test("Check's category field opens the category picker; picking reopens Check with it", async () => {
+  const { getByLabelText } = await renderSheet(<Check />);
+  await fireEvent.changeText(getByLabelText('Amount'), '120');
+  await fireEvent.press(getByLabelText('Category (optional)'));
+  const sheet = useOverlay.getState().sheet!;
+  expect(sheet.id).toBe('category');
+  expect(sheet.props?.selectedKey).toBe('kleding');
+  (sheet.props!.onSelect as (k: string | null) => void)('overig');
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120' } }));
+});
+
+test('Check reopened with a category and amount uses them', async () => {
+  const { getByDisplayValue, getByText } = await renderSheet(<Check categoryKey="overig" amountText="120" />);
+  expect(getByDisplayValue('120')).toBeTruthy();
+  expect(getByText('Other would then be at € 130 of € 80.')).toBeTruthy();
+});
+
+test('Check reopened with no category ("—") shows no category line', async () => {
+  const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey={null} />);
+  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
+  expect(queryByText(/would then be at/)).toBeNull();
+});
+
 test('Wish takes a name and amount, toasts and closes on Park', async () => {
   const { getByText, getByLabelText } = await renderSheet(<Wish />);
   expect(getByText('New wish')).toBeTruthy();
@@ -194,6 +219,20 @@ test('CategoryPicker groups by kind, marks the selected row and saves + toasts o
   await fireEvent.press(getByText('Clothing'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 14 earlier transactions');
+});
+
+test('CategoryPicker with onSelect is a plain picker: "—" plus the variable categories, no switch, hands the key back', async () => {
+  const onSelect = jest.fn();
+  const { getByText, queryByText, queryByRole } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
+  expect(getByText('Variable')).toBeTruthy();
+  expect(queryByText('Fixed costs')).toBeNull();
+  expect(queryByText('Housing')).toBeNull();
+  expect(queryByRole('switch')).toBeNull();
+  await fireEvent.press(getByText('Clothing'));
+  expect(onSelect).toHaveBeenCalledWith('kleding');
+  await fireEvent.press(getByText('—'));
+  expect(onSelect).toHaveBeenLastCalledWith(null);
+  expect(useOverlay.getState().toast).toBeNull();
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {

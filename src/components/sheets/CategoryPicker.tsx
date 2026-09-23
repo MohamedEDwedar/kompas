@@ -19,10 +19,16 @@ import { applyToEarlier, categorySaved } from '@/i18n/compose';
 // made for Check's picker, see task-8-report.md's "Check's category picker" deviation). Picking a row saves
 // and closes immediately (prototype/parts/7-js.html pickCategory()) — there is no separate "Opslaan" button
 // in the prototype's own markup, only the switch in the sticky bar.
-export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boodschappen', applyCount = 14 }: {
+//
+// `onSelect` turns it into a plain picker for another sheet's category field (Check's "Categorie
+// (optioneel)", a native <select> of variable categories in 5-sheets.html:21): it lists the variable
+// categories after a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is
+// recategorised), and hands the picked key (null for "—") back instead of saving and toasting.
+export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boodschappen', applyCount = 14, onSelect }: {
   merchant?: string;
-  selectedKey?: string;
+  selectedKey?: string | null;
   applyCount?: number;
+  onSelect?: (key: string | null) => void;
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
@@ -32,19 +38,22 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
   const [applyAll, setApplyAll] = useState(true);
 
   useSheetSticky(
-    <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
+    onSelect ? null : <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
   );
 
   const groups = useMemo(() => {
     const rows = (categories ?? []).filter((c) => !query || tr(c.label, lang).toLowerCase().includes(query.toLowerCase()));
+    const variable = { title: t('variabel', lang), rows: rows.filter((c) => c.kind === 'variable') };
+    if (onSelect) return [variable];
     return [
-      { title: t('variabel', lang), rows: rows.filter((c) => c.kind === 'variable') },
+      variable,
       { title: t('vaste-lasten', lang), rows: rows.filter((c) => c.kind === 'fixed') },
       { title: t('inkomen-sparen-overboeking', lang), rows: rows.filter((c) => c.kind === 'income' || c.kind === 'savings' || c.kind === 'transfer') },
     ];
-  }, [categories, query, lang]);
+  }, [categories, query, lang, onSelect]);
 
-  function pick(label: string) {
+  function pick(key: string | null, label: string) {
+    if (onSelect) return onSelect(key);
     closeSheet();
     showToast(categorySaved(label, applyAll ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
   }
@@ -61,13 +70,25 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
               body's first child, so .section-header:first-child's 8px never applied). */}
           <SectionHeader title={g.title} marginTop={gi === 0 ? 20 : undefined} />
           <View>
+            {/* The native <select>'s own first option, `<option value="">—</option>` (5-sheets.html:21). */}
+            {onSelect && gi === 0 && (
+              <Press
+                onPress={() => pick(null, '')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedKey == null }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}
+              >
+                <Txt>{'—'}</Txt>
+                {selectedKey == null && <Icon name="check" color={color.brand} />}
+              </Press>
+            )}
             {g.rows.map((c, i) => (
               <Press
                 key={c.id}
-                onPress={() => pick(c.label)}
+                onPress={() => pick(c.key, c.label)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: c.key === selectedKey }}
-                style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
+                style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 || (onSelect && gi === 0) ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
               >
                 <Txt>{tr(c.label, lang)}</Txt>
                 {c.key === selectedKey && <Icon name="check" color={color.brand} />}

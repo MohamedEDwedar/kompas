@@ -17,14 +17,14 @@ function centsToText(cents: number | null): string {
   const rest = abs % 100;
   return `${neg}${euros},${rest.toString().padStart(2, '0')}`;
 }
-function textToCents(text: string): number | null {
+export function textToCents(text: string): number | null {
   const cleaned = text.trim().replace(',', '.');
   if (cleaned === '' || cleaned === '-') return null;
   const n = parseFloat(cleaned);
   return Number.isNaN(n) ? null : Math.round(n * 100);
 }
 
-export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID }: { valueCents: number | null; onChange: (cents: number | null) => void; autoFocus?: boolean; initialText?: string; testID?: string }) {
+export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   // initialText: the field's seed value is typed text, not a formatted number (prototype/parts/5-sheets.html:20
@@ -43,7 +43,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         value={text}
         onChangeText={(v) => {
           setText(v);
-          onChange(textToCents(v));
+          onChange(textToCents(v), v);
         }}
         inputMode="decimal"
         autoFocus={autoFocus}
