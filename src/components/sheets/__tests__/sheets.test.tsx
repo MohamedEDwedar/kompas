@@ -265,6 +265,15 @@ test('sh-category-pick on its own (the visual gate route) starts on Kleding; a p
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'boodschappen' }, instant: true }));
 });
 
+test('pick mode keeps the "—" row when a search matches no category', async () => {
+  const onSelect = jest.fn();
+  const { getByPlaceholderText, getByText, queryByText } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
+  await fireEvent.changeText(getByPlaceholderText('Search category'), 'zzz');
+  expect(queryByText('Clothing')).toBeNull();
+  await fireEvent.press(getByText('—'));
+  expect(onSelect).toHaveBeenCalledWith(null);
+});
+
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
   const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
   expect(getByText('Edit item')).toBeTruthy();

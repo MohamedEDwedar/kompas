@@ -64,13 +64,14 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
       <View style={{ marginTop: 12 }}>
         <SearchField value={query} onChange={setQuery} placeholder={t('zoek-categorie', lang)} />
       </View>
-      {groups.map((g, gi) => g.rows.length > 0 && (
+      {groups.map((g, gi) => (g.rows.length > 0 || (onSelect && gi === 0)) && (
         <View key={g.title}>
           {/* 5-sheets.html:88: the first header carries an inline margin-top:20px (it is not the sheet
               body's first child, so .section-header:first-child's 8px never applied). */}
           <SectionHeader title={g.title} marginTop={gi === 0 ? 20 : undefined} />
           <View>
-            {/* The native <select>'s own first option, `<option value="">—</option>` (5-sheets.html:21). */}
+            {/* Pick mode's first row, "—" (no category; sh-category-pick). It stays when a search matches no
+                category, so the field can always be cleared. */}
             {onSelect && gi === 0 && (
               <Press
                 onPress={() => pick(null, '')}
