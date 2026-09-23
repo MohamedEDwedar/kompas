@@ -1956,7 +1956,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Categoriseren</div>
-            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>OpenRouter</button><button>Ollama (LAN)</button><button>Custom</button></div></div>
+            <!-- controller ruling P (task-6 fix round 1): presets follow kompas-ui-spec.md §4.2/config/providers.json
+                 ("the provider list is rendered from providers.json, so adding a preset is config, not UI") instead
+                 of the four this sheet used to show — was DeepSeek/OpenRouter/Ollama (LAN)/Custom.
+                 Ruling U (fix round 2): a 3-line label spilling out of the 36px pill is a prototype defect, not
+                 something to reproduce — short, single-line segment labels instead; the full display name (e.g.
+                 "Google Gemini", "Anders (OpenAI-compatible)") already shows wherever the sheet names the
+                 selected provider elsewhere (the API-key field label below). "Anders" is the plain-text dictionary
+                 entry (10-extra-i18n.html/8-ar.html "Anders" → "Other"/"أخرى"), same as every other prototype string. -->
+            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>Gemini</button><button>OpenAI</button><button>Anders</button></div></div>
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
           </div>

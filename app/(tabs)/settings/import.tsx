@@ -1,2 +1,1 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-import" />; }
+export { Import as default } from '@/screens/settings/Import';

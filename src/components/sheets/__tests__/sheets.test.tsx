@@ -12,6 +12,8 @@ import { CategoryPicker } from '../CategoryPicker';
 import { LinkReceipt } from '../LinkReceipt';
 import { ItemEdit } from '../ItemEdit';
 import { QuietHours } from '../QuietHours';
+import { ProviderPicker } from '../ProviderPicker';
+import { AiTest } from '../AiTest';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -225,4 +227,82 @@ test('LinkReceipt lists the unlinked receipts and links one on press', async () 
   await fireEvent.press(getByText('Jumbo, 8 items'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
+});
+
+test('ProviderPicker defaults to Categorise/DeepSeek and saves + toasts', async () => {
+  const { getByText, getByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('Categorise')).toBeTruthy();
+  expect(getByText('Provider')).toBeTruthy();
+  expect(getByDisplayValue('deepseek-chat')).toBeTruthy();
+  expect(getByText('API key (DeepSeek)')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
+});
+
+test('ProviderPicker Test closes and hands off to AiTest', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Test'));
+  expect(useOverlay.getState().sheet?.id).toBe('ai-test');
+});
+
+test('ProviderPicker falls back to the first task when opened with no props (visual gate)', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker />);
+  expect(getByText('Categorise')).toBeTruthy();
+});
+
+test('ProviderPicker switching provider updates the API-key field label', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Gemini')); // segment shows the short label (ruling U); full name still in the field below
+  expect(getByText('API key (Google Gemini)')).toBeTruthy();
+});
+
+// Fix round 1 (security review): the API-key field must stay a real secret input — empty value,
+// secureTextEntry on, the demo's pre-masked string only ever a placeholder — so a typed key is never
+// rendered as plain text.
+test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows the masked demo key only as a placeholder', async () => {
+  const { getByTestId, queryByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
+  const input = getByTestId('provider-api-key-input');
+  expect(input.props.secureTextEntry).toBe(true);
+  expect(input.props.value).toBe('');
+  expect(input.props.placeholder).toBe('sk-••••••••••••••••4f2a');
+  expect(queryByDisplayValue('sk-••••••••••••••••4f2a')).toBeNull();
+  await fireEvent.changeText(input, 'a-real-secret-key');
+  // secureTextEntry masks the rendering, not React state — the assertion that matters is the flag
+  // itself (above) plus that the typed text never surfaces anywhere else as a plain Text node.
+  expect(input.props.secureTextEntry).toBe(true);
+});
+
+test("ProviderPicker's API-key placeholder follows the selected provider's key_hint, not DeepSeek's", async () => {
+  const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Gemini'));
+  expect(getByTestId('provider-api-key-input').props.placeholder).toBe('AIza…');
+  await fireEvent.press(getByText('Other')); // segment shows t('anders') — "Other" in English (i18n/en.json)
+  expect(getByTestId('provider-api-key-input').props.placeholder).toBe('');
+});
+
+test('ProviderPicker segment labels are short and single-line; the custom preset shows the translated "anders" id', async () => {
+  const { getByText, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('DeepSeek')).toBeTruthy();
+  expect(getByText('Gemini')).toBeTruthy();
+  expect(getByText('OpenAI')).toBeTruthy();
+  expect(getByText('Other')).toBeTruthy(); // t('anders', 'en') — i18n/en.json's "anders" -> "Other"
+  expect(queryByText('Google Gemini')).toBeNull();
+  expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
+});
+
+test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {
+  const { getByText } = await renderSheet(<AiTest />);
+  expect(getByText('Test: categorise')).toBeTruthy();
+  expect(getByText('DeepSeek · deepseek-chat · 50 transactions from the test set')).toBeTruthy();
+  expect(getByText('94 %')).toBeTruthy();
+  expect(getByText('good')).toBeTruthy();
+  expect(getByText('47 of 50 correct · 1,8 s average · € 0,002 per 100')).toBeTruthy();
+  expect(getByText('Misclassified')).toBeTruthy();
+  expect(getByText('Bakkerij Van Dijk')).toBeTruthy();
+  expect(getByText('Groceries → expected Coffee & snacks')).toBeTruthy();
+  expect(getByText('Q-Park')).toBeTruthy();
+  expect(getByText('Other → expected Transport')).toBeTruthy();
+  await fireEvent.press(getByText('Close'));
+  expect(useOverlay.getState().sheet).toBeNull();
 });

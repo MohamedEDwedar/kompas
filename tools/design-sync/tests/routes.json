@@ -315,19 +315,19 @@
     },
     "settings-ai": {
       "route": "/settings/ai",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "AI provider"
     },
     "settings-import": {
       "route": "/settings/import",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Import CAMT"
     },
     "settings-backup": {
       "route": "/settings/backup",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Backup"
     },
@@ -387,7 +387,7 @@
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "planned", "label": "PurchaseAdd" },
     "sh-contract": { "route": "/?sheet=sh-contract", "status": "planned", "label": "ContractEdit" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
-    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "planned", "label": "AiTest" },
-    "sh-provider": { "route": "/?sheet=sh-provider", "status": "planned", "label": "ProviderPicker" }
+    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
+    "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" }
   }
 }

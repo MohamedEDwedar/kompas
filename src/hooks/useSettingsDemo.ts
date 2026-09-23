@@ -253,7 +253,10 @@ export function useMail(): MailModel { return mailModel(useSession((s) => s.lang
 // AI (prototype/parts/4-insights-settings.html:203-221, Screen/SettingsAI) + config/providers.json
 // ---------------------------------------------------------------------------------------------
 export interface Provider {
-  id: string; displayName: string; base_url: string; key_hint: string; policy_url: string;
+  // `short` is the Segmented control's single-line label (ProviderPicker.tsx, controller ruling U,
+  // task-6 fix round 2) for the three brand presets; the "Anders" custom preset has none — its segment
+  // label is the translated `anders` string id instead, since it's copy, not a brand name.
+  id: string; displayName: string; short?: string; base_url: string; key_hint: string; policy_url: string;
   models_endpoint: boolean; recommended: { text: string[]; vision: string[] };
 }
 const PROVIDERS = providersJson as Provider[];

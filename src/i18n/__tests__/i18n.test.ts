@@ -146,6 +146,10 @@ test.each([
   ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'en'), 'ING connected, 1 account'],
   ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'en'), 'NL•• •••• 1234 · updated 14:02 · € 1.812,40'],
   ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'en'), 'NL•• •••• 5678 · updated 14:02 · € 960,00 · target Buffer'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'en'), 'Groceries → expected Coffee & snacks'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'en'), 'Other → expected Transport'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'en'), 'This replaces all data on this phone with the backup from yesterday 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -235,6 +239,10 @@ test.each([
   ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'ar'), 'رُبط ING، حساب واحد'],
   ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'ar'), 'NL•• •••• 1234 · حُدّث 14:02 · € 1.812,40'],
   ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'ar'), 'NL•• •••• 5678 · حُدّث 14:02 · € 960,00 · الهدف Buffer'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'ar'), 'البقالة → المتوقع القهوة والوجبات الخفيفة'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'ar'), 'أخرى → المتوقع المواصلات'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
