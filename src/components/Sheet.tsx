@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Animated, Dimensions, Easing, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Press } from './primitives/Pressable';
-import { useTheme } from '@/lib/theme';
+import { useTheme, tint } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
+import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
 const SLIDE_MS = 220; // dur.sheet fallback: theme/tokens.ts exports no durations yet
@@ -56,6 +58,9 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
           // zero on web, so the reference screenshots (taken at inset 0) are unaffected.
           paddingBottom: space.sheet + insets.bottom,
           transform: [{ translateY }],
+          // 1-head.html:295 `.sheet` box-shadow: 0 -12px 40px in the light ink colour (20/28/51) at 18 %,
+          // the same literal in both themes (the dark block does not restyle .sheet).
+          ...boxShadow([{ x: 0, y: -12, blur: 40, spread: 0, color: tint(palette.light.ink, 0.18) }]),
         }}
       >
         <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: color.rule, alignSelf: 'center', marginBottom: 12 }} />
