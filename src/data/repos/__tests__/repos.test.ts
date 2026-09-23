@@ -4,17 +4,53 @@ import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
 import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
 import { listUnlinkedReceipts } from '../receipts';
-import { getPrimaryLiabilityDueDay } from '../plan';
+import { getHubCounts, getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
+import { countCommitmentsToConfirm, fixedDueAndPaid, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
+import { listCandidates } from '../candidates';
+import { listLiabilityPurchases } from '../liabilities';
+import { countIncomeSourcesToConfirm } from '../income';
+import { listCalendarEvents, listProvisions } from '../provisions';
+import { buildFixed } from '@/hooks/useFixed';
+import { buildFixedDetail } from '@/hooks/useFixedDetail';
+import { buildBudgets } from '@/hooks/useBudgets';
+import { buildPlanHub } from '@/hooks/usePlan';
+import { buildProvisions } from '@/hooks/useProvisions';
+import { fixedSummary, perPeriod, perPeriodRange, provisionAnnual } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+import { fixtureViews } from '@/hooks/__tests__/views';
+import { fixture } from '../../demo/fixture';
+import { DEMO_NOW } from '@/lib/clock';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
+import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
+import { demoAnalytics } from '../../demo/analytics';
+import { buildInsights } from '@/hooks/useInsights';
+import { buildCompare } from '@/hooks/useCompare';
+import { buildCategory } from '@/hooks/useCategory';
+import { buildGroceries } from '@/hooks/useGroceries';
+import { buildLeaks } from '@/hooks/useLeaks';
+import { buildHealth } from '@/hooks/useHealth';
+import { buildMovers } from '@/hooks/useMovers';
+import { buildSubcategory } from '@/hooks/useSubcategory';
+import { buildProduct } from '@/hooks/useProduct';
+import { resolveBySlug } from '@/lib/slug';
+import { cycleFor } from '@/engine/cycle';
 
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
 const CYCLE_START = '2026-08-24';
 const CYCLE_END = '2026-09-23';
+
+// task-5-fix3.md item 3: no ORDER BY meant this relied on SQLite's incidental rowid order — pin it now
+// that listBudgetsWithSpend has an explicit one.
+test('listBudgetsWithSpend orders rows to match the fixture/prototype BUDGETS order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
+});
 
 test('listBudgetsWithSpend sums variable spend to the fixture total (€ 642,70)', async () => {
   const { db } = makeTestDb();
@@ -268,4 +304,221 @@ test('listCategories returns categories in the prototype CATKEY order', async ()
     'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
     'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
   ]);
+});
+
+/**
+ * task-5-fix1.md ruling R1: useFixed's real query path (listCommitmentDetails, against a real seeded
+ * db) and its test fixture view (fixtureViews, over the raw fixture arrays) must build IDENTICAL rows —
+ * otherwise the hook and the pure builder's tests can silently diverge, which is exactly what happened
+ * before this fix (the hook stubbed cadence/categoryLabel/detectedSeen instead of reading them for real).
+ */
+test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce the same PlanFixed model', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const fromDb = await listCommitmentDetails(db);
+  const fromFixture = fixtureViews(fixture).commitments;
+  expect(fromDb).toEqual(fromFixture);
+
+  const payday = 24;
+  const due = { dueCents: 0, paidCents: 0, next: null }; // not asserted here — only groups/rows are
+  const viaDb = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: true, payday, commitments: fromDb, due });
+  const viaFixture = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: true, payday, commitments: fromFixture, due });
+  expect(viaDb).toEqual(viaFixture);
+  expect(viaDb.groups.map((g) => g.title)).toEqual(['Wonen', 'Verzekeringen', 'Abonnementen']);
+});
+
+/**
+ * task-5-fix3.md item 2: every non-demo branch (W4), exercised together against one real seeded db —
+ * `demo` is a runtime flag repos/builders take as a parameter, not something derived from the db's own
+ * content, so the same seeded fixture db doubles as "a real, non-demo database" here.
+ */
+test('demo: false exercises every non-demo branch end to end (repos through builders)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+
+  // Repos (task-5-fix2.md ruling W4).
+  expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
+  expect(await listCandidates(db, false)).toEqual([]);
+  expect(await listLiabilityPurchases(db, false)).toEqual([
+    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', chip: null, route: null },
+  ]);
+  expect(await countIncomeSourcesToConfirm(db)).toBe(0);
+
+  // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
+  // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as
+  // expectedOn below.
+  const paidInCycle = await getCommitmentPaidThisCycle(db, 2, CYCLE_START, CYCLE_END);
+  expect(paidInCycle).toEqual({ iso: '2026-09-01', cents: 14500 });
+  const beforeCycle = await getCommitmentPaidThisCycle(db, 1, CYCLE_START, CYCLE_END);
+  expect(beforeCycle).toBeNull();
+
+  const commitments = await listCommitmentDetails(db);
+  const due = await fixedDueAndPaid(db, CYCLE_START, CYCLE_END);
+
+  // buildFixed: summary is composed from the real due/paid split, not the demo literal.
+  const fixedModel = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due });
+  expect(fixedModel.summary).toBe(
+    fixedSummary(formatCents(due.dueCents + due.paidCents, { whole: true }), formatCents(due.paidCents, { whole: true }), formatCents(due.dueCents, { whole: true }), 'nl'),
+  );
+  // Final review M4: in nl the composed summary equals the demo literal, so the assertion above can't see a
+  // removed demo gate. A perturbed input must change it.
+  expect(buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due: { ...due, dueCents: due.dueCents + 100 } }).summary).not.toBe(fixedModel.summary);
+
+  // buildBudgets: total is composed from the real budgets' limitCents and cycle dates.
+  const budgetRows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  const budgetsModel = buildBudgets({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, budgets: budgetRows, cycle: { start: CYCLE_START, end: CYCLE_END } });
+  expect(budgetsModel.total).toBe(
+    perPeriodRange(formatCents(budgetRows.reduce((a, b) => a + b.limitCents, 0), { whole: true }), '24 aug', '23 sep', 'nl'),
+  );
+
+  // buildPlanHub: budgets row is composed from budgetsTotalCents, not the demo literal.
+  const totals = await planTotals(db);
+  const hubCounts = await getHubCounts(db, false);
+  const candidates = await listCandidates(db, false);
+  const budgetsTotalCents = budgetRows.reduce((a, b) => a + b.limitCents, 0);
+  const hub = buildPlanHub({
+    state: null,
+    now: DEMO_NOW,
+    lang: 'nl',
+    demo: false,
+    payday: 24,
+    incomeCents: 0,
+    counts: hubCounts,
+    commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
+    candidates,
+    provisionsCents: totals.provisionsMonthlyCents,
+    goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
+    wishlist: [],
+    liabilitiesCents: totals.liabilitiesOutstandingCents,
+    budgetsTotalCents,
+    contracts: [],
+    alerts: [],
+  });
+  expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { whole: true }), 'nl'));
+
+  // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
+  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape.
+  const provisions = await listProvisions(db);
+  const calendarEvents = await listCalendarEvents(db);
+  const provisionsCents = provisions.reduce((a, p) => a + p.monthlySetAsideCents, 0);
+  const provisionsModel = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions, calendarEvents });
+  const vakantie = provisions.find((p) => p.label === 'Vakantie')!;
+  const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
+  const monthsFull = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { whole: true }), 'nl'));
+  // Final review M4: the same blind spot as buildFixed above. A perturbed annual amount must change the meta.
+  const perturbed = provisions.map((p) => (p === vakantie ? { ...p, annualAmountCents: p.annualAmountCents + 10000 } : p));
+  expect(buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions: perturbed, calendarEvents }).rows[0].meta).not.toBe(provisionsModel.rows[0].meta);
+
+  // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
+  // still composes from the real paidThisCycle (fix #6).
+  const detail = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments, series: [], paidThisCycle: beforeCycle }, 1)!;
+  expect(detail.history).toEqual([]);
+  expect(detail.contract).toBeNull();
+  expect(detail.seriesCaption).toBe('');
+  expect(detail.status.tone).toBe('fine');
+  expect(detail.status.text).toContain('verwacht');
+});
+
+/**
+ * Final review I2: the Insights analytics repo and hooks were never demo-gated, so a real (non-demo)
+ * install showed the demo analytics as its own. Outside demo every repo returns an empty slice and every
+ * builder composes an empty model (the prototype has no Insights empty state). One block per hook, each
+ * mirroring its queryFn against a real seeded db with demo: false.
+ */
+describe('demo: false never leaks demo analytics (per repo/hook)', () => {
+  const cycle = cycleFor(24, DEMO_NOW);
+  const setup = async () => {
+    const { db } = makeTestDb();
+    await seedDemo(db, null);
+    return { db, budgets: await listBudgetsWithSpend(db, cycle.start, cycle.end) };
+  };
+
+  test('repos: every getter returns an empty slice outside demo, the demo module inside it', async () => {
+    const { db } = await setup();
+    expect(await getGroceriesTree(db, cycle, false)).toEqual([]);
+    expect(await getProducts(db, 'fruit', false)).toEqual([]);
+    expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
+    expect(await getMovers(db, cycle, false)).toEqual({ up: [], down: [] });
+    expect(await getComparison(db, cycle, 'previous', false)).toEqual({});
+    expect(await getLeaks(db, cycle, false)).toEqual([]);
+    expect(await getHealthSeries(db, false)).toEqual([]);
+    expect(await getDonut(db, cycle, false)).toEqual([]);
+    expect(await getCategorySeries(db, 'boodschappen', false)).toEqual([]);
+    expect(await getCategorySeries(db, 'wonen', false)).toEqual([]);
+    // The demo path is unchanged.
+    expect(await getLeaks(db, cycle, true)).toBe(demoAnalytics.leaks);
+    expect(await getCategorySeries(db, 'boodschappen', true)).toBe(demoAnalytics.groceries12);
+  });
+
+  test('useInsights: headline is the real variable spend with no delta; no demo donut/online/leaks/health', async () => {
+    const { db, budgets } = await setup();
+    const analytics = { ...analyticsFor(false), donut: await getDonut(db, cycle, false), leaks: await getLeaks(db, cycle, false) };
+    const m = buildInsights({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, budgets, analytics, receiptsN: 0 });
+    expect(m.variableCents).toBe(budgets.reduce((a, b) => a + b.spentCents, 0));
+    expect(m.variableCents).not.toBe(demoAnalytics.variableHeadlineCents);
+    expect(m.deltaCents).toBe(0);
+    expect(m.donut.slices).toEqual([]);
+    expect(m.online.cents).toBe(0);
+    expect(m.online.breakdown).not.toContain('bol.com');
+    expect(m.leaks).toEqual([]);
+    expect(m.health).toEqual([]);
+  });
+
+  test('useCompare: previous column and totals come from real rows, never the demo PREV or literals', async () => {
+    const { db, budgets } = await setup();
+    const prev = await getComparison(db, cycle, 'previous', false);
+    const m = buildCompare({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, previousCycle: cycle, budgets, analytics: { ...analyticsFor(false), prev } }, 'previous');
+    expect(m.rows.every((r) => r.previous === '€ 0')).toBe(true);
+    expect(m.totals.a).toBe(formatCents(budgets.reduce((a, b) => a + b.spentCents, 0), { whole: true }));
+    expect(m.totals.b).toBe('€ 0');
+    expect(m.totals).not.toEqual({ a: '€ 642', b: '€ 522', delta: { text: '+ € 120', tone: 'tight' } });
+  });
+
+  test('useCategory: no demo 12-cycle series or stores, and a finite chart max', async () => {
+    const { db, budgets } = await setup();
+    for (const key of ['boodschappen', 'uiteten']) {
+      const series = await getCategorySeries(db, key, false);
+      const analytics = { ...analyticsFor(false), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series };
+      const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics }, key)!;
+      expect(m.series).toEqual([]);
+      expect(m.stores).toEqual([]);
+      expect(Number.isFinite(m.seriesMax) && m.seriesMax > 0).toBe(true);
+    }
+  });
+
+  test('useGroceries: no demo subcategory tree or basket', async () => {
+    const { db, budgets } = await setup();
+    const subcats = await getGroceriesTree(db, cycle, false);
+    const m = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: { ...analyticsFor(false), subcats } });
+    expect(m.rows).toEqual([]);
+    expect(m.basket).toEqual([]);
+    // No receipt data: coverage is 0 % (never 100 % of nothing) and all of the real groceries spend is
+    // "zonder bon".
+    const spent = budgets.find((b) => b.key === 'boodschappen')?.spentCents ?? 0;
+    expect(m.coveragePct).toBe(0);
+    expect(m.withoutReceipt).toEqual({ cents: spent, pct: spent > 0 ? 100 : 0 });
+    expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: { ...analyticsFor(false), subcats } }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
+  });
+
+  test('useLeaks / useHealth / useMovers: empty lists', async () => {
+    const { db } = await setup();
+    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false })).toEqual({ totalCents: 0, rows: [] });
+    expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
+    const { up, down } = await getMovers(db, cycle, false);
+    const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });
+    expect([movers.up, movers.down]).toEqual([[], []]);
+  });
+
+  test('useSubcategory / useProduct: no demo products, visits, median or Banaan figures', async () => {
+    const { db } = await setup();
+    const a = analyticsFor(false);
+    const subcatRow = resolveBySlug(a.subcats, 'fruit');
+    const sub = buildSubcategory({ now: DEMO_NOW, lang: 'nl', cycle, products: await getProducts(db, 'fruit', false), subcatRow, extra: a.subcategoryExtras.Fruit }, 'Fruit');
+    expect(sub.products).toEqual([]);
+    expect(sub.amountCents).toBe(0);
+    expect(sub.medianChip).toBeNull();
+    const p = buildProduct({ now: DEMO_NOW, lang: 'nl', product: await getProduct(db, 'fruit', 'banaan', false) }, 'Fruit', 'Banaan');
+    expect(p).toEqual(expect.objectContaining({ name: 'Banaan', sub: 'Fruit', cents: 0, series: [], pattern: [], stores: [], kiloprijsNuCents: 0 }));
+  });
 });

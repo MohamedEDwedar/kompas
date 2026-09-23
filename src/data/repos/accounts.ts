@@ -21,7 +21,7 @@ export function maskIban(iban: string | null): string {
 }
 
 // No "short name" column exists; the first word of the account name is close enough for the demo banks
-// ("ABN AMRO betaalrekening" -> "ABN", "bunq" -> "bunq"). Shared with transactions.ts's accountShort.
+// ("ABN AMRO betaal" -> "ABN", "bunq" -> "bunq"). Shared with transactions.ts's accountShort.
 export function shortName(name: string): string {
   return name.split(' ')[0] ?? '';
 }

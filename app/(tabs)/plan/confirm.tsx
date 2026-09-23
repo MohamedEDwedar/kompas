@@ -1,2 +1,1 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="plan-confirm" />; }
+export { PlanConfirm as default } from '@/screens/PlanConfirm';

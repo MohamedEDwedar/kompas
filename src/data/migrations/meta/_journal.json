@@ -8,6 +8,20 @@
       "when": 1789683369708,
       "tag": "0000_exotic_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790130934214,
+      "tag": "0001_lyrical_jackpot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790134900398,
+      "tag": "0002_equal_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

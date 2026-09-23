@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, transactions } from '../schema';
+import { DISCRETIONARY_KEYS, PROPOSED_CENTS } from '../demo/proposal';
 
 export interface BudgetWithSpend {
   categoryId: number;
@@ -49,4 +50,17 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
     ...b,
     spentCents: spentByCategory.get(b.categoryId) ?? 0,
   }));
+}
+
+export interface ProposalOverrides {
+  discretionaryKeys: Set<string>;
+  proposedCents: Record<string, number>;
+}
+
+// PlanProposal's demo cut set (task-5-fix1.md ruling R5) — see src/data/demo/proposal.ts. Non-demo mode
+// has no real "discretionary"/proposed-amount source yet (Phase 8), so it returns an empty override:
+// propose() then treats every budget as non-discretionary and falls back to each one's own medianCents.
+export async function getProposalOverrides(_db: Db, demo: boolean): Promise<ProposalOverrides> {
+  if (!demo) return { discretionaryKeys: new Set(), proposedCents: {} };
+  return { discretionaryKeys: new Set(DISCRETIONARY_KEYS), proposedCents: PROPOSED_CENTS };
 }

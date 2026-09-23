@@ -11,7 +11,7 @@ import { Chip } from '@/components/Chip';
 import { Card } from '@/components/Card';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { Icon, RowChevron } from '@/components/Icon';
 import { CopyBlock } from '@/components/CopyBlock';
 import { PurchasePlan } from '@/components/PurchasePlan';
 import { List } from '@/components/List';
@@ -82,10 +82,8 @@ export function TransactionDetail({ id }: { id: string }) {
             <Txt style="meta" color={color['ink-2']}>{tx.dateLabel} ·</Txt>
             <Chip label={t('e-mail')} sm />
             <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
-            {/* prototype/parts/4b-extra-screens.html:116 — "Klarna" has no dictionary id anywhere (a
-                brand name, identical in every language, like TransactionRow.tsx's own Klarna chip and
-                Today.tsx's `rest="Klarna"`), so it stays a literal here too rather than inventing one. */}
-            <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
+            {/* prototype/parts/4b-extra-screens.html:116 — the brand-name id `klarna` (same text in every language). */}
+            <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
@@ -153,7 +151,7 @@ export function TransactionDetail({ id }: { id: string }) {
                   <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
                 </View>
                 <MoneyText cents={receipt.totalCents} size="m" />
-                <Icon name="chev-r" size={20} color={color['ink-3']} />
+                <RowChevron />
               </Press>
             ) : (
               <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt')} />

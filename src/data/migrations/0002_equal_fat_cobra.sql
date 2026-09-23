@@ -1,0 +1,1 @@
+ALTER TABLE `liabilities` ADD `initials` text;

@@ -1,0 +1,84 @@
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { analyticsFor, getGroceriesTree } from '@/data/repos/analytics';
+import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
+import { getSetting } from '@/data/repos/settings';
+import { demoAnalytics } from '@/data/demo/analytics';
+import { tr } from '@/i18n';
+import { cycleRange } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
+import { slugify } from '@/lib/slug';
+import { paceStatus, type PaceStatus } from '@/engine/budget';
+import { cycleFor, type Cycle } from '@/engine/cycle';
+import { useClock } from '@/lib/clock';
+import { useSession, type Lang } from '@/state/session';
+
+export interface GroceriesRow {
+  slug: string;
+  name: string;
+  cents: number;
+  pct: number;
+  delta: string;
+  trend: 'up' | 'down' | 'flat';
+  discretionary: boolean;
+}
+
+export interface GroceriesModel {
+  title: string;
+  rangeLabel: string;
+  spentCents: number;
+  limitCents: number;
+  status: PaceStatus;
+  rows: GroceriesRow[];
+  withoutReceipt: { cents: number; pct: number };
+  coveragePct: number;
+  basket: typeof demoAnalytics.basket;
+}
+
+export interface GroceriesInput {
+  now: Date;
+  lang: Lang;
+  cycle: Cycle;
+  budgets: BudgetWithSpend[];
+  analytics: typeof demoAnalytics;
+}
+
+export function buildGroceries(i: GroceriesInput): GroceriesModel {
+  const b = i.budgets.find((x) => x.key === 'boodschappen');
+  const spentCents = b?.spentCents ?? 0;
+  const limitCents = b?.limitCents ?? 0;
+  const hasReceiptData = i.analytics.subcats.length > 0;
+  return {
+    title: tr(b?.label ?? 'Boodschappen', i.lang),
+    rangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    spentCents,
+    limitCents,
+    status: paceStatus(spentCents, limitCents, i.cycle),
+    // slug is derived from the Dutch source name (never the translated one), so it stays stable across
+    // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
+    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: tr(s.name, i.lang), delta: tr(s.delta, i.lang) })),
+    // No receipt data at all (a real install before Phase 4's receipt analytics, EMPTY_ANALYTICS): nothing
+    // is covered by a receipt, so coverage is 0 % and all of the period's spend is "zonder bon" — never
+    // 100 % coverage of nothing.
+    withoutReceipt: hasReceiptData ? i.analytics.withoutReceipt : { cents: spentCents, pct: spentCents > 0 ? 100 : 0 },
+    coveragePct: hasReceiptData ? 100 - i.analytics.withoutReceipt.pct : 0,
+    basket: i.analytics.basket,
+  };
+}
+
+export function useGroceries() {
+  const now = useClock();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  return useQuery({
+    queryKey: ['groceries', demo, state, lang],
+    queryFn: async (): Promise<GroceriesModel> => {
+      const db = getDb();
+      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const cycle = cycleFor(payday, now);
+      const [subcats, budgets] = await Promise.all([getGroceriesTree(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end)]);
+      return buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats } });
+    },
+  });
+}

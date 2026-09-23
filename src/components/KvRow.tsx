@@ -11,7 +11,7 @@ export function KvRow({ k, v, minHeight = 32, onPress, bold }: { k: ReactNode; v
   const body = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight }}>
       <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>
-        {bold != null && <Txt weight="400" color={color.ink} textStyle={{ fontSize: 16, lineHeight: 20 }}>{bold}{' '}</Txt>}
+        {bold != null && <Txt weight="400" color={color.ink} textStyle={{ fontSize: 16, lineHeight: 20 }}>{bold}{k != null ? ' ' : null}</Txt>}
         {k}
       </Txt>
       {v}

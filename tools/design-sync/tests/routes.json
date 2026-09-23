@@ -123,145 +123,145 @@
     },
     "plan": {
       "route": "/plan",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Plan hub"
     },
     "plan-confirm": {
       "route": "/plan/confirm",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "To confirm"
     },
     "plan-confirm-mail": {
       "route": "/plan/confirm?filter=mail",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "To confirm — mail senders"
     },
     "plan-income": {
       "route": "/plan/income",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Income"
     },
     "plan-fixed": {
       "route": "/plan/fixed",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed costs"
     },
     "plan-fixed-detail": {
       "route": "/plan/fixed/demo-huur",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed cost detail"
     },
     "plan-provisions": {
       "route": "/plan/provisions",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Provisions & calendar"
     },
     "plan-goals": {
       "route": "/plan/goals",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Goals"
     },
     "plan-budgets": {
       "route": "/plan/budgets",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Budgets"
     },
     "plan-proposal": {
       "route": "/plan/proposal",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Proposal"
     },
     "plan-whatif": {
       "route": "/plan/what-if",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "What-if"
     },
     "plan-wishlist": {
       "route": "/plan/wishlist",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Wishlist"
     },
     "plan-liabilities": {
       "route": "/plan/outstanding",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Outstanding (Klarna)"
     },
     "plan-contracts": {
       "route": "/plan/contracts",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Contracts"
     },
     "plan-empty": {
       "route": "/plan?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Plan — empty"
     },
     "insights": {
       "route": "/insights",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Overview"
     },
     "insights-category": {
       "route": "/insights/category/boodschappen",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Category"
     },
     "insights-groceries": {
       "route": "/insights/groceries",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Groceries → subcategories"
     },
     "insights-subcategory": {
       "route": "/insights/groceries/fruit",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Subcategory → products"
     },
     "insights-product": {
       "route": "/insights/groceries/fruit/banaan",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Product patterns"
     },
     "insights-movers": {
       "route": "/insights/movers",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Movers"
     },
     "insights-compare": {
       "route": "/insights/compare",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Compare + narration"
     },
     "insights-leaks": {
       "route": "/insights/leaks",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Leaks"
     },
     "insights-health": {
       "route": "/insights/health",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Health"
     },
@@ -374,18 +374,18 @@
     "sh-wish": { "route": "/?sheet=sh-wish", "status": "done", "label": "Wish" },
     "sh-cash": { "route": "/?sheet=sh-cash", "status": "done", "label": "Cash" },
     "sh-income": { "route": "/?sheet=sh-income", "status": "done", "label": "IncomeEdit" },
-    "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "planned", "label": "CandidateEdit" },
+    "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "done", "label": "CandidateEdit" },
     "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
     "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
-    "sh-decide": { "route": "/?sheet=sh-decide", "status": "planned", "label": "WishDecide" },
+    "sh-decide": { "route": "/?sheet=sh-decide", "status": "done", "label": "WishDecide" },
     "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
     "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "done", "label": "LinkReceipt" },
     "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "done", "label": "ItemEdit" },
-    "sh-provision": { "route": "/?sheet=sh-provision", "status": "planned", "label": "ProvisionEdit" },
-    "sh-goal": { "route": "/?sheet=sh-goal", "status": "planned", "label": "GoalEdit" },
-    "sh-liability": { "route": "/?sheet=sh-liability", "status": "planned", "label": "LiabilityEdit" },
-    "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "planned", "label": "PurchaseAdd" },
-    "sh-contract": { "route": "/?sheet=sh-contract", "status": "planned", "label": "ContractEdit" },
+    "sh-provision": { "route": "/?sheet=sh-provision", "status": "done", "label": "ProvisionEdit" },
+    "sh-goal": { "route": "/?sheet=sh-goal", "status": "done", "label": "GoalEdit" },
+    "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
+    "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
+    "sh-contract": { "route": "/?sheet=sh-contract", "status": "done", "label": "ContractEdit" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
     "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" }

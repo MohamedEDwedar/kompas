@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
-import { Icon } from './Icon';
+import { RowChevron } from './Icon';
 import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
 import { Chip } from './Chip';
@@ -54,7 +54,7 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', valueL
           {value && (valueLtr
             ? <LtrText style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</LtrText>
             : <Txt style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</Txt>)}
-          {chevron && <Icon name="chev-r" size={20} color={color['ink-3']} />}
+          {chevron && <RowChevron />}
         </>
       )}
     </View>

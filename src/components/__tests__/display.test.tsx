@@ -1,5 +1,6 @@
-import { render, fireEvent, act } from '@testing-library/react-native';
-import { Table } from '../Table';
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
 import { HealthFigure } from '../HealthFigure';
 import { HealthBlock } from '../HealthBlock';
@@ -13,6 +14,9 @@ import { BasketCompare } from '../BasketCompare';
 import { OnlineShare } from '../OnlineShare';
 import { SliderField } from '../SliderField';
 import { MoneyText } from '../MoneyText';
+import { useSession } from '@/state/session';
+import { statusColor } from '@/lib/theme';
+import { color } from '@theme';
 
 test('table renders head, cells and an optional ruler row', async () => {
   const { getByText, getByTestId } = await render(
@@ -21,6 +25,118 @@ test('table renders head, cells and an optional ruler row', async () => {
   expect(getByText('Nibud')).toBeTruthy();
   expect(getByText('€ 420')).toBeTruthy();
   expect(getByTestId('table-ruler-0')).toBeTruthy();
+});
+
+// controller ruling AB: Cell.weight replaces bold; PlanProposal's own Totaal (weight 500) and Compare's
+// (weight 600) disagree, a real prototype inconsistency (3-scan-plan.html:196 vs 7b-extra-js.html:52) —
+// this asserts the component renders whichever explicit weight a caller passes, plus the pre-existing
+// "edit" tone default (600) when no weight is given.
+test('table cell weight: explicit 500/600 override the tone-based default', async () => {
+  const { getByText } = await render(
+    <Table
+      head={['Categorie', 'Bedrag']}
+      rows={[
+        [{ text: 'Totaal 500', weight: '500' }, { text: '€ 1' }],
+        [{ text: 'Totaal 600', weight: '600' }, { text: '€ 2' }],
+        [{ text: 'Plain' }, { text: '€ 3', tone: 'edit' }],
+      ]}
+    />,
+  );
+  expect(getByText('Totaal 500').props.style.fontFamily).toContain('Medium');
+  expect(getByText('Totaal 600').props.style.fontFamily).toContain('SemiBold');
+  expect(getByText('Plain').props.style.fontFamily).toContain('Regular');
+  expect(getByText('€ 3').props.style.fontFamily).toContain('SemiBold'); // tone "edit" still defaults to 600
+});
+
+// Triage #1: the prototype's own ar insights-compare columns (Chrome, measured: max-content 136.38 /
+// 125.36 / 115.34 / 48.97, min-content 61.97 / 44.08 / 44.09 / 27.06, row 338) come out at 110.05 / 96.59 /
+// 90.13 / 41.23 — the squeezed interpolation must reproduce them; en compare (slack) keeps max × row/sum.
+test('table column widths follow HTML auto layout (squeezed and slack)', () => {
+  const max = [136.38, 125.36, 115.34, 48.97];
+  const min = [61.97, 44.08, 44.09, 27.06];
+  const got = max.map((_, i) => columnWidth(max, min, 338, i).width!);
+  [110.05, 96.59, 90.13, 41.23].forEach((want, i) => expect(got[i]).toBeCloseTo(want, 1));
+  const enMax = [100.52, 89.48, 85.28, 57.02];
+  expect(columnWidth(enMax, [60.78, 25.2, 25.2, 57.02], 338, 1).minWidth).toBeCloseTo(91.02, 1);
+});
+
+// Review m1/m3: the table stays invisible until every column has been measured (no first-frame jump), and a
+// language change starts the measure again (widths only grow, so the old language's would stick).
+test('table is invisible until measured, and re-measures after a language change', async () => {
+  type Node = { props: { style?: unknown; onLayout?: unknown }; parent: Node | null };
+  const opacityOf = (n: Node | null): number | undefined => {
+    for (let x = n; x; x = x.parent) {
+      const st = StyleSheet.flatten(x.props.style as never) as { opacity?: number } | undefined;
+      if (st?.opacity !== undefined) return st.opacity;
+    }
+    return undefined;
+  };
+  const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 20 } } });
+  const measureAll = async (q: Awaited<ReturnType<typeof render>>) => {
+    for (const el of q.getAllByText(/./, { includeHiddenElements: true })) {
+      if (el.props.onLayout) await fireEvent(el, 'layout', layout(40));
+    }
+    let row = q.getByText('Categorie') as unknown as Node | null;
+    while (row && !row.props.onLayout) row = row.parent;
+    await fireEvent(row as never, 'layout', layout(300));
+  };
+  const before = useSession.getState().lang;
+  useSession.setState({ lang: 'nl' });
+  const table = <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420' }]]} />;
+  const q = await render(table);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(0);
+  await measureAll(q);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(1);
+  await act(async () => useSession.setState({ lang: 'en' }));
+  await q.rerender(table);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(0);
+  await act(async () => useSession.setState({ lang: before }));
+});
+
+// Walks the host tree from the render root (no text to start from in an empty table).
+type HostNode = { type: unknown; props: Record<string, unknown>; children: (HostNode | string)[] };
+const hostNodes = (n: HostNode | null): HostNode[] =>
+  !n ? [] : [n, ...n.children.flatMap((c) => (typeof c === 'string' ? [] : hostNodes(c)))];
+// The visibility wrapper is the one View carrying an opacity that is not the aria-hidden measure layer.
+const tableOpacity = (root: HostNode | null) =>
+  hostNodes(root)
+    .map((x) => ({ x, st: StyleSheet.flatten(x.props.style as never) as { opacity?: number } | undefined }))
+    .find(({ x, st }) => st?.opacity !== undefined && !x.props['aria-hidden'])?.st?.opacity;
+const layoutAll = async (root: HostNode | null) => {
+  for (const x of hostNodes(root)) {
+    if (typeof x.props.onLayout === 'function') await fireEvent(x as never, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 20 } } });
+  }
+};
+
+// Review m1 edge cases: a table with no columns, or no rows, still becomes visible once laid out.
+test.each([
+  ['no columns', { head: [] as string[], rows: [] as never[] }],
+  ['a head but no rows', { head: ['Categorie', 'Nibud'], rows: [] as never[] }],
+])('table with %s becomes visible after layout, never stuck at opacity 0', async (_name, props) => {
+  const q = await render(<Table head={props.head} rows={props.rows} />);
+  expect(tableOpacity(q.root as unknown as HostNode)).toBe(0);
+  await layoutAll(q.root as unknown as HostNode);
+  expect(tableOpacity(q.root as unknown as HostNode)).toBe(1);
+});
+
+// Review m2: an Arabic wrapped head aligns to the RTL paragraph's end (the left). Web takes 'left'; native
+// treats textAlign as flow-relative in RTL, so it takes 'right'. Dutch (LTR) is 'right' everywhere.
+test.each([
+  ['ar', 'web', 'left'],
+  ['ar', 'android', 'right'],
+  ['nl', 'web', 'right'],
+  ['nl', 'android', 'right'],
+] as const)('table head textAlign in %s on %s is %s', async (lang, os, want) => {
+  const before = useSession.getState().lang;
+  const restore = jest.replaceProperty(Platform, 'OS', os);
+  useSession.setState({ lang });
+  try {
+    const { getByText } = await render(<Table head={['Categorie', 'Verschil']} rows={[]} />);
+    expect(StyleSheet.flatten(getByText('Verschil').props.style).textAlign).toBe(want);
+  } finally {
+    restore.restore();
+    useSession.setState({ lang: before });
+  }
 });
 
 test('table skips the ruler row when null', async () => {
@@ -52,20 +168,24 @@ test('arrow renders the glyph for each direction', async () => {
 
 test('health figure renders every item value and label', async () => {
   const { getByText } = await render(
-    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', arrow: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', arrow: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
+    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', glyph: 'up', tone: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', glyph: 'flat', tone: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
   );
   expect(getByText('6 %')).toBeTruthy();
   expect(getByText('Spaarquote')).toBeTruthy();
   expect(getByText('75 %')).toBeTruthy();
 });
 
-test('health block renders the value, title and meaning', async () => {
+// Discretionair (task-5-fix1.md ruling R4 / task-10 brief): the ↓ glyph still gets the green "up"
+// tone — asserted here via Arrow's rendered colour rather than HealthBlock's own snapshot.
+test('health block renders a disagreeing tone/glyph pair (Discretionair) with the up tone', async () => {
   const { getByText } = await render(
-    <HealthBlock value="6 %" arrow="up" title="Spaarquote" meaning="deel van je inkomen dat naar sparen ging" points={[2, 3, 4]} color="#1E9A63" />, // eslint-disable-line design
+    <HealthBlock value="18 %" glyph="down" tone="up" title="Discretionair" meaning="deel van je inkomen dat vrij besteed werd" points={[24, 22, 18]} color="#E8772E" />, // eslint-disable-line design
   );
-  expect(getByText('6 %')).toBeTruthy();
-  expect(getByText('Spaarquote')).toBeTruthy();
-  expect(getByText('deel van je inkomen dat naar sparen ging')).toBeTruthy();
+  expect(getByText('18 %')).toBeTruthy();
+  expect(getByText('Discretionair')).toBeTruthy();
+  expect(getByText('deel van je inkomen dat vrij besteed werd')).toBeTruthy();
+  const glyph = getByText('↓');
+  expect(glyph.props.style).toEqual(expect.objectContaining({ color: statusColor('fine').fg }));
 });
 
 test('kv row renders the bold prefix before the key', async () => {
@@ -90,6 +210,13 @@ test('ranked row shows the share bar percentage and a tight chip', async () => {
   expect(getByText('discretionair')).toBeTruthy();
   expect(getByText('13 %')).toBeTruthy();
   expect(getByText('+ € 12,00')).toBeTruthy();
+});
+
+test('ranked row draws its share through BarShare (muted rows use the rule colour)', async () => {
+  const { getByTestId, rerender } = await render(<RankedRow name="Fruit" share={{ fraction: 0.13, label: '13 %' }} amountCents={4100} />);
+  expect(getByTestId('barshare-fill').props.style.width).toBe('13%');
+  await rerender(<RankedRow name="Zonder bon" share={{ fraction: 0.2, label: '20 %', muted: true }} amountCents={6900} chevron={false} />);
+  expect(getByTestId('barshare-fill').props.style.backgroundColor).toBe(color.light.rule);
 });
 
 test('ranked row renders an avatar and sub line instead of a share bar', async () => {
@@ -142,4 +269,20 @@ test('slider field shows the label and value, and reports changes', async () => 
   const { getByText } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={onChange} />);
   expect(getByText('Uit eten')).toBeTruthy();
   expect(getByText('€ 90')).toBeTruthy();
+});
+
+// design/reference/ar/plan-whatif.png: the Arabic sliders mirror (filled segment to the right of the
+// thumb, thumb at 1-fraction from the left) — `@react-native-community/slider` needs `inverted` passed
+// explicitly for this, it does not auto-detect RTL.
+test('slider field does not invert in LTR but inverts in RTL', async () => {
+  const prevLang = useSession.getState().lang;
+  useSession.setState({ lang: 'en' });
+  const { getByTestId } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestId('slider-field-slider').props.inverted).toBe(false);
+
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  const { getByTestId: getByTestIdAr } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestIdAr('slider-field-slider').props.inverted).toBe(true);
+
+  await act(async () => { useSession.setState({ lang: prevLang }); });
 });

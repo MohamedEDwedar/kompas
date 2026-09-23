@@ -84,6 +84,7 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 | Category token | Light | Dark |
 |---|---|---|
 | `cat/boodschappen` (Groceries) | `#1F9D6A` | `#4CCB8E` |
+| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#157A52` | `#157A52` |
 | `cat/uiteten` (Eating out) | `#E8772E` | `#F59A5C` |
 | `cat/bezorgd` (Delivery) | `#E0455E` | `#F27083` |
 | `cat/koffie` (Coffee & snacks) | `#B5722A` | `#D9A066` |
@@ -120,7 +121,7 @@ No letter-spacing changes except titles and the wordmark (−0.02 em). No all-ca
 ### 2.3 Spacing, shape, elevation
 - 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 28. Sheet padding 24. Card padding 16 (lists 4 / 16).
 - Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 20 · sheets 24 (top corners) · app icon 22 %.
-- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows.
+- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
 
 ### 2.4 Iconography
 Lucide icons, stroke 1.75; 20 px in rows, 24 px in the tab bar (active tab: 2.0 stroke in a 48 × 30 soft-blue pill). **Tile**: 36 px, radius 10, icon in its category colour on a 14 % tint; leads Plan and Settings rows. **Avatar**: 40 px, radius 13, merchant initials (600, 13 px) in the category colour on a 14 % tint; income avatars are solid green with white initials. Icons never appear without a label except in the tab bar, FAB and header icon buttons.
@@ -588,7 +589,7 @@ Header "€ 412 bij 1 aanbieder · volgende termijn 5 okt". LiabilityCard for Kl
 Rows with tiles: kind · provider, chip `loopt af 1 mrt` (tight), "€ 145 per maand · opzegtermijn 30 dagen"; Zorgverzekering row "overstappen 12 nov – 31 dec"; Ziggo "maandelijks opzegbaar". `Contract toevoegen`. Contract sheet: kind chips, provider, end date, notice days, linked fixed cost, "Melding 14 dagen vóór de opzegdeadline (30 jan) en op de dag zelf."
 
 ### 5.42 Sheets added
-**Accounts** ("Saldo per rekening": rows per account with tile, IBAN, time, amount; savings accounts "telt niet mee"; total "Saldo voor budget"; `Rekeningen beheren`) · **Link receipt** ("Bonnen zonder transactie, ± 3 dagen rond 24 aug"; rows; "Geen passende bon? Scan hem nu.") · **Item edit** (name on receipt, price, product with alias count, subcategory chips, "Wordt ook toegepast op 3 eerdere artikelen met dezelfde naam.") · **Provision edit** (per year → per month auto, month, kind cost / income / admin) · **Goal edit** (target, per month, target date, balance source: savings account / manual; "Kompas controleert na elke salarisdag of de overboeking is gedaan.") · **Quiet hours** · **AI test result** (accuracy, speed, cost per 100, misclassified list) · **Provider picker** (preset seg, model, key).
+**Accounts** ("Saldo per rekening": rows per account with tile, short name, masked IBAN · balance day ("NL•• •••• 1234 · gisteren") or, for a savings account, IBAN · its goal ("NL•• •••• 5678 · spaardoel Buffer"), amount; savings accounts "telt niet mee"; total "Saldo voor budget"; `Rekeningen beheren`) · **Link receipt** ("Bonnen zonder transactie, ± 3 dagen rond 24 aug"; rows; "Geen passende bon? Scan hem nu.") · **Item edit** (name on receipt, price, product with alias count, subcategory chips, "Wordt ook toegepast op 3 eerdere artikelen met dezelfde naam.") · **Provision edit** (per year → per month auto, month, kind cost / income / admin) · **Goal edit** (target, per month, target date, balance source: savings account / manual; "Kompas controleert na elke salarisdag of de overboeking is gedaan.") · **Quiet hours** · **AI test result** (accuracy, speed, cost per 100, misclassified list) · **Provider picker** (preset seg, model, key).
 
 ### 5.43 Insights — Groceries (spend tree level 2, F35)
 Header "Boodschappen · 24 aug – 23 sep", total with status chip. CoverageBar. **Subcategorieën**: RankedRows (Fruit, Zuivel & eieren, Snacks & zoet … Huishouden) with share bars, totals, deltas, `discretionair` chips on Snacks & zoet / Dranken / Kant-en-klaar, and the trailing "Zonder bon" row; header link "Stijgers" → 5.46. **Mandje vergelijken** (F27) per store with coverage %.
@@ -723,7 +724,7 @@ All frames below exist in the clickable prototype, in English, Dutch and Arabic,
 Not in the prototype (server-side or trivial): Telegram message layouts, the share card (see brand board), pull-to-refresh gesture, long-press gestures (the quick category sheet is reachable from the row).
 
 ### 11.2 Demo dataset (use these exact values so screens are consistent)
-- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul and 24 jun credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
+- Accounts: ABN AMRO betaal `NL•• •••• 1234` (in budget), ABN AMRO spaar `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 240,15). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaal account (raised on 24 Aug 2026; the 24 jul and 24 jun credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
 - Fixed (monthly): Huur € 1.150 (24th), Energie (Eneco) € 145 (1st), Zorgverzekering € 142 (28th), Odido € 27 (15th), Ziggo € 52 (10th), Sportschool € 29 (1st), Netflix € 12, Spotify € 11, Gemeente (quarterly) € 95, Autoverzekering € 68. Fixed due this cycle € 1.830; paid so far € 680; remaining € 1.150 (rent).
 - Provisions: Vakantie € 1.200/yr → € 100/mo; Eigen risico € 385/yr → € 32/mo; APK/onderhoud € 400/yr → € 33/mo. Total € 165.
 - Goals: Buffer target € 3.000, saved € 960 (32 %), € 250/mo.

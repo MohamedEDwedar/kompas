@@ -7,8 +7,8 @@ import { makeTestDb } from '../../__tests__/testDb';
 
 test('accounts: ABN current, ABN savings (Buffer), bunq', () => {
   expect(fixture.accounts!.map((a) => a.name)).toEqual([
-    'ABN AMRO betaalrekening',
-    'ABN AMRO spaarrekening',
+    'ABN AMRO betaal',
+    'ABN AMRO spaar',
     'bunq',
   ]);
 });
@@ -34,7 +34,12 @@ test('fixed costs due this cycle total € 1.830 with € 680 paid', () => {
 });
 
 test('income, provisions and savings match the plan screens', () => {
-  const credits = fixture.transactions!.filter((t) => t.incomeSourceId != null).reduce((a, t) => a + t.amountCents, 0);
+  // Scoped to the open cycle (2026-08-24 – 2026-09-23), like the fixed-costs test above — the fixture
+  // also carries 3 earlier income transactions now (PlanIncome's "Gezien" list, task-5-fix1.md ruling R4),
+  // so an unscoped filter would sum every historical credit instead of just this cycle's salary.
+  const credits = fixture
+    .transactions!.filter((t) => t.incomeSourceId != null && t.bookingDate! >= '2026-08-24' && t.bookingDate! < '2026-09-24')
+    .reduce((a, t) => a + t.amountCents, 0);
   expect(credits).toBe(330000);
   expect(fixture.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0)).toBe(16500);
   const buffer = fixture.goals!.find((g) => g.isBuffer)!;

@@ -13,7 +13,9 @@ import { t } from '@/i18n';
 import { perDayDays } from '@/i18n/compose';
 
 // prototype/parts/5-sheets.html:106-118 Sheet/HeroExplain: a `.kv` row per line item, each one a link back
-// to where that number comes from, then the safe-to-spend total and the per-day meta row.
+// to where that number comes from, then the safe-to-spend total and the per-day meta row. `.kv` is
+// `align-items:baseline` with a min-height, so the text sits at the top of each row (not centred), and
+// `.list > * + *` rules every row after the first, the per-day row included.
 export function HeroExplain() {
   const lang = useSession((s) => s.lang);
   const router = useRouter();
@@ -42,17 +44,17 @@ export function HeroExplain() {
           <Press
             key={r.label}
             onPress={r.onPress}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: color.rule }}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 48, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: color.rule }}
           >
             <Txt>{r.label}</Txt>
             <MoneyText cents={r.amountCents} size="m" color={color.ink} />
           </Press>
         ))}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
           <Txt weight="500">{t('vrij-te-besteden', lang)}</Txt>
           <MoneyText cents={e.freeCents} size="m" color={color.ink} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 40 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 40, borderTopWidth: 1, borderTopColor: color.rule }}>
           <Txt style="meta" color={color['ink-2']}>{perDayDays(e.days, lang)}</Txt>
           <MoneyText cents={e.perDayCents} size="meta" color={color['ink-2']} />
         </View>

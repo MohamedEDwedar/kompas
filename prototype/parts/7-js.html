@@ -100,11 +100,18 @@ function txRow(t){
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
   return `<button class="row two" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
-function spark(pts, w=80, h=28, c){
+// `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
+// (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
+// style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
+// attribute next to the one already set for `--c` below, and per HTML's duplicate-attribute rule the
+// browser keeps only the first, silently dropping the colour custom property. Building the full style
+// (width/height and --c together) in one attribute here avoids that trap for any future caller.
+function spark(pts, w=80, h=28, c, full=false){
   const mn = Math.min(...pts), mx = Math.max(...pts) || 1;
   const p = pts.map((v,i)=>[2+i/(pts.length-1)*(w-4), h-3-(v-mn)/(mx-mn||1)*(h-8)]);
   const line = p.map(a=>a.map(n=>n.toFixed(1)).join(',')).join(' ');
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"${c?` style="--c:${c}"`:''}><polygon points="${p[0][0].toFixed(1)},${h} ${line} ${p.at(-1)[0].toFixed(1)},${h}"/><polyline points="${line}"/><circle cx="${p.at(-1)[0].toFixed(1)}" cy="${p.at(-1)[1].toFixed(1)}" r="2.5"/></svg>`;
+  const style = (full ? `width:100%;height:${h}px;` : '') + (c ? `--c:${c}` : '');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"${style?` style="${style}"`:''}><polygon points="${p[0][0].toFixed(1)},${h} ${line} ${p.at(-1)[0].toFixed(1)},${h}"/><polyline points="${line}"/><circle cx="${p.at(-1)[0].toFixed(1)}" cy="${p.at(-1)[1].toFixed(1)}" r="2.5"/></svg>`;
 }
 
 /* ===== Render ===== */
