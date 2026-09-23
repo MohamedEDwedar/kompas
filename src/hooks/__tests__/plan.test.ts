@@ -175,10 +175,11 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   const v = fixtureViews(fixture);
   const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
-  expect(m.purchases.map((p) => [p.name, p.note, p.chip])).toEqual([
-    ['bol.com', '3 × € 34,33 · volgende 5 okt', 'e-mail'],
-    ['Zalando', 'Betaal later · vervalt 28 sep', 'e-mail'],
-    ['Klarna (aankoop onbekend)', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown'],
+  expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
+  expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
+    ['bol.com', 'BC', 'kleding', '3 × € 34,33 · volgende 5 okt', 'e-mail', '/purchases/demo-bol-103'],
+    ['Zalando', 'ZA', 'overig', 'Betaal later · vervalt 28 sep', 'e-mail', null],
+    ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
   const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', liabilities: v.liabilities, purchases: v.liabilityPurchases });
@@ -193,12 +194,12 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
   const v = fixtureViews(fixture);
   const m = buildContracts({ now: DEMO_NOW, lang: 'nl', contracts: v.contracts, alerts: v.alerts });
   expect(m.meta).toBe('5 contracten · 1 loopt binnenkort af');
-  expect(m.contracts.map((c) => [c.label, c.kindLabel, c.endingChip])).toEqual([
-    ['Energie · Eneco', 'Energie', 'loopt af 1 mrt'],
-    ['Zorgverzekering · CZ', 'Zorg', null],
-    ['Mobiel · Odido', 'Telefoon', null],
-    ['Internet · Ziggo', 'Internet', null],
-    ['Autoverzekering · ANWB', 'Verzekering', null],
+  expect(m.contracts.map((c) => [c.label, c.kind, c.kindLabel, c.endingChip, c.meta])).toEqual([
+    ['Energie · Eneco', 'energie', 'Energie', 'loopt af 1 mrt', '€ 145 per maand · opzegtermijn 30 dagen'],
+    ['Zorgverzekering · CZ', 'zorg', 'Zorg', null, '€ 142 per maand · overstappen 12 nov – 31 dec'],
+    ['Mobiel · Odido', 'telefoon', 'Telefoon', null, '€ 27 per maand · loopt af 15 jan, opzegtermijn 30 dagen'],
+    ['Internet · Ziggo', 'internet', 'Internet', null, '€ 52 per maand · maandelijks opzegbaar'],
+    ['Autoverzekering · ANWB', 'verzekering', 'Verzekering', null, '€ 68 per maand · loopt af 1 jun'],
   ]);
   // R3 fix #2. "Mobiel · Odido" / kind "telefoon" translates to "Phone" (task-5-fix1.md's report wrongly
   // called this a "Phone (en)" test that already existed — task-5-fix2.md fix #2 — this is the real one.

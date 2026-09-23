@@ -6,6 +6,9 @@ import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilit
 export interface LiabilityRow {
   id: number;
   label: string;
+  // Nullable override for LiabilityCard's avatar (schema.ts's own comment on this column) — a row
+  // without one falls back to the general split-on-"·" initials rule.
+  initials: string | null;
   openingBalanceCents: number;
   currentBalanceCents: number;
   instalmentCents: number | null;
@@ -14,7 +17,7 @@ export interface LiabilityRow {
 
 export async function listLiabilities(db: Db): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
-  return rows.map((l) => ({ id: l.id, label: l.label, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay }));
+  return rows.map((l) => ({ id: l.id, label: l.label, initials: l.initials, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay }));
 }
 
 export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
@@ -33,6 +36,8 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     .from(transactions)
     .where(and(isNull(transactions.categoryId), eq(transactions.source, 'manual')));
   // ponytail: no real note/chip source yet (Phase 6c's purchases table) — a real unlinked purchase shows
-  // its amount with an empty second line and no chip rather than an invented one.
-  return rows.map((t) => ({ name: t.name ?? t.descriptionRaw, amountCents: -t.amountCents, noteNl: '', chip: null }));
+  // its amount with an empty second line and no chip rather than an invented one. T9's avatar fields: no
+  // initials literal (the hook derives them from the name), the uncategorised 'openstaand' colour like the
+  // demo's unmatched Klarna row, and no route until Phase 6c gives purchases their own ids.
+  return rows.map((t) => ({ name: t.name ?? t.descriptionRaw, initials: null, categoryKey: 'openstaand', amountCents: -t.amountCents, noteNl: '', chip: null, route: null }));
 }

@@ -1,2 +1,1 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="plan-liabilities" />; }
+export { PlanLiabilities as default } from '@/screens/PlanLiabilities';

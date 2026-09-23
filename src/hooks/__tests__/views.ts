@@ -184,6 +184,7 @@ export function fixtureViews(f: Fixture) {
   const liabilities = (f.liabilities ?? []).map((l) => ({
     id: l.id!,
     label: l.label,
+    initials: l.initials ?? null,
     openingBalanceCents: l.openingBalanceCents,
     currentBalanceCents: l.currentBalanceCents,
     instalmentCents: l.instalmentCents ?? null,

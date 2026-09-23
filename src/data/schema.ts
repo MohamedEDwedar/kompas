@@ -262,6 +262,11 @@ export const liabilities = sqliteTable('liabilities', {
   merchantRuleId: integer('merchant_rule_id').references(() => merchantRules.id),
   active: integer('active').notNull().default(1),
   updatedAt: text('updated_at').notNull(),
+  // PlanLiabilities' LiabilityCard avatar (prototype/parts/4b-extra-screens.html:218) is static markup,
+  // literally "KL" for Klarna — not derivable from the general split-on-"·" `initials()` rule (a
+  // one-word label like "Klarna" gives just "K"). Same nullable-override pattern as incomeSources'
+  // own `initials` column above (task-9 fix round 1, controller ruling 2).
+  initials: text('initials'),
 });
 
 export const contracts = sqliteTable('contracts', {

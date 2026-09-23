@@ -12,6 +12,10 @@ import { useSession, type Lang } from '@/state/session';
 export interface ContractModel {
   id: number;
   label: string;
+  // Raw `contracts.kind` (task-9-brief.md Step 3, missing-field ruling): PlanContracts' row Tile
+  // (icon + category colour) is picked from this, not from `kindLabel`, which is already translated
+  // prose and unsuitable as a lookup key.
+  kind: string;
   kindLabel: string;
   amountCents: number | null;
   endingChip: string | null;
@@ -51,6 +55,7 @@ export function buildContracts(i: ContractsInput): ContractsModel {
     // Row label is the contract's own compound name (e.g. "Mobiel · Odido"), translated as a whole —
     // it's already a literal dictionary id (task-5-fix1.md ruling R4), not derived from `kind`.
     label: tr(c.label, i.lang),
+    kind: c.kind,
     kindLabel: t(c.kind, i.lang),
     amountCents: c.amountCents,
     // The Contracts screen's own chip carries no kind prefix (ruling R3); dayLabel is Dutch-source.

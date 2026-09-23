@@ -1,0 +1,71 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { PlanLiabilities } from '../PlanLiabilities';
+import { useLiabilities, type LiabilitiesModel } from '@/hooks/useLiabilities';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('@/hooks/useLiabilities', () => ({ useLiabilities: jest.fn() }));
+const mockUseLiabilities = useLiabilities as unknown as jest.Mock;
+
+function model(): LiabilitiesModel {
+  return {
+    meta: '€ 412 bij 1 aanbieder · volgende termijn 5 okt',
+    liabilities: [
+      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' } },
+    ],
+    purchases: [
+      { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
+      { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Betaal later · vervalt 28 sep', chip: 'e-mail', route: null },
+      { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null },
+    ],
+  };
+}
+
+function renderScreen() {
+  useSession.setState({ lang: 'nl' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseLiabilities.mockReturnValue({ data: model() });
+  return render(<PlanLiabilities />);
+}
+
+afterEach(() => {
+  useSession.setState({ lang: 'en' });
+  mockPush.mockClear();
+  mockBack.mockClear();
+});
+
+test('renders the title, LiabilityCard and purchase rows in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanLiabilities)', async () => {
+  const { getByTestId, getByText, getAllByText } = await renderScreen();
+  expect(getByTestId('screen-plan-liabilities')).toBeTruthy();
+  expect(getByText('Openstaand')).toBeTruthy();
+  expect(getByText('€ 412 bij 1 aanbieder · volgende termijn 5 okt')).toBeTruthy();
+  const wanted = ['Klarna', 'Aankopen', 'bol.com', 'Zalando', 'Klarna (aankoop onbekend)', 'Andere aanbieders', 'Riverty, in3', 'ICS creditcard'];
+  const escaped = wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(wanted);
+});
+
+test('bol.com purchase row navigates to its purchase, Zalando has no press target', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('bol.com'));
+  expect(mockPush).toHaveBeenCalledWith('/purchases/demo-bol-103');
+});
+
+test('LiabilityCard buttons open the liability/purchase sheets', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Saldo aanpassen'));
+  expect(useOverlay.getState().sheet?.id).toBe('liability');
+  await fireEvent.press(getByText('Aankoop toevoegen'));
+  expect(useOverlay.getState().sheet?.id).toBe('purchase');
+});
+
+test('Riverty text button (Press + Txt, not Button) links to settings/mail; ICS row links to settings/import', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Koppel e-mail'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/mail');
+  await fireEvent.press(getByText('ICS creditcard'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/import');
+});

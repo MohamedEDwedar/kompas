@@ -35,7 +35,9 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
           <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
           <Txt style="meta" color={color['ink-2']}>{tr(sourcesLabel, lang)}</Txt>
         </View>
-        <MoneyText cents={outstandingCents} size="l" />
+        {/* prototype/parts/4b-extra-screens.html:218 `.t-amount-l` shows the headline as whole euros
+            ("€ 412", no cents) — the KvRow amounts below it keep the cents. */}
+        <MoneyText cents={outstandingCents} size="l" whole />
       </View>
       <View style={{ marginTop: 8 }}>
         <KvRow k={t('volgende-termijn', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />
