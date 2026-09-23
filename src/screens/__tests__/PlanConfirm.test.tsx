@@ -32,7 +32,6 @@ function sender(overrides: Partial<SenderModel> = {}): SenderModel {
 // Candidate rows in the prototype's own CANDIDATES order (3-scan-plan.html Screen/PlanConfirm).
 function baseModel(overrides: Partial<ConfirmQueueModel> = {}): ConfirmQueueModel {
   return {
-    title: 'To confirm',
     filters: [{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }],
     confirmAllLabel: 'Confirm all with high confidence (9)',
     rows: [

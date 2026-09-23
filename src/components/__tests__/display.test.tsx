@@ -69,6 +69,7 @@ test('health block renders a disagreeing tone/glyph pair (Discretionair) with th
   );
   expect(getByText('18 %')).toBeTruthy();
   expect(getByText('Discretionair')).toBeTruthy();
+  expect(getByText('deel van je inkomen dat vrij besteed werd')).toBeTruthy();
   const glyph = getByText('↓');
   expect(glyph.props.style).toEqual(expect.objectContaining({ color: statusColor('fine').fg }));
 });

@@ -82,10 +82,10 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
           2-line wrap 8px short, only visible once real content wraps — Dutch's own longer sender meta
           line here, not English/Arabic's shorter translation). */}
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>
-        {`${tr(c.cadenceLabel, lang)} · ${tr(c.seenLabel, lang)}`}
+        {`${c.cadenceLabel} · ${tr(c.seenLabel, lang)}`}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, paddingInlineStart: 52, flexWrap: 'wrap' }}>
-        <Chip label={tr(c.categoryLabel, lang)} variant="category" categoryKey={c.categoryKey} sm />
+        <Chip label={c.categoryLabel} variant="category" categoryKey={c.categoryKey} sm />
         {c.sure && <Chip label={t('hoge-zekerheid', lang)} variant="status" status="fine" sm />}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, alignItems: 'center' }}>

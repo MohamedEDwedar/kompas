@@ -58,7 +58,6 @@ function mapSender(raw: SenderRaw): SenderModel {
 }
 
 export interface ConfirmQueueModel {
-  title: string;
   filters: { key: 'fixed' | 'income'; label: string; n: number }[];
   confirmAllLabel: string;
   rows: CandidateModel[];
@@ -86,7 +85,6 @@ export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
   const sureCount = i.candidates.filter((c) => c.sure).length;
   const confirmAllLabel = i.demo ? t('bevestig-alles-met-hoge-zekerheid-9', i.lang) : sureCount ? confirmAllHighConfidence(sureCount, i.lang) : '';
   return {
-    title: t('te-bevestigen', i.lang),
     filters: [
       { key: 'fixed', label: t('vaste-lasten', i.lang), n: i.filterCounts.fixed },
       { key: 'income', label: t('inkomen', i.lang), n: i.filterCounts.income },

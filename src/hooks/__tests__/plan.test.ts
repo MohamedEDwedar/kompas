@@ -183,6 +183,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
+  expect(m.liabilities[0].initials).toBe('KL');
   expect(m.purchases.map((p) => [p.name, p.initials, p.categoryKey, p.note, p.chip, p.route])).toEqual([
     ['bol.com', 'BC', 'kleding', '3 × € 34,33 · volgende 5 okt', 'e-mail', '/purchases/demo-bol-103'],
     ['Zalando', 'ZA', 'overig', 'Betaal later · vervalt 28 sep', 'e-mail', null],
@@ -249,10 +250,9 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
     ['سماعات رأس', 'قرّر بعد 14 يومًا'],
   ]);
 });
-test('confirm queue title, filters and rows, in the prototype CANDIDATES order', () => {
+test('confirm queue filters and rows, in the prototype CANDIDATES order', () => {
   const v = fixtureViews(fixture);
   const m = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'nl', demo: true, filterCounts: v.counts });
-  expect(m.title).toBe('Te bevestigen');
   expect(m.filters).toEqual([{ key: 'fixed', label: 'Vaste lasten', n: 12 }, { key: 'income', label: 'Inkomen', n: 2 }]);
   expect(m.confirmAllLabel).toBe('Bevestig alles met hoge zekerheid (9)');
   expect(m.rows.map((r) => [r.name, r.cadenceLabel])).toEqual([
@@ -278,7 +278,6 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
   ]);
   // R3 fix #2 — R7 fix #4's lowercase ids (maandelijks-2/jaarlijks-2/per-kwartaal-2).
   const en = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'en', demo: true, filterCounts: v.counts });
-  expect(en.title).toBe('To confirm');
   expect(en.filters).toEqual([{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }]);
   expect(en.rows.map((r) => r.cadenceLabel)).toEqual(['monthly', 'monthly', 'quarterly', 'monthly', 'yearly']);
   expect(en.rows.map((r) => r.seenLabel)).toEqual([
@@ -290,7 +289,6 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
   ]);
   // task-5-fix3.md item 1.
   const ar = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'ar', demo: true, filterCounts: v.counts });
-  expect(ar.title).toBe('للتأكيد');
   expect(ar.filters).toEqual([{ key: 'fixed', label: 'التكاليف الثابتة', n: 12 }, { key: 'income', label: 'الدخل', n: 2 }]);
   expect(ar.confirmAllLabel).toBe('تأكيد كل ما هو عالي الثقة (9)');
   expect(ar.rows.map((r) => r.cadenceLabel)).toEqual(['شهريًا', 'شهريًا', 'كل ربع سنة', 'شهريًا', 'سنويًا']);
