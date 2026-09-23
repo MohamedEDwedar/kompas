@@ -18,7 +18,9 @@ export function BarPair({ label, color, plannedFraction, actualFraction, over, a
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         {plannedFraction !== undefined && (
-          <View testID="barpair-planned" style={{ height: 4, borderRadius: 2, backgroundColor: tint(color, 0.18), width: `${clamp(plannedFraction)}%` }} />
+          // .barpair .bar.planned (1-head.html:339) only overrides background/height on top of
+          // .bar (1-head.html:338), so it inherits .bar's border-radius:4px, not a smaller radius.
+          <View testID="barpair-planned" style={{ height: 4, borderRadius: 4, backgroundColor: tint(color, 0.18), width: `${clamp(plannedFraction)}%` }} />
         )}
         <View testID="barpair-actual" style={{ height: 8, borderRadius: 4, backgroundColor: actualColor, width: `${clamp(actualFraction)}%` }} />
       </View>

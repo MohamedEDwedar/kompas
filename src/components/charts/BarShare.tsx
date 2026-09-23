@@ -9,7 +9,7 @@ export function BarShare({ fraction, color }: { fraction: number; color?: string
   const pct = Math.max(0, Math.min(100, fraction * 100));
   return (
     <View style={{ width: 80, height: 6, borderRadius: 3, backgroundColor: c.rule, marginEnd: 8, overflow: 'hidden' }}>
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: fill, borderRadius: 3 }} />
+      <View testID="barshare-fill" style={{ width: `${pct}%`, height: '100%', backgroundColor: fill, borderRadius: 3 }} />
     </View>
   );
 }

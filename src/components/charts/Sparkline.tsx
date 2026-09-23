@@ -7,7 +7,14 @@ import { useTheme } from '@/lib/theme';
 export function sparkPoints(pts: number[], w: number, h: number): { line: string; area: string; last: { x: number; y: number } } {
   const mn = Math.min(...pts), mx = Math.max(...pts) || 1;
   const span = mx - mn || 1;
-  const p = pts.map((v, i) => [2 + (i / (pts.length - 1)) * (w - 4), h - 3 - ((v - mn) / span) * (h - 8)]);
+  // Prototype defect inherited from spark() (7-js.html:103-108): with one point, `i/(pts.length-1)`
+  // is 0/0 = NaN. Every series the prototype/demo actually draws (LEAKS, HEALTH, the design-system
+  // spark() calls) has >=6 points, so this never affected a reference render — but the pure
+  // function should still be well-defined. `|| 1` guards it the same way `span` already does two
+  // lines up; for one point that makes i/(pts.length-1) always 0/1=0, i.e. x=2, the same left-edge
+  // x every series' first point already lands on (picked over centring at w/2 to keep the single-
+  // point case consistent with the multi-point formula rather than a special case).
+  const p = pts.map((v, i) => [2 + (i / (pts.length - 1 || 1)) * (w - 4), h - 3 - ((v - mn) / span) * (h - 8)]);
   const line = p.map((a) => a.map((n) => n.toFixed(1)).join(',')).join(' ');
   const last = p[p.length - 1];
   return { line, area: `${p[0][0].toFixed(1)},${h} ${line} ${last[0].toFixed(1)},${h}`, last: { x: last[0], y: last[1] } };

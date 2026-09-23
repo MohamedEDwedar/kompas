@@ -21,7 +21,12 @@ export function Donut({ slices, centerTop, centerBottom }: { slices: { key: stri
   });
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 8 }}>
-      <View style={{ width: 120, height: 120 }}>
+      {/* direction: 'ltr' pins the ring itself so it never mirrors in RTL — same rule as
+          Sparkline's wrapper. .donut-wrap's flex row (this component's own outer View) still
+          follows the ambient direction, so the ring/legend still swap sides in RTL exactly like
+          the prototype (see design/reference/ar/insights.png vs en/insights.png: the ring is on
+          the right and the legend on the left in Arabic, but the ring's own artwork is identical). */}
+      <View testID="donut-ring" style={{ width: 120, height: 120, direction: 'ltr' }}>
         <View style={{ width: 120, height: 120, transform: [{ rotate: '-90deg' }] }}>
           <Svg width={120} height={120} viewBox="0 0 42 42">
             {arcs.map((s) => (
