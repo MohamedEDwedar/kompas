@@ -156,6 +156,10 @@ test.each([
   // Stage D2 Task 8 (PlanWhatIf toggles).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'en'), '€ 29 per month'],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'en'), '€ 12 per month'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -268,6 +272,10 @@ test.each([
   // Stage D2 Task 8 (PlanWhatIf toggles).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'ar'), '€ 29 شهريًا'],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'ar'), '€ 12 شهريًا'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم 21 من 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '33 % من المتغير'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

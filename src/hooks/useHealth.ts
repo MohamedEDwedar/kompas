@@ -23,7 +23,10 @@ export interface HealthInput {
 }
 
 export function buildHealth(i: HealthInput): HealthCardModel[] {
-  return i.cards.map((c) => ({ ...c, label: tr(c.label, i.lang), meaning: tr(c.meaning, i.lang) }));
+  // `value` needs tr() too, not just label/meaning: Buffer's "0,4 mnd" has its own dictionary entry
+  // ("0,4 mo" in English, design/reference/en/insights-health.png) — the other three cards' "N %"
+  // values have no Dutch word in them, so tr() is a no-op there.
+  return i.cards.map((c) => ({ ...c, value: tr(c.value, i.lang), label: tr(c.label, i.lang), meaning: tr(c.meaning, i.lang) }));
 }
 
 export function useHealth() {

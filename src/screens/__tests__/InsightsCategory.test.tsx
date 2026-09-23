@@ -1,0 +1,49 @@
+import { render } from '@testing-library/react-native';
+import { InsightsCategory } from '../InsightsCategory';
+import { useCategory, type CategoryModel } from '@/hooks/useCategory';
+import { useSession } from '@/state/session';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn() }) }));
+jest.mock('@/hooks/useCategory', () => ({ useCategory: jest.fn() }));
+const mockUseCategory = useCategory as unknown as jest.Mock;
+
+function baseModel(overrides: Partial<CategoryModel> = {}): CategoryModel {
+  return {
+    label: 'Groceries',
+    spentCents: 31200,
+    limitCents: 48000,
+    cycle: { elapsed: 21, days: 31 },
+    series: [452, 489, 510, 533, 498, 571, 544, 520, 602, 556, 538, 312],
+    seriesMax: 620,
+    axisStartNl: "okt '25",
+    axisEndNl: "sep '26",
+    medianCents: 54000,
+    referenceCents: 42000,
+    stores: [
+      { name: 'Albert Heijn', visits: 5, cents: 16820 },
+      { name: 'Lidl', visits: 4, cents: 11245 },
+      { name: 'Jumbo', visits: 1, cents: 3135 },
+    ],
+    ...overrides,
+  };
+}
+
+function renderScreen(model: CategoryModel) {
+  useSession.setState({ lang: 'en' });
+  mockUseCategory.mockReturnValue({ data: model });
+  return render(<InsightsCategory categoryKey="boodschappen" />);
+}
+
+afterEach(() => useSession.setState({ lang: 'en' }));
+
+test('renders the shops list in fixture order (Albert Heijn, Lidl, Jumbo)', async () => {
+  const { getByTestId, getAllByText } = await renderScreen(baseModel());
+  expect(getByTestId('screen-insights-category')).toBeTruthy();
+  const found = getAllByText(/^(Albert Heijn|Lidl|Jumbo)$/).map((el) => el.children[0]);
+  expect(found).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
+});
+
+test('omits the median/reference caption when the category has neither', async () => {
+  const { queryByText } = await renderScreen(baseModel({ medianCents: null, referenceCents: null }));
+  expect(queryByText(/Solid line/)).toBeNull();
+});

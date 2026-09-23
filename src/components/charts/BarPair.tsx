@@ -14,7 +14,16 @@ export function BarPair({ label, color, plannedFraction, actualFraction, over, a
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
       <View style={{ width: 110, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
-        <Txt style="meta" weight="500" numberOfLines={1}>{label}</Txt>
+        {/* prototype/parts/1-head.html:335 `.barpair .lbl{font-size:14px;font-weight:500}` sets no
+            line-height (or white-space/line-clamp — task-10: a label too long for the 110px column
+            wraps, e.g. English "Coffee & snacks") of its own, so it inherits `.phone`'s ambient 24px
+            body line-height rather than "meta"'s 20px — same trap as Transactions.tsx's day-head
+            (task-9 fix-round-4). Without the override each row measured 4px short, compounding down
+            the whole list (design/reference/en/insights.png). Also pin fontSize:14 — `.lbl` is its own
+            class, not `.t-meta` (1-head.html:123's RTL font-size:15px list doesn't cover it), so
+            Txt's automatic Arabic "meta" bump would widen it past 110px and wrap Arabic labels one
+            line too many (design/reference/ar/insights.png: "القهوة والوجبات" fits on one line). */}
+        <Txt style="meta" weight="500" textStyle={{ lineHeight: 24, fontSize: 14 }}>{label}</Txt>
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         {plannedFraction !== undefined && (

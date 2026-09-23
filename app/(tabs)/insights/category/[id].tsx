@@ -1,2 +1,6 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="insights-category" />; }
+import { useLocalSearchParams } from 'expo-router';
+import { InsightsCategory } from '@/screens/InsightsCategory';
+export default function Screen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <InsightsCategory categoryKey={id} />;
+}
