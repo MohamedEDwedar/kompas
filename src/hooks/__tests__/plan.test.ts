@@ -244,7 +244,7 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
 });
 test('confirm queue title, filters and rows, in the prototype CANDIDATES order', () => {
   const v = fixtureViews(fixture);
-  const m = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'nl', demo: true, filterCounts: v.counts });
+  const m = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'nl', demo: true, filterCounts: v.counts });
   expect(m.title).toBe('Te bevestigen');
   expect(m.filters).toEqual([{ key: 'fixed', label: 'Vaste lasten', n: 12 }, { key: 'income', label: 'Inkomen', n: 2 }]);
   expect(m.confirmAllLabel).toBe('Bevestig alles met hoge zekerheid (9)');
@@ -264,8 +264,13 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
     'gezien 1×, laatste 12 mrt',
   ]);
   expect(m.empty).toBe(false);
+  // Task 6: PlanConfirm's `?filter=mail` senders, in fixture order.
+  expect(m.senders.map((s) => [s.name, s.avatarKey, s.initials, s.ordersRead])).toEqual([
+    ['bol.com', 'kleding', 'BC', 6],
+    ['Thuisbezorgd', 'uiteten', 'TB', 3],
+  ]);
   // R3 fix #2 — R7 fix #4's lowercase ids (maandelijks-2/jaarlijks-2/per-kwartaal-2).
-  const en = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'en', demo: true, filterCounts: v.counts });
+  const en = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'en', demo: true, filterCounts: v.counts });
   expect(en.title).toBe('To confirm');
   expect(en.filters).toEqual([{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }]);
   expect(en.rows.map((r) => r.cadenceLabel)).toEqual(['monthly', 'monthly', 'quarterly', 'monthly', 'yearly']);
@@ -277,7 +282,7 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
     'seen 1×, last 12 Mar',
   ]);
   // task-5-fix3.md item 1.
-  const ar = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'ar', demo: true, filterCounts: v.counts });
+  const ar = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'ar', demo: true, filterCounts: v.counts });
   expect(ar.title).toBe('للتأكيد');
   expect(ar.filters).toEqual([{ key: 'fixed', label: 'التكاليف الثابتة', n: 12 }, { key: 'income', label: 'الدخل', n: 2 }]);
   expect(ar.confirmAllLabel).toBe('تأكيد كل ما هو عالي الثقة (9)');
@@ -295,9 +300,10 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
 // "unconfirmed commitments/income" numbers, which count a different thing — and confirmAllLabel is empty
 // (no real high-confidence count to show).
 test('confirm queue is empty outside demo mode, and its counts/confirmAllLabel don\'t promise rows it doesn\'t have', () => {
-  const m = buildConfirmQueue({ candidates: [], now: DEMO_NOW, lang: 'nl', demo: false, filterCounts: { fixed: 0, income: 0 } });
+  const m = buildConfirmQueue({ candidates: [], senders: [], now: DEMO_NOW, lang: 'nl', demo: false, filterCounts: { fixed: 0, income: 0 } });
   expect(m.empty).toBe(true);
   expect(m.rows).toEqual([]);
+  expect(m.senders).toEqual([]);
   expect(m.filters.map((f) => f.n)).toEqual([0, 0]);
   expect(m.confirmAllLabel).toBe('');
 });

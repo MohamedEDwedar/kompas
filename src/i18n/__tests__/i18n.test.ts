@@ -160,6 +160,10 @@ test.each([
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
   ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -276,6 +280,10 @@ test.each([
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
   ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم 21 من 31'],
   ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '33 % من المتغير'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

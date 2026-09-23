@@ -73,8 +73,16 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
         </Press>
         <MoneyText cents={c.amountCents} size="m" />
       </View>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52 }}>
-        {`${tr(c.categoryLabel, lang)} · ${tr(c.seenLabel, lang)}`}
+      {/* prototype/parts/7-js.html candidateCard(): `${c.c} · ${c.seen}` — c.c is the CADENCE
+          ("maandelijks"), not the category (that's the chip below, c.cat) — task-6 fix: this line was
+          rendering categoryLabel twice (here and in the chip) and never showing the cadence at all. */}
+      {/* prototype/parts/1-head.html:257 `.confirm .meta{font-size:14px;margin-top:2px}` sets no
+          line-height of its own, so — unlike the `.t-meta` class's own explicit 14px/20px — this div
+          inherits `.phone`'s 16px/24px line-height (task-6 fix: the "meta" Txt preset's 20px made a
+          2-line wrap 8px short, only visible once real content wraps — Dutch's own longer sender meta
+          line here, not English/Arabic's shorter translation). */}
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>
+        {`${tr(c.cadenceLabel, lang)} · ${tr(c.seenLabel, lang)}`}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, paddingInlineStart: 52, flexWrap: 'wrap' }}>
         <Chip label={tr(c.categoryLabel, lang)} variant="category" categoryKey={c.categoryKey} sm />

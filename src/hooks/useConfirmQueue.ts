@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listCandidates, type CandidateRaw, type CandidateModel } from '@/data/repos/candidates';
+import { listSenders, type SenderRaw } from '@/data/repos/senders';
 import { getHubCounts } from '@/data/repos/plan';
 import { t } from '@/i18n';
 import { confirmAllHighConfidence, seenTimes } from '@/i18n/compose';
@@ -40,16 +41,37 @@ export function mapCandidate(raw: CandidateRaw, now: Date, lang: Lang): Candidat
   };
 }
 
+// Repo-level (pre-translation) row for a proposed mail sender — mirrors CandidateModel's own split
+// (raw+builder), but SenderCard.tsx translates `meta` itself via `tr()` (same as ConfirmCard's `name`),
+// so it stays the literal Dutch source rather than being pre-translated here.
+export interface SenderModel {
+  id: number;
+  name: string;
+  avatarKey: string;
+  initials: string;
+  meta: string;
+  ordersRead: number;
+}
+
+function mapSender(raw: SenderRaw): SenderModel {
+  return { id: raw.id, name: raw.name, avatarKey: raw.avatarKey, initials: raw.initials, meta: raw.meta, ordersRead: raw.ordersRead };
+}
+
 export interface ConfirmQueueModel {
   title: string;
   filters: { key: 'fixed' | 'income'; label: string; n: number }[];
   confirmAllLabel: string;
   rows: CandidateModel[];
   empty: boolean;
+  // Task 6 (Plan/PlanConfirm's `?filter=mail` view) — senders.length doubles as the "afzenders" count
+  // (fixture.ts's HUB_COUNTS.senders is hand-authored to match, same as the 5-row candidates fixture
+  // matching the 12/2 fixed/income counts it illustrates rather than sums to).
+  senders: SenderModel[];
 }
 
 export interface ConfirmQueueInput {
   candidates: CandidateRaw[];
+  senders: SenderRaw[];
   now: Date;
   lang: Lang;
   demo: boolean;
@@ -72,6 +94,7 @@ export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
     confirmAllLabel,
     rows,
     empty: rows.length === 0,
+    senders: i.senders.map(mapSender),
   };
 }
 
@@ -84,8 +107,9 @@ export function useConfirmQueue() {
     queryKey: ['confirmQueue', demo, state, lang],
     queryFn: async (): Promise<ConfirmQueueModel> => {
       const db = getDb();
-      const [candidates, filterCounts] = await Promise.all([
+      const [candidates, senders, filterCounts] = await Promise.all([
         listCandidates(db, demo),
+        listSenders(db, demo),
         // ponytail: non-demo candidates has no per-filter breakdown yet (Phase 2's real candidate-
         // detection table) — getHubCounts' "unconfirmed" numbers count active commitments/income sources
         // still needing confirmation, a different thing from detected candidates, so don't borrow them
@@ -93,7 +117,7 @@ export function useConfirmQueue() {
         // item 4).
         demo ? getHubCounts(db, true) : Promise.resolve({ fixed: 0, income: 0, senders: 0 }),
       ]);
-      return buildConfirmQueue({ candidates, now, lang, demo, filterCounts });
+      return buildConfirmQueue({ candidates, senders, now, lang, demo, filterCounts });
     },
   });
 }

@@ -57,6 +57,8 @@ export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents
 // The Today "Te bevestigen" chip's plain count ("3 vaste lasten"), distinct from fixedCostsToConfirm's
 // longer "... te bevestigen" phrase used elsewhere.
 export const fixedCostsCount = (n: number, lang?: Lang) => tr(`${n} vaste lasten`, lang);
+// Plan hub's own count chip (task-6-brief.md), same "plain count" shape as fixedCostsCount above.
+export const incomeCount = (n: number, lang?: Lang) => tr(`${n} inkomen`, lang);
 // label is the raw (Dutch) commitment label from data (e.g. "Huur"); dayLabel is its Dutch due-date source.
 export const commitmentDue = (label: string, dayLabel: string, lang?: Lang) => tr(`${label}, ${dayLabel}`, lang);
 
@@ -219,6 +221,9 @@ export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`N
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
+// SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): literal for the demo's own two order
+// counts (bol.com 6, Thuisbezorgd 3); any other n degrades to a partial token pass.
+export const senderAdded = (n: number, lang?: Lang) => tr(`Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
 // LiabilityCard's "Volgende termijn"/"Laatste betaling" values ("€ 103,00 · 5 okt"): amount is an

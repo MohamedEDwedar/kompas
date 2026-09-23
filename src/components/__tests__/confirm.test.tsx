@@ -56,7 +56,9 @@ test('confirm card shows the category chip, amount and composed meta', async () 
   const { getByText } = await render(<ConfirmCard c={c} onConfirm={() => {}} onDismiss={() => {}} onEdit={() => {}} />);
   expect(getByText('€ 8,99')).toBeTruthy();
   expect(getByText('Abonnementen')).toBeTruthy();
-  expect(getByText('Abonnementen · gezien 3×, laatste 11 sep')).toBeTruthy();
+  // prototype/parts/7-js.html candidateCard(): `${c.c} · ${c.seen}` — cadence, not category (the
+  // category is the chip below, asserted above) — task-6 fix: was rendering categoryLabel here too.
+  expect(getByText('maandelijks · gezien 3×, laatste 11 sep')).toBeTruthy();
 });
 
 // prototype/parts/1-head.html:252-260 `.confirm{transition:opacity var(--dur-row),max-height
