@@ -67,7 +67,17 @@ const HUB_DEFS: {
   { key: 'server', label: (l) => t('server', l), icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('verbonden-42-ms', l), demoOnly: true },
   { key: 'banks', label: (l) => t('banken', l), icon: 'bank', tileColor: brand, value: (l) => t('2-koppelingen-1-verloopt', l) },
   { key: 'receipts', label: (l) => t('bonnen', l), icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
-  { key: 'mail', label: (l) => t('e-mail', l), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
+  // task-3-brief.md controller ruling 9: the hub row's literal DOM text is capitalised "E-mail"
+  // (prototype/parts/4-insights-settings.html:141), a DIFFERENT dict key from the lowercase "e-mail"
+  // this file used (design/strings.json's 'e-mail' id: en/nl "e-mail", ar "بريد"). The prototype's own
+  // AR dict (prototype/parts/10-extra-i18n.html) maps 'E-mail' -> 'البريد الإلكتروني' — matching
+  // design/reference/ar/settings.png exactly, and coinciding with the unrelated 'e-mailadres' id's ar
+  // value — but extract.mjs's slug generation only kept the lowercase variant, so no single id carries
+  // the exact triple this row needs (en/nl "E-mail", ar "البريد الإلكتروني"). Swapping ar to
+  // 'e-mailadres' fixes the (larger, threshold-breaking) ar diff; en/nl keep 'e-mail' lowercase, a
+  // known 1-letter-case deviation from the reference that stays under the 0.02 pixel-diff floor (see
+  // task-3-report.md) rather than inventing a new id with no source in design/strings.json.
+  { key: 'mail', label: (l) => (l === 'ar' ? t('e-mailadres', l) : t('e-mail', l)), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
   { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
   { key: 'import', label: (l) => t('importeren', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
   { key: 'backup', label: (l) => t('back-up', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('laatste-vandaag-14-02', l) },

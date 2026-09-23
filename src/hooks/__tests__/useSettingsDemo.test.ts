@@ -44,7 +44,10 @@ test('hub rows translate to English', () => {
 const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
   nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'e-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
   en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'e-mail', ai: 'AI', import: 'Import', backup: 'Backup', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
-  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'بريد', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
+  // 'mail' ar: task-3-brief.md controller ruling 9 — design/reference/ar/settings.png shows
+  // 'البريد الإلكتروني' (the prototype's own AR translation of the hub row's literal "E-mail" text,
+  // prototype/parts/10-extra-i18n.html), not the lowercase 'e-mail' id's 'بريد' this used before.
+  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'البريد الإلكتروني', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
 };
 test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its raw id (%s)', (lang) => {
   const byKey = Object.fromEntries(hubRows({ demo: true, lang }).map((r) => [r.key, r.label]));

@@ -2,14 +2,19 @@ import { create } from 'zustand';
 
 export type Lang = 'en' | 'nl' | 'ar';
 export type ThemeName = 'light' | 'dark';
+// D3 task-3 (Settings/Language & theme): `theme` stays the resolved light/dark value everything else
+// reads (useTheme(), statusColor(), ...); `themeMode` is the user's actual choice — 'system' re-resolves
+// to Appearance.getColorScheme() whenever the OS changes (AppProviders' listener) or on the Language
+// screen the moment it's picked, since the OS-change listener only fires on FUTURE changes.
+export type ThemeMode = 'light' | 'dark' | 'system';
 export interface Session {
-  lang: Lang; theme: ThemeName; demo: boolean; state: string | null;
+  lang: Lang; theme: ThemeName; themeMode: ThemeMode; demo: boolean; state: string | null;
   set(patch: Partial<Omit<Session, 'set'>>): void;
 }
 const LANGS: Lang[] = ['en', 'nl', 'ar'];
 
 export const useSession = create<Session>((set) => ({
-  lang: 'en', theme: 'light', demo: false, state: null,
+  lang: 'en', theme: 'light', themeMode: 'light', demo: false, state: null,
   set: (patch) => set(patch),
 }));
 
