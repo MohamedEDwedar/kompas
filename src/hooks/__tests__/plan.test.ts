@@ -21,33 +21,74 @@ test('plan hub rows carry the prototype values', () => {
   expect(m.counts).toEqual({ fixed: 12, income: 2, senders: 2 });
   expect(m.rows.map((r) => r.value)).toEqual(['€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 165 per maand opzij', 'Buffer 32 %', '€ 1.120 per periode', '€ 329 geparkeerd', '€ 412', 'Energie loopt af 1 mrt']);
   expect(m.preview).toHaveLength(3);
+  // R3 fix #2.
+  const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
+  expect(en.rows.map((r) => r.value)).toEqual(['€ 3.300 on the 24th', '€ 1.830 per month, 14 items', '€ 165 per month set aside', 'Buffer 32 %', '€ 1.120 per period', '€ 329 parked', '€ 412', 'Energy ends 1 Mar']);
 });
-test('fixed costs grouped by category with paid/expected labels', () => {
+test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.summary).toBe('€ 1.830 per maand · deze periode betaald € 680, nog € 1.150');
   expect(m.groups.map((g) => g.title)).toEqual(['Wonen', 'Verzekeringen', 'Abonnementen']);
-  expect(m.groups[0].rows[0].status).toEqual({ text: 'verwacht 24 sep', tone: 'ink-2' });
-  expect(m.groups[0].rows[2].status).toEqual({ text: '2 periodes niet gezien', tone: 'tight' });
+  expect(m.groups.map((g) => g.rows.map((r) => [r.label, r.day, r.cadenceLabel, r.status.text]))).toEqual([
+    [
+      ['Huur', 24, 'maandelijks, 24e', 'verwacht 24 sep'],
+      ['Energie · Eneco', 1, 'maandelijks, 1e', 'betaald 1 sep'],
+      ['Gemeente', null, 'per kwartaal', '2 periodes niet gezien'],
+    ],
+    [
+      ['Zorgverzekering', 28, 'maandelijks, 28e', 'verwacht 28 sep'],
+      ['Autoverzekering', 3, 'maandelijks, 3e', 'betaald 3 sep'],
+    ],
+    [
+      ['Ziggo', 10, 'maandelijks, 10e', 'betaald 10 sep'],
+      ['Odido', 15, 'maandelijks, 15e', 'verwacht 15 sep'],
+      ['Sportschool', 1, 'maandelijks, 1e', 'betaald 1 sep'],
+      ['Netflix', 6, 'maandelijks, 6e', 'betaald 6 sep'],
+      ['Spotify', 9, 'maandelijks, 9e', 'betaald 9 sep'],
+    ],
+  ]);
+  // R3 fix #2 — every day's own dictionary literal (not just the demo's original 24e) translates.
+  const en = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
+  expect(en.groups.flatMap((g) => g.rows.map((r) => r.cadenceLabel))).toEqual([
+    'monthly, 24th', 'monthly, 1st', 'quarterly',
+    'monthly, 28th', 'monthly, 3rd',
+    'monthly, 10th', 'monthly, 15th', 'monthly, 1st', 'monthly, 6th', 'monthly, 9th',
+  ]);
 });
-test('budgets table rows', () => {
+test('budgets table, every row in the prototype BUDGETS order', () => {
   const m = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.total).toBe('€ 1.120 per periode · 24 aug – 23 sep');
-  expect(m.rows[0]).toEqual(expect.objectContaining({ label: 'Boodschappen', nibud: '€ 420', median: '€ 540', limit: '€ 480' }));
-  expect(m.rows[2].nibud).toBe('—');
+  expect(m.rows.map((r) => [r.label, r.nibud, r.median, r.limit])).toEqual([
+    ['Boodschappen', '€ 420', '€ 540', '€ 480'],
+    ['Uit eten', '€ 60', '€ 110', '€ 90'],
+    ['Bezorgd', '—', '€ 58', '€ 60'],
+    ['Koffie & snacks', '—', '€ 38', '€ 40'],
+    ['Vervoer', '€ 110', '€ 95', '€ 120'],
+    ['Kleding', '€ 70', '€ 120', '€ 150'],
+    ['Overig', '—', '€ 40', '€ 80'],
+  ]);
+  // R3 fix #2.
+  const en = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
+  expect(en.total).toBe('€ 1.120 per period · 24 Aug – 23 Sep');
+  expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
 });
 test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-149)', () => {
   const v = fixtureViews(fixture);
-  const m = buildProvisions({ now: DEMO_NOW, lang: 'nl', provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
+  const m = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
   expect(m.meta).toBe('€ 165 per maand opzij');
   expect(m.months.filter((mo) => mo.on).map((mo) => mo.label)).toEqual(['jan', 'mrt', 'apr', 'mei', 'jul', 'nov', 'dec']);
   expect(m.rows.map((r) => r.label)).toEqual(['Vakantie', 'Eigen risico', 'APK & onderhoud', 'Vakantiegeld']);
   expect(m.rows.map((r) => r.meta)).toEqual(['juli · € 1.200 per jaar', 'januari · € 385 per jaar', 'april · € 400 per jaar', 'mei · inkomen']);
   expect(m.rows.map((r) => r.amountText)).toEqual(['€ 100 /mnd', '€ 32 /mnd', '€ 33 /mnd', '+ € 1.960']);
   expect(m.rows.map((r) => r.coveredLabel)).toEqual(['gedekt', 'gedekt', 'niet gedekt', null]);
+  // R3 fix #2: at least one localised-content assertion per builder.
+  const en = buildProvisions({ now: DEMO_NOW, lang: 'en', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
+  expect(en.rows.map((r) => r.meta)).toEqual(['July · € 1.200 per year', 'January · € 385 per year', 'April · € 400 per year', 'May · income']);
+  expect(en.rows.map((r) => r.coveredLabel)).toEqual(['covered', 'covered', 'not covered', null]);
 });
-test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-198)', () => {
+test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
   const v = fixtureViews(fixture);
-  const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', commitments: v.commitments, series: demoAnalytics.fixedSeries }, 1);
+  const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
   expect(m).toEqual(expect.objectContaining({
     label: 'Huur',
     provider: 'Woningstichting',
@@ -56,13 +97,31 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-198)', 
     status: { text: 'verwacht 24 sep', tone: 'fine' },
     categoryLabel: 'Wonen',
     seriesCaption: '12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)',
+    contract: { label: 'Huurcontract', sub: 'onbepaalde tijd · opzegtermijn 1 maand' },
   }));
+  expect(m!.history.map((h) => [h.date, h.amountCents])).toEqual([
+    ['24 aug', 115000],
+    ['24 jul', 115000],
+    ['24 jun', 110000],
+  ]);
+  // fix #6: a matching in-cycle transaction flips status to "betaald".
+  const paid = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: { iso: '2026-08-24', cents: 115000 } }, 1);
+  expect(paid!.status).toEqual({ text: 'betaald 24 aug', tone: 'ink-2' });
+  // R3 fix #2.
+  const en = buildFixedDetail({ now: DEMO_NOW, lang: 'en', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
+  expect(en!.meta).toBe('Housing association · monthly, 24th');
+  expect(en!.contract).toEqual({ label: 'Rental contract', sub: 'indefinite · 1 month notice' });
+  expect(en!.history.map((h) => h.date)).toEqual(['24 Aug', '24 Jul', '24 Jun']);
 });
 test('goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.html:160,166)', () => {
   const v = fixtureViews(fixture);
   const m = buildGoals({ now: DEMO_NOW, lang: 'nl', goals: v.goals });
   expect(m.buffer).toEqual({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'van € 3.000 · 32 %', note: '€ 250 per maand · op koers' });
   expect(m.afterBuffer).toEqual([{ id: 2, label: 'Nieuwe laptop', sub: '€ 1.400 · na buffer', valueCents: 0 }]);
+  // R3 fix #2.
+  const en = buildGoals({ now: DEMO_NOW, lang: 'en', goals: v.goals });
+  expect(en.buffer).toEqual({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'of € 3.000 · 32 %', note: '€ 250 per month · on track' });
+  expect(en.afterBuffer).toEqual([{ id: 2, label: 'New laptop', sub: '€ 1.400 · after buffer', valueCents: 0 }]);
 });
 test('income sources and seen list, in the prototype order (prototype/parts/4b-extra-screens.html:173-176)', () => {
   const v = fixtureViews(fixture);
@@ -73,8 +132,12 @@ test('income sources and seen list, in the prototype order (prototype/parts/4b-e
     ['Vakantiegeld', 'VG', 'jaarlijks, mei'],
     ['13e maand', '13', 'jaarlijks, december · niet bevestigd'],
   ]);
-  expect(m.sources.map((s) => s.amountMuted)).toEqual([false, true, true]);
+  // W3: established = confirmed || seen >= 2 — only 13e maand (confirmed:0, seen:1) is muted.
+  expect(m.sources.map((s) => s.amountMuted)).toEqual([false, false, true]);
   expect(m.seen.map((s) => s.date)).toEqual(['2026-08-24', '2026-07-24', '2026-06-24', '2026-05-24']);
+  // R3 fix #2.
+  const en = buildIncome({ now: DEMO_NOW, lang: 'en', payday: v.payday, incomeSources: v.incomeSources, incomeSeen: v.incomeSeen });
+  expect(en.sources.map((s) => s.meta)).toEqual(['monthly, 24th', 'yearly, May', 'yearly, December · not confirmed']);
 });
 test('liabilities and purchases, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanLiabilities)', () => {
   const v = fixtureViews(fixture);
@@ -85,6 +148,10 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
     ['Zalando', 'Betaal later · vervalt 28 sep', 'e-mail'],
     ['Klarna (aankoop onbekend)', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown'],
   ]);
+  // R3 fix #2.
+  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  expect(en.meta).toBe('€ 412 at 1 provider · next instalment 5 Oct');
+  expect(en.purchases.map((p) => p.note)).toEqual(['3 × € 34,33 · next 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
 });
 test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanContracts)', () => {
   const v = fixtureViews(fixture);
@@ -97,6 +164,16 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
     ['Internet · Ziggo', 'Internet', null],
     ['Autoverzekering · ANWB', 'Verzekering', null],
   ]);
+  // R3 fix #2. "Mobiel · Odido" / kind "telefoon" translates to "Phone" (task-5-fix1.md's report wrongly
+  // called this a "Phone (en)" test that already existed — task-5-fix2.md fix #2 — this is the real one.
+  const en = buildContracts({ now: DEMO_NOW, lang: 'en', contracts: v.contracts, alerts: v.alerts });
+  expect(en.contracts.map((c) => [c.label, c.kindLabel])).toEqual([
+    ['Energy · Eneco', 'Energy'],
+    ['Health insurance · CZ', 'Health'],
+    ['Mobile · Odido', 'Phone'],
+    ['Internet · Ziggo', 'Internet'],
+    ['Car insurance · ANWB', 'Insurance'],
+  ]);
 });
 test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);
@@ -106,35 +183,61 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
     ['Sneakers', 'beslis nu', 'tight'],
     ['Koptelefoon', 'beslis over 14 dagen', 'ink-2'],
   ]);
+  // R3 fix #2.
+  const en = buildWishlist({ now: DEMO_NOW, lang: 'en', wishlist: v.wishlist });
+  expect(en.items.map((i) => [i.label, i.status.text])).toEqual([
+    ['Sneakers', 'decide now'],
+    ['Headphones', 'decide in 14 days'],
+  ]);
 });
-test('confirm queue title, filters and rows', () => {
+test('confirm queue title, filters and rows, in the prototype CANDIDATES order', () => {
   const v = fixtureViews(fixture);
   const m = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'nl', filterCounts: v.counts });
   expect(m.title).toBe('Te bevestigen');
   expect(m.filters).toEqual([{ key: 'fixed', label: 'Vaste lasten', n: 12 }, { key: 'income', label: 'Inkomen', n: 2 }]);
   expect(m.confirmAllLabel).toBe('Bevestig alles met hoge zekerheid (9)');
-  expect(m.rows).toHaveLength(5);
+  expect(m.rows.map((r) => [r.name, r.cadenceLabel])).toEqual([
+    ['Disney+', 'maandelijks'],
+    ['Odido', 'maandelijks'],
+    ['Gemeente Veghel', 'per kwartaal'],
+    ['Sportschool BasicFit', 'maandelijks'],
+    ['Waterschap', 'jaarlijks'],
+  ]);
   expect(m.empty).toBe(false);
+  // R3 fix #2 — R7 fix #4's lowercase ids (maandelijks-2/jaarlijks-2/per-kwartaal-2).
+  const en = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'en', filterCounts: v.counts });
+  expect(en.title).toBe('To confirm');
+  expect(en.filters).toEqual([{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }]);
+  expect(en.rows.map((r) => r.cadenceLabel)).toEqual(['monthly', 'monthly', 'quarterly', 'monthly', 'yearly']);
+});
+test('confirm queue is empty outside demo mode (task-5-fix2.md ruling W4)', () => {
+  const m = buildConfirmQueue({ candidates: [], now: DEMO_NOW, lang: 'nl', filterCounts: { fixed: 0, income: 0 } });
+  expect(m.empty).toBe(true);
+  expect(m.rows).toEqual([]);
 });
 test('what-if sliders/toggles default to the prototype reference figures', () => {
-  const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 } });
+  const base = { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 };
+  const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base });
   expect(m.sliders.map((s) => s.valueCents)).toEqual([9000, 15000, 6000, 25000]);
   expect(m.toggles).toEqual([
     { key: 'gym', label: 'Zonder sportschool', cents: 2900, off: false },
     { key: 'netflix', label: 'Zonder Netflix', cents: 1200, off: false },
   ]);
+  // R3 fix #2.
+  const en = buildWhatIf({ now: DEMO_NOW, lang: 'en', base });
+  expect(en.toggles.map((t) => t.label)).toEqual(['Without gym', 'Without Netflix']);
+  expect(en.sliders.map((s) => s.label)).toEqual(['Eating out', 'Clothing', 'Delivery', 'Buffer per month']);
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);
-  const m = buildProposal({
-    now: DEMO_NOW,
-    lang: 'nl',
-    budgets: v.budgets,
-    overrides: { discretionaryKeys: new Set(['uiteten', 'bezorgd', 'koffie', 'kleding']), proposedCents: { uiteten: 7000, bezorgd: 4000, kleding: 10000 } },
-  });
+  const overrides = { discretionaryKeys: new Set(['uiteten', 'bezorgd', 'koffie', 'kleding']), proposedCents: { uiteten: 7000, bezorgd: 4000, kleding: 10000 } };
+  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', budgets: v.budgets, overrides });
   expect(m.rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
   expect(m.rows.map((r) => r.delta.text)).toEqual(['—', '− € 20', '− € 20', '—', '—', '− € 50', '—']);
   expect(m.totalCurrent).toBe('€ 1.020');
   expect(m.totalProposed).toBe('€ 930');
   expect(m.totalDelta).toBe('− € 90');
+  // R3 fix #2.
+  const en = buildProposal({ now: DEMO_NOW, lang: 'en', budgets: v.budgets, overrides });
+  expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
 });
