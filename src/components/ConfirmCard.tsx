@@ -50,12 +50,16 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
   const lang = useSession((s) => s.lang);
   const { color, radius, shadow } = useTheme();
   const durRow = useDur('row'); // prototype/parts/1-head.html:44 `--dur-row:180ms`
-  const progress = useRef(new Animated.Value(gone ? 1 : 0)).current;
+  const target = gone ? 1 : 0;
+  const progress = useRef(new Animated.Value(target)).current;
+  const shown = useRef(target); // animate a real change only, never a no-op run on mount (Switch.tsx)
   useEffect(() => {
-    const anim = Animated.timing(progress, { toValue: gone ? 1 : 0, duration: durRow, useNativeDriver: false });
+    if (shown.current === target) return;
+    shown.current = target;
+    const anim = Animated.timing(progress, { toValue: target, duration: durRow, useNativeDriver: false });
     anim.start();
     return () => anim.stop();
-  }, [gone, progress, durRow]);
+  }, [target, progress, durRow]);
   const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const maxHeight = progress.interpolate({ inputRange: [0, 1], outputRange: [REST_MAX_HEIGHT, 0] });
   return (

@@ -1,5 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { View, Text, StyleSheet } from 'react-native';
+import { Animated, View, Text, StyleSheet } from 'react-native';
 import { color } from '@theme';
 import { TransactionRow, type TxRowModel } from '../TransactionRow';
 import { ListRow } from '../ListRow';
@@ -218,6 +218,18 @@ test('Switch knob has the knob shadow and eases 3 -> 21 over dur.row', async () 
     expect(flat(getByTestId('switch-knob').props.style).start).toBe(21);
   } finally {
     jest.useRealTimers();
+  }
+});
+
+test('Switch starts no animation on mount, only when its value changes', async () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  try {
+    const { rerender } = await render(<Switch value onChange={() => {}} label="Meldingen" />);
+    expect(timing).not.toHaveBeenCalled();
+    await rerender(<Switch value={false} onChange={() => {}} label="Meldingen" />);
+    expect(timing).toHaveBeenCalledTimes(1);
+  } finally {
+    timing.mockRestore();
   }
 });
 

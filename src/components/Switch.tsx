@@ -23,12 +23,18 @@ export function Switch({ value, onChange, label, sub, labelStyle = 'body' }: { v
   // 1-head.html:285-287: the track's background and the knob's inset-inline-start (3 -> 21) both
   // transition over --dur-row; the knob carries --shadow-knob.
   const duration = useDur('row');
-  const on = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const target = value ? 1 : 0;
+  const on = useRef(new Animated.Value(target)).current;
+  // Animate only a real change: a mount (or a duration change) already sits at its target, so running
+  // a 180 ms JS timing to the same value would only burn frames on switch-heavy Settings screens.
+  const shown = useRef(target);
   useEffect(() => {
-    const anim = Animated.timing(on, { toValue: value ? 1 : 0, duration, easing: CSS_EASE, useNativeDriver: false });
+    if (shown.current === target) return;
+    shown.current = target;
+    const anim = Animated.timing(on, { toValue: target, duration, easing: CSS_EASE, useNativeDriver: false });
     anim.start();
     return () => anim.stop();
-  }, [on, value, duration]);
+  }, [on, target, duration]);
   return (
     <Press onPress={() => onChange(!value)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%' }} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
       <View style={{ flex: 1, minWidth: 0 }}>
