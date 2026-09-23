@@ -14,6 +14,7 @@ import { OnlineShare } from '../OnlineShare';
 import { SliderField } from '../SliderField';
 import { MoneyText } from '../MoneyText';
 import { useSession } from '@/state/session';
+import { statusColor } from '@/lib/theme';
 
 test('table renders head, cells and an optional ruler row', async () => {
   const { getByText, getByTestId } = await render(
@@ -53,20 +54,23 @@ test('arrow renders the glyph for each direction', async () => {
 
 test('health figure renders every item value and label', async () => {
   const { getByText } = await render(
-    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', arrow: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', arrow: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
+    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', glyph: 'up', tone: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', glyph: 'flat', tone: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
   );
   expect(getByText('6 %')).toBeTruthy();
   expect(getByText('Spaarquote')).toBeTruthy();
   expect(getByText('75 %')).toBeTruthy();
 });
 
-test('health block renders the value, title and meaning', async () => {
+// Discretionair (task-5-fix1.md ruling R4 / task-10 brief): the ↓ glyph still gets the green "up"
+// tone — asserted here via Arrow's rendered colour rather than HealthBlock's own snapshot.
+test('health block renders a disagreeing tone/glyph pair (Discretionair) with the up tone', async () => {
   const { getByText } = await render(
-    <HealthBlock value="6 %" arrow="up" title="Spaarquote" meaning="deel van je inkomen dat naar sparen ging" points={[2, 3, 4]} color="#1E9A63" />, // eslint-disable-line design
+    <HealthBlock value="18 %" glyph="down" tone="up" title="Discretionair" meaning="deel van je inkomen dat vrij besteed werd" points={[24, 22, 18]} color="#E8772E" />, // eslint-disable-line design
   );
-  expect(getByText('6 %')).toBeTruthy();
-  expect(getByText('Spaarquote')).toBeTruthy();
-  expect(getByText('deel van je inkomen dat naar sparen ging')).toBeTruthy();
+  expect(getByText('18 %')).toBeTruthy();
+  expect(getByText('Discretionair')).toBeTruthy();
+  const glyph = getByText('↓');
+  expect(glyph.props.style).toEqual(expect.objectContaining({ color: statusColor('fine').fg }));
 });
 
 test('kv row renders the bold prefix before the key', async () => {

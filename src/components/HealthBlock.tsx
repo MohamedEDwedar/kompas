@@ -9,15 +9,15 @@ import { boxShadow } from '@/lib/shadow';
 // prototype/parts/1-head.html:398-401 `.review-sec`/`.kv` + `7-js.html:169` HealthBlock markup
 // (`review-sec` card, `border-inline-start:4px solid <colour>`, a `.kv` row of amount-l+Arrow and
 // the sparkline, then the title/meaning paragraphs).
-export function HealthBlock({ value, arrow, title, meaning, points, color: c }: { value: string; arrow: 'up' | 'down' | 'flat'; title: string; meaning: string; points: number[]; color: string }) {
+export function HealthBlock({ value, glyph, tone, title, meaning, points, color: c }: { value: string; glyph: 'up' | 'down' | 'flat'; tone: 'up' | 'down' | 'flat'; title: string; meaning: string; points: number[]; color: string }) {
   const { color, radius, shadow } = useTheme();
   return (
     <View style={[{ marginTop: 16, backgroundColor: color.sheet, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16, borderStartWidth: 4, borderStartColor: c }, boxShadow(shadow.card)]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {/* `.phone[dir="rtl"] .t-amount-l{direction:ltr;unicode-bidi:isolate}` — the figure never mirrors. */}
           <LtrText style="amount-l">{value}</LtrText>
-          <Arrow dir={arrow} />
+          <Arrow dir={glyph} tone={tone} />
         </View>
         <Sparkline points={points} width={120} height={36} color={c} />
       </View>

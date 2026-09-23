@@ -287,10 +287,12 @@ export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lan
 export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`van ${targetAmount} · ${pct} %`, lang);
 export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · na buffer`, lang);
 
-// Task 11 (Insights: groceries tree, subcategory, product, movers, compare). startLabel/endLabel are
-// Dutch-source day labels (formatDay(iso, 'nl')), same convention as weekRange above; i18n/patterns.json
-// has no generic date-range rule, but tokenPass's own day-month rule (src/i18n/index.ts) translates each
-// embedded date regardless, so this fully translates for any pair, not just the demo's own "24 aug – 23 sep".
+// Stage D2 Task 10 (Insights overview/category/leaks/health) and Task 11 (groceries tree, subcategory,
+// product, movers, compare) share this one: CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5)
+// is the same "start – end" shape Task 11's groceries/subcategory/compare headers use. startLabel/
+// endLabel are Dutch-source day labels (formatDay(iso, 'nl')), same convention as weekRange above; no
+// dedicated regex rule, but tokenPass's own day-month rule (src/i18n/index.ts) translates each embedded
+// date regardless, so this fully translates for any pair, not just the demo's own "24 aug – 23 sep".
 export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
 export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} tegenover de vorige periode`, lang);
 
@@ -328,3 +330,11 @@ export const median6Periods = (amount: string, lang?: Lang) => tr(`mediaan 6 per
 // InsightsSubcategory's product rows ("6× gekocht"). i18n/patterns.json has a real (non-"(function)")
 // rule for this exact shape (`^(\d+)× gekocht$`), so this fully translates for any count.
 export const boughtTimes = (n: number, lang?: Lang) => tr(`${n}× gekocht`, lang);
+
+// InsightsCategory's kv meta ("deze periode, 21 van 31 dagen", 4-insights-settings.html:40) — has its
+// own literal dictionary entry for the demo's 21/31, so this composer's tr() call hits that exact
+// string; any other elapsed/total falls through to tokenPass (day/month words only, no plural rule).
+export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => tr(`deze periode, ${elapsed} van ${total} dagen`, lang);
+// Insights overview's OnlineShare pct line ("33 % van variabel", 4-insights-settings.html:19) — has its
+// own literal dictionary entry for the demo's 33.
+export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % van variabel`, lang);

@@ -156,8 +156,11 @@ test.each([
   // Stage D2 Task 8 (PlanWhatIf toggles).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'en'), '€ 29 per month'],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'en'), '€ 12 per month'],
-  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'en'), '€ 69 without receipt · scan or link receipts to see everything'],
@@ -281,8 +284,11 @@ test.each([
   // Stage D2 Task 8 (PlanWhatIf toggles).
   ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'ar'), '€ 29 شهريًا'],
   ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'ar'), '€ 12 شهريًا'],
-  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم 21 من 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '33 % من المتغير'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), 'من € 480 · على المسار'],
   ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'ar'), '€ 69 بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء'],
