@@ -7,7 +7,7 @@ import { loadSettingsSnapshot } from '../useSettingsData';
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));
 
 import {
-  hubRows, banksModel, bankDetail, receiptSourcesModel, mailModel, mailData, aiSettingsModel, backupModel,
+  hubRows, banksModel, aspspList, bankDetail, receiptSourcesModel, mailModel, mailData, aiSettingsModel, backupModel,
   notificationSettingsModel, diagnosticsModel, logLines, aboutModel,
 } from '../useSettingsDemo';
 
@@ -188,4 +188,10 @@ describe('loadSettingsSnapshot on a real database', () => {
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
     });
   });
+});
+
+test('Add bank: the demo marks ABN AMRO linked; a real database marks only banks with a live session', () => {
+  expect(aspspList().filter((a) => a.linked).map((a) => a.id)).toEqual(['abnamro']);
+  expect(aspspList([]).filter((a) => a.linked)).toEqual([]);
+  expect(aspspList(['bunq']).filter((a) => a.linked).map((a) => a.id)).toEqual(['bunq']);
 });

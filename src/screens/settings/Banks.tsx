@@ -14,8 +14,10 @@ import { t } from '@/i18n';
 export function Banks() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
-  const { color, space } = useTheme();
-  const { summary, connections } = useBanks();
+  const { color, space, size } = useTheme();
+  const model = useBanks();
+  if (!model) return null;
+  const { summary, connections } = model;
 
   return (
     <View testID="screen-settings-banks" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -26,6 +28,12 @@ export function Banks() {
 
         <View style={{ marginTop: 16 }}>
           <List card>
+            {/* A real database with no bank and no imported account: the prototype's "Nog niets" row. */}
+            {connections.length === 0 && (
+              <View style={{ minHeight: size.row, justifyContent: 'center' }}>
+                <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+              </View>
+            )}
             {connections.map((c) => (
               <ListRow
                 key={c.id}

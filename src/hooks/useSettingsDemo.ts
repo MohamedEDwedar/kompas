@@ -8,7 +8,7 @@
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
 import {
-  accountsCount, activeCount, camtAccounts, connectionsCount, expiresInDays, languageTheme, lastBackup, moreItems,
+  accountsCount, activeCount, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
 } from '@/i18n/compose';
 import { useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
@@ -143,7 +143,7 @@ export interface BankConnection {
   name: string;
   tileColor: string;
   icon: IconName;
-  status?: { label: string; tone: 'fine' | 'tight' };
+  status?: { label: string; tone: 'fine' | 'tight' | 'over' };
   sub: string;
   route: string | null;
 }
@@ -176,7 +176,34 @@ export function banksModel(lang: Lang): BanksModel {
     ],
   };
 }
-export function useBanks(): BanksModel { return banksModel(useSession((s) => s.lang)); }
+
+// Real data (closeout B): one row per live bank session, then the prototype's "Geïmporteerd (CAMT)" row
+// for accounts with no live link. Real bank detail screens arrive with Phase 5, so rows don't link yet.
+// Nothing at all reads "Nog niets" (the screen shows it inside the empty card).
+const DAY_MS = 86_400_000;
+export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): BanksModel {
+  const linked = snap.connections.reduce((a, c) => a + c.accountCount, 0);
+  const connections: BankConnection[] = snap.connections.map((c, i) => {
+    const days = Math.ceil((new Date(c.validUntil).getTime() - now.getTime()) / DAY_MS);
+    const status = days <= 0
+      ? { label: t('verlopen', lang), tone: 'over' as const }
+      : days <= 7 ? { label: expiresInDays(days, lang), tone: 'tight' as const } : { label: t('verbonden', lang), tone: 'fine' as const };
+    const aspsp = aspspList().find((a) => a.id === c.bankKey);
+    return { id: `session-${c.id}`, name: aspsp?.name ?? c.bankKey ?? t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: null };
+  });
+  if (snap.unlinkedAccounts > 0) {
+    connections.push({ id: 'camt', name: t('ge-mporteerd-camt', lang), tileColor: categoryColor('overig'), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
+  }
+  const accountTotal = linked + snap.unlinkedAccounts;
+  return { summary: connections.length ? connectionsSummary(snap.connections.length, accountTotal, lang) : t('nog-niets', lang), connections };
+}
+export function useBanks(): BanksModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  return demo ? banksModel(lang) : snap && realBanksModel(snap, now, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Bank detail (prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank)
@@ -215,7 +242,12 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
   const validUntil = id === 'demo-abnamro' ? t('toestemming-geldig-tot-12-mrt-2027', lang) : expiresInDays(3, lang);
   return { name: BANK_NAME[id], validUntil, accounts, requestsToday: t('bankverzoeken-vandaag-2-van-4', lang) };
 }
-export function useBank(id: string): BankDetail | null { return bankDetail(id, useSession((s) => s.lang)); }
+// The authored details are the demo's two banks; outside demo nothing links here yet (Phase 5), so an id
+// reached by hand is not found rather than showing demo accounts.
+export function useBank(id: string): BankDetail | null {
+  const lang = useSession((s) => s.lang);
+  return useSession((s) => s.demo) ? bankDetail(id, lang) : null;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Add bank / AspspPicker (prototype/parts/4c-extra-screens.html:146-153, Screen/SettingsBankAdd).
@@ -225,18 +257,23 @@ export function useBank(id: string): BankDetail | null { return bankDetail(id, u
 // real aggregator/ASPSP list exists yet.
 // ---------------------------------------------------------------------------------------------
 export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean }
-export function aspspList(): AspspListing[] {
+// `linked` ids: the demo links ABN AMRO; a real database marks the banks with a live session.
+export function aspspList(linkedIds: string[] = ['abnamro']): AspspListing[] {
   return [
-    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand(), linked: true },
+    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand() },
     { id: 'ing', name: 'ING', tileColor: categoryColor('uiteten') },
     { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor('vervoer') },
     { id: 'bunq', name: 'bunq', tileColor: categoryColor('vers') },
     { id: 'revolut', name: 'Revolut', tileColor: categoryColor('kleding') },
     { id: 'triodos', name: 'Triodos', tileColor: categoryColor('inkomen') },
     { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
-  ];
+  ].map((a) => (linkedIds.includes(a.id) ? { ...a, linked: true } : a));
 }
-export function useAspsps(): AspspListing[] { return aspspList(); }
+export function useAspsps(): AspspListing[] {
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? aspspList() : aspspList((snap?.connections ?? []).flatMap((c) => (c.bankKey ? [c.bankKey] : [])));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Receipts (prototype/parts/4-insights-settings.html:174-188, Screen/SettingsReceipts)

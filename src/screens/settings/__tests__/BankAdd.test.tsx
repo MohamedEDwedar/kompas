@@ -2,18 +2,19 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { BankAdd } from '../BankAdd';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { withQueryClient } from '@/test-utils/query';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 
 beforeEach(() => {
-  useSession.setState({ lang: 'en', theme: 'light', demo: false, state: null });
+  useSession.setState({ lang: 'en', theme: 'light', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
 
 // The pixel gate can't see a search filter's runtime behaviour (controller ruling 3) — this pins
 // task-4-brief.md's "SearchField ... filtering the list by name" for the AspspPicker.
 test('search field filters the bank list by name', async () => {
-  const { getByPlaceholderText, getByText, queryByText } = await render(<BankAdd />);
+  const { getByPlaceholderText, getByText, queryByText } = await render(withQueryClient(<BankAdd />));
   expect(getByText('ABN AMRO')).toBeTruthy();
   expect(getByText('ING')).toBeTruthy();
   expect(getByText('Rabobank')).toBeTruthy();
@@ -26,7 +27,7 @@ test('search field filters the bank list by name', async () => {
 });
 
 test('opens the consent dialog for the picked bank', async () => {
-  const { getByText } = await render(<BankAdd />);
+  const { getByText } = await render(withQueryClient(<BankAdd />));
   await fireEvent.press(getByText('Rabobank'));
   expect(useOverlay.getState().dialog?.id).toBe('consent');
   const props = useOverlay.getState().dialog?.props as { title?: string; body?: string };
