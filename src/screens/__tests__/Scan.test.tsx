@@ -1,19 +1,14 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { withSafeArea } from '@/test-utils/safeArea';
 import { ScanCamera } from '../ScanCamera';
 import { ScanProcessing } from '../ScanProcessing';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 
-// ScanCamera reads useSafeAreaInsets() (task-12c); zero inset here matches every other test in
-// this file (not asserting the inset math, just camera behaviour) — same pattern as
-// src/components/__tests__/overlay-ui.test.tsx.
+// ScanCamera reads useSafeAreaInsets() (task-12c); zero inset — these tests assert camera behaviour,
+// not the inset math.
 function renderCamera() {
-  return render(
-    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <ScanCamera />
-    </SafeAreaProvider>
-  );
+  return render(withSafeArea(<ScanCamera />));
 }
 
 const mockPush = jest.fn();

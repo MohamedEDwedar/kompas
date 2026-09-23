@@ -1,5 +1,4 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 import { TabBar } from '../TabBar';
 import { Sheet } from '../Sheet';
@@ -9,20 +8,12 @@ import { OverlayHost } from '../OverlayHost';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { Text } from 'react-native';
+import { withSafeArea } from '@/test-utils/safeArea';
 
-// TabBar/Sheet/Toast now read useSafeAreaInsets() (task-12c); every render in this file goes
-// through a real SafeAreaProvider rather than the app's own (AppProviders isn't mounted here),
-// same as react-native-safe-area-context's own testing guidance. withInsets sets a non-zero
-// bottom inset so the new padding/position math is exercised; withoutInsets (the default below)
-// mirrors a browser/device with no gesture bar, i.e. every other test in this file.
-const FRAME = { x: 0, y: 0, width: 412, height: 915 };
-function withInsets(ui: ReactNode, bottom: number) {
-  return (
-    <SafeAreaProvider initialMetrics={{ frame: FRAME, insets: { top: 0, left: 0, right: 0, bottom } }}>
-      {ui}
-    </SafeAreaProvider>
-  );
-}
+// TabBar/Sheet/Toast read useSafeAreaInsets() (task-12c); every render in this file goes through
+// withSafeArea (src/test-utils/safeArea.tsx). A non-zero bottom inset exercises the padding/position
+// math; 0 mirrors a browser/device with no gesture bar, i.e. most tests in this file.
+const withInsets = (ui: ReactNode, bottom: number) => withSafeArea(ui, { bottom });
 
 // These components read their own chrome text via t() (labels, the sheet-scrim close label);
 // pin the session to Dutch (the id space `t()` is keyed by) so the assertions below don't

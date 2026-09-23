@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { withSafeArea } from '@/test-utils/safeArea';
 import { Shell } from '../AppProviders';
 import { useSession } from '@/state/session';
 import { DIM_35 } from '@/lib/theme';
@@ -23,14 +23,11 @@ jest.mock('expo-router', () => ({ usePathname: () => mockPathname }));
 // A mocked non-zero top inset — the Shell comment's own measured Pixel 7 value.
 const TOP_INSET = { top: 51.8, left: 0, right: 0, bottom: 0 };
 
-function renderShell(insets = { top: 0, left: 0, right: 0, bottom: 0 }) {
-  return render(
-    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets }}>
-      <Shell dir="ltr">
-        <View testID="child" />
-      </Shell>
-    </SafeAreaProvider>
-  );
+function shell(insets = {}) {
+  return withSafeArea(<Shell dir="ltr"><View testID="child" /></Shell>, insets);
+}
+function renderShell(insets = {}) {
+  return render(shell(insets));
 }
 
 beforeEach(() => {
@@ -98,13 +95,7 @@ describe('Shell', () => {
     expect(mockStatusBarCalls.at(-1)).toEqual({ style: 'light' });
 
     mockPathname = '/';
-    await rerender(
-      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: TOP_INSET }}>
-        <Shell dir="ltr">
-          <View testID="child" />
-        </Shell>
-      </SafeAreaProvider>
-    );
+    await rerender(shell(TOP_INSET));
     const flatStyle = getByTestId('shell').props.style;
     expect(flatStyle).toMatchObject({ paddingTop: 51.8, backgroundColor: color.light.paper });
     expect(mockStatusBarCalls.at(-1)).toEqual({ style: 'dark' });
