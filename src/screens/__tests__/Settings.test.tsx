@@ -1,4 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Ai } from '../settings/Ai';
 import { Import } from '../settings/Import';
 import { Backup } from '../settings/Backup';
@@ -99,6 +100,14 @@ describe('Backup', () => {
     expect(getByText('4,2 MB')).toBeTruthy();
     expect(getByText('yesterday 14:00')).toBeTruthy();
     expect(getByText('11 Sep')).toBeTruthy();
+  });
+
+  // Review fix (d3-t6 round 1, item 3): the folder path is a technical string, so it renders through
+  // LtrText and stays left-to-right even in Arabic. A plain Txt/ListRow value would fail this.
+  test('the folder path renders LTR', async () => {
+    useSession.setState({ lang: 'ar' });
+    const { getByText } = await render(<Backup />);
+    expect(StyleSheet.flatten(getByText('Downloads/Kompas').props.style)).toEqual(expect.objectContaining({ writingDirection: 'ltr' }));
   });
 
   test('Back up now toasts', async () => {
