@@ -157,7 +157,7 @@ test('getReceipt returns null for a missing id', async () => {
   expect(await getReceipt(db, 999)).toBeNull();
 });
 
-test('listAlerts returns raw rows (no i18n) with the link resolved from the demo copy table', async () => {
+test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
@@ -165,7 +165,7 @@ test('listAlerts returns raw rows (no i18n) with the link resolved from the demo
   const detected = rows.find((a) => a.kind === 'commitment_detected')!;
   expect(detected.dedupeKey).toBe('commitment_detected:11');
   expect(detected.payloadJson).toContain('Disney+');
-  expect(detected.link).toBe('/plan/confirm');
+  expect(detected).not.toHaveProperty('link');
   expect(await countUnreadAlerts(db)).toBe(3);
 });
 

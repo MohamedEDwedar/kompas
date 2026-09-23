@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { accounts, incomeSources, settings, transactions } from '@/data/schema';
+import { accounts, alerts, incomeSources, settings, transactions } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
 import { useToday } from '../useToday';
@@ -87,4 +87,10 @@ test('Chat outside demo is the empty state (no demo thread leaks); demo keeps th
 test('Inbox and Transactions on an empty database return no rows (their screens show the empty state)', async () => {
   expect(await dataOf(useInbox)).toEqual([]);
   expect(await dataOf(() => useTransactions())).toEqual([]);
+});
+
+test('outside demo an alert never takes the demo copy table\'s sentence, link or toast, even on a matching key', async () => {
+  await mockDb.insert(alerts).values({ kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
+  const [row] = await dataOf(useInbox);
+  expect(row).toMatchObject({ title: 'commitment_detected', body: '', link: null, toast: null });
 });
