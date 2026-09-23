@@ -6,7 +6,7 @@ const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../de
 
 export default async (page) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto('http://127.0.0.1:8765/kompas.html?lang=en&v=' + Date.now() + '#today');
+  await page.goto(`http://127.0.0.1:${process.env.KOMPAS_CAPTURE_PORT || 8765}/kompas.html?lang=en&v=` + Date.now() + '#today');
   await page.waitForFunction(() => typeof SCREENS !== 'undefined');
   await page.evaluate(() => document.fonts.ready);
   if (!await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans"')))

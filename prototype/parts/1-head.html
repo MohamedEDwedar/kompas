@@ -145,6 +145,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .tabbar .fab-slot{display:flex;align-items:center;justify-content:center}
 .fab{width:var(--size-fab);height:var(--size-fab);border-radius:50%;background:linear-gradient(145deg,var(--color-hero-2),var(--color-brand-deep));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-fab);margin-top:-18px}
 .fab svg{width:26px;height:26px;stroke-width:2.25}
+.tabbar .fab{color:#fff} /* the FAB sits in .tabbar: `.tabbar button{color:ink-2}` (0,1,1) out-ranked `.fab{color:#fff}` (0,1,0) and drew its plus grey */
 
 /* ===== Components ===== */
 .card{background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:4px 16px}

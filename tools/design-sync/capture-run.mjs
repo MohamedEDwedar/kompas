@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import capture from './capture.mjs';
 
-const PORT = 8765;
+// KOMPAS_CAPTURE_PORT: run on another free port when 8765 is taken or reserved for something else.
+const PORT = Number(process.env.KOMPAS_CAPTURE_PORT) || 8765;
+process.env.KOMPAS_CAPTURE_PORT = String(PORT); // capture.mjs reads the same port
 const URL = `http://127.0.0.1:${PORT}/kompas.html`;
 const protoDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../prototype');
 
