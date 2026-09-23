@@ -34,16 +34,20 @@ export function Plan() {
   const { openSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
   const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
+  // Only the demo collapses a row on confirm/dismiss: outside demo nothing is stored yet (review M5), so the
+  // row stays while the toast says so.
+  const hide = (ids: number[]) => { if (demo) setGoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.add(id)); return next; }); };
 
   if (!model) return null;
 
   function confirm(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('bevestigd', lang));
   }
   function dismiss(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('genegeerd', lang));
   }
 

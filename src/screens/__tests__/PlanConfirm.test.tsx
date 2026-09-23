@@ -119,12 +119,22 @@ test('"Confirm all with high confidence" collapses the 3 sure rows and toasts on
 });
 
 test('once every row is confirmed or dismissed, the "all confirmed" empty state appears', async () => {
+  useSession.setState({ demo: true }); // only the demo collapses rows; outside demo nothing is stored yet
   const { getAllByText, getByText } = await renderScreen(baseModel());
   // Every row's own Confirm button stays mounted (ConfirmCard's `gone` is a collapse animation, not an
   // unmount — see the "collapses" test above), so the 5 elements captured here each still belong to a
   // distinct row and can be pressed in turn.
   for (const btn of getAllByText('Confirm')) await fireEvent.press(btn);
   expect(getByText('All confirmed. New items will appear here by themselves.')).toBeTruthy();
+});
+
+test('outside demo confirming keeps the row (nothing is stored yet) and says "Not available yet"', async () => {
+  const { getAllByText, queryByText } = await renderScreen(baseModel());
+  const before = getAllByText('Confirm').length;
+  for (const btn of getAllByText('Confirm')) await fireEvent.press(btn);
+  expect(queryByText('All confirmed. New items will appear here by themselves.')).toBeNull();
+  expect(getAllByText('Confirm')).toHaveLength(before);
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
 });
 
 test('no candidates at all (real, non-demo) shows the "all confirmed" empty state immediately', async () => {
