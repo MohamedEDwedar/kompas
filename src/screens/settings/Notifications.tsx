@@ -12,7 +12,8 @@ import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useNotificationSettings } from '@/hooks/useSettingsDemo';
+import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks/useSettingsDemo';
+import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { muteFor24h, setSetting } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
@@ -21,22 +22,29 @@ import { mutedUntil } from '@/i18n/compose';
 import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html:256-284, Screen/SettingsNotifications. Quiet hours ("Stille
-// uren") is a fixed 22:00-07:00 row that opens the QuietHours sheet; the six kind toggles and the nine
-// preview NotificationCards below are demo copy from useNotificationSettings() (D3 Task 2).
+// uren") opens the QuietHours sheet and shows the stored hours; the six kind toggles read and write
+// `notifications.kinds` (Phase 6a's group keys); the nine preview NotificationCards are the prototype's
+// static "Zo zien ze eruit" style examples, shown the same in every mode.
 export function Notifications() {
+  const model = useNotificationSettings();
+  // Outside demo the stored settings load first, so the toggles start from what is saved.
+  return model ? <NotificationsScreen model={model} /> : null;
+}
+
+function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const { color, space } = useTheme();
   const { openSheet, showToast } = useOverlay();
-  const model = useNotificationSettings();
+  const queryClient = useQueryClient();
   const [kinds, setKinds] = useState(model.kinds);
 
   const toggleKind = (key: string) => {
     const next = kinds.map((k) => (k.key === key ? { ...k, on: !k.on } : k));
     setKinds(next);
-    void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on])));
+    void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on]))).then(() => queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] }));
   };
 
   return (
@@ -47,7 +55,7 @@ export function Notifications() {
 
         <View style={{ marginTop: 16 }}>
           <List card>
-            <ListRow title={t('stille-uren', lang)} value="22:00 – 07:00" valueLtr chevron onPress={() => openSheet('quiet')} />
+            <ListRow title={t('stille-uren', lang)} value={`${model.quiet.from} – ${model.quiet.to}`} valueLtr chevron onPress={() => openSheet('quiet')} />
           </List>
         </View>
 

@@ -474,10 +474,10 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
   return {
     quiet: { from: '22:00', to: '07:00' },
     kinds: [
-      { key: 'dailyBudget', label: t('dagelijks-dagbudget', lang), on: true },
-      { key: 'fixedCosts', label: t('vaste-lasten', lang), on: true },
-      { key: 'salaryAndSavings', label: t('salaris-sparen', lang), on: true },
-      { key: 'wishesWeekly', label: t('wensen-weekoverzicht', lang), on: true },
+      { key: 'daily', label: t('dagelijks-dagbudget', lang), on: true },
+      { key: 'fixed', label: t('vaste-lasten', lang), on: true },
+      { key: 'payday', label: t('salaris-sparen', lang), on: true },
+      { key: 'wishes', label: t('wensen-weekoverzicht', lang), on: true },
       { key: 'contracts', label: t('contracten', lang), on: false },
       { key: 'bank', label: t('bank', lang), on: true },
     ],
@@ -494,7 +494,25 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
     ],
   };
 }
-export function useNotificationSettings(): NotificationSettingsModel { return notificationSettingsModel(useSession((s) => s.lang)); }
+// Real data (closeout C): the stored quiet hours and kind toggles (`notifications.quiet`,
+// `notifications.kinds`, keyed by Phase 6a's KindGroup names), else the defaults, which are the owner's
+// (docs/DECISIONS.md: quiet 22:00–07:00; every kind on except contracts, as the prototype shows). The
+// preview cards are the prototype's static "Zo zien ze eruit" examples of the notification style, not
+// data, so they show in both modes.
+export function realNotificationSettings(snap: SettingsSnapshot, lang: Lang): NotificationSettingsModel {
+  const base = notificationSettingsModel(lang);
+  return {
+    ...base,
+    quiet: snap.quiet ?? base.quiet,
+    kinds: base.kinds.map((k) => ({ ...k, on: snap.notificationKinds?.[k.key] ?? k.on })),
+  };
+}
+export function useNotificationSettings(): NotificationSettingsModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? notificationSettingsModel(lang) : snap && realNotificationSettings(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)

@@ -18,6 +18,7 @@ export interface AiTaskConfig { providerId: string; baseUrl?: string; model: str
 
 export interface SettingsSnapshot {
   quiet: { from: string; to: string } | null;
+  notificationKinds: Record<string, boolean> | null;
   connections: BankConnectionRow[];
   unlinkedAccounts: number;
   photoReceipts: number;
@@ -28,8 +29,9 @@ export interface SettingsSnapshot {
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
   const payday = (await getSetting<number>(db, 'payday')) ?? 1;
   const cycle = cycleFor(payday, now);
-  const [quiet, connections, unlinkedAccounts, photoReceipts, aiDefault, folderUri, passphraseSet, includeImages, lastAt, lastBytes, ...aiTasks] = await Promise.all([
+  const [quiet, notificationKinds, connections, unlinkedAccounts, photoReceipts, aiDefault, folderUri, passphraseSet, includeImages, lastAt, lastBytes, ...aiTasks] = await Promise.all([
     getSetting<{ from: string; to: string }>(db, 'notifications.quiet'),
+    getSetting<Record<string, boolean>>(db, 'notifications.kinds'),
     listBankConnections(db),
     countUnlinkedAccounts(db),
     countReceiptsSince(db, 'photo', cycle.start),
@@ -47,6 +49,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
   ) as Record<AiTask, AiTaskConfig | null>;
   return {
     quiet: quiet as SettingsSnapshot['quiet'],
+    notificationKinds: notificationKinds as SettingsSnapshot['notificationKinds'],
     connections: connections as BankConnectionRow[],
     unlinkedAccounts: unlinkedAccounts as number,
     photoReceipts: photoReceipts as number,

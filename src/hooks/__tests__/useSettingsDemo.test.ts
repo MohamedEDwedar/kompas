@@ -8,7 +8,7 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { 
 
 import {
   hubRows, banksModel, aspspList, bankDetail, receiptSourcesModel, mailModel, mailData, aiSettingsModel, backupModel,
-  notificationSettingsModel, diagnosticsModel, logLines, aboutModel,
+  notificationSettingsModel, realNotificationSettings, diagnosticsModel, logLines, aboutModel,
 } from '../useSettingsDemo';
 
 test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
@@ -183,7 +183,7 @@ describe('loadSettingsSnapshot on a real database', () => {
   test('an empty database holds nothing configured and the owner-decision defaults', async () => {
     const snap = await loadSettingsSnapshot(makeTestDb().db, new Date('2026-09-13T12:00:00Z'));
     expect(snap).toEqual({
-      quiet: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
+      quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null },
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
     });
@@ -194,4 +194,12 @@ test('Add bank: the demo marks ABN AMRO linked; a real database marks only banks
   expect(aspspList().filter((a) => a.linked).map((a) => a.id)).toEqual(['abnamro']);
   expect(aspspList([]).filter((a) => a.linked)).toEqual([]);
   expect(aspspList(['bunq']).filter((a) => a.linked).map((a) => a.id)).toEqual(['bunq']);
+});
+
+test('notifications (real): stored kinds and quiet hours over the defaults; previews are the static examples', () => {
+  const snap = { quiet: { from: '23:00', to: '06:30' }, notificationKinds: { daily: false, contracts: true } } as unknown as Parameters<typeof realNotificationSettings>[0];
+  const m = realNotificationSettings(snap, 'en');
+  expect(m.quiet).toEqual({ from: '23:00', to: '06:30' });
+  expect(Object.fromEntries(m.kinds.map((k) => [k.key, k.on]))).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: true, bank: true });
+  expect(m.previews).toEqual(notificationSettingsModel('en').previews);
 });
