@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, transactions } from '../schema';
 import { DISCRETIONARY_KEYS, PROPOSED_CENTS } from '../demo/proposal';
@@ -24,7 +24,11 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
       medianCents: budgets.medianCents,
     })
     .from(budgets)
-    .innerJoin(categories, eq(budgets.categoryId, categories.id));
+    .innerJoin(categories, eq(budgets.categoryId, categories.id))
+    // PlanBudgets' own BUDGETS array order (prototype/parts/3-scan-plan.html) is the fixture's insertion
+    // order (task-5-fix3.md item 3) — SQLite happens to return rows that way without an ORDER BY, but
+    // that's not guaranteed, so make it explicit.
+    .orderBy(asc(budgets.id));
 
   const spendRows = await db
     .select({
