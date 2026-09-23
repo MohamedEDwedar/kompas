@@ -3,7 +3,7 @@ import { getDb } from '@/data/db';
 import { listCandidates, type CandidateRaw, type CandidateModel } from '@/data/repos/candidates';
 import { getHubCounts } from '@/data/repos/plan';
 import { t } from '@/i18n';
-import { seenTimes } from '@/i18n/compose';
+import { confirmAllHighConfidence, seenTimes } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -52,18 +52,24 @@ export interface ConfirmQueueInput {
   candidates: CandidateRaw[];
   now: Date;
   lang: Lang;
+  demo: boolean;
   filterCounts: { fixed: number; income: number };
 }
 
 export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
   const rows = i.candidates.map((c) => mapCandidate(c, i.now, i.lang));
+  // "Bevestig alles met hoge zekerheid (9)" is the demo's own literal (task-5-fix2.md ruling W4); outside
+  // demo it's composed from the real high-confidence count, empty when there isn't one yet (task-5-
+  // fix3.md item 4 — no real candidate-detection table until Phase 2, so this is 0 today).
+  const sureCount = i.candidates.filter((c) => c.sure).length;
+  const confirmAllLabel = i.demo ? t('bevestig-alles-met-hoge-zekerheid-9', i.lang) : sureCount ? confirmAllHighConfidence(sureCount, i.lang) : '';
   return {
     title: t('te-bevestigen', i.lang),
     filters: [
       { key: 'fixed', label: t('vaste-lasten', i.lang), n: i.filterCounts.fixed },
       { key: 'income', label: t('inkomen', i.lang), n: i.filterCounts.income },
     ],
-    confirmAllLabel: t('bevestig-alles-met-hoge-zekerheid-9', i.lang),
+    confirmAllLabel,
     rows,
     empty: rows.length === 0,
   };
@@ -78,8 +84,16 @@ export function useConfirmQueue() {
     queryKey: ['confirmQueue', demo, state, lang],
     queryFn: async (): Promise<ConfirmQueueModel> => {
       const db = getDb();
-      const [candidates, counts] = await Promise.all([listCandidates(db, demo), getHubCounts(db, demo)]);
-      return buildConfirmQueue({ candidates, now, lang, filterCounts: counts });
+      const [candidates, filterCounts] = await Promise.all([
+        listCandidates(db, demo),
+        // ponytail: non-demo candidates has no per-filter breakdown yet (Phase 2's real candidate-
+        // detection table) — getHubCounts' "unconfirmed" numbers count active commitments/income sources
+        // still needing confirmation, a different thing from detected candidates, so don't borrow them
+        // here; the badges must never promise rows the (still-empty) list doesn't have (task-5-fix3.md
+        // item 4).
+        demo ? getHubCounts(db, true) : Promise.resolve({ fixed: 0, income: 0, senders: 0 }),
+      ]);
+      return buildConfirmQueue({ candidates, now, lang, demo, filterCounts });
     },
   });
 }

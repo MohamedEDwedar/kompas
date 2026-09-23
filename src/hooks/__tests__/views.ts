@@ -214,8 +214,11 @@ export function fixtureViews(f: Fixture) {
     payday,
     incomeCents,
     counts: HUB_COUNTS,
-    fixed: { dueCents: dueTotal - paidCents, paidCents, next },
-    due: { dueCents: dueTotal - paidCents, paidCents, next },
+    // useToday's `fixed` and useFixed's `due` are two independent hook fetches that happen to call the
+    // same repo function with the same cycle in production (fixedDueAndPaid) — kept as two distinct
+    // object literals here, not one shared reference, so each mirrors its own real query.
+    fixed: { dueCents: dueTotal - paidCents, paidCents, next: { ...next } },
+    due: { dueCents: dueTotal - paidCents, paidCents, next: { ...next } },
     cycle: { start: cycleStart, end: cycleEnd },
     budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
     budgets,
