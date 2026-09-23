@@ -44,6 +44,9 @@ export const transactions = sqliteTable('transactions', {
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
   needsReview: integer('needs_review').notNull().default(0),
+  // When the purchase was refunded (ISO date), null if it wasn't: TransactionRow's refunded variant (UI spec
+  // §4: "terugbetaald" chip, struck through). Phase 6c's mail matching sets it from a refund e-mail.
+  refundedAt: text('refunded_at'),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('transactions_booking_date_idx').on(t.bookingDate),

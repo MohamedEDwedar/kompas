@@ -244,3 +244,15 @@ test('SenderRow shows the avatar initials, name, sub and an "active" chip', asyn
   expect(getByText('noreply@bol.com · 14 orders')).toBeTruthy();
   expect(getByText('active')).toBeTruthy();
 });
+
+// Closeout #10: the prototype's refunded variant (7-js.html txRow, 1-head.html `.row.refunded`).
+test('refunded shows a "refunded" chip and strikes through the name and the amount', async () => {
+  const strike = (el: { props: Record<string, unknown> }) => (StyleSheet.flatten(el.props.style as object) as { textDecorationLine?: string } | undefined)?.textDecorationLine;
+  const { getByText } = await render(<TransactionRow tx={{ ...base, refunded: true }} onPress={() => {}} />);
+  expect(getByText('refunded')).toBeTruthy();
+  expect(strike(getByText('Albert Heijn'))).toBe('line-through');
+  expect(strike(getByText('€ 67,42'))).toBe('line-through');
+  const plain = await render(<TransactionRow tx={base} onPress={() => {}} />);
+  expect(plain.queryByText('refunded')).toBeNull();
+  expect(strike(plain.getByText('Albert Heijn'))).toBeUndefined();
+});

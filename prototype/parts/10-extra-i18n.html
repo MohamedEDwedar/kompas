@@ -18,6 +18,7 @@ Object.assign(EN, {
 'Deze transactie is niet gevonden.':'This transaction was not found.','Deze bon is niet gevonden.':'This receipt was not found.','Naar transacties':'To transactions',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
+'terugbetaald':'refunded',
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -82,6 +83,7 @@ Object.assign(AR, {
 'Deze vaste last is niet gevonden.':'لم يُعثر على هذه التكلفة الثابتة.','Naar vaste lasten':'إلى التكاليف الثابتة',
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
+'terugbetaald':'مُسترد',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],

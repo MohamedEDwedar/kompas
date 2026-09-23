@@ -18,6 +18,7 @@ export interface TxRowRaw {
   commitmentLabel: string | null;
   receiptId: number | null;
   needsReview: boolean;
+  refunded: boolean;
   externalRef: string | null;
   source: 'camt' | 'enablebanking' | 'manual';
   accountId: number;
@@ -52,6 +53,7 @@ const ROW_COLUMNS = {
   commitmentLabel: sql<string | null>`case when ${commitments.confirmed} = 1 then ${commitments.label} end`,
   receiptId: transactions.receiptId,
   needsReview: transactions.needsReview,
+  refundedAt: transactions.refundedAt,
   externalRef: transactions.externalRef,
   source: transactions.source,
   accountId: transactions.accountId,
@@ -78,6 +80,7 @@ function toRow(r: Record<string, unknown>): TxRowRaw {
     commitmentLabel: (r.commitmentLabel as string | null) ?? null,
     receiptId: r.receiptId as number | null,
     needsReview: !!r.needsReview,
+    refunded: r.refundedAt != null,
     externalRef: (r.externalRef as string | null) ?? null,
     source: r.source as TxRowRaw['source'],
     accountId: r.accountId as number,

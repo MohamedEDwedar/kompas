@@ -287,3 +287,13 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Prototype.** `4b-extra-screens.html` gains `#s-tx-detail-notfound` (`Screen/TransactionDetail-NotFound`): the back header, then one EmptyState (`tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`) inside the usual `.scroll`. `7b-extra-js.html` lists it in the Transacties group. It is modelled like the other states (`transactions-empty`, `scan-failed`): a screen entry with en/nl/ar references. No new strings. The screen count goes from 61 to 62.
 - **App.** `routes.json` maps `tx-detail-notfound` to `/transactions/demo-tx-missing` (done). TransactionDetail's not-found root carries `screen-tx-detail-notfound`; NotFound pads its body by `space.screen`, like `.scroll`. Receipt detail, receipt review and fixed-cost detail keep the same state with their own icon, sentence and target.
 - **Spec.** §5.34 describes the variant.
+
+## 2026-09-23 — Closeout A: real-mode gaps (#25, #57, #59, #41, #54, #10, #34)
+
+- **Refunded rows (#10), prototype first.** The prototype had no refunded presentation, only UI spec §4 ("a
+  'terugbetaald' chip, struck through"). Changes: `7-js.html` `txRow()` takes `t.refunded` (class `refunded` plus
+  a plain `chip sm` "terugbetaald"); `1-head.html` strikes through `.row.refunded .name` and `.t-amount`;
+  `6-ds.html` adds a refunded specimen (Zalando € 39,95, 2 sep). The new string `terugbetaald` has EN "refunded"
+  and AR "مُسترد". No demo row is refunded, so no reference changed.
+- **Storage.** Migration `0003`: `transactions.refunded_at` (text, nullable, ISO date); `refunded = refunded_at IS NOT
+  NULL`. Phase 6c's refund matching sets it. Until then only a manual write sets it.

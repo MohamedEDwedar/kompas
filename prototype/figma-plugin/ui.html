@@ -230,6 +230,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main{min-width:0;flex:1 1 40%}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
+.row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 6px}
 .day-head:first-child{padding-top:8px}
 
@@ -2047,11 +2048,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="comp"><h5>PaceRuler · fine / tight / over / compact</h5><div class="stack" id="ds-rulers"></div></div>
         <div class="comp"><h5>Chip · category / status / count / filter</h5><div class="rowx"><span class="chip cat" style="--c:var(--cat-boodschappen)">Boodschappen</span><span class="chip cat" style="--c:var(--cat-uiteten)">Uit eten</span><span class="chip cat" style="--c:var(--cat-vervoer)">Vervoer</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="chip fine">op schema</span><span class="chip tight">krap</span><span class="chip over">over</span><span class="chip count">3 te bevestigen</span><span class="chip">?</span><span class="chip filter" aria-pressed="true">Te controleren · 4</span></div></div>
         <div class="comp"><h5>Buttons · primary / secondary / text · 48 px</h5><div class="stack"><button class="btn primary">Bevestigen</button><button class="btn secondary">Koppel ABN AMRO</button><button class="btn text" style="width:auto">Ongedaan maken</button><div class="quick" style="margin-top:0"><button><span class="qa-icon" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span>Check</button><button><span class="qa-icon" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button><button><span class="qa-icon" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button></div></div></div>
-        <div class="comp"><h5>TransactionRow · default / needs review / commitment / income</h5><div class="list">
+        <div class="comp"><h5>TransactionRow · default / needs review / commitment / income / refunded</h5><div class="list">
           <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span><svg class="i ink-2"><use href="#i-receipt"/></svg></div><div class="l2">gisteren <span class="chip sm cat" style="--c:var(--cat-boodschappen)">Boodschappen</span></div></div><span class="t-amount">€ 67,42</span></div>
           <div class="row two"><span class="avatar" style="--c:var(--color-ink-3)">CC</span><div class="main"><div class="l1"><span class="name">Coffee Company</span><span class="chip sm">?</span></div><div class="l2">12 sep</div></div><span class="t-amount">€ 4,20</span></div>
           <div class="row two"><span class="avatar" style="--c:var(--cat-abonnementen)">ZI</span><div class="main"><div class="l1"><span class="name">Ziggo</span></div><div class="l2">10 sep · vaste last Ziggo</div></div><span class="t-amount">€ 52,00</span></div>
           <div class="row two"><span class="avatar income">WB</span><div class="main"><div class="l1"><span class="name">Werkgever B.V.</span></div><div class="l2">24 aug <span class="chip sm cat" style="--c:var(--cat-inkomen)">Inkomen</span></div></div><span class="t-amount">+ € 3.300,00</span></div>
+          <div class="row two refunded"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span></div><div class="l2">2 sep <span class="chip sm cat" style="--c:var(--cat-overig)">Overig</span> <span class="chip sm">terugbetaald</span></div></div><span class="t-amount">€ 39,95</span></div>
         </div></div>
         <div class="comp"><h5>ReceiptItemRow · item / qty / discount</h5><div class="list">
           <div class="item-row"><span class="name">Halfvolle melk 2L</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,29</span></div>
@@ -2184,9 +2186,10 @@ function txRow(t){
   if (t.mail) l2 += ' <span class="chip sm">e-mail</span>';
   if (t.pending) l2 += ' <span class="chip sm">e-mail</span> <span class="chip tight sm">in afwachting</span>';
   if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>`;
+  if (t.refunded) l2 += ' <span class="chip sm">terugbetaald</span>';
   const l3 = t.plan ? `<div class="l3">${t.plan}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
@@ -2601,6 +2604,7 @@ Object.assign(EN, {
 'Deze transactie is niet gevonden.':'This transaction was not found.','Deze bon is niet gevonden.':'This receipt was not found.','Naar transacties':'To transactions',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
+'terugbetaald':'refunded',
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -2665,6 +2669,7 @@ Object.assign(AR, {
 'Deze vaste last is niet gevonden.':'لم يُعثر على هذه التكلفة الثابتة.','Naar vaste lasten':'إلى التكاليف الثابتة',
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
+'terugbetaald':'مُسترد',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],

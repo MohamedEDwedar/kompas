@@ -45,6 +45,7 @@ export function fixtureViews(f: Fixture) {
       commitmentLabel: commitment?.confirmed ? commitment.label : null, // repos/transactions.ts: confirmed only
       receiptId: t.receiptId ?? null,
       needsReview: !!t.needsReview,
+      refunded: t.refundedAt != null,
       externalRef: t.externalRef ?? null,
       source: t.source!,
       accountId: t.accountId!,

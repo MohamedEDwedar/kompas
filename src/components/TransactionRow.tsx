@@ -45,7 +45,8 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {/* A pending purchase renders like any other row: txRow() (7-js.html:93) adds only its chips. */}
-          <Txt weight="500" color={color.ink} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tx.name}</Txt>
+          {/* prototype/parts/1-head.html `.row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}` */}
+          <Txt weight="500" color={color.ink} numberOfLines={1} textStyle={{ flexShrink: 1, ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.name}</Txt>
           {/* txRow() (7-js.html:101) uses a plain `svg.i` here: the 20px size-icon default. */}
           {tx.hasReceipt && <Icon name="receipt" color={color['ink-2']} />}
           {tx.needsReview && <Chip label="?" sm />}
@@ -73,13 +74,15 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
             <Chip label={t('e-mail')} sm />
           ) : null}
           {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey="openstaand" sm />}
+          {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
+          {tx.refunded && <Chip label={t('terugbetaald')} sm />}
         </View>
         {/* prototype/parts/1-head.html `.row .main .l3` (task-12e): the plan text gets its own line
             under the chips instead of trailing them in the nowrap `l2` row — Yoga has no min-content
             floor, so a shrinking trailing Text there collapsed to near-0 width on native (task-12e brief). */}
         {tx.klarnaPlan && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tx.klarnaPlan}</Txt>}
       </View>
-      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} />
+      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} strike={tx.refunded} />
     </Press>
   );
 }

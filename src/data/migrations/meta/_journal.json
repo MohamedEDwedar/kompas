@@ -22,6 +22,13 @@
       "when": 1790134900398,
       "tag": "0002_equal_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1790173662699,
+      "tag": "0003_stormy_the_executioner",
+      "breakpoints": true
     }
   ]
 }
