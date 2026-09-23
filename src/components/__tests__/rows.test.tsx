@@ -119,6 +119,16 @@ test('QuickAction renders every item and fires its own onPress', async () => {
   expect(onPress).toHaveBeenCalled();
 });
 
+// 1-head.html:175 `.quick{grid-template-columns:repeat(3,1fr)}`: a fourth item starts a new row and stays
+// one column wide (flexBasis/flexGrow wrapping used to stretch it across the whole row).
+test('QuickAction lays items out as a three-column grid', async () => {
+  const item = (label: string) => ({ icon: 'scale' as const, label, color: '#2557D6', onPress: () => {} }); // eslint-disable-line design
+  const { getAllByTestId } = await render(<QuickAction items={['A', 'B', 'C', 'D'].map(item)} />);
+  const rows = getAllByTestId('quick-row');
+  expect(rows).toHaveLength(2);
+  expect(rows.map((r) => r.children.length)).toEqual([3, 3]);
+});
+
 test('SearchField renders value and calls onChange', async () => {
   const onChange = jest.fn();
   const { getByDisplayValue } = await render(<SearchField value="ah" placeholder="Zoek" onChange={onChange} />);
