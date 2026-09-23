@@ -18,10 +18,10 @@ import { formatCents } from '@/lib/money';
 export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, next, last, onAdjust, onAddPurchase }: {
   name: string;
   initials: string;
-  sourcesLabel: string;
+  sourcesLabel: string | null;
   outstandingCents: number;
-  next: { cents: number; date: string };
-  last: { cents: number; date: string };
+  next: { cents: number; date: string } | null;
+  last: { cents: number; date: string } | null;
   onAdjust: () => void;
   onAddPurchase: () => void;
 }) {
@@ -33,15 +33,15 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
         <Avatar initials={initials} categoryKey="openstaand" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>
+          {sourcesLabel && <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>}
         </View>
         {/* prototype/parts/4b-extra-screens.html:218 `.t-amount-l` shows the headline as whole euros
             ("€ 412", no cents) — the KvRow amounts below it keep the cents. */}
         <MoneyText cents={outstandingCents} size="l" whole />
       </View>
       <View style={{ marginTop: 8 }}>
-        <KvRow k={t('volgende-termijn', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />
-        <KvRow k={t('laatste-betaling', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents), last.date, lang)}</Txt>} />
+        {next && <KvRow k={t('volgende-termijn', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />}
+        {last && <KvRow k={t('laatste-betaling', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents), last.date, lang)}</Txt>} />}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
         <View style={{ flex: 1 }}><Button label={t('saldo-aanpassen', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>

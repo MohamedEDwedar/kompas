@@ -197,7 +197,7 @@ test('income sources and seen list, in the prototype order (prototype/parts/4b-e
 });
 test('liabilities and purchases, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanLiabilities)', () => {
   const v = fixtureViews(fixture);
-  const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
   expect(m.liabilities[0].initials).toBe('KL');
@@ -207,11 +207,11 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
     ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
-  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(en.meta).toBe('€ 412 at 1 provider · next instalment 5 Oct');
   expect(en.purchases.map((p) => p.note)).toEqual(['3 × € 34,33 · next 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
-  const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(ar.meta).toBe('⁦€ 412⁩ لدى مزوّد واحد · القسط التالي 5 أكتوبر');
   expect(ar.purchases.map((p) => p.note)).toEqual(['3 × ⁦€ 34,33⁩ · التالي 5 أكتوبر', 'ادفع لاحقًا · يستحق 28 سبتمبر', 'شوهد في البنك 5 أغسطس · عيّن متجرًا']);
 });
