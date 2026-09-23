@@ -82,3 +82,16 @@ test('state=empty shows the no-transactions empty state and no filter chips', as
   expect(getByText('No transactions yet')).toBeTruthy();
   expect(queryByText('This period')).toBeNull();
 });
+
+test('a real empty database (no ?state=) shows the no-transactions empty state, not "nothing found"', async () => {
+  const { getByText, queryByText } = await renderScreen([]);
+  expect(getByText('No transactions yet')).toBeTruthy();
+  expect(queryByText('Clear search')).toBeNull();
+  expect(queryByText('This period')).toBeNull();
+});
+
+test('still loading (no data yet) shows neither empty state', async () => {
+  const { queryByText } = await renderScreen(undefined);
+  expect(queryByText('No transactions yet')).toBeNull();
+  expect(queryByText('Clear search')).toBeNull();
+});

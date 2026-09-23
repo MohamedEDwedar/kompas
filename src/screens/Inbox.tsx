@@ -34,7 +34,7 @@ export function Inbox() {
     else if (row.toast) showToast(row.toast);
   }
 
-  const isEmpty = state === 'empty';
+  const isEmpty = state === 'empty' || data?.length === 0;
 
   return (
     <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>

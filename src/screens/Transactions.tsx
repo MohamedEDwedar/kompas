@@ -55,7 +55,8 @@ export function Transactions() {
     router.push(tx.kind === 'purchase' ? `/purchases/${tx.id}` : `/transactions/${tx.id}`);
   }
 
-  const isEmptyDataset = state === 'empty';
+  // Data-driven, not just the demo overlay: a real empty db must not read as "Nothing found for ''".
+  const isEmptyDataset = state === 'empty' || (rows?.length === 0 && !query);
 
   return (
     <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)}>
@@ -84,7 +85,7 @@ export function Transactions() {
           action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
           paddingTop={96}
         />
-      ) : groups.length === 0 ? (
+      ) : rows === undefined ? null : groups.length === 0 ? (
         <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
       ) : (
         groups.map((g) => (

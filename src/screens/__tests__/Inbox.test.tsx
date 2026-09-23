@@ -87,3 +87,9 @@ test('state=empty shows the empty state and no alert rows', async () => {
   expect(getByText('Nothing new.')).toBeTruthy();
   expect(queryByText('Disney+')).toBeNull();
 });
+
+test('a real empty inbox (no ?state=) shows the empty state, not two empty section cards', async () => {
+  const { getByText, queryByText } = await renderScreen([]);
+  expect(getByText('Nothing new.')).toBeTruthy();
+  expect(queryByText('Earlier')).toBeNull();
+});
