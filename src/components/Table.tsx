@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useRef, useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { useTheme, statusColor } from '@/lib/theme';
@@ -39,12 +39,24 @@ type OnLayout = (e: LayoutChangeEvent) => void;
 export function columnWidth(maxW: number[], minW: number[], rowWidth: number, i: number): { minWidth?: number; width?: number } {
   const sumMax = maxW.reduce((a, w) => a + w, 0);
   const sumMin = minW.reduce((a, w) => a + w, 0);
+  if (sumMax <= 0) return {};
   if (sumMax <= rowWidth) return { minWidth: maxW[i] * (rowWidth / sumMax) };
   const f = sumMax > sumMin ? Math.min(1, Math.max(0, rowWidth - sumMin) / (sumMax - sumMin)) : 0;
   return { width: minW[i] + (maxW[i] - minW[i]) * f };
 }
 
-export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; rulers?: (ReactNode | null)[] }) {
+type TableProps = { head: string[]; rows: Cell[][]; rulers?: (ReactNode | null)[] };
+
+// The measured widths only ever grow (below), so a new language or new content must start from zero: the
+// body is keyed by the language and every text it shows (review m3 — a cached query switching en → ar or
+// back would otherwise keep the other language's wider columns).
+export function Table(props: TableProps) {
+  const lang = useSession((s) => s.lang);
+  const sig = `${lang}:${JSON.stringify([props.head, props.rows.map((r) => r.map((c) => [c.text, c.sub ?? '']))])}`;
+  return <TableBody key={sig} {...props} />;
+}
+
+function TableBody({ head, rows, rulers }: TableProps) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const headLineHeight = normalLineHeight(12, lang);
@@ -73,9 +85,10 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
   // Widths are ceil'd whole pixels (RN Web's onLayout rounds down: a 37.27px "€ 420" reports 37, which
   // clipped cells to an ellipsis before) and only ever grow, so the measure converges in one pass.
   const columnCount = head.length;
-  const maxRef = useRef<number[]>(new Array(columnCount).fill(0));
+  // -1 = not reported yet (an empty cell legitimately reports 0).
+  const maxRef = useRef<number[]>(new Array(columnCount).fill(-1));
   const minRef = useRef<number[]>(new Array(columnCount).fill(0));
-  const [maxW, setMaxW] = useState<number[]>(() => new Array(columnCount).fill(0));
+  const [maxW, setMaxW] = useState<number[]>(() => new Array(columnCount).fill(-1));
   const [minW, setMinW] = useState<number[]>(() => new Array(columnCount).fill(0));
   const [rowWidth, setRowWidth] = useState(0);
   const grow = useCallback((kind: 'max' | 'min', ci: number, e: LayoutChangeEvent) => {
@@ -90,11 +103,14 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
     });
   }, []);
 
-  const known = rowWidth > 0 && maxW.every((w) => w > 0);
+  const known = rowWidth > 0 && maxW.every((w) => w >= 0);
   const colWidth = (i: number) => (known ? columnWidth(maxW, minW, rowWidth, i) : {});
-  // th/td `text-align:end`: right in LTR; in Arabic the head cells are RTL (end = left) while the numeric
-  // body cells are `direction:ltr` (end = right). Only visible once a cell wraps.
-  const headAlign = lang === 'ar' ? 'left' : 'right';
+  // th/td `text-align:end` (only visible once a cell wraps). The numeric body cells are LTR paragraphs, where
+  // 'right' is the end on every platform. The Arabic head cells are RTL paragraphs, whose end is the left:
+  // on web that is textAlign 'left', but native treats textAlign as flow-relative in an RTL paragraph
+  // (Android TextLayoutManager.getTextAlignment: 'right' → ALIGN_OPPOSITE; iOS swaps left/right in RTL), so
+  // the same physical left is 'right' there — one flip, not two (review m2; to confirm on the kompas-p8 pass).
+  const headAlign = lang === 'ar' ? Platform.select<'left' | 'right'>({ web: 'left', default: 'right' }) : 'right';
 
   const headText = (h: string, i: number, onLayout?: OnLayout) => (
     <Txt weight="500" color={color['ink-2']} onLayout={onLayout} textStyle={{ fontSize: 12, lineHeight: headLineHeight, ...(i > 0 ? { textAlign: headAlign } : null) }}>
@@ -141,6 +157,9 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
       {/* prototype/parts/1-head.html:375-378 `.tbl{border-collapse:collapse}` / `.tbl th`/`.tbl td{padding:
           Npx 0 Mpx}` — zero horizontal padding and no border-spacing, so adjacent columns touch with no
           gap (a `gap` here ate real width the column sizing above needs). */}
+      {/* Invisible (but laid out, so the page does not move) until the widths land: the first frame is per-row
+          auto layout, which on native would visibly overflow and snap on ar Compare (review m1). */}
+      <View style={{ opacity: known ? 1 : 0 }}>
       <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
         {head.map((h, i) => (
           <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { ...colWidth(i), flexShrink: 0, alignItems: 'flex-end' }}>
@@ -180,6 +199,7 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
           )}
         </View>
       ))}
+      </View>
     </View>
   );
 }

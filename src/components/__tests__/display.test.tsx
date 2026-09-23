@@ -1,4 +1,5 @@
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
 import { HealthFigure } from '../HealthFigure';
@@ -57,6 +58,39 @@ test('table column widths follow HTML auto layout (squeezed and slack)', () => {
   [110.05, 96.59, 90.13, 41.23].forEach((want, i) => expect(got[i]).toBeCloseTo(want, 1));
   const enMax = [100.52, 89.48, 85.28, 57.02];
   expect(columnWidth(enMax, [60.78, 25.2, 25.2, 57.02], 338, 1).minWidth).toBeCloseTo(91.02, 1);
+});
+
+// Review m1/m3: the table stays invisible until every column has been measured (no first-frame jump), and a
+// language change starts the measure again (widths only grow, so the old language's would stick).
+test('table is invisible until measured, and re-measures after a language change', async () => {
+  type Node = { props: { style?: unknown; onLayout?: unknown }; parent: Node | null };
+  const opacityOf = (n: Node | null): number | undefined => {
+    for (let x = n; x; x = x.parent) {
+      const st = StyleSheet.flatten(x.props.style as never) as { opacity?: number } | undefined;
+      if (st?.opacity !== undefined) return st.opacity;
+    }
+    return undefined;
+  };
+  const layout = (width: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height: 20 } } });
+  const measureAll = async (q: Awaited<ReturnType<typeof render>>) => {
+    for (const el of q.getAllByText(/./, { includeHiddenElements: true })) {
+      if (el.props.onLayout) await fireEvent(el, 'layout', layout(40));
+    }
+    let row = q.getByText('Categorie') as unknown as Node | null;
+    while (row && !row.props.onLayout) row = row.parent;
+    await fireEvent(row as never, 'layout', layout(300));
+  };
+  const before = useSession.getState().lang;
+  useSession.setState({ lang: 'nl' });
+  const table = <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420' }]]} />;
+  const q = await render(table);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(0);
+  await measureAll(q);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(1);
+  await act(async () => useSession.setState({ lang: 'en' }));
+  await q.rerender(table);
+  expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(0);
+  await act(async () => useSession.setState({ lang: before }));
 });
 
 test('table skips the ruler row when null', async () => {
