@@ -1,5 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
 import { HealthFigure } from '../HealthFigure';
@@ -91,6 +91,52 @@ test('table is invisible until measured, and re-measures after a language change
   await q.rerender(table);
   expect(opacityOf(q.getByText('Categorie') as unknown as Node)).toBe(0);
   await act(async () => useSession.setState({ lang: before }));
+});
+
+// Walks the host tree from the render root (no text to start from in an empty table).
+type HostNode = { type: unknown; props: Record<string, unknown>; children: (HostNode | string)[] };
+const hostNodes = (n: HostNode | null): HostNode[] =>
+  !n ? [] : [n, ...n.children.flatMap((c) => (typeof c === 'string' ? [] : hostNodes(c)))];
+// The visibility wrapper is the one View carrying an opacity that is not the aria-hidden measure layer.
+const tableOpacity = (root: HostNode | null) =>
+  hostNodes(root)
+    .map((x) => ({ x, st: StyleSheet.flatten(x.props.style as never) as { opacity?: number } | undefined }))
+    .find(({ x, st }) => st?.opacity !== undefined && !x.props['aria-hidden'])?.st?.opacity;
+const layoutAll = async (root: HostNode | null) => {
+  for (const x of hostNodes(root)) {
+    if (typeof x.props.onLayout === 'function') await fireEvent(x as never, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 20 } } });
+  }
+};
+
+// Review m1 edge cases: a table with no columns, or no rows, still becomes visible once laid out.
+test.each([
+  ['no columns', { head: [] as string[], rows: [] as never[] }],
+  ['a head but no rows', { head: ['Categorie', 'Nibud'], rows: [] as never[] }],
+])('table with %s becomes visible after layout, never stuck at opacity 0', async (_name, props) => {
+  const q = await render(<Table head={props.head} rows={props.rows} />);
+  expect(tableOpacity(q.root as unknown as HostNode)).toBe(0);
+  await layoutAll(q.root as unknown as HostNode);
+  expect(tableOpacity(q.root as unknown as HostNode)).toBe(1);
+});
+
+// Review m2: an Arabic wrapped head aligns to the RTL paragraph's end (the left). Web takes 'left'; native
+// treats textAlign as flow-relative in RTL, so it takes 'right'. Dutch (LTR) is 'right' everywhere.
+test.each([
+  ['ar', 'web', 'left'],
+  ['ar', 'android', 'right'],
+  ['nl', 'web', 'right'],
+  ['nl', 'android', 'right'],
+] as const)('table head textAlign in %s on %s is %s', async (lang, os, want) => {
+  const before = useSession.getState().lang;
+  const restore = jest.replaceProperty(Platform, 'OS', os);
+  useSession.setState({ lang });
+  try {
+    const { getByText } = await render(<Table head={['Categorie', 'Verschil']} rows={[]} />);
+    expect(StyleSheet.flatten(getByText('Verschil').props.style).textAlign).toBe(want);
+  } finally {
+    restore.restore();
+    useSession.setState({ lang: before });
+  }
 });
 
 test('table skips the ruler row when null', async () => {

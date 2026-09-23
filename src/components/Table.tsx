@@ -110,7 +110,7 @@ function TableBody({ head, rows, rulers }: TableProps) {
   // on web that is textAlign 'left', but native treats textAlign as flow-relative in an RTL paragraph
   // (Android TextLayoutManager.getTextAlignment: 'right' → ALIGN_OPPOSITE; iOS swaps left/right in RTL), so
   // the same physical left is 'right' there — one flip, not two (review m2; to confirm on the kompas-p8 pass).
-  const headAlign = lang === 'ar' ? Platform.select<'left' | 'right'>({ web: 'left', default: 'right' }) : 'right';
+  const headAlign = lang === 'ar' ? (Platform.OS === 'web' ? 'left' : 'right') : 'right';
 
   const headText = (h: string, i: number, onLayout?: OnLayout) => (
     <Txt weight="500" color={color['ink-2']} onLayout={onLayout} textStyle={{ fontSize: 12, lineHeight: headLineHeight, ...(i > 0 ? { textAlign: headAlign } : null) }}>
