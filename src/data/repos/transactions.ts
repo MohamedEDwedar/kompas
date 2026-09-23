@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, like, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, like, lte, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { maskIban, shortName } from './accounts';
@@ -161,7 +161,8 @@ export async function getTransactionByHash(db: Db, hash: string): Promise<TxDeta
 /** Every category, grouped by kind for CategoryPicker (Task 9) — the real taxonomy, not a curated subset. */
 export interface CategoryRow { id: number; key: string; label: string; kind: string }
 export async function listCategories(db: Db): Promise<CategoryRow[]> {
-  const rows = await db.select({ id: categories.id, key: categories.key, label: categories.name, kind: categories.kind }).from(categories);
+  // Category id order is the prototype's own order (7-js.html CATKEY); never rely on SQLite's scan order.
+  const rows = await db.select({ id: categories.id, key: categories.key, label: categories.name, kind: categories.kind }).from(categories).orderBy(asc(categories.id));
   return rows;
 }
 

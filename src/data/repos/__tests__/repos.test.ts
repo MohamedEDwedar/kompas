@@ -241,3 +241,22 @@ test('listUnlinkedReceipts returns the Jumbo/Lidl rows with their real item coun
   expect(rows.find((r) => r.merchant === 'Jumbo' && r.purchasedAt.startsWith('2026-08-23'))).toMatchObject({ itemCount: 8, totalCents: 2390, source: 'photo' });
   expect(rows.find((r) => r.merchant === 'Lidl' && r.purchasedAt.startsWith('2026-08-26'))).toMatchObject({ itemCount: 11, totalCents: 4112, source: 'lidl' });
 });
+
+// Order pinned to the prototype (final review #7): BUDGETS in prototype/parts/7-js.html (= budget id order in
+// the fixture) and CATKEY / the category dictionaries there (= category id order).
+test('listBudgetsWithSpend returns budgets in the prototype BUDGETS order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
+});
+
+test('listCategories returns categories in the prototype CATKEY order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listCategories(db);
+  expect(rows.map((r) => r.key)).toEqual([
+    'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
+    'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
+  ]);
+});

@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, transactions } from '../schema';
 
@@ -23,7 +23,8 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
       medianCents: budgets.medianCents,
     })
     .from(budgets)
-    .innerJoin(categories, eq(budgets.categoryId, categories.id));
+    .innerJoin(categories, eq(budgets.categoryId, categories.id))
+    .orderBy(asc(budgets.id)); // prototype BUDGETS order (7-js.html); never rely on SQLite's scan order
 
   const spendRows = await db
     .select({
