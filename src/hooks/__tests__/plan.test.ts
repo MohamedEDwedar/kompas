@@ -144,6 +144,23 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', 
   expect(ar!.meta).toBe('جمعية الإسكان · شهريًا، يوم 24');
   expect(ar!.contract).toEqual({ label: 'عقد الإيجار', sub: 'غير محدد المدة · مهلة إلغاء شهر' });
   expect(ar!.history.map((h) => h.date)).toEqual(['24 أغسطس', '24 يوليو', '24 يونيو']);
+  // Final-review M6: Huur keeps the prototype's "HW" and its own dialog literals ...
+  expect([m!.initials, m!.inactiveTitle, m!.inactiveToast]).toEqual(['HW', 'Huur niet meer actief?', 'Huur op niet actief gezet']);
+  expect([en!.inactiveTitle, en!.inactiveToast]).toEqual(['Rent no longer active?', 'Rent set to inactive']);
+  expect([ar!.inactiveTitle, ar!.inactiveToast]).toEqual(['الإيجار لم يعد نشطًا؟', 'الإيجار غير نشط الآن']);
+});
+test('fixed cost detail for any other commitment: own initials, dialog text, no Huur demo caption; unknown id is null (M6)', () => {
+  const v = fixtureViews(fixture);
+  const netflix = buildFixedDetail({ now: DEMO_NOW, lang: 'en', demo: true, commitments: v.commitments, series: [], paidThisCycle: null }, 9)!;
+  expect(netflix.label).toBe('Netflix');
+  expect(netflix.initials).toBe('N');
+  expect(netflix.seriesCaption).toBe('');
+  expect(netflix.history).toEqual([]);
+  expect(netflix.contract).toBeNull();
+  expect([netflix.inactiveTitle, netflix.inactiveToast]).toEqual(['Netflix no longer active?', 'Netflix set to inactive']);
+  const energieAr = buildFixedDetail({ now: DEMO_NOW, lang: 'ar', demo: true, commitments: v.commitments, series: [], paidThisCycle: null }, 2)!;
+  expect(energieAr.inactiveTitle).toBe(`${energieAr.label} لم يعد نشطًا؟`);
+  expect(buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: [], paidThisCycle: null }, Number('onbekend'))).toBeNull();
 });
 test('goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.html:160,166)', () => {
   const v = fixtureViews(fixture);

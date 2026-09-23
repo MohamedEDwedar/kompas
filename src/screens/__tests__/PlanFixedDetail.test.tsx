@@ -6,7 +6,8 @@ import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
@@ -22,6 +23,9 @@ function textOf(node: { props: { children?: unknown } }): string {
 
 const MODEL: FixedDetailModel = {
   label: 'Rent',
+  initials: 'HW',
+  inactiveTitle: 'Rent no longer active?',
+  inactiveToast: 'Rent set to inactive',
   provider: 'Housing association',
   meta: 'Housing association · monthly, 24th',
   amountCents: 115000,
@@ -59,6 +63,19 @@ test('renders identity, amount card, chart caption, contract row and history, in
   expect(getByText('indefinite · 1 month notice')).toBeTruthy();
   const historyDates = getAllByText(/24 Aug|24 Jul|24 Jun/).map(textOf);
   expect(historyDates).toEqual(['24 Aug', '24 Jul', '24 Jun']);
+});
+
+// Kept ahead of the tests that open sheets/dialogs: RNTL v14's async render() after a store mutation in a
+// prior test intermittently returns an empty tree (see the dialog test below).
+test('an unknown commitment (null model) keeps the back header and shows a not-found state with one button', async () => {
+  const { getByTestId, getByText, queryByText } = await renderScreen(null);
+  expect(getByTestId('screen-plan-fixed-detail')).toBeTruthy();
+  expect(getByText('This fixed cost was not found.')).toBeTruthy();
+  expect(queryByText('Edit')).toBeNull();
+  await fireEvent.press(getByText('Fixed costs'));
+  expect(mockBack).toHaveBeenCalled();
+  await fireEvent.press(getByText('To fixed costs'));
+  expect(mockReplace).toHaveBeenCalledWith('/plan/fixed');
 });
 
 test('Edit opens the candidate sheet; the contract row navigates to Contracts', async () => {
@@ -100,6 +117,6 @@ test('No longer active opens the inactive dialog; Cancel closes it with no toast
 });
 
 test('renders nothing while the model is still loading', async () => {
-  const { queryByTestId } = await renderScreen(null);
+  const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-fixed-detail')).toBeNull();
 });

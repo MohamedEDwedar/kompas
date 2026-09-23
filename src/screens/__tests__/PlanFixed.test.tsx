@@ -49,13 +49,11 @@ test('renders the title, summary, every group and row, in the prototype order', 
   expect(getByText('not seen for 2 periods')).toBeTruthy();
 });
 
-test('only the Huur row (id 1) navigates, to the stable demo-huur route', async () => {
-  const { getByText, queryByText } = await renderScreen();
+test('every row opens its own detail by commitment id (final-review M6)', async () => {
+  const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Rent'));
-  expect(mockPush).toHaveBeenCalledWith('/plan/fixed/demo-huur');
-  mockPush.mockClear();
-  // Municipality (id 6, quarterly) has no onclick in the prototype — pressing it does nothing.
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/fixed/1');
   await fireEvent.press(getByText('Municipality'));
-  expect(mockPush).not.toHaveBeenCalled();
-  expect(queryByText('Municipality')).toBeTruthy();
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/fixed/6');
+  expect(mockPush).toHaveBeenCalledTimes(2);
 });

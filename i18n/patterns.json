@@ -115,6 +115,16 @@
     "ar": "$1 · بعد الاحتياطي"
   },
   {
+    "source": "/^(.+) niet meer actief\\?$/",
+    "en": "$1 no longer active?",
+    "ar": "$1 لم يعد نشطًا؟"
+  },
+  {
+    "source": "/^(.+) op niet actief gezet$/",
+    "en": "$1 set to inactive",
+    "ar": "$1 غير نشط الآن"
+  },
+  {
     "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
     "en": "(function)",
     "ar": "(function)"

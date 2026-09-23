@@ -4,9 +4,10 @@ import { getCommitmentPaidThisCycle, listCommitmentDetails } from '@/data/repos/
 import { getCategorySeries } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { FIXED_DETAIL_CONTRACT, FIXED_DETAIL_HISTORY } from '@/data/demo/fixedDetail';
+import { FIXED_DETAIL_CONTRACT, FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
 import { t, tr } from '@/i18n';
-import { commitmentMonthlyOnDay, expectedOn, paidOn } from '@/i18n/compose';
+import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
+import { initials } from '@/components/Avatar';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
@@ -25,6 +26,9 @@ export interface FixedDetailContract {
 
 export interface FixedDetailModel {
   label: string;
+  initials: string;
+  inactiveTitle: string;
+  inactiveToast: string;
   provider: string;
   meta: string;
   amountCents: number;
@@ -65,8 +69,12 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     : { text: expectedOn(formatDay(expectedIso, 'nl'), i.lang), tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
   const contract = i.demo ? FIXED_DETAIL_CONTRACT[c.id] : undefined; // ponytail: no real commitment→contract link for Huur outside demo
+  const label = tr(c.label, i.lang);
   return {
-    label: tr(c.label, i.lang),
+    label,
+    initials: (i.demo && FIXED_DETAIL_INITIALS[c.id]) || initials(label),
+    inactiveTitle: noLongerActiveQuestion(c.label, i.lang),
+    inactiveToast: setInactive(c.label, i.lang),
     provider,
     meta: commitmentMonthlyOnDay(provider, c.dueDay, i.lang),
     amountCents: c.amountCents,
@@ -77,7 +85,8 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     // "12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)" is the prototype's own literal caption for
     // this exact series (prototype/parts/4b-extra-screens.html:198); a real caption formula (from/to/%
     // change derived from the series) is Phase 3/8 work.
-    seriesCaption: i.demo ? t('12-maanden-eur-1-100-eur-1-150-sinds-juli-4-5', i.lang) : '', // ponytail: no real caption formula yet
+    // Huur's literal caption belongs to Huur's demo series only (the only commitment with demo detail data).
+    seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-maanden-eur-1-100-eur-1-150-sinds-juli-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
   };
@@ -101,11 +110,13 @@ export function useFixedDetail(id: number) {
       // The spark series is the commitment's own category (not always 'wonen' — task-5-fix2.md ruling
       // W4), so it's fetched after the commitment lookup, not in the same Promise.all.
       const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
-      const series = await getCategorySeries(db, categoryKey, demo);
+      // In demo only Huur has detail data; demoAnalytics.fixedSeries is Huur's own rent history, so any
+      // other demo commitment gets no series rather than Huur's.
+      const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo);
       // ponytail: demoAnalytics.fixedSeries is demo-only reference data — outside demo an empty real
       // series (getCategorySeries has no real rows yet either, this phase) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
-      const filledSeries = series.length ? series : demo ? demoAnalytics.fixedSeries : [];
+      const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
       return buildFixedDetail({ now, lang, demo, commitments, series: filledSeries, paidThisCycle }, id);
     },
   });

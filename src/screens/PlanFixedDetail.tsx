@@ -8,6 +8,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { Chip } from '@/components/Chip';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
 import { KvRow } from '@/components/KvRow';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
@@ -28,13 +29,21 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
   const { data: model } = useFixedDetail(id);
 
-  if (!model) return null;
-
-  // "HW" (4b-extra-screens.html:191): the same language-independent literal as useTransaction.ts's
-  // DETAIL_AVATAR_INITIALS['woningstichting'] ("Huur" -> "Rent" in en still shows "HW", per the
-  // captured en reference) — kept inline since Huur is the only fixed-detail row wired up yet.
-  const avatarInitials = 'HW';
-  const chipStatus = model.status.tone; // always 'fine' (task-5-fix3.md item 5: "betaald" reuses the fine tone)
+  if (model === undefined) return null; // still loading
+  // An unknown id (a NaN or stale route param, a deleted commitment): the header stays so there is always
+  // a way back, and the body says what happened with one button, like every other empty state.
+  if (model === null) {
+    return (
+      <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+        <ScreenHeader back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }} />
+        <EmptyState
+          icon="bank"
+          text={t('deze-vaste-last-is-niet-gevonden', lang)}
+          action={{ label: t('naar-vaste-lasten', lang), onPress: () => router.replace('/plan/fixed') }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -44,7 +53,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
-          <Avatar initials={avatarInitials} categoryKey={model.categoryKey} />
+          <Avatar initials={model.initials} categoryKey={model.categoryKey} />
           <View>
             <Txt style="title">{model.label}</Txt>
             <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
@@ -53,7 +62,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
           <KvRow k={t('bedrag', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
-          <KvRow k={t('deze-periode', lang)} v={<Chip label={model.status.text} variant={chipStatus ? 'status' : 'default'} status={chipStatus} sm />} />
+          <KvRow k={t('deze-periode', lang)} v={<Chip label={model.status.text} variant={model.status.tone ? 'status' : 'default'} status={model.status.tone} sm />} />
           <KvRow k={t('categorie', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
         </Card>
 
@@ -88,11 +97,11 @@ export function PlanFixedDetail({ id }: { id: number }) {
           padding={0}
           style={{ marginTop: 24, alignSelf: 'flex-start' }}
           onPress={() => openDialog('inactive', {
-            title: t('huur-niet-meer-actief', lang),
+            title: model.inactiveTitle,
             body: t('de-vaste-last-wordt-uit-je-plan-gehaald-eerdere-', lang),
             actions: [
               { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('niet-meer-actief', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('huur-op-niet-actief-gezet', lang)); } },
+              { label: t('niet-meer-actief', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(model.inactiveToast); } },
             ],
           })}
         />

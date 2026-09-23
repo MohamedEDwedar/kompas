@@ -11,11 +11,11 @@ import { useSession } from '@/state/session';
 import { useFixed, type FixedRow } from '@/hooks/useFixed';
 import { t } from '@/i18n';
 
-// prototype/parts/3-scan-plan.html:108-133 Screen/PlanFixed. Only the Huur row carries
-// `onclick="go('plan-fixed-detail')"` in the prototype (line 115) — the other 9 rows are plain,
-// unpressed `<button>`s (no onclick at all). Huur is fixture.ts's commitment id 1; routes.json's own
-// stable slug for it is `/plan/fixed/demo-huur` (gen-routes.mjs), which is what this pushes to rather
-// than `/plan/fixed/1` so the visual gate's route and this row's real navigation match.
+// prototype/parts/3-scan-plan.html:108-133 Screen/PlanFixed. The prototype wires only the Huur row
+// (`onclick="go('plan-fixed-detail')"`, line 115) because it has only Huur's detail screen; the app has a
+// detail for every commitment, so every row opens `/plan/fixed/<id>` (final-review M6 — a real db's rows
+// must not be inert). `/plan/fixed/demo-huur` stays as the visual gate's stable alias for id 1 in
+// app/(tabs)/plan/fixed/[id].tsx.
 function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void }) {
   const { color, size } = useTheme();
   const statusTextColor = row.status.tone === 'tight' ? statusColor('tight').fg : color['ink-2'];
@@ -54,7 +54,7 @@ export function PlanFixed() {
             <SectionHeader title={g.title} />
             <List card>
               {g.rows.map((r) => (
-                <FixedRowItem key={r.id} row={r} onPress={r.id === 1 ? () => router.push('/plan/fixed/demo-huur') : undefined} />
+                <FixedRowItem key={r.id} row={r} onPress={() => router.push(`/plan/fixed/${r.id}`)} />
               ))}
             </List>
           </View>

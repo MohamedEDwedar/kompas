@@ -308,6 +308,10 @@ export const fixedSummary = (total: string, paid: string, remaining: string, lan
 
 // PlanHub/PlanBudgets' own "€ 1.120 per periode" — same demo-literal-vs-real split as fixedSummary.
 export const perPeriod = (amount: string, lang?: Lang) => tr(`${amount} per periode`, lang);
+// PlanFixedDetail's "Niet meer actief" dialog title and toast for any commitment (label is the raw Dutch
+// label); Huur's own demo literals ("Huur niet meer actief?") are exact dictionary hits.
+export const noLongerActiveQuestion = (label: string, lang?: Lang) => tr(`${label} niet meer actief?`, lang);
+export const setInactive = (label: string, lang?: Lang) => tr(`${label} op niet actief gezet`, lang);
 // Stage D2 Task 10 (Insights overview/category/leaks/health) and Task 11 (groceries tree, subcategory,
 // product, movers, compare) share this one: CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5)
 // is the same "start – end" shape Task 11's groceries/subcategory/compare headers use. startLabel/

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T07:40:32.067Z",
+  "generated": "2026-09-23T07:44:03.497Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 848,
+  "count": 850,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4135,6 +4135,16 @@
       "en": "December",
       "ar": "ديسمبر"
     },
+    "deze-vaste-last-is-niet-gevonden": {
+      "nl": "Deze vaste last is niet gevonden.",
+      "en": "This fixed cost was not found.",
+      "ar": "لم يُعثر على هذه التكلفة الثابتة."
+    },
+    "naar-vaste-lasten": {
+      "nl": "Naar vaste lasten",
+      "en": "To fixed costs",
+      "ar": "إلى التكاليف الثابتة"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4361,6 +4371,16 @@
       "source": "/^(€ [\\d.,]+) · na buffer$/",
       "en": "$1 · after buffer",
       "ar": "$1 · بعد الاحتياطي"
+    },
+    {
+      "source": "/^(.+) niet meer actief\\?$/",
+      "en": "$1 no longer active?",
+      "ar": "$1 لم يعد نشطًا؟"
+    },
+    {
+      "source": "/^(.+) op niet actief gezet$/",
+      "en": "$1 set to inactive",
+      "ar": "$1 غير نشط الآن"
     },
     {
       "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
