@@ -61,7 +61,7 @@ function t(s){
   const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2]; if (!core) return s;
   let r = DICTS[lang][core];
   if (r === undefined){ r = core; for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep); }
-  if (lang === 'ar') r = r.replace(/[−+]?\s?€\s?[\d.,]+/g, a => '⁦' + a + '⁩'); // LTR isolate around every amount
+  if (lang === 'ar') r = r.replace(/(?:[−+]\s?)?€\s?[\d.,]+/g, a => '⁦' + a + '⁩'); // LTR isolate around every amount (a sign may carry its space; a bare leading space stays outside, so "من € 480" keeps its gap)
   return m[1] + r + m[3];
 }
 let lang = 'nl';

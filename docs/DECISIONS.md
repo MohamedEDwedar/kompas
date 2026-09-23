@@ -259,3 +259,9 @@ screens that show them are built (the prototype is the source of truth, so the p
   merchant-rule text both keep "Gemeente Veghel" — the prototype's own CandidateEdit flow implies the owner
   renames/shortens a detected candidate on confirmation, and this is that one instance of it (task-5-fix2.md
   fix #1).
+
+## 2026-09-23 — Stage D2 close-out: Arabic amount isolate (review I1, source fix for triage #13)
+
+- **Rule.** In Arabic, every amount gets an LTR isolate (LRI…PDI). The amount regex is `(?:[−+]\s?)?€\s?[\d.,]+`: a sign may carry its space into the isolate ("+ € 6"), but a bare space before `€` stays outside it. The same regex is used in `prototype/parts/9-i18n.html` `t()` and `src/i18n/index.ts` `AMOUNT_RE`, whose first alternative still keeps an already-isolated run whole (M1).
+- **Why.** The old `[−+]?\s?€…` also took the separator after the preceding word. In an RTL line, the isolate then drew that space on its far side, so the amount touched the word: "€ 480من", "€ 420Nibud".
+- **Result.** The 27 Arabic references that contain a "word € amount" run were recaptured. The Nibud chip's `<bdi>` special case is removed.

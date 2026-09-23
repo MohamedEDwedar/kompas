@@ -3,7 +3,7 @@
 // Each composer builds the Dutch source and hands it to tr(); the matching rule lives in
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
-import { t, tr, isolateAmounts } from './index';
+import { tr, isolateAmounts } from './index';
 import { useSession, type Lang } from '@/state/session';
 import { formatCents } from '@/lib/money';
 
@@ -318,11 +318,10 @@ export const setInactive = (label: string, lang?: Lang) => tr(`${label} op niet 
 // endLabel are Dutch-source day labels (formatDay(iso, 'nl')), same convention as weekRange above; no
 // dedicated regex rule, but tokenPass's own day-month rule (src/i18n/index.ts) translates each embedded
 // date regardless, so this fully translates for any pair, not just the demo's own "24 aug – 23 sep".
-// InsightsCategory's reference chip ("Nibud € 420", prototype/parts/7-js.html:174 `<span>Nibud <bdi>€ 420
-// </bdi></span>`): label and amount are separate nodes, so in Arabic only the amount is isolated and the
-// space stays outside it ("€ 420 Nibud" in RTL). Composing "Nibud € 420" through tr() instead would pull
-// the space into the isolate and render "€ 420Nibud" (triage #13).
-export const nibudReference = (amount: string, lang?: Lang) => `${t('nibud', lang)} ${isolateAmounts(amount, lang ?? useSession.getState().lang)}`;
+// InsightsCategory's reference chip ("Nibud € 420", prototype/parts/7-js.html:174). The amount isolate no
+// longer takes the space before an unsigned amount (review I1), so in Arabic this is "Nibud ⁦€ 420⁩" and
+// reads "€ 420 Nibud" — the root-cause fix for triage #13's "€ 420Nibud".
+export const nibudReference = (amount: string, lang?: Lang) => tr(`Nibud ${amount}`, lang);
 // Accounts sheet's savings-account sub line ("NL•• •••• 5678 · spaardoel Buffer", 5b-extra-sheets.html:9):
 // goalLabel is the raw Dutch goal label; the prototype has an anchored rule for any IBAN/goal.
 export const savingsGoalSub = (ibanMasked: string, goalLabel: string, lang?: Lang) => tr(`${ibanMasked} · spaardoel ${goalLabel}`, lang);

@@ -50,8 +50,10 @@ export function dirOf(lang: Lang): 'ltr' | 'rtl' { return lang === 'ar' ? 'rtl' 
 // each amount, so "من € 480" keeps "€ 480" in reading order instead of the bidi algorithm pulling the
 // euro sign to the other side ("480 €"). Same regex as the prototype, plus a first alternative that
 // matches an already-isolated run whole and keeps it, so a second pass (nested composers, Txt over tr()
-// output) is a no-op instead of nesting isolates.
-const AMOUNT_RE = /⁦[^⁩]*⁩|[−+]?\s?€\s?[\d.,]+/g;
+// output) is a no-op instead of nesting isolates. A sign may carry its space ("+ € 6"), but a bare space
+// before "€" stays outside the isolate (review I1): taking it in drew the space on the isolate's far side
+// in RTL, so the amount touched the word before it ("€ 480من").
+const AMOUNT_RE = /⁦[^⁩]*⁩|(?:[−+]\s?)?€\s?[\d.,]+/g;
 export function isolateAmounts(text: string, lang: Lang): string {
   return lang === 'ar' ? text.replace(AMOUNT_RE, (a) => (a.startsWith('⁦') ? a : `⁦${a}⁩`)) : text;
 }
