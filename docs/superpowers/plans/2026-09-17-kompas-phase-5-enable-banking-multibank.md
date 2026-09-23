@@ -117,7 +117,7 @@ export const bankConnections = sqliteTable('bank_connections', {
 connectionId: integer('connection_id').references(() => bankConnections.id),
 accountKind: text('account_kind', { enum: ['current', 'savings', 'card', 'credit', 'other'] }).notNull().default('current'),
 ```
-Remove `bankSessions` from the schema (nothing else references it; Phase 1 never wrote to it). Run `npm run db:generate`; open the generated SQL and confirm it creates `bank_connections`, alters `accounts`, drops `bank_sessions`.
+Remove `bankSessions` from the schema (Phase 1 never wrote to it). Closeout B reads it in `src/data/repos/banks.ts` (`listBankConnections`, `countUnlinkedAccounts`, used by `useSettingsData.ts` and the Settings hub/Banken tests): port both to `bank_connections` in this task — connections = non-revoked `bank_connections` rows with their accounts via `accounts.connection_id`; unlinked = `accounts.connection_id IS NULL` — and keep those tests green. Run `npm run db:generate`; open the generated SQL and confirm it creates `bank_connections`, alters `accounts`, drops `bank_sessions`.
 
 `bankConnections.ts`:
 ```ts
@@ -698,14 +698,14 @@ git commit -m "Phase 5: statement importer registry with CAMT.053 and MT940"
 ### Task 11: Diagnostics, README, DECISIONS, exit
 
 **Files:**
-- Modify: `src/screens/SettingsDiagnostics.tsx` (D3): sync runs list reads `sync_runs` (job, time, inserted/skipped, status) and shows composer `bankRequestsToday(used, 4)` per connection; `README.md` (outbound hosts: `api.enablebanking.com`, the chosen LLM host; device-loss steps: Find My Device wipe + revoke consent in ABN AMRO Internet Bankieren, §16.4); `docs/DECISIONS.md` (JWT claims as verified, `entry_reference` vs `AcctSvcrRef` finding, daily cap interpretation, deep-link behaviour on Android cold start).
+- Modify: `src/hooks/useDiagnostics.ts` (closeout C already reads `sync_runs` in Task 6's shape: `listSyncRuns({ job: 'bank' })` matches `bank` and `bank:<iban>`, `bank:*` rows read as "Bank", `sync` summary rows and `throttled`/`cap` rows are left out of the list and the request count): only split `bankRequestsToday(used, 4)` per connection; `README.md` (outbound hosts: `api.enablebanking.com`, the chosen LLM host; device-loss steps: Find My Device wipe + revoke consent in ABN AMRO Internet Bankieren, §16.4); `docs/DECISIONS.md` (JWT claims as verified, `entry_reference` vs `AcctSvcrRef` finding, daily cap interpretation, deep-link behaviour on Android cold start).
 
 - [ ] **Step 1: Make the changes; run `npm test`, `npm run typecheck`, `npm run drift`, full visual run** → all green (61 done screens still within threshold).
 
 - [ ] **Step 2: Commit and open the PR "Phase 5: Enable Banking sync-on-open, multi-bank"** listing touched screen ids (`today`, `transactions`, `settings-banks`, `settings-bank-add`, `settings-bank`, `settings-diagnostics`, `settings-import`) with drift and visual output pasted.
 
 ```powershell
-git add src/screens/SettingsDiagnostics.tsx README.md docs/DECISIONS.md
+git add src/hooks/useDiagnostics.ts README.md docs/DECISIONS.md
 git commit -m "Phase 5: diagnostics sync runs, README hosts, decisions"
 ```
 

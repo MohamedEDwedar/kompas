@@ -16,8 +16,9 @@ import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } fro
 const BANK_REQUESTS_PER_DAY = 4;
 
 // Brand names stay as they are in every language (like the demo's "Lidl Plus"); the rest are string ids.
+// Phase 5's per-account rows are `bank:<iban>`: labelled by their source, like a plain `bank` row.
 function jobLabel(job: string, lang: Lang): string {
-  switch (job) {
+  switch (job.split(':')[0]) {
     case 'bank': return t('bank', lang);
     case 'camt': return t('importeren', lang);
     case 'mail': return t('e-mail-2', lang);
@@ -28,10 +29,14 @@ function jobLabel(job: string, lang: Lang): string {
   }
 }
 
+// Phase 5 also writes a `sync` summary row per run (its steps have their own rows) and `throttled`/`cap`
+// rows for a skipped bank call (no request made): neither is a source result, so the list leaves them out.
+const listed = (r: SyncRunRow) => r.job !== 'sync' && r.status !== 'throttled' && r.status !== 'cap';
+
 export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: Lang): DiagnosticsModel {
   return {
     requestsToday: bankRequestsToday(bankToday, BANK_REQUESTS_PER_DAY, lang),
-    runs: runs.map((r) => {
+    runs: runs.filter(listed).slice(0, 10).map((r) => {
       const time = formatTime(r.startedAt);
       const error = r.status === 'error';
       // An error message is a technical log text (never translated, like the log lines themselves).
@@ -43,11 +48,12 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
 export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, lang: Lang): Promise<DiagnosticsModel> {
   const today = amsterdamDay(now);
   const [runs, recentBank] = await Promise.all([
-    listSyncRuns(db, { limit: 10 }),
+    listSyncRuns(db, { limit: 30 }), // ponytail: filtered in JS to 10 listed rows; a busier log needs the filter in SQL
     // Two days back, then the Amsterdam calendar day in JS: "today" is a local day, started_at is UTC.
     listSyncRuns(db, { job: 'bank', since: new Date(now.getTime() - 2 * 86_400_000).toISOString() }),
   ]);
-  return buildDiagnostics(runs, recentBank.filter((r) => amsterdamDay(new Date(r.startedAt)) === today).length, lang);
+  // A throttled or capped run made no bank request, so it does not count against the daily cap.
+  return buildDiagnostics(runs, recentBank.filter((r) => listed(r) && amsterdamDay(new Date(r.startedAt)) === today).length, lang);
 }
 
 export function useDiagnostics(): DiagnosticsModel | undefined {

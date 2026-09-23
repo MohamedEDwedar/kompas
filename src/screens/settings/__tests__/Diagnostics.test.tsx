@@ -96,6 +96,21 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     expect(getByText('error')).toBeTruthy();
   });
 
+  test("Phase 5's shape: bank:<iban> rows count and read as Bank; sync summaries and throttled calls are left out", async () => {
+    const now = new Date();
+    const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
+    await mockDb.insert(syncRuns).values([
+      { job: 'sync', startedAt: at(4000), status: 'ok', inserted: 0, skipped: 0 },
+      { job: 'bank:NL91ABNA0417164300', startedAt: at(3000), status: 'ok', inserted: 4, skipped: 1 },
+      { job: 'bank:NL91ABNA0417164300', startedAt: at(2000), status: 'throttled', inserted: 0, skipped: 0 },
+    ]);
+    const { findByText, getAllByText, queryByText } = await renderDiagnostics();
+    expect(await findByText('Bank requests today: 1 of 4')).toBeTruthy();
+    await waitFor(() => expect(getAllByText('Bank')).toHaveLength(1));
+    expect(queryByText('sync')).toBeNull();
+    expect(queryByText(/NL91/)).toBeNull();
+  });
+
   test('Arabic composes the same counts through the prototype rules', async () => {
     useSession.setState({ lang: 'ar' });
     const { findByText } = await renderDiagnostics();

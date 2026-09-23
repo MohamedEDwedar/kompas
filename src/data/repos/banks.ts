@@ -2,6 +2,9 @@ import { eq, isNull, count } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, bankSessions } from '../schema';
 
+// ponytail: reads Phase 0's bank_sessions; Phase 5 Task 1 drops that table and ports both functions to
+// bank_connections (unlinked = accounts.connection_id IS NULL).
+
 export interface BankConnectionRow {
   id: number;
   // accounts.provider of the session's accounts ('abnamro', 'bunq', …), null when none is stored yet.
