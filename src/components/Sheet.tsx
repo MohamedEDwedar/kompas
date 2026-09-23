@@ -46,10 +46,11 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
         accessibilityLabel={t('sluiten')}
         style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: color.scrim }}
       />
-      {/* The panel's box ends at the keyboard's top edge while a keyboard is up (lift > 0), so a
-          sheet's fields and sticky actions stay visible above it; 88% max-height then applies to
-          what's left. lift is 0 on web and whenever no keyboard is up, so nothing else changes. */}
-      <View testID="sheet-keyboard-box" pointerEvents="box-none" style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: lift.px }}>
+      {/* The panel's box ends at the keyboard's top edge while a keyboard is up, sliding there with the
+          keyboard (iOS: its own duration; Android: dur.sheet), so a sheet's fields and sticky actions stay
+          visible above it; 88% max-height then applies to what's left. 0 on web and whenever no keyboard
+          is up, so nothing else changes. */}
+      <Animated.View testID="sheet-keyboard-box" pointerEvents="box-none" style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: lift.bottom }}>
         <Animated.View
           testID="sheet-panel"
           accessibilityViewIsModal
@@ -62,7 +63,7 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
             // than leaving the last inset.bottom px of the save row for the OS to draw over —
             // zero on web, so the reference screenshots (taken at inset 0) are unaffected.
             // With the keyboard up the gesture area is under the keyboard, so only space.sheet remains.
-            paddingBottom: space.sheet + (lift.px > 0 ? 0 : insets.bottom),
+            paddingBottom: space.sheet + (lift.up ? 0 : insets.bottom),
             transform: [{ translateY }],
             // 1-head.html:295 `.sheet{box-shadow:var(--shadow-sheet)}` — the generated shadow.sheet token.
             ...boxShadow(shadow.sheet),
@@ -74,7 +75,7 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
           </StickyCtx.Provider>
           {sticky && <View style={{ paddingTop: 16 }}>{sticky}</View>}
         </Animated.View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -86,17 +87,34 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
 // (android/gradle.properties edgeToEdgeEnabled), so the window no longer resizes for the keyboard; if a
 // window ever does resize, the overlay shrinks with it and the overlap is 0 — no double lift.
 function useKeyboardLift() {
-  const [bottom, setBottom] = useState(0);
-  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+  const [frameBottom, setFrameBottom] = useState(0);
+  const [kb, setKb] = useState<{ top: number | null; duration: number }>({ top: null, duration: 0 });
+  const sheetMs = useDur('sheet');
+  const bottom = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    // iOS has will-events (move with the keyboard); Android only fires did-events.
+    // iOS has will-events carrying the keyboard's own animation duration, plus a frame-change event for a
+    // keyboard that resizes while open (the predictive bar); Android only has did-events, fired once the
+    // keyboard is already up and with no duration — there the panel slides over dur.sheet instead of jumping.
     const ios = Platform.OS === 'ios';
-    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKeyboardTop(e.endCoordinates.screenY));
-    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardTop(null));
-    return () => { show.remove(); hide.remove(); };
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb({ top: e.endCoordinates.screenY, duration: e.duration || 0 })),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => setKb({ top: null, duration: e?.duration || 0 })),
+      ...(ios ? [Keyboard.addListener('keyboardWillChangeFrame', (e) => setKb((k) => (k.top == null ? k : { top: e.endCoordinates.screenY, duration: e.duration || 0 })))] : []),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
   }, []);
+  const target = kb.top == null ? 0 : Math.max(0, frameBottom - kb.top);
+  const shown = useRef(0); // animate a real change only (no 0 -> 0 run on mount)
+  useEffect(() => {
+    if (shown.current === target) return;
+    shown.current = target;
+    const anim = Animated.timing(bottom, { toValue: target, duration: kb.duration || sheetMs, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [bottom, target, kb.duration, sheetMs]);
   return {
-    px: keyboardTop == null ? 0 : Math.max(0, bottom - keyboardTop),
-    onLayout: (e: LayoutChangeEvent) => setBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height),
+    bottom,
+    up: target > 0,
+    onLayout: (e: LayoutChangeEvent) => setFrameBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height),
   };
 }

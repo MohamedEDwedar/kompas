@@ -7,7 +7,7 @@ import { Toast } from '../Toast';
 import { OverlayHost } from '../OverlayHost';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import { Keyboard, StyleSheet, Text } from 'react-native';
+import { Keyboard, Platform, StyleSheet, Text } from 'react-native';
 import { withSafeArea } from '@/test-utils/safeArea';
 
 // TabBar/Sheet/Toast read useSafeAreaInsets() (task-12c); every render in this file goes through
@@ -102,27 +102,38 @@ test('Sheet pads its content bottom by the device bottom inset', async () => {
   expect(flat.paddingBottom).toBe(24 + 24); // space.sheet is 24 (theme/tokens.ts)
 });
 
-// Keyboard avoidance (open-items #45): the panel's box ends at the keyboard's top edge. jest-expo runs as iOS,
-// so the will-events are the ones subscribed; the overlay here is 915 tall at y 0, the keyboard's top at 615.
-test('Sheet lifts its panel above the keyboard and drops the bottom inset while it is up', async () => {
+// Keyboard avoidance (open-items #45): the panel's box ends at the keyboard's top edge, sliding there with the
+// keyboard's own duration (iOS) or dur.sheet (Android, whose did-events carry none). The overlay here is 915
+// tall at y 0 and the keyboard's top is at 615, so the box ends 300 up.
+test.each(['ios', 'android'] as const)('%s: Sheet slides its panel above the keyboard and drops the bottom inset while it is up', async (os) => {
+  jest.useFakeTimers();
+  const platform = jest.replaceProperty(Platform, 'OS', os);
   const handlers: Record<string, (e?: unknown) => void> = {};
   const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, fn: (e?: unknown) => void) => {
     handlers[name] = fn;
     return { remove: () => {} };
   }) as never);
   try {
-    const { getByTestId } = await render(withInsets(<Sheet onClose={() => {}}><Text>Hallo</Text></Sheet>, 24)); // eslint-disable-line design
-    const box = () => StyleSheet.flatten(getByTestId('sheet-keyboard-box').props.style);
-    const panel = () => StyleSheet.flatten(getByTestId('sheet-panel').props.style);
-    const overlay = getByTestId('sheet-keyboard-box').parent!;
-    await act(async () => { fireEvent(overlay, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 915 } } }); });
-    expect([box().bottom, panel().paddingBottom]).toEqual([0, 24 + 24]);
-    await act(async () => { handlers.keyboardWillShow({ endCoordinates: { screenY: 615, height: 300 } }); });
-    expect([box().bottom, panel().paddingBottom]).toEqual([300, 24]);
-    await act(async () => { handlers.keyboardWillHide(); });
-    expect([box().bottom, panel().paddingBottom]).toEqual([0, 24 + 24]);
+    const { getByTestId } = await render(withInsets(<Sheet onClose={() => {}} instant><Text>Hallo</Text></Sheet>, 24)); // eslint-disable-line design
+    const box = () => StyleSheet.flatten(getByTestId('sheet-keyboard-box').props.style).bottom;
+    const pad = () => StyleSheet.flatten(getByTestId('sheet-panel').props.style).paddingBottom;
+    const [show, hide] = os === 'ios' ? ['keyboardWillShow', 'keyboardWillHide'] : ['keyboardDidShow', 'keyboardDidHide'];
+    await act(async () => { fireEvent(getByTestId('sheet-keyboard-box').parent!, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 915 } } }); });
+    expect([box(), pad()]).toEqual([0, 24 + 24]);
+    await act(async () => { handlers[show](os === 'ios' ? { endCoordinates: { screenY: 615, height: 300 }, duration: 250 } : { endCoordinates: { screenY: 615, height: 300 } }); });
+    expect(pad()).toBe(24); // the gesture area is under the keyboard
+    await act(async () => { jest.advanceTimersByTime(100); });
+    expect(box()).toBeGreaterThan(0); // mid-slide, not a jump
+    expect(box()).toBeLessThan(300);
+    await act(async () => { jest.advanceTimersByTime(300); });
+    expect(box()).toBe(300);
+    await act(async () => { handlers[hide](); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect([box(), pad()]).toEqual([0, 24 + 24]);
   } finally {
     spy.mockRestore();
+    platform.restore();
+    jest.useRealTimers();
   }
 });
 
