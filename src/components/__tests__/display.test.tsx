@@ -13,6 +13,7 @@ import { BasketCompare } from '../BasketCompare';
 import { OnlineShare } from '../OnlineShare';
 import { SliderField } from '../SliderField';
 import { MoneyText } from '../MoneyText';
+import { useSession } from '@/state/session';
 
 test('table renders head, cells and an optional ruler row', async () => {
   const { getByText, getByTestId } = await render(
@@ -142,4 +143,20 @@ test('slider field shows the label and value, and reports changes', async () => 
   const { getByText } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={onChange} />);
   expect(getByText('Uit eten')).toBeTruthy();
   expect(getByText('€ 90')).toBeTruthy();
+});
+
+// design/reference/ar/plan-whatif.png: the Arabic sliders mirror (filled segment to the right of the
+// thumb, thumb at 1-fraction from the left) — `@react-native-community/slider` needs `inverted` passed
+// explicitly for this, it does not auto-detect RTL.
+test('slider field does not invert in LTR but inverts in RTL', async () => {
+  const prevLang = useSession.getState().lang;
+  useSession.setState({ lang: 'en' });
+  const { getByTestId } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestId('slider-field-slider').props.inverted).toBe(false);
+
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  const { getByTestId: getByTestIdAr } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestIdAr('slider-field-slider').props.inverted).toBe(true);
+
+  await act(async () => { useSession.setState({ lang: prevLang }); });
 });
