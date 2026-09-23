@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T11:33:56.299Z",
+  "generated": "2026-09-23T12:31:19.001Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 857,

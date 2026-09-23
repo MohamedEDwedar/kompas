@@ -403,6 +403,17 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 │ [ Zet op wensenlijst ]      [ Sluiten ]      │
 ```
 Verdict words: **Past.** (`fine`) / **Krap.** (`tight`) / **Niet nu.** (`over`) — the verdict line is the only coloured text. Result recomputes as the amount changes (debounced).
+
+**Category field** (decision 2026-09-23, docs/DECISIONS.md). The field `[Kleding ▾]` is not a dropdown: a phone has no `<select>`. Tapping it opens the category sheet in **pick mode** (`sh-category-pick`):
+```
+│ Categorie                                    │
+│ [ 🔍 Zoek categorie ]                        │
+│ Variabel                                     │
+│ —                                            │
+│ Boodschappen · Uit eten · Bezorgd · Koffie & │
+│ snacks · Vervoer · Kleding ✓ · Overig        │
+```
+The list is "—" (no category) followed by the variable categories, with the current one checked. There is no "Ook toepassen op … eerdere transacties" switch, because nothing is recategorised. Picking a row returns to the Check sheet with that category and the amount as typed. Dismissing the picker (scrim or back) returns to the Check sheet unchanged.
 The rule is phone spec §11.5 as resolved on 18 Sep 2026 (over → tight → fine):
 ```
 allowance_days_cost = amount / daily_allowance

@@ -1693,14 +1693,14 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= SHEETS ================= -->
       <div class="sheet-layer" id="sheets">
-        <div class="scrim" onclick="closeSheet()"></div>
+        <div class="scrim" onclick="dismissSheet()"></div>
 
         <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Kan ik dit betalen?</div>
             <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
-            <div class="field"><label for="check-cat">Categorie (optioneel)</label><label class="input"><select id="check-cat" onchange="runCheck()" style="flex:1;border:0;background:none;outline:0;font-size:16px;color:var(--color-ink)"><option value="">—</option><option value="kleding" selected>Kleding</option><option value="uiteten">Uit eten</option><option value="boodschappen">Boodschappen</option><option value="overig">Overig</option></select></label></div>
+            <div class="field"><label for="check-cat">Categorie (optioneel)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Kleding</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
             <div class="verdict" id="check-verdict" data-component="Verdict"></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Geparkeerd tot 20 sep')">Zet op wensenlijst</button><button class="btn secondary" onclick="closeSheet()">Sluiten</button></div>
@@ -1760,6 +1760,19 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             </div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Bevestigd')">Bevestigen</button><button class="btn secondary" onclick="closeSheet()">Negeren</button></div>
+        </div>
+
+        <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
+             field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
+             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept. -->
+        <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Categorie</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Variabel</span></div>
+            <div class="list" id="cat-pick-list"></div>
+          </div>
         </div>
 
         <div class="sheet" id="sh-category" hidden data-component="Sheet/CategoryPicker">
@@ -2262,7 +2275,7 @@ function renderDS(){
 const SAFE = 412.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = parseFloat(($('#check-amt').value||'0').replace(',','.')) || 0;
-  const cat = BUDGETS.find(b=>b.key===$('#check-cat').value);
+  const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
   /* phone spec §11.5 */
   const days = v / DAY;                                     // allowance_days_cost
   const safeAfter = SAFE - v;                               // safe_after
@@ -2320,8 +2333,18 @@ function go(id, push=true){
   try { location.hash = id; } catch(e){}
 }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
+/* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
+function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet('sh-check'); else closeSheet(); }
+/* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
+const PICK_CATS = [['boodschappen','Boodschappen'],['uiteten','Uit eten'],['bezorgd','Bezorgd'],['koffie','Koffie & snacks'],['vervoer','Vervoer'],['kleding','Kleding'],['overig','Overig']];
+function renderCatPick(){
+  const cur = $('#check-cat').dataset.value;
+  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCheckCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
+  $('#cat-pick-list').innerHTML = row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+}
+function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Categorie ${name} opgeslagen, ook toegepast op 14 eerdere transacties`, 'Ongedaan maken'); }

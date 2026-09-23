@@ -265,3 +265,18 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Rule.** In Arabic, every amount gets an LTR isolate (LRI…PDI). The amount regex is `(?:[−+]\s?)?€\s?[\d.,]+`: a sign may carry its space into the isolate ("+ € 6"), but a bare space before `€` stays outside it. The same regex is used in `prototype/parts/9-i18n.html` `t()` and `src/i18n/index.ts` `AMOUNT_RE`, whose first alternative still keeps an already-isolated run whole (M1).
 - **Why.** The old `[−+]?\s?€…` also took the separator after the preceding word. In an RTL line, the isolate then drew that space on its far side, so the amount touched the word: "€ 480من", "€ 420Nibud".
 - **Result.** The 27 Arabic references that contain a "word € amount" run were recaptured. The Nibud chip's `<bdi>` special case is removed.
+
+## 2026-09-23 — Stage D3 close-out review: Check's category field opens the category sheet (review I-1)
+
+- **Ruling (controller, prototype-first).** A phone has no HTML `<select>`, and the category sheet is the prototype's own component. So Check's "Categorie (optioneel)" field opens `sh-category` in a pick mode, and the prototype was changed to match the app. The earlier drafts drew something else: UI spec §5.12 a dropdown, and the D1 plan a Segmented-like picker inside Check.
+- **Prototype.**
+  - `5-sheets.html`: the field is now a `.input` button (value plus a chevron) that opens a new sheet state, `sh-category-pick`. That state lists "—" and the variable categories, with the current one checked. It has no "apply to earlier transactions" switch.
+  - `7-js.html`: `pickCheckCat()` sets the field and returns to `sh-check`, with the amount input untouched. The scrim calls `dismissSheet()`, which returns to Check when the picker is open.
+  - No new strings were needed.
+  - The `sh-check` reference was recaptured (the field changed). `sh-category-pick` has its own en reference and a `routes.json` entry.
+- **App.**
+  - `SheetId 'category-pick'` renders `CategoryPick`, the pick mode of `CategoryPicker`.
+  - Check opens it with its current key, and picking reopens Check with the key and the typed amount.
+  - Dismissing it (scrim or back) also reopens Check with the typed amount; see review I-2.
+- **Spec.** §5.12 describes the field and the pick mode.
+

@@ -6,7 +6,7 @@ import { Wish } from './Wish';
 import { Cash } from './Cash';
 import { IncomeEdit } from './IncomeEdit';
 import { Accounts } from './Accounts';
-import { CategoryPicker } from './CategoryPicker';
+import { CategoryPicker, CategoryPick } from './CategoryPicker';
 import { LinkReceipt } from './LinkReceipt';
 import { ItemEdit } from './ItemEdit';
 import { QuietHours } from './QuietHours';
@@ -31,6 +31,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'cash': Cash,
   'income': IncomeEdit,
   'category': CategoryPicker,
+  'category-pick': CategoryPick,
   'accounts': Accounts,
   'link-receipt': LinkReceipt,
   'item-edit': ItemEdit,

@@ -20,10 +20,10 @@ import { applyToEarlier, categorySaved } from '@/i18n/compose';
 // and closes immediately (prototype/parts/7-js.html pickCategory()) — there is no separate "Opslaan" button
 // in the prototype's own markup, only the switch in the sticky bar.
 //
-// `onSelect` turns it into a plain picker for another sheet's category field (Check's "Categorie
-// (optioneel)", a native <select> of variable categories in 5-sheets.html:21): it lists the variable
-// categories after a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is
-// recategorised), and hands the picked key (null for "—") back instead of saving and toasting.
+// `onSelect` turns it into the pick mode of prototype sh-category-pick (5-sheets.html, decision 2026-09-23 in
+// docs/DECISIONS.md): Check's "Categorie (optioneel)" field opens it. It lists the variable categories after
+// a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is recategorised), and
+// hands the picked key (null for "—") back instead of saving and toasting.
 export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boodschappen', applyCount = 14, onSelect }: {
   merchant?: string;
   selectedKey?: string | null;
@@ -99,4 +99,12 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
       ))}
     </>
   );
+}
+
+// sh-category-pick: the pick mode as its own sheet id, so the visual gate (`?sheet=sh-category-pick`) and Check
+// open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
+// own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
+export function CategoryPick({ selectedKey = 'kleding', onSelect }: { selectedKey?: string | null; onSelect?: (key: string | null) => void }) {
+  const { openSheet } = useOverlay();
+  return <CategoryPicker selectedKey={selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
 }

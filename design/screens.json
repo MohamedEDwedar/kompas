@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T10:46:50.794Z",
+  "generated": "2026-09-23T12:31:19.001Z",
   "size": {
     "width": 412,
     "height": 915
@@ -707,6 +707,11 @@
       "id": "sh-candidate",
       "component": "Sheet/CandidateEdit",
       "file": "reference/en/sh-candidate.png"
+    },
+    {
+      "id": "sh-category-pick",
+      "component": "Sheet/CategoryPicker-Pick",
+      "file": "reference/en/sh-category-pick.png"
     },
     {
       "id": "sh-category",

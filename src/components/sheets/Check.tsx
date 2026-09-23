@@ -22,8 +22,8 @@ import { formatCents } from '@/lib/money';
 // must be able to hit any budget. Cash.tsx instead keeps the prototype's curated five chips, since those
 // are visibly laid out (not collapsed) and the extra two categories failed the visual gate there.
 //
-// The category field opens the category picker (CategoryPicker's `onSelect` mode), the app's list-picker
-// in place of the prototype's native <select>. Only one sheet shows at a time, so picking reopens this
+// The category field opens sh-category-pick (the category sheet's pick mode, prototype 5-sheets.html,
+// decision 2026-09-23). Only one sheet shows at a time, so picking reopens this
 // sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
 // starts on the prototype's defaults, "80" and Kleding.
 export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string | null; amountText?: string }) {
@@ -83,7 +83,7 @@ export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string
       <SelectField
         label={t('categorie-optioneel', lang)}
         valueLabel={category ? tr(category.label, lang) : '—'}
-        onPress={() => openSheet('category', {
+        onPress={() => openSheet('category-pick', {
           selectedKey: category?.categoryKey ?? null,
           onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
         }, true)}

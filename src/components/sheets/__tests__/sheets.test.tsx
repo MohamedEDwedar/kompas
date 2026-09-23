@@ -8,7 +8,7 @@ import { Wish } from '../Wish';
 import { Cash } from '../Cash';
 import { Accounts } from '../Accounts';
 import { IncomeEdit } from '../IncomeEdit';
-import { CategoryPicker } from '../CategoryPicker';
+import { CategoryPicker, CategoryPick } from '../CategoryPicker';
 import { LinkReceipt } from '../LinkReceipt';
 import { ItemEdit } from '../ItemEdit';
 import { QuietHours } from '../QuietHours';
@@ -139,7 +139,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
   await fireEvent.changeText(getByLabelText('Amount'), '120');
   await fireEvent.press(getByLabelText('Category (optional)'));
   const sheet = useOverlay.getState().sheet!;
-  expect(sheet.id).toBe('category');
+  expect(sheet.id).toBe('category-pick');
   expect(sheet.props?.selectedKey).toBe('kleding');
   (sheet.props!.onSelect as (k: string | null) => void)('overig');
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120' } }));
@@ -229,6 +229,16 @@ test('CategoryPicker with onSelect is a plain picker: "—" plus the variable ca
   await fireEvent.press(getByText('—'));
   expect(onSelect).toHaveBeenLastCalledWith(null);
   expect(useOverlay.getState().toast).toBeNull();
+});
+
+test('sh-category-pick on its own (the visual gate route) starts on Kleding; a pick reopens Check with it', async () => {
+  const { getByText, getAllByTestId } = await renderSheet(<CategoryPick />);
+  expect(getAllByTestId('icon-check')).toHaveLength(1);
+  let row = getByText('Clothing').parent;
+  while (row && !row.props.accessibilityState) row = row.parent;
+  expect(row?.props.accessibilityState).toEqual({ selected: true });
+  await fireEvent.press(getByText('Groceries'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'boodschappen' }, instant: true }));
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
