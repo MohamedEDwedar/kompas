@@ -92,6 +92,15 @@ const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'maan
 // (3-scan-plan.html:115-130), one dictionary id per day — added via the design-change path for every day
 // the markup actually uses (task-5-fix2.md ruling W2; the prototype's own EN build showed the untranslated
 // Dutch ordinal for any day without one, a prototype defect fixed at the source, not papered over here).
+//
+// Kept as an explicit id-lookup Set rather than calling compose.ts's monthlyOnDay(day, lang) (task-5-
+// fix3.md item 5): for a day IN this set the two are identical (monthlyOnDay's tr() finds the same exact-
+// match dictionary entry this does), but for a day OUTSIDE it — any real, non-demo due day — monthlyOnDay
+// falls through tr()'s pattern rule and reproduces the exact prototype defect W2 just fixed (a translated
+// "monthly" with the Dutch ordinal suffix still attached, e.g. "monthly, 5e"). This Set's own fallback
+// (below) instead drops to the bare, fully-translated cadence word — no day, but never half-Dutch. A real
+// day-suffix pattern rule for arbitrary days is Phase 1 work (ruling AA, same class as the other non-demo
+// composers).
 const MONTHLY_DAY_IDS = new Set([1, 3, 6, 9, 10, 15, 24, 28]);
 function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
   if (c.cadence === 'monthly' && c.dueDay != null && MONTHLY_DAY_IDS.has(c.dueDay)) return t(`maandelijks-${c.dueDay}e`, lang);
