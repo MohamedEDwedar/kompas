@@ -2,7 +2,8 @@ import { render, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
 import { DemoGate } from '../DemoGate';
-import { useSession } from '@/state/session';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPersistedDemo, useSession } from '@/state/session';
 
 jest.mock('expo-router', () => ({ useGlobalSearchParams: () => ({}) }));
 jest.mock('@/data/db', () => ({
@@ -86,4 +87,21 @@ test('once the persisted flag resolves to demo=true, children stay hidden until 
 
   await act(async () => mockSeeds[0].resolve());
   await findByText('fetch 1');
+});
+
+// The native persisted-flag read throwing (storage unavailable) must not leave DemoGate blank forever:
+// loadPersistedDemo's `finally` sets demoKnown, so the real dataset renders with no demo seed.
+test('a throwing AsyncStorage read still lets DemoGate render the real dataset', async () => {
+  useSession.setState({ demoKnown: false });
+  const read = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('storage unavailable'));
+  try {
+    const { findByText, queryByText } = await renderGate();
+    expect(queryByText(/^fetch/)).toBeNull();
+    await act(async () => { await loadPersistedDemo(); });
+    await findByText('fetch 1');
+    expect(mockSeeds).toHaveLength(0);
+    expect(useSession.getState().demo).toBe(false);
+  } finally {
+    read.mockRestore();
+  }
 });

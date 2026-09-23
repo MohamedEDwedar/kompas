@@ -46,6 +46,30 @@ describe('demo persistence (native)', () => {
     expect(useSession.getState().demo).toBe(false);
   });
 
+  // The persisted-flag read can fail (storage unavailable, corrupted): demoKnown must still flip to true, or
+  // DemoGate would render nothing forever. demo keeps its in-memory default.
+  test('a throwing AsyncStorage.getItem still resolves demoKnown, leaving demo at its default', async () => {
+    useSession.setState({ demo: false, demoKnown: false });
+    const read = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('storage unavailable'));
+    try {
+      await loadPersistedDemo();
+      expect(read).toHaveBeenCalledWith('kompas.demo');
+      expect(useSession.getState().demoKnown).toBe(true);
+      expect(useSession.getState().demo).toBe(false);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  test('a throwing AsyncStorage.setItem does not reject persistDemo', async () => {
+    const write = jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    try {
+      await expect(persistDemo(true)).resolves.toBeUndefined();
+    } finally {
+      write.mockRestore();
+    }
+  });
+
   test('loadPersistedDemo is a no-op when nothing was ever persisted', async () => {
     useSession.setState({ demo: true });
     await loadPersistedDemo();
