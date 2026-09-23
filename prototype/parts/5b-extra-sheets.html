@@ -136,7 +136,10 @@
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Categoriseren</div>
-            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>OpenRouter</button><button>Ollama (LAN)</button><button>Custom</button></div></div>
+            <!-- controller ruling P (task-6 fix round 1): presets follow kompas-ui-spec.md §4.2/config/providers.json
+                 ("the provider list is rendered from providers.json, so adding a preset is config, not UI") instead
+                 of the four this sheet used to show — was DeepSeek/OpenRouter/Ollama (LAN)/Custom. -->
+            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>Google Gemini</button><button>OpenAI (GPT)</button><button>Anders (OpenAI-compatible)</button></div></div>
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
           </div>
