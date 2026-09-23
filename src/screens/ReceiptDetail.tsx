@@ -18,6 +18,7 @@ import { t, tr } from '@/i18n';
 import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
 // expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
@@ -33,7 +34,9 @@ export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
+  const { openDialog, closeDialog } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: receipt } = useReceipt(Number(id));
   const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
 

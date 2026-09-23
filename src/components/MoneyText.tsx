@@ -5,7 +5,7 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
 const SIZE = { hero: 'hero', l: 'amount-l', m: 'amount', meta: 'meta' } as const;
-export function MoneyText({ cents, size = 'm', sign = 'auto', whole, color, testID }: { cents: number; size?: keyof typeof SIZE; sign?: 'none' | 'plus' | 'auto'; whole?: boolean; color?: string; testID?: string }) {
+export function MoneyText({ cents, size = 'm', sign = 'auto', whole, color, strike, testID }: { cents: number; size?: keyof typeof SIZE; sign?: 'none' | 'plus' | 'auto'; whole?: boolean; color?: string; strike?: boolean; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color: c } = useTheme();
   if (size === 'hero' && !whole) {
@@ -18,5 +18,5 @@ export function MoneyText({ cents, size = 'm', sign = 'auto', whole, color, test
       </View>
     );
   }
-  return <LtrText testID={testID} style={SIZE[size]} color={color} textStyle={{ direction: 'ltr' }}>{formatCents(cents, { sign, whole })}</LtrText>;
+  return <LtrText testID={testID} style={SIZE[size]} color={color} textStyle={{ direction: 'ltr', ...(strike && { textDecorationLine: 'line-through' as const }) }}>{formatCents(cents, { sign, whole })}</LtrText>;
 }

@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { Plan } from '../Plan';
 import { usePlan, type PlanHubModel } from '@/hooks/usePlan';
 import { useSession } from '@/state/session';
@@ -50,7 +50,11 @@ function renderScreen(model: PlanHubModel | undefined, state: string | null = nu
   return render(<Plan />);
 }
 
-afterEach(() => {
+// ConfirmCard's collapse is an Animated.timing: fake timers let each test finish it inside act.
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
   useSession.setState({ state: null, lang: 'en' });
   useOverlay.setState({ toast: null, sheet: null });
   mockPush.mockClear();
@@ -91,6 +95,7 @@ test('a plan row routes to its own screen', async () => {
 });
 
 test('confirming a preview card toasts "Confirmed" and dismissing toasts "Dismissed"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getAllByText('Confirm')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -117,3 +122,6 @@ test('state=empty shows the empty state, no "View all" link, and the first 5 row
   await fireEvent.press(getByText('Budgets'));
   expect(mockPush).not.toHaveBeenCalled(); // empty rows aren't pressable (no chevron/route in the prototype)
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

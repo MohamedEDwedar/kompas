@@ -230,6 +230,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .main{min-width:0;flex:1 1 40%}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
+.row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 6px}
 .day-head:first-child{padding-top:8px}
 
@@ -1992,6 +1993,11 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
                  entry (10-extra-i18n.html/8-ar.html "Anders" → "Other"/"أخرى"), same as every other prototype string. -->
             <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>Gemini</button><button>OpenAI</button><button>Anders</button></div></div>
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
+            <!-- Closeout C review I2 (kompas-ui-spec.md §5.27 states): "Anders" selected adds a Basis-URL field, and a
+                 missing model or base URL shows the spec's `over` inline line under its field (the same pattern as
+                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. -->
+            <div class="t-meta c-over" hidden style="margin-top:6px">Vul een model in.</div>
+            <div class="field" hidden><label>Basis-URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Vul een basis-URL in.</div></div>
             <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
           </div>
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
@@ -2047,11 +2053,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="comp"><h5>PaceRuler · fine / tight / over / compact</h5><div class="stack" id="ds-rulers"></div></div>
         <div class="comp"><h5>Chip · category / status / count / filter</h5><div class="rowx"><span class="chip cat" style="--c:var(--cat-boodschappen)">Boodschappen</span><span class="chip cat" style="--c:var(--cat-uiteten)">Uit eten</span><span class="chip cat" style="--c:var(--cat-vervoer)">Vervoer</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="chip fine">op schema</span><span class="chip tight">krap</span><span class="chip over">over</span><span class="chip count">3 te bevestigen</span><span class="chip">?</span><span class="chip filter" aria-pressed="true">Te controleren · 4</span></div></div>
         <div class="comp"><h5>Buttons · primary / secondary / text · 48 px</h5><div class="stack"><button class="btn primary">Bevestigen</button><button class="btn secondary">Koppel ABN AMRO</button><button class="btn text" style="width:auto">Ongedaan maken</button><div class="quick" style="margin-top:0"><button><span class="qa-icon" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span>Check</button><button><span class="qa-icon" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button><button><span class="qa-icon" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button></div></div></div>
-        <div class="comp"><h5>TransactionRow · default / needs review / commitment / income</h5><div class="list">
+        <div class="comp"><h5>TransactionRow · default / needs review / commitment / income / refunded</h5><div class="list">
           <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span><svg class="i ink-2"><use href="#i-receipt"/></svg></div><div class="l2">gisteren <span class="chip sm cat" style="--c:var(--cat-boodschappen)">Boodschappen</span></div></div><span class="t-amount">€ 67,42</span></div>
           <div class="row two"><span class="avatar" style="--c:var(--color-ink-3)">CC</span><div class="main"><div class="l1"><span class="name">Coffee Company</span><span class="chip sm">?</span></div><div class="l2">12 sep</div></div><span class="t-amount">€ 4,20</span></div>
           <div class="row two"><span class="avatar" style="--c:var(--cat-abonnementen)">ZI</span><div class="main"><div class="l1"><span class="name">Ziggo</span></div><div class="l2">10 sep · vaste last Ziggo</div></div><span class="t-amount">€ 52,00</span></div>
           <div class="row two"><span class="avatar income">WB</span><div class="main"><div class="l1"><span class="name">Werkgever B.V.</span></div><div class="l2">24 aug <span class="chip sm cat" style="--c:var(--cat-inkomen)">Inkomen</span></div></div><span class="t-amount">+ € 3.300,00</span></div>
+          <div class="row two refunded"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span></div><div class="l2">2 sep <span class="chip sm cat" style="--c:var(--cat-overig)">Overig</span> <span class="chip sm">terugbetaald</span></div></div><span class="t-amount">€ 39,95</span></div>
         </div></div>
         <div class="comp"><h5>ReceiptItemRow · item / qty / discount</h5><div class="list">
           <div class="item-row"><span class="name">Halfvolle melk 2L</span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,29</span></div>
@@ -2184,9 +2191,10 @@ function txRow(t){
   if (t.mail) l2 += ' <span class="chip sm">e-mail</span>';
   if (t.pending) l2 += ' <span class="chip sm">e-mail</span> <span class="chip tight sm">in afwachting</span>';
   if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>`;
+  if (t.refunded) l2 += ' <span class="chip sm">terugbetaald</span>';
   const l3 = t.plan ? `<div class="l3">${t.plan}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
@@ -2473,12 +2481,26 @@ const AR_RULES = [
   [/^van (€ [\d.,]+) · (\d+) %$/, 'من $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · بعد الاحتياطي'],
   [/^(.+) niet meer actief\?$/, '$1 لم يعد نشطًا؟'], [/^(.+) op niet actief gezet$/, '$1 غير نشط الآن'],
   [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · هدف الادخار $2'],
+  [/^([3-9]|10) koppelingen$/, '$1 روابط'], [/^(\d+) koppelingen$/, '$1 ربطًا'],
+  [/^([3-9]|10) rekeningen$/, '$1 حسابات'], [/^(\d+) rekeningen$/, '$1 حسابًا'],
+  [/^([3-9]|10) rekeningen · geen koppeling$/, '$1 حسابات · بلا ربط'], [/^(\d+) rekeningen · geen koppeling$/, '$1 حسابًا · بلا ربط'],
+  [/^scan met de camera · ([3-9]|10) bonnen deze periode$/, 'مسح بالكاميرا · $1 إيصالات هذه الفترة'], [/^scan met de camera · (\d+) bonnen deze periode$/, 'مسح بالكاميرا · $1 إيصالًا هذه الفترة'],
+  [/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/, 'Lidl $1، AH $2، Jumbo $3'],
+  [/^(English|Nederlands|العربية), licht$/, '$1، فاتح'], [/^(English|Nederlands|العربية), donker$/, '$1، داكن'], [/^(English|Nederlands|العربية), systeem$/, '$1، النظام'],
+  [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'صامت $1–$2'],
+  [/^Kleine, vaak terugkerende uitgaven\. Samen (€ [\d.,]+) deze periode\.$/, 'مصروفات صغيرة متكررة. معًا $1 هذه الفترة.'],
+  [/^Doorgetrokken lijn: jouw mediaan (€ [\d.,]+) · gestippeld: Nibud (€ [\d.,]+)$/, 'الخط المتصل: وسيطك $1 · المتقطع: Nibud $2'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1.'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2.'],
+  [/^laatste: vandaag (\d{1,2}:\d{2})$/, 'الأخيرة: اليوم $1'], [/^laatste: gisteren (\d{1,2}:\d{2})$/, 'الأخيرة: أمس $1'], [/^laatste: (\d{1,2} \w+) (\d{1,2}:\d{2})$/, 'الأخيرة: $1 $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${AR_CATS[a]||a}، ${b} من ${c} يورو، ${{ 'op schema':'على المسار','voor op schema':'متقدّم','over':'تجاوز' }[d]||d}`],
   [/\bmaandelijks\b/g, 'شهريًا'], [/\bper kwartaal\b/g, 'كل ربع سنة'], [/\bjaarlijks\b/g, 'سنويًا'],
   [/\bbetaald\b/g, 'مدفوع'], [/\bverwacht\b/g, 'متوقع'], [/\bmediaan\b/g, 'الوسيط'],
   [/^(\d+) bon te controleren$/, '$1 إيصال للمراجعة'],
   [/^([3-9]|10) bonnen te controleren$/, '$1 إيصالات للمراجعة'], [/^(\d+) bonnen te controleren$/, '$1 إيصالًا للمراجعة'],
   [/(\d+) bezoeken\b/g, '$1 زيارات'], [/(\d+) bestellingen\b/g, '$1 طلبات'], [/(\d+) bonnen\b/g, '$1 إيصالات'], [/van boodschappen/g, 'من البقالة'],
+  [/^Bankverzoeken vandaag: (\d+) van (\d+)$/, 'طلبات البنك اليوم: $1 من $2'],
   [/\bgisteren\b/g, 'أمس'], [/\bvandaag\b/g, 'اليوم'],
   [/\b(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/g, (m,d,mo)=>`${d} ${AR_MONTHS[mo]}`],
   [/\b(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec) '(\d\d)\b/g, (m,mo,y)=>`${AR_MONTHS[mo]} '${y}`],
@@ -2532,12 +2554,29 @@ const RULES = [
   [/^van (€ [\d.,]+) · (\d+) %$/, 'of $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · after buffer'],
   [/^(.+) niet meer actief\?$/, '$1 no longer active?'], [/^(.+) op niet actief gezet$/, '$1 set to inactive'],
   [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · savings goal $2'],
+  /* Settings on real data (closeout B): hub values, Banks, Receipts, Backup. Anchored, and ahead of the
+     global "bonnen"/"vandaag"/"gisteren" fragments below so the whole sentence wins. Counted nouns pair a
+     3-10 rule with the general one (Arabic plural vs singular-accusative). */
+  [/^([3-9]|10) koppelingen$/, '$1 connections'], [/^(\d+) koppelingen$/, '$1 connections'],
+  [/^([3-9]|10) rekeningen$/, '$1 accounts'], [/^(\d+) rekeningen$/, '$1 accounts'],
+  [/^([3-9]|10) rekeningen · geen koppeling$/, '$1 accounts · no connection'], [/^(\d+) rekeningen · geen koppeling$/, '$1 accounts · no connection'],
+  [/^scan met de camera · ([3-9]|10) bonnen deze periode$/, 'scan with the camera · $1 receipts this period'], [/^scan met de camera · (\d+) bonnen deze periode$/, 'scan with the camera · $1 receipts this period'],
+  [/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/, 'Lidl $1, AH $2, Jumbo $3'],
+  [/^(English|Nederlands|العربية), licht$/, '$1, light'], [/^(English|Nederlands|العربية), donker$/, '$1, dark'], [/^(English|Nederlands|العربية), systeem$/, '$1, system'],
+  [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'quiet $1–$2'],
+  [/^Kleine, vaak terugkerende uitgaven\. Samen (€ [\d.,]+) deze periode\.$/, 'Small, frequently recurring expenses. $1 together this period.'],
+  [/^Doorgetrokken lijn: jouw mediaan (€ [\d.,]+) · gestippeld: Nibud (€ [\d.,]+)$/, 'Solid line: your median $1 · dashed: Nibud $2'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from today $1.'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from yesterday $1.'],
+  [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from $1 $2.'],
+  [/^laatste: vandaag (\d{1,2}:\d{2})$/, 'last: today $1'], [/^laatste: gisteren (\d{1,2}:\d{2})$/, 'last: yesterday $1'], [/^laatste: (\d{1,2} \w+) (\d{1,2}:\d{2})$/, 'last: $1 $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${CATS[a]||a}, ${b} of ${c} euro, ${{ 'op schema':'on track','voor op schema':'ahead of pace','over':'over' }[d]||d}`],
   [/\bmaandelijks\b/g, 'monthly'], [/\bper kwartaal\b/g, 'quarterly'], [/\bjaarlijks\b/g, 'yearly'],
   [/\bbetaald\b/g, 'paid'], [/\bverwacht\b/g, 'expected'], [/\bmediaan\b/g, 'median'],
   [/^(\d+) bon te controleren$/, '$1 receipt to check'],
   [/^([3-9]|10) bonnen te controleren$/, '$1 receipts to check'], [/^(\d+) bonnen te controleren$/, '$1 receipts to check'],
   [/(\d+) bezoeken\b/g, '$1 visits'], [/(\d+) bestellingen\b/g, '$1 orders'], [/(\d+) bonnen\b/g, '$1 receipts'], [/van boodschappen/g, 'of groceries'],
+  [/^Bankverzoeken vandaag: (\d+) van (\d+)$/, 'Bank requests today: $1 of $2'],
   [/\bgisteren\b/g, 'yesterday'], [/\bvandaag\b/g, 'today'],
   [/\b(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/g, (m,d,mo)=>`${d} ${MONTHS[mo]}`],
   [/\b(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec) '(\d\d)\b/g, (m,mo,y)=>`${MONTHS[mo]} '${y}`],
@@ -2599,6 +2638,8 @@ Object.assign(EN, {
 'Deze transactie is niet gevonden.':'This transaction was not found.','Deze bon is niet gevonden.':'This receipt was not found.','Naar transacties':'To transactions',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
+'terugbetaald':'refunded',
+'1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired','Nog niet beschikbaar':'Not available yet','Aanbieder en model opgeslagen':'Provider and model saved','De sleutel wordt nog niet bewaard.':'The key is not stored yet.','Stel eerst een aanbieder en API-sleutel in.':'Set up a provider and API key first.','Basis-URL':'Base URL','Vul een model in.':'Enter a model.','Vul een basis-URL in.':'Enter a base URL.','Opslaan mislukt. Probeer het opnieuw.':"Couldn't save. Try again.",
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -2637,7 +2678,14 @@ RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · vo
   [/(\d+) bezoek\b/g, '$1 visit'],
   [/(\d+) bon\b/g, '$1 receipt'],
   [/\b([3-9]|10) afzenders\b/g, '$1 senders'], [/(\d+) afzenders\b/g, '$1 senders'],
-  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'updated $1']);
+  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'updated $1'],
+  /* Settings → Diagnose on real data (closeout #57): one sync run's counts. The request-cap rule sits in
+     9-i18n.html's RULES, ahead of the global "vandaag" rule that would otherwise take it. */
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 new, $3 duplicates'],
+  /* Meldingen → "Demp 24 uur" toast (closeout #59): the time the mute ends. */
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'Muted until tomorrow $1'],
+  /* Instellingen → E-mail, Afzenders meta (closeout #54): the active-sender count. */
+  [/^([3-9]|10) actief$/, '$1 active'], [/^(\d+) actief$/, '$1 active']);
 
 Object.assign(AR, {
 '*@klarna.com · 9 berichten':'*@klarna.com · 9 رسائل','+ € 3,10 vs vorige periode · stijgend':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs vorige periode':'+ € 6,10 مقارنة بالفترة السابقة','1 rekening · geen koppeling':'حساب واحد · بلا ربط','1 rekening · vernieuw toestemming':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 actief':'12 نشطًا','12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 vaste lasten':'12 تكلفة ثابتة','13 % van boodschappen · 9 bezoeken':'13 % من البقالة · 9 زيارات','13e maand':'الشهر الثالث عشر','2 afzenders':'مرسلان','2 afzenders gevonden':'وُجد مرسلان','2 aliassen':'اسمان بديلان','2 inkomen':'2 دخل','2 koppelingen · 1 verloopt':'ربطان · واحد ينتهي','2 koppelingen · 3 rekeningen':'ربطان · 3 حسابات','2 minuten · 4 transacties om in te delen':'دقيقتان · 4 معاملات للتصنيف','2 minuten. 4 transacties om in te delen.':'دقيقتان. 4 معاملات للتصنيف.','2 rekeningen · tot 12 mrt · bijgewerkt 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 aug · foto':'23 أغسطس · صورة','24 aug – 23 sep tegenover de vorige periode':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 aug · Betaalrekening NL•• •••• 1234':'24 أغسطس · الحساب الجاري NL•• •••• 1234','26 aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 dagen geleden':'قبل 3 أيام','3 × € 34,33 · volgende 5 okt':'3 × € 34,33 · التالي 5 أكتوبر','33 % van variabel':'33 % من المتغير','47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracten · 1 loopt binnenkort af':'5 عقود · واحد ينتهي قريبًا','6× deze periode · meestal zaterdag':'6× هذه الفترة · غالبًا السبت','9 keer, mediaan € 4,20. Grootste lek.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
@@ -2656,6 +2704,8 @@ Object.assign(AR, {
 'Deze vaste last is niet gevonden.':'لم يُعثر على هذه التكلفة الثابتة.','Naar vaste lasten':'إلى التكاليف الثابتة',
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
+'terugbetaald':'مُسترد',
+'1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية','Nog niet beschikbaar':'غير متاح بعد','Aanbieder en model opgeslagen':'حُفظ المزوّد والنموذج','De sleutel wordt nog niet bewaard.':'لا يُحفظ المفتاح بعد.','Stel eerst een aanbieder en API-sleutel in.':'اضبط مزوّدًا ومفتاح API أولًا.','Basis-URL':'عنوان URL الأساسي','Vul een model in.':'أدخل نموذجًا.','Vul een basis-URL in.':'أدخل عنوان URL الأساسي.','Opslaan mislukt. Probeer het opnieuw.':'تعذّر الحفظ. حاول مرة أخرى.',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],
@@ -2690,7 +2740,10 @@ AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,
   [/(\d+) bezoek\b/g, '$1 زيارة'],
   [/(\d+) bon\b/g, '$1 إيصال'],
   [/\b([3-9]|10) afzenders\b/g, '$1 مرسلين'], [/(\d+) afzenders\b/g, '$1 مرسلًا'],
-  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'حُدّث $1']);
+  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'حُدّث $1'],
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 جديدة، $3 مكررة'],
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'مكتوم حتى الغد $1'],
+  [/^([3-9]|10) actief$/, '$1 نشطة'], [/^(\d+) actief$/, '$1 نشطًا']);
 setLang(lang);
 </script>
 <style>

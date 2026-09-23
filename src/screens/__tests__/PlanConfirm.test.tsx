@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { PlanConfirm } from '../PlanConfirm';
 import { useConfirmQueue, type ConfirmQueueModel, type SenderModel } from '@/hooks/useConfirmQueue';
 import { useSession } from '@/state/session';
@@ -57,7 +57,12 @@ function renderScreen(model: ConfirmQueueModel | undefined, filter?: string) {
   return render(<PlanConfirm />);
 }
 
-afterEach(() => {
+// ConfirmCard's collapse is an Animated.timing: fake timers let each test finish it inside act instead of
+// it updating the view after the test (act warnings).
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
   useSession.setState({ state: null, lang: 'en' });
   useOverlay.setState({ toast: null, sheet: null });
   mockPush.mockClear();
@@ -91,6 +96,7 @@ test('back navigates to Plan', async () => {
 });
 
 test('confirming a card toasts "Confirmed", dismissing toasts "Dismissed"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getAllByText('Confirm')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -106,6 +112,7 @@ test('tapping a card name opens the candidate sheet with that row\'s data', asyn
 });
 
 test('"Confirm all with high confidence" collapses the 3 sure rows and toasts once', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, queryAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getByText('Confirm all with high confidence (9)'));
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -117,12 +124,22 @@ test('"Confirm all with high confidence" collapses the 3 sure rows and toasts on
 });
 
 test('once every row is confirmed or dismissed, the "all confirmed" empty state appears', async () => {
+  useSession.setState({ demo: true }); // only the demo collapses rows; outside demo nothing is stored yet
   const { getAllByText, getByText } = await renderScreen(baseModel());
   // Every row's own Confirm button stays mounted (ConfirmCard's `gone` is a collapse animation, not an
   // unmount — see the "collapses" test above), so the 5 elements captured here each still belong to a
   // distinct row and can be pressed in turn.
   for (const btn of getAllByText('Confirm')) await fireEvent.press(btn);
   expect(getByText('All confirmed. New items will appear here by themselves.')).toBeTruthy();
+});
+
+test('outside demo confirming keeps the row (nothing is stored yet) and says "Not available yet"', async () => {
+  const { getAllByText, queryByText } = await renderScreen(baseModel());
+  const before = getAllByText('Confirm').length;
+  for (const btn of getAllByText('Confirm')) await fireEvent.press(btn);
+  expect(queryByText('All confirmed. New items will appear here by themselves.')).toBeNull();
+  expect(getAllByText('Confirm')).toHaveLength(before);
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
 });
 
 test('no candidates at all (real, non-demo) shows the "all confirmed" empty state immediately', async () => {
@@ -151,9 +168,13 @@ test('the "Fixed costs" chip on the mail screen navigates to /plan/confirm; the 
 });
 
 test('adding a sender toasts "Sender added, N orders read", blocking toasts "Sender blocked"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel(), 'mail');
   await fireEvent.press(getAllByText('Add')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Sender added, 6 orders read');
   await fireEvent.press(getAllByText('Block')[1]);
   expect(useOverlay.getState().toast?.text).toBe('Sender blocked');
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

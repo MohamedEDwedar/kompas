@@ -106,7 +106,7 @@ describe('useToday against a seeded database', () => {
     expect(m.fixed).toEqual(expected.fixed);
     expect(m.rulers).toEqual(expected.rulers);
     expect(m.balance).toEqual(expected.balance);
-    expect(m.toConfirm).toEqual(expected.toConfirm);
+    expect(m.toConfirm).toEqual({ ...expected.toConfirm, receiptId: 1 }); // the chip opens the newest unconfirmed receipt (Lidl)
   });
 
   test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {

@@ -65,8 +65,8 @@ export function PlanLiabilities() {
             initials={l.initials}
             sourcesLabel={l.sourcesLabel}
             outstandingCents={l.outstandingCents}
-            next={l.next ?? { cents: 0, date: '' }}
-            last={l.last ?? { cents: 0, date: '' }}
+            next={l.next}
+            last={l.last}
             onAdjust={() => openSheet('liability')}
             onAddPurchase={() => openSheet('purchase')}
           />

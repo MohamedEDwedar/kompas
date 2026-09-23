@@ -840,5 +840,21 @@
   "kompas": "Kompas",
   "inbox": "Inbox",
   "chat": "Chat",
-  "check": "Check"
+  "check": "Check",
+  "terugbetaald": "refunded",
+  "1-koppeling": "1 connection",
+  "1-rekening": "1 account",
+  "scan-met-de-camera-1-bon-deze-periode": "scan with the camera · 1 receipt this period",
+  "niet-ingelogd": "not signed in",
+  "bestellingen-van-goedgekeurde-afzenders": "orders from approved senders",
+  "kies-eerst-een-map": "Choose a folder first",
+  "verlopen": "expired",
+  "nog-niet-beschikbaar": "Not available yet",
+  "aanbieder-en-model-opgeslagen": "Provider and model saved",
+  "de-sleutel-wordt-nog-niet-bewaard": "The key is not stored yet.",
+  "stel-eerst-een-aanbieder-en-api-sleutel-in": "Set up a provider and API key first.",
+  "basis-url": "Base URL",
+  "vul-een-model-in": "Enter a model.",
+  "vul-een-basis-url-in": "Enter a base URL.",
+  "opslaan-mislukt-probeer-het-opnieuw": "Couldn't save. Try again."
 }

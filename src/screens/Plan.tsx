@@ -14,6 +14,7 @@ import { useOverlay } from '@/state/overlay';
 import { usePlan } from '@/hooks/usePlan';
 import { t } from '@/i18n';
 import { viewAll, fixedCostsCount, incomeCount, senders } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html's `.row .tile` colour: every "Je plan" row but Budgetten reads its
 // colour from a `--cat-*` category token; Budgetten alone uses `--color-brand` (usePlan.ts's own
@@ -30,17 +31,23 @@ export function Plan() {
   const state = useSession((s) => s.state);
   const { color } = useTheme();
   const { data: model } = usePlan();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
   const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
+  // Only the demo collapses a row on confirm/dismiss: outside demo nothing is stored yet (review M5), so the
+  // row stays while the toast says so.
+  const hide = (ids: number[]) => { if (demo) setGoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.add(id)); return next; }); };
 
   if (!model) return null;
 
   function confirm(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('bevestigd', lang));
   }
   function dismiss(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('genegeerd', lang));
   }
 

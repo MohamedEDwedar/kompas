@@ -24,6 +24,7 @@ const SHARE_SCALE = 7;
 export function InsightsGroceries() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: m } = useGroceries();
 
@@ -80,10 +81,15 @@ export function InsightsGroceries() {
         </List>
 
         <SectionHeader title={t('mandje-vergelijken', lang)} />
-        <BasketCompare
-          intro={t('je-30-vaste-boodschappen-tegen-de-laatste-prijs-', lang)}
-          rows={m.basket.map((b) => ({ store: b.store, coverageLabel: coverage(b.coverage, lang), cents: b.cents }))}
-        />
+        {/* The basket and its "30 vaste boodschappen" intro are demo data until Phase 4's price history. */}
+        {demo ? (
+          <BasketCompare
+            intro={t('je-30-vaste-boodschappen-tegen-de-laatste-prijs-', lang)}
+            rows={m.basket.map((b) => ({ store: b.store, coverageLabel: coverage(b.coverage, lang), cents: b.cents }))}
+          />
+        ) : (
+          <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+        )}
       </ScrollView>
     </View>
   );

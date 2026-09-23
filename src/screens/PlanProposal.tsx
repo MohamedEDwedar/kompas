@@ -10,13 +10,15 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useProposal } from '@/hooks/useProposal';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html:183-198 Screen/PlanProposal.
 export function PlanProposal() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useProposal();
 
   if (!model) return null;
@@ -41,7 +43,7 @@ export function PlanProposal() {
       <ScreenHeader back={{ label: t('budgetten', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('voorstel', lang)}</Txt>
-        <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.narration}</Txt>
+        {model.narration && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.narration}</Txt>}
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
           <Table head={[t('categorie', lang), t('huidig', lang), t('voorstel', lang), t('verschil', lang)]} rows={rows} />

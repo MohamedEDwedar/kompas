@@ -14,6 +14,7 @@ import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useMail } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5b-extra-sheets.html:152 (dlg-mail): the row picker between body and actions is
 // Dialog's new `children` slot (task-5-brief.md). "Gmail"/"Outlook / Microsoft 365" are literal brand
@@ -52,11 +53,23 @@ function mailDisconnectDialogProps(lang: Lang, closeDialog: () => void, showToas
 }
 
 // prototype/parts/4c-extra-screens.html:159-182 (Screen/SettingsMail).
+// The prototype's plain meta row inside a list card (the "… 7 meer" row).
+function MetaRow({ text }: { text: string }) {
+  const { color, size } = useTheme();
+  return (
+    <View style={{ minHeight: size.row, justifyContent: 'center' }}>
+      <Txt style="meta" color={color['ink-2']}>{text}</Txt>
+    </View>
+  );
+}
+
 export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
-  const { color, size, space } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
+  const { color, space } = useTheme();
+  const { openDialog, closeDialog } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const mail = useMail();
   const mailbox = mail.mailboxes[0];
 
@@ -74,37 +87,40 @@ export function Mail() {
         <List card>
           {/* `.row.two` (ListRow `two`); its sub is long enough at 412px to wrap onto two lines
               (design/reference/en/settings-mail.png) — ListRow's l2 wraps, like 1-head.html:222. */}
-          <ListRow
-            two
-            tile={{ icon: 'chat', color: categoryColor('openstaand') }}
-            title={mailbox.label}
-            titleLtr
-            chip={{ label: t('verbonden', lang), status: 'fine' }}
-            sub={mailbox.sub}
-            right={
-              <Button
-                label={t('verbreek', lang)}
-                variant="text"
-                color={color.over}
-                onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
-              />
-            }
-          />
+          {mailbox ? (
+            <ListRow
+              two
+              tile={{ icon: 'chat', color: categoryColor('openstaand') }}
+              title={mailbox.label}
+              titleLtr
+              chip={{ label: t('verbonden', lang), status: 'fine' }}
+              sub={mailbox.sub}
+              right={
+                <Button
+                  label={t('verbreek', lang)}
+                  variant="text"
+                  color={color.over}
+                  onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
+                />
+              }
+            />
+          ) : (
+            <MetaRow text={t('nog-niets', lang)} />
+          )}
         </List>
 
-        <SectionHeader title={t('afzenders', lang)} meta={t('12-actief', lang)} />
+        <SectionHeader title={t('afzenders', lang)} meta={mail.activeMeta} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <Chip variant="filter" pressed label={t('actief-12', lang)} />
-          <Chip variant="filter" label={t('voorgesteld-2', lang)} onPress={() => router.push('/plan/confirm?filter=mail')} />
-          <Chip variant="filter" label={t('geblokkeerd-1', lang)} />
+          <Chip variant="filter" pressed label={mail.chips.active} />
+          <Chip variant="filter" label={mail.chips.proposed} onPress={() => router.push('/plan/confirm?filter=mail')} />
+          <Chip variant="filter" label={mail.chips.blocked} />
         </View>
         <List card>
           {mail.senders.map((s) => (
             <SenderRow key={s.name} name={s.name} initials={s.initials} categoryKey={s.categoryKey} sub={s.sub} status="active" />
           ))}
-          <View style={{ minHeight: size.row, justifyContent: 'center' }}>
-            <Txt style="meta" color={color['ink-2']}>{t('7-meer', lang)}</Txt>
-          </View>
+          {/* "… N meer" under the shown senders; with no sender at all, "Nog niets". */}
+          {mail.more ? <MetaRow text={mail.more} /> : mail.senders.length === 0 ? <MetaRow text={t('nog-niets', lang)} /> : null}
         </List>
 
         <SectionHeader title={t('privacy', lang)} />

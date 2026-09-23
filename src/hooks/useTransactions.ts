@@ -73,7 +73,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
     needsReview: raw.needsReview,
     pending,
     mail: pending || (raw.externalRef?.startsWith('mail:') ?? false),
-    refunded: false,
+    refunded: raw.refunded,
     klarnaPlan,
     accountShort: raw.accountShort || null,
   };

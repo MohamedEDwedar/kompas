@@ -9,6 +9,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { STORE_BRANDS, STORE_LOGIN_URL } from '@/integrations/receipts/storeBrands';
 import { t, dirOf } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4-insights-settings.html:190-201 (Screen/WebViewLogin, `no-tabs`). Generic placeholder
 // chrome for the mimicked store login form — not brand-specific (storeBrands.ts holds the per-store
@@ -20,7 +21,8 @@ export function WebViewLogin({ source }: { source: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { color, space } = useTheme();
   const rtl = dirOf(lang) === 'rtl';
   const store = STORE_BRANDS[source] ?? STORE_BRANDS.jumbo;

@@ -13,7 +13,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockClear();
   mockBack.mockClear();
-  useSession.setState({ lang: 'en' });
+  useSession.setState({ lang: 'en', demo: true });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -63,4 +63,28 @@ test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts'
   await act(async () => props.actions[1].onPress()); // "Disconnect"
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Mailbox disconnected');
+});
+
+test('outside demo: no demo mailbox or senders, "Nothing yet" and zero counts', async () => {
+  useSession.setState({ demo: false });
+  const { getAllByText, getByText, queryByText } = await render(<Mail />);
+  expect(queryByText('Gmail · m•••••@gmail.com')).toBeNull();
+  expect(queryByText('bol.com')).toBeNull();
+  expect(getAllByText('Nothing yet')).toHaveLength(2);
+  expect(getByText('0 active')).toBeTruthy();
+  expect(getByText('Active · 0')).toBeTruthy();
+});
+
+// Closeout C: outside demo the add-mailbox dialog offers the providers but connects nothing yet (6c),
+// so no row claims a connected mailbox, and no disconnect dialog is reachable without a mailbox.
+test('outside demo the mailbox dialogs show no demo mailbox and claim no connection', async () => {
+  useSession.setState({ demo: false });
+  const { getByText, queryByText } = await render(<Mail />);
+  expect(queryByText('Disconnect')).toBeNull();
+  await fireEvent.press(getByText('Add'));
+  const props = useOverlay.getState().dialog?.props as { children: ReactElement; body: string };
+  const inDialog = await render(props.children);
+  expect(inDialog.queryByText(/m•••••@gmail\.com/)).toBeNull();
+  await fireEvent.press(inDialog.getByText('Gmail'));
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
 });

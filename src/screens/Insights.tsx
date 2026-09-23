@@ -28,10 +28,15 @@ import { formatCents } from '@/lib/money';
 export function Insights() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { data: model } = useInsights();
 
   if (!model) return null;
+  // Outside demo the basket line and the narration are prototype literals with no real source yet
+  // (Phase 4 analytics, the AI phase), and an empty leaks/health section would be a bare card: each
+  // shows the prototype's own "Nog niets" meta line instead.
+  const nothing = <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nog-niets', lang)}</Txt>;
 
   return (
     <TabScreen testID="screen-insights" title={t('inzicht', lang)}>
@@ -84,7 +89,7 @@ export function Insights() {
           own dictionary id (design/reference/en/insights.png shows "fresh"/"drink"/"ready-made"/
           "household", not the Dutch key literal), so t(s.key) rather than the raw untranslated key. */}
       <Donut slices={model.donut.slices.map((s) => ({ key: s.key, label: t(s.key, lang), cents: s.cents, color: categoryColor(s.colorKey) }))} centerTop={model.donut.centerTop} centerBottom={model.donut.centerBottom} />
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-gemidde', lang)}</Txt>
+      {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-gemidde', lang)}</Txt>}
 
       <SectionHeader title={t('online-aankopen', lang)} link={{ label: t('e-mail-2', lang), onPress: () => router.push('/settings/mail') }} />
       <OnlineShare
@@ -97,21 +102,25 @@ export function Insights() {
       />
 
       <SectionHeader title={t('lekken', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/leaks') }} />
-      <List card>
-        {model.leaks.map((l) => (
-          <LeakRow key={l.key} name={l.name} meta={l.meta} totalCents={l.totalCents} series={l.series} colorKey={l.colorKey} />
-        ))}
-      </List>
+      {model.leaks.length === 0 ? nothing : (
+        <List card>
+          {model.leaks.map((l) => (
+            <LeakRow key={l.key} name={l.name} meta={l.meta} totalCents={l.totalCents} series={l.series} colorKey={l.colorKey} />
+          ))}
+        </List>
+      )}
 
       <SectionHeader title={t('waar-ging-het-geld-heen', lang)} link={{ label: t('vergelijk', lang), onPress: () => router.push('/insights/compare') }} />
-      <Narration
-        fontSize={15}
-        text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer', lang)}
-        link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }}
-      />
+      {demo ? (
+        <Narration
+          fontSize={15}
+          text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer', lang)}
+          link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }}
+        />
+      ) : nothing}
 
       <SectionHeader title={t('gezondheid', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/health') }} />
-      <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />
+      {model.health.length === 0 ? nothing : <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />}
     </TabScreen>
   );
 }

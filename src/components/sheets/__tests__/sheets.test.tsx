@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
+import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
 import { HeroExplain } from '../HeroExplain';
 import { Check } from '../Check';
@@ -15,6 +16,11 @@ import { ItemEdit } from '../ItemEdit';
 import { QuietHours } from '../QuietHours';
 import { ProviderPicker } from '../ProviderPicker';
 import { AiTest } from '../AiTest';
+import { ContractEdit } from '../ContractEdit';
+import { GoalEdit } from '../GoalEdit';
+import { LiabilityEdit } from '../LiabilityEdit';
+import { ProvisionEdit } from '../ProvisionEdit';
+import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -74,7 +80,7 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
 // src/components/__tests__/overlay-ui.test.tsx. Zero inset here — these tests assert sheet
 // content/behaviour, not the inset math, which is covered there.
 function renderSheet(node: ReactNode) {
-  return render(withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>));
+  return render(withQueryClient(withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)));
 }
 
 // showToast's 2500ms auto-hide (src/state/overlay.ts) would otherwise leave a real timer running past
@@ -124,6 +130,7 @@ test('HeroExplain shows the income-this-period breakdown and closes on its Close
 });
 
 test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Add to wishlist', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Check />);
   expect(getByText('Can I afford this?')).toBeTruthy();
   expect(getByText('Tight.')).toBeTruthy();
@@ -136,6 +143,7 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
 // The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);
 // picking reopens Check with the choice and the amount as typed.
 test("Check's category field opens the category picker; picking reopens Check with it", async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByLabelText } = await renderSheet(<Check />);
   await fireEvent.changeText(getByLabelText('Amount'), '120');
   await fireEvent.press(getByLabelText('Category (optional)'));
@@ -149,6 +157,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
 // Review I-2: dismissing the picker (its scrim) must not throw away Check and the typed amount — it returns
 // to Check unchanged, like cancelling a select. Driven through OverlayHost, which owns the scrim's onClose.
 test('dismissing the category picker returns to Check with the typed amount and category kept', async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByLabelText, getByTestId, getByDisplayValue } = await render(withSafeArea(<OverlayHost />));
   await act(async () => useOverlay.getState().openSheet('check', undefined, true));
   await fireEvent.changeText(getByLabelText('Amount'), '120');
@@ -182,6 +191,7 @@ test('Check reopened with no category ("—") shows no category line', async () 
 });
 
 test('Wish takes a name and amount, toasts and closes on Park', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByLabelText } = await renderSheet(<Wish />);
   expect(getByText('New wish')).toBeTruthy();
   await fireEvent.changeText(getByLabelText('What'), 'Sneakers');
@@ -191,12 +201,94 @@ test('Wish takes a name and amount, toasts and closes on Park', async () => {
 });
 
 test('Cash defaults to Groceries selected and toasts on Save', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Cash />);
   expect(getByText('Cash')).toBeTruthy();
   expect(getByText('Groceries').props.style).toEqual(expect.objectContaining({ color: expect.any(String) }));
   await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Cash recorded');
+});
+
+// Closeout C: outside demo the sheets open empty, with none of the prototype's demo values or lines.
+test('outside demo Check starts empty with no category and no verdict', async () => {
+  const { getByLabelText, queryByText } = await renderSheet(<Check />);
+  expect(getByLabelText('Amount').props.value ?? '').toBe('');
+  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
+  expect(queryByText('Tight.')).toBeNull();
+});
+
+test('outside demo IncomeEdit has no demo name or "found" line, and takes the real payday', async () => {
+  // explain.incomeCents 0 = no income seen this cycle: the amount starts empty, not € 0,00 (review M7).
+  mockUseToday.mockReturnValue({ data: { ...model(), payday: null, explain: { ...model().explain!, incomeCents: 0 } } });
+  const { getByLabelText, queryByText } = await renderSheet(<IncomeEdit />);
+  expect(getByLabelText('Amount').props.value ?? '').toBe('');
+  expect(getByLabelText('Name').props.value).toBe('');
+  expect(getByLabelText('Day').props.value).toBe('');
+  expect(queryByText(/Found 6×/)).toBeNull();
+});
+
+test('outside demo CategoryPicker opened bare preselects nothing and has no Albert Heijn switch', async () => {
+  const { queryAllByTestId, queryByText } = await renderSheet(<CategoryPicker />);
+  expect(queryAllByTestId('icon-check')).toHaveLength(0);
+  expect(queryByText(/Albert Heijn/)).toBeNull();
+});
+
+test('outside demo LinkReceipt without a transaction date shows no demo "around 24 Aug" line', async () => {
+  const { queryByText } = await renderSheet(<LinkReceipt />);
+  expect(queryByText(/24 Aug/)).toBeNull();
+});
+
+test('outside demo ItemEdit opened bare has empty fields, no alias chip and no "3 earlier items" line', async () => {
+  const { getByLabelText, queryByText } = await renderSheet(<ItemEdit />);
+  expect(getByLabelText('Name on the receipt').props.value).toBe('');
+  expect(getByLabelText('Product').props.value).toBe('');
+  expect(queryByText(/aliases/)).toBeNull();
+  expect(queryByText(/3 earlier/)).toBeNull();
+});
+
+test('outside demo ContractEdit opens empty, with no Eneco contract', async () => {
+  const { getByText, queryByText } = await renderSheet(<ContractEdit />);
+  expect(getByText('Contract')).toBeTruthy();
+  expect(queryByText(/Eneco/)).toBeNull();
+});
+
+test('outside demo GoalEdit offers no demo savings account and no demo date', async () => {
+  const { queryByText, queryByDisplayValue } = await renderSheet(<GoalEdit />);
+  expect(queryByText(/5678/)).toBeNull();
+  expect(queryByDisplayValue('June 2027')).toBeNull();
+});
+
+test('outside demo LiabilityEdit has no Klarna title or first-payment line', async () => {
+  const { queryByText } = await renderSheet(<LiabilityEdit />);
+  expect(queryByText('Klarna')).toBeNull();
+  expect(queryByText(/First payment seen/)).toBeNull();
+});
+
+test('outside demo ProvisionEdit is not prefilled with the MOT provision', async () => {
+  const { queryByText, queryByDisplayValue } = await renderSheet(<ProvisionEdit />);
+  expect(queryByText('MOT & maintenance')).toBeNull();
+  expect(queryByDisplayValue('MOT & maintenance')).toBeNull();
+});
+
+test('outside demo WishDecide titles the pressed wish and shows no demo verdict', async () => {
+  const { getByText, queryByText } = await renderSheet(<WishDecide label="Koptelefoon" amountCents={12000} />);
+  expect(getByText(/€ 120/)).toBeTruthy();
+  expect(queryByText(/Sneakers/)).toBeNull();
+  expect(queryByText("That's 3.5 days of your daily budget.")).toBeNull();
+});
+
+test('in demo the plan edit sheets keep the prototype values', async () => {
+  useSession.setState({ demo: true });
+  expect((await renderSheet(<ContractEdit />)).getByText('Energy · Eneco')).toBeTruthy();
+});
+
+// Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.
+test('outside demo Cash Save closes and says "Not available yet", not "Cash recorded"', async () => {
+  const { getByText } = await renderSheet(<Cash />);
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
 });
 
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
@@ -221,6 +313,7 @@ test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)
 });
 
 test('IncomeEdit shows the detected income and confirms', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<IncomeEdit />);
   expect(getByText('Income')).toBeTruthy();
   expect(getByText('Found 6×, last 24 Aug')).toBeTruthy();
@@ -230,6 +323,7 @@ test('IncomeEdit shows the detected income and confirms', async () => {
 });
 
 test('CategoryPicker groups by kind, marks the selected row and saves + toasts on press', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByTestId } = await renderSheet(<CategoryPicker />);
   expect(getByText('Category')).toBeTruthy();
   expect(getByText('Variable')).toBeTruthy();
@@ -256,6 +350,7 @@ test('CategoryPicker with onSelect is a plain picker: "—" plus the variable ca
 });
 
 test('sh-category-pick on its own (the visual gate route) starts on Kleding; a pick reopens Check with it', async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByText, getAllByTestId } = await renderSheet(<CategoryPick />);
   expect(getAllByTestId('icon-check')).toHaveLength(1);
   let row = getByText('Clothing').parent;
@@ -275,6 +370,7 @@ test('pick mode keeps the "—" row when a search matches no category', async ()
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
   expect(getByText('Edit item')).toBeTruthy();
   expect(getByLabelText('Name on the receipt').props.value).toBe('Chicken fillet 600g');
@@ -291,6 +387,7 @@ test('ItemEdit seeds name/price from the pressed row when given props', async ()
 });
 
 test('QuietHours saves the from/to times and toasts on Save', async () => {
+  useSession.setState({ demo: true }); // demo defaults; real stored hours are covered by Notifications.test
   mockSetSetting.mockClear();
   const { getByText, getByDisplayValue } = await renderSheet(<QuietHours />);
   expect(getByText('Quiet hours')).toBeTruthy();
@@ -303,6 +400,7 @@ test('QuietHours saves the from/to times and toasts on Save', async () => {
 });
 
 test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<LinkReceipt />);
   expect(getByText('Link receipt')).toBeTruthy();
   expect(getByText('Jumbo, 8 items')).toBeTruthy();
@@ -313,6 +411,7 @@ test('LinkReceipt lists the unlinked receipts and links one on press', async () 
 });
 
 test('ProviderPicker defaults to Categorise/DeepSeek and saves + toasts', async () => {
+  useSession.setState({ demo: true });
   const { getByText, getByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
   expect(getByText('Categorise')).toBeTruthy();
   expect(getByText('Provider')).toBeTruthy();
@@ -344,6 +443,7 @@ test('ProviderPicker switching provider updates the API-key field label', async 
 // secureTextEntry on, the demo's pre-masked string only ever a placeholder — so a typed key is never
 // rendered as plain text.
 test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows the masked demo key only as a placeholder', async () => {
+  useSession.setState({ demo: true });
   const { getByTestId, queryByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
   const input = getByTestId('provider-api-key-input');
   expect(input.props.secureTextEntry).toBe(true);
@@ -354,6 +454,12 @@ test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows t
   // secureTextEntry masks the rendering, not React state — the assertion that matters is the flag
   // itself (above) plus that the typed text never surfaces anywhere else as a plain Text node.
   expect(input.props.secureTextEntry).toBe(true);
+});
+
+// Closeout B: outside demo no key is saved yet, so DeepSeek shows its own hint, not the demo's masked key.
+test('ProviderPicker outside demo shows the DeepSeek key hint, not the demo key', async () => {
+  const { getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByTestId('provider-api-key-input').props.placeholder).toBe('sk-…');
 });
 
 test("ProviderPicker's API-key placeholder follows the selected provider's key_hint, not DeepSeek's", async () => {
@@ -374,7 +480,57 @@ test('ProviderPicker segment labels are short and single-line; the custom preset
   expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });
 
+// Closeout C: outside demo Opslaan stores the provider and model under Phase 1's `ai.<task>` key and says
+// only that; the key is not stored (SecureStore is Phase 1) and the sheet says so.
+test('ProviderPicker outside demo saves ai.<task> as a TaskConfig, not the key, and says what it saved', async () => {
+  mockSetSetting.mockClear();
+  const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('The key is not stored yet.')).toBeTruthy();
+  await fireEvent.press(getByText('Gemini'));
+  // Review I2: switching provider never carries DeepSeek's model over; the Gemini model is typed.
+  expect(getByTestId('provider-model-input').props.value).toBe('');
+  await fireEvent.changeText(getByTestId('provider-model-input'), 'gemini-2.5-flash');
+  await fireEvent.changeText(getByTestId('provider-api-key-input'), 'AIza-secret');
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Provider and model saved'));
+  expect(mockSetSetting).toHaveBeenCalledTimes(1);
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' });
+  expect(JSON.stringify(mockSetSetting.mock.calls)).not.toContain('AIza-secret');
+});
+
+test('ProviderPicker outside demo refuses an unusable config: no model, or "Other" without a base URL', async () => {
+  mockSetSetting.mockClear();
+  const { getByText, getByTestId, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Other'));
+  await fireEvent.press(getByText('Save'));
+  expect(getByText('Enter a model.')).toBeTruthy();
+  expect(getByText('Enter a base URL.')).toBeTruthy();
+  expect(mockSetSetting).not.toHaveBeenCalled();
+  expect(useOverlay.getState().sheet).not.toBeNull(); // stays open to fix the fields
+  await fireEvent.changeText(getByTestId('provider-model-input'), 'llama3');
+  await fireEvent.changeText(getByTestId('provider-base-url-input'), 'http://192.168.1.5:11434/v1');
+  expect(queryByText('Enter a model.')).toBeNull();
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama3' }));
+});
+
+test('ProviderPicker says the save failed instead of throwing when the write fails', async () => {
+  mockSetSetting.mockRejectedValueOnce(new Error('disk full'));
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again."));
+});
+
+test('AiTest outside demo shows the not-configured state and never a result', async () => {
+  const { getByText, queryByText } = await renderSheet(<AiTest />);
+  expect(getByText('Test: categorise')).toBeTruthy();
+  expect(getByText('Set up a provider and API key first.')).toBeTruthy();
+  expect(queryByText('94 %')).toBeNull();
+  expect(queryByText('Misclassified')).toBeNull();
+});
+
 test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {
+  useSession.setState({ demo: true });
   const { getByText } = await renderSheet(<AiTest />);
   expect(getByText('Test: categorise')).toBeTruthy();
   expect(getByText('DeepSeek · deepseek-chat · 50 transactions from the test set')).toBeTruthy();

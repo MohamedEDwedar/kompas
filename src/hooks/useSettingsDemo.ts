@@ -1,20 +1,24 @@
-// Settings demo view models (Stage D3, Task 2). One pure builder per screen group, each taking the
-// current `lang` explicitly so it's testable without React (src/hooks/__tests__/useSettingsDemo.test.ts);
+// Settings view models (Stage D3, Task 2; real data in closeout B). One pure builder per screen group,
+// taking `lang` explicitly so it's testable without React (src/hooks/__tests__/useSettingsDemo.test.ts);
 // a thin `useXxx()` hook below each builder reads `useSession` and calls it.
 //
-// ponytail: every builder here is fixture-backed only (reads `fixture` from src/data/demo/fixture.ts
-// directly, synchronously — no db/repos). The brief's interface comment ("reading settings/bankSessions/
-// syncRuns/accounts otherwise") describes a real-data branch this task does not build: the Files list for
-// this task creates only this one hook file (no repos/*), the RED test below calls `hubRows()` as a plain
-// synchronous function, and the screens that would consume a real branch are still ScreenStub (later
-// tasks). Wiring `demo` to real repo queries is a real follow-up, not a speculative one — flagged in the
-// task-2 report for the controller.
+// Demo mode reads the prototype's fixture values directly and synchronously (the visual gate sees them on
+// the first frame). A real database goes through useSettingsData.ts's snapshot (settings rows, bank
+// sessions, accounts, receipts) and shows the truthful state, "Nog niets" where nothing is configured.
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
-import { expiresInDays } from '@/i18n/compose';
+import {
+  accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
+  photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
+  backupWhen,
+} from '@/i18n/compose';
+import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
+import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
+import { useClock } from '@/lib/clock';
+import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
 import { categoryColor } from '@/lib/theme';
 import { color } from '@theme';
-import { useSession, type Lang } from '@/state/session';
+import { useSession, type Lang, type ThemeMode } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
@@ -87,11 +91,35 @@ const HUB_DEFS: {
   { key: 'about', label: (l) => t('over', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
 ];
 
-export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[] {
+// Outside demo each value is what the database really holds (closeout B). Store logins, mailboxes and the
+// AI key live in later phases' stores (Phase 7/9, 6c, 1), so until then those read as not set up.
+export interface HubReal { snap: SettingsSnapshot; themeMode: ThemeMode; now: Date; version: string }
+function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
+  const nothing = t('nog-niets', lang);
+  switch (key) {
+    case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
+    case 'receipts': return receiptSourcesState(false, false, false, lang);
+    case 'mail': return nothing;
+    case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
+    case 'import': return tr('CAMT', lang);
+    case 'backup': {
+      const at = r.snap.backup.lastAt;
+      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'nl'), formatTime(at), lang) : nothing;
+    }
+    // 22:00–07:00 is the real default (docs/DECISIONS.md, defaults implied by the owner's answers).
+    case 'notifications': return quietHoursValue(r.snap.quiet?.from ?? '22:00', r.snap.quiet?.to ?? '07:00', lang);
+    case 'language': return languageTheme(lang, r.themeMode, lang);
+    case 'about': return tr(`Kompas ${r.version}`, lang);
+    default: return '';
+  }
+}
+
+export function hubRows({ demo, lang, real }: { demo: boolean; lang: Lang; real?: HubReal }): HubRow[] {
   return HUB_DEFS.filter((d) => demo || !d.demoOnly).map((d) => ({
     key: d.key,
     label: d.label(lang),
-    value: d.value(lang),
+    // Outside demo, values are blank until the snapshot has loaded.
+    value: demo ? d.value(lang) : real ? realHubValue(d.key, lang, real) : '',
     tile: { icon: d.icon, color: d.tileColor() },
     route: HUB_ROUTES[d.key],
     demoOnly: d.demoOnly,
@@ -101,7 +129,11 @@ export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[]
 export function useSettingsHub(): { rows: HubRow[] } {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
-  return { rows: hubRows({ demo, lang }) };
+  const themeMode = useSession((s) => s.themeMode);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  const real = snap ? { snap, themeMode, now, version: Constants.expoConfig?.version ?? '' } : undefined;
+  return { rows: hubRows({ demo, lang, real }) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -112,7 +144,7 @@ export interface BankConnection {
   name: string;
   tileColor: string;
   icon: IconName;
-  status?: { label: string; tone: 'fine' | 'tight' };
+  status?: { label: string; tone: 'fine' | 'tight' | 'over' };
   sub: string;
   route: string | null;
 }
@@ -145,7 +177,34 @@ export function banksModel(lang: Lang): BanksModel {
     ],
   };
 }
-export function useBanks(): BanksModel { return banksModel(useSession((s) => s.lang)); }
+
+// Real data (closeout B): one row per live bank session, then the prototype's "Geïmporteerd (CAMT)" row
+// for accounts with no live link. Real bank detail screens arrive with Phase 5, so rows don't link yet.
+// Nothing at all reads "Nog niets" (the screen shows it inside the empty card).
+const DAY_MS = 86_400_000;
+export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): BanksModel {
+  const linked = snap.connections.reduce((a, c) => a + c.accountCount, 0);
+  const connections: BankConnection[] = snap.connections.map((c, i) => {
+    const days = Math.ceil((new Date(c.validUntil).getTime() - now.getTime()) / DAY_MS);
+    const status = days <= 0
+      ? { label: t('verlopen', lang), tone: 'over' as const }
+      : days <= 7 ? { label: expiresInDays(days, lang), tone: 'tight' as const } : { label: t('verbonden', lang), tone: 'fine' as const };
+    const aspsp = aspspList().find((a) => a.id === c.bankKey);
+    return { id: `session-${c.id}`, name: aspsp?.name ?? c.bankKey ?? t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: null };
+  });
+  if (snap.unlinkedAccounts > 0) {
+    connections.push({ id: 'camt', name: t('ge-mporteerd-camt', lang), tileColor: categoryColor('overig'), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
+  }
+  const accountTotal = linked + snap.unlinkedAccounts;
+  return { summary: connections.length ? connectionsSummary(snap.connections.length, accountTotal, lang) : t('nog-niets', lang), connections };
+}
+export function useBanks(): BanksModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  return demo ? banksModel(lang) : snap && realBanksModel(snap, now, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Bank detail (prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank)
@@ -184,7 +243,12 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
   const validUntil = id === 'demo-abnamro' ? t('toestemming-geldig-tot-12-mrt-2027', lang) : expiresInDays(3, lang);
   return { name: BANK_NAME[id], validUntil, accounts, requestsToday: t('bankverzoeken-vandaag-2-van-4', lang) };
 }
-export function useBank(id: string): BankDetail | null { return bankDetail(id, useSession((s) => s.lang)); }
+// The authored details are the demo's two banks; outside demo nothing links here yet (Phase 5), so an id
+// reached by hand is not found rather than showing demo accounts.
+export function useBank(id: string): BankDetail | null {
+  const lang = useSession((s) => s.lang);
+  return useSession((s) => s.demo) ? bankDetail(id, lang) : null;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Add bank / AspspPicker (prototype/parts/4c-extra-screens.html:146-153, Screen/SettingsBankAdd).
@@ -194,18 +258,23 @@ export function useBank(id: string): BankDetail | null { return bankDetail(id, u
 // real aggregator/ASPSP list exists yet.
 // ---------------------------------------------------------------------------------------------
 export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean }
-export function aspspList(): AspspListing[] {
+// `linked` ids: the demo links ABN AMRO; a real database marks the banks with a live session.
+export function aspspList(linkedIds: string[] = ['abnamro']): AspspListing[] {
   return [
-    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand(), linked: true },
+    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand() },
     { id: 'ing', name: 'ING', tileColor: categoryColor('uiteten') },
     { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor('vervoer') },
     { id: 'bunq', name: 'bunq', tileColor: categoryColor('vers') },
     { id: 'revolut', name: 'Revolut', tileColor: categoryColor('kleding') },
     { id: 'triodos', name: 'Triodos', tileColor: categoryColor('inkomen') },
     { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
-  ];
+  ].map((a) => (linkedIds.includes(a.id) ? { ...a, linked: true } : a));
 }
-export function useAspsps(): AspspListing[] { return aspspList(); }
+export function useAspsps(): AspspListing[] {
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? aspspList() : aspspList((snap?.connections ?? []).flatMap((c) => (c.bankKey ? [c.bankKey] : [])));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Receipts (prototype/parts/4-insights-settings.html:174-188, Screen/SettingsReceipts)
@@ -222,32 +291,69 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
     { name: t('e-mail-2', lang), status: t('verbonden', lang), sub: t('bestellingen-van-goedgekeurde-afzenders-4-deze-p', lang), action: { label: t('beheer', lang), kind: 'manage' } },
   ];
 }
-export function useReceiptSources(): ReceiptSourceRow[] { return receiptSourcesModel(useSession((s) => s.lang)); }
+// Real data (closeout B): no store login is stored before Phase 7/9 and no mailbox before 6c, so Lidl Plus
+// and Albert Heijn read "niet ingelogd" (their login flows arrive with those phases), Jumbo keeps the
+// prototype's own not-logged-in row, the photo path counts this period's photo receipts, and e-mail shows
+// what it would read, without a count or a "verbonden" chip.
+export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang): ReceiptSourceRow[] {
+  return [
+    { name: 'Lidl Plus', sub: t('niet-ingelogd', lang) },
+    { name: 'Albert Heijn', sub: t('niet-ingelogd', lang) },
+    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' } },
+    { name: t('foto', lang), status: t('altijd-aan', lang), sub: photoReceipts(snap.photoReceipts, lang) },
+    { name: t('e-mail-2', lang), sub: t('bestellingen-van-goedgekeurde-afzenders', lang), action: { label: t('beheer', lang), kind: 'manage' } },
+  ];
+}
+export function useReceiptSources(): ReceiptSourceRow[] | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? receiptSourcesModel(lang) : snap && realReceiptSourcesModel(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Mail (prototype/parts/4c-extra-screens.html:159-182, Screen/SettingsMail)
 // ---------------------------------------------------------------------------------------------
 export interface MailModel {
   mailboxes: { label: string; sub: string }[];
-  activeCount: number;
+  // Afzenders section (closeout #54): every figure is counted from the sender rows, not a literal id.
+  activeMeta: string;
+  chips: { active: string; proposed: string; blocked: string };
   senders: { name: string; initials: string; categoryKey: string; sub: string }[];
-  moreCount: number;
+  more: string | null;
 }
-export function mailModel(lang: Lang): MailModel {
+export interface MailData { mailboxes: MailModel['mailboxes']; senders: MailSenderRaw[]; proposed: number }
+// The list shows the first five active senders and folds the rest into "… N meer" (the prototype's split).
+const MAIL_SHOWN = 5;
+export function mailModel(lang: Lang, data: MailData): MailModel {
+  const active = data.senders.filter((s) => s.status === 'active');
+  const blocked = data.senders.filter((s) => s.status === 'blocked').length;
+  const shown = active.slice(0, MAIL_SHOWN);
+  const more = active.length - shown.length;
   return {
-    mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('alleen-lezen-laatste-sync-13-58-4-nieuwe', lang) }],
-    activeCount: 12,
-    senders: [
-      { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', sub: t('noreply-bol-com-14-bestellingen', lang) },
-      { name: 'Klarna', initials: 'KL', categoryKey: 'openstaand', sub: t('klarna-com-9-berichten', lang) },
-      { name: 'Coolblue', initials: 'CB', categoryKey: 'uiteten', sub: t('no-reply-coolblue-nl-2-bestellingen', lang) },
-      { name: 'Netflix', initials: 'NF', categoryKey: 'abonnementen', sub: t('info-netflix-com-facturen', lang) },
-      { name: 'Tikkie', initials: 'TK', categoryKey: 'overig', sub: t('noreply-tikkie-me-betalingen', lang) },
-    ],
-    moreCount: 7,
+    mailboxes: data.mailboxes,
+    activeMeta: activeCount(active.length, lang),
+    chips: {
+      active: tabBadge('Actief', active.length, lang),
+      proposed: tabBadge('Voorgesteld', data.proposed, lang),
+      blocked: tabBadge('Geblokkeerd', blocked, lang),
+    },
+    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : '' })),
+    more: more > 0 ? moreItems(more, lang) : null,
   };
 }
-export function useMail(): MailModel { return mailModel(useSession((s) => s.lang)); }
+// Demo: the prototype's mailbox and sender rows. A real database has no mailbox or sender store until
+// Phase 6c (mail_accounts / mail_senders), so it has none of either, and no proposals (listSenders).
+export function mailData(demo: boolean, lang: Lang): MailData {
+  return demo
+    ? { mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('alleen-lezen-laatste-sync-13-58-4-nieuwe', lang) }], senders: MAIL_SENDERS, proposed: SENDERS.length }
+    : { mailboxes: [], senders: [], proposed: 0 };
+}
+export function useMail(): MailModel {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  return mailModel(lang, mailData(demo, lang));
+}
 
 // ---------------------------------------------------------------------------------------------
 // AI (prototype/parts/4-insights-settings.html:203-221, Screen/SettingsAI) + config/providers.json
@@ -260,44 +366,103 @@ export interface Provider {
   models_endpoint: boolean; recommended: { text: string[]; vision: string[] };
 }
 const PROVIDERS = providersJson as Provider[];
+const providerName = (id: string) => PROVIDERS.find((p) => p.id === id)?.displayName ?? id;
 
 export interface AiSettingsModel {
-  tasks: { key: 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat'; label: string; value: string }[];
+  tasks: { key: AiTask; label: string; value: string }[];
+  keyLabel: string;
   keyMasked: string;
+  // Shown in the key field when no key is readable (real mode: "Nog niets").
+  keyPlaceholder?: string;
   providers: Provider[];
 }
+const AI_TASK_LABEL: Record<AiTask, string> = { categorise: 'categoriseren', receiptVision: 'bonnen-lezen', itemKinds: 'artikelen-indelen', explain: 'uitleg', chat: 'chat' };
 export function aiSettingsModel(lang: Lang): AiSettingsModel {
+  const values: Record<AiTask, string> = { categorise: 'DeepSeek · deepseek-chat', receiptVision: 'OpenRouter · gemini-flash', itemKinds: 'DeepSeek', explain: 'DeepSeek', chat: 'Ollama (LAN)' };
   return {
-    tasks: [
-      { key: 'categorise', label: t('categoriseren', lang), value: 'DeepSeek · deepseek-chat' },
-      { key: 'receiptVision', label: t('bonnen-lezen', lang), value: 'OpenRouter · gemini-flash' },
-      { key: 'itemKinds', label: t('artikelen-indelen', lang), value: 'DeepSeek' },
-      { key: 'explain', label: t('uitleg', lang), value: 'DeepSeek' },
-      { key: 'chat', label: t('chat', lang), value: 'Ollama (LAN)' },
-    ],
+    tasks: AI_TASKS.map((key) => ({ key, label: t(AI_TASK_LABEL[key], lang), value: values[key] })),
+    keyLabel: t('deepseek-api-sleutel', lang),
     keyMasked: 'sk-••••••••••••••••4f2a',
     providers: PROVIDERS,
   };
 }
-export function useAiSettings(): AiSettingsModel { return aiSettingsModel(useSession((s) => s.lang)); }
+// Real data (closeout B): each task shows the provider and model stored under `ai.<task>` / `ai.default`
+// (Phase 1 Task 5's keys), else "Nog niets". The key itself lives in SecureStore from Phase 1, so no key
+// is readable yet: the field is empty with "Nog niets", labelled for the chosen provider (DeepSeek, the
+// default preset per owner decision #5, until one is chosen). `snap` undefined = still loading.
+export function realAiSettingsModel(snap: SettingsSnapshot | undefined, lang: Lang): AiSettingsModel {
+  const nothing = t('nog-niets', lang);
+  const providerId = snap?.ai.categorise?.providerId ?? 'deepseek';
+  return {
+    tasks: AI_TASKS.map((key) => {
+      const cfg = snap?.ai[key];
+      return { key, label: t(AI_TASK_LABEL[key], lang), value: !snap ? '' : cfg ? `${providerName(cfg.providerId)} · ${cfg.model}` : nothing };
+    }),
+    keyLabel: providerId === 'deepseek' ? t('deepseek-api-sleutel', lang) : apiKeyFor(providerName(providerId), lang),
+    keyMasked: '',
+    keyPlaceholder: nothing,
+    providers: PROVIDERS,
+  };
+}
+export function useAiSettings(): AiSettingsModel {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? aiSettingsModel(lang) : realAiSettingsModel(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Backup (prototype/parts/4-insights-settings.html:234-253, Screen/SettingsBackup)
 // ---------------------------------------------------------------------------------------------
-export interface BackupModel { folder: string; passphraseSet: boolean; includeReceipts: boolean; history: { label: string; size: string }[] }
+export interface BackupModel {
+  folder: string;
+  // Whether a folder is chosen (Phase 1's pickFolder); without one there is nothing to back up to or restore from.
+  folderSet: boolean;
+  passphrase: string | undefined;
+  includeReceipts: boolean;
+  history: { label: string; size: string }[];
+  // Dutch-source label of the backup Restore would use ("gisteren 14:00"), for restoreBody().
+  restoreFromNl: string | null;
+}
 export function backupModel(lang: Lang): BackupModel {
   return {
     folder: 'Downloads/Kompas',
-    passphraseSet: true,
+    folderSet: true,
+    passphrase: t('ingesteld', lang),
     includeReceipts: true,
     history: [
       { label: t('vandaag-14-02', lang), size: '4,2 MB' },
       { label: t('gisteren-14-00', lang), size: '4,1 MB' },
       { label: tr('11 sep', lang), size: '4,1 MB' },
     ],
+    restoreFromNl: 'gisteren 14:00',
   };
 }
-export function useBackup(): BackupModel { return backupModel(useSession((s) => s.lang)); }
+// Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
+// passphrase "ingesteld" once set, the receipts switch the stored choice (off by default, owner decision
+// #6), and the history the last backup made (Phase 1 lists the folder's files). Unset reads "Nog niets".
+const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
+export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang): BackupModel {
+  const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
+  const nothing = t('nog-niets', lang);
+  const day = lastAt ? relativeDay(amsterdamDay(new Date(lastAt)), now, 'nl') : null;
+  const lastNl = lastAt && day ? backupWhen(day, formatTime(lastAt), 'nl') : null;
+  return {
+    folder: folderUri ? decodeURIComponent(folderUri).split(/[/:]/).filter(Boolean).pop() ?? folderUri : nothing,
+    folderSet: !!folderUri,
+    passphrase: passphraseSet ? t('ingesteld', lang) : nothing,
+    includeReceipts: includeImages,
+    history: lastAt && day ? [{ label: backupWhen(day, formatTime(lastAt), lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [],
+    restoreFromNl: lastNl,
+  };
+}
+export function useBackup(): BackupModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  return demo ? backupModel(lang) : snap && realBackupModel(snap, now, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Notifications (prototype/parts/4-insights-settings.html:255-284, Screen/SettingsNotifications)
@@ -311,10 +476,10 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
   return {
     quiet: { from: '22:00', to: '07:00' },
     kinds: [
-      { key: 'dailyBudget', label: t('dagelijks-dagbudget', lang), on: true },
-      { key: 'fixedCosts', label: t('vaste-lasten', lang), on: true },
-      { key: 'salaryAndSavings', label: t('salaris-sparen', lang), on: true },
-      { key: 'wishesWeekly', label: t('wensen-weekoverzicht', lang), on: true },
+      { key: 'daily', label: t('dagelijks-dagbudget', lang), on: true },
+      { key: 'fixed', label: t('vaste-lasten', lang), on: true },
+      { key: 'payday', label: t('salaris-sparen', lang), on: true },
+      { key: 'wishes', label: t('wensen-weekoverzicht', lang), on: true },
       { key: 'contracts', label: t('contracten', lang), on: false },
       { key: 'bank', label: t('bank', lang), on: true },
     ],
@@ -331,18 +496,30 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
     ],
   };
 }
-export function useNotificationSettings(): NotificationSettingsModel { return notificationSettingsModel(useSession((s) => s.lang)); }
+// Real data (closeout C): the stored quiet hours and kind toggles (`notifications.quiet`,
+// `notifications.kinds`, keyed by Phase 6a's KindGroup names), else the defaults, which are the owner's
+// (docs/DECISIONS.md: quiet 22:00–07:00; every kind on except contracts, as the prototype shows). The
+// preview cards are the prototype's static "Zo zien ze eruit" examples of the notification style, not
+// data, so they show in both modes.
+export function realNotificationSettings(snap: SettingsSnapshot, lang: Lang): NotificationSettingsModel {
+  const base = notificationSettingsModel(lang);
+  return {
+    ...base,
+    quiet: snap.quiet ?? base.quiet,
+    kinds: base.kinds.map((k) => ({ ...k, on: snap.notificationKinds?.[k.key] ?? k.on })),
+  };
+}
+export function useNotificationSettings(): NotificationSettingsModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? notificationSettingsModel(lang) : snap && realNotificationSettings(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)
 // ---------------------------------------------------------------------------------------------
-// ponytail: fixture-backed only, same as every other builder in this file — a real (non-demo) branch
-// would read `syncRuns` (last 20, src/data/schema.ts) via a repos/diagnostics.ts query plus
-// `getSetting<number>(db, 'ai.callCount')` (src/data/repos/settings.ts's existing `getSetting`) for the
-// `composer aiCalls(n)` line, and turn this into a `useQuery`-backed hook the way `useToday` already is
-// (real db always; `demo` only changes what's seeded — see src/hooks/useToday.ts). Task 8 review
-// (fix-round-1): accepted as a documented Phase 1 gap, not built here — add it when a real (non-demo)
-// Diagnostics screen is needed.
+// Demo rows only; src/hooks/useDiagnostics.ts serves a real database from `sync_runs` (closeout #57).
 export interface DiagnosticsModel { requestsToday: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
 export function diagnosticsModel(lang: Lang): DiagnosticsModel {
   return {
@@ -355,13 +532,12 @@ export function diagnosticsModel(lang: Lang): DiagnosticsModel {
     ],
   };
 }
-export function useDiagnostics(): DiagnosticsModel { return diagnosticsModel(useSession((s) => s.lang)); }
 
 // ---------------------------------------------------------------------------------------------
 // Log viewer (prototype/parts/4c-extra-screens.html:228-246, Screen/SettingsLog) — always LTR, never
 // translated (d3-rulings / plan's Global Constraints: "log lines are LtrText").
 // ---------------------------------------------------------------------------------------------
-type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
+export type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
 type LogCategory = 'bank' | 'receipts' | 'ai' | 'mail' | 'alerts' | 'scheduler';
 const LOG_LINES: { text: string; error: boolean; category: LogCategory }[] = [
   { text: '14:02:11 bank.sync abnamro ok inserted=3 skipped=41 359ms', error: false, category: 'bank' },
@@ -378,16 +554,11 @@ const LOG_LINES: { text: string; error: boolean; category: LogCategory }[] = [
 // prototype's filter chips (Alles/Fouten/Bank/Bonnen/AI, line 232) carry no onclick handler — the
 // filtering behaviour itself is this task's own interface (useLogLines(filter)), not ported from the
 // prototype; 'mail'/'alerts'/'scheduler' lines have no matching chip, so they show only under 'all'.
-//
-// ponytail: LOG_LINES is fixed demo content, same gap as diagnosticsModel above — a real branch would
-// read `log.lines()` (src/lib/log.ts's in-memory ring buffer; Phase 1 also adds the rolling file per
-// phone spec §4.1) and apply the same level/prefix filter (bank./receipts./ai.) instead of `category`.
-// Task 8 review (fix-round-1): accepted as a documented Phase 1 gap.
+// Demo lines only; src/hooks/useDiagnostics.ts reads the real log outside demo (closeout #57).
 export function logLines(filter: LogFilter): { text: string; error: boolean }[] {
   const rows = filter === 'all' ? LOG_LINES : filter === 'errors' ? LOG_LINES.filter((l) => l.error) : LOG_LINES.filter((l) => l.category === filter);
   return rows.map(({ text, error }) => ({ text, error }));
 }
-export function useLogLines(filter: LogFilter): { text: string; error: boolean }[] { return logLines(filter); }
 
 // ---------------------------------------------------------------------------------------------
 // About (prototype/parts/4c-extra-screens.html:212-225, Screen/SettingsAbout) — version/server are
@@ -399,11 +570,13 @@ export function useLogLines(filter: LogFilter): { text: string; error: boolean }
 // reads as `undefined` at runtime rather than throwing, so the build suffix is dropped when it's unset
 // instead of ever rendering "(build undefined)".
 // ---------------------------------------------------------------------------------------------
-export interface AboutModel { version: string; server: string }
+// `server` is null outside demo: the phone build talks to no Kompas server (the prototype's Server and
+// Telegram rows are the server variant's, demo-only in the hub), so About shows no server line.
+export interface AboutModel { version: string; server: string | null }
 export function aboutModel(demo: boolean): AboutModel {
   if (demo) return { version: '0.1 (build 42)', server: 'Kompas.Api 0.8' };
   const version = Constants.expoConfig?.version ?? '';
   const build = Constants.nativeBuildVersion as string | number | undefined;
-  return { version: build ? `${version} (build ${build})` : version, server: 'Kompas.Api 0.8' };
+  return { version: build ? `${version} (build ${build})` : version, server: null };
 }
 export function useAbout(): AboutModel { return aboutModel(useSession((s) => s.demo)); }

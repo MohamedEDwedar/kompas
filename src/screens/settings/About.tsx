@@ -34,7 +34,7 @@ export function About() {
         <View style={{ marginTop: 16 }}>
           <List card>
             <ListRow title={t('versie', lang)} value={about.version} />
-            {demo && <ListRow title={t('server', lang)} value={about.server} />}
+            {about.server && <ListRow title={t('server', lang)} value={about.server} />}
             <ListRow title={t('licenties', lang)} chevron />
             <ListRow title={t('privacy', lang)} chevron />
           </List>

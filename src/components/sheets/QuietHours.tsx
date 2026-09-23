@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Txt } from '../primitives/Txt';
 import { Field } from '../Field';
 import { Button } from '../Button';
@@ -13,19 +14,24 @@ import { t } from '@/i18n';
 
 // prototype/parts/5b-extra-sheets.html:108-116, Sheet/QuietHours.
 export function QuietHours() {
+  const model = useNotificationSettings();
+  return model ? <QuietHoursForm quiet={model.quiet} /> : null;
+}
+
+function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const { closeSheet, showToast } = useOverlay();
-  const model = useNotificationSettings();
-  const [from, setFrom] = useState(model.quiet.from);
-  const [to, setTo] = useState(model.quiet.to);
+  const queryClient = useQueryClient();
+  const [from, setFrom] = useState(quiet.from);
+  const [to, setTo] = useState(quiet.to);
 
   useSheetSticky(
     <Button
       label={t('opslaan', lang)}
       variant="primary"
       onPress={() => {
-        void setSetting(getDb(), 'notifications.quiet', { from, to });
+        void setSetting(getDb(), 'notifications.quiet', { from, to }).then(() => queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] }));
         closeSheet();
         showToast(t('opgeslagen', lang));
       }}

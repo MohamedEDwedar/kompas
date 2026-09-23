@@ -11,6 +11,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { t, tr } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:44-51 Sheet/Cash's chip filter is a curated 5, not the demo's full 7
 // budget categories (matches Boodschappen/Koffie & snacks/Uit eten/Vervoer/Overig, in that order — a cash
@@ -25,7 +26,9 @@ const CASH_CATEGORY_KEYS = ['boodschappen', 'koffie', 'uiteten', 'vervoer', 'ove
 export function Cash() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useToday();
   const allCategories = model?.categories ?? [];
   const categories = CASH_CATEGORY_KEYS.flatMap((key) => allCategories.filter((c) => c.categoryKey === key));

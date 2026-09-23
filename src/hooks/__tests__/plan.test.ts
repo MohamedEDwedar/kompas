@@ -110,6 +110,12 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(ar.rows.map((r) => r.meta)).toEqual(['يوليو · ⁦€ 1.200⁩ في السنة', 'يناير · ⁦€ 385⁩ في السنة', 'أبريل · ⁦€ 400⁩ في السنة', 'مايو · دخل']);
   expect(ar.rows.map((r) => r.coveredLabel)).toEqual(['مغطّى', 'مغطّى', 'غير مغطّى', null]);
 });
+test('outside demo the fixed-cost edit sheet gets this commitment, with no demo history', () => {
+  const v = fixtureViews(fixture);
+  const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments: v.commitments, series: [], paidThisCycle: null }, 1)!;
+  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [] });
+});
+
 test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
   const v = fixtureViews(fixture);
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
@@ -197,7 +203,7 @@ test('income sources and seen list, in the prototype order (prototype/parts/4b-e
 });
 test('liabilities and purchases, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanLiabilities)', () => {
   const v = fixtureViews(fixture);
-  const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const m = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(m.meta).toBe('€ 412 bij 1 aanbieder · volgende termijn 5 okt');
   expect(m.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓ · PSD2 –');
   expect(m.liabilities[0].initials).toBe('KL');
@@ -207,11 +213,11 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
     ['Klarna (aankoop onbekend)', 'KL', 'openstaand', 'gezien op bank 5 aug · wijs een winkel toe', 'unknown', null],
   ]);
   // R3 fix #2.
-  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(en.meta).toBe('€ 412 at 1 provider · next instalment 5 Oct');
   expect(en.purchases.map((p) => p.note)).toEqual(['3 × € 34,33 · next 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
-  const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', liabilities: v.liabilities, purchases: v.liabilityPurchases });
+  const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', demo: true, liabilities: v.liabilities, purchases: v.liabilityPurchases });
   expect(ar.meta).toBe('⁦€ 412⁩ لدى مزوّد واحد · القسط التالي 5 أكتوبر');
   expect(ar.purchases.map((p) => p.note)).toEqual(['3 × ⁦€ 34,33⁩ · التالي 5 أكتوبر', 'ادفع لاحقًا · يستحق 28 سبتمبر', 'شوهد في البنك 5 أغسطس · عيّن متجرًا']);
 });
@@ -349,16 +355,16 @@ test('what-if sliders/toggles default to the prototype reference figures', () =>
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);
   const overrides = { discretionaryKeys: new Set(['uiteten', 'bezorgd', 'koffie', 'kleding']), proposedCents: { uiteten: 7000, bezorgd: 4000, kleding: 10000 } };
-  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', budgets: v.budgets, overrides });
+  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', demo: true, budgets: v.budgets, overrides });
   expect(m.rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
   expect(m.rows.map((r) => r.delta.text)).toEqual(['—', '− € 20', '− € 20', '—', '—', '− € 50', '—']);
   expect(m.totalCurrent).toBe('€ 1.020');
   expect(m.totalProposed).toBe('€ 930');
   expect(m.totalDelta).toBe('− € 90');
   // R3 fix #2.
-  const en = buildProposal({ now: DEMO_NOW, lang: 'en', budgets: v.budgets, overrides });
+  const en = buildProposal({ now: DEMO_NOW, lang: 'en', demo: true, budgets: v.budgets, overrides });
   expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
   // task-5-fix3.md item 1.
-  const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', budgets: v.budgets, overrides });
+  const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', demo: true, budgets: v.budgets, overrides });
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
 });

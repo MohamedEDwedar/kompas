@@ -38,13 +38,13 @@ const MODEL: GroceriesModel = {
 };
 
 function renderScreen() {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: true });
   mockUseGroceries.mockReturnValue({ data: MODEL });
   return render(<InsightsGroceries />);
 }
 
 afterEach(() => {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: false });
   mockPush.mockClear();
   mockBack.mockClear();
 });
@@ -74,4 +74,12 @@ test('renders the three basket-compare stores in prototype order (Lidl, Jumbo, A
   const wanted = MODEL.basket.map((b) => b.store);
   const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(wanted);
+});
+
+test('outside demo the basket section is "Nothing yet", with no "30 staples" intro', async () => {
+  useSession.setState({ state: null, lang: 'en', demo: false });
+  mockUseGroceries.mockReturnValue({ data: MODEL });
+  const { getByText, queryByText } = await render(<InsightsGroceries />);
+  expect(queryByText(/staple groceries/)).toBeNull();
+  expect(getByText('Nothing yet')).toBeTruthy();
 });

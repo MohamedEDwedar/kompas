@@ -27,6 +27,7 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { t, tr } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
 // table yet, fixture.ts's own comment: "Phase 6 moves it") — derived here rather than fabricated.
@@ -37,8 +38,11 @@ function orderNumberFrom(descriptionRaw: string): string | null {
 export function TransactionDetail({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: tx } = useTransaction(id);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
@@ -89,7 +93,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <Chip label={t('e-mail')} sm />
             <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
             {/* prototype/parts/4b-extra-screens.html:116 — the brand-name id `klarna` (same text in every language). */}
-            <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />
+            {tx.klarnaInstalments != null && <Chip label={t('klarna', lang)} variant="category" categoryKey="openstaand" sm />}
           </View>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
@@ -118,11 +122,11 @@ export function TransactionDetail({ id }: { id: string }) {
           </Txt>
         )}
 
-        {isPending && (
+        {isPending && demo && (
           <>
             <SectionHeader title={t('artikelen', lang)} />
             {/* prototype/parts/4b-extra-screens.html:124-127 — bol.com's own two items; no purchases/
-                items table yet (see the module comment), so these are the demo's own fixed content. */}
+                items table yet (see the module comment), so these are the demo's own fixed content, shown only in demo. */}
             <List card>
               <ReceiptItemRow name={t('sneakers-maat-43', lang)} priceCents={8995} />
               <ReceiptItemRow name={t('sokken-3-pack', lang)} priceCents={1305} />
@@ -160,7 +164,7 @@ export function TransactionDetail({ id }: { id: string }) {
                 <RowChevron />
               </Press>
             ) : (
-              <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt')} />
+              <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt', tx.valueDate ? { aroundDateNl: formatDay(tx.valueDate, 'nl') } : undefined)} />
             )}
           </>
         )}

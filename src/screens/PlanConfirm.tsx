@@ -15,6 +15,7 @@ import { useOverlay } from '@/state/overlay';
 import { useConfirmQueue } from '@/hooks/useConfirmQueue';
 import { t } from '@/i18n';
 import { toConfirm, sendersFound, senderAdded, tabBadge } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html Screen/PlanConfirm (fixed/income queue) and
 // prototype/parts/4b-extra-screens.html Screen/PlanConfirm-Senders (`?filter=mail`) — one route,
@@ -26,17 +27,23 @@ export function PlanConfirm() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { data: model } = useConfirmQueue();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
   const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
+  // Only the demo collapses a row on confirm/dismiss: outside demo nothing is stored yet (review M5), so the
+  // row stays while the toast says so.
+  const hide = (ids: number[]) => { if (demo) setGoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.add(id)); return next; }); };
 
   if (!model) return null;
 
   function confirm(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('bevestigd', lang));
   }
   function dismiss(id: number) {
-    setGoneIds((prev) => new Set(prev).add(id));
+    hide([id]);
     showToast(t('genegeerd', lang));
   }
   // prototype/parts/7-js.html confirmAllSure(): collapses every not-yet-gone `sure` candidate and toasts
@@ -45,11 +52,7 @@ export function PlanConfirm() {
   function confirmAllSure() {
     const sureIds = model!.rows.filter((r) => r.sure && !goneIds.has(r.id)).map((r) => r.id);
     if (sureIds.length === 0) return;
-    setGoneIds((prev) => {
-      const next = new Set(prev);
-      sureIds.forEach((id) => next.add(id));
-      return next;
-    });
+    hide(sureIds);
     showToast(t('bevestigd', lang));
   }
 

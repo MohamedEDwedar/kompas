@@ -11,13 +11,14 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useCategory } from '@/hooks/useCategory';
 import { t, tr } from '@/i18n';
-import { nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
+import { medianLegend, nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:35-51 `Screen/InsightsCategory`.
 export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: model } = useCategory(categoryKey);
 
@@ -51,7 +52,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
           <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
         </View>
         {model.medianCents != null && model.referenceCents != null && (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{demo ? t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
         )}
 
         <SectionHeader title={t('winkels-deze-periode', lang)} />

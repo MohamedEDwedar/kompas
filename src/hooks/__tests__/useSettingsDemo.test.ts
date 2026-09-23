@@ -1,11 +1,14 @@
+import { t } from '@/i18n';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
 // (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
 // depending on whatever jest-expo's own Constants mock happens to return (an empty {} expoConfig).
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));
 
 import {
-  hubRows, banksModel, bankDetail, receiptSourcesModel, mailModel, aiSettingsModel, backupModel,
-  notificationSettingsModel, diagnosticsModel, logLines, aboutModel,
+  hubRows, banksModel, aspspList, bankDetail, receiptSourcesModel, mailModel, mailData, aiSettingsModel, backupModel,
+  notificationSettingsModel, realNotificationSettings, diagnosticsModel, logLines, aboutModel,
 } from '../useSettingsDemo';
 
 test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
@@ -98,11 +101,33 @@ test('receipt sources: five rows, Jumbo needs a login action', () => {
   expect(jumbo.action).toEqual({ label: 'Inloggen', kind: 'login' });
 });
 
-test('mail: one mailbox, five senders, 7 more', () => {
-  const m = mailModel('nl');
-  expect(m.activeCount).toBe(12);
-  expect(m.moreCount).toBe(7);
+test('mail (demo): the prototype figures are counted from the demo sender rows', () => {
+  const m = mailModel('nl', mailData(true, 'nl'));
+  expect(m.mailboxes).toHaveLength(1);
+  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked, m.more]).toEqual(['12 actief', 'Actief · 12', 'Voorgesteld · 2', 'Geblokkeerd · 1', '… 7 meer']);
   expect(m.senders.map((s) => s.name)).toEqual(['bol.com', 'Klarna', 'Coolblue', 'Netflix', 'Tikkie']);
+  // Identical to the prototype's own dictionary entries in every language.
+  for (const lang of ['en', 'nl', 'ar'] as const) {
+    const l = mailModel(lang, mailData(true, lang));
+    expect([l.activeMeta, l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
+      [t('12-actief', lang), t('actief-12', lang), t('voorgesteld-2', lang), t('geblokkeerd-1', lang), t('7-meer', lang)],
+    );
+  }
+});
+
+test('mail (real): no mailbox or sender rows outside demo, zero counts, no "more" row', () => {
+  const m = mailModel('en', mailData(false, 'en'));
+  expect([m.mailboxes, m.senders, m.more]).toEqual([[], [], null]);
+  expect([m.activeMeta, m.chips.active, m.chips.proposed, m.chips.blocked]).toEqual(['0 active', 'Active · 0', 'Proposed · 0', 'Blocked · 0']);
+});
+
+test('mail counts compose for any number, with the Arabic 3-10 plural', () => {
+  const senders = Array.from({ length: 8 }, (_, i) => ({ name: `S${i}`, status: 'active' as const }));
+  const en = mailModel('en', { mailboxes: [], senders, proposed: 0 });
+  expect([en.activeMeta, en.more]).toEqual(['8 active', '… 3 more']);
+  const ar = mailModel('ar', { mailboxes: [], senders, proposed: 0 });
+  expect([ar.activeMeta, ar.more]).toEqual(['8 نشطة', '… 3 أخرى']);
+  expect(mailModel('ar', { mailboxes: [], senders: [...senders, ...senders], proposed: 0 }).activeMeta).toBe('16 نشطًا');
 });
 
 test('AI: per-task values and the four provider presets', () => {
@@ -150,5 +175,31 @@ test('about: demo mode uses the prototype fixture', () => {
 });
 
 test('about: outside demo, version comes from Constants.expoConfig + nativeBuildVersion', () => {
-  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: 'Kompas.Api 0.8' });
+  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: null });
+});
+
+// Closeout B: the real-data snapshot every Settings builder reads, loaded from a real (non-demo) database.
+describe('loadSettingsSnapshot on a real database', () => {
+  test('an empty database holds nothing configured and the owner-decision defaults', async () => {
+    const snap = await loadSettingsSnapshot(makeTestDb().db, new Date('2026-09-13T12:00:00Z'));
+    expect(snap).toEqual({
+      quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
+      ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null },
+      backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
+    });
+  });
+});
+
+test('Add bank: the demo marks ABN AMRO linked; a real database marks only banks with a live session', () => {
+  expect(aspspList().filter((a) => a.linked).map((a) => a.id)).toEqual(['abnamro']);
+  expect(aspspList([]).filter((a) => a.linked)).toEqual([]);
+  expect(aspspList(['bunq']).filter((a) => a.linked).map((a) => a.id)).toEqual(['bunq']);
+});
+
+test('notifications (real): stored kinds and quiet hours over the defaults; previews are the static examples', () => {
+  const snap = { quiet: { from: '23:00', to: '06:30' }, notificationKinds: { daily: false, contracts: true } } as unknown as Parameters<typeof realNotificationSettings>[0];
+  const m = realNotificationSettings(snap, 'en');
+  expect(m.quiet).toEqual({ from: '23:00', to: '06:30' });
+  expect(Object.fromEntries(m.kinds.map((k) => [k.key, k.on]))).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: true, bank: true });
+  expect(m.previews).toEqual(notificationSettingsModel('en').previews);
 });

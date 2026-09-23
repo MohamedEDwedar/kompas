@@ -56,6 +56,7 @@ test('only Groceries shows the snacks/drink sub-line', async () => {
 });
 
 test('Apply navigates to Budgets and shows a toast', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Apply'));
   expect(mockPush).toHaveBeenCalledWith('/plan/budgets');
@@ -67,3 +68,6 @@ test('Not now goes back', async () => {
   await fireEvent.press(getByText('Not now'));
   expect(mockBack).toHaveBeenCalled();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

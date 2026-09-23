@@ -1,7 +1,6 @@
 import { count, desc, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
-import { ALERT_COPY } from '../demo/alertCopy';
 
 export interface AlertRow {
   id: number;
@@ -11,8 +10,6 @@ export interface AlertRow {
   createdAt: string;
   readAt: string | null;
   tone: 'default' | 'warn' | 'critical';
-  link: string | null;
-  toastId: string | null;
 }
 
 const SEVERITY_TONE: Record<string, AlertRow['tone']> = { info: 'default', warn: 'warn', critical: 'critical' };
@@ -28,8 +25,6 @@ export async function listAlerts(db: Db): Promise<AlertRow[]> {
     createdAt: a.createdAt,
     readAt: a.acknowledgedAt,
     tone: SEVERITY_TONE[a.severity] ?? 'default',
-    link: ALERT_COPY[a.dedupeKey]?.link ?? null,
-    toastId: ALERT_COPY[a.dedupeKey]?.toastId ?? null,
   }));
 }
 

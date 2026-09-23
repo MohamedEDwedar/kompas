@@ -23,3 +23,11 @@ export async function setSetting<T>(db: Db, key: string, value: T): Promise<void
   const row = { key, value: JSON.stringify(value), updatedAt: new Date().toISOString() };
   await db.insert(settings).values(row).onConflictDoUpdate({ target: settings.key, set: { value: row.value, updatedAt: row.updatedAt } });
 }
+
+// Meldingen → "Demp 24 uur" (Phase 6a Task 5's muteFor24h): stores and returns the instant non-critical
+// notifications resume; the screen toasts it through compose.ts's mutedUntil().
+export async function muteFor24h(db: Db, now: Date): Promise<string> {
+  const until = new Date(now.getTime() + 24 * 3_600_000).toISOString();
+  await setSetting(db, 'notifications.mutedUntil', until);
+  return until;
+}

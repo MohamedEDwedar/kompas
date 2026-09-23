@@ -24,7 +24,7 @@ export function Ai() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { openSheet } = useOverlay();
-  const { tasks, keyMasked } = useAiSettings();
+  const { tasks, keyLabel, keyMasked, keyPlaceholder } = useAiSettings();
 
   return (
     <View testID="screen-settings-ai" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -55,7 +55,8 @@ export function Ai() {
         </List>
 
         <SectionHeader title={t('aanbieders', lang)} />
-        <Field label={t('deepseek-api-sleutel', lang)} value={keyMasked} readOnly ltr />
+        {/* Field's read-only box shows its value as text, so an unreadable key shows the placeholder there. */}
+        <Field label={keyLabel} value={keyMasked || keyPlaceholder} readOnly ltr />
         <Button label={t('test', lang)} variant="secondary" style={{ marginTop: 16 }} onPress={() => openSheet('ai-test')} />
       </ScrollView>
     </View>

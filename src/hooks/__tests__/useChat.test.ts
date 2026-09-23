@@ -2,10 +2,10 @@ import { renderHook } from '@testing-library/react-native';
 import { useChat } from '../useChat';
 import { useSession } from '@/state/session';
 
-afterEach(() => useSession.setState({ lang: 'en', state: null }));
+afterEach(() => useSession.setState({ lang: 'en', state: null, demo: false }));
 
-test('a normal session has the demo thread and 3 suggestions', async () => {
-  useSession.setState({ lang: 'en', state: null });
+test('a demo session has the demo thread and 3 suggestions', async () => {
+  useSession.setState({ lang: 'en', state: null, demo: true });
   const { result } = await renderHook(() => useChat());
   expect(result.current.thread).toEqual({
     me: 'How much did I spend on snacks?',

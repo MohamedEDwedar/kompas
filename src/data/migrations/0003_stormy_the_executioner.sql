@@ -1,0 +1,1 @@
+ALTER TABLE `transactions` ADD `refunded_at` text;

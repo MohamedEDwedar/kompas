@@ -72,6 +72,7 @@ test('commitment variant: switch card present, no "mark as" actions', async () =
 });
 
 test('pending purchase variant: Klarna chip, Category section, its own two actions, no receipt/bank-description sections', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByTestId, getByText, queryByText } = await renderScreen(base({
     id: 44, name: 'bol.com', merchantKey: 'bol.com', categoryKey: 'kleding', categoryLabel: 'Kleding', commitmentLabel: null,
     amountCents: -10300, hasReceipt: false, receiptId: null, pending: true, mail: true, dateLabel: '11 Sep', accountShort: null,
@@ -93,6 +94,17 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
   expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
 });
 
+test('outside demo a pending purchase shows no demo items, and no Klarna chip without a plan', async () => {
+  const { getByTestId, queryByText } = await renderScreen(base({
+    id: 45, name: 'Coolblue', merchantKey: 'coolblue', commitmentLabel: null, amountCents: -9000, hasReceipt: false, receiptId: null,
+    pending: true, mail: true, dateLabel: '11 Sep', accountShort: null, descriptionRaw: 'Coolblue', klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
+  }));
+  expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
+  expect(queryByText('Items')).toBeNull();
+  expect(queryByText(/Sneakers/)).toBeNull();
+  expect(queryByText('Klarna')).toBeNull();
+});
+
 // An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).
 test('an unknown transaction shows the not-found state; its button goes to Transactions', async () => {
   const { getByText, getByTestId } = await renderScreen(null);
@@ -110,3 +122,6 @@ test('nothing renders while the transaction is still loading', async () => {
   const { toJSON } = await render(<TransactionDetail id="101" />);
   expect(toJSON()).toBeNull();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

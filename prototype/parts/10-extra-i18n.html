@@ -18,6 +18,8 @@ Object.assign(EN, {
 'Deze transactie is niet gevonden.':'This transaction was not found.','Deze bon is niet gevonden.':'This receipt was not found.','Naar transacties':'To transactions',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
+'terugbetaald':'refunded',
+'1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired','Nog niet beschikbaar':'Not available yet','Aanbieder en model opgeslagen':'Provider and model saved','De sleutel wordt nog niet bewaard.':'The key is not stored yet.','Stel eerst een aanbieder en API-sleutel in.':'Set up a provider and API key first.','Basis-URL':'Base URL','Vul een model in.':'Enter a model.','Vul een basis-URL in.':'Enter a base URL.','Opslaan mislukt. Probeer het opnieuw.':"Couldn't save. Try again.",
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -56,7 +58,14 @@ RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · vo
   [/(\d+) bezoek\b/g, '$1 visit'],
   [/(\d+) bon\b/g, '$1 receipt'],
   [/\b([3-9]|10) afzenders\b/g, '$1 senders'], [/(\d+) afzenders\b/g, '$1 senders'],
-  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'updated $1']);
+  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'updated $1'],
+  /* Settings → Diagnose on real data (closeout #57): one sync run's counts. The request-cap rule sits in
+     9-i18n.html's RULES, ahead of the global "vandaag" rule that would otherwise take it. */
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 new, $3 duplicates'],
+  /* Meldingen → "Demp 24 uur" toast (closeout #59): the time the mute ends. */
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'Muted until tomorrow $1'],
+  /* Instellingen → E-mail, Afzenders meta (closeout #54): the active-sender count. */
+  [/^([3-9]|10) actief$/, '$1 active'], [/^(\d+) actief$/, '$1 active']);
 
 Object.assign(AR, {
 '*@klarna.com · 9 berichten':'*@klarna.com · 9 رسائل','+ € 3,10 vs vorige periode · stijgend':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs vorige periode':'+ € 6,10 مقارنة بالفترة السابقة','1 rekening · geen koppeling':'حساب واحد · بلا ربط','1 rekening · vernieuw toestemming':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 actief':'12 نشطًا','12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 vaste lasten':'12 تكلفة ثابتة','13 % van boodschappen · 9 bezoeken':'13 % من البقالة · 9 زيارات','13e maand':'الشهر الثالث عشر','2 afzenders':'مرسلان','2 afzenders gevonden':'وُجد مرسلان','2 aliassen':'اسمان بديلان','2 inkomen':'2 دخل','2 koppelingen · 1 verloopt':'ربطان · واحد ينتهي','2 koppelingen · 3 rekeningen':'ربطان · 3 حسابات','2 minuten · 4 transacties om in te delen':'دقيقتان · 4 معاملات للتصنيف','2 minuten. 4 transacties om in te delen.':'دقيقتان. 4 معاملات للتصنيف.','2 rekeningen · tot 12 mrt · bijgewerkt 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 aug · foto':'23 أغسطس · صورة','24 aug – 23 sep tegenover de vorige periode':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 aug · Betaalrekening NL•• •••• 1234':'24 أغسطس · الحساب الجاري NL•• •••• 1234','26 aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 dagen geleden':'قبل 3 أيام','3 × € 34,33 · volgende 5 okt':'3 × € 34,33 · التالي 5 أكتوبر','33 % van variabel':'33 % من المتغير','47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracten · 1 loopt binnenkort af':'5 عقود · واحد ينتهي قريبًا','6× deze periode · meestal zaterdag':'6× هذه الفترة · غالبًا السبت','9 keer, mediaan € 4,20. Grootste lek.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
@@ -75,6 +84,8 @@ Object.assign(AR, {
 'Deze vaste last is niet gevonden.':'لم يُعثر على هذه التكلفة الثابتة.','Naar vaste lasten':'إلى التكاليف الثابتة',
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
+'terugbetaald':'مُسترد',
+'1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية','Nog niet beschikbaar':'غير متاح بعد','Aanbieder en model opgeslagen':'حُفظ المزوّد والنموذج','De sleutel wordt nog niet bewaard.':'لا يُحفظ المفتاح بعد.','Stel eerst een aanbieder en API-sleutel in.':'اضبط مزوّدًا ومفتاح API أولًا.','Basis-URL':'عنوان URL الأساسي','Vul een model in.':'أدخل نموذجًا.','Vul een basis-URL in.':'أدخل عنوان URL الأساسي.','Opslaan mislukt. Probeer het opnieuw.':'تعذّر الحفظ. حاول مرة أخرى.',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],
@@ -109,6 +120,9 @@ AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,
   [/(\d+) bezoek\b/g, '$1 زيارة'],
   [/(\d+) bon\b/g, '$1 إيصال'],
   [/\b([3-9]|10) afzenders\b/g, '$1 مرسلين'], [/(\d+) afzenders\b/g, '$1 مرسلًا'],
-  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'حُدّث $1']);
+  [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'حُدّث $1'],
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 جديدة، $3 مكررة'],
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'مكتوم حتى الغد $1'],
+  [/^([3-9]|10) actief$/, '$1 نشطة'], [/^(\d+) actief$/, '$1 نشطًا']);
 setLang(lang);
 </script>

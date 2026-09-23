@@ -14,6 +14,7 @@ import { purchaseCheck } from '@/engine/purchaseCheck';
 import { t, tr } from '@/i18n';
 import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
 // category, then the live verdict. The default amount (€ 80) and category (Kleding) match the prototype's
@@ -26,15 +27,20 @@ import { formatCents } from '@/lib/money';
 // The category field opens sh-category-pick (the category sheet's pick mode, prototype 5-sheets.html,
 // decision 2026-09-23). Only one sheet shows at a time, so picking reopens this
 // sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
-// starts on the prototype's defaults, "80" and Kleding.
-export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string | null; amountText?: string }) {
+// starts on the prototype's defaults, "80" and Kleding — in demo only: outside demo it starts empty and
+// shows no verdict until an amount is typed.
+export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey?: string | null; amountText?: string }) {
   const lang = useSession((s) => s.lang);
-  const { closeSheet, openSheet, showToast } = useOverlay();
+  const demo = useSession((s) => s.demo);
+  const amountText = amountTextProp ?? (demo ? '80' : '');
+  const { closeSheet, openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useToday();
   const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText));
   const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
-  const catKey = categoryKey === undefined ? 'kleding' : categoryKey;
+  const catKey = categoryKey === undefined ? (demo ? 'kleding' : null) : categoryKey;
 
   useSheetSticky(
     // prototype/parts/5-sheets.html:24 `<div class="sticky btn-row">` — Sheet.tsx's own wrapper supplies
@@ -56,8 +62,8 @@ export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string
   const catLabel = category?.label ?? allCategories?.find((c) => c.key === catKey)?.label;
 
   const verdict = useMemo(() => {
-    if (!model?.cycle || !model.explain) return null;
-    const amount = amountCents ?? 0;
+    if (!model?.cycle || !model.explain || amountCents == null) return null;
+    const amount = amountCents;
     const result = purchaseCheck({
       amountCents: amount,
       safeCents: model.explain.freeCents,

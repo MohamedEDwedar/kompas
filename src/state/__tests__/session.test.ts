@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { loadPersistedDemo, persistDemo, sessionFromParams, useSession } from '../session';
+import { loadPersistedDemo, persistDemo, sessionFromParams, sessionPatch, useSession } from '../session';
 
 test('parses lang, demo and state from URL params', () => {
   expect(sessionFromParams({ lang: 'ar', demo: '1', state: 'setup' })).toEqual({ lang: 'ar', demo: true, state: 'setup' });
@@ -72,4 +72,11 @@ describe('demo persistence (native)', () => {
     await loadPersistedDemo();
     expect(useSession.getState().demo).toBe(true); // untouched: no stored key to override it
   });
+});
+
+// Closeout C: the ?state= overlays belong to the demo dataset and never apply to a real database.
+test('sessionPatch keeps ?state= only in demo', () => {
+  expect(sessionPatch({ state: 'payday' }, false)).toEqual({ state: null });
+  expect(sessionPatch({ state: 'payday' }, true)).toEqual({ state: 'payday' });
+  expect(sessionPatch({ demo: '1', state: 'setup' }, false)).toEqual({ demo: true, state: 'setup' });
 });

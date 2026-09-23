@@ -61,6 +61,7 @@ test('pressing a cleanup row navigates to its link', async () => {
 });
 
 test('Done navigates home and shows the completion toast', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Done'));
   expect(mockPush).toHaveBeenCalledWith('/');
@@ -71,4 +72,17 @@ test('shows the composed range and the composed "spent of limit" amount', async 
   const { getByText } = await renderScreen();
   expect(getByText('7 – 13 Sep')).toBeTruthy();
   expect(getByText('€ 218 of € 253')).toBeTruthy();
+});
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));
+
+test('with no week to review (outside demo) it shows "Nothing yet" and a way back to Today', async () => {
+  useSession.setState({ state: null, lang: 'en' });
+  mockUseReview.mockReturnValue(null);
+  const { getByTestId, getByText } = await render(<WeeklyReview />);
+  expect(getByTestId('screen-review-empty')).toBeTruthy();
+  expect(getByText('Nothing yet')).toBeTruthy();
+  await fireEvent.press(getByText('To Today'));
+  expect(mockPush).toHaveBeenCalledWith('/');
 });

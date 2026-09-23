@@ -46,5 +46,5 @@ test('renders the title, meta and rows in the prototype order (prototype/parts/3
 test('pressing a row opens the decide sheet', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Sneakers'));
-  expect(useOverlay.getState().sheet).toEqual({ id: 'decide', props: undefined, instant: undefined });
+  expect(useOverlay.getState().sheet).toEqual({ id: 'decide', props: { label: 'Sneakers', amountCents: expect.any(Number) }, instant: undefined });
 });

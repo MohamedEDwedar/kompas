@@ -131,8 +131,10 @@ test.each([
   const restore = jest.replaceProperty(Platform, 'OS', os);
   useSession.setState({ lang });
   try {
-    const { getByText } = await render(<Table head={['Categorie', 'Verschil']} rows={[]} />);
+    const { getByText, unmount } = await render(<Table head={['Categorie', 'Verschil']} rows={[]} />);
     expect(StyleSheet.flatten(getByText('Verschil').props.style).textAlign).toBe(want);
+    // Unmount before restoring the language, so the still-mounted Table isn't re-rendered outside act.
+    await unmount();
   } finally {
     restore.restore();
     useSession.setState({ lang: before });

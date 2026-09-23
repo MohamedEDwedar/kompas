@@ -21,7 +21,7 @@ import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { countReceiptsToConfirm, getReceipt } from '../receipts';
+import { countReceiptsToConfirm, firstReceiptToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
@@ -133,6 +133,14 @@ test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () 
   expect(await countReceiptsToConfirm(db)).toBe(2);
 });
 
+test('firstReceiptToConfirm is a real unconfirmed receipt id, or null on an empty db', async () => {
+  const { db } = makeTestDb();
+  expect(await firstReceiptToConfirm(db)).toBeNull();
+  await seedDemo(db, null);
+  // Newest first: the demo's Lidl € 34,18 (id 1, 12 Sep), the prototype's own review — not Jumbo (id 3, 8 Sep).
+  expect(await firstReceiptToConfirm(db)).toBe(1);
+});
+
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
@@ -148,7 +156,7 @@ test('getReceipt returns null for a missing id', async () => {
   expect(await getReceipt(db, 999)).toBeNull();
 });
 
-test('listAlerts returns raw rows (no i18n) with the link resolved from the demo copy table', async () => {
+test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
@@ -156,7 +164,7 @@ test('listAlerts returns raw rows (no i18n) with the link resolved from the demo
   const detected = rows.find((a) => a.kind === 'commitment_detected')!;
   expect(detected.dedupeKey).toBe('commitment_detected:11');
   expect(detected.payloadJson).toContain('Disney+');
-  expect(detected.link).toBe('/plan/confirm');
+  expect(detected).not.toHaveProperty('link');
   expect(await countUnreadAlerts(db)).toBe(3);
 });
 
@@ -375,7 +383,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
   expect(await listCandidates(db, false)).toEqual([]);
   expect(await listLiabilityPurchases(db, false)).toEqual([
-    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', chip: null, route: null },
+    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: null, route: null },
   ]);
   expect(await countIncomeSourcesToConfirm(db)).toBe(0);
 
@@ -418,6 +426,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     demo: false,
     payday: 24,
     incomeCents: 0,
+    incomeSourceCount: 0,
     counts: hubCounts,
     commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
     candidates,

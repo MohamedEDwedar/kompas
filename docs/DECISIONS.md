@@ -287,3 +287,66 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Prototype.** `4b-extra-screens.html` gains `#s-tx-detail-notfound` (`Screen/TransactionDetail-NotFound`): the back header, then one EmptyState (`tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`) inside the usual `.scroll`. `7b-extra-js.html` lists it in the Transacties group. It is modelled like the other states (`transactions-empty`, `scan-failed`): a screen entry with en/nl/ar references. No new strings. The screen count goes from 61 to 62.
 - **App.** `routes.json` maps `tx-detail-notfound` to `/transactions/demo-tx-missing` (done). TransactionDetail's not-found root carries `screen-tx-detail-notfound`; NotFound pads its body by `space.screen`, like `.scroll`. Receipt detail, receipt review and fixed-cost detail keep the same state with their own icon, sentence and target.
 - **Spec.** §5.34 describes the variant.
+
+## 2026-09-23 — Closeout A: real-mode gaps (#25, #57, #59, #41, #54, #10, #34)
+
+- **Refunded rows (#10), prototype first.** The prototype had no refunded presentation, only UI spec §4 ("a
+  'terugbetaald' chip, struck through"). Changes: `7-js.html` `txRow()` takes `t.refunded` (class `refunded` plus
+  a plain `chip sm` "terugbetaald"); `1-head.html` strikes through `.row.refunded .name` and `.t-amount`;
+  `6-ds.html` adds a refunded specimen (Zalando € 39,95, 2 sep). The new string `terugbetaald` has EN "refunded"
+  and AR "مُسترد". No demo row is refunded, so no reference changed.
+- **Storage.** Migration `0003`: `transactions.refunded_at` (text, nullable, ISO date); `refunded = refunded_at IS NOT
+  NULL`. Phase 6c's refund matching sets it. Until then only a manual write sets it.
+
+## 2026-09-23 — Closeout B: Settings on real data (hub, Banken, Bonnen, AI, Back-up)
+
+- **Not-configured presentation.** Outside demo, Settings reads a single snapshot (`src/hooks/useSettingsData.ts`):
+  - Phase 1's settings keys (`ai.<task>` and `ai.default`, `backup.*`) and D3/Phase 6a's `notifications.quiet`;
+  - `bank_sessions`;
+  - accounts without an `external_id`, shown as the CAMT row;
+  - photo receipts this period.
+
+  Anything unset uses the prototype's own not-configured value, "Nog niets" (Screen/Plan-Empty), as a row value or as
+  a meta row inside an empty card. No new screen state was needed.
+- **Prototype strings.** Added through the prototype first, with EN and AR:
+  - "niet ingelogd", "bestellingen van goedgekeurde afzenders", "Kies eerst een map", "verlopen", "1 koppeling",
+    "1 rekening", "scan met de camera · 1 bon deze periode";
+  - rules for counted connections and accounts, photo receipts, "Lidl ✓/–, …", "<language>, <theme>",
+    "stil HH:MM–HH:MM", "laatste: <day> <time>", and the restore body for any day. These rules sit in
+    `9-i18n.html` / `8-ar.html` ahead of the global "bonnen"/"vandaag" fragments.
+- **Integrations stay in their phases.** Store logins (Phase 7/9), mailboxes (6c), the AI key in SecureStore and the
+  backup run and restore (Phase 1), and real bank detail (Phase 5) are not built. Real mode says so rather than
+  showing demo values: "niet ingelogd", "Nog niets", "Kies eerst een map". It never toasts a backup or restore it did
+  not make.
+
+## 2026-09-23 — Closeout C: no demo value outside demo (S0–S20)
+
+- **Unpersisted actions say so.** Every action with no writer yet goes through `useActionToast`: demo shows the
+  prototype's toast, real mode shows "Nog niet beschikbaar". Sheets, screens and Settings never claim a result they
+  did not store. Backup's "Nu back-uppen" and "Herstellen" with a folder chosen do the same until Phase 1 Task 10.
+- **Demo overlays are demo-only.** `?state=` (payday, setup, processing, …) applies only when demo is on
+  (`sessionPatch`); a URL that carries `demo=1` keeps its state, which is what the visual gate uses.
+- **Screens with no real source.** Server and Telegram (server variant only) show the shared NotFound state with
+  "Nog niet beschikbaar". WeeklyReview shows NotFound "Nog niets" (Phase 6b computes it). Chat outside demo is always
+  Chat-Empty. Import plays its demo run only in demo; the CAMT import is Phase 1's.
+- **Insights.** The AI narrations, the basket line and intro, and the bananas merge note are demo-only; an empty leaks,
+  health or basket section reads "Nog niets". The leaks intro and the category median legend are composed over the
+  real figures through new prototype rules.
+- **Notification preview cards stay in both modes.** The "Zo zien ze eruit" cards ("Sneakers € 80", "Huur € 1.150",
+  the energy contract) are the prototype's style specimens of what each kind looks like, not the owner's data, so they
+  are not "demo values". Recorded because it reads like an exception to "no demo value outside demo".
+- **Notification settings keys.** Split keys, not one JSON: `notifications.kinds` (daily, fixed, payday, wishes,
+  contracts, bank), `notifications.quiet` (`{from, to}`) and `notifications.mutedUntil` (ISO), with `muteFor24h` in
+  `src/data/repos/settings.ts`. Phase 6a's plan was amended to read these and reuse `muteFor24h`.
+- **Edit sheets open blank.** Outside demo the contract, goal, income, item, liability and provision sheets, the
+  category picker and Check start empty and hide their demo-only lines. LinkReceipt uses the transaction's own date,
+  WishDecide titles the pressed wish without a verdict, and a fixed cost's Bewerken edits that commitment.
+  In demo, clearing Check's amount now hides the verdict instead of showing a € 0 one (it used to), a harmless change
+  the gate cannot see.
+- **AI provider.** ProviderPicker saves provider, base URL and model to `ai.<task>` (Phase 1's `TaskConfig`); the key
+  is not stored (Phase 1: expo-secure-store under `llm.key.<providerId>`), and the sheet says so. Switching provider
+  clears the model (providers.json holds name patterns, not model ids), "Anders" asks for a Basis-URL, and a missing
+  model or base URL shows the UI spec's inline `over` line (§5.27) and writes nothing. AiTest outside demo is the
+  not-configured state.
+- **Today's receipts chip** opens the newest receipt still to confirm; in demo that is the Lidl € 34,18 review, as in
+  the prototype.

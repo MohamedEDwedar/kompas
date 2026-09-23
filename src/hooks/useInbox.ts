@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listAlerts, type AlertRow } from '@/data/repos/alerts';
-import { ALERT_COPY } from '@/data/demo/alertCopy';
+import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
 import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
@@ -31,11 +31,10 @@ export function alertTime(createdAt: string, now: Date, lang: Lang): string {
   return day === today ? formatTime(createdAt) : relativeDay(day, now, lang, today);
 }
 
-// The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey; a real,
-// non-demo alert kind won't be in it yet, so this falls back visibly (kind as title, logged) rather than
-// silently rendering nothing.
-function resolveCopy(alert: AlertRow, lang: Lang): { title: string; body: string } {
-  const known = ALERT_COPY[alert.dedupeKey];
+// The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey, so it is
+// read only in demo: a real alert whose key happens to match (commitment_detected:11) must not get the
+// fixture's Disney+ sentence or link. Without copy it falls back visibly (kind as title, logged).
+function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: Lang): { title: string; body: string } {
   if (!known) {
     log.warn('useInbox: no alert copy for dedupeKey', alert.dedupeKey);
     return { title: alert.kind, body: '' };
@@ -53,15 +52,16 @@ export function useInbox() {
     queryFn: async (): Promise<InboxAlertModel[]> => {
       const rows = await listAlerts(getDb());
       return rows.map((a) => {
-        const { title, body } = resolveCopy(a, lang);
+        const copy = demo ? ALERT_COPY[a.dedupeKey] : undefined;
+        const { title, body } = resolveCopy(copy, a, lang);
         return {
           id: a.id,
           kind: a.kind,
           title,
           body,
           tone: a.tone,
-          link: a.link,
-          toast: a.toastId ? t(a.toastId, lang) : null,
+          link: copy?.link ?? null,
+          toast: copy?.toastId ? t(copy.toastId, lang) : null,
           read: a.readAt != null,
           time: alertTime(a.createdAt, now, lang),
         };

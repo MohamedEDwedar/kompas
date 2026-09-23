@@ -1,0 +1,84 @@
+// Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
+// (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
+// frame); a real database reads `sync_runs` and the in-memory log instead, with no demo rows.
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
+import { t } from '@/i18n';
+import { bankRequestsToday, syncResult } from '@/i18n/compose';
+import { amsterdamDay, formatTime } from '@/lib/dates';
+import { useClock } from '@/lib/clock';
+import { log, type LogEntry } from '@/lib/log';
+import { useSession, type Lang } from '@/state/session';
+import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
+
+// The daily bank-request cap the prototype shows ("2 van 4"); Phase 5 counts it per connection.
+const BANK_REQUESTS_PER_DAY = 4;
+
+// Brand names stay as they are in every language (like the demo's "Lidl Plus"); the rest are string ids.
+// Phase 5's per-account rows are `bank:<iban>`: labelled by their source, like a plain `bank` row.
+function jobLabel(job: string, lang: Lang): string {
+  switch (job.split(':')[0]) {
+    case 'bank': return t('bank', lang);
+    case 'camt': return t('importeren', lang);
+    case 'mail': return t('e-mail-2', lang);
+    case 'lidl': return 'Lidl Plus';
+    case 'ah': return 'Albert Heijn';
+    case 'jumbo': return 'Jumbo';
+    default: return job;
+  }
+}
+
+// Phase 5 also writes a `sync` summary row per run (its steps have their own rows) and `throttled`/`cap`
+// rows for a skipped bank call (no request made): neither is a source result, so the list leaves them out.
+const listed = (r: SyncRunRow) => r.job !== 'sync' && r.status !== 'throttled' && r.status !== 'cap';
+
+export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: Lang): DiagnosticsModel {
+  return {
+    requestsToday: bankRequestsToday(bankToday, BANK_REQUESTS_PER_DAY, lang),
+    runs: runs.filter(listed).slice(0, 10).map((r) => {
+      const time = formatTime(r.startedAt);
+      const error = r.status === 'error';
+      // An error message is a technical log text (never translated, like the log lines themselves).
+      return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('fout', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
+    }),
+  };
+}
+
+export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, lang: Lang): Promise<DiagnosticsModel> {
+  const today = amsterdamDay(now);
+  const [runs, recentBank] = await Promise.all([
+    listSyncRuns(db, { limit: 30 }), // ponytail: filtered in JS to 10 listed rows; a busier log needs the filter in SQL
+    // Two days back, then the Amsterdam calendar day in JS: "today" is a local day, started_at is UTC.
+    listSyncRuns(db, { job: 'bank', since: new Date(now.getTime() - 2 * 86_400_000).toISOString() }),
+  ]);
+  // A throttled or capped run made no bank request, so it does not count against the daily cap.
+  return buildDiagnostics(runs, recentBank.filter((r) => listed(r) && amsterdamDay(new Date(r.startedAt)) === today).length, lang);
+}
+
+export function useDiagnostics(): DiagnosticsModel | undefined {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const now = useClock();
+  const q = useQuery({ queryKey: ['diagnostics', demo, lang], enabled: !demo, queryFn: () => loadDiagnostics(getDb(), now, lang) });
+  return demo ? diagnosticsModel(lang) : q.data;
+}
+
+// Log viewer lines in the prototype's own shape ("14:02:11 bank.sync abnamro ok inserted=3"): local
+// Amsterdam time with seconds, the event, then its data. Never translated (log lines are LtrText).
+const HMS = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' });
+const scopeOf = (msg: string) => msg.split(/[.\s]/)[0];
+export function realLogLines(entries: LogEntry[], filter: LogFilter): { text: string; error: boolean }[] {
+  return entries
+    .filter((e) => filter === 'all' || (filter === 'errors' ? e.level === 'error' : scopeOf(e.msg) === filter))
+    .reverse() // newest first, like the prototype's list
+    .map((e) => ({
+      text: `${HMS.format(new Date(e.at))} ${e.msg}${e.data === undefined ? '' : ' ' + (typeof e.data === 'string' ? e.data : JSON.stringify(e.data))}`,
+      error: e.level === 'error',
+    }));
+}
+
+export function useLogLines(filter: LogFilter): { text: string; error: boolean }[] {
+  const demo = useSession((s) => s.demo);
+  return demo ? logLines(filter) : realLogLines(log.entries(), filter);
+}

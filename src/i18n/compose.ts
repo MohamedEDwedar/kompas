@@ -68,6 +68,8 @@ export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${lab
 export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Bevestig alles met hoge zekerheid (${n})`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} ongelezen`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} meer`, lang);
+// Settings → E-mail's Afzenders meta ("12 actief", closeout #54); rule pair in patterns.json.
+export const activeCount = (n: number, lang?: Lang) => tr(`${n} actief`, lang);
 // Transactions' search-empty state (prototype/parts/7-js.html renderTx()): i18n/patterns.json has a
 // real rule for an arbitrary query, so this fully translates for any search text.
 export const nothingFoundFor = (q: string, lang?: Lang) => tr(`Niets gevonden voor '${q}'`, lang);
@@ -276,6 +278,15 @@ export const restoreBody = (when: string, lang?: Lang) => tr(`Dit vervangt alle 
 // displayName (config/providers.json, not translated); only "DeepSeek" is a literal dictionary entry —
 // any other provider degrades to a partial token pass ("API key (OpenRouter)").
 export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API-sleutel (${provider})`, lang);
+
+// Settings → Diagnose on real data (closeout #57). Both have a patterns.json rule
+// (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
+export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bankverzoeken vandaag: ${used} van ${cap}`, lang);
+export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
+
+// Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant
+// muteFor24h() returns. patterns.json has the rule, so any time translates.
+export const mutedUntil = (time: string, lang?: Lang) => tr(`Gedempt tot morgen ${time}`, lang);
 // Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets). No patterns.json
 // rule covers an arbitrary name/amount pair, so wishTitle degrades to a partial token pass outside the
 // demo's own "Sneakers · € 80" (which is also the literal id's own value — see i18n/en.json's null EN
@@ -438,3 +449,30 @@ export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => t
 // Insights overview's OnlineShare pct line ("33 % van variabel", 4-insights-settings.html:19) — has its
 // own literal dictionary entry for the demo's 33.
 export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % van variabel`, lang);
+
+// Settings on real data (closeout B). Every one has a patterns.json rule (prototype/parts/9-i18n.html and
+// 8-ar.html, ahead of the global fragments), so any count, time or day translates; 1 is a dictionary entry.
+export const connectionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'koppeling', 'koppelingen')}`, lang);
+export const camtAccounts = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'rekening', 'rekeningen')} · geen koppeling`, lang);
+export const photoReceipts = (n: number, lang?: Lang) => tr(`scan met de camera · ${n} ${plural(n, 'bon', 'bonnen')} deze periode`, lang);
+export const receiptSourcesState = (lidl: boolean, ah: boolean, jumbo: boolean, lang?: Lang) => {
+  const mark = (on: boolean) => (on ? '✓' : '–');
+  return tr(`Lidl ${mark(lidl)}, AH ${mark(ah)}, Jumbo ${mark(jumbo)}`, lang);
+};
+// Language names are shown in their own script, as on the Language screen's Segmented control.
+const LANG_NAME: Record<Lang, string> = { en: 'English', nl: 'Nederlands', ar: 'العربية' };
+const THEME_NL = { light: 'licht', dark: 'donker', system: 'systeem' } as const;
+export const languageTheme = (shown: Lang, mode: keyof typeof THEME_NL, lang?: Lang) => tr(`${LANG_NAME[shown]}, ${THEME_NL[mode]}`, lang);
+export const quietHoursValue = (from: string, to: string, lang?: Lang) => tr(`stil ${from}–${to}`, lang);
+// dayNl is relativeDay(iso, now, 'nl') ("vandaag", "gisteren", "12 sep"); time is formatTime()'s "HH:MM".
+export const lastBackup = (dayNl: string, time: string, lang?: Lang) => tr(`laatste: ${dayNl} ${time}`, lang);
+// Back-up's history row and restore source ("gisteren 14:00", "1 mrt 09:15"); with 'nl' it is the Dutch
+// source restoreBody() takes.
+export const backupWhen = (dayNl: string, time: string, lang?: Lang) => tr(`${dayNl} ${time}`, lang);
+// Settings → Banken's summary line ("2 koppelingen · 3 rekeningen"): each half has its own rule.
+export const connectionsSummary = (connections: number, accounts: number, lang?: Lang) =>
+  `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
+// InsightsLeaks' intro over the real leak total (prototype rule after `stil`, 9-i18n.html / 8-ar.html).
+export const leaksIntro = (amount: string, lang?: Lang) => tr(`Kleine, vaak terugkerende uitgaven. Samen ${amount} deze periode.`, lang);
+// InsightsCategory's chart legend over the real median and Nibud reference.
+export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Doorgetrokken lijn: jouw mediaan ${median} · gestippeld: Nibud ${reference}`, lang);

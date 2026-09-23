@@ -71,6 +71,7 @@ test('the transaction row links to /transactions/<id>', async () => {
 });
 
 test('Delete receipt opens the confirm dialog; confirming closes it and toasts', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Delete receipt'));
   const dialog = useOverlay.getState().dialog;
@@ -101,3 +102,6 @@ test('nothing renders while the receipt is still loading', async () => {
   const { toJSON } = await render(<ReceiptDetail id="2" />);
   expect(toJSON()).toBeNull();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

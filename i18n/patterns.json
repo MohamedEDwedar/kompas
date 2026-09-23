@@ -130,6 +130,111 @@
     "ar": "$1 · هدف الادخار $2"
   },
   {
+    "source": "/^([3-9]|10) koppelingen$/",
+    "en": "$1 connections",
+    "ar": "$1 روابط"
+  },
+  {
+    "source": "/^(\\d+) koppelingen$/",
+    "en": "$1 connections",
+    "ar": "$1 ربطًا"
+  },
+  {
+    "source": "/^([3-9]|10) rekeningen$/",
+    "en": "$1 accounts",
+    "ar": "$1 حسابات"
+  },
+  {
+    "source": "/^(\\d+) rekeningen$/",
+    "en": "$1 accounts",
+    "ar": "$1 حسابًا"
+  },
+  {
+    "source": "/^([3-9]|10) rekeningen · geen koppeling$/",
+    "en": "$1 accounts · no connection",
+    "ar": "$1 حسابات · بلا ربط"
+  },
+  {
+    "source": "/^(\\d+) rekeningen · geen koppeling$/",
+    "en": "$1 accounts · no connection",
+    "ar": "$1 حسابًا · بلا ربط"
+  },
+  {
+    "source": "/^scan met de camera · ([3-9]|10) bonnen deze periode$/",
+    "en": "scan with the camera · $1 receipts this period",
+    "ar": "مسح بالكاميرا · $1 إيصالات هذه الفترة"
+  },
+  {
+    "source": "/^scan met de camera · (\\d+) bonnen deze periode$/",
+    "en": "scan with the camera · $1 receipts this period",
+    "ar": "مسح بالكاميرا · $1 إيصالًا هذه الفترة"
+  },
+  {
+    "source": "/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/",
+    "en": "Lidl $1, AH $2, Jumbo $3",
+    "ar": "Lidl $1، AH $2، Jumbo $3"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), licht$/",
+    "en": "$1, light",
+    "ar": "$1، فاتح"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), donker$/",
+    "en": "$1, dark",
+    "ar": "$1، داكن"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), systeem$/",
+    "en": "$1, system",
+    "ar": "$1، النظام"
+  },
+  {
+    "source": "/^stil (\\d{1,2}:\\d{2})–(\\d{1,2}:\\d{2})$/",
+    "en": "quiet $1–$2",
+    "ar": "صامت $1–$2"
+  },
+  {
+    "source": "/^Kleine, vaak terugkerende uitgaven\\. Samen (€ [\\d.,]+) deze periode\\.$/",
+    "en": "Small, frequently recurring expenses. $1 together this period.",
+    "ar": "مصروفات صغيرة متكررة. معًا $1 هذه الفترة."
+  },
+  {
+    "source": "/^Doorgetrokken lijn: jouw mediaan (€ [\\d.,]+) · gestippeld: Nibud (€ [\\d.,]+)$/",
+    "en": "Solid line: your median $1 · dashed: Nibud $2",
+    "ar": "الخط المتصل: وسيطك $1 · المتقطع: Nibud $2"
+  },
+  {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from today $1.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1."
+  },
+  {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from yesterday $1.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1."
+  },
+  {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\\d{1,2} \\w+) (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from $1 $2.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2."
+  },
+  {
+    "source": "/^laatste: vandaag (\\d{1,2}:\\d{2})$/",
+    "en": "last: today $1",
+    "ar": "الأخيرة: اليوم $1"
+  },
+  {
+    "source": "/^laatste: gisteren (\\d{1,2}:\\d{2})$/",
+    "en": "last: yesterday $1",
+    "ar": "الأخيرة: أمس $1"
+  },
+  {
+    "source": "/^laatste: (\\d{1,2} \\w+) (\\d{1,2}:\\d{2})$/",
+    "en": "last: $1 $2",
+    "ar": "الأخيرة: $1 $2"
+  },
+  {
     "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
     "en": "(function)",
     "ar": "(function)"
@@ -198,6 +303,11 @@
     "source": "/van boodschappen/g",
     "en": "of groceries",
     "ar": "من البقالة"
+  },
+  {
+    "source": "/^Bankverzoeken vandaag: (\\d+) van (\\d+)$/",
+    "en": "Bank requests today: $1 of $2",
+    "ar": "طلبات البنك اليوم: $1 من $2"
   },
   {
     "source": "/\\bgisteren\\b/g",
@@ -468,5 +578,25 @@
     "source": "/\\bbijgewerkt (\\d{1,2}:\\d{1,2})/g",
     "en": "updated $1",
     "ar": "حُدّث $1"
+  },
+  {
+    "source": "/^(\\d{1,2}:\\d{2}) · (\\d+) nieuw, (\\d+) dubbel$/",
+    "en": "$1 · $2 new, $3 duplicates",
+    "ar": "$1 · $2 جديدة، $3 مكررة"
+  },
+  {
+    "source": "/^Gedempt tot morgen (\\d{1,2}:\\d{2})$/",
+    "en": "Muted until tomorrow $1",
+    "ar": "مكتوم حتى الغد $1"
+  },
+  {
+    "source": "/^([3-9]|10) actief$/",
+    "en": "$1 active",
+    "ar": "$1 نشطة"
+  },
+  {
+    "source": "/^(\\d+) actief$/",
+    "en": "$1 active",
+    "ar": "$1 نشطًا"
   }
 ]

@@ -4,13 +4,15 @@ import journal from './meta/_journal.json';
 import m0000 from './0000_exotic_chat.sql';
 import m0001 from './0001_lyrical_jackpot.sql';
 import m0002 from './0002_equal_fat_cobra.sql';
+import m0003 from './0003_stormy_the_executioner.sql';
 
   export default {
     journal,
     migrations: {
       m0000,
 m0001,
-m0002
+m0002,
+m0003
     }
   }
   

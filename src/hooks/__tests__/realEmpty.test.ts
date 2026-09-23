@@ -1,0 +1,103 @@
+import { createElement, type ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { accounts, alerts, incomeSources, settings, transactions } from '@/data/schema';
+import { useSession } from '@/state/session';
+import type { Db } from '@/data/db';
+import { useToday } from '../useToday';
+import { usePlan } from '../usePlan';
+import { useChat } from '../useChat';
+import { useInbox } from '../useInbox';
+import { useTransactions } from '../useTransactions';
+import { useWhatIf } from '../useWhatIf';
+
+// #25: every tab picks its empty/first-run state from the data of a real (non-demo) database, not only
+// from the demo's ?state= overlay. No seedDemo here: just the app's own migrations.
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+
+function run<T>(hook: () => { data?: T }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  return renderHook(hook, { wrapper });
+}
+async function dataOf<T>(hook: () => { data?: T }): Promise<T> {
+  const { result } = await run(hook);
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  return result.current.data as T;
+}
+
+async function addTransaction(db: Db) {
+  const [a] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0123456789', name: 'Rekening •••• 6789', createdAt: '2026-09-01T00:00:00.000Z' }).returning({ id: accounts.id });
+  await db.insert(transactions).values({
+    accountId: a.id, bookingDate: '2026-09-10', amountCents: -1250, descriptionRaw: 'BEA, Betaalpas · JUMBO VEGHEL', merchantKey: 'jumbo',
+    source: 'camt', dedupeHash: 'test-1', createdAt: '2026-09-10T10:00:00.000Z',
+  });
+}
+
+beforeEach(() => {
+  mockDb = makeTestDb().db;
+  useSession.setState({ demo: false, state: null, lang: 'nl' });
+});
+afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
+
+test('Today on an empty database is the first-run state with the data-driven banners', async () => {
+  const m = await dataOf(useToday);
+  expect(m.setup).toBe(true);
+  expect(m.paydayBanner).toBe(false);
+  expect([m.hero, m.cycle]).toEqual([null, null]);
+  expect(m.latest).toEqual([]);
+  expect(m.sync.state).toBe('never');
+  // import + payday + bank; no "confirm your fixed costs" while nothing waits for confirmation, and none
+  // of the demo's literal subs ("Gevonden: € 3.300 op de 24e", "14 gevonden").
+  expect(m.banners.map((b) => b.route ?? b.sheet)).toEqual(['/settings/import', 'income', '/settings/banks']);
+  expect(m.banners[1].sub).toBeUndefined();
+});
+
+test('Today with transactions but no payday is the no-payday state; with a payday it is the data layout', async () => {
+  await addTransaction(mockDb);
+  const noPayday = await dataOf(useToday);
+  expect(noPayday.setup).toBe(false);
+  expect(noPayday.paydayBanner).toBe(true);
+  expect(noPayday.banners.map((b) => [b.sheet, b.sub])).toEqual([['income', undefined]]);
+  expect(noPayday.latest).toHaveLength(1);
+
+  await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: '2026-09-01T00:00:00.000Z' });
+  const data = await dataOf(useToday);
+  expect([data.setup, data.paydayBanner]).toEqual([false, false]);
+  expect(data.banners).toEqual([]);
+  expect(data.hero).not.toBeNull();
+});
+
+test('Plan on an empty database is Screen/Plan-Empty; one stored income source ends it', async () => {
+  expect((await dataOf(usePlan)).empty).toBe(true);
+  await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: '2026-09-01T00:00:00.000Z' });
+  await mockDb.insert(incomeSources).values({ label: 'Salaris', amountCents: 250000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1 });
+  expect((await dataOf(usePlan)).empty).toBe(false);
+});
+
+test('Chat outside demo is the empty state (no demo thread leaks); demo keeps the thread', async () => {
+  const real = (await renderHook(() => useChat())).result.current;
+  expect(real.thread).toBeNull();
+  expect(real.suggestions).toHaveLength(4);
+  await act(() => useSession.setState({ demo: true }));
+  expect((await renderHook(() => useChat())).result.current.thread).not.toBeNull();
+});
+
+test('Inbox and Transactions on an empty database return no rows (their screens show the empty state)', async () => {
+  expect(await dataOf(useInbox)).toEqual([]);
+  expect(await dataOf(() => useTransactions())).toEqual([]);
+});
+
+test('outside demo an alert never takes the demo copy table\'s sentence, link or toast, even on a matching key', async () => {
+  await mockDb.insert(alerts).values({ kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
+  const [row] = await dataOf(useInbox);
+  expect(row).toMatchObject({ title: 'commitment_detected', body: '', link: null, toast: null });
+});
+
+test('What-if on an empty database starts from the owner\'s own (zero) limits, with no demo toggles', async () => {
+  const m = await dataOf(() => useWhatIf());
+  expect(m.sliders.map((s) => s.valueCents)).toEqual([0, 0, 0, 0]);
+  expect(m.toggles).toEqual([]);
+});

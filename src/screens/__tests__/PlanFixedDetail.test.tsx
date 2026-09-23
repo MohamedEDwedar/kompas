@@ -40,6 +40,7 @@ const MODEL: FixedDetailModel = {
     { date: '24 Jun', amountCents: 110000 },
   ],
   contract: { label: 'Rental contract', sub: 'indefinite · 1 month notice' },
+  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
 };
 
 function renderScreen(model: FixedDetailModel | null | undefined) {
@@ -80,11 +81,14 @@ test('Edit opens the candidate sheet; the contract row navigates to Contracts', 
   const { getByText } = await renderScreen(MODEL);
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
+  // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
+  expect(useOverlay.getState().sheet?.props).toEqual(MODEL.candidate);
   await fireEvent.press(getByText('Rental contract'));
   expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
 });
 
 test('No longer active opens the inactive dialog; Cancel closes it with no toast, the danger action closes it and toasts', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen(MODEL);
   type DialogProps = { title: string; body: string; actions: { label: string; variant: string; onPress: () => void }[] };
 
@@ -116,3 +120,6 @@ test('renders nothing while the model is still loading', async () => {
   const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-fixed-detail')).toBeNull();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

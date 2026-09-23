@@ -19,14 +19,18 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useFixedDetail } from '@/hooks/useFixedDetail';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4b-extra-screens.html:188-209 Screen/PlanFixedDetail (Huur, the only commitment
 // with a detail-screen reference so far).
 export function PlanFixedDetail({ id }: { id: number }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
+  const { openSheet, openDialog, closeDialog } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useFixedDetail(id);
 
   if (model === undefined) return null; // still loading
@@ -44,11 +48,12 @@ export function PlanFixedDetail({ id }: { id: number }) {
     );
   }
 
+  // "Bewerken": outside demo the sheet edits this commitment; the demo keeps the prototype's Disney+ sheet.
   return (
     <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }}
-        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => openSheet('candidate')} />}
+        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : model.candidate)} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>

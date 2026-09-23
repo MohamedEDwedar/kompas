@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import { FieldShell } from './primitives/Field';
 import { LtrText } from './primitives/LtrText';
+import { Txt } from './primitives/Txt';
 import { useFocusRing } from './primitives/focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -16,7 +17,8 @@ import { useSession } from '@/state/session';
 // module's canonical export now, built for the sheets in Task 8) — reused here rather than duplicated;
 // this component adds the settings-specific row (focus ring, secure/readOnly/ltr/trailing) that
 // `primitives/Field.tsx`'s TextField doesn't need.
-export function Field({ label, value, placeholder, onChange, secure, readOnly, ltr, trailing, testID }: { label: string; value?: string; placeholder?: string; onChange?: (v: string) => void; secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; testID?: string }) {
+// `error`: kompas-ui-spec.md §5.27's inline `over` line under the field (prototype sh-provider).
+export function Field({ label, value, placeholder, onChange, secure, readOnly, ltr, trailing, testID, error }: { label: string; value?: string; placeholder?: string; onChange?: (v: string) => void; secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; testID?: string; error?: string | null }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
@@ -44,6 +46,7 @@ export function Field({ label, value, placeholder, onChange, secure, readOnly, l
         )}
         {trailing}
       </View>
+      {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
     </FieldShell>
   );
 }

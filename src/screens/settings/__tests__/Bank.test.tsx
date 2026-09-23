@@ -10,7 +10,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: j
 // reasoning as src/components/sheets/__tests__/sheets.test.tsx / TransactionDetail.test.tsx).
 beforeEach(() => {
   jest.useFakeTimers();
-  useSession.setState({ lang: 'en', theme: 'light', demo: false, state: null });
+  useSession.setState({ lang: 'en', theme: 'light', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   mockPush.mockClear();
 });
@@ -64,4 +64,10 @@ test('Disconnect opens the disconnect dialog whose danger action closes it and t
 
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Disconnected');
+});
+
+test('outside demo a demo bank id shows nothing (real bank details arrive with Phase 5)', async () => {
+  useSession.setState({ demo: false });
+  const { queryByTestId } = await render(<Bank id="demo-abnamro" />);
+  expect(queryByTestId('screen-settings-bank')).toBeNull();
 });

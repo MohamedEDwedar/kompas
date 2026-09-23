@@ -12,8 +12,11 @@ export interface LiabilityPurchaseRaw {
   initials: string | null;
   categoryKey: string;
   amountCents: number;
-  // Dutch-source second line, verbatim from the markup.
+  // Dutch-source second line, verbatim from the markup — for rows without an instalment plan.
   noteNl: string;
+  // A Klarna instalment plan: the hook composes the second line with compose.ts's klarnaPlan() from these
+  // (parts × amount/parts · next due day), exactly as a pending transaction row does (useTransactions.ts).
+  plan: { parts: number; dueDay: number } | null;
   chip: 'e-mail' | 'unknown' | null;
   // Only bol.com's row is a real link in the app (prototype's own `onclick="go('tx-detail-pending')"` is
   // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
@@ -22,7 +25,7 @@ export interface LiabilityPurchaseRaw {
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, noteNl: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
-  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', chip: 'e-mail', route: null },
-  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null },
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/purchases/demo-bol-103' },
+  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', plan: null, chip: 'e-mail', route: null },
+  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', plan: null, chip: 'unknown', route: null },
 ];

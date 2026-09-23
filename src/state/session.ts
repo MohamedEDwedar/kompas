@@ -41,6 +41,15 @@ export function sessionFromParams(p: Record<string, string | string[] | undefine
   return out;
 }
 
+// The `?state=` variants (setup, payday, negative, nopayday, empty, processing, failed) are overlays of
+// the demo dataset (src/data/demo/states.ts). Outside demo they would dress real data in demo banners,
+// a demo weekly review or a demo scan, so the root layout only applies them in demo (closeout C).
+export function sessionPatch(p: Record<string, string | string[] | undefined>, currentDemo: boolean): Partial<Omit<Session, 'set'>> {
+  const out = sessionFromParams(p);
+  if (!(out.demo ?? currentDemo)) out.state = null;
+  return out;
+}
+
 // `/scan` (app/(tabs)/scan/index.tsx) renders three different screens off this one field: the plain
 // camera, or — while `state` is 'processing'/'failed' — ScanProcessing. Shell (AppProviders.tsx, task-12f)
 // needs the same "is this the plain camera state" check to know when to go full-bleed dark, so it lives

@@ -9,10 +9,11 @@ import { LogViewer } from '@/components/LogViewer';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useLogLines } from '@/hooks/useSettingsDemo';
+import { useLogLines } from '@/hooks/useDiagnostics';
+import type { LogFilter } from '@/hooks/useSettingsDemo';
 import { t, tr } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
-type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
 const FILTERS: { key: LogFilter; label: (lang: 'en' | 'nl' | 'ar') => string }[] = [
   { key: 'all', label: (l) => t('alles', l) },
   { key: 'errors', label: (l) => t('fouten', l) },
@@ -26,7 +27,8 @@ export function Log() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [filter, setFilter] = useState<LogFilter>('all');
   const lines = useLogLines(filter);
 
@@ -40,7 +42,11 @@ export function Log() {
             <Chip key={f.key} label={f.label(lang)} variant="filter" pressed={filter === f.key} onPress={() => setFilter(f.key)} />
           ))}
         </View>
-        <LogViewer lines={lines} />
+        {lines.length ? (
+          <LogViewer lines={lines} />
+        ) : (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nog-niets', lang)}</Txt>
+        )}
         <Button
           label={t('exporteer-logboek', lang)}
           variant="secondary"
