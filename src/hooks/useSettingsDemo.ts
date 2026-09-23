@@ -413,20 +413,54 @@ export function useAiSettings(): AiSettingsModel {
 // ---------------------------------------------------------------------------------------------
 // Backup (prototype/parts/4-insights-settings.html:234-253, Screen/SettingsBackup)
 // ---------------------------------------------------------------------------------------------
-export interface BackupModel { folder: string; passphraseSet: boolean; includeReceipts: boolean; history: { label: string; size: string }[] }
+export interface BackupModel {
+  folder: string;
+  // Whether a folder is chosen (Phase 1's pickFolder); without one there is nothing to back up to or restore from.
+  folderSet: boolean;
+  passphrase: string | undefined;
+  includeReceipts: boolean;
+  history: { label: string; size: string }[];
+  // Dutch-source label of the backup Restore would use ("gisteren 14:00"), for restoreBody().
+  restoreFromNl: string | null;
+}
 export function backupModel(lang: Lang): BackupModel {
   return {
     folder: 'Downloads/Kompas',
-    passphraseSet: true,
+    folderSet: true,
+    passphrase: t('ingesteld', lang),
     includeReceipts: true,
     history: [
       { label: t('vandaag-14-02', lang), size: '4,2 MB' },
       { label: t('gisteren-14-00', lang), size: '4,1 MB' },
       { label: tr('11 sep', lang), size: '4,1 MB' },
     ],
+    restoreFromNl: 'gisteren 14:00',
   };
 }
-export function useBackup(): BackupModel { return backupModel(useSession((s) => s.lang)); }
+// Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
+// passphrase "ingesteld" once set, the receipts switch the stored choice (off by default, owner decision
+// #6), and the history the last backup made (Phase 1 lists the folder's files). Unset reads "Nog niets".
+const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
+export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang): BackupModel {
+  const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
+  const nothing = t('nog-niets', lang);
+  const lastNl = lastAt ? `${relativeDay(amsterdamDay(new Date(lastAt)), now, 'nl')} ${formatTime(lastAt)}` : null;
+  return {
+    folder: folderUri ? decodeURIComponent(folderUri).split(/[/:]/).filter(Boolean).pop() ?? folderUri : nothing,
+    folderSet: !!folderUri,
+    passphrase: passphraseSet ? t('ingesteld', lang) : nothing,
+    includeReceipts: includeImages,
+    history: lastNl ? [{ label: tr(lastNl, lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [],
+    restoreFromNl: lastNl,
+  };
+}
+export function useBackup(): BackupModel | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  return demo ? backupModel(lang) : snap && realBackupModel(snap, now, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Notifications (prototype/parts/4-insights-settings.html:255-284, Screen/SettingsNotifications)

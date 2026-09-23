@@ -195,6 +195,21 @@
     "ar": "صامت $1–$2"
   },
   {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from today $1.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1."
+  },
+  {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from yesterday $1.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1."
+  },
+  {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\\d{1,2} \\w+) (\\d{1,2}:\\d{2})\\.$/",
+    "en": "This replaces all data on this phone with the backup from $1 $2.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2."
+  },
+  {
     "source": "/^laatste: vandaag (\\d{1,2}:\\d{2})$/",
     "en": "last: today $1",
     "ar": "الأخيرة: اليوم $1"

@@ -13,17 +13,32 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useBackup } from '@/hooks/useSettingsDemo';
+import { useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
+import { getDb } from '@/data/db';
+import { setSetting } from '@/data/repos/settings';
 import { t } from '@/i18n';
 import { restoreBody } from '@/i18n/compose';
 
 export function Backup() {
+  const backup = useBackup();
+  return backup ? <BackupScreen backup={backup} /> : null;
+}
+
+function BackupScreen({ backup }: { backup: BackupModel }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
-  const { color, space } = useTheme();
+  const demo = useSession((s) => s.demo);
+  const { color, space, size } = useTheme();
   const { openDialog, closeDialog, showToast } = useOverlay();
-  const backup = useBackup();
   const [includeReceipts, setIncludeReceipts] = useState(backup.includeReceipts);
+  // Outside demo the switch is the stored choice (Phase 1 reads backup.includeImages when backing up).
+  const onIncludeReceipts = (v: boolean) => {
+    setIncludeReceipts(v);
+    if (!demo) void setSetting(getDb(), 'backup.includeImages', v);
+  };
+  // The backup run and restore arrive with Phase 1 (exportBackup/restoreBackup); outside demo, until a
+  // folder is chosen there is nothing to back up to or restore from, and the toast says so.
+  const noFolder = !demo && !backup.folderSet;
 
   return (
     <View testID="screen-settings-backup" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -44,8 +59,8 @@ export function Backup() {
                 </>
               }
             />
-            <ListRow title={t('wachtwoordzin', lang)} value={backup.passphraseSet ? t('ingesteld', lang) : undefined} chevron />
-            <Switch value={includeReceipts} onChange={setIncludeReceipts} label={t('bonnen-meenemen', lang)} />
+            <ListRow title={t('wachtwoordzin', lang)} value={backup.passphrase} chevron />
+            <Switch value={includeReceipts} onChange={onIncludeReceipts} label={t('bonnen-meenemen', lang)} />
           </List>
         </View>
 
@@ -53,11 +68,19 @@ export function Backup() {
           label={t('nu-back-uppen', lang)}
           variant="primary"
           style={{ marginTop: 24 }}
-          onPress={() => showToast(t('back-up-gemaakt-4-2-mb', lang))}
+          onPress={() => {
+            if (noFolder) showToast(t('kies-eerst-een-map', lang));
+            else if (demo) showToast(t('back-up-gemaakt-4-2-mb', lang)); // ponytail: exportBackup is Phase 1 Task 10
+          }}
         />
 
         <SectionHeader title={t('laatste-back-ups', lang)} />
         <List card>
+          {backup.history.length === 0 && (
+            <View style={{ minHeight: size.row, justifyContent: 'center' }}>
+              <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+            </View>
+          )}
           {backup.history.map((h, i) => (
             <ListRow key={i} title={h.label} right={<LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{h.size}</LtrText>} />
           ))}
@@ -67,16 +90,19 @@ export function Backup() {
           label={t('herstellen', lang)}
           variant="secondary"
           style={{ marginTop: 24 }}
-          onPress={() =>
+          onPress={() => {
+            if (noFolder || !backup.restoreFromNl) { if (noFolder) showToast(t('kies-eerst-een-map', lang)); return; }
             openDialog('restore', {
               title: t('back-up-herstellen', lang),
-              body: restoreBody('gisteren 14:00', lang),
+              body: restoreBody(backup.restoreFromNl, lang),
               actions: [
                 { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-                { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('hersteld', lang)); } },
+                // ponytail: the real restore (document picker, decrypt, reload) is Phase 1 Task 10; until then
+                // only the demo claims it restored.
+                { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); if (demo) showToast(t('hersteld', lang)); } },
               ],
-            })
-          }
+            });
+          }}
         />
       </ScrollView>
     </View>

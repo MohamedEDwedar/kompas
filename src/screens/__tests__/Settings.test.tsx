@@ -8,6 +8,7 @@ import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { settings } from '@/data/schema';
+import { getSetting } from '@/data/repos/settings';
 import type { Db } from '@/data/db';
 
 let mockDb: Db;
@@ -169,5 +170,42 @@ describe('Ai outside demo', () => {
     expect(getByText('OpenAI (GPT) · gpt-4o-mini')).toBeTruthy();
     expect(getAllByText('Nothing yet')).toHaveLength(2); // read receipts, and the key field
     expect(getByText('API key (Google Gemini)')).toBeTruthy();
+  });
+});
+
+// Closeout B: the Backup screen on a real (non-demo) database.
+describe('Backup outside demo', () => {
+  beforeEach(() => { jest.useRealTimers(); mockDb = makeTestDb().db; useSession.setState({ demo: false }); });
+
+  test('nothing set up: "Nothing yet" everywhere, receipts off, no demo history; the actions say to choose a folder', async () => {
+    const { findByText, getAllByText, queryByText, getByText, getByLabelText } = await render(withQueryClient(<Backup />));
+    expect(await findByText('Folder')).toBeTruthy();
+    expect(getAllByText('Nothing yet')).toHaveLength(3); // folder, passphrase, history
+    expect(getByLabelText('Include receipts').props.accessibilityState.checked).toBe(false);
+    for (const demoValue of ['Downloads/Kompas', 'set', 'today 14:02', '4,2 MB']) expect(queryByText(demoValue)).toBeNull();
+    await fireEvent.press(getByText('Back up now'));
+    expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
+    useOverlay.setState({ toast: null });
+    await fireEvent.press(getByText('Restore'));
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
+  });
+
+  test('stored backup settings show through, and the receipts switch is saved', async () => {
+    await mockDb.insert(settings).values([
+      { key: 'backup.folderUri', value: JSON.stringify('content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FKompas'), updatedAt: 'x' },
+      { key: 'backup.passphraseSet', value: 'true', updatedAt: 'x' },
+      { key: 'backup.lastAt', value: JSON.stringify('2025-03-01T08:15:00.000Z'), updatedAt: 'x' },
+      { key: 'backup.lastBytes', value: '4200000', updatedAt: 'x' },
+    ]);
+    const { findByText, getByText, getByLabelText } = await render(withQueryClient(<Backup />));
+    expect(await findByText('Kompas')).toBeTruthy();
+    expect(getByText('set')).toBeTruthy();
+    expect(getByText('1 Mar 09:15')).toBeTruthy();
+    expect(getByText('4,2 MB')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Include receipts'));
+    await waitFor(async () => expect(await getSetting<boolean>(mockDb, 'backup.includeImages')).toBe(true));
+    await fireEvent.press(getByText('Restore'));
+    expect((useOverlay.getState().dialog?.props as { body: string }).body).toBe('This replaces all data on this phone with the backup from 1 Mar 09:15.');
   });
 });
