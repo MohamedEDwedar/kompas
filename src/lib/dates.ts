@@ -51,6 +51,6 @@ export function formatTime(iso: string): string {
 // the time in, so "is this today" and the clock time it prints can never disagree.
 const AMS_DAY = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Amsterdam' });
 export function amsterdamDay(d: Date): string {
-  const part = (type: string) => AMS_DAY.formatToParts(d).find((p) => p.type === type)!.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
