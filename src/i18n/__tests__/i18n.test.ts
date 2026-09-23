@@ -140,6 +140,8 @@ test.each([
   ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'en'), '€ 3.300 per month · payday the 24th'],
   ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'en'), 'yearly, May'],
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -237,6 +239,8 @@ test.each([
   ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'ar'), '€ 3.300 شهريًا · يوم الراتب 24'],
   ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'ar'), 'سنويًا، مايو'],
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '€ 145 شهريًا · مهلة إلغاء 30 يومًا'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

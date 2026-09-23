@@ -215,12 +215,20 @@ export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per maand opzij`, lang);
 export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
 export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} geparkeerd`, lang);
-// kindLabel is a Dutch-source category/contract-kind word (e.g. tr('Energie', 'nl') via t('energie')).
+// kindLabel is a Dutch-source category/contract-kind word (e.g. t('energie', 'nl') = "Energie").
 export const contractEndingShort = (kindLabel: string, dayLabel: string, lang?: Lang) => tr(`${kindLabel} loopt af ${dayLabel}`, lang);
+// The Contracts screen's own chip has no kind prefix (the row's own name already carries it) — Screen/
+// PlanContracts' "loopt af 1 mrt" (prototype/parts/4b-extra-screens.html:244), vs the Plan hub's fuller
+// "Energie loopt af 1 mrt" (contractEndingShort above). task-5-fix1.md ruling R3.
+export const endsOn = (dayLabel: string, lang?: Lang) => tr(`loopt af ${dayLabel}`, lang);
+// Contracts/liabilities per-row second line, built from the row's own Dutch-source suffix (fixture notes:
+// "opzegtermijn 30 dagen" / "overstappen 12 nov – 31 dec" / "maandelijks opzegbaar" / "loopt af 1 jun" —
+// each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4).
+export const perMonthNote = (amount: string, noteNl: string, lang?: Lang) => tr(`${amount} per maand · ${noteNl}`, lang);
 
-// PlanFixed's per-commitment cadence + day subtitle ("maandelijks, 24e"). i18n/nl.json has no standalone
-// lowercase "maandelijks"/"jaarlijks" id (only the capitalised Segmented-button forms) — reported as a
-// missing string id in the task report; this degrades to a partial token pass for en/ar until one exists.
+// PlanFixed's per-commitment cadence + day subtitle ("maandelijks, 24e"). Uses the lowercase
+// maandelijks-2 id (added via the design-change path, task-5-fix1.md ruling R7) — the ordinal ("24e")
+// itself still degrades to a partial token pass for en/ar outside the "op de Ne" pattern.
 export const monthlyOnDay = (day: number, lang?: Lang) => tr(`maandelijks, ${day}e`, lang);
 
 // PlanBudgets/PlanProposal narration and PlanIncome/PlanLiabilities/PlanContracts meta lines (Task 5

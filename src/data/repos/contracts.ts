@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { commitments, contracts } from '../schema';
 
@@ -27,6 +27,10 @@ export async function listContracts(db: Db): Promise<ContractRow[]> {
     })
     .from(contracts)
     .leftJoin(commitments, eq(contracts.commitmentId, commitments.id))
-    .where(eq(contracts.active, 1));
+    .where(eq(contracts.active, 1))
+    // Screen/PlanContracts' row order matches the fixture's own id order (Energie, Zorgverzekering,
+    // Mobiel, Internet, Autoverzekering) — explicit rather than relying on implicit insertion order
+    // (task-5-fix1.md ruling R4).
+    .orderBy(asc(contracts.id));
   return rows;
 }

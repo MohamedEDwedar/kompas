@@ -8,7 +8,7 @@ import { listIncomeSources } from '@/data/repos/income';
 import { planTotals } from '@/data/repos/plan';
 import { getSetting } from '@/data/repos/settings';
 import { listWishlist } from '@/data/repos/wishlist';
-import { contractIndexFromAlerts } from './useContracts';
+import { contractIdFromAlerts } from './useContracts';
 import { t } from '@/i18n';
 import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
@@ -37,7 +37,7 @@ export interface PlanHubInput {
   goals: { targetCents: number; manualBalanceCents: number; isBuffer: boolean }[];
   wishlist: { amountCents: number; status: string }[];
   liabilitiesCents: number;
-  contracts: { label: string; kind: string; endDate: string | null }[];
+  contracts: { id: number; label: string; kind: string; endDate: string | null }[];
   alerts: { kind: string; payloadJson: string }[];
 }
 
@@ -55,11 +55,13 @@ const HUB_COUNTS = { fixed: 12, income: 2, senders: 2 };
 
 // Which contract to name in the hub row — same "alerts names it" signal as useContracts.ts's own chip
 // (reused from there so the two screens never disagree about which contract is "the interesting one").
+// Looked up by real contract id (not array position — task-5-fix1.md ruling R4's "id-vs-index" fix).
+// Composer arguments are Dutch-source (ruling R3): contractEndingShort itself calls tr().
 function contractEndingRow(contracts: PlanHubInput['contracts'], alerts: PlanHubInput['alerts'], lang: Lang): string {
-  const contractId = contractIndexFromAlerts(alerts);
-  const contract = contractId != null ? contracts[contractId - 1] : contracts.find((c) => c.endDate);
+  const contractId = contractIdFromAlerts(alerts);
+  const contract = contractId != null ? contracts.find((c) => c.id === contractId) : contracts.find((c) => c.endDate);
   if (!contract?.endDate) return t('contracten', lang);
-  return contractEndingShort(t(contract.kind, lang), formatDay(contract.endDate, lang), lang);
+  return contractEndingShort(t(contract.kind, 'nl'), formatDay(contract.endDate, 'nl'), lang);
 }
 
 export function buildPlanHub(i: PlanHubInput): PlanHubModel {
