@@ -8,11 +8,14 @@ import { DemoGate } from '@/components/DemoGate';
 export default function RootLayout() {
   const params = useGlobalSearchParams();
   const set = useSession((s) => s.set);
+  const demoKnown = useSession((s) => s.demoKnown);
   // Native-only persisted demo flag (Task 8), read once before the params effect below — on native
   // there's no query string to race with (sessionPatch's `demo` stays unset there), and on web
   // loadPersistedDemo() is a no-op so ?demo=1 always wins.
   useEffect(() => { loadPersistedDemo(); }, []);
-  useEffect(() => { set(sessionPatch(params as Record<string, string | string[] | undefined>, useSession.getState().demo)); }, [params, set]);
+  // Re-applied once the persisted demo flag is known (review M11): a native cold-start deep link carrying
+  // ?state= on a persisted-demo device would otherwise be judged against demo=false and lose its state.
+  useEffect(() => { set(sessionPatch(params as Record<string, string | string[] | undefined>, useSession.getState().demo)); }, [params, set, demoKnown]);
   return (
     <AppProviders>
       <DemoGate>
