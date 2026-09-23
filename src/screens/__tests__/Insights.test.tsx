@@ -79,3 +79,13 @@ test('health figure renders the four cards in the model order', async () => {
   const found = getAllByText(/^(Savings rate|Buffer|Fixed costs|Discretionary)$/).map((el) => el.children[0]);
   expect(found).toEqual(['Savings rate', 'Buffer', 'Fixed costs', 'Discretionary']);
 });
+
+// Final review I1: in Arabic the delta chip and the donut centre are plain Txt; without an LTR isolate
+// the RTL paragraph reorders them to "120 € +" / "312 €". The pixel gate cannot see amount order.
+test('in Arabic the delta chip and donut centre keep their amounts in reading order', async () => {
+  useSession.setState({ lang: 'ar' });
+  mockUseInsights.mockReturnValue({ data: baseModel() });
+  const { getByText } = await render(<Insights />);
+  expect(getByText('⁦+ € 120⁩')).toBeTruthy();
+  expect(getByText('⁦€ 312⁩')).toBeTruthy();
+});
