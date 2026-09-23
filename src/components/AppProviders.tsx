@@ -55,7 +55,11 @@ function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
   // StatusBar.currentHeight as the same value, so there is nothing narrower to use — measured, not
   // assumed. Honouring it is correct; a smaller constant would put the header under the camera.
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
+    // `dir` (web only) gives react-native-web the writing direction for logical styles: without it every
+    // `start`/`marginStart`/`paddingStart` below resolved as LTR in Arabic, since RN-web localises them from
+    // its locale context, not from CSS `direction` (found via PaceRuler's tick, final review #5). Native
+    // reads I18nManager instead.
+    <View {...(Platform.OS === 'web' && { dir })} style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
       {/* The OS draws the status bar's own clock and icons, and defaults to light ones — invisible on
           Kompas's light paper. `style` names the CONTENT colour, so it is the inverse of the theme:
           dark glyphs on the light theme, light glyphs on the dark one. Renders nothing on web, so the
