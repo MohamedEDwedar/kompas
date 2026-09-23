@@ -57,6 +57,9 @@ test('subcategory (Fruit) products, in the prototype order', () => {
   expect(m.sub).toBe('Fruit');
   expect(m.products.map((p) => p.name)).toEqual(['Banaan', 'Appel', 'Druiven', 'Mandarijnen', 'Aardbeien']);
   expect(m.products[4].delta).toBe('nieuw');
+  // Aardbeien's "nieuw" (no prior-period data) is the one non-amount delta and must translate for en/ar
+  // (task-5-fix1.md ruling R7) — every other row's delta is a formatted amount, which never mirrors.
+  expect(buildSubcategory({ now: DEMO_NOW, lang: 'en', products: demoAnalytics.products }, 'Fruit').products[4].delta).toBe('new');
 });
 test('product detail (Banaan)', () => {
   const m = buildProduct({ now: DEMO_NOW, lang: 'nl', product: demoAnalytics.product }, 'Fruit', 'Banaan');

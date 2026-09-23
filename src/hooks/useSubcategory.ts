@@ -26,7 +26,10 @@ export interface SubcategoryInput {
 }
 
 export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryModel {
-  return { sub: tr(sub, i.lang), products: i.products.map((p) => ({ ...p, name: tr(p.name, i.lang) })) };
+  // delta is either a formatted amount (never mirrors per language, AGENTS.md §3) or the literal "nieuw"
+  // (Aardbeien has no prior-period data) — tr() only actually translates the latter (task-5-fix1.md
+  // ruling R7), same as name.
+  return { sub: tr(sub, i.lang), products: i.products.map((p) => ({ ...p, name: tr(p.name, i.lang), delta: tr(p.delta, i.lang) })) };
 }
 
 export function useSubcategory(sub: string) {
