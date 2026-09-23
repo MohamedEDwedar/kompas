@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { DialMark } from './Brand';
 import { useTheme, tint } from '@/lib/theme';
 import { color as palette } from '@theme';
 
@@ -18,11 +18,7 @@ export function BrandMini() {
       end={{ x: 1, y: 1 }}
       style={{ width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Svg width={15} height={15} viewBox="0 0 24 24">
-        <Circle cx={12} cy={12} r={8.2} fill="none" stroke={white} strokeWidth={1.5} />
-        <Path d="M12 1.8v2.6" stroke={tint(white, 0.85)} strokeWidth={2.2} strokeLinecap="round" />
-        <Path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill={white} />
-      </Svg>
+      <DialMark markSize={15} on={white} northStroke={tint(white, 0.85)} />
     </LinearGradient>
   );
 }

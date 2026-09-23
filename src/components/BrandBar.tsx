@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { DialMark } from './Brand';
 import { Txt } from './primitives/Txt';
 import { IconButton } from './IconButton';
 import { Press } from './primitives/Pressable';
@@ -41,11 +41,7 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
         // (shadow.card's own preset shadow didn't match this one).
         style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', ...boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }]) }}
       >
-        <Svg width={19} height={19} viewBox="0 0 24 24">
-          <Circle cx={12} cy={12} r={8.2} fill="none" stroke={white} strokeWidth={1.5} />
-          <Path d="M12 1.8v2.6" stroke={tint(white, 0.85)} strokeWidth={2.2} strokeLinecap="round" />
-          <Path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill={white} />
-        </Svg>
+        <DialMark markSize={19} on={white} northStroke={tint(white, 0.85)} />
       </LinearGradient>
       </Press>
       <Txt weight="600" color={color.ink} textStyle={{ fontSize: 18, lineHeight: 24, letterSpacing: -0.36, flex: 1 }}>{t('kompas')}</Txt>
