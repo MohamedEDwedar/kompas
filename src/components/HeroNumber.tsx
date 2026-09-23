@@ -6,8 +6,10 @@ import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
 import { MoneyText } from './MoneyText';
 import { useTheme, tint } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
-import { t } from '@/i18n';
+import { t, dirOf } from '@/i18n';
+import { useSession } from '@/state/session';
 
 export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPress }: {
   safeCents: number | null;
@@ -18,8 +20,23 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
   onPress?: () => void;
 }) {
   const { color, radius, shadow } = useTheme();
-  const [s1] = shadow.hero;
+  const rtl = dirOf(useSession((s) => s.lang)) === 'rtl';
   const white = palette.light['on-brand']; // prototype .hero text is literally white in both themes
+  const numBox = safeCents === null
+    ? <LtrText style="hero" color={tint(white, 0.5)}>{'—'}</LtrText>
+    : <MoneyText cents={safeCents} size="hero" color={white} />;
+  const linkTxt = metaLink && (
+    <Press onPress={metaLink.onPress}>
+      <Txt style="body" weight="500" color={white} textStyle={{ fontSize: 16, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
+    </Press>
+  );
+  // prototype/parts/1-head.html:126 `.phone[dir="rtl"] .t-hero{display:inline-block}` — only in RTL,
+  // the dash/amount box becomes inline-block, so its next sibling (the link button, itself an
+  // inline-level <button>) flows onto the SAME line instead of starting a new block row below it
+  // (verified against the prototype's own rendering: Screen/Today-NoPayday's hero is 112px tall in
+  // ar, not 136 — the em-dash and "Stel je salarisdag in" share one line). LTR has no such rule, so
+  // the link stays on its own line there, same as `meta`'s.
+  const inlineLink = rtl && safeCents === null && metaLink;
   const gradient: [string, string] = negative ? [color['hero-negative-1'], color.over] : [color['hero-1'], color['hero-2']];
   const body = (
     <LinearGradient
@@ -33,11 +50,7 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
         paddingBottom: 18,
         borderRadius: radius.hero,
         overflow: 'hidden',
-        shadowColor: s1.color,
-        shadowOffset: { width: s1.x, height: s1.y },
-        shadowOpacity: 1,
-        shadowRadius: s1.blur,
-        elevation: 6,
+        ...boxShadow(shadow.hero),
       }}
     >
       <Svg width={220} height={220} style={{ position: 'absolute', top: -70, end: -60 }} pointerEvents="none">
@@ -52,16 +65,29 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
       {/* prototype/parts/1-head.html's .hero .label/.meta/.hero-foot only override font-size; line-height
           is inherited from .phone's 16px/24px body font, not the shorter meta/small token pairing. */}
       <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 24 }}>{t('vrij-te-besteden')}</Txt>
-      <View style={{ marginTop: 2 }}>
-        {safeCents === null
-          ? <LtrText style="hero" color={tint(white, 0.5)}>{'—'}</LtrText>
-          : <MoneyText cents={safeCents} size="hero" color={white} />}
-      </View>
-      {meta && <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 24, marginTop: 4 }}>{meta}</Txt>}
-      {metaLink && (
-        <Press onPress={metaLink.onPress}>
-          <Txt style="body" color={white} textStyle={{ marginTop: 4, textDecorationLine: 'underline' }}>{metaLink.label}</Txt>
-        </Press>
+      {/* prototype/parts/1-head.html:125 `.hero .num{text-align:start}` (the rtl rule only restates
+          the same default) — the amount's own digits stay LTR-isolated (MoneyText/LtrText), but the
+          box that holds them must still align to the logical "start" (flex-start honours the ambient
+          direction: right in RTL, left in LTR) rather than default-stretch-and-pack-physical-left. */}
+      {inlineLink ? (
+        <View style={{ marginTop: 2, flexDirection: 'row', alignItems: 'baseline', alignSelf: 'flex-start', gap: 6 }}>
+          {numBox}
+          {linkTxt}
+        </View>
+      ) : (
+        <>
+          <View style={{ marginTop: 2, alignItems: 'flex-start' }}>{numBox}</View>
+          {meta && <Txt style="meta" color={tint(white, 0.85)} textStyle={{ fontSize: 14, lineHeight: 24, marginTop: 4 }}>{meta}</Txt>}
+          {/* prototype/parts/1-head.html:170 `.hero .link` is white and underlined, with no
+              margin-top of its own (unlike `.meta`'s 4px); its weight comes from the generic
+              `.link{font:500 14px/20px}` rule (line149), with `.link.body{font-size:16px;line-height:24px}`
+              (line150) only overriding the size/line-height back to the body scale, not the weight.
+              `.body` here is a distinct prototype class from `.t-body` (the ordinary body-text style,
+              which the RTL rule at line122 bumps to 17px in Arabic) — `.link.body` is never in that
+              selector list, so its 16px stays 16px in every language; the shared "body" Txt preset
+              must not auto-bump it. */}
+          {linkTxt}
+        </>
       )}
       {progress && (
         <>

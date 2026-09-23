@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import { ScrollView, TextInput, View } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { ReviewSection } from '@/components/ReviewSection';
+import { Button } from '@/components/Button';
+import { Txt } from '@/components/primitives/Txt';
+import { LtrText } from '@/components/primitives/LtrText';
+import { Press } from '@/components/primitives/Pressable';
+import { useTheme, fontFamily } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useReview } from '@/hooks/useReview';
+import { t } from '@/i18n';
+import { formatCents } from '@/lib/money';
+
+// prototype/parts/1-head.html:179-181 `.kv`. Inlined here (not a shared component) the same way
+// ReceiptDetail inlines its own single kv row — Weekly review is the only screen with more than one,
+// and its three rows show two different kinds of value (a plain amount, and the "spent of limit"
+// composed sentence), so this takes an already-formatted `value` string rather than raw cents.
+function Kv({ label, value }: { label: string; value: string }) {
+  const { color } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <Txt style="meta" color={color['ink-2']}>{label}</Txt>
+      <LtrText style="amount" weight="500">{value}</LtrText>
+    </View>
+  );
+}
+
+// prototype/parts/1-head.html:410 `.cleanup a`. Controller ruling 2: not `Button variant="text"` (fixed
+// 48px box) — a plain Press + Txt matches the prototype's auto-height link exactly, same fix as Chat's
+// SuggestList.
+function CleanupLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const { color } = useTheme();
+  return (
+    <Press onPress={onPress} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: color.rule }}>
+      <Txt weight="500" color={color.brand}>{label}</Txt>
+    </Press>
+  );
+}
+
+// prototype/parts/4-insights-settings.html Screen/WeeklyReview (`no-tabs` — no bottom tab bar). Data
+// from useReview() — fixture-derived in demo, Phase 6b computes the real numbers from the closed cycle.
+export function WeeklyReview() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space, radius } = useTheme();
+  const { showToast } = useOverlay();
+  const review = useReview();
+  const [note, setNote] = useState('');
+
+  return (
+    <View testID="screen-review" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('weekoverzicht', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{review.rangeLabel}</Txt>
+
+        <ReviewSection title={t('deze-week', lang)}>
+          <Kv label={review.variable.label} value={review.variable.amountLabel} />
+          {/* prototype/parts/1-head.html:409 `.review-sec p{margin:0;font-size:14px}` — no line-height
+              of its own, so it inherits `.phone`'s 24px base (a length, not a scaling multiplier) rather
+              than the `meta` text token's 20px, same "day-head" pitfall noted in Transactions.tsx's
+              groupByDay; margin is explicitly 0, so no gap is added above it beyond the kv row's own
+              min-height (task-11 fix-round-1: an invented marginTop:6 here pushed every section below it
+              down by exactly that much). */}
+          <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.top3Label}</Txt>
+        </ReviewSection>
+
+        <ReviewSection title={t('komende-7-dagen', lang)}>
+          {review.upcoming.map((row) => (
+            <Kv key={row.label} label={row.label} value={formatCents(row.cents)} />
+          ))}
+          <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents)} />
+        </ReviewSection>
+
+        <ReviewSection title={t('waar-ging-het-geld-heen', lang)}>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration}</Txt>
+        </ReviewSection>
+
+        <ReviewSection title={t('op-te-ruimen', lang)}>
+          <View>
+            {review.cleanup.map((item) => (
+              <CleanupLink key={item.link} label={item.label} onPress={() => router.push(item.link as Href)} />
+            ))}
+          </View>
+        </ReviewSection>
+
+        <ReviewSection title={t('iets-bijzonders-deze-week', lang)}>
+          <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }}>
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder={t('optioneel', lang)}
+              placeholderTextColor={color['ink-3']}
+              style={{ fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            />
+          </View>
+        </ReviewSection>
+
+        <Button
+          label={t('klaar', lang)}
+          style={{ marginTop: 32 }}
+          onPress={() => {
+            router.push('/');
+            showToast(t('weekoverzicht-afgerond', lang));
+          }}
+        />
+      </ScrollView>
+    </View>
+  );
+}

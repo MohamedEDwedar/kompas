@@ -3,7 +3,7 @@
   "screens": {
     "today": {
       "route": "/",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — data"
     },
@@ -15,109 +15,109 @@
     },
     "today-payday": {
       "route": "/?state=payday",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — payday + Sunday"
     },
     "today-negative": {
       "route": "/?state=negative",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — negative + stale"
     },
     "today-nopayday": {
       "route": "/?state=nopayday",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — no payday"
     },
     "review": {
       "route": "/review",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Weekly review (Sunday)"
     },
     "inbox": {
       "route": "/inbox",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox"
     },
     "chat": {
       "route": "/chat",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Chat"
     },
     "inbox-empty": {
       "route": "/inbox?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — empty"
     },
     "chat-empty": {
       "route": "/chat?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Chat — empty"
     },
     "transactions": {
       "route": "/transactions",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Transactions"
     },
     "transactions-empty": {
       "route": "/transactions?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Transactions — empty"
     },
     "tx-detail": {
-      "route": "/transactions/demo-ah-67-42",
-      "status": "planned",
+      "route": "/transactions/demo-tx-15",
+      "status": "done",
       "group": "Transacties",
       "label": "Transaction detail"
     },
     "receipt-detail": {
-      "route": "/receipts/demo-ah-10sep",
-      "status": "planned",
+      "route": "/receipts/2",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail"
     },
     "tx-detail-commit": {
-      "route": "/transactions/demo-huur-1150",
-      "status": "planned",
+      "route": "/transactions/demo-tx-2",
+      "status": "done",
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
     "tx-detail-pending": {
       "route": "/purchases/demo-bol-103",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Detail — pending purchase (mail, Klarna)"
     },
     "scan-camera": {
       "route": "/scan",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Camera"
     },
     "scan-processing": {
       "route": "/scan?state=processing",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Processing"
     },
     "scan-review": {
-      "route": "/scan/review/demo-lidl-34-18",
-      "status": "planned",
+      "route": "/scan/review/1",
+      "status": "done",
       "group": "Scan",
       "label": "Receipt review"
     },
     "scan-failed": {
       "route": "/scan?state=failed",
-      "status": "planned",
+      "status": "done",
       "group": "Scan",
       "label": "Processing — failed"
     },
@@ -367,5 +367,27 @@
       "group": "Instellingen",
       "label": "About"
     }
+  },
+  "_sheets_comment": "One entry per prototype sheet (design/screens.json's `sheets`, ids like 'sh-check'). Route is the root screen with a ?sheet=<id> param (app/_layout.tsx opens it with no entrance animation once the demo db is seeded — see task-8-brief.md's visual gate). Counted separately from `screens` by check-drift.mjs.",
+  "sheets": {
+    "sh-check": { "route": "/?sheet=sh-check", "status": "done", "label": "Check" },
+    "sh-wish": { "route": "/?sheet=sh-wish", "status": "done", "label": "Wish" },
+    "sh-cash": { "route": "/?sheet=sh-cash", "status": "done", "label": "Cash" },
+    "sh-income": { "route": "/?sheet=sh-income", "status": "done", "label": "IncomeEdit" },
+    "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "planned", "label": "CandidateEdit" },
+    "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
+    "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
+    "sh-decide": { "route": "/?sheet=sh-decide", "status": "planned", "label": "WishDecide" },
+    "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
+    "sh-link-receipt": { "route": "/?sheet=sh-link-receipt", "status": "done", "label": "LinkReceipt" },
+    "sh-item-edit": { "route": "/?sheet=sh-item-edit", "status": "done", "label": "ItemEdit" },
+    "sh-provision": { "route": "/?sheet=sh-provision", "status": "planned", "label": "ProvisionEdit" },
+    "sh-goal": { "route": "/?sheet=sh-goal", "status": "planned", "label": "GoalEdit" },
+    "sh-liability": { "route": "/?sheet=sh-liability", "status": "planned", "label": "LiabilityEdit" },
+    "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "planned", "label": "PurchaseAdd" },
+    "sh-contract": { "route": "/?sheet=sh-contract", "status": "planned", "label": "ContractEdit" },
+    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "planned", "label": "QuietHours" },
+    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "planned", "label": "AiTest" },
+    "sh-provider": { "route": "/?sheet=sh-provider", "status": "planned", "label": "ProviderPicker" }
   }
 }

@@ -2,6 +2,7 @@ import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
 import patterns from '@i18n/patterns.json';
+import months from '@i18n/months.json';
 import { useSession, type Lang } from '@/state/session';
 
 type Dict = Record<string, string>;
@@ -27,8 +28,17 @@ export function ruleCount(): number { return RULES.length; }
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
 
 // Month abbreviations and other single tokens left over after a pattern replace.
+const MONTH = Object.keys(months.en).join('|');
+const DAY_MONTH_RE = new RegExp(`\\b(\\d{1,2}) (${MONTH})\\b`, 'g');
+const MONTH_YEAR_RE = new RegExp(`\\b(${MONTH}) '(\\d\\d)\\b`, 'g');
+
+// The prototype's two date rules are JS functions (sentinels above), so they run here: "24 sep" and
+// "sep '26" take the full month name from i18n/months.json; a bare "sep" keeps its short dictionary form.
 function tokenPass(text: string, lang: Lang): string {
-  return text.replace(WORD_RE, (w) => {
+  if (lang === 'nl') return text;
+  const m = months[lang] as Record<string, string>;
+  const dated = text.replace(DAY_MONTH_RE, (_, d, mo) => `${d} ${m[mo]}`).replace(MONTH_YEAR_RE, (_, mo, y) => `${m[mo]} '${y}`);
+  return dated.replace(WORD_RE, (w) => {
     const wid = NL_TO_ID.get(w);
     return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
   });

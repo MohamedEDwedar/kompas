@@ -20,7 +20,11 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', chevro
   const { color, size } = useTheme();
   const valueColor = valueTone === 'default' ? color['ink-2'] : statusColor(valueTone).fg;
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, width: '100%' }}>
+    // prototype/parts/1-head.html:218 `.row{min-height:var(--size-row);padding:8px 0}` — task-9
+    // fix-round-4: without the vertical padding, a two-line title+sub (as receipt-detail's own
+    // transaction row) fits under the 56px min-height and never reaches the real (padding-inclusive)
+    // 64px the border-box row renders at.
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 8, width: '100%' }}>
       {tile && <Tile icon={tile.icon} color={tile.color} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500" numberOfLines={1}>{title}</Txt>

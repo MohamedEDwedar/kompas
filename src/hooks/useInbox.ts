@@ -16,6 +16,7 @@ export interface InboxAlertModel {
   body: string;
   tone: 'default' | 'warn' | 'critical';
   link: string | null;
+  toast: string | null;
   read: boolean;
   time: string;
 }
@@ -57,6 +58,7 @@ export function useInbox() {
           body,
           tone: a.tone,
           link: a.link,
+          toast: a.toastId ? t(a.toastId, lang) : null,
           read: a.readAt != null,
           time: alertTime(a.createdAt, now, lang),
         };

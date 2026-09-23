@@ -6,7 +6,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 |---|---|---|---|
 | `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
 | `design/strings.json` | the prototype's EN/NL/AR dictionaries | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on missing Arabic) |
-| `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than `KOMPAS_DIFF` (default 4 %, see "Tuning KOMPAS_DIFF" below) of pixels |
+| `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than its default threshold — 2 % for en/nl and EN-only sheets, 4 % for ar — or `KOMPAS_DIFF` when set (see "Tuning KOMPAS_DIFF" below) |
 
 ## Regenerate after a prototype change
 1. `python prototype/build.py`
@@ -20,25 +20,43 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.
 - **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.
 - **Visual tests:** the app must render the spec's demo dataset when `?demo=1` is present and switch language with `?lang=`. `tests/routes.json` already lists all 61 screens with their intended route and `"status": "planned"`; flip a screen to `"done"` when it is implemented and the visual test starts guarding it. The drift check fails if any screen is missing from the map, so the map doubles as the implementation checklist (`KOMPAS_ALL=1` runs planned screens too, to see what is still missing).
+
+  **Preferred: static web export.** Metro degrades under load — the dev server's `/assets/` font requests hang and every route blanks with no console error after enough load. `npx expo export -p web` produces `dist/` (a single-page app: one `index.html`, expo-router does client-side routing, so the static server needs SPA fallback — `serve@14.2.6 -s`, pinned so the gate doesn't move under an
+  unrelated `serve` release). `npm run visual:static` does both (export + serve on :8090):
+  ```
+  npm run visual:static
+  # in another terminal
+  KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/playwright.config.ts visual
+  ```
+  Verified equal to a fresh dev server (task-12a, same commit — 8038590, 15 screens + 9 sheets `"done"`):
+  identical suite result both ways (115 passed, 0 failed, 56 skipped) and all 54 per-test diff ratios
+  (en/nl/ar screens + the EN-only sheets) matched to 4 decimal places — exact, not just inside the
+  ±0.002 bar. sql.js's wasm is included in the export (`dist/assets/.../sql-wasm.*.wasm`); `?demo=1&lang=&state=&sheet=`,
+  every done deep route (`/transactions/<id>`, `/receipts/<id>`, `/purchases/<id>`, `/scan/review/1`)
+  and every done `?sheet=` route resolve via the SPA fallback with no console errors.
+
+  Dev server still works when you need HMR while building a screen:
   ```
   npm run web
   KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts visual
   ```
   Demo mode seeds `kompas-demo.db` from `src/data/demo/`; `?state=` selects an overlay from `src/data/demo/states.ts`.
 
-  Font rendering differs slightly between the prototype (Chrome) and a device; tune `KOMPAS_DIFF` (default 0.04, raised from 0.02 by Task 7/Today — see below) rather than lowering the bar per screen.
+  Set `KOMPAS_RATIO_LOG=1` to print each test's actual pixel-diff ratio (`RATIO <lang> <id> <ratio>`) to the console — a diagnostic added for the static-export comparison (own pixel-compare, not Playwright's internal algorithm, so it's for comparing runs to each other, not a substitute for the `maxDiffPixelRatio` gate itself).
 
-  **Tuning KOMPAS_DIFF (Task 7, Today):** even after fixing real layout bugs (a missing `BrandBar`/phone-status
-  chrome, and several `.hero`/`.quick`/`.kv` CSS rules that only override `font-size` and inherit the
-  body's 24px line-height, which several components had paired with the shorter `meta`/`small` token
-  line-height instead), `today`/`today-negative`/`today-payday`/`today-nopayday` still sit at roughly
-  3–5 % pixel diff in en/nl and 5–6 % in ar, with no further single bug found — it reads as diffuse
-  font-rasterisation noise, not a layout offset (a reference landmark, the Figures card's "on track"
-  chip, now lands on the exact same row in the actual screenshot). `today-setup` (the simplest of the
-  five, no hero progress bar, no rulers, no transaction rows) clears 0.04 in all three languages, so the
-  default was raised to 0.04 rather than past the cap this file's own rule allows. The other four Today
-  ids are left `"planned"` in `routes.json` pending a closer look (ideally with the actual prototype
-  capture's browser/OS build compared side-by-side) — see task-7-report.md for the exact ratios.
+  Font rendering differs slightly between the prototype (Chrome) and a device — but only for Arabic. `visual.spec.ts`'s
+  default threshold is **per language**: `en`/`nl` (and every EN-only sheet) 0.02, `ar` 0.04 — a correct en/nl screen
+  measures ≤ 0.017, so 0.02 already has headroom without letting a real content/layout bug hide under it (task-9-fix-round-1:
+  0.04 across the board let a missing chip and a missing section through on en/nl). Setting the `KOMPAS_DIFF` env var
+  overrides every language unconditionally, for one-off local tuning — don't lower the per-language default in code for
+  a single screen; if a `done` id can't get under its default for a reason that's demonstrably rendering noise rather
+  than a content difference, leave it failing and say so (with the ratio and evidence) rather than loosening the gate.
+
+  **References show the app only (2026-09-19):** `capture.mjs` strips the prototype's device chrome before shooting (the
+  `#phone` 1px frame, rounded corners and shadow, and the fake `.statusbar`), screenshots with `animations: 'disabled'`,
+  and both the capture and the visual test launch Chromium with `--disable-lcd-text`. Before this, every reference was
+  offset by 1px and used a different text antialiasing than the app, which read as a diffuse 3–6 % diff on every screen.
+  The app does not draw a status bar; on a device the OS does.
 
 ## Web database
 On web the app has no native SQLite, so it uses [sql.js](https://sql.js.org/) (SQLite compiled to WebAssembly) behind drizzle's `sqlite-proxy` driver — see `src/data/db.web.ts`. Every query is proxied through that WASM instance instead of `expo-sqlite`, so the same drizzle schema and queries work unchanged on web and native.

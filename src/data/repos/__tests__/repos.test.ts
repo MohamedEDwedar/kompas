@@ -2,7 +2,9 @@ import { transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
-import { getTransaction, listTransactions } from '../transactions';
+import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
+import { listUnlinkedReceipts } from '../receipts';
+import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
@@ -103,12 +105,38 @@ test('listAlerts returns raw rows (no i18n) with the link resolved from the demo
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(7);
+  expect(rows).toHaveLength(12);
   const detected = rows.find((a) => a.kind === 'commitment_detected')!;
   expect(detected.dedupeKey).toBe('commitment_detected:11');
   expect(detected.payloadJson).toContain('Disney+');
   expect(detected.link).toBe('/plan/confirm');
   expect(await countUnreadAlerts(db)).toBe(3);
+});
+
+// Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
+// fixture's own createdAt values (src/data/demo/fixture.ts) were chosen specifically to reproduce the
+// prototype's hand-authored row order (prototype/parts/4-insights-settings.html #s-inbox) — 3 unread
+// "Vandaag" rows newest-first, then the 9 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
+// labels are a year+ older than they look (formatDay drops the year) and so sort last despite the later
+// day-of-month. A wrong order here is invisible to the pixel gate (same-shaped rows), so it's pinned here.
+test('listAlerts orders alerts to match the prototype\'s exact row sequence', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listAlerts(db);
+  expect(rows.map((a) => a.dedupeKey)).toEqual([
+    'commitment_detected:11',
+    'receipt_needs_review:1',
+    'contract_ending:1',
+    'purchase_unmatched:demo-bol-103',
+    'commitment_changed:9',
+    'refund_matched:demo-zalando',
+    'daily_balance:2026-09-12',
+    'savings_missing:2026-08-24',
+    'spending_pattern:koffie',
+    'provision_shortfall:apk',
+    'commitment_paid:ziggo-2026-09-10',
+    'bank_session_renewed:1',
+  ]);
 });
 
 test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async () => {
@@ -139,12 +167,96 @@ test('listTransactions filters by cycle and orders booking_date desc, id desc', 
   expect(inCycle.every((t) => t.bookingDate >= CYCLE_START && t.bookingDate <= CYCLE_END)).toBe(true);
 });
 
+// task-9-fix-round-3: bookingDate carries no time, so within one day listTransactions' order
+// collapses to `desc(id)` alone — a plain row count or "is it in the cycle" assertion can't see two
+// rows swapped (same shape, same day), which is exactly the bug that shipped (and, earlier this
+// stage, the same class of bug that slipped through on the Accounts sheet). Assert the actual name
+// order per day against the prototype's authored TX array (prototype/parts/7-js.html) for every day
+// that has more than one row there, not just the one that happened to fail visually.
+test('listTransactions orders same-day rows to match the prototype (desc(id) tie-break)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const namesOn = async (day: string) => (await listTransactions(db, { cycleStart: day, cycleEnd: day })).map((t) => t.displayName);
+  expect(await namesOn('2026-09-12')).toEqual(['Albert Heijn', 'Lidl', 'Coffee Company']);
+  expect(await namesOn('2026-09-11')).toEqual(['bol.com', 'Thuisbezorgd', 'Disney+']);
+  // 2026-09-10 and 2026-09-03 each carry one extra fixture-only row beyond the prototype's own two
+  // (Coffee Company/Bakkerij Van Dijk repeat on other dates for insights/budget data) — assert the
+  // two prototype rows' relative order with a filter rather than the exact array.
+  const tenSep = await namesOn('2026-09-10');
+  expect(tenSep.indexOf('Ziggo')).toBeLessThan(tenSep.indexOf('Coffee Company'));
+  const nineSep = await namesOn('2026-09-09');
+  expect(nineSep.indexOf('Spotify')).toBeLessThan(nineSep.indexOf('NS'));
+  const threeSep = await namesOn('2026-09-03');
+  expect(threeSep.indexOf('Autoverzekering · ANWB')).toBeLessThan(threeSep.indexOf('Bakkerij Van Dijk'));
+});
+
 test('getTransaction joins category, commitment and account detail', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  const tx = await getTransaction(db, 101); // Albert Heijn, TX.albertHeijn
+  const tx = await getTransaction(db, 102); // Albert Heijn, TX.albertHeijn
   expect(tx?.categoryKey).toBe('boodschappen');
   expect(tx?.accountIbanMasked).toBe('NL•• •••• 1234');
   expect(tx?.receiptId).toBe(2);
   expect(await getTransaction(db, 999999)).toBeNull();
+});
+
+// Task 9: routes.json's tx-detail/tx-detail-commit/tx-detail-pending links a transaction by its
+// dedupeHash (stable across a reseed), not its raw autoincrement id.
+test('getTransactionByHash resolves the same row a numeric id would', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const byHash = await getTransactionByHash(db, 'demo-tx-15'); // Albert Heijn, 12 Sep, € 67,42
+  expect(byHash?.id).toBe(102);
+  expect(byHash?.displayName).toBe('Albert Heijn');
+  expect(await getTransactionByHash(db, 'no-such-hash')).toBeNull();
+});
+
+test('listCategories returns every category with its kind', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listCategories(db);
+  expect(rows).toHaveLength(13);
+  expect(rows.find((r) => r.key === 'wonen')?.kind).toBe('fixed');
+  expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
+});
+
+test('listMerchantSuggestedCategories maps bol.com to Kleding (the pending purchase\'s implied category)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listMerchantSuggestedCategories(db);
+  expect(rows.find((r) => r.merchantKey === 'bol.com')).toEqual({ merchantKey: 'bol.com', key: 'kleding', label: 'Kleding' });
+});
+
+test('getPrimaryLiabilityDueDay returns the Klarna liability\'s due day', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  expect(await getPrimaryLiabilityDueDay(db)).toBe(5);
+});
+
+test('listUnlinkedReceipts returns the Jumbo/Lidl rows with their real item counts', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listUnlinkedReceipts(db);
+  expect(rows).toHaveLength(2);
+  expect(rows.find((r) => r.merchant === 'Jumbo' && r.purchasedAt.startsWith('2026-08-23'))).toMatchObject({ itemCount: 8, totalCents: 2390, source: 'photo' });
+  expect(rows.find((r) => r.merchant === 'Lidl' && r.purchasedAt.startsWith('2026-08-26'))).toMatchObject({ itemCount: 11, totalCents: 4112, source: 'lidl' });
+});
+
+// Order pinned to the prototype (final review #7): BUDGETS in prototype/parts/7-js.html (= budget id order in
+// the fixture) and CATKEY / the category dictionaries there (= category id order).
+test('listBudgetsWithSpend returns budgets in the prototype BUDGETS order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
+});
+
+test('listCategories returns categories in the prototype CATKEY order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listCategories(db);
+  expect(rows.map((r) => r.key)).toEqual([
+    'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
+    'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
+  ]);
 });

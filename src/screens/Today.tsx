@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { useRouter, type Href } from 'expo-router';
-import { ScrollView, View, Text } from 'react-native';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { BrandBar } from '@/components/BrandBar';
+import { View, Text } from 'react-native';
+import { TabScreen } from '@/components/TabScreen';
 import { SyncStatus } from '@/components/SyncStatus';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
@@ -24,7 +23,7 @@ import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
-import { relativeDay, formatDay, formatTime } from '@/lib/dates';
+import { relativeDay, formatDay } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { formatCents } from '@/lib/money';
 import {
@@ -34,7 +33,6 @@ import {
   daysAgo,
   dayOfCycle,
   fixedCostsCount,
-  inboxUnread,
   paydayOn,
   perDayUntilPayday,
   receiptCount,
@@ -47,11 +45,14 @@ import {
 function FigureKey({ bold, rest }: { bold: string; rest?: string }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
+  // prototype/parts/1-head.html:123 `.phone[dir="rtl"] .kv .k{font-size:15px}` bumps only the plain
+  // (rest) part in Arabic; `.kv .k b` (the bold part) has no RTL override and stays 16px.
+  const restSize = lang === 'ar' ? 15 : 14;
   return (
     // prototype's `.kv .k` / `.kv .k b` set only font-size; line-height inherits .phone's body 24px.
     <Text style={{ fontFamily: fontFamily(lang, '400') }}>
       <Text style={{ fontSize: 16, lineHeight: 24, color: color.ink }}>{bold}</Text>
-      {rest ? <Text style={{ fontSize: 14, lineHeight: 24, color: color['ink-2'] }}>{` ${rest}`}</Text> : null}
+      {rest ? <Text style={{ fontSize: restSize, lineHeight: 24, color: color['ink-2'] }}>{` ${rest}`}</Text> : null}
     </Text>
   );
 }
@@ -65,22 +66,6 @@ function FigureRow({ children, value, right, onPress }: { children: ReactNode; v
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
-}
-
-// The phone-frame chrome every prototype reference screenshot carries above the screen itself
-// (prototype's `.statusbar`, 32px, outside any `.screen` section): real time / today's date, never
-// mirrored in RTL. Local to this screen for now — the next screen to need it should promote this
-// (and BrandBar's placement) into the shared tab layout instead of copying it.
-function PhoneStatus() {
-  const { color, space } = useTheme();
-  const lang = useSession((s) => s.lang);
-  const now = useClock();
-  return (
-    <View style={{ height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.screen }}>
-      <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24, direction: 'ltr' }}>{formatTime(now.toISOString())}</Txt>
-      <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24, direction: 'ltr' }}>{formatDay(toIso(now), lang)}</Txt>
-    </View>
-  );
 }
 
 function Figures({ children }: { children: ReactNode }) {
@@ -97,8 +82,9 @@ function Figures({ children }: { children: ReactNode }) {
 
 export function Today() {
   const router = useRouter();
-  const { color, space } = useTheme();
+  const { color } = useTheme();
   const lang = useSession((s) => s.lang);
+  const state = useSession((s) => s.state);
   const now = useClock();
   const { data: model } = useToday();
   const { openSheet, showToast } = useOverlay();
@@ -127,12 +113,6 @@ export function Today() {
     return actions;
   }
 
-  const headerIcons = [
-    { name: 'bell' as const, onPress: () => router.push('/inbox'), count: model.inboxUnread, label: model.inboxUnread > 0 ? inboxUnread(model.inboxUnread, lang) : t('inbox', lang) },
-    { name: 'chat' as const, onPress: () => router.push('/chat'), label: t('chat', lang) },
-    { name: 'settings' as const, onPress: () => router.push('/settings'), label: t('instellingen', lang) },
-  ];
-
   const heroMeta = isSetup
     ? t('importeer-eerst-je-transacties', lang)
     : isNoPayday
@@ -158,11 +138,7 @@ export function Today() {
   const next = model.fixed.next;
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.paper }}>
-      <PhoneStatus />
-      <BrandBar icons={headerIcons} />
-      <ScreenHeader title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+    <TabScreen testID={state ? `screen-today-${state}` : 'screen-today'} title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} settings>
         {model.banners.map((b, i) => (
           <Banner key={i} title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
         ))}
@@ -287,7 +263,6 @@ export function Today() {
             </List>
           </>
         )}
-      </ScrollView>
-    </View>
+    </TabScreen>
   );
 }

@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="review" />; }
+import { WeeklyReview } from '@/screens/WeeklyReview';
+export default function Screen() { return <WeeklyReview />; }

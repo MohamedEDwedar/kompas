@@ -72,12 +72,15 @@ test('negative overlay adds € 496,40 of extra variable spend and a stale balan
   expect([abn.balanceCents, abn.balanceAsOf]).toEqual([129640, '2026-09-10']);
 });
 
-test('nopayday overlay unsets payday and leaves the accounts alone', () => {
+test('nopayday overlay unsets payday and takes bunq out of budget scope', () => {
   const f = overlays.nopayday(fixture);
   expect(f.settings!.find((s) => s.key === 'payday')).toBeUndefined();
-  expect(f.accounts).toEqual(fixture.accounts);
-  // Screen/Today-NoPayday's € 1.812,40 is the ABN row on its own, not the in-budget sum.
-  expect(f.accounts!.find((a) => a.id === 1)!.balanceCents).toBe(181240);
+  // Screen/Today-NoPayday's € 1.812,40 is the in-budget sum with only ABN counted — this state's story
+  // is "just connected, budget scope not set up yet", so bunq (still present, balance untouched) isn't
+  // marked in-budget here, unlike the base fixture's two-account € 2.052,55 sum.
+  expect(f.accounts!.find((a) => a.id === 3)!.inBudget).toBe(0);
+  const inBudget = f.accounts!.filter((a) => a.inBudget).reduce((a, x) => a + (x.balanceCents ?? 0), 0);
+  expect(inBudget).toBe(181240);
 });
 
 test('negative overlay makes the in-budget balance € 1.296,40', () => {

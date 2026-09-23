@@ -1,2 +1,7 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="tx-detail" />; }
+import { useLocalSearchParams } from 'expo-router';
+import { TransactionDetail } from '@/screens/TransactionDetail';
+
+export default function Screen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <TransactionDetail id={id} />;
+}

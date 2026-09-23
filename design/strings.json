@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-18T05:23:44.695Z",
+  "generated": "2026-09-23T00:11:08.461Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 824,
@@ -4313,6 +4313,11 @@
       "ar": "$1× مشتراة"
     },
     {
+      "source": "/^(\\d+) × (€ [\\d.,]+) · volgende (.+)$/",
+      "en": "$1 × $2 · next $3",
+      "ar": "$1 × $2 · التالي $3"
+    },
+    {
       "source": "/^termijn (\\d) van (\\d) · (.+)$/",
       "en": "instalment $1 of $2 · $3",
       "ar": "القسط $1 من $2 · $3"
@@ -4547,5 +4552,35 @@
       "en": "updated $1",
       "ar": "حُدّث $1"
     }
-  ]
+  ],
+  "months": {
+    "en": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mrt": "Mar",
+      "apr": "Apr",
+      "mei": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "okt": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    },
+    "ar": {
+      "jan": "يناير",
+      "feb": "فبراير",
+      "mrt": "مارس",
+      "apr": "أبريل",
+      "mei": "مايو",
+      "jun": "يونيو",
+      "jul": "يوليو",
+      "aug": "أغسطس",
+      "sep": "سبتمبر",
+      "okt": "أكتوبر",
+      "nov": "نوفمبر",
+      "dec": "ديسمبر"
+    }
+  }
 }

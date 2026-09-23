@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { listTransactions, listMerchantSuggestedCategories, type TxRowRaw, type MerchantCategory } from '@/data/repos/transactions';
+import { getPrimaryLiabilityDueDay } from '@/data/repos/plan';
 import { useClock } from '@/lib/clock';
-import { relativeDay } from '@/lib/dates';
+import { relativeDay, formatDay } from '@/lib/dates';
+import { nextMonthlyOccurrence } from '@/lib/dateMath';
+import { klarnaPlan as klarnaPlanText } from '@/i18n/compose';
 import { tr } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -17,8 +20,11 @@ export type TransactionFilters = {
   limit?: number;
 };
 
+// prototype/parts/7-js.html:81 `initials()`: truncate at the first "·" or "," (a row's l2 separator,
+// not part of the name) before splitting on whitespace — without it "Huur · Woningstichting" reads its
+// middot as its own one-letter "word" ("H·" instead of "H").
 function initialsOf(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
+  const words = name.replace(/[·,].*$/, '').split(/\s+/).filter(Boolean);
   return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
@@ -31,27 +37,51 @@ function isPendingPurchase(raw: TxRowRaw): boolean {
   return raw.source === 'manual' && raw.categoryId === null && raw.commitmentId === null;
 }
 
-export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang): TxRowModel {
+// A pending purchase's category and instalment-plan text (Task 9): neither is stored on the transaction
+// itself yet (no categoryId — see isPendingPurchase's comment — and no per-purchase instalment-plan
+// table, fixture.ts: "Phase 6 moves it"), so both are derived from real data that IS there: the
+// merchant's rule-suggested category, and the demo's one active liability's dueDay (Klarna's fixed
+// "pay in 3" plan, so the per-part amount is this purchase's own amount / 3).
+export interface PendingContext { suggested?: Map<string, MerchantCategory>; klarnaDueDay?: number | null }
+
+export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingContext = {}): TxRowModel {
   const pending = isPendingPurchase(raw);
+  const suggestedCategory = pending ? ctx.suggested?.get(raw.merchantKey) : undefined;
+  const categoryKey = suggestedCategory?.key ?? raw.categoryKey;
+  const categoryLabelNl = suggestedCategory?.label ?? raw.categoryLabel;
+  const klarnaPlan = pending && ctx.klarnaDueDay != null
+    ? klarnaPlanText(3, Math.round(Math.abs(raw.amountCents) / 3), formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'nl'), lang)
+    : null;
   return {
     id: raw.id,
     kind: pending ? 'purchase' : 'transaction',
-    name: raw.displayName,
+    // Most display names are proper nouns (tr() passes them through unchanged) but a commitment-style
+    // compound like "Huur · Woningstichting" has a real dictionary entry (i18n/en.json's
+    // "huur-woningstichting") and must translate like any other row text.
+    name: tr(raw.displayName, lang),
+    merchantKey: raw.merchantKey,
+    searchHaystack: `${raw.displayName} ${raw.descriptionRaw}`.toLowerCase(),
     initials: initialsOf(raw.displayName),
-    categoryKey: raw.categoryKey,
-    categoryLabel: raw.categoryLabel ? tr(raw.categoryLabel, lang) : raw.categoryLabel,
+    categoryKey,
+    categoryLabel: categoryLabelNl ? tr(categoryLabelNl, lang) : categoryLabelNl,
     commitmentLabel: raw.commitmentLabel,
     amountCents: raw.amountCents,
     income: raw.categoryKind === 'income' || (raw.categoryKind == null && raw.amountCents > 0),
     dateLabel: relativeDay(raw.bookingDate, now, lang),
     hasReceipt: raw.receiptId != null,
+    receiptId: raw.receiptId,
     needsReview: raw.needsReview,
     pending,
     mail: pending || (raw.externalRef?.startsWith('mail:') ?? false),
     refunded: false,
-    klarnaPlan: null,
+    klarnaPlan,
     accountShort: raw.accountShort || null,
   };
+}
+
+export async function pendingContext(db: ReturnType<typeof getDb>): Promise<PendingContext> {
+  const [suggestedRows, klarnaDueDay] = await Promise.all([listMerchantSuggestedCategories(db), getPrimaryLiabilityDueDay(db)]);
+  return { suggested: new Map(suggestedRows.map((r) => [r.merchantKey, r])), klarnaDueDay };
 }
 
 export function useTransactions(filters: TransactionFilters = {}) {
@@ -65,8 +95,8 @@ export function useTransactions(filters: TransactionFilters = {}) {
     queryKey: ['transactions', demo, state, lang, filters],
     queryFn: async () => {
       const db = getDb();
-      const rows = await listTransactions(db, filters);
-      return rows.map((r) => mapTxRow(r, now, lang));
+      const [rows, ctx] = await Promise.all([listTransactions(db, filters), pendingContext(db)]);
+      return rows.map((r) => mapTxRow(r, now, lang, ctx));
     },
   });
 }

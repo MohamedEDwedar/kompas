@@ -1,47 +1,69 @@
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
-const TABS: Record<string, { icon: IconName; labelId: string }> = {
+const TABS = {
   index: { icon: 'sun', labelId: 'vandaag' },
   transactions: { icon: 'tx', labelId: 'transacties' },
   plan: { icon: 'plan', labelId: 'plan' },
   insights: { icon: 'insight', labelId: 'inzicht' },
+} satisfies Record<string, { icon: IconName; labelId: string }>;
+
+// The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
+// app/(tabs)/_layout.tsx registers one `href: null` screen per key; the value is the tab its prototype
+// screen's `data-tab` shows active (task-11 fix-round-1). Adding a hidden route is one line here.
+export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
+  inbox: 'index',
+  chat: 'index',
+  'receipts/[id]': 'transactions',
+  'purchases/[id]': 'transactions',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { color, size, shadow } = useTheme();
-  const [fabShadow] = shadow.fab;
+  const insets = useSafeAreaInsets();
 
   // A custom tabBar isn't hidden by the navigator for us (only the built-in BottomTabBar reads
   // tabBarStyle); the active screen's own options.tabBarStyle tells us to stay out of the way.
   const activeStyle = descriptors[state.routes[state.index].key]?.options.tabBarStyle;
   const flatStyle = Array.isArray(activeStyle) ? Object.assign({}, ...activeStyle) : activeStyle;
   if (flatStyle && typeof flatStyle === 'object' && 'display' in flatStyle && flatStyle.display === 'none') return null;
+  const activeRouteName = state.routes[state.index].name;
+  // Styling and navigation are separate: a hidden route highlights its mapped tab, but pressing that tab
+  // must still navigate, since the real focused route is the hidden one.
+  const highlightedName: string = HIDDEN_ROUTES[activeRouteName] ?? activeRouteName;
 
   return (
     <View
+      testID="tab-bar"
       style={{
         flexDirection: 'row',
         borderTopWidth: 1,
         borderTopColor: color.rule,
         backgroundColor: color.sheet,
-        height: 74,
-        paddingBottom: 6,
+        // The bar grows by the device's bottom inset (gesture handle / nav bar) so its own
+        // background extends under it instead of the OS drawing the handle over the labels;
+        // paddingBottom carries the same amount so the labels keep their original 6px offset
+        // from the bar's top edge rather than sliding down into the reserved strip. Zero on
+        // web (and any device with no gesture/nav bar), so the visual gate is untouched.
+        height: 74 + insets.bottom,
+        paddingBottom: 6 + insets.bottom,
       }}
     >
-      {state.routes.map((route, index) => {
-        const isFocused = state.index === index;
+      {state.routes.map((route) => {
+        const isFocused = route.name === highlightedName;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+          if (route.name !== activeRouteName && !event.defaultPrevented) navigation.navigate(route.name);
         };
 
         if (route.name === 'scan') {
@@ -56,11 +78,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   height: size.fab,
                   borderRadius: size.fab / 2,
                   marginTop: -18,
-                  shadowColor: fabShadow.color,
-                  shadowOffset: { width: fabShadow.x, height: fabShadow.y },
-                  shadowOpacity: 1,
-                  shadowRadius: fabShadow.blur,
-                  elevation: 8,
+                  ...boxShadow(shadow.fab),
                 }}
               >
                 <LinearGradient
@@ -76,7 +94,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           );
         }
 
-        const tab = TABS[route.name];
+        const tab = TABS[route.name as keyof typeof TABS];
         if (!tab) return null;
         return (
           <Press

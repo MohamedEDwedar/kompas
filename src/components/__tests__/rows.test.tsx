@@ -11,7 +11,7 @@ import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 
-const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
+const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
 
 test('shows category chip, receipt icon and amount without sign', async () => {
   const { getByText, getByTestId } = await render(<TransactionRow tx={base} onPress={() => {}} />);
@@ -47,6 +47,17 @@ test('klarnaPlan shows a Klarna chip and the plan text', async () => {
   const { getByText } = await render(<TransactionRow tx={{ ...base, klarnaPlan: '3 × € 34,33 · volgende 5 okt', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
   expect(getByText('Klarna')).toBeTruthy();
   expect(getByText('3 × € 34,33 · volgende 5 okt')).toBeTruthy();
+});
+
+// task-12e: the plan text moved off the nowrap chip row onto its own line (prototype's new `.l3`) —
+// on native, Yoga has no min-content floor, so a shrinking trailing Text there collapsed to ~0 width.
+test('pending row with a plan renders the plan text on its own line, not inside the chip row', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  const chip = getByText('Klarna');
+  const pendingChip = getByText('pending');
+  const plan = getByText('termijn 1 van 3 · Zalando');
+  expect(plan.parent).not.toBe(chip.parent);
+  expect(plan.parent).not.toBe(pendingChip.parent);
 });
 
 test('ListRow renders title, value and chevron', async () => {

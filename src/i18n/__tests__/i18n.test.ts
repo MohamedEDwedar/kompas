@@ -26,7 +26,10 @@ test('composers are thin', () => {
 test('direction', () => { expect(dirOf('ar')).toBe('rtl'); expect(dirOf('nl')).toBe('ltr'); });
 test('tr skips "(function)"-sentinel rules and falls through to the token pass', () => {
   expect(tr('11 sep', 'en')).toBe('11 Sep');
-  expect(tr('11 sep', 'ar')).not.toContain('(function)');
+  expect(tr('11 sep', 'ar')).toBe('11 سبتمبر');
+  expect(tr("sep '26", 'ar')).toBe("سبتمبر '26");
+  expect(tr("sep '26", 'en')).toBe("Sep '26");
+  expect(tr('sep', 'ar')).toBe('سبت'); // bare abbreviation (chart axis) stays short
 });
 test('rules whose en/ar is the "(function)" sentinel are excluded from the compiled rule set', () => {
   const expected = (patterns as { en: unknown; ar: unknown }[]).filter(
@@ -97,6 +100,33 @@ test.each([
   ['shortfall', () => compose.shortfall(21000, 'en'), '€ 210 short'],
   ['fixedCostsCount', () => compose.fixedCostsCount(3, 'en'), '3 fixed costs'],
   ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'en'), 'Rent, 24 Sep'],
+  ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'en'), "That's 2,13 days of your daily budget."],
+  ['daysOfAllowance whole', () => compose.daysOfAllowance(3, 'en'), "That's 3 days of your daily budget."],
+  ['thenPerDay', () => compose.thenPerDay('€ 30', 'en'), 'Then € 30 per day until payday.'],
+  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'en'), "You'd then be € 88 below zero this period."],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'en'), 'Clothing would then be at € 176 of € 150.'],
+  ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'en'), 'Per day, 11 days'],
+  ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'en'), '24th'],
+  ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'en'), 'Albert Heijn, 14 items'],
+  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'en'), 'Jumbo, 8 items'],
+  ['receiptSource (demo)', () => compose.receiptSource('23 aug', 'foto', 'en'), '23 Aug · photo'],
+  ['receiptSource (demo 2)', () => compose.receiptSource('26 aug', 'Lidl Plus', 'en'), '26 Aug · Lidl Plus'],
+  ['receiptsNear (demo)', () => compose.receiptsNear(3, '24 aug', 'en'), 'Receipts without a transaction, ± 3 days around 24 Aug'],
+  ['partOfFixedCost (demo)', () => compose.partOfFixedCost('Huur', 'en'), 'Part of fixed cost: Rent'],
+  ['applyToEarlier (demo)', () => compose.applyToEarlier(14, 'Albert Heijn', 'en'), 'Also apply to 14 earlier Albert Heijn transactions'],
+  ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'en'), 'Category Groceries saved, also applied to 14 earlier transactions'],
+  ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'en'), 'Category Clothing saved, also applied to 2 earlier transactions'],
+  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'en'), 'The 14 items disappear from your insights. The transaction stays.'],
+  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'en'), 'Linked to: Lidl € 34,18 yesterday'],
+  ['itemSumOk', () => compose.itemSumOk(3418, 'en'), 'Item sum € 34,18 ✓'],
+  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'en'), 'Sum € 33,68 ≠ total € 34,18'],
+  ['tapItemToCorrect', () => compose.tapItemToCorrect('en'), '· tap an item to correct'],
+  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
+  ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'en'), '7 – 13 Sep'],
+  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'en'), '€ 218 of € 253'],
+  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'en'), '3 × € 34,33 · next 5 Oct'],
+  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'en'), '4 × € 12,50 · next 12 Nov'],
+  ['klarnaPlan nl', () => compose.klarnaPlan(4, 1250, '12 nov', 'nl'), '4 × € 12,50 · volgende 12 nov'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -131,7 +161,7 @@ test.each([
   ['tabBadge E-mail', () => compose.tabBadge('E-mail', 4, 'ar'), 'البريد · 4'],
   ['tabBadge Vaste lasten', () => compose.tabBadge('Vaste lasten', 9, 'ar'), 'التكاليف الثابتة · 9'],
   ['updatedAt', () => compose.updatedAt('09:41', 'ar'), 'حُدّث 09:41'],
-  ['expectedOn', () => compose.expectedOn('24 sep', 'ar'), 'متوقع 24 سبت'],
+  ['expectedOn', () => compose.expectedOn('24 sep', 'ar'), 'متوقع 24 سبتمبر'],
   ['viewAll', () => compose.viewAll(22, 'ar'), 'عرض الـ 22 كلها'],
   ['stepOf', () => compose.stepOf(2, 4, 'ar'), 'الخطوة 2 من 4'],
   ['dayOfCycle', () => compose.dayOfCycle(4, 30, 'ar'), 'اليوم 4 من 30'],
@@ -155,6 +185,31 @@ test.each([
   ['shortfall', () => compose.shortfall(21000, 'ar'), 'نقص € 210'],
   ['fixedCostsCount', () => compose.fixedCostsCount(3, 'ar'), '3 تكاليف ثابتة'],
   ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'ar'), 'الإيجار، 24 سبتمبر'],
+  ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'ar'), 'هذا 2,13 يوم من ميزانيتك اليومية.'],
+  ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها € 30 في اليوم حتى الراتب.'],
+  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون € 88 تحت الصفر هذه الفترة.'],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح € 176 من € 150.'],
+  ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
+  ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
+  ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'ar'), 'Albert Heijn، 14 صنفًا'],
+  ['receiptItems (alt)', () => compose.receiptItems('Jumbo', 8, 'ar'), 'Jumbo، 8 أصناف'],
+  ['receiptSource (demo)', () => compose.receiptSource('23 aug', 'foto', 'ar'), '23 أغسطس · صورة'],
+  ['receiptSource (demo 2)', () => compose.receiptSource('26 aug', 'Lidl Plus', 'ar'), '26 أغسطس · Lidl Plus'],
+  ['receiptsNear (demo)', () => compose.receiptsNear(3, '24 aug', 'ar'), 'إيصالات بلا معاملة، ± 3 أيام حول 24 أغسطس'],
+  ['partOfFixedCost (demo)', () => compose.partOfFixedCost('Huur', 'ar'), 'جزء من التكلفة الثابتة: الإيجار'],
+  ['applyToEarlier (demo)', () => compose.applyToEarlier(14, 'Albert Heijn', 'ar'), 'طبّق أيضًا على 14 معاملة سابقة من Albert Heijn'],
+  ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'ar'), 'حُفظت الفئة البقالة، وطُبّقت أيضًا على 14 معاملة سابقة'],
+  ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'ar'), 'حُفظت الفئة الملابس، وطُبّقت أيضًا على 2 معاملة سابقة'],
+  ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'ar'), 'تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة.'],
+  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'ar'), 'مرتبط بـ: Lidl € 34,18 أمس'],
+  ['itemSumOk', () => compose.itemSumOk(3418, 'ar'), 'مجموع الأصناف € 34,18 ✓'],
+  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'ar'), 'المجموع € 33,68 ≠ الإجمالي € 34,18'],
+  ['tapItemToCorrect', () => compose.tapItemToCorrect('ar'), '· اضغط على صنف لتصحيحه'],
+  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
+  ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
+  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
+  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × € 34,33 · التالي 5 أكتوبر'],
+  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × € 12,50 · التالي 12 نوفمبر'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

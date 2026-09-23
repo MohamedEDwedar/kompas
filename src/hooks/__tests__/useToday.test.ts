@@ -81,7 +81,6 @@ function fixtureViews(f: Fixture): Omit<TodayInput, 'now' | 'lang'> {
     .slice(0, 2)
     .map(toRaw);
 
-  const inboxUnread = f.alerts!.filter((a) => a.acknowledgedAt == null).length;
   const lastSyncAt = JSON.parse(f.settings!.find((s) => s.key === 'lastSyncAt')!.value) as string;
   const payday = Number(JSON.parse(f.settings!.find((s) => s.key === 'payday')!.value));
 
@@ -97,7 +96,6 @@ function fixtureViews(f: Fixture): Omit<TodayInput, 'now' | 'lang'> {
     balance,
     toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
     latest,
-    inboxUnread,
     lastSyncAt,
   };
 }
@@ -106,6 +104,9 @@ test('buildToday reproduces the Today reference figures', () => {
   const m = buildToday({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
   expect(m.hero?.safeCents).toBe(41230);
   expect(m.cycle?.left).toBe(11);
+  // HeroExplain's breakdown (Task 8): the same figures safeToSpend() already combines into `hero`.
+  expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 });
+  expect(m.categories.find((c) => c.categoryKey === 'kleding')).toEqual({ categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 });
   expect(m.rulers.map((r) => r.status)).toEqual(['fine', 'over', 'fine']);
   expect(m.latest).toHaveLength(2);
   expect(m.toConfirm).toEqual({ fixed: 3, receipts: 2 });

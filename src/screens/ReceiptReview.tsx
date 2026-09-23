@@ -1,0 +1,110 @@
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { Press } from '@/components/primitives/Pressable';
+import { MoneyText } from '@/components/MoneyText';
+import { Button } from '@/components/Button';
+import { List } from '@/components/List';
+import { ReceiptItemRow } from '@/components/ReceiptItemRow';
+import { Icon } from '@/components/Icon';
+import { KIND_WORD, KIND_COLOR } from './ReceiptDetail';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useClock } from '@/lib/clock';
+import { t, tr } from '@/i18n';
+import { linkedTo, itemSumOk, itemSumMismatch, tapItemToCorrect, receiptSavedLinked } from '@/i18n/compose';
+import { formatDayWithWeekday, relativeDay } from '@/lib/dates';
+
+// prototype/parts/3-scan-plan.html:31-38 Screen/ReceiptReview (task-10-brief.md; Controller ruling #1:
+// the real route is /scan/review/<receipt id>, e.g. /scan/review/1 for the demo's linked Lidl receipt —
+// not the brief's original stale placeholder). Every item row is shown (unlike ReceiptDetail's 6-row
+// cap + "N more"): this screen exists so the owner can review/correct every line before confirming.
+export function ReceiptReview({ id }: { id: string }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space } = useTheme();
+  const { openSheet, showToast } = useOverlay();
+  const now = useClock();
+  const { data: receipt } = useReceipt(Number(id));
+
+  if (!receipt) return null;
+
+  const sumCents = receipt.items.reduce((s, i) => s + i.priceCents, 0);
+  const sumOk = sumCents === receipt.totalCents;
+  const dayNl = relativeDay(receipt.purchasedAt.slice(0, 10), now, 'nl');
+
+  return (
+    <View testID="screen-scan-review" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
+          <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{formatDayWithWeekday(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <MoneyText cents={receipt.totalCents} size="l" color={color.ink} />
+          {/* prototype/parts/3-scan-plan.html:38 has this label lowercase ("totaal"), unlike
+              ReceiptDetail's capitalised "Totaal" row — a distinct dictionary id (i18n/nl.json's
+              "totaal-2"), not a styling choice. */}
+          <Txt style="meta" color={color['ink-2']}>{t('totaal-2', lang)}</Txt>
+        </View>
+
+        {receipt.transactionId != null && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <Txt style="meta" color={color['ink-2']}>{linkedTo(receipt.merchant, receipt.totalCents, dayNl, lang)}</Txt>
+            <Icon name="check" size={16} color={color.fine} />
+          </View>
+        )}
+
+        <View style={{ marginTop: 24 }}>
+          <List>
+            {receipt.items.map((item, i) => (
+              <ReceiptItemRow
+                key={`${item.name}-${i}`}
+                name={tr(item.name, lang)}
+                qty={item.qty > 1 ? `${item.qty}×` : undefined}
+                kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
+                kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
+                priceCents={item.priceCents}
+                discount={item.discount}
+                discountLabel={item.discount ? tr('korting', lang) : undefined}
+                onPress={() => openSheet('item-edit', { name: tr(item.name, lang), priceCents: item.priceCents })}
+              />
+            ))}
+          </List>
+        </View>
+
+        {/* prototype/parts/3-scan-plan.html:41 `<button class="link body">`: the shared `.link` class
+            (also SectionHeader's own link), not `.btn.text` — no fixed 48px button box, just inline
+            16/24 brand text, so this doesn't route through Button (which always gives text-variant a
+            full button height, correctly, for every one of its OTHER `.btn.text` callers). */}
+        <Press
+          onPress={() => showToast(t('artikel-toegevoegd', lang))}
+          style={{ marginTop: 12, alignSelf: 'flex-start' }}
+        >
+          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('artikel-toevoegen', lang)}</Txt>
+        </Press>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 20 }}>
+          <Txt style="meta" color={sumOk ? color.fine : color.tight}>
+            {sumOk ? itemSumOk(receipt.totalCents, lang) : itemSumMismatch(sumCents, receipt.totalCents, lang)}
+          </Txt>
+          {!sumOk && <Txt style="meta" color={color['ink-2']}> {tapItemToCorrect(lang)}</Txt>}
+        </View>
+
+        <Button
+          label={t('bevestigen', lang)}
+          variant="primary"
+          style={{ marginTop: 20 }}
+          onPress={() => {
+            router.push('/');
+            showToast(receiptSavedLinked(receipt.merchant, receipt.totalCents, lang));
+          }}
+        />
+      </ScrollView>
+    </View>
+  );
+}

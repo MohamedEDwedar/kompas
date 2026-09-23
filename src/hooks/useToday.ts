@@ -4,7 +4,6 @@ import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { countReceiptsToConfirm } from '@/data/repos/receipts';
-import { countUnreadAlerts } from '@/data/repos/alerts';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
@@ -43,9 +42,23 @@ export interface TodayModel {
   };
   liabilitiesCents: number;
   rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
+  // All variable-category budgets (not just the 3 Today rulers) — HeroExplain's breakdown and Check's
+  // category picker (Task 8) need the full set, e.g. "Kleding"/"Overig" which aren't Today rulers.
+  categories: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
+  // HeroExplain's line items (Task 8): the same numbers safeToSpend() already combines into `hero`,
+  // kept individually here since the sheet shows each one. null exactly when `hero` is (no cycle).
+  explain: {
+    incomeCents: number;
+    fixedCents: number;
+    provisionsCents: number;
+    savingsCents: number;
+    variableCents: number;
+    freeCents: number;
+    perDayCents: number;
+    days: number;
+  } | null;
   toConfirm: { fixed: number; receipts: number };
   latest: TxRowModel[];
-  inboxUnread: number;
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
   showReview: boolean;
@@ -67,7 +80,6 @@ export interface TodayInput {
   balance: { cents: number; asOf: string; accounts: number } | null;
   toConfirm: { fixed: number; receipts: number };
   latest: TxRowRaw[];
-  inboxUnread: number;
   lastSyncAt: string | null;
 }
 
@@ -125,10 +137,11 @@ export function buildToday(input: TodayInput): TodayModel {
   const cycle = payday != null ? cycleFor(payday, now) : null;
 
   let hero: TodayModel['hero'] = null;
+  let explain: TodayModel['explain'] = null;
   const variableSpentCents = input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
     const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
-    const { safeCents, perDayEuros } = safeToSpend({
+    const { safeCents, perDayCents, perDayEuros } = safeToSpend({
       incomeCents: input.incomeCents,
       fixedDueCents,
       provisionsCents: input.provisionsCents,
@@ -137,6 +150,16 @@ export function buildToday(input: TodayInput): TodayModel {
       cycle,
     });
     hero = { safeCents, perDayEuros, negative: safeCents < 0 };
+    explain = {
+      incomeCents: input.incomeCents,
+      fixedCents: fixedDueCents,
+      provisionsCents: input.provisionsCents,
+      savingsCents: input.savingsCents,
+      variableCents: variableSpentCents,
+      freeCents: safeCents,
+      perDayCents,
+      days: cycle.left,
+    };
   }
 
   const rulers = cycle
@@ -161,9 +184,10 @@ export function buildToday(input: TodayInput): TodayModel {
     fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
     liabilitiesCents: input.liabilitiesCents,
     rulers,
+    categories: input.budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
+    explain,
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
-    inboxUnread: input.inboxUnread,
     sync: buildSync(input.lastSyncAt, now, lang, state),
     banners: buildBanners(state, cycle, lang),
     showReview: state === 'payday',
@@ -184,15 +208,18 @@ export function useToday() {
       const payday = await getSetting<number>(db, 'payday');
       const cycle = payday != null ? cycleFor(payday, now) : null;
 
-      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, inboxUnread, cycleTx, latest] = await Promise.all([
+      // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the
+      // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
+      // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
+      // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
+      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest] = await Promise.all([
         listAccounts(db),
         cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
-        cycle ? fixedDueAndPaid(db, cycle.start, cycle.end) : Promise.resolve({ dueCents: 0, paidCents: 0, next: null }),
+        fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
         planTotals(db),
         getSetting<string>(db, 'lastSyncAt'),
         countCommitmentsToConfirm(db),
         countReceiptsToConfirm(db),
-        countUnreadAlerts(db),
         cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
         listTransactions(db, { limit: 2 }),
       ]);
@@ -221,7 +248,6 @@ export function useToday() {
         balance,
         toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
         latest,
-        inboxUnread,
         lastSyncAt,
       });
     },

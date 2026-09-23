@@ -1,4 +1,6 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type { ReactNode } from 'react';
 import { TabBar } from '../TabBar';
 import { Sheet } from '../Sheet';
 import { Dialog } from '../Dialog';
@@ -8,6 +10,20 @@ import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { Text } from 'react-native';
 
+// TabBar/Sheet/Toast now read useSafeAreaInsets() (task-12c); every render in this file goes
+// through a real SafeAreaProvider rather than the app's own (AppProviders isn't mounted here),
+// same as react-native-safe-area-context's own testing guidance. withInsets sets a non-zero
+// bottom inset so the new padding/position math is exercised; withoutInsets (the default below)
+// mirrors a browser/device with no gesture bar, i.e. every other test in this file.
+const FRAME = { x: 0, y: 0, width: 412, height: 915 };
+function withInsets(ui: ReactNode, bottom: number) {
+  return (
+    <SafeAreaProvider initialMetrics={{ frame: FRAME, insets: { top: 0, left: 0, right: 0, bottom } }}>
+      {ui}
+    </SafeAreaProvider>
+  );
+}
+
 // These components read their own chrome text via t() (labels, the sheet-scrim close label);
 // pin the session to Dutch (the id space `t()` is keyed by) so the assertions below don't
 // depend on the session's default language.
@@ -16,7 +32,7 @@ beforeAll(() => useSession.setState({ lang: 'nl' }));
 afterAll(() => useSession.setState({ lang: prevLang }));
 
 function fakeTabBarProps(activeName: string, tabBarStyle?: object) {
-  const names = ['index', 'transactions', 'scan', 'plan', 'insights'];
+  const names = ['index', 'transactions', 'scan', 'plan', 'insights', 'inbox', 'chat', 'receipts/[id]', 'purchases/[id]'];
   const routes = names.map((name) => ({ key: name, name }));
   const descriptors = Object.fromEntries(names.map((name) => [name, { options: name === activeName ? { tabBarStyle } : {} }]));
   const navigate = jest.fn();
@@ -32,35 +48,67 @@ function fakeTabBarProps(activeName: string, tabBarStyle?: object) {
 
 test('TabBar marks the active route and fires navigate on press', async () => {
   const props = fakeTabBarProps('transactions');
-  const { getByLabelText } = await render(<TabBar {...(props as any)} />);
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
   expect(getByLabelText('Vandaag').props.accessibilityState).toEqual({ selected: false });
   expect(getByLabelText('Transacties').props.accessibilityState).toEqual({ selected: true });
   fireEvent.press(getByLabelText('Plan'));
   expect(props.navigate).toHaveBeenCalledWith('plan');
 });
 
+test('TabBar on a hidden route highlights its mapped tab and pressing that tab navigates to it', async () => {
+  const props = fakeTabBarProps('inbox');
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
+  expect(getByLabelText('Vandaag').props.accessibilityState).toEqual({ selected: true });
+  fireEvent.press(getByLabelText('Vandaag'));
+  expect(props.navigate).toHaveBeenCalledWith('index');
+});
+
+test('TabBar does not re-navigate when the pressed tab is the real focused route', async () => {
+  const props = fakeTabBarProps('index');
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
+  fireEvent.press(getByLabelText('Vandaag'));
+  expect(props.navigate).not.toHaveBeenCalled();
+});
+
 test('TabBar renders the FAB with the scan-bon accessibility label', async () => {
   const props = fakeTabBarProps('index');
-  const { getByLabelText } = await render(<TabBar {...(props as any)} />);
+  const { getByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
   expect(getByLabelText('Scan bon')).toBeTruthy();
 });
 
 test('TabBar hides itself when the active route sets tabBarStyle display:none', async () => {
   const props = fakeTabBarProps('scan', { display: 'none' });
-  const { queryByLabelText } = await render(<TabBar {...(props as any)} />);
+  const { queryByLabelText } = await render(withInsets(<TabBar {...(props as any)} />, 0));
   expect(queryByLabelText('Scan bon')).toBeNull();
+});
+
+test('TabBar grows its height and bottom padding by the device bottom inset', async () => {
+  const props = fakeTabBarProps('index');
+  const { getByTestId } = await render(withInsets(<TabBar {...(props as any)} />, 24));
+  const style = getByTestId('tab-bar').props.style;
+  expect(style.height).toBe(74 + 24);
+  expect(style.paddingBottom).toBe(6 + 24);
 });
 
 test('Sheet renders its children and closes via the scrim', async () => {
   const onClose = jest.fn();
   const { getByText, getByTestId } = await render(
-    <Sheet onClose={onClose}><Text>Hallo</Text></Sheet> // eslint-disable-line design
+    withInsets(<Sheet onClose={onClose}><Text>Hallo</Text></Sheet>, 0) // eslint-disable-line design
   );
   expect(getByText('Hallo')).toBeTruthy();
   // The scrim sits behind the sheet's own accessibilityViewIsModal content, so real screen
   // readers (and RNTL's default queries) can't reach it either — find it by testID instead.
   fireEvent.press(getByTestId('sheet-scrim', { includeHiddenElements: true }));
   expect(onClose).toHaveBeenCalled();
+});
+
+test('Sheet pads its content bottom by the device bottom inset', async () => {
+  const { getByTestId } = await render(
+    withInsets(<Sheet onClose={() => {}}><Text>Hallo</Text></Sheet>, 24) // eslint-disable-line design
+  );
+  const style = getByTestId('sheet-panel').props.style;
+  const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+  expect(flat.paddingBottom).toBe(24 + 24); // space.sheet is 24 (theme/tokens.ts)
 });
 
 test('Dialog shows title, body and its actions in order', async () => {
@@ -84,7 +132,7 @@ test('Dialog shows title, body and its actions in order', async () => {
 
 test('Toast shows its text and an optional action', async () => {
   const onPress = jest.fn();
-  const { getByText } = await render(<Toast text="Bon verwijderd" action={{ label: 'Ongedaan maken', onPress }} />);
+  const { getByText } = await render(withInsets(<Toast text="Bon verwijderd" action={{ label: 'Ongedaan maken', onPress }} />, 0));
   expect(getByText('Bon verwijderd')).toBeTruthy();
   fireEvent.press(getByText('Ongedaan maken'));
   expect(onPress).toHaveBeenCalled();
@@ -92,7 +140,7 @@ test('Toast shows its text and an optional action', async () => {
 
 test('OverlayHost renders a toast from the overlay store and lets it auto-hide', async () => {
   jest.useFakeTimers();
-  const { getByText, queryByText } = await render(<OverlayHost />);
+  const { getByText, queryByText } = await render(withInsets(<OverlayHost />, 0));
   await act(async () => { useOverlay.getState().showToast('Categorie opgeslagen'); });
   expect(getByText('Categorie opgeslagen')).toBeTruthy();
   await act(async () => { jest.advanceTimersByTime(2500); });

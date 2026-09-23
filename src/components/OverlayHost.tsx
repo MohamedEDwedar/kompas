@@ -17,7 +17,7 @@ export function OverlayHost() {
   return (
     <>
       {sheet && SheetContent && (
-        <Sheet onClose={closeSheet}>
+        <Sheet onClose={closeSheet} instant={sheet.instant}>
           <SheetContent {...sheet.props} />
         </Sheet>
       )}

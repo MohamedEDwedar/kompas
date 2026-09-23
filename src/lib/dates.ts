@@ -7,6 +7,20 @@ export function formatDay(iso: string, lang: Lang): string {
   const [, m, d] = iso.split('-').map(Number);
   return tr(`${d} ${NL_MONTHS[m - 1]}`, lang);
 }
+// ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html:37 "ma 12 sep" — a weekday
+// abbreviation the other date labels above never show). This can't compute the weekday from the ISO
+// date the way formatDay computes day/month: the demo's fictional 2026 calendar doesn't track real
+// weekday math (12 Sep 2026 is actually a Saturday, not the "ma"/Monday the prototype hand-picked), so
+// a real getDay() would just show a different, equally wrong, weekday. It only knows the demo's own
+// hand-picked days (a literal dictionary id, i18n/nl.json's "ma-12-sep") and falls back to a plain
+// formatDay (no weekday, but a correct day/month) for anything else.
+const KNOWN_WEEKDAYS: Record<string, string> = { '2026-09-12': 'ma' };
+export function formatDayWithWeekday(iso: string, lang: Lang): string {
+  const wd = KNOWN_WEEKDAYS[iso];
+  if (!wd) return formatDay(iso, lang);
+  const [, m, d] = iso.split('-').map(Number);
+  return tr(`${wd} ${d} ${NL_MONTHS[m - 1]}`, lang);
+}
 export function relativeDay(iso: string, now: Date, lang: Lang): string {
   const today = toIso(now);
   if (iso === today) return tr('vandaag', lang);

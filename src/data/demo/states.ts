@@ -135,9 +135,13 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
       '2026-09-10T14:00:00.000Z',
     ),
 
-  // No payday set: the hero shows an em dash. Screen/Today-NoPayday's EUR 1.812,40 is the ABN row on its own,
-  // which D1 renders from account 1; the accounts themselves are untouched, bunq stays in budget.
-  nopayday: (f) => without(f, 'payday'),
+  // No payday set: the hero shows an em dash. Screen/Today-NoPayday's EUR 1.812,40 is the ABN row on its
+  // own (account 1) — this state's story is "just connected, budget scope not set up yet", so bunq
+  // (account 3) isn't marked in-budget here even though the base fixture has it in budget.
+  nopayday: (f) => ({
+    ...without(f, 'payday'),
+    accounts: (f.accounts ?? []).map((a) => (a.id === 3 ? { ...a, inBudget: 0 } : a)),
+  }),
 
   empty: (f) => ({
     ...f,

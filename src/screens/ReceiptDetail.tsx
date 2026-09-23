@@ -1,0 +1,117 @@
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { MoneyText } from '@/components/MoneyText';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Button } from '@/components/Button';
+import { ListRow } from '@/components/ListRow';
+import { List } from '@/components/List';
+import { ReceiptItemRow } from '@/components/ReceiptItemRow';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useTransaction } from '@/hooks/useTransaction';
+import { t, tr } from '@/i18n';
+import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
+import { formatCents } from '@/lib/money';
+
+// A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
+// expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
+// enum (schema.ts's receiptItems.itemKind), not that vocabulary directly.
+// Exported so ReceiptReview (Task 10) can label the same receipt items the same way instead of
+// re-declaring this lookup.
+export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'vers', snack: 'snack', drink: 'drank', alcohol: 'drank', ready_meal: 'kant-en-klaar', household: 'huishouden', personal_care: 'verzorging', nonfood: 'non-food', other: 'non-food' };
+export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
+
+const VISIBLE_ROWS = 6; // prototype/parts/3-scan-plan.html:58-64: 6 rows shown (5 items + 1 discount), then "… N meer"
+
+export function ReceiptDetail({ id }: { id: string }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space } = useTheme();
+  const { openDialog, closeDialog, showToast } = useOverlay();
+  const { data: receipt } = useReceipt(Number(id));
+  const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
+
+  if (!receipt) return null;
+
+  const visible = receipt.items.slice(0, VISIBLE_ROWS);
+  const hiddenCount = receipt.items.length - visible.length;
+  const productCount = receipt.items.filter((i) => !i.discount).length;
+
+  return (
+    <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader
+        back={{ label: t('terug', lang), onPress: () => router.back() }}
+        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => router.push(`/scan/review/${receipt.id}`)} />}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
+            task-9-fix-round-3: without it the merchant line sits flush under the header instead of 4px
+            below it (the header itself, incl. BrandMini, measures pixel-identical to the reference).
+            task-9-fix-round-4: `.kv` is also `min-height:32px` — this row's own content (16/24 name +
+            14/20 date) is only 24px tall, so without the min-height it and everything below it sit 8px
+            too high; the second `.kv` row below already reaches 32px on its own (the `t-amount-l` line
+            height), which is why only this one needed it. */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
+          <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <MoneyText cents={receipt.totalCents} size="l" color={color.ink} />
+          <Txt style="meta" color={color['ink-2']}>{itemCount(productCount, lang)}</Txt>
+        </View>
+
+        {tx && (
+          <>
+            <SectionHeader title={t('transactie', lang)} />
+            <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}>
+              <ListRow
+                title={tx.name}
+                sub={tx.categoryKey ? `${tx.dateLabel} · ${tr(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
+                value={formatCents(tx.amountCents)}
+                chevron
+                onPress={() => router.push(`/transactions/${tx.id}`)}
+              />
+            </View>
+          </>
+        )}
+
+        <SectionHeader title={t('artikelen', lang)} />
+        <List card>
+          {visible.map((item) => (
+            <ReceiptItemRow
+              key={`${item.name}-${item.priceCents}`}
+              name={tr(item.name, lang)}
+              qty={item.qty > 1 ? `${item.qty}×` : undefined}
+              kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
+              kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
+              priceCents={item.priceCents}
+              discount={item.discount}
+            />
+          ))}
+          {hiddenCount > 0 && <ReceiptItemRow name={moreItems(hiddenCount, lang)} muted />}
+        </List>
+
+        <Button
+          label={t('verwijder-bon', lang)}
+          variant="text"
+          color={color.over}
+          padding={0}
+          style={{ marginTop: 32, alignSelf: 'flex-start' }}
+          onPress={() => openDialog('delete-receipt', {
+            title: t('bon-verwijderen', lang),
+            body: itemsDisappear(productCount, lang),
+            actions: [
+              { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('verwijderen', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('bon-verwijderd', lang)); } },
+            ],
+          })}
+        />
+      </ScrollView>
+    </View>
+  );
+}

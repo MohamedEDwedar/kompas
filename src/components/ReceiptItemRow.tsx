@@ -8,13 +8,18 @@ import { useTheme, categoryColor } from '@/lib/theme';
 // KINDKEY from prototype/parts/7-js.html: maps a receipt item's kind label to its category colour.
 const KIND_KEY: Record<string, string> = { staple: 'boodschappen', vers: 'vers', snack: 'uiteten', drank: 'vervoer', 'kant-en-klaar': 'kleding', huishouden: 'huishouden', verzorging: 'sparen', 'non-food': 'overig' };
 
-export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount, muted, onPress }: {
+export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount, discountLabel, muted, onPress }: {
   name: string;
   qty?: string;
   kind?: string | null;
   kindKey?: string | null;
-  priceCents: number;
+  // Optional: the muted "… N more" row (prototype/parts/3-scan-plan.html:64) has no price/chip at all.
+  priceCents?: number;
   discount?: boolean;
+  // ReceiptReview's own discount row appends a small inline "korting"/"discount" label after the name
+  // (prototype/parts/7-js.html:145 renderReceiptItems()); ReceiptDetail's static discount row has no
+  // such label (prototype/parts/3-scan-plan.html:64's own markup), so this is opt-in per caller.
+  discountLabel?: string;
   muted?: boolean;
   onPress?: () => void;
 }) {
@@ -24,11 +29,14 @@ export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount,
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt color={fg} numberOfLines={1}>{name}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+          <Txt color={fg} numberOfLines={1}>{name}</Txt>
+          {discountLabel && <Txt style="meta" color={color['ink-2']}>{discountLabel}</Txt>}
+        </View>
         {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
       </View>
       {kind && <Chip label={kind} variant="category" categoryKey={catKey} sm />}
-      <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />
+      {priceCents !== undefined && <MoneyText cents={priceCents} size="m" color={discount ? fg : undefined} />}
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;

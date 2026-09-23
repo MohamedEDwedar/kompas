@@ -1,0 +1,208 @@
+import type { ReactNode } from 'react';
+import { render, fireEvent } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Sheet } from '../../Sheet';
+import { HeroExplain } from '../HeroExplain';
+import { Check } from '../Check';
+import { Wish } from '../Wish';
+import { Cash } from '../Cash';
+import { Accounts } from '../Accounts';
+import { IncomeEdit } from '../IncomeEdit';
+import { CategoryPicker } from '../CategoryPicker';
+import { LinkReceipt } from '../LinkReceipt';
+import { ItemEdit } from '../ItemEdit';
+import { useToday, type TodayModel } from '@/hooks/useToday';
+import { useAccountsSheet } from '@/hooks/useAccounts';
+import { useCategories } from '@/hooks/useCategories';
+import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+
+// Same pattern as src/screens/__tests__/Today.test.tsx: mock the data hooks so each sheet is tested
+// without a database, and stub expo-router's useRouter (only ever called inside onPress closures).
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday'), useToday: jest.fn() }));
+jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
+jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
+jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+const mockUseToday = useToday as unknown as jest.Mock;
+const mockUseAccounts = useAccountsSheet as unknown as jest.Mock;
+const mockUseCategories = useCategories as unknown as jest.Mock;
+const mockUseUnlinkedReceipts = useUnlinkedReceipts as unknown as jest.Mock;
+
+function model(overrides: Partial<TodayModel> = {}): TodayModel {
+  return {
+    setup: false,
+    payday: 24,
+    cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' },
+    hero: { safeCents: 41230, perDayEuros: 37, negative: false },
+    balance: { cents: 205255, asOf: '2026-09-12', accounts: 2 },
+    fixed: { remainingCents: 115000, foundCents: 183000, next: null },
+    liabilitiesCents: 41200,
+    rulers: [],
+    categories: [
+      { categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000 },
+      { categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 },
+      { categoryKey: 'overig', label: 'Overig', spentCents: 1000, limitCents: 8000 },
+    ],
+    explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
+    toConfirm: { fixed: 0, receipts: 0 },
+    latest: [],
+    sync: { state: 'ok', text: 'x' },
+    banners: [],
+    showReview: false,
+    paydayBanner: false,
+    ...overrides,
+  };
+}
+
+// Each sheet's primary action lives in its sticky bar, which only renders inside <Sheet> (it registers
+// via useSheetSticky's context — Sheet.tsx provides the context, OverlayHost is what wires them together
+// in the real app), so tests render through the same wrapper OverlayHost uses instead of the bare content.
+// Sheet reads useSafeAreaInsets() (task-12c); a real SafeAreaProvider is required now, same as
+// src/components/__tests__/overlay-ui.test.tsx. Zero inset here — these tests assert sheet
+// content/behaviour, not the inset math, which is covered there.
+function renderSheet(node: ReactNode) {
+  return render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>
+    </SafeAreaProvider>
+  );
+}
+
+// showToast's 2500ms auto-hide (src/state/overlay.ts) would otherwise leave a real timer running past
+// the end of each test (Jest's "did not exit" warning) — fake timers keep every test's run self-contained.
+beforeEach(() => {
+  jest.useFakeTimers();
+  useSession.setState({ lang: 'en' });
+  useOverlay.setState({ sheet: { id: 'check' }, toast: null });
+  mockUseToday.mockReturnValue({ data: model() });
+  mockUseAccounts.mockReturnValue({
+    data: {
+      // Already in orderAccountRows()'s output order (in-budget first, excluded last) — this mock
+      // bypasses the hook entirely, so the order here is what the *component* is asserted to render;
+      // the hook's own sort is covered separately in src/hooks/__tests__/useAccounts.test.ts.
+      rows: [
+        { id: 1, name: 'ABN AMRO betaalrekening', short: 'ABN', ibanMasked: 'NL•• •••• 1234', role: 'current', inBudget: true, balanceCents: 181240, balanceAsOf: '2026-09-12', goalLabel: null },
+        { id: 3, name: 'bunq', short: 'bunq', ibanMasked: 'NL•• •••• 9012', role: 'current', inBudget: true, balanceCents: 24015, balanceAsOf: '2026-09-12', goalLabel: null },
+        { id: 2, name: 'ABN AMRO spaarrekening', short: 'ABN', ibanMasked: 'NL•• •••• 5678', role: 'savings', inBudget: false, balanceCents: 96000, balanceAsOf: '2026-09-12', goalLabel: 'Buffer' },
+      ],
+      totalCents: 205255,
+    },
+  });
+  mockUseCategories.mockReturnValue({
+    data: [
+      { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
+      { id: 6, key: 'kleding', label: 'Kleding', kind: 'variable' },
+      { id: 11, key: 'wonen', label: 'Wonen', kind: 'fixed' },
+      { id: 8, key: 'inkomen', label: 'Inkomen', kind: 'income' },
+    ],
+  });
+  mockUseUnlinkedReceipts.mockReturnValue({
+    data: [
+      { id: 4, merchant: 'Jumbo', source: 'photo', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, itemCount: 8 },
+      { id: 5, merchant: 'Lidl', source: 'lidl', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, itemCount: 11 },
+    ],
+  });
+});
+afterEach(() => jest.useRealTimers());
+
+test('HeroExplain shows the income-this-period breakdown and closes on its Close button', async () => {
+  const { getByText, getAllByText } = await renderSheet(<HeroExplain />);
+  expect(getByText('Income this period')).toBeTruthy();
+  expect(getByText('Safe to spend')).toBeTruthy();
+  expect(getAllByText('€ 3.300,00').length).toBeGreaterThan(0);
+  await fireEvent.press(getByText('Close'));
+  expect(useOverlay.getState().sheet).toBeNull();
+});
+
+test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Add to wishlist', async () => {
+  const { getByText } = await renderSheet(<Check />);
+  expect(getByText('Can I afford this?')).toBeTruthy();
+  expect(getByText('Tight.')).toBeTruthy();
+  expect(getByText('Clothing would then be at € 176 of € 150.')).toBeTruthy();
+  await fireEvent.press(getByText('Add to wishlist'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
+});
+
+test('Wish takes a name and amount, toasts and closes on Park', async () => {
+  const { getByText, getByLabelText } = await renderSheet(<Wish />);
+  expect(getByText('New wish')).toBeTruthy();
+  await fireEvent.changeText(getByLabelText('What'), 'Sneakers');
+  await fireEvent.press(getByText('Parking'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
+});
+
+test('Cash defaults to Groceries selected and toasts on Save', async () => {
+  const { getByText } = await renderSheet(<Cash />);
+  expect(getByText('Cash')).toBeTruthy();
+  expect(getByText('Groceries').props.style).toEqual(expect.objectContaining({ color: expect.any(String) }));
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Cash recorded');
+});
+
+test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
+  const { getByText, getAllByText } = await renderSheet(<Accounts />);
+  expect(getByText('Balance per account')).toBeTruthy();
+  expect(getByText('ABN AMRO betaalrekening')).toBeTruthy();
+  expect(getByText('not counted')).toBeTruthy();
+  expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
+  await fireEvent.press(getByText('Manage accounts'));
+  expect(useOverlay.getState().sheet).toBeNull();
+});
+
+test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)', async () => {
+  const { getAllByText } = await renderSheet(<Accounts />);
+  const names = getAllByText(/^(ABN AMRO betaalrekening|bunq|ABN AMRO spaarrekening)$/);
+  expect(names.map((n) => n.props.children)).toEqual(['ABN AMRO betaalrekening', 'bunq', 'ABN AMRO spaarrekening']);
+});
+
+test('IncomeEdit shows the detected income and confirms', async () => {
+  const { getByText } = await renderSheet(<IncomeEdit />);
+  expect(getByText('Income')).toBeTruthy();
+  expect(getByText('Found 6×, last 24 Aug')).toBeTruthy();
+  await fireEvent.press(getByText('Confirm'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+});
+
+test('CategoryPicker groups by kind, marks the selected row and saves + toasts on press', async () => {
+  const { getByText, getByTestId } = await renderSheet(<CategoryPicker />);
+  expect(getByText('Category')).toBeTruthy();
+  expect(getByText('Variable')).toBeTruthy();
+  expect(getByText('Fixed costs')).toBeTruthy();
+  // default selectedKey is 'boodschappen'
+  expect(getByTestId('icon-check')).toBeTruthy();
+  await fireEvent.press(getByText('Clothing'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 14 earlier transactions');
+});
+
+test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
+  const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
+  expect(getByText('Edit item')).toBeTruthy();
+  expect(getByLabelText('Name on the receipt').props.value).toBe('Chicken fillet 600g');
+  expect(getByText('2 aliases')).toBeTruthy();
+  await fireEvent.press(getByText('Vegetables'));
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Item saved');
+});
+
+test('ItemEdit seeds name/price from the pressed row when given props', async () => {
+  const { getByLabelText } = await renderSheet(<ItemEdit name="Cucumber" priceCents={99} />);
+  expect(getByLabelText('Name on the receipt').props.value).toBe('Cucumber');
+});
+
+test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
+  const { getByText } = await renderSheet(<LinkReceipt />);
+  expect(getByText('Link receipt')).toBeTruthy();
+  expect(getByText('Jumbo, 8 items')).toBeTruthy();
+  expect(getByText('Lidl, 11 items')).toBeTruthy();
+  await fireEvent.press(getByText('Jumbo, 8 items'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
+});

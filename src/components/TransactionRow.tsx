@@ -13,6 +13,10 @@ export interface TxRowModel {
   id: number;
   kind: 'transaction' | 'purchase';
   name: string;
+  merchantKey: string;
+  // Lowercased "name + raw bank description" (Transactions' search field promises "shop or
+  // description" — task-9-fix-round-1). Computed once in mapTxRow rather than per-keystroke.
+  searchHaystack: string;
   initials: string;
   categoryKey: string | null;
   categoryLabel: string | null;
@@ -21,6 +25,7 @@ export interface TxRowModel {
   income: boolean;
   dateLabel: string;
   hasReceipt: boolean;
+  receiptId: number | null;
   needsReview: boolean;
   pending: boolean;
   mail: boolean;
@@ -29,7 +34,7 @@ export interface TxRowModel {
   accountShort: string | null;
 }
 
-export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () => void }) {
+export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPress: () => void; hideDate?: boolean }) {
   const { color, size } = useTheme();
   const mainColor = tx.pending ? color['ink-2'] : color.ink;
   return (
@@ -41,8 +46,15 @@ export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () =>
           {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-2']} />}
           {tx.needsReview && <Chip label="?" sm />}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-          <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>
+        {/* prototype/parts/1-head.html:222 `.row .main .l2{...flex-wrap:wrap;column-gap:8px;row-gap:2px}`
+            (task-12e fix round 1): chips keep their own size and wrap onto a new line only when the row
+            overflows — rows that already fit render unchanged. row-gap:2px matches the l1→l2/l2→l3
+            margin-top:2px rhythm rather than the 8px item gap. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, rowGap: 2, marginTop: 2 }}>
+          {/* prototype/parts/7-js.html txRow(): the day is only in `l2` when the caller merges its own
+              group's `d` in (Today's mixed preview); the dedicated Transactions list already has a
+              per-day header, so its own rows never repeat the date (hideDate, Task 9). */}
+          {!hideDate && <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>}
           {tx.commitmentLabel ? (
             <Txt style="meta" color={color['ink-2']}>{fixedCostLabel(tx.commitmentLabel)}</Txt>
           ) : tx.categoryLabel && tx.categoryKey ? (
@@ -56,14 +68,12 @@ export function TransactionRow({ tx, onPress }: { tx: TxRowModel; onPress: () =>
           ) : tx.mail ? (
             <Chip label={t('e-mail')} sm />
           ) : null}
-          {tx.klarnaPlan && (
-            <>
-              <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />
-              <Txt style="meta" color={color['ink-2']}>{tx.klarnaPlan}</Txt>
-            </>
-          )}
-          {tx.accountShort && <Txt style="meta" color={color['ink-2']}>{tx.accountShort}</Txt>}
+          {tx.klarnaPlan && <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />}
         </View>
+        {/* prototype/parts/1-head.html `.row .main .l3` (task-12e): the plan text gets its own line
+            under the chips instead of trailing them in the nowrap `l2` row — Yoga has no min-content
+            floor, so a shrinking trailing Text there collapsed to near-0 width on native (task-12e brief). */}
+        {tx.klarnaPlan && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tx.klarnaPlan}</Txt>}
       </View>
       <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} color={tx.pending ? mainColor : undefined} />
     </Press>

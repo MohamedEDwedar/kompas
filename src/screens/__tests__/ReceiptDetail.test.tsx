@@ -1,0 +1,83 @@
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { ReceiptDetail } from '../ReceiptDetail';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useTransaction, type TxDetailModel } from '@/hooks/useTransaction';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+import type { ReceiptDetail as ReceiptDetailModel } from '@/data/repos/receipts';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
+jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
+const mockUseReceipt = useReceipt as unknown as jest.Mock;
+const mockUseTransaction = useTransaction as unknown as jest.Mock;
+
+// showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+// The Albert Heijn receipt (id 2): 14 products + 1 discount, prototype/parts/3-scan-plan.html:52-65.
+function receipt(overrides: Partial<ReceiptDetailModel> = {}): ReceiptDetailModel {
+  const items = [
+    { name: 'Halfvolle melk 1,5L', qty: 2, kind: 'staple', priceCents: 258, discount: false },
+    { name: 'Komkommer', qty: 1, kind: 'fresh', priceCents: 99, discount: false },
+    { name: 'Kipfilet 500g', qty: 1, kind: 'fresh', priceCents: 649, discount: false },
+    { name: 'Doritos nacho', qty: 1, kind: 'snack', priceCents: 219, discount: false },
+    { name: 'Cola zero 1,5L', qty: 1, kind: 'drink', priceCents: 209, discount: false },
+    { name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -120, discount: true },
+    ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
+  ];
+  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, items, transactionId: 101, ...overrides };
+}
+
+function tx(): TxDetailModel {
+  return {
+    id: 101, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn x', initials: 'AH',
+    categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
+    income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
+    mail: false, refunded: false, klarnaPlan: null, accountShort: null,
+    accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234',
+    counterpartyName: null, counterpartyIban: null, valueDate: null, descriptionRaw: 'x',
+    klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
+  };
+}
+
+function renderScreen() {
+  useSession.setState({ lang: 'en' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseReceipt.mockReturnValue({ data: receipt() });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  return render(<ReceiptDetail id="2" />);
+}
+
+test('shows the total, item count, first 6 items and the "9 more" row', async () => {
+  const { getByTestId, getByText, getAllByText } = await renderScreen();
+  expect(getByTestId('screen-receipt-detail')).toBeTruthy();
+  expect(getAllByText('€ 67,42').length).toBeGreaterThan(0);
+  expect(getByText('14 items')).toBeTruthy();
+  expect(getByText('Semi-skimmed milk 1,5L')).toBeTruthy();
+  expect(getByText('staple')).toBeTruthy();
+  expect(getByText('− € 1,20')).toBeTruthy();
+  expect(getByText('… 9 more')).toBeTruthy();
+});
+
+test('the transaction row links to /transactions/<id>', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Albert Heijn'));
+  expect(mockPush).toHaveBeenCalledWith('/transactions/101');
+});
+
+test('Delete receipt opens the confirm dialog; confirming closes it and toasts', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Delete receipt'));
+  const dialog = useOverlay.getState().dialog;
+  expect(dialog?.id).toBe('delete-receipt');
+  const props = dialog?.props as { title: string; body: string; actions: { label: string; onPress: () => void }[] };
+  expect(props.title).toBe('Delete receipt?');
+  expect(props.body).toBe('The 14 items disappear from your insights. The transaction stays.');
+  act(() => props.actions[1].onPress()); // "Delete"
+  expect(useOverlay.getState().dialog).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Receipt deleted');
+});

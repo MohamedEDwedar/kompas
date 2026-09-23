@@ -26,7 +26,25 @@ const T = '2026-09-13T12:00:00.000Z';
  */
 
 // Ids for the three transactions a receipt points back at, so neither side depends on array position.
-const TX = { albertHeijn: 101, lidl: 102, jumbo: 103 } as const;
+// albertHeijn > lidl (both > every other 12 Sep id) so `desc(id)` reproduces the prototype's authored
+// within-day row order (Albert Heijn, Lidl, Coffee Company) — see ORDER below for the same fix on
+// every other multi-row day (task-9-fix-round-3: transactions.ts's listTransactions orders by
+// desc(bookingDate), desc(id), and bookingDate carries no time, so ties collapse to id order).
+const TX = { albertHeijn: 102, lidl: 101, jumbo: 103 } as const;
+
+// Explicit ids for transactions that share a bookingDate with another transaction shown the same day
+// in the prototype's TX array (prototype/parts/7-js.html) — high-to-low within each day reproduces
+// that day's authored row order under `desc(id)`. Values are well outside the natural 1-44 / 101-103
+// ranges so they can't collide with another row's id; only the relative order within each group
+// matters, not the absolute numbers.
+// (the prototype's "24 aug" group needs no entry here: Werkgever books 24 Aug and Huur 23 Aug — see
+// Huur's own comment below — so bookingDate desc alone already orders them correctly, no id tie to break.)
+const ORDER = {
+  bakkerij3Sep: 230, auto3Sep: 231, // 3 sep: Autoverzekering, then Bakkerij Van Dijk
+  disney11Sep: 201, thuisbezorgd11Sep: 202, bolcom11Sep: 203, // 11 sep: bol.com, Thuisbezorgd, Disney+
+  cc10Sep: 210, ziggo10Sep: 211, // 10 sep: Ziggo, then Coffee Company
+  ns9Sep: 220, spotify9Sep: 221, // 9 sep: Spotify, then NS
+} as const;
 
 let txId = 0;
 type Tx = InferInsertModel<typeof t.transactions>;
@@ -173,8 +191,19 @@ export const fixture: Fixture = {
 
   receipts: [
     { id: 1, source: 'lidl', externalId: 'LIDL-2026-09-12-0512', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: TX.lidl, matchConfidence: 0.99, status: 'needs_review', createdAt: T },
-    { id: 2, source: 'ah', externalId: 'AH-2026-09-12-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
+    // purchasedAt is 10 Sep (not the tx's own 12 Sep booking date): the receipt was scanned two days
+    // before the card transaction settled (prototype/parts/2-shell.html:161 "10 sep",
+    // 3-scan-plan.html:52 "Albert Heijn, Veghel · 10 sep" — both screens agree independently).
+    { id: 2, source: 'ah', externalId: 'AH-2026-09-10-1633', merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-10T12:31:00.000Z', totalCents: 6742, transactionId: TX.albertHeijn, matchConfidence: 1, status: 'confirmed', createdAt: T },
     { id: 3, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-09-08T16:05:00.000Z', totalCents: 2390, transactionId: TX.jumbo, matchConfidence: 0.91, status: 'parsed', imagePath: 'receipts/demo-jumbo-2026-09-08.jpg', createdAt: T },
+    /*
+     * Unlinked (no transactionId): Sheet/LinkReceipt's demo list (prototype/parts/5b-extra-sheets.html:16-28).
+     * status 'confirmed' (not 'parsed'/'needs_review'): these are already-read receipts just missing a
+     * matching bank debit, a different problem from "not yet reviewed" — countReceiptsToConfirm's "te
+     * bevestigen" badge (Today) must stay at 2, matching the reference this fixture was already tuned for.
+     */
+    { id: 4, source: 'photo', merchant: 'Jumbo', store: 'Veghel', purchasedAt: '2026-08-23T18:20:00.000Z', totalCents: 2390, status: 'confirmed', imagePath: 'receipts/demo-jumbo-2026-08-23.jpg', createdAt: T },
+    { id: 5, source: 'lidl', externalId: 'LIDL-2026-08-26-0433', merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-08-26T17:05:00.000Z', totalCents: 4112, status: 'confirmed', createdAt: T },
   ],
 
   // The Lidl receipt, exactly the prototype's RECEIPT constant: 11 lines summing to EUR 34,18.
@@ -190,6 +219,52 @@ export const fixture: Fixture = {
     { id: 9, receiptId: 1, name: 'Bonus korting', qty: 1, lineTotalCents: -50, discountCents: 50, itemKind: 'other' },
     { id: 10, receiptId: 1, name: 'Brood volkoren', qty: 1, lineTotalCents: 219, itemKind: 'staple' },
     { id: 11, receiptId: 1, name: 'Kaas jong belegen', qty: 1, lineTotalCents: 527, itemKind: 'staple' },
+
+    /*
+     * The Albert Heijn receipt (id 2), exactly prototype/parts/3-scan-plan.html:58-64 (Screen/ReceiptDetail):
+     * 5 named items + 1 discount shown, then "... 9 meer" — 14 items total (discount doesn't count as an
+     * item), product sum 6862 - 120 discount = 6742 = the receipt's/transaction's own totalCents. This
+     * receipt had no items at all before Task 9 (a real data gap against the reference screen); added here
+     * rather than in the screen, per the "fix the fixture at its root" ruling.
+     */
+    { id: 12, receiptId: 2, name: 'Halfvolle melk 1,5L', qty: 2, lineTotalCents: 258, itemKind: 'staple' },
+    { id: 13, receiptId: 2, name: 'Komkommer', qty: 1, lineTotalCents: 99, itemKind: 'fresh' },
+    { id: 14, receiptId: 2, name: 'Kipfilet 500g', qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
+    { id: 15, receiptId: 2, name: 'Doritos nacho', qty: 1, lineTotalCents: 219, itemKind: 'snack' },
+    { id: 16, receiptId: 2, name: 'Cola zero 1,5L', qty: 1, lineTotalCents: 209, itemKind: 'drink' },
+    { id: 17, receiptId: 2, name: 'Bonus korting', qty: 1, lineTotalCents: -120, discountCents: 120, itemKind: 'other' },
+    { id: 18, receiptId: 2, name: 'Wasmiddel XL', qty: 1, lineTotalCents: 1198, itemKind: 'household' },
+    { id: 19, receiptId: 2, name: 'Kaas jong belegen 500g', qty: 1, lineTotalCents: 700, itemKind: 'staple' },
+    { id: 20, receiptId: 2, name: 'Kipfilet 1kg', qty: 1, lineTotalCents: 650, itemKind: 'fresh' },
+    { id: 21, receiptId: 2, name: 'Zalmfilet', qty: 1, lineTotalCents: 600, itemKind: 'fresh' },
+    { id: 22, receiptId: 2, name: 'Wijn rood', qty: 1, lineTotalCents: 550, itemKind: 'alcohol' },
+    { id: 23, receiptId: 2, name: 'Croissants 4-pack', qty: 1, lineTotalCents: 500, itemKind: 'staple' },
+    { id: 24, receiptId: 2, name: 'Appels 1kg', qty: 1, lineTotalCents: 450, itemKind: 'fresh' },
+    { id: 25, receiptId: 2, name: 'Yoghurt naturel', qty: 1, lineTotalCents: 400, itemKind: 'staple' },
+    { id: 26, receiptId: 2, name: 'Koffiebonen', qty: 1, lineTotalCents: 380, itemKind: 'staple' },
+
+    // Unlinked Jumbo receipt (id 4): 8 items summing to EUR 23,90 ("Jumbo, 8 artikelen" dict entry).
+    { id: 27, receiptId: 4, name: 'Product 1', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 28, receiptId: 4, name: 'Product 2', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 29, receiptId: 4, name: 'Product 3', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 30, receiptId: 4, name: 'Product 4', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 31, receiptId: 4, name: 'Product 5', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 32, receiptId: 4, name: 'Product 6', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 33, receiptId: 4, name: 'Product 7', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 34, receiptId: 4, name: 'Product 8', qty: 1, lineTotalCents: 290, itemKind: 'other' },
+
+    // Unlinked Lidl receipt (id 5): 11 items summing to EUR 41,12 ("Lidl, 11 artikelen" dict entry).
+    { id: 35, receiptId: 5, name: 'Product 1', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 36, receiptId: 5, name: 'Product 2', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 37, receiptId: 5, name: 'Product 3', qty: 1, lineTotalCents: 500, itemKind: 'other' },
+    { id: 38, receiptId: 5, name: 'Product 4', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 39, receiptId: 5, name: 'Product 5', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 40, receiptId: 5, name: 'Product 6', qty: 1, lineTotalCents: 400, itemKind: 'other' },
+    { id: 41, receiptId: 5, name: 'Product 7', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 42, receiptId: 5, name: 'Product 8', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 43, receiptId: 5, name: 'Product 9', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 44, receiptId: 5, name: 'Product 10', qty: 1, lineTotalCents: 300, itemKind: 'other' },
+    { id: 45, receiptId: 5, name: 'Product 11', qty: 1, lineTotalCents: 212, itemKind: 'other' },
   ],
 
   itemKindCache: [
@@ -202,21 +277,26 @@ export const fixture: Fixture = {
   transactions: [
     // -- income and rent at the cycle boundary (ids 1-2) -----------------------------------------
     tx('2026-08-24', 330000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris augustus' }),
-    tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · Woningstichting · Huur augustus' }),
+    // descriptionRaw matches prototype/parts/4b-extra-screens.html:107 verbatim ("Huur september": rent
+    // is paid a month ahead, so the 24 Aug debit already covers September; the 24 Sep occurrence still
+    // outstanding above is October's). bookingDate stays 23 Aug (one day before the 24 Aug cycle start,
+    // not the prototype's own "24 aug" label) — moving it into the cycle would count Huur as this
+    // cycle's fixed_paid and break fixed_remaining €1.150,00 (see this file's header comment, line 24-25).
+    tx('2026-08-23', -115000, 'Huur · Woningstichting', { merchantKey: 'woningstichting', categoryId: 11, categorySource: 'commitment', commitmentId: 1, descriptionRaw: 'SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september' }),
 
     // -- fixed costs paid inside the cycle, EUR 680,00 (ids 3-14) ---------------------------------
     tx('2026-08-28', -14200, 'Zorgverzekering · CZ', { merchantKey: 'zorgverzekering cz', categoryId: 12, categorySource: 'commitment', commitmentId: 7 }),
     tx('2026-09-01', -14500, 'Eneco', { categoryId: 11, categorySource: 'commitment', commitmentId: 2 }),
     tx('2026-09-01', -2900, 'Sportschool BasicFit', { categoryId: 10, categorySource: 'commitment', commitmentId: 8 }),
     tx('2026-09-01', -9500, 'Gemeente Veghel', { categoryId: 11, categorySource: 'commitment', commitmentId: 4 }),
-    tx('2026-09-03', -6800, 'Autoverzekering · ANWB', { merchantKey: 'autoverzekering anwb', categoryId: 12, categorySource: 'commitment', commitmentId: 5 }),
+    tx('2026-09-03', -6800, 'Autoverzekering · ANWB', { id: ORDER.auto3Sep, merchantKey: 'autoverzekering anwb', categoryId: 12, categorySource: 'commitment', commitmentId: 5 }),
     tx('2026-09-05', -2900, 'Brabant Water', { categoryId: 11, categorySource: 'commitment', commitmentId: 14 }),
     tx('2026-09-05', -4334, 'Inboedelverzekering', { categoryId: 12, categorySource: 'commitment', commitmentId: 13 }),
     tx('2026-09-06', -1200, 'Netflix', { categoryId: 10, categorySource: 'commitment', commitmentId: 9 }),
     tx('2026-09-08', -1767, 'Waterschap Aa en Maas', { categoryId: 11, categorySource: 'commitment', commitmentId: 12 }),
     tx('2026-09-08', -2700, 'Odido', { categoryId: 10, categorySource: 'commitment', commitmentId: 3 }),
-    tx('2026-09-09', -1100, 'Spotify', { categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
-    tx('2026-09-10', -5200, 'Ziggo', { categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
+    tx('2026-09-09', -1100, 'Spotify', { id: ORDER.spotify9Sep, categoryId: 10, categorySource: 'commitment', commitmentId: 10 }),
+    tx('2026-09-10', -5200, 'Ziggo', { id: ORDER.ziggo10Sep, categoryId: 10, categorySource: 'commitment', commitmentId: 6 }),
 
     // -- Boodschappen EUR 312,00 (ids 15-21) ------------------------------------------------------
     tx('2026-09-12', -6742, 'Albert Heijn', { id: TX.albertHeijn, categoryId: 1, categorySource: 'rule', receiptId: 2, descriptionRaw: 'BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31' }),
@@ -233,7 +313,7 @@ export const fixture: Fixture = {
     tx('2026-08-29', -3850, 'Eetcafé De Kei', { categoryId: 2, categorySource: 'manual' }),
 
     // -- Bezorgd EUR 44,00 ------------------------------------------------------------------------
-    tx('2026-09-11', -3095, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule', externalRef: 'mail:88213' }),
+    tx('2026-09-11', -3095, 'Thuisbezorgd', { id: ORDER.thuisbezorgd11Sep, categoryId: 3, categorySource: 'rule', externalRef: 'mail:88213' }),
     tx('2026-08-27', -1305, 'Thuisbezorgd', { categoryId: 3, categorySource: 'rule' }),
 
     // -- Koffie & snacks EUR 31,00 ----------------------------------------------------------------
@@ -245,7 +325,7 @@ export const fixture: Fixture = {
     tx('2026-08-24', -420, 'Coffee Company', { categoryId: 4, categorySource: 'rule' }),
 
     // -- Vervoer EUR 41,00 ------------------------------------------------------------------------
-    tx('2026-09-09', -2390, 'NS', { categoryId: 5, categorySource: 'rule' }),
+    tx('2026-09-09', -2390, 'NS', { id: ORDER.ns9Sep, categoryId: 5, categorySource: 'rule' }),
     tx('2026-08-28', -1710, 'Q8 Veghel', { categoryId: 5, categorySource: 'manual' }),
 
     // -- Kleding EUR 96,00 ------------------------------------------------------------------------
@@ -258,16 +338,16 @@ export const fixture: Fixture = {
 
     // -- to review, the "Te controleren · 4" chip --------------------------------------------------
     tx('2026-09-12', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
-    tx('2026-09-11', -899, 'Disney+', { categoryId: null, needsReview: 1, commitmentId: 11 }),
-    tx('2026-09-10', -420, 'Coffee Company', { categoryId: null, needsReview: 1 }),
-    tx('2026-09-03', -420, 'Bakkerij Van Dijk', { categoryId: null, needsReview: 1 }),
+    tx('2026-09-11', -899, 'Disney+', { id: ORDER.disney11Sep, categoryId: null, needsReview: 1, commitmentId: 11 }),
+    tx('2026-09-10', -420, 'Coffee Company', { id: ORDER.cc10Sep, categoryId: null, needsReview: 1 }),
+    tx('2026-09-03', -420, 'Bakkerij Van Dijk', { id: ORDER.bakkerij3Sep, categoryId: null, needsReview: 1 }),
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
     // The 25.5 `purchases` table does not exist yet: the bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) lives
     // here with categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96.
     // Phase 6c moves it. Recorded in docs/DECISIONS.md.
-    tx('2026-09-11', -10300, 'bol.com', { categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+    tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
   ],
 
   liabilities: [
@@ -287,14 +367,25 @@ export const fixture: Fixture = {
     { id: 2, label: 'Koptelefoon', amountCents: 24900, categoryId: 7, url: 'https://www.bol.com/nl/p/koptelefoon/', createdAt: '2026-09-13T08:00:00.000Z', decideAfter: '2026-09-27', status: 'parked' },
   ],
 
+  // Order matters (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
+  // Inbox screen's two sections split on acknowledgedAt (unread "Vandaag" vs read "Eerder") — these
+  // exact timestamps reproduce the prototype's own hand-authored row order within "Eerder"
+  // (prototype/parts/4-insights-settings.html #s-inbox), which is NOT plain chronological: Ziggo's
+  // "10 sep" and Bankkoppeling's "8 sep" are a full year older than they look (formatDay drops the
+  // year), so they sort after the August rows despite the later day-of-month.
   alerts: [
     { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
     { id: 2, kind: 'receipt_needs_review', dedupeKey: 'receipt_needs_review:1', payloadJson: '{"receiptId":1,"deltaCents":50}', severity: 'info', createdAt: '2026-09-13T06:42:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
     { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },
+    { id: 8, kind: 'refund_matched', dedupeKey: 'refund_matched:demo-zalando', payloadJson: '{"merchant":"Zalando","amountCents":3995}', severity: 'info', createdAt: '2026-09-12T07:00:00.000Z', acknowledgedAt: '2026-09-12T07:30:00.000Z' },
+    { id: 9, kind: 'daily_balance', dedupeKey: 'daily_balance:2026-09-12', payloadJson: '{"amountCents":2300}', severity: 'info', createdAt: '2026-09-12T06:00:00.000Z', acknowledgedAt: '2026-09-12T06:30:00.000Z' },
     { id: 6, kind: 'savings_missing', dedupeKey: 'savings_missing:2026-08-24', payloadJson: '{"goalId":1,"amountCents":25000}', severity: 'warn', createdAt: '2026-08-27T08:00:00.000Z', acknowledgedAt: '2026-08-27T09:00:00.000Z' },
-    { id: 7, kind: 'bank_session_renewed', dedupeKey: 'bank_session_renewed:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2026-09-08T08:00:00.000Z', acknowledgedAt: '2026-09-08T08:05:00.000Z' },
+    { id: 10, kind: 'spending_pattern', dedupeKey: 'spending_pattern:koffie', payloadJson: '{"categoryKey":"koffie","amountCents":3800,"visits":9}', severity: 'info', createdAt: '2026-08-26T08:00:00.000Z', acknowledgedAt: '2026-08-26T08:30:00.000Z' },
+    { id: 11, kind: 'provision_shortfall', dedupeKey: 'provision_shortfall:apk', payloadJson: '{"label":"APK & onderhoud","expectedCents":40000,"setAsideCents":26400}', severity: 'info', createdAt: '2026-08-25T08:00:00.000Z', acknowledgedAt: '2026-08-25T08:30:00.000Z' },
+    { id: 12, kind: 'commitment_paid', dedupeKey: 'commitment_paid:ziggo-2026-09-10', payloadJson: '{"label":"Ziggo","amountCents":5200}', severity: 'info', createdAt: '2025-09-10T08:00:00.000Z', acknowledgedAt: '2025-09-10T08:30:00.000Z' },
+    { id: 7, kind: 'bank_session_renewed', dedupeKey: 'bank_session_renewed:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2024-09-08T08:00:00.000Z', acknowledgedAt: '2024-09-08T08:05:00.000Z' },
   ],
 
   referenceBudgets: [

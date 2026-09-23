@@ -25,7 +25,9 @@ export function AlertRow({ title, sub, time, tone = 'default', read, onPress }: 
         <Txt weight={read ? '400' : '500'} color={read ? color['ink-2'] : color.ink}>{title}</Txt>
         <Txt style="meta" color={color['ink-2']}>{sub}</Txt>
       </View>
-      <Txt style="small" color={color['ink-3']} textStyle={{ fontSize: 13, lineHeight: 18, paddingTop: 2 }}>{time}</Txt>
+      {/* prototype/parts/1-head.html:267 `.alert .time{font-size:13px;padding-top:2px}` has no line-height
+          of its own, so it inherits `.phone`'s 24px base (a length, not a scaling multiplier) — fix-round-1. */}
+      <Txt style="small" color={color['ink-3']} textStyle={{ fontSize: 13, lineHeight: 24, paddingTop: 2 }}>{time}</Txt>
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;

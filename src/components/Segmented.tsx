@@ -1,14 +1,12 @@
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 
 export function Segmented({ options, value, onChange }: { options: string[]; value: number; onChange: (i: number) => void }) {
   const { color, radius, shadow } = useTheme();
-  const [s1, s2] = shadow.card;
-  const selectedShadow = Platform.OS === 'web'
-    ? { boxShadow: `${s1.x}px ${s1.y}px ${s1.blur}px ${s1.spread}px ${s1.color}, ${s2.x}px ${s2.y}px ${s2.blur}px ${s2.spread}px ${s2.color}` }
-    : { shadowColor: s1.color, shadowOffset: { width: s1.x, height: s1.y }, shadowOpacity: 1, shadowRadius: s1.blur, elevation: 2 };
+  const selectedShadow = boxShadow(shadow.card);
   return (
     <View style={{ flexDirection: 'row', backgroundColor: color.paper, borderRadius: radius.button, padding: 3 }}>
       {options.map((opt, i) => {

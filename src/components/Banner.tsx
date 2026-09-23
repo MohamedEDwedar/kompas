@@ -2,10 +2,10 @@ import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Button } from './Button';
 import { useTheme, statusColor } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 
 export function Banner({ title, sub, tone = 'brand', actions }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[] }) {
   const { color, shadow } = useTheme();
-  const [s1] = shadow.card;
   const borderColor = tone === 'brand' ? color.brand : statusColor(tone).fg;
   const bg = tone === 'over' ? statusColor('over').bg : color.sheet;
   return (
@@ -21,11 +21,7 @@ export function Banner({ title, sub, tone = 'brand', actions }: { title: string;
         marginTop: 12,
         borderStartWidth: 4,
         borderStartColor: borderColor,
-        shadowColor: s1.color,
-        shadowOffset: { width: s1.x, height: s1.y },
-        shadowOpacity: 1,
-        shadowRadius: s1.blur,
-        elevation: 2,
+        ...boxShadow(shadow.card.slice(0, 1)),
       }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>

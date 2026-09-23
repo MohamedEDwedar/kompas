@@ -1,4 +1,4 @@
-import { formatDay, relativeDay, addDays } from '../dates';
+import { formatDay, formatDayWithWeekday, relativeDay, addDays } from '../dates';
 test('day formatting per language', () => {
   expect(formatDay('2026-09-12', 'nl')).toBe('12 sep');
   expect(formatDay('2026-09-12', 'en')).toBe('12 Sep');
@@ -11,3 +11,8 @@ test('relative days', () => {
   expect(relativeDay('2026-09-10', now, 'nl')).toBe('10 sep');
 });
 test('addDays crosses months', () => { expect(addDays('2026-08-24', 30)).toBe('2026-09-23'); });
+test('formatDayWithWeekday (ReceiptReview\'s "ma 12 sep")', () => {
+  expect(formatDayWithWeekday('2026-09-12', 'nl')).toBe('ma 12 sep');
+  expect(formatDayWithWeekday('2026-09-12', 'en')).toBe('Mon 12 Sep');
+  expect(formatDayWithWeekday('2026-09-12', 'ar')).not.toBe('ma 12 sep');
+});

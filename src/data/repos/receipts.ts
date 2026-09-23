@@ -1,4 +1,4 @@
-import { asc, count, eq, ne } from 'drizzle-orm';
+import { asc, count, desc, eq, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { receiptItems, receipts } from '../schema';
 
@@ -42,4 +42,17 @@ export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | nu
 export async function countReceiptsToConfirm(db: Db): Promise<number> {
   const [row] = await db.select({ n: count() }).from(receipts).where(ne(receipts.status, 'confirmed'));
   return row?.n ?? 0;
+}
+
+export interface UnlinkedReceipt { id: number; merchant: string; source: string; purchasedAt: string; totalCents: number; itemCount: number }
+
+/** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
+export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
+  const rows = await db.select().from(receipts).where(isNull(receipts.transactionId)).orderBy(desc(receipts.purchasedAt));
+  return Promise.all(
+    rows.map(async (r) => {
+      const [c] = await db.select({ n: count() }).from(receiptItems).where(eq(receiptItems.receiptId, r.id));
+      return { id: r.id, merchant: r.merchant, source: r.source, purchasedAt: r.purchasedAt, totalCents: r.totalCents, itemCount: c?.n ?? 0 };
+    }),
+  );
 }

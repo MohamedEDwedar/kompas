@@ -173,3 +173,15 @@ screens that show them are built (the prototype is the source of truth, so the p
 | H applied — 2026-09-18 final fix wave | Ruling H's timestamps are now applied in code: `DEMO_NOW` (`src/lib/clock.ts`) is `2026-09-13T14:10:00+02:00`; `demoNow()`'s base instant (`src/data/demo/states.ts`) matches, payday stays `2026-09-27T09:00:00+02:00`; the base `lastSyncAt` (`src/data/demo/fixture.ts`) stays `2026-09-13T12:02:00.000Z`; the payday overlay `lastSyncAt` (`src/data/demo/states.ts`) is now `2026-09-27T07:00:00.000Z`. | Controller (final-review fix wave instructions), ruling H above |
 
 **Defaults check (Step 1).** `grep -riE "payday|deepseek|nibud|drive" src/` and a search for a `config/` directory: no `config/` directory exists in the repo. The only matches are the demo fixture's `settings` row `{ key: 'payday', value: '24', ... }` (`src/data/demo/fixture.ts`), the `reference_budgets` table's Nibud *category* amounts (unrelated to the household-profile setting), and code comments/tests referencing "payday" as a domain concept (`src/engine/cycle.ts`, `src/i18n/compose.ts`). Nothing implements a DeepSeek preset, a Drive-folder-without-images default, or a Nibud single € 2.000–2.750 household default yet — those are Phase 1/3/4 work per the 2026-09-17 table. The owner answers are not contradicted by any code default.
+
+## 2026-09-23 — Stage D1 final review: Phase-1 notes
+
+- **Today shows setup when there is no payday and no transactions (needs Phase-1 detectors).** On a real empty
+  database Today still renders its data layout; it switches to the setup state only on the `setup` demo state,
+  because the setup banners are demo literals. Transactions and Inbox already fall back to their empty states
+  from the data (no rows and no search), not only from `?state=empty`.
+- **Native runs without foreign keys or a seed transaction.** `PRAGMA foreign_keys = ON` is set only on web
+  (`src/data/db.web.ts`) and in tests (`testDb.ts`); on native drizzle's expo-sqlite session cannot prepare
+  `BEGIN`, so `seedDemo` seeds unwrapped there (`src/data/demo/seed.ts`). Phase 1 turns foreign keys on for the
+  native connection and gives real writes (import, sync, manual entry) an atomic path that works on the
+  synchronous driver.

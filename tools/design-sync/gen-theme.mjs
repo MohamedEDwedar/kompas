@@ -35,8 +35,15 @@ ts += `export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sa
 ts += `export const text = {\n`;
 for (const [k, v] of Object.entries(tokens.text)) ts += `  '${k}': { fontSize: ${px(v.$value.fontSize)}, lineHeight: ${px(v.$value.lineHeight)}, fontWeight: '${v.$value.fontWeight}' as const, letterSpacing: ${v.$value.letterSpacing === 'normal' ? 0 : px(v.$value.letterSpacing)} },\n`;
 ts += `} as const;\n\n`;
+// Shadows per theme, like colours: light is the token's $value, dark its $extensions.dark (extract.mjs keeps the
+// prototype's [data-theme="dark"] shadows there); a token with no dark variant uses the light one in both.
+const layers = ls => JSON.stringify(ls.map(s => ({ x: px(s.offsetX), y: px(s.offsetY), blur: px(s.blur), spread: px(s.spread), color: s.color })));
 ts += `export const shadow = {\n`;
-for (const [k, v] of Object.entries(tokens.effect)) ts += `  '${k}': ${JSON.stringify(v.$value.map(s => ({ x: px(s.offsetX), y: px(s.offsetY), blur: px(s.blur), spread: px(s.spread), color: s.color })))},\n`;
+for (const mode of ['light', 'dark']) {
+  ts += `  ${mode}: {\n`;
+  for (const [k, v] of Object.entries(tokens.effect)) ts += `    '${k}': ${layers(mode === 'dark' ? v.$extensions?.dark ?? v.$value : v.$value)},\n`;
+  ts += `  },\n`;
+}
 ts += `} as const;\n`;
 
 // ---- CSS custom properties (same names as the prototype) ----
