@@ -59,6 +59,8 @@ export function ReceiptReview({ id }: { id: string }) {
           </View>
         )}
 
+        {/* Default List, not autoHeight: every prototype `.item-row` here is 48px with its 1px separator
+            inside (min-height under border-box; all 11 measured 48px in the built prototype). */}
         <View style={{ marginTop: 24 }}>
           <List>
             {receipt.items.map((item, i) => (
