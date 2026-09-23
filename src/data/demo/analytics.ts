@@ -57,6 +57,16 @@ export const subcats = SUBCATS_RAW.map(([name, euros, pct, delta, trend]) => ({
 // The groceries level-2 remainder row ("Zonder bon", 22 % / € 69).
 export const withoutReceipt = { cents: 6900, pct: 22 };
 
+// InsightsSubcategory's own headline extras (visits, 6-period median) — a field the prototype needs
+// (4c-extra-screens.html:24 "9 bezoeken", :25 "mediaan 6 periodes € 37") that isn't in SUBCATS_RAW above.
+// The prototype only ever designs this detail screen for Fruit (Screen/InsightsSubcategory is static
+// markup, not per-subcategory templated JS — same limitation getProducts's own stub already has, see
+// src/data/repos/analytics.ts), so only Fruit has an entry; the other eight subcategories fall back to
+// 0 visits / no median chip (useSubcategory.ts) until Phase 4 adds a real per-subcategory query.
+export const subcategoryExtras: Record<string, { visits: number; medianCents: number | null }> = {
+  Fruit: { visits: 9, medianCents: 3700 },
+};
+
 // 7b-extra-js.html PRODUCTS (Fruit's subcategory): [name, buys, euros, delta, trend].
 const PRODUCTS_RAW: [string, number, number, string, 'up' | 'down' | 'flat'][] = [
   ['Banaan', 6, 14.2, '+ € 3,10', 'up'],
@@ -75,6 +85,10 @@ export const product = {
   delta: '+ € 3,10 vs vorige periode · stijgend',
   // #product-spark, 7b-extra-js.html:40 — 12 periods.
   series: [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.4, 11.1, 13.9, 14.2],
+  // "Kiloprijs nu" (pattern[2]) is the one row the prototype renders with `.t-amount`, not `.t-meta`
+  // like the other four (4c-extra-screens.html:47) — useProduct.ts's builder renders it via MoneyText
+  // using this cents field instead of pattern[2][1]'s plain string.
+  kiloprijsNuCents: 215,
   pattern: [
     ['Gekocht', '6× deze periode · meestal zaterdag'],
     ['Per keer', '1,1 kg · € 2,37'],
@@ -171,6 +185,7 @@ export const demoAnalytics = {
   stores,
   subcats,
   withoutReceipt,
+  subcategoryExtras,
   products,
   product,
   moversUp,

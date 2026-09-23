@@ -225,25 +225,25 @@
     },
     "insights-groceries": {
       "route": "/insights/groceries",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Groceries → subcategories"
     },
     "insights-subcategory": {
       "route": "/insights/groceries/fruit",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Subcategory → products"
     },
     "insights-product": {
       "route": "/insights/groceries/fruit/banaan",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Product patterns"
     },
     "insights-movers": {
       "route": "/insights/movers",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Movers"
     },

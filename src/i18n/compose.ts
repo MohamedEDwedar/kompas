@@ -73,7 +73,7 @@ export const nothingFoundFor = (q: string, lang?: Lang) => tr(`Niets gevonden vo
 // PaceRuler's accessibility label. Ports a prototype JS-function rule that tr() cannot apply:
 // i18n/patterns.json marks /^(.+), (\d+) van (\d+) euro, (.+)$/ as the "(function)" sentinel
 // (prototype/parts/9-i18n.html:40, 8-ar.html:38), so src/i18n/index.ts skips it at runtime.
-const RULER_STATUS_WORD: Record<Lang, Record<'fine' | 'tight' | 'over', string>> = {
+export const RULER_STATUS_WORD: Record<Lang, Record<'fine' | 'tight' | 'over', string>> = {
   nl: { fine: 'op schema', tight: 'voor op schema', over: 'over' },
   en: { fine: 'on track', tight: 'ahead of pace', over: 'over' },
   ar: { fine: 'على المسار', tight: 'متقدّم', over: 'تجاوز' },
@@ -283,3 +283,45 @@ export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lan
 // the buffer to fill first).
 export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`van ${targetAmount} · ${pct} %`, lang);
 export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · na buffer`, lang);
+
+// Task 11 (Insights: groceries tree, subcategory, product, movers, compare). startLabel/endLabel are
+// Dutch-source day labels (formatDay(iso, 'nl')), same convention as weekRange above; i18n/patterns.json
+// has no generic date-range rule, but tokenPass's own day-month rule (src/i18n/index.ts) translates each
+// embedded date regardless, so this fully translates for any pair, not just the demo's own "24 aug – 23 sep".
+export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
+export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} tegenover de vorige periode`, lang);
+
+// InsightsGroceries' headline chip ("van € 480 · op schema"): amount is an already-formatted string
+// (formatCents), reusing RULER_STATUS_WORD's Dutch status words (PaceRuler's own accessibility label,
+// rulerLabel above, already sources the same three words). i18n/patterns.json has no generic rule for
+// this shape, so it fully translates for the demo's own "fine"/€ 480 pair and degrades to a partial
+// token pass for any other amount/status, same tradeoff as the composers above.
+export const ofLimitOnTrack = (amount: string, status: 'fine' | 'tight' | 'over', lang?: Lang) => tr(`van ${amount} · ${RULER_STATUS_WORD.nl[status]}`, lang);
+
+// InsightsGroceries' CoverageBar note ("€ 69 zonder bon · scan of koppel bonnen om alles te zien"):
+// amount is an already-formatted string. Literal for the demo's own € 69; degrades to a partial token
+// pass for any other amount, same tradeoff as the composers above.
+export const withoutReceiptNote = (amount: string, lang?: Lang) => tr(`${amount} zonder bon · scan of koppel bonnen om alles te zien`, lang);
+
+// InsightsGroceries' BasketCompare row ("dekking 83 %"): i18n/patterns.json has no generic rule, but the
+// demo's own three coverage values (83/70/90) each have a literal dictionary id, so this fully
+// translates for the demo and degrades to a partial token pass otherwise.
+export const coverage = (pct: number, lang?: Lang) => tr(`dekking ${pct} %`, lang);
+
+// InsightsSubcategory's headline meta ("13 % van boodschappen · 9 bezoeken"). parentLabel is Dutch-source
+// (the parent category's own name). i18n/patterns.json has no generic rule for this shape, but the demo's
+// own 13/boodschappen/9 combination has a literal dictionary id, so it fully translates for the demo and
+// degrades to a partial token pass for any other combination, same tradeoff as the composers above.
+export const shareOfParentVisits = (pct: number, parentLabel: string, visits: number, lang?: Lang) =>
+  tr(`${pct} % van ${parentLabel} · ${visits} ${plural(visits, 'bezoek', 'bezoeken')}`, lang);
+// InsightsSubcategory's delta chip ("+ € 6,10 vs vorige periode"): deltaText is the row's own Dutch-source
+// delta ("+ € 6,10", "± 0", "− € 4,20"), same source as GroceriesRow.delta. Literal for the demo's own
+// Fruit row; degrades to a partial token pass for any other delta text.
+export const vsPreviousPeriod = (deltaText: string, lang?: Lang) => tr(`${deltaText} vs vorige periode`, lang);
+// InsightsSubcategory's median chip ("mediaan 6 periodes € 37"): amount is an already-formatted string.
+// Literal for the demo's own € 37; degrades to a partial token pass for any other amount.
+export const median6Periods = (amount: string, lang?: Lang) => tr(`mediaan 6 periodes ${amount}`, lang);
+
+// InsightsSubcategory's product rows ("6× gekocht"). i18n/patterns.json has a real (non-"(function)")
+// rule for this exact shape (`^(\d+)× gekocht$`), so this fully translates for any count.
+export const boughtTimes = (n: number, lang?: Lang) => tr(`${n}× gekocht`, lang);

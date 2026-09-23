@@ -1,14 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getGroceriesTree } from '@/data/repos/analytics';
+import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
-import { cycleFor } from '@/engine/cycle';
+import { cycleRange } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
+import { slugify } from '@/lib/slug';
+import { paceStatus, type PaceStatus } from '@/engine/budget';
+import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
 export interface GroceriesRow {
+  slug: string;
   name: string;
   cents: number;
   pct: number;
@@ -18,6 +24,11 @@ export interface GroceriesRow {
 }
 
 export interface GroceriesModel {
+  title: string;
+  rangeLabel: string;
+  spentCents: number;
+  limitCents: number;
+  status: PaceStatus;
   rows: GroceriesRow[];
   withoutReceipt: { cents: number; pct: number };
   coveragePct: number;
@@ -27,12 +38,24 @@ export interface GroceriesModel {
 export interface GroceriesInput {
   now: Date;
   lang: Lang;
+  cycle: Cycle;
+  budgets: BudgetWithSpend[];
   analytics: typeof demoAnalytics;
 }
 
 export function buildGroceries(i: GroceriesInput): GroceriesModel {
+  const b = i.budgets.find((x) => x.key === 'boodschappen');
+  const spentCents = b?.spentCents ?? 0;
+  const limitCents = b?.limitCents ?? 0;
   return {
-    rows: i.analytics.subcats.map((s) => ({ ...s, name: tr(s.name, i.lang) })),
+    title: tr(b?.label ?? 'Boodschappen', i.lang),
+    rangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    spentCents,
+    limitCents,
+    status: paceStatus(spentCents, limitCents, i.cycle),
+    // slug is derived from the Dutch source name (never the translated one), so it stays stable across
+    // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
+    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: tr(s.name, i.lang), delta: tr(s.delta, i.lang) })),
     withoutReceipt: i.analytics.withoutReceipt,
     coveragePct: 100 - i.analytics.withoutReceipt.pct,
     basket: i.analytics.basket,
@@ -50,8 +73,8 @@ export function useGroceries() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const subcats = await getGroceriesTree(db, cycle);
-      return buildGroceries({ now, lang, analytics: { ...demoAnalytics, subcats } });
+      const [subcats, budgets] = await Promise.all([getGroceriesTree(db, cycle), listBudgetsWithSpend(db, cycle.start, cycle.end)]);
+      return buildGroceries({ now, lang, cycle, budgets, analytics: { ...demoAnalytics, subcats } });
     },
   });
 }

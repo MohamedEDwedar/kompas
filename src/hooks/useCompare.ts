@@ -5,8 +5,10 @@ import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
+import { cycleRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { cycleFor } from '@/engine/cycle';
+import { formatDay } from '@/lib/dates';
+import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
@@ -23,6 +25,8 @@ export interface CompareRow {
 }
 
 export interface CompareModel {
+  currentRangeLabel: string;
+  previousRangeLabel: string;
   rows: CompareRow[];
   totals: { a: string; b: string; delta: CompareCell };
 }
@@ -30,6 +34,8 @@ export interface CompareModel {
 export interface CompareInput {
   now: Date;
   lang: Lang;
+  cycle: Cycle;
+  previousCycle: Cycle;
   budgets: BudgetWithSpend[];
   analytics: typeof demoAnalytics;
 }
@@ -60,6 +66,8 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
   const a = i.analytics.variableHeadlineCents;
   const b = i.analytics.variablePrevHeadlineCents;
   return {
+    currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'nl'), formatDay(i.previousCycle.end, 'nl'), i.lang),
     rows,
     totals: { a: formatCents(a, { whole: true }), b: formatCents(b, { whole: true }), delta: deltaCell(a - b, i.lang) },
   };
@@ -76,8 +84,11 @@ export function useCompare(mode: CompareMode = 'previous') {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
+      // One calendar month back from the current cycle's own start — same clamped-payday math cycleFor
+      // already applies, just anchored a month earlier (see engine/cycle.ts's clampedDate).
+      const previousCycle = cycleFor(payday, new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
       const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode)]);
-      return buildCompare({ now, lang, budgets, analytics: { ...demoAnalytics, prev } }, mode);
+      return buildCompare({ now, lang, cycle, previousCycle, budgets, analytics: { ...demoAnalytics, prev } }, mode);
     },
   });
 }
