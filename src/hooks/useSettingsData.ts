@@ -1,5 +1,5 @@
 // What a real (non-demo) database holds for the Settings screens (closeout B): the settings rows Phase 1
-// writes (`ai.<task>` / `ai.default`, `backup.*`, `notifications.quiet`), the live bank sessions, the
+// writes (`ai.<task>` / `ai.default`, `backup.*`) and the D3/6a `notifications.*` keys, the live bank sessions, the
 // accounts without a live link, and this period's photo receipts. Demo mode never reads it: the Settings
 // builders in useSettingsDemo.ts keep the prototype's fixture values there.
 import { useQuery } from '@tanstack/react-query';
