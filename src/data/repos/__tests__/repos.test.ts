@@ -91,6 +91,17 @@ test('fixedDueAndPaid reports € 680 paid, € 1.150 still due, next = Huur on 
   expect(result.next).toEqual({ label: 'Huur', date: '2026-09-24', amountCents: 115000 });
 });
 
+// No payday (no cycle): useToday passes a same-day window (toIso(now) as both ends). Nothing is paid inside
+// one day that has no commitment debit, so everything reads as due — the found total (due + paid) is the
+// same EUR 1.830 as with a real cycle, which is all Today-NoPayday shows.
+test('fixedDueAndPaid with no cycle (same-day window) still finds the full fixed total', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const result = await fixedDueAndPaid(db, '2026-09-13', '2026-09-13');
+  expect(result.paidCents).toBe(0);
+  expect(result.dueCents + result.paidCents).toBe(183000);
+});
+
 // Smoke tests for the remaining repo functions — one runnable check per non-trivial query, against the
 // real migration, so a join/groupBy mistake fails here rather than only surfacing inside a screen later.
 test('listAccounts masks the IBAN and keeps the three demo accounts', async () => {
