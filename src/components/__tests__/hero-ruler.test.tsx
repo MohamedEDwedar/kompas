@@ -41,3 +41,20 @@ test('in Arabic the over-badge keeps "+ € 6" in reading order (LTR isolate), a
     useSession.setState({ lang: 'en' });
   }
 });
+
+// 1-head.html:162 `.hero::after`: radial-gradient(closest-side, hero-glow, transparent 72%) at opacity .45,
+// painted last (over the label/amount/bar), not first.
+type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
+test('hero glow is the prototype ::after layer: last child, .45 opaque, glow to transparent at 72%', async () => {
+  const { toJSON } = await render(<HeroNumber safeCents={41230} progress={{ fraction: 0.6, tick: 0.677, start: 'a', middle: 'b', end: 'c' }} />);
+  const nodes: Node[] = [];
+  const walk = (n: Node | string) => { if (typeof n === 'string') return; nodes.push(n); n.children?.forEach(walk); };
+  walk(toJSON() as Node);
+  const glow = nodes.find((n) => n.props.testID === 'hero-glow')!;
+  expect(glow.props.style).toEqual(expect.objectContaining({ opacity: 0.45, end: -60, top: -70 }));
+  // react-native-svg serialises stops as [offset, ARGB int, ...]: full hero-glow at 0, transparent at .72.
+  const [o1, c1, o2, c2] = nodes.find((n) => n.type === 'RNSVGRadialGradient')!.props.gradient as number[];
+  expect([o1, c1 >>> 24, o2, c2 >>> 24]).toEqual([0, 255, 0.72, 0]);
+  const parent = nodes.find((n) => n.children?.includes(glow))!;
+  expect(parent.children![parent.children!.length - 1]).toBe(glow);
+});

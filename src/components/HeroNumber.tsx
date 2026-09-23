@@ -53,15 +53,6 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
         ...boxShadow(shadow.hero),
       }}
     >
-      <Svg width={220} height={220} style={{ position: 'absolute', top: -70, end: -60 }} pointerEvents="none">
-        <Defs>
-          <RadialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={color['hero-glow']} stopOpacity={0.45} />
-            <Stop offset="0.72" stopColor={color['hero-glow']} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={110} cy={110} r={110} fill="url(#hero-glow)" />
-      </Svg>
       {/* prototype/parts/1-head.html's .hero .label/.meta/.hero-foot only override font-size; line-height
           is inherited from .phone's 16px/24px body font, not the shorter meta/small token pairing. */}
       <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 24 }}>{t('vrij-te-besteden')}</Txt>
@@ -102,6 +93,25 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
           </View>
         </>
       )}
+      {/* 1-head.html:162 `.hero::after{inset-inline-end:-60px;top:-70px;width:220px;height:220px;
+          background:radial-gradient(closest-side,var(--color-hero-glow),transparent 72%);opacity:.45}`,
+          encoded stop for stop: closest-side on a 220px circle is r=50%, the glow runs from full
+          hero-glow at 0 to transparent at 72%, and the whole layer is .45 opaque. `::after` is the
+          hero's last, absolutely positioned box, so it paints over the label, amount and bar — hence
+          the last child here, not the first. */}
+      {/* The logical `end` offset sits on a View: react-native-svg's web <svg> resolved `end` to the
+          physical right in Arabic too, putting the glow on the wrong side of ar/today*.png. */}
+      <View testID="hero-glow" pointerEvents="none" style={{ position: 'absolute', top: -70, end: -60, width: 220, height: 220, opacity: 0.45 }}>
+        <Svg width={220} height={220}>
+          <Defs>
+            <RadialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={color['hero-glow']} stopOpacity={1} />
+              <Stop offset="0.72" stopColor={color['hero-glow']} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={110} cy={110} r={110} fill="url(#hero-glow)" />
+        </Svg>
+      </View>
     </LinearGradient>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
