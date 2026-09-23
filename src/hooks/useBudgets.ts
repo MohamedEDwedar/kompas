@@ -3,7 +3,9 @@ import { getDb } from '@/data/db';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { t, tr } from '@/i18n';
+import { perPeriodRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
+import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -24,15 +26,25 @@ export interface BudgetsModel {
 export interface BudgetsInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
   payday: number;
   budgets: BudgetWithSpend[];
+  cycle: { start: string; end: string };
 }
 
 export function buildBudgets(i: BudgetsInput): BudgetsModel {
-  // "€ 1.120 per periode · 24 aug – 23 sep" is the prototype's own literal text (PlanHub row and
-  // PlanBudgets meta share it) — see src/hooks/usePlan.ts's header comment: it doesn't reconcile with
-  // summing the demo budgets' limitCents (€ 1.020). Reproduced as-is (ruling 0).
-  const total = t('eur-1-120-per-periode-24-aug-23-sep', i.lang);
+  // "€ 1.120 per periode · 24 aug – 23 sep" is the demo's own literal text (PlanHub row and PlanBudgets
+  // meta share it) — see src/hooks/usePlan.ts's header comment: it doesn't reconcile with summing the
+  // demo budgets' limitCents (€ 1.020). A real cycle sums its own budgets' limitCents instead (task-5-
+  // fix2.md ruling W4).
+  const total = i.demo
+    ? t('eur-1-120-per-periode-24-aug-23-sep', i.lang)
+    : perPeriodRange(
+        formatCents(i.budgets.reduce((a, b) => a + b.limitCents, 0), { whole: true }),
+        formatDay(i.cycle.start, 'nl'),
+        formatDay(i.cycle.end, 'nl'),
+        i.lang,
+      );
   const rows: BudgetTableRow[] = i.budgets.map((b) => ({
     key: b.key,
     label: tr(b.label, i.lang),
@@ -55,7 +67,7 @@ export function useBudgets() {
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
       const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
-      return buildBudgets({ now, lang, payday, budgets });
+      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end } });
     },
   });
 }

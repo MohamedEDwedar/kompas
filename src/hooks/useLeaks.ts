@@ -5,6 +5,7 @@ import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { leaksTotal, rankLeaks, type LeakInput } from '@/engine/leaks';
 import { tr } from '@/i18n';
+import { formatCents } from '@/lib/money';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -31,8 +32,16 @@ export function buildLeaks(i: LeaksInput): LeaksModel {
     totalCents: leaksTotal(i.leaks),
     // Each row's meta line is the literal Dutch text (l.metaNl — task-5-fix1.md ruling R4: the unit word
     // differs per row and no single composer covers all five), tr()'d whole so it hits its own dictionary
-    // id rather than a partial word-by-word pass.
-    rows: ordered.map((l, idx) => ({ key: l.key, name: tr(l.name, i.lang), meta: tr(l.metaNl, i.lang), totalCents: l.totalCents, series: l.series, colorKey: i.colors[idx % i.colors.length] })),
+    // id rather than a partial word-by-word pass. A real (non-demo) leak has no such literal (task-5-
+    // fix2.md ruling W4) — falls back to a generic "N bezoeken · mediaan €" composed from visits/median.
+    rows: ordered.map((l, idx) => ({
+      key: l.key,
+      name: tr(l.name, i.lang),
+      meta: l.metaNl ? tr(l.metaNl, i.lang) : tr(`${l.visits} bezoeken · mediaan ${formatCents(l.medianCents, { whole: true })}`, i.lang),
+      totalCents: l.totalCents,
+      series: l.series,
+      colorKey: i.colors[idx % i.colors.length],
+    })),
   };
 }
 

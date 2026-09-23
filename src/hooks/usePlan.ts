@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listAlerts } from '@/data/repos/alerts';
 import { listCandidates, type CandidateModel, type CandidateRaw } from '@/data/repos/candidates';
+import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCommitments } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
 import { listIncomeSources } from '@/data/repos/income';
@@ -10,9 +11,10 @@ import { getSetting } from '@/data/repos/settings';
 import { listWishlist } from '@/data/repos/wishlist';
 import { contractIdFromAlerts } from './useContracts';
 import { t } from '@/i18n';
-import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, setAsideMonthly } from '@/i18n/compose';
+import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
+import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { IconName } from '@/components/icons.gen';
@@ -29,6 +31,7 @@ export interface PlanHubInput {
   state: string | null;
   now: Date;
   lang: Lang;
+  demo: boolean;
   payday: number;
   incomeCents: number;
   counts: { fixed: number; income: number; senders: number };
@@ -38,15 +41,16 @@ export interface PlanHubInput {
   goals: { targetCents: number; manualBalanceCents: number; isBuffer: boolean }[];
   wishlist: { amountCents: number; status: string }[];
   liabilitiesCents: number;
+  budgetsTotalCents: number;
   contracts: { id: number; label: string; kind: string; endDate: string | null }[];
   alerts: { kind: string; payloadJson: string }[];
 }
 
-// PlanHub's and PlanBudgets' own "€ 1.120 per periode" (i18n id eur-1-120-per-periode) is literal
-// prototype text that doesn't reconcile with summing the demo budgets' limitCents (€ 1.020) — see
-// src/data/demo/analytics.ts's header comment for the same pattern on the Insights headline. Reproduced
-// as the prototype's own number (ruling 0); Phase 8 gives "Budgetten" a real total once the real
-// proposal/budget total is defined.
+// PlanHub's and PlanBudgets' own "€ 1.120 per periode" (i18n id eur-1-120-per-periode) is the demo's own
+// literal prototype text that doesn't reconcile with summing the demo budgets' limitCents (€ 1.020) — see
+// src/data/analytics.ts's header comment for the same pattern on the Insights headline. A real cycle sums
+// its own budgets' limitCents instead (task-5-fix2.md ruling W4); Phase 8 gives "Budgetten" a real,
+// non-literal total for the demo too once the real proposal/budget total is defined.
 
 // Which contract to name in the hub row — same "alerts names it" signal as useContracts.ts's own chip
 // (reused from there so the two screens never disagree about which contract is "the interesting one").
@@ -70,7 +74,7 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
     { key: 'fixed', label: t('vaste-lasten', i.lang), icon: 'bank', colorKey: 'wonen', value: fixedMonthlyPosts(formatCents(fixedTotalCents, { whole: true }), i.commitments.length, i.lang), route: '/plan/fixed' },
     { key: 'provisions', label: t('potjes-kalender', i.lang), icon: 'plan', colorKey: 'potjes', value: setAsideMonthly(formatCents(i.provisionsCents, { whole: true }), i.lang), route: '/plan/provisions' },
     { key: 'goals', label: t('spaardoelen', i.lang), icon: 'star', colorKey: 'sparen', value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },
-    { key: 'budgets', label: t('budgetten', i.lang), icon: 'scale', colorKey: 'brand', value: t('eur-1-120-per-periode', i.lang), route: '/plan/budgets' },
+    { key: 'budgets', label: t('budgetten', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-periode', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { whole: true }), i.lang), route: '/plan/budgets' },
     { key: 'wishlist', label: t('wensenlijst', i.lang), icon: 'bookmark', colorKey: 'bezorgd', value: parkedAmount(formatCents(wishlistParkedCents, { whole: true }), i.lang), route: '/plan/wishlist' },
     { key: 'liabilities', label: t('openstaand', i.lang), icon: 'tx', colorKey: 'openstaand', value: formatCents(i.liabilitiesCents, { whole: true }), route: '/plan/outstanding' },
     { key: 'contracts', label: t('contracten', i.lang), icon: 'file', colorKey: 'contracten', value: contractEndingRow(i.contracts, i.alerts, i.lang), route: '/plan/contracts' },
@@ -93,23 +97,26 @@ export function usePlan() {
     queryKey: ['plan', demo, state, lang],
     queryFn: async (): Promise<PlanHubModel> => {
       const db = getDb();
-      const [payday, totals, counts, candidates, alerts, commitments, incomeSources, wishlist, contracts] = await Promise.all([
-        getSetting<number>(db, 'payday'),
+      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const cycle = cycleFor(payday, now);
+      const [totals, counts, candidates, alerts, commitments, incomeSources, wishlist, contracts, budgets] = await Promise.all([
         planTotals(db),
         getHubCounts(db, demo),
-        listCandidates(db),
+        listCandidates(db, demo),
         listAlerts(db),
         listCommitments(db),
         listIncomeSources(db),
         listWishlist(db),
         listContracts(db),
+        listBudgetsWithSpend(db, cycle.start, cycle.end),
       ]);
       const primaryIncomeCents = incomeSources.find((s) => s.isPrimary)?.amountCents ?? 0;
       return buildPlanHub({
         state,
         now,
         lang,
-        payday: payday ?? 1,
+        demo,
+        payday,
         incomeCents: primaryIncomeCents,
         counts,
         commitments: commitments.filter((c) => c.active),
@@ -118,6 +125,7 @@ export function usePlan() {
         goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
         wishlist,
         liabilitiesCents: totals.liabilitiesOutstandingCents,
+        budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
         contracts,
         alerts,
       });
