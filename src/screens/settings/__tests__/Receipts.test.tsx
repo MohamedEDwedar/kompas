@@ -16,7 +16,7 @@ test('shows the header, title and the five sources in prototype order', async ()
   expect(getByText('Settings')).toBeTruthy();
   expect(getByText('Receipts')).toBeTruthy();
 
-  const names = ['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'e-mail'];
+  const names = ['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Photo', 'E-mail'];
   const found = getAllByText(new RegExp(`^(${names.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(names);
   expect(getAllByText('signed in')).toHaveLength(2); // Lidl Plus + Albert Heijn

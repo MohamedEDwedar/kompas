@@ -66,7 +66,7 @@ export function Mail() {
     <View testID="screen-settings-mail" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('e-mail', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('e-mail-2', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('bestel-en-betaalbevestigingen-worden-aankopen-al', lang)}</Txt>
 
         <SectionHeader

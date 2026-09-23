@@ -92,7 +92,7 @@ test('bank detail: bunq has its own account and an expiry-based validUntil', () 
 
 test('receipt sources: five rows, Jumbo needs a login action', () => {
   const rows = receiptSourcesModel('nl');
-  expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Foto', 'e-mail']);
+  expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Foto', 'E-mail']);
   const jumbo = rows.find((r) => r.name === 'Jumbo')!;
   expect(jumbo.status).toBeUndefined();
   expect(jumbo.action).toEqual({ label: 'Inloggen', kind: 'login' });

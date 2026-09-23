@@ -22,7 +22,7 @@ test('shows the header, title, the one mailbox and the five senders in prototype
   const { getByTestId, getByText, getAllByText } = await render(<Mail />);
   expect(getByTestId('screen-settings-mail')).toBeTruthy();
   expect(getByText('Settings')).toBeTruthy();
-  expect(getByText('e-mail')).toBeTruthy();
+  expect(getByText('E-mail')).toBeTruthy();
   expect(getByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText('connected')).toBeTruthy(); // mailbox chip
 

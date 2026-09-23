@@ -219,7 +219,7 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
     { name: 'Albert Heijn', status: t('ingelogd', lang), sub: t('laatste-sync-13-58-9-bonnen', lang), action: { label: t('uitloggen', lang), kind: 'logout' } },
     { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' } },
     { name: t('foto', lang), status: t('altijd-aan', lang), sub: t('scan-met-de-camera-3-bonnen-deze-periode', lang) },
-    { name: t('e-mail', lang), status: t('verbonden', lang), sub: t('bestellingen-van-goedgekeurde-afzenders-4-deze-p', lang), action: { label: t('beheer', lang), kind: 'manage' } },
+    { name: t('e-mail-2', lang), status: t('verbonden', lang), sub: t('bestellingen-van-goedgekeurde-afzenders-4-deze-p', lang), action: { label: t('beheer', lang), kind: 'manage' } },
   ];
 }
 export function useReceiptSources(): ReceiptSourceRow[] { return receiptSourcesModel(useSession((s) => s.lang)); }
