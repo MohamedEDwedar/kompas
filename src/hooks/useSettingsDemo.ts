@@ -9,6 +9,7 @@
 // synchronous function, and the screens that would consume a real branch are still ScreenStub (later
 // tasks). Wiring `demo` to real repo queries is a real follow-up, not a speculative one — flagged in the
 // task-2 report for the controller.
+import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
 import { expiresInDays } from '@/i18n/compose';
 import { categoryColor } from '@/lib/theme';
@@ -67,17 +68,15 @@ const HUB_DEFS: {
   { key: 'server', label: (l) => t('server', l), icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('verbonden-42-ms', l), demoOnly: true },
   { key: 'banks', label: (l) => t('banken', l), icon: 'bank', tileColor: brand, value: (l) => t('2-koppelingen-1-verloopt', l) },
   { key: 'receipts', label: (l) => t('bonnen', l), icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
-  // task-3-brief.md controller ruling 9: the hub row's literal DOM text is capitalised "E-mail"
-  // (prototype/parts/4-insights-settings.html:141), a DIFFERENT dict key from the lowercase "e-mail"
-  // this file used (design/strings.json's 'e-mail' id: en/nl "e-mail", ar "بريد"). The prototype's own
-  // AR dict (prototype/parts/10-extra-i18n.html) maps 'E-mail' -> 'البريد الإلكتروني' — matching
-  // design/reference/ar/settings.png exactly, and coinciding with the unrelated 'e-mailadres' id's ar
-  // value — but extract.mjs's slug generation only kept the lowercase variant, so no single id carries
-  // the exact triple this row needs (en/nl "E-mail", ar "البريد الإلكتروني"). Swapping ar to
-  // 'e-mailadres' fixes the (larger, threshold-breaking) ar diff; en/nl keep 'e-mail' lowercase, a
-  // known 1-letter-case deviation from the reference that stays under the 0.02 pixel-diff floor (see
-  // task-3-report.md) rather than inventing a new id with no source in design/strings.json.
-  { key: 'mail', label: (l) => (l === 'ar' ? t('e-mailadres', l) : t('e-mail', l)), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
+  // task-3 review fix-round-1: the hub row's literal DOM text is capitalised "E-mail"
+  // (prototype/parts/4-insights-settings.html:141) — a DIFFERENT source string from the lowercase
+  // "e-mail" this used to read, and design/strings.json only ever carried the lowercase one because
+  // extract.mjs's id-dedup silently overwrote "E-mail"'s entry with an unrelated third string
+  // ("E-mail · 2") that happened to collide on the same counter-generated id (fixed in extract.mjs —
+  // see its comment there; regenerated design/strings.json + i18n/*.json). "E-mail" now has its own id,
+  // 'e-mail-2', carrying exactly the triple this row needs (en/nl "E-mail", ar "البريد الإلكتروني",
+  // matching design/reference/*/settings.png in all three languages) — no more per-language branch.
+  { key: 'mail', label: (l) => t('e-mail-2', l), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
   { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
   { key: 'import', label: (l) => t('importeren', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
   { key: 'backup', label: (l) => t('back-up', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('laatste-vandaag-14-02', l) },
@@ -357,7 +356,18 @@ export function useLogLines(filter: LogFilter): { text: string; error: boolean }
 // ---------------------------------------------------------------------------------------------
 // About (prototype/parts/4c-extra-screens.html:212-225, Screen/SettingsAbout) — version/server are
 // technical identifiers (like a build number or an IBAN), not sentence-level UI text; no lang needed.
+// review fix-round-1: outside demo, the version reads the real app config (task-3-brief.md Step 4)
+// instead of the prototype's fixture text. `Constants.nativeBuildVersion` was removed from expo-constants
+// some SDKs ago (the docs now point at expo-application's Application.nativeBuildVersion instead, which
+// isn't installed here) — it still type-checks (NativeConstants intersects Record<string, any>) and
+// reads as `undefined` at runtime rather than throwing, so the build suffix is dropped when it's unset
+// instead of ever rendering "(build undefined)".
 // ---------------------------------------------------------------------------------------------
 export interface AboutModel { version: string; server: string }
-export function aboutModel(): AboutModel { return { version: '0.1 (build 42)', server: 'Kompas.Api 0.8' }; }
-export function useAbout(): AboutModel { return aboutModel(); }
+export function aboutModel(demo: boolean): AboutModel {
+  if (demo) return { version: '0.1 (build 42)', server: 'Kompas.Api 0.8' };
+  const version = Constants.expoConfig?.version ?? '';
+  const build = Constants.nativeBuildVersion as string | number | undefined;
+  return { version: build ? `${version} (build ${build})` : version, server: 'Kompas.Api 0.8' };
+}
+export function useAbout(): AboutModel { return aboutModel(useSession((s) => s.demo)); }

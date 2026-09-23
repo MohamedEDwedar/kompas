@@ -31,9 +31,7 @@ test('demo rows (Server, Telegram) show in demo mode', async () => {
 
 test('rows render in the prototype order (Server first, About last)', async () => {
   const { getAllByText } = await renderScreen(true);
-  // 'e-mail' lowercase, not 'E-mail': a known (sub-pixel-diff) deviation from the prototype's literal
-  // capitalisation — see useSettingsDemo.ts's HUB_DEFS comment and task-3-report.md.
-  const names = ['Server', 'Banks', 'Receipts', 'e-mail', 'AI', 'Import', 'Backup', 'Telegram', 'Notifications', 'Language & theme', 'Diagnostics', 'About'];
+  const names = ['Server', 'Banks', 'Receipts', 'E-mail', 'AI', 'Import', 'Backup', 'Telegram', 'Notifications', 'Language & theme', 'Diagnostics', 'About'];
   const escaped = names.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(names);

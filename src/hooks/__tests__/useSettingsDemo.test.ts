@@ -1,3 +1,8 @@
+// review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
+// (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
+// depending on whatever jest-expo's own Constants mock happens to return (an empty {} expoConfig).
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));
+
 import {
   hubRows, banksModel, bankDetail, receiptSourcesModel, mailModel, aiSettingsModel, backupModel,
   notificationSettingsModel, diagnosticsModel, logLines, aboutModel,
@@ -41,12 +46,14 @@ test('hub rows translate to English', () => {
 // every language so a regression like that fails here instead of only showing up as a lowercase slug on
 // screen. 'AI'/'Telegram' are proper nouns with no dict entry in any language (checked design/reference/
 // {en,nl,ar}/settings.png — all three show the bare literal), so tr() passes them through unchanged.
+// 'mail': task-3 review fix-round-1 — extract.mjs's id-dedup bug (fixed there) used to silently drop
+// "E-mail"'s own string entry; design/strings.json's 'e-mail-2' id now carries it correctly in all three
+// languages ("E-mail" capitalised en/nl, matching the prototype's literal DOM text; ar's
+// 'البريد الإلكتروني' matching design/reference/ar/settings.png), so useSettingsDemo.ts reads one id
+// for every language instead of the old ar-only branch onto the unrelated 'e-mailadres' id.
 const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
-  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'e-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
-  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'e-mail', ai: 'AI', import: 'Import', backup: 'Backup', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
-  // 'mail' ar: task-3-brief.md controller ruling 9 — design/reference/ar/settings.png shows
-  // 'البريد الإلكتروني' (the prototype's own AR translation of the hub row's literal "E-mail" text,
-  // prototype/parts/10-extra-i18n.html), not the lowercase 'e-mail' id's 'بريد' this used before.
+  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'E-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
+  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'E-mail', ai: 'AI', import: 'Import', backup: 'Backup', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
   ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'البريد الإلكتروني', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
 };
 test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its raw id (%s)', (lang) => {
@@ -138,6 +145,10 @@ test('log lines: nine prototype lines, one error, filterable by category', () =>
   expect(logLines('ai')).toHaveLength(1);
 });
 
-test('about: version and server', () => {
-  expect(aboutModel()).toEqual({ version: '0.1 (build 42)', server: 'Kompas.Api 0.8' });
+test('about: demo mode uses the prototype fixture', () => {
+  expect(aboutModel(true)).toEqual({ version: '0.1 (build 42)', server: 'Kompas.Api 0.8' });
+});
+
+test('about: outside demo, version comes from Constants.expoConfig + nativeBuildVersion', () => {
+  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: 'Kompas.Api 0.8' });
 });

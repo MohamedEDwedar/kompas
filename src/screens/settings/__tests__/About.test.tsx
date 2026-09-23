@@ -4,6 +4,9 @@ import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+// review fix-round-1: outside demo mode, About's version row reads Constants.expoConfig/.nativeBuildVersion
+// (src/hooks/useSettingsDemo.ts's aboutModel) — mocked so that behaviour is deterministic here too.
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' }, nativeBuildVersion: 44 } }));
 
 afterEach(() => {
   useSession.setState({ lang: 'en', demo: false });
@@ -22,11 +25,18 @@ test('Server row (demo-only) shows in demo mode', async () => {
   expect(getByText('Kompas.Api 0.8')).toBeTruthy();
 });
 
-test('shows version and the privacy note', async () => {
-  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
+test('demo mode shows the prototype fixture version and the privacy note', async () => {
+  useSession.setState({ lang: 'en', demo: true, theme: 'light' });
   const { getByText } = await render(<About />);
   expect(getByText('0.1 (build 42)')).toBeTruthy();
   expect(getByText('Your data stays on your phone.')).toBeTruthy();
+});
+
+test('outside demo mode, the version reads the real app config instead of the fixture', async () => {
+  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
+  const { getByText, queryByText } = await render(<About />);
+  expect(getByText('1.2.3 (build 44)')).toBeTruthy();
+  expect(queryByText('0.1 (build 42)')).toBeNull();
 });
 
 test('Licences/Privacy rows do not crash when pressed (no destination, no toast id)', async () => {
