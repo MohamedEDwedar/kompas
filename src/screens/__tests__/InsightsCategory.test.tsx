@@ -52,3 +52,15 @@ test('omits the median/reference caption when the category has neither', async (
   const { queryByText } = await renderScreen(baseModel({ medianCents: null, referenceCents: null }));
   expect(queryByText(/Solid line/)).toBeNull();
 });
+
+test('outside demo the legend is composed over the real median and Nibud reference', async () => {
+  useSession.setState({ demo: false });
+  const { getByText } = await renderScreen(baseModel({ medianCents: 31000, referenceCents: 40000 }));
+  expect(getByText('Solid line: your median € 310 · dashed: Nibud € 400')).toBeTruthy();
+});
+
+test('in Arabic the composed legend is translated too', async () => {
+  useSession.setState({ demo: false });
+  const { queryByText } = await renderScreen(baseModel({ medianCents: 31000, referenceCents: 40000 }), 'ar');
+  expect(queryByText(/Doorgetrokken/)).toBeNull();
+});

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T15:04:39.620Z",
+  "generated": "2026-09-23T15:28:41.793Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 869,
@@ -4551,6 +4551,11 @@
       "source": "/^Kleine, vaak terugkerende uitgaven\\. Samen (€ [\\d.,]+) deze periode\\.$/",
       "en": "Small, frequently recurring expenses. $1 together this period.",
       "ar": "مصروفات صغيرة متكررة. معًا $1 هذه الفترة."
+    },
+    {
+      "source": "/^Doorgetrokken lijn: jouw mediaan (€ [\\d.,]+) · gestippeld: Nibud (€ [\\d.,]+)$/",
+      "en": "Solid line: your median $1 · dashed: Nibud $2",
+      "ar": "الخط المتصل: وسيطك $1 · المتقطع: Nibud $2"
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",

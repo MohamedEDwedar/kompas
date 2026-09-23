@@ -200,6 +200,11 @@
     "ar": "مصروفات صغيرة متكررة. معًا $1 هذه الفترة."
   },
   {
+    "source": "/^Doorgetrokken lijn: jouw mediaan (€ [\\d.,]+) · gestippeld: Nibud (€ [\\d.,]+)$/",
+    "en": "Solid line: your median $1 · dashed: Nibud $2",
+    "ar": "الخط المتصل: وسيطك $1 · المتقطع: Nibud $2"
+  },
+  {
     "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
     "en": "This replaces all data on this phone with the backup from today $1.",
     "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1."

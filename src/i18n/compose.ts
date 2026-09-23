@@ -469,3 +469,7 @@ export const lastBackup = (dayNl: string, time: string, lang?: Lang) => tr(`laat
 // Settings → Banken's summary line ("2 koppelingen · 3 rekeningen"): each half has its own rule.
 export const connectionsSummary = (connections: number, accounts: number, lang?: Lang) =>
   `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
+// InsightsLeaks' intro over the real leak total (prototype rule after `stil`, 9-i18n.html / 8-ar.html).
+export const leaksIntro = (amount: string, lang?: Lang) => tr(`Kleine, vaak terugkerende uitgaven. Samen ${amount} deze periode.`, lang);
+// InsightsCategory's chart legend over the real median and Nibud reference.
+export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Doorgetrokken lijn: jouw mediaan ${median} · gestippeld: Nibud ${reference}`, lang);
