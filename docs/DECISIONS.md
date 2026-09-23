@@ -297,3 +297,24 @@ screens that show them are built (the prototype is the source of truth, so the p
   and AR "مُسترد". No demo row is refunded, so no reference changed.
 - **Storage.** Migration `0003`: `transactions.refunded_at` (text, nullable, ISO date); `refunded = refunded_at IS NOT
   NULL`. Phase 6c's refund matching sets it. Until then only a manual write sets it.
+
+## 2026-09-23 — Closeout B: Settings on real data (hub, Banken, Bonnen, AI, Back-up)
+
+- **Not-configured presentation.** Outside demo, Settings reads a single snapshot (`src/hooks/useSettingsData.ts`):
+  - Phase 1's settings keys (`ai.<task>` and `ai.default`, `backup.*`, `notifications.quiet`);
+  - `bank_sessions`;
+  - accounts without an `external_id`, shown as the CAMT row;
+  - photo receipts this period.
+
+  Anything unset uses the prototype's own not-configured value, "Nog niets" (Screen/Plan-Empty), as a row value or as
+  a meta row inside an empty card. No new screen state was needed.
+- **Prototype strings.** Added through the prototype first, with EN and AR:
+  - "niet ingelogd", "bestellingen van goedgekeurde afzenders", "Kies eerst een map", "verlopen", "1 koppeling",
+    "1 rekening", "scan met de camera · 1 bon deze periode";
+  - rules for counted connections and accounts, photo receipts, "Lidl ✓/–, …", "<language>, <theme>",
+    "stil HH:MM–HH:MM", "laatste: <day> <time>", and the restore body for any day. These rules sit in
+    `9-i18n.html` / `8-ar.html` ahead of the global "bonnen"/"vandaag" fragments.
+- **Integrations stay in their phases.** Store logins (Phase 7/9), mailboxes (6c), the AI key in SecureStore and the
+  backup run and restore (Phase 1), and real bank detail (Phase 5) are not built. Real mode says so rather than
+  showing demo values: "niet ingelogd", "Nog niets", "Kies eerst een map". It never toasts a backup or restore it did
+  not make.
