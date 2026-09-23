@@ -74,7 +74,7 @@ function renderSheet(node: ReactNode) {
 // the end of each test (Jest's "did not exit" warning) — fake timers keep every test's run self-contained.
 beforeEach(() => {
   jest.useFakeTimers();
-  useSession.setState({ lang: 'en' });
+  useSession.setState({ lang: 'en', demo: false, state: null });
   useOverlay.setState({ sheet: { id: 'check' }, toast: null });
   mockUseToday.mockReturnValue({ data: model() });
   mockUseAccounts.mockReturnValue({
@@ -145,11 +145,13 @@ test('Cash defaults to Groceries selected and toasts on Save', async () => {
 });
 
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
+  // The fixed demo clock (DEMO_NOW, 13 Sep), not the wall clock: the balance day then reads "yesterday".
+  useSession.setState({ demo: true, state: null });
   const { getByText, getAllByText } = await renderSheet(<Accounts />);
   expect(getByText('Balance per account')).toBeTruthy();
   expect(getByText('ABN AMRO current')).toBeTruthy();
   // Triage #14: the prototype's sub lines — the balance day, and the savings goal with its own words.
-  expect(getByText(/^NL•• •••• 1234 · (yesterday|\d{1,2} [A-Z][a-z]{2})$/)).toBeTruthy(); // relative to the test clock
+  expect(getByText('NL•• •••• 1234 · yesterday')).toBeTruthy();
   expect(getByText('NL•• •••• 5678 · savings goal Buffer')).toBeTruthy();
   expect(getByText('not counted')).toBeTruthy();
   expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
