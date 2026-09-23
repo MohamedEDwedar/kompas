@@ -3,7 +3,7 @@ import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { MoneyText } from '@/components/MoneyText';
 import { List } from '@/components/List';
 import { useTheme } from '@/lib/theme';
@@ -23,7 +23,7 @@ function WishlistRow({ item, onPress }: { item: WishlistItemModel; onPress: () =
         <Txt style="meta" color={color[item.status.tone]} textStyle={{ marginTop: 2 }}>{item.status.text}</Txt>
       </View>
       <MoneyText cents={item.amountCents} size="m" />
-      <Icon name="chev-r" size={20} color={color['ink-3']} />
+      <RowChevron />
     </Press>
   );
 }

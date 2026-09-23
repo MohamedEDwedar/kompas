@@ -3,7 +3,7 @@ import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { Tile } from '@/components/Tile';
 import { Chip } from '@/components/Chip';
 import { Button } from '@/components/Button';
@@ -44,7 +44,7 @@ function ContractRow({ c, onPress }: { c: ContractModel; onPress: () => void }) 
             allows for it). */}
         {!!c.meta && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{c.meta}</Txt>}
       </View>
-      <Icon name="chev-r" size={20} color={color['ink-3']} />
+      <RowChevron />
     </Press>
   );
 }

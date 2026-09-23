@@ -5,7 +5,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Avatar } from '@/components/Avatar';
 import { Chip } from '@/components/Chip';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
@@ -58,7 +58,7 @@ export function PlanIncome() {
                 <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{s.meta}</Txt>
               </View>
               <MoneyText cents={s.amountCents} size="m" sign="plus" color={s.amountMuted ? color['ink-2'] : undefined} />
-              <Icon name="chev-r" size={20} color={color['ink-3']} />
+              <RowChevron />
             </Press>
           ))}
         </List>

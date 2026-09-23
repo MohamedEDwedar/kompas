@@ -3,7 +3,7 @@ import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { Avatar } from '@/components/Avatar';
 import { Chip } from '@/components/Chip';
 import { MoneyText } from '@/components/MoneyText';
@@ -36,7 +36,7 @@ function PurchaseRow({ p, onPress }: { p: LiabilityPurchaseModel; onPress?: () =
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{p.note}</Txt>
       </View>
       <MoneyText cents={p.amountCents} size="m" />
-      <Icon name="chev-r" size={20} color={color['ink-3']} />
+      <RowChevron />
     </View>
   );
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;

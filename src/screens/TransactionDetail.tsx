@@ -11,7 +11,7 @@ import { Chip } from '@/components/Chip';
 import { Card } from '@/components/Card';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { Icon, RowChevron } from '@/components/Icon';
 import { CopyBlock } from '@/components/CopyBlock';
 import { PurchasePlan } from '@/components/PurchasePlan';
 import { List } from '@/components/List';
@@ -153,7 +153,7 @@ export function TransactionDetail({ id }: { id: string }) {
                   <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
                 </View>
                 <MoneyText cents={receipt.totalCents} size="m" />
-                <Icon name="chev-r" size={20} color={color['ink-3']} />
+                <RowChevron />
               </Press>
             ) : (
               <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt')} />

@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
-import { Icon } from './Icon';
+import { RowChevron } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { MoneyText } from './MoneyText';
@@ -54,7 +54,7 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, chip, sh
         <MoneyText cents={amountCents} size="m" whole={amountWhole} color={amountMuted ? color['ink-2'] : undefined} />
         {delta && <Txt style="small" color={deltaColor} textStyle={{ fontSize: 13, lineHeight: 18 }}>{delta.text}</Txt>}
       </View>
-      {chevron && <Icon name="chev-r" size={20} color={color['ink-3']} />}
+      {chevron && <RowChevron />}
     </View>
   );
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;

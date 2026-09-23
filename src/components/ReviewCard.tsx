@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
-import { Icon } from './Icon';
+import { RowChevron } from './Icon';
 import { Card } from './Card';
 import { Tile } from './Tile';
 import { useTheme, categoryColor } from '@/lib/theme';
@@ -16,7 +16,7 @@ export function ReviewCard({ title, sub, onPress }: { title: string; sub: string
           <Txt weight="500">{title}</Txt>
           <Txt style="meta" color={color['ink-2']}>{sub}</Txt>
         </View>
-        <Icon name="chev-r" size={20} color={color['ink-3']} />
+        <RowChevron />
       </Card>
     </Press>
   );
