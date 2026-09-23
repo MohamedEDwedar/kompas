@@ -9,7 +9,7 @@ import { listBudgetsWithSpend } from '../budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
-import { getSetting } from '../settings';
+import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
 
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
@@ -145,6 +145,15 @@ test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async 
   expect(await getSetting<number>(db, 'payday')).toBe(24);
   expect(await getSetting<string>(db, 'lastSyncAt')).toBe('2026-09-13T12:02:00.000Z');
   expect(await getSetting(db, 'no-such-key')).toBeNull();
+});
+
+test('setSetting inserts a new key and updates an existing one', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  await setSetting(db, 'notifications.quiet', { from: '22:00', to: '07:00' });
+  expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '22:00', to: '07:00' });
+  await setSetting(db, 'notifications.quiet', { from: '23:00', to: '06:00' });
+  expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '23:00', to: '06:00' });
 });
 
 test('planTotals sums provisions, savings and liabilities and finds the Buffer goal', async () => {

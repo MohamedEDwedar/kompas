@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
+import { LtrText } from './primitives/LtrText';
 import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
@@ -8,12 +9,15 @@ import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function ListRow({ title, sub, tile, value, valueTone = 'default', chevron, onPress, right, chip, two }: {
+export function ListRow({ title, sub, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, two }: {
   title: string;
   sub?: string;
   tile?: { icon: IconName; color: string };
   value?: string;
   valueTone?: 'default' | 'tight' | 'over';
+  // Notifications' "Stille uren" row (22:00 – 07:00, prototype/parts/4-insights-settings.html:267)
+  // forces the time range LTR the same way LtrText does elsewhere, independent of the app language.
+  valueLtr?: boolean;
   chevron?: boolean;
   onPress?: () => void;
   right?: ReactNode;
@@ -47,7 +51,9 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', chevro
       </View>
       {right ?? (
         <>
-          {value && <Txt style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</Txt>}
+          {value && (valueLtr
+            ? <LtrText style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</LtrText>
+            : <Txt style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</Txt>)}
           {chevron && <Icon name="chev-r" size={20} color={color['ink-3']} />}
         </>
       )}

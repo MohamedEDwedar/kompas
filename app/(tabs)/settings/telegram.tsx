@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-telegram" />; }
+import { Telegram } from '@/screens/settings/Telegram';
+export default function Screen() { return <Telegram />; }

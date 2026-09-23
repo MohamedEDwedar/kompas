@@ -11,12 +11,14 @@ import { IncomeEdit } from '../IncomeEdit';
 import { CategoryPicker } from '../CategoryPicker';
 import { LinkReceipt } from '../LinkReceipt';
 import { ItemEdit } from '../ItemEdit';
+import { QuietHours } from '../QuietHours';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { setSetting } from '@/data/repos/settings';
 
 // Same pattern as src/screens/__tests__/Today.test.tsx: mock the data hooks so each sheet is tested
 // without a database, and stub expo-router's useRouter (only ever called inside onPress closures).
@@ -25,10 +27,16 @@ jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday')
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+// QuietHours calls getDb()/setSetting() directly (D3 Task 7 — the first UI write): expo-sqlite has no
+// native module under jest-expo's test environment, so the db layer is mocked here the same way the
+// data hooks above are, rather than exercising a real database from a component test.
+jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
+jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn().mockResolvedValue(undefined) }));
 const mockUseToday = useToday as unknown as jest.Mock;
 const mockUseAccounts = useAccountsSheet as unknown as jest.Mock;
 const mockUseCategories = useCategories as unknown as jest.Mock;
 const mockUseUnlinkedReceipts = useUnlinkedReceipts as unknown as jest.Mock;
+const mockSetSetting = setSetting as unknown as jest.Mock;
 
 function model(overrides: Partial<TodayModel> = {}): TodayModel {
   return {
@@ -195,6 +203,18 @@ test('ItemEdit defaults to the prototype seed, picks a subcategory chip and save
 test('ItemEdit seeds name/price from the pressed row when given props', async () => {
   const { getByLabelText } = await renderSheet(<ItemEdit name="Cucumber" priceCents={99} />);
   expect(getByLabelText('Name on the receipt').props.value).toBe('Cucumber');
+});
+
+test('QuietHours saves the from/to times and toasts on Save', async () => {
+  mockSetSetting.mockClear();
+  const { getByText, getByDisplayValue } = await renderSheet(<QuietHours />);
+  expect(getByText('Quiet hours')).toBeTruthy();
+  expect(getByDisplayValue('22:00')).toBeTruthy();
+  expect(getByDisplayValue('07:00')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'notifications.quiet', { from: '22:00', to: '07:00' });
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
 });
 
 test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
