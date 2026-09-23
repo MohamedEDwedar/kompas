@@ -1,12 +1,20 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { settings } from '../schema';
+import { log } from '@/lib/log';
 
 export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
   const row = rows[0];
   if (!row) return null;
-  return JSON.parse(row.value) as T;
+  // A malformed row (hand-edited db, a failed partial write) reads as "not set" and is logged, rather
+  // than throwing out of every query that reads settings (Today, Language & theme, Notifications).
+  try {
+    return JSON.parse(row.value) as T;
+  } catch (e) {
+    log.error('getSetting: malformed JSON, treating as unset', { key, error: String(e) });
+    return null;
+  }
 }
 
 // Upsert (the row may or may not exist yet). D3 task-3 (Language & theme: `lang`/`themeMode`) and

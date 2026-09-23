@@ -183,6 +183,19 @@ test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async 
   expect(await getSetting(db, 'no-such-key')).toBeNull();
 });
 
+test('getSetting returns null (and logs) for a malformed JSON value instead of throwing', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  raw.prepare("UPDATE settings SET value = ? WHERE key = 'payday'").run('{not json');
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(await getSetting<number>(db, 'payday')).toBeNull();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('getSetting: malformed JSON'));
+  } finally {
+    error.mockRestore();
+  }
+});
+
 test('setSetting inserts a new key and updates an existing one', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
