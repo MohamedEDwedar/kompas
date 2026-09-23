@@ -13,7 +13,8 @@ jest.mock('@/data/db', () => ({
 // Each seed call hands back a promise the test resolves by hand, so "before the seed completes" is observable.
 const mockSeeds: { state: string | null; resolve: () => void }[] = [];
 jest.mock('@/data/demo/seed', () => ({
-  seedDemo: (_db: unknown, state: string | null) => new Promise<void>((resolve) => { mockSeeds.push({ state, resolve }); }),
+  seedDemo: (_db: unknown, state: string | null) =>
+    new Promise<void>((resolve) => mockSeeds.push({ state, resolve })),
 }));
 
 let fetches = 0;
