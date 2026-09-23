@@ -166,6 +166,15 @@ test('Check reopened with a category and amount uses them', async () => {
   expect(getByText('Other would then be at € 130 of € 80.')).toBeTruthy();
 });
 
+// Review M4: the picker lists every variable category, not only budgeted ones. An unbudgeted one still shows
+// its name in the field (it used to fall back to "—"); only a budgeted one adds the category line.
+test('Check with an unbudgeted variable category shows its name and no category line', async () => {
+  mockUseCategories.mockReturnValue({ data: [{ id: 3, key: 'bezorgd', label: 'Bezorgd', kind: 'variable' }] });
+  const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey="bezorgd" />);
+  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: 'Delivery' });
+  expect(queryByText(/would then be at/)).toBeNull();
+});
+
 test('Check reopened with no category ("—") shows no category line', async () => {
   const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey={null} />);
   expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });

@@ -9,6 +9,7 @@ import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
+import { useCategories } from '@/hooks/useCategories';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { t, tr } from '@/i18n';
 import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
@@ -48,7 +49,11 @@ export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string
     </View>,
   );
 
+  // The picker lists every variable category (useCategories); only a budgeted one (useToday's categories)
+  // adds the "Kleding staat dan op …" line. The field shows the picked category's name either way.
+  const { data: allCategories } = useCategories();
   const category = categories.find((c) => c.categoryKey === catKey);
+  const catLabel = category?.label ?? allCategories?.find((c) => c.key === catKey)?.label;
 
   const verdict = useMemo(() => {
     if (!model?.cycle || !model.explain) return null;
@@ -82,9 +87,9 @@ export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string
       </View>
       <SelectField
         label={t('categorie-optioneel', lang)}
-        valueLabel={category ? tr(category.label, lang) : '—'}
+        valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
-          selectedKey: category?.categoryKey ?? null,
+          selectedKey: catKey,
           onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
           // Dismissing the picker (scrim) is a cancelled select: back to Check, unchanged, amount as typed.
           onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text }, true),
