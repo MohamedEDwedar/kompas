@@ -1,4 +1,6 @@
 import { t } from '@/i18n';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
 // (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
 // depending on whatever jest-expo's own Constants mock happens to return (an empty {} expoConfig).
@@ -174,4 +176,16 @@ test('about: demo mode uses the prototype fixture', () => {
 
 test('about: outside demo, version comes from Constants.expoConfig + nativeBuildVersion', () => {
   expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: 'Kompas.Api 0.8' });
+});
+
+// Closeout B: the real-data snapshot every Settings builder reads, loaded from a real (non-demo) database.
+describe('loadSettingsSnapshot on a real database', () => {
+  test('an empty database holds nothing configured and the owner-decision defaults', async () => {
+    const snap = await loadSettingsSnapshot(makeTestDb().db, new Date('2026-09-13T12:00:00Z'));
+    expect(snap).toEqual({
+      quiet: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
+      ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null },
+      backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
+    });
+  });
 });

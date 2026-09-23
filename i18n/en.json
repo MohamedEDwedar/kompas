@@ -841,5 +841,12 @@
   "inbox": "Inbox",
   "chat": "Chat",
   "check": "Check",
-  "terugbetaald": "refunded"
+  "terugbetaald": "refunded",
+  "1-koppeling": "1 connection",
+  "1-rekening": "1 account",
+  "scan-met-de-camera-1-bon-deze-periode": "scan with the camera · 1 receipt this period",
+  "niet-ingelogd": "not signed in",
+  "bestellingen-van-goedgekeurde-afzenders": "orders from approved senders",
+  "kies-eerst-een-map": "Choose a folder first",
+  "verlopen": "expired"
 }

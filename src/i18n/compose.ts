@@ -449,3 +449,20 @@ export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => t
 // Insights overview's OnlineShare pct line ("33 % van variabel", 4-insights-settings.html:19) — has its
 // own literal dictionary entry for the demo's 33.
 export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % van variabel`, lang);
+
+// Settings on real data (closeout B). Every one has a patterns.json rule (prototype/parts/9-i18n.html and
+// 8-ar.html, ahead of the global fragments), so any count, time or day translates; 1 is a dictionary entry.
+export const connectionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'koppeling', 'koppelingen')}`, lang);
+export const camtAccounts = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'rekening', 'rekeningen')} · geen koppeling`, lang);
+export const photoReceipts = (n: number, lang?: Lang) => tr(`scan met de camera · ${n} ${plural(n, 'bon', 'bonnen')} deze periode`, lang);
+export const receiptSourcesState = (lidl: boolean, ah: boolean, jumbo: boolean, lang?: Lang) => {
+  const mark = (on: boolean) => (on ? '✓' : '–');
+  return tr(`Lidl ${mark(lidl)}, AH ${mark(ah)}, Jumbo ${mark(jumbo)}`, lang);
+};
+// Language names are shown in their own script, as on the Language screen's Segmented control.
+const LANG_NAME: Record<Lang, string> = { en: 'English', nl: 'Nederlands', ar: 'العربية' };
+const THEME_NL = { light: 'licht', dark: 'donker', system: 'systeem' } as const;
+export const languageTheme = (shown: Lang, mode: keyof typeof THEME_NL, lang?: Lang) => tr(`${LANG_NAME[shown]}, ${THEME_NL[mode]}`, lang);
+export const quietHoursValue = (from: string, to: string, lang?: Lang) => tr(`stil ${from}–${to}`, lang);
+// dayNl is relativeDay(iso, now, 'nl') ("vandaag", "gisteren", "12 sep"); time is formatTime()'s "HH:MM".
+export const lastBackup = (dayNl: string, time: string, lang?: Lang) => tr(`laatste: ${dayNl} ${time}`, lang);

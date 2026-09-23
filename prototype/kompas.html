@@ -2476,6 +2476,14 @@ const AR_RULES = [
   [/^van (€ [\d.,]+) · (\d+) %$/, 'من $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · بعد الاحتياطي'],
   [/^(.+) niet meer actief\?$/, '$1 لم يعد نشطًا؟'], [/^(.+) op niet actief gezet$/, '$1 غير نشط الآن'],
   [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · هدف الادخار $2'],
+  [/^([3-9]|10) koppelingen$/, '$1 روابط'], [/^(\d+) koppelingen$/, '$1 ربطًا'],
+  [/^([3-9]|10) rekeningen$/, '$1 حسابات'], [/^(\d+) rekeningen$/, '$1 حسابًا'],
+  [/^([3-9]|10) rekeningen · geen koppeling$/, '$1 حسابات · بلا ربط'], [/^(\d+) rekeningen · geen koppeling$/, '$1 حسابًا · بلا ربط'],
+  [/^scan met de camera · ([3-9]|10) bonnen deze periode$/, 'مسح بالكاميرا · $1 إيصالات هذه الفترة'], [/^scan met de camera · (\d+) bonnen deze periode$/, 'مسح بالكاميرا · $1 إيصالًا هذه الفترة'],
+  [/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/, 'Lidl $1، AH $2، Jumbo $3'],
+  [/^(English|Nederlands|العربية), licht$/, '$1، فاتح'], [/^(English|Nederlands|العربية), donker$/, '$1، داكن'], [/^(English|Nederlands|العربية), systeem$/, '$1، النظام'],
+  [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'صامت $1–$2'],
+  [/^laatste: vandaag (\d{1,2}:\d{2})$/, 'الأخيرة: اليوم $1'], [/^laatste: gisteren (\d{1,2}:\d{2})$/, 'الأخيرة: أمس $1'], [/^laatste: (\d{1,2} \w+) (\d{1,2}:\d{2})$/, 'الأخيرة: $1 $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${AR_CATS[a]||a}، ${b} من ${c} يورو، ${{ 'op schema':'على المسار','voor op schema':'متقدّم','over':'تجاوز' }[d]||d}`],
   [/\bmaandelijks\b/g, 'شهريًا'], [/\bper kwartaal\b/g, 'كل ربع سنة'], [/\bjaarlijks\b/g, 'سنويًا'],
   [/\bbetaald\b/g, 'مدفوع'], [/\bverwacht\b/g, 'متوقع'], [/\bmediaan\b/g, 'الوسيط'],
@@ -2536,6 +2544,17 @@ const RULES = [
   [/^van (€ [\d.,]+) · (\d+) %$/, 'of $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · after buffer'],
   [/^(.+) niet meer actief\?$/, '$1 no longer active?'], [/^(.+) op niet actief gezet$/, '$1 set to inactive'],
   [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · savings goal $2'],
+  /* Settings on real data (closeout B): hub values, Banks, Receipts, Backup. Anchored, and ahead of the
+     global "bonnen"/"vandaag"/"gisteren" fragments below so the whole sentence wins. Counted nouns pair a
+     3-10 rule with the general one (Arabic plural vs singular-accusative). */
+  [/^([3-9]|10) koppelingen$/, '$1 connections'], [/^(\d+) koppelingen$/, '$1 connections'],
+  [/^([3-9]|10) rekeningen$/, '$1 accounts'], [/^(\d+) rekeningen$/, '$1 accounts'],
+  [/^([3-9]|10) rekeningen · geen koppeling$/, '$1 accounts · no connection'], [/^(\d+) rekeningen · geen koppeling$/, '$1 accounts · no connection'],
+  [/^scan met de camera · ([3-9]|10) bonnen deze periode$/, 'scan with the camera · $1 receipts this period'], [/^scan met de camera · (\d+) bonnen deze periode$/, 'scan with the camera · $1 receipts this period'],
+  [/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/, 'Lidl $1, AH $2, Jumbo $3'],
+  [/^(English|Nederlands|العربية), licht$/, '$1, light'], [/^(English|Nederlands|العربية), donker$/, '$1, dark'], [/^(English|Nederlands|العربية), systeem$/, '$1, system'],
+  [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'quiet $1–$2'],
+  [/^laatste: vandaag (\d{1,2}:\d{2})$/, 'last: today $1'], [/^laatste: gisteren (\d{1,2}:\d{2})$/, 'last: yesterday $1'], [/^laatste: (\d{1,2} \w+) (\d{1,2}:\d{2})$/, 'last: $1 $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${CATS[a]||a}, ${b} of ${c} euro, ${{ 'op schema':'on track','voor op schema':'ahead of pace','over':'over' }[d]||d}`],
   [/\bmaandelijks\b/g, 'monthly'], [/\bper kwartaal\b/g, 'quarterly'], [/\bjaarlijks\b/g, 'yearly'],
   [/\bbetaald\b/g, 'paid'], [/\bverwacht\b/g, 'expected'], [/\bmediaan\b/g, 'median'],
@@ -2605,6 +2624,7 @@ Object.assign(EN, {
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
 'terugbetaald':'refunded',
+'1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired',
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -2670,6 +2690,7 @@ Object.assign(AR, {
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
 'terugbetaald':'مُسترد',
+'1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],

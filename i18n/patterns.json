@@ -130,6 +130,86 @@
     "ar": "$1 · هدف الادخار $2"
   },
   {
+    "source": "/^([3-9]|10) koppelingen$/",
+    "en": "$1 connections",
+    "ar": "$1 روابط"
+  },
+  {
+    "source": "/^(\\d+) koppelingen$/",
+    "en": "$1 connections",
+    "ar": "$1 ربطًا"
+  },
+  {
+    "source": "/^([3-9]|10) rekeningen$/",
+    "en": "$1 accounts",
+    "ar": "$1 حسابات"
+  },
+  {
+    "source": "/^(\\d+) rekeningen$/",
+    "en": "$1 accounts",
+    "ar": "$1 حسابًا"
+  },
+  {
+    "source": "/^([3-9]|10) rekeningen · geen koppeling$/",
+    "en": "$1 accounts · no connection",
+    "ar": "$1 حسابات · بلا ربط"
+  },
+  {
+    "source": "/^(\\d+) rekeningen · geen koppeling$/",
+    "en": "$1 accounts · no connection",
+    "ar": "$1 حسابًا · بلا ربط"
+  },
+  {
+    "source": "/^scan met de camera · ([3-9]|10) bonnen deze periode$/",
+    "en": "scan with the camera · $1 receipts this period",
+    "ar": "مسح بالكاميرا · $1 إيصالات هذه الفترة"
+  },
+  {
+    "source": "/^scan met de camera · (\\d+) bonnen deze periode$/",
+    "en": "scan with the camera · $1 receipts this period",
+    "ar": "مسح بالكاميرا · $1 إيصالًا هذه الفترة"
+  },
+  {
+    "source": "/^Lidl ([✓–]), AH ([✓–]), Jumbo ([✓–])$/",
+    "en": "Lidl $1, AH $2, Jumbo $3",
+    "ar": "Lidl $1، AH $2، Jumbo $3"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), licht$/",
+    "en": "$1, light",
+    "ar": "$1، فاتح"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), donker$/",
+    "en": "$1, dark",
+    "ar": "$1، داكن"
+  },
+  {
+    "source": "/^(English|Nederlands|العربية), systeem$/",
+    "en": "$1, system",
+    "ar": "$1، النظام"
+  },
+  {
+    "source": "/^stil (\\d{1,2}:\\d{2})–(\\d{1,2}:\\d{2})$/",
+    "en": "quiet $1–$2",
+    "ar": "صامت $1–$2"
+  },
+  {
+    "source": "/^laatste: vandaag (\\d{1,2}:\\d{2})$/",
+    "en": "last: today $1",
+    "ar": "الأخيرة: اليوم $1"
+  },
+  {
+    "source": "/^laatste: gisteren (\\d{1,2}:\\d{2})$/",
+    "en": "last: yesterday $1",
+    "ar": "الأخيرة: أمس $1"
+  },
+  {
+    "source": "/^laatste: (\\d{1,2} \\w+) (\\d{1,2}:\\d{2})$/",
+    "en": "last: $1 $2",
+    "ar": "الأخيرة: $1 $2"
+  },
+  {
     "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
     "en": "(function)",
     "ar": "(function)"

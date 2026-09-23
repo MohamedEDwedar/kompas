@@ -1,21 +1,23 @@
-// Settings demo view models (Stage D3, Task 2). One pure builder per screen group, each taking the
-// current `lang` explicitly so it's testable without React (src/hooks/__tests__/useSettingsDemo.test.ts);
+// Settings view models (Stage D3, Task 2; real data in closeout B). One pure builder per screen group,
+// taking `lang` explicitly so it's testable without React (src/hooks/__tests__/useSettingsDemo.test.ts);
 // a thin `useXxx()` hook below each builder reads `useSession` and calls it.
 //
-// ponytail: every builder here is fixture-backed only (reads `fixture` from src/data/demo/fixture.ts
-// directly, synchronously — no db/repos). The brief's interface comment ("reading settings/bankSessions/
-// syncRuns/accounts otherwise") describes a real-data branch this task does not build: the Files list for
-// this task creates only this one hook file (no repos/*), the RED test below calls `hubRows()` as a plain
-// synchronous function, and the screens that would consume a real branch are still ScreenStub (later
-// tasks). Wiring `demo` to real repo queries is a real follow-up, not a speculative one — flagged in the
-// task-2 report for the controller.
+// Demo mode reads the prototype's fixture values directly and synchronously (the visual gate sees them on
+// the first frame). A real database goes through useSettingsData.ts's snapshot (settings rows, bank
+// sessions, accounts, receipts) and shows the truthful state, "Nog niets" where nothing is configured.
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
-import { activeCount, expiresInDays, moreItems, tabBadge } from '@/i18n/compose';
+import {
+  accountsCount, activeCount, camtAccounts, connectionsCount, expiresInDays, languageTheme, lastBackup, moreItems,
+  photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
+} from '@/i18n/compose';
+import { useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
+import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
+import { useClock } from '@/lib/clock';
 import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
 import { categoryColor } from '@/lib/theme';
 import { color } from '@theme';
-import { useSession, type Lang } from '@/state/session';
+import { useSession, type Lang, type ThemeMode } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
@@ -88,11 +90,35 @@ const HUB_DEFS: {
   { key: 'about', label: (l) => t('over', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
 ];
 
-export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[] {
+// Outside demo each value is what the database really holds (closeout B). Store logins, mailboxes and the
+// AI key live in later phases' stores (Phase 7/9, 6c, 1), so until then those read as not set up.
+export interface HubReal { snap: SettingsSnapshot; themeMode: ThemeMode; now: Date; version: string }
+function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
+  const nothing = t('nog-niets', lang);
+  switch (key) {
+    case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
+    case 'receipts': return receiptSourcesState(false, false, false, lang);
+    case 'mail': return nothing;
+    case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
+    case 'import': return tr('CAMT', lang);
+    case 'backup': {
+      const at = r.snap.backup.lastAt;
+      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'nl'), formatTime(at), lang) : nothing;
+    }
+    // 22:00–07:00 is the real default (docs/DECISIONS.md, defaults implied by the owner's answers).
+    case 'notifications': return quietHoursValue(r.snap.quiet?.from ?? '22:00', r.snap.quiet?.to ?? '07:00', lang);
+    case 'language': return languageTheme(lang, r.themeMode, lang);
+    case 'about': return tr(`Kompas ${r.version}`, lang);
+    default: return '';
+  }
+}
+
+export function hubRows({ demo, lang, real }: { demo: boolean; lang: Lang; real?: HubReal }): HubRow[] {
   return HUB_DEFS.filter((d) => demo || !d.demoOnly).map((d) => ({
     key: d.key,
     label: d.label(lang),
-    value: d.value(lang),
+    // Outside demo, values are blank until the snapshot has loaded.
+    value: demo ? d.value(lang) : real ? realHubValue(d.key, lang, real) : '',
     tile: { icon: d.icon, color: d.tileColor() },
     route: HUB_ROUTES[d.key],
     demoOnly: d.demoOnly,
@@ -102,7 +128,11 @@ export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[]
 export function useSettingsHub(): { rows: HubRow[] } {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
-  return { rows: hubRows({ demo, lang }) };
+  const themeMode = useSession((s) => s.themeMode);
+  const now = useClock();
+  const snap = useSettingsSnapshot();
+  const real = snap ? { snap, themeMode, now, version: Constants.expoConfig?.version ?? '' } : undefined;
+  return { rows: hubRows({ demo, lang, real }) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -280,6 +310,7 @@ export interface Provider {
   models_endpoint: boolean; recommended: { text: string[]; vision: string[] };
 }
 const PROVIDERS = providersJson as Provider[];
+const providerName = (id: string) => PROVIDERS.find((p) => p.id === id)?.displayName ?? id;
 
 export interface AiSettingsModel {
   tasks: { key: 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat'; label: string; value: string }[];
