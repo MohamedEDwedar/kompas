@@ -46,8 +46,17 @@ function tokenPass(text: string, lang: Lang): string {
 
 export function dirOf(lang: Lang): 'ltr' | 'rtl' { return lang === 'ar' ? 'rtl' : 'ltr'; }
 
+// prototype/parts/9-i18n.html:56 — every translated Arabic string gets an LTR isolate (LRI…PDI) around
+// each amount, so "من € 480" keeps "€ 480" in reading order instead of the bidi algorithm pulling the
+// euro sign to the other side ("480 €"). Same regex as the prototype; the lookbehind skips an amount
+// that an earlier tr()/t() pass already isolated (composers nest).
+const AMOUNT_RE = /(?<!⁦)[−+]?\s?€\s?[\d.,]+/g;
+export function isolateAmounts(text: string, lang: Lang): string {
+  return lang === 'ar' ? text.replace(AMOUNT_RE, (a) => `⁦${a}⁩`) : text;
+}
+
 export function t(id: string, lang: Lang = useSession.getState().lang): string {
-  return DICT[lang][id] ?? DICT.nl[id] ?? id;
+  return isolateAmounts(DICT[lang][id] ?? DICT.nl[id] ?? id, lang);
 }
 
 // Applies one matched rule against the ORIGINAL Dutch text (never against already-tokenised
@@ -75,6 +84,10 @@ function applyRule(nlText: string, re: RegExp, template: string, lang: Lang): st
 }
 
 export function tr(nlText: string, lang: Lang = useSession.getState().lang): string {
+  return isolateAmounts(translate(nlText, lang), lang);
+}
+
+function translate(nlText: string, lang: Lang): string {
   if (lang === 'nl') return nlText;
   const id = NL_TO_ID.get(nlText);
   if (id && DICT[lang][id]) return DICT[lang][id];

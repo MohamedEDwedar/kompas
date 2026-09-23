@@ -3,7 +3,7 @@
 // Each composer builds the Dutch source and hands it to tr(); the matching rule lives in
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
-import { tr } from './index';
+import { tr, isolateAmounts } from './index';
 import { useSession, type Lang } from '@/state/session';
 import { formatCents } from '@/lib/money';
 
@@ -110,7 +110,7 @@ const CATEGORY_AFTER_TEMPLATE: Record<Lang, (cat: string, after: string, limit: 
   ar: (c, a, l) => `${c} سيصبح ${a} من ${l}.`,
 };
 export const categoryAfter = (category: string, afterAmount: string, limitAmount: string, lang: Lang = useSession.getState().lang) =>
-  CATEGORY_AFTER_TEMPLATE[lang](tr(category, lang), afterAmount, limitAmount);
+  isolateAmounts(CATEGORY_AFTER_TEMPLATE[lang](tr(category, lang), afterAmount, limitAmount), lang);
 
 // HeroExplain's "Per dag, N dagen" row. No patterns.json rule covers an arbitrary N (only the demo's own
 // "Per dag, 11 dagen" has a literal dictionary id), so any other cycle length degrades to a partly-untranslated

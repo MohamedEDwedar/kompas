@@ -110,11 +110,11 @@ test('leaks, in the prototype hand-authored order, with each row\'s own meta sha
   // task-5-fix3.md item 1.
   const ar = buildLeaks({ now: DEMO_NOW, lang: 'ar', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
   expect(ar.rows.map((r) => r.meta)).toEqual([
-    '9 زيارات · الوسيط € 4,20',
-    '3 طلبات · الوسيط € 14,50',
+    '9 زيارات · الوسيط⁦ € 4,20⁩',
+    '3 طلبات · الوسيط⁦ € 14,50⁩',
     '12 إيصالات · 23 % من البقالة',
-    '6 زيارات · الوسيط € 4,20',
-    '8× · الوسيط € 4,50',
+    '6 زيارات · الوسيط⁦ € 4,20⁩',
+    '8× · الوسيط⁦ € 4,50⁩',
   ]);
 });
 test('health cards: tone and glyph can disagree (Discretionair, 7-js.html HEALTH)', () => {
@@ -175,7 +175,7 @@ test('product detail (Banaan)', () => {
   expect(en.delta).toBe('+ € 3,10 vs last period · rising');
   // task-5-fix3.md item 1.
   const ar = buildProduct({ now: DEMO_NOW, lang: 'ar', product: demoAnalytics.product }, 'Fruit', 'Banaan');
-  expect(ar.delta).toBe('+ € 3,10 مقارنة بالفترة السابقة · صاعد');
+  expect(ar.delta).toBe('⁦+ € 3,10⁩ مقارنة بالفترة السابقة · صاعد');
 });
 test('movers up/down, in the prototype order', () => {
   const m = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });

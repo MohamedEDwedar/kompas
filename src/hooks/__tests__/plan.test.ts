@@ -26,7 +26,7 @@ test('plan hub rows carry the prototype values', () => {
   expect(en.rows.map((r) => r.value)).toEqual(['€ 3.300 on the 24th', '€ 1.830 per month, 14 items', '€ 165 per month set aside', 'Buffer 32 %', '€ 1.120 per period', '€ 329 parked', '€ 412', 'Energy ends 1 Mar']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual(['€ 3.300 في يوم 24', '€ 1.830 شهريًا، 14 بندًا', '€ 165 شهريًا جانبًا', 'الاحتياطي 32 %', '€ 1.120 في الفترة', '€ 329 مؤجَّلة', '€ 412', 'الطاقة تنتهي 1 مارس']);
+  expect(ar.rows.map((r) => r.value)).toEqual(['⁦€ 3.300⁩ في يوم 24', '⁦€ 1.830⁩ شهريًا، 14 بندًا', '⁦€ 165⁩ شهريًا جانبًا', 'الاحتياطي 32 %', '⁦€ 1.120⁩ في الفترة', '⁦€ 329⁩ مؤجَّلة', '€ 412', 'الطاقة تنتهي 1 مارس']);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
@@ -83,7 +83,7 @@ test('budgets table, every row in the prototype BUDGETS order', () => {
   expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
   // task-5-fix3.md item 1.
   const ar = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.total).toBe('€ 1.120 في الفترة · 24 أغسطس – 23 سبتمبر');
+  expect(ar.total).toBe('⁦€ 1.120⁩ في الفترة · 24 أغسطس – 23 سبتمبر');
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
 });
 test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-149)', () => {
@@ -107,7 +107,7 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(en.rows.map((r) => r.coveredLabel)).toEqual(['covered', 'covered', 'not covered', null]);
   // task-5-fix3.md item 1.
   const ar = buildProvisions({ now: DEMO_NOW, lang: 'ar', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
-  expect(ar.rows.map((r) => r.meta)).toEqual(['يوليو · € 1.200 في السنة', 'يناير · € 385 في السنة', 'أبريل · € 400 في السنة', 'مايو · دخل']);
+  expect(ar.rows.map((r) => r.meta)).toEqual(['يوليو ·⁦ € 1.200⁩ في السنة', 'يناير ·⁦ € 385⁩ في السنة', 'أبريل ·⁦ € 400⁩ في السنة', 'مايو · دخل']);
   expect(ar.rows.map((r) => r.coveredLabel)).toEqual(['مغطّى', 'مغطّى', 'غير مغطّى', null]);
 });
 test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
@@ -156,8 +156,8 @@ test('goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.htm
   expect(en.afterBuffer).toEqual([{ id: 2, label: 'New laptop', sub: '€ 1.400 · after buffer', valueCents: 0 }]);
   // task-5-fix3.md item 1.
   const ar = buildGoals({ now: DEMO_NOW, lang: 'ar', goals: v.goals });
-  expect(ar.buffer).toEqual({ label: 'الاحتياطي', valueText: '€ 960', pct: 32, meta: 'من € 3.000 · 32 %', note: '€ 250 شهريًا · على المسار' });
-  expect(ar.afterBuffer).toEqual([{ id: 2, label: 'حاسوب محمول جديد', sub: '€ 1.400 · بعد الاحتياطي', valueCents: 0 }]);
+  expect(ar.buffer).toEqual({ label: 'الاحتياطي', valueText: '€ 960', pct: 32, meta: 'من⁦ € 3.000⁩ · 32 %', note: '⁦€ 250⁩ شهريًا · على المسار' });
+  expect(ar.afterBuffer).toEqual([{ id: 2, label: 'حاسوب محمول جديد', sub: '⁦€ 1.400⁩ · بعد الاحتياطي', valueCents: 0 }]);
 });
 test('income sources and seen list, in the prototype order (prototype/parts/4b-extra-screens.html:173-176)', () => {
   const v = fixtureViews(fixture);
@@ -195,8 +195,8 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   expect(en.purchases.map((p) => p.note)).toEqual(['3 × € 34,33 · next 5 Oct', 'Pay later · due 28 Sep', 'seen on bank 5 Aug · assign a shop']);
   // task-5-fix3.md item 1.
   const ar = buildLiabilities({ now: DEMO_NOW, lang: 'ar', liabilities: v.liabilities, purchases: v.liabilityPurchases });
-  expect(ar.meta).toBe('€ 412 لدى مزوّد واحد · القسط التالي 5 أكتوبر');
-  expect(ar.purchases.map((p) => p.note)).toEqual(['3 × € 34,33 · التالي 5 أكتوبر', 'ادفع لاحقًا · يستحق 28 سبتمبر', 'شوهد في البنك 5 أغسطس · عيّن متجرًا']);
+  expect(ar.meta).toBe('⁦€ 412⁩ لدى مزوّد واحد · القسط التالي 5 أكتوبر');
+  expect(ar.purchases.map((p) => p.note)).toEqual(['3 ×⁦ € 34,33⁩ · التالي 5 أكتوبر', 'ادفع لاحقًا · يستحق 28 سبتمبر', 'شوهد في البنك 5 أغسطس · عيّن متجرًا']);
 });
 test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanContracts)', () => {
   const v = fixtureViews(fixture);
