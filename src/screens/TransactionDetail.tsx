@@ -49,7 +49,7 @@ export function TransactionDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted row): the header stays so there is always a way back, and the
   // body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (tx === null) {
-    return <NotFound testID="screen-tx-detail" back={back} icon="tx" text={t('deze-transactie-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-tx-detail-notfound" back={back} icon="tx" text={t('deze-transactie-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   const isPending = tx.pending;

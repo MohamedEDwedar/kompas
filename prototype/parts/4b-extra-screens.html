@@ -134,6 +134,14 @@
         </div>
       </section>
 
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <section class="screen" id="s-tx-detail-notfound" data-tab="transactions" data-component="Screen/TransactionDetail-NotFound">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transacties</button></div>
+        <div class="scroll">
+          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Deze transactie is niet gevonden.</div><button class="btn secondary" onclick="go('transactions')">Naar transacties</button></div>
+        </div>
+      </section>
+
       <!-- ================= SCAN: failed ================= -->
       <section class="screen no-tabs" id="s-scan-failed" data-component="Screen/ScanFailed">
         <div class="header sub"><button class="back" onclick="go('scan-camera')"><svg class="i"><use href="#i-chev-l"/></svg>Annuleren</button></div>

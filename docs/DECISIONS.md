@@ -280,3 +280,10 @@ screens that show them are built (the prototype is the source of truth, so the p
   - Dismissing it (scrim or back) also reopens Check with the typed amount; see review I-2.
 - **Spec.** §5.12 describes the field and the pick mode.
 
+
+## 2026-09-23 — Stage D3 exit: the shared not-found state gets a prototype screen (close-out leftover M7)
+
+- **Why.** Four detail screens render one `NotFound` state (review M7, `src/components/NotFound.tsx`). Its strings were already in the prototype dictionaries, but the prototype had no frame for it, so nothing guarded it visually.
+- **Prototype.** `4b-extra-screens.html` gains `#s-tx-detail-notfound` (`Screen/TransactionDetail-NotFound`): the back header, then one EmptyState (`tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`) inside the usual `.scroll`. `7b-extra-js.html` lists it in the Transacties group. It is modelled like the other states (`transactions-empty`, `scan-failed`): a screen entry with en/nl/ar references. No new strings. The screen count goes from 61 to 62.
+- **App.** `routes.json` maps `tx-detail-notfound` to `/transactions/demo-tx-missing` (done). TransactionDetail's not-found root carries `screen-tx-detail-notfound`; NotFound pads its body by `space.screen`, like `.scroll`. Receipt detail, receipt review and fixed-cost detail keep the same state with their own icon, sentence and target.
+- **Spec.** §5.34 describes the variant.

@@ -577,6 +577,7 @@ Filter chips add **Rekening ▾**. Rows: a purchase seen in e-mail before the ba
 ### 5.34 Transaction detail — variants
 - **Fixed cost** (`TransactionDetail-Commitment`): card with toggle "Onderdeel van vaste last: Huur" (off = unlink), category, `Koppel bon` → Link-receipt sheet (5.42), bank description.
 - **Pending purchase** (`TransactionDetail-PendingPurchase`): amount, merchant avatar, chips `e-mail` · `in afwachting` · `Klarna`; PurchasePlan block; explanation "Nog niet gezien op je bankrekening. Telt al mee in Kleding deze periode; wordt samengevoegd zodra de betaling verschijnt."; items from the mail; category; footer actions "Betaald met cadeaukaart of contant" / "Negeer deze aankoop".
+- **Not found** (`TransactionDetail-NotFound`, id `tx-detail-notfound`): the id no longer resolves (stale link, deleted row). The back header stays, and the body is one EmptyState: `tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`. Receipt detail, receipt review and fixed-cost detail (5.39) use the same state with their own icon, sentence and target ("Deze bon is niet gevonden." / "Deze vaste last is niet gevonden.", `Naar vaste lasten`).
 
 ### 5.35 Scan — additions
 Camera shows the pill "Nog een foto (lange bon)". Failure frame (`ScanFailed`): step list with the failed step in `over`, message, `Opnieuw` / `Handmatig invoeren`. Item edit sheet (5.43) adds product and subcategory (F35).

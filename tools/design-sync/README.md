@@ -11,7 +11,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 ## Regenerate after a prototype change
 1. `python prototype/build.py`
 2. `node tools/design-sync/extract.mjs` → rewrites `design/tokens.json`, `design/strings.json`, `design/screens.json` from the prototype parts (no browser needed).
-3. `node tools/design-sync/capture-run.mjs` → serves `prototype/` on 127.0.0.1:8765 (`python -m http.server`), launches the repo's own Playwright Chromium at `deviceScaleFactor: 1` and runs `capture.mjs`. Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/` — 214 files, each clipped to exactly 412 × 915 from the `#phone` bounding box. Run `npx playwright install chromium` once beforehand.
+3. `node tools/design-sync/capture-run.mjs` → serves `prototype/` on 127.0.0.1:8765 (`python -m http.server`), launches the repo's own Playwright Chromium at `deviceScaleFactor: 1` and runs `capture.mjs`. Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/` — 218 files, each clipped to exactly 412 × 915 from the `#phone` bounding box. Run `npx playwright install chromium` once beforehand.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. `node tools/design-sync/gen-icons.mjs` → rewrites `src/components/icons.gen.ts` from the `<symbol id="i-…">` elements in `prototype/parts/2-shell.html`.
 6. Commit `design/`, `theme/`, `i18n/` together with the prototype change.

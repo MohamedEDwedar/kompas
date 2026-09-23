@@ -1306,6 +1306,14 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <section class="screen" id="s-tx-detail-notfound" data-tab="transactions" data-component="Screen/TransactionDetail-NotFound">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transacties</button></div>
+        <div class="scroll">
+          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Deze transactie is niet gevonden.</div><button class="btn secondary" onclick="go('transactions')">Naar transacties</button></div>
+        </div>
+      </section>
+
       <!-- ================= SCAN: failed ================= -->
       <section class="screen no-tabs" id="s-scan-failed" data-component="Screen/ScanFailed">
         <div class="header sub"><button class="back" onclick="go('scan-camera')"><svg class="i"><use href="#i-chev-l"/></svg>Annuleren</button></div>
@@ -2373,7 +2381,7 @@ const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>
 SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday']);
 SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty']);
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
-SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)']);
+SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)'], ['tx-detail-notfound','Detail — not found']);
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
@@ -2384,6 +2392,7 @@ Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
+  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail, receipt review and fixed-cost detail use the same state with their own icon, text and target.',
   'tx-detail-pending':'A purchase seen in e-mail before the bank: “e-mail” + “in afwachting” chips, Klarna plan, counts in Kleding already.',
   'plan-liabilities':'Klarna as a liability source: active paths (bank ✓, e-mail ✓), purchases with plans, unknown Klarna purchase to assign.',
   'plan-confirm-mail':'Discovery queue: unknown senders whose subject matched; only sender + subject were read.',

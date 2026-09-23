@@ -95,7 +95,8 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
 
 // An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).
 test('an unknown transaction shows the not-found state; its button goes to Transactions', async () => {
-  const { getByText } = await renderScreen(null);
+  const { getByText, getByTestId } = await renderScreen(null);
+  expect(getByTestId('screen-tx-detail-notfound')).toBeTruthy(); // the prototype's own state id
   expect(getByText('This transaction was not found.')).toBeTruthy();
   expect(getByText('Transactions')).toBeTruthy(); // the back header
   await fireEvent.press(getByText('To transactions'));

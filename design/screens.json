@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T12:31:19.001Z",
+  "generated": "2026-09-23T12:55:41.534Z",
   "size": {
     "width": 412,
     "height": 915
@@ -184,6 +184,17 @@
         "en": "reference/en/tx-detail-pending.png",
         "nl": "reference/nl/tx-detail-pending.png",
         "ar": "reference/ar/tx-detail-pending.png"
+      }
+    },
+    {
+      "id": "tx-detail-notfound",
+      "label": "Detail — not found",
+      "group": "Transacties",
+      "component": "Screen/TransactionDetail-NotFound",
+      "files": {
+        "en": "reference/en/tx-detail-notfound.png",
+        "nl": "reference/nl/tx-detail-notfound.png",
+        "ar": "reference/ar/tx-detail-notfound.png"
       }
     },
     {

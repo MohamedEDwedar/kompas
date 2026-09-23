@@ -97,6 +97,12 @@
       "group": "Transacties",
       "label": "Detail — pending purchase (mail, Klarna)"
     },
+    "tx-detail-notfound": {
+      "route": "/transactions/demo-tx-missing",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Detail — not found"
+    },
     "scan-camera": {
       "route": "/scan",
       "status": "done",
