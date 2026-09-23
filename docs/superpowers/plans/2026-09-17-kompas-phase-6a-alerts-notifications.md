@@ -420,7 +420,8 @@ git commit -m "6a: evaluateAlerts with dedupe, wired into sync"
 ### Task 5: Notification settings (kinds, quiet hours, mute) in `settings`
 
 **Files:**
-- Modify: `src/data/repos/settings.ts`, `src/hooks/useNotificationSettings.ts`, `src/screens/SettingsNotifications.tsx` (D3), `src/components/sheets/QuietHours.tsx` (D3)
+- Modify: `src/hooks/useNotificationSettings.ts`, `src/screens/settings/Notifications.tsx` (D3), `src/components/sheets/QuietHours.tsx` (D3)
+- Reuse (already shipped, closeout C — see docs/DECISIONS.md 2026-09-23): the split settings keys `notifications.kinds` (`Record<KindGroup, boolean>`), `notifications.quiet` (`{ from, to }`, 'HH:MM') and `notifications.mutedUntil` (ISO), and `muteFor24h(db, now)` in `src/data/repos/settings.ts`. The D3 screen and sheet already write these keys; do not add a second store or a second `muteFor24h`.
 - Create: `src/app/notifications/settings.ts`, `src/app/notifications/__tests__/settings.test.ts`
 
 **Interfaces:**
@@ -430,12 +431,12 @@ git commit -m "6a: evaluateAlerts with dedupe, wired into sync"
   export interface NotificationSettings { groups: Record<KindGroup, boolean>; quiet: { from: string; to: string }; mutedUntil: string | null }   // 'HH:MM'
   export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings; // all true except contracts=false (prototype), quiet 22:00–07:00, mutedUntil null
   export function groupOf(kind: AlertKind): KindGroup | null;  // daily: daily_allowance, stale_data · fixed: commitment_due, commitment_risk, commitment_missing, liability_due · payday: payday_save, savings_not_moved, income_missing · wishes: wish_decide, weekly_review · contracts: contract_expiring · bank: bank_session_expiring · null for inbox-only kinds
-  export function getNotificationSettings(db): Promise<NotificationSettings>;   // settings key 'notifications', JSON, defaults merged
-  export function setNotificationSettings(db, patch: Partial<NotificationSettings>): Promise<void>;
-  export function muteFor24h(db, now: Date): Promise<string>;  // returns mutedUntil ISO
+  export function getNotificationSettings(db): Promise<NotificationSettings>;   // reads notifications.kinds / notifications.quiet / notifications.mutedUntil, defaults merged per key
+  export function setNotificationSettings(db, patch: Partial<NotificationSettings>): Promise<void>;   // groups → notifications.kinds, quiet → notifications.quiet, mutedUntil → notifications.mutedUntil
+  export { muteFor24h } from '@/data/repos/settings';  // re-export of the shipped one (returns mutedUntil ISO), not a new implementation
   ```
 
-- [ ] **Step 1: Test** `groupOf` for every schedulable kind and `muteFor24h` → `mutedUntil` is `now + 24 h`. **Step 2:** run → FAIL. **Step 3:** implement; make the D3 screen's toggles call `setNotificationSettings` (optimistic via `useMutation` + invalidate `['notification-settings']`), the `Demp 24 uur` button call `muteFor24h` and toast composer `mutedUntil(time)` (`Gedempt tot morgen 14:02`), and the `QuietHours` sheet save `quiet`. Both trigger `NotificationScheduler.reschedule()` afterwards (Task 8). The `Stille uren` row value shows `quiet.from – quiet.to`.
+- [ ] **Step 1: Test** `groupOf` for every schedulable kind and `muteFor24h` → `mutedUntil` is `now + 24 h`. **Step 2:** run → FAIL. **Step 3:** implement over the existing keys; make the D3 screen's toggles call `setNotificationSettings` (optimistic via `useMutation` + invalidate `['notification-settings']`), the `Demp 24 uur` button call `muteFor24h` and toast composer `mutedUntil(time)` (`Gedempt tot morgen 14:02`), and the `QuietHours` sheet save `quiet`. Both trigger `NotificationScheduler.reschedule()` afterwards (Task 8). The `Stille uren` row value shows `quiet.from – quiet.to`.
 
 - [ ] **Step 4:** `npx jest src/app/notifications` pass; visual test for `settings-notifications` still green (demo settings row seeded with the defaults). Commit.
 
