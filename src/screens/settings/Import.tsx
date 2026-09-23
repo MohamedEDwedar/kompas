@@ -49,7 +49,7 @@ export function Import() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
           {t('download-een-camt-053-bestand-in-de-abn-amro-app', lang)}
         </Txt>
-        <Button label={t('kies-camt-bestand', lang)} variant="primary" style={{ marginTop: 24 }} onPress={demo ? start : () => showToast('')} />
+        <Button label={t('kies-camt-bestand', lang)} variant="primary" style={{ marginTop: 24 }} onPress={demo ? start : () => showToast(t('kies-camt-bestand', lang))} />
 
         <View style={{ marginTop: 24 }}>
           {step === 'reading' && <SyncStatus state="syncing" text={t('bestand-lezen', lang)} />}
