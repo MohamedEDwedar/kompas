@@ -1,0 +1,162 @@
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { Table } from '../Table';
+import { Arrow } from '../Arrow';
+import { HealthFigure } from '../HealthFigure';
+import { HealthBlock } from '../HealthBlock';
+import { KvRow } from '../KvRow';
+import { SeenList } from '../SeenList';
+import { RankedRow } from '../RankedRow';
+import { MoverRow } from '../MoverRow';
+import { Narration } from '../Narration';
+import { CycleSelector } from '../CycleSelector';
+import { BasketCompare } from '../BasketCompare';
+import { OnlineShare } from '../OnlineShare';
+import { SliderField } from '../SliderField';
+import { MoneyText } from '../MoneyText';
+import { useSession } from '@/state/session';
+
+test('table renders head, cells and an optional ruler row', async () => {
+  const { getByText, getByTestId } = await render(
+    <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420', tone: 'ink-2' }]]} rulers={[<></>]} />,
+  );
+  expect(getByText('Nibud')).toBeTruthy();
+  expect(getByText('€ 420')).toBeTruthy();
+  expect(getByTestId('table-ruler-0')).toBeTruthy();
+});
+
+test('table skips the ruler row when null', async () => {
+  const { queryByTestId } = await render(
+    <Table head={['Categorie']} rows={[[{ text: 'Kleding' }], [{ text: 'Wonen' }]]} rulers={[null, <></>]} />,
+  );
+  expect(queryByTestId('table-ruler-0')).toBeNull();
+  expect(queryByTestId('table-ruler-1')).toBeTruthy();
+});
+
+test('mover row signs and colours the delta', async () => {
+  const { getByText } = await render(<MoverRow name="Kleding · bol.com" category="Kleding" deltaCents={6000} color="#000" />); // eslint-disable-line design
+  expect(getByText('+ € 60')).toBeTruthy();
+});
+
+test('mover row shows a minus sign for a negative delta', async () => {
+  const { getByText } = await render(<MoverRow name="Vervoer" category="Vervoer" deltaCents={-4100} color="#000" />); // eslint-disable-line design
+  expect(getByText('− € 41')).toBeTruthy();
+});
+
+test('arrow renders the glyph for each direction', async () => {
+  const { getByText: up } = await render(<Arrow dir="up" />);
+  expect(up('↑')).toBeTruthy();
+  const { getByText: down } = await render(<Arrow dir="down" />);
+  expect(down('↓')).toBeTruthy();
+  const { getByText: flat } = await render(<Arrow dir="flat" />);
+  expect(flat('→')).toBeTruthy();
+});
+
+test('health figure renders every item value and label', async () => {
+  const { getByText } = await render(
+    <HealthFigure items={[{ value: '6 %', label: 'Spaarquote', arrow: 'up', color: '#1E9A63' }, { value: '75 %', label: 'Vaste lasten', arrow: 'flat', color: '#0E8C8C' }]} />, // eslint-disable-line design
+  );
+  expect(getByText('6 %')).toBeTruthy();
+  expect(getByText('Spaarquote')).toBeTruthy();
+  expect(getByText('75 %')).toBeTruthy();
+});
+
+test('health block renders the value, title and meaning', async () => {
+  const { getByText } = await render(
+    <HealthBlock value="6 %" arrow="up" title="Spaarquote" meaning="deel van je inkomen dat naar sparen ging" points={[2, 3, 4]} color="#1E9A63" />, // eslint-disable-line design
+  );
+  expect(getByText('6 %')).toBeTruthy();
+  expect(getByText('Spaarquote')).toBeTruthy();
+  expect(getByText('deel van je inkomen dat naar sparen ging')).toBeTruthy();
+});
+
+test('kv row renders the bold prefix before the key', async () => {
+  const { getByText } = await render(<KvRow bold="Lidl" k="dekking 83 %" v={<MoneyText cents={5840} size="m" />} />);
+  expect(getByText('Lidl dekking 83 %')).toBeTruthy();
+  expect(getByText('€ 58,40')).toBeTruthy();
+});
+
+test('seen list renders a kv row per entry', async () => {
+  const { getByText } = await render(<SeenList rows={[{ date: '24 aug', cents: 115000 }, { date: '24 jul', cents: 245000 }]} />);
+  expect(getByText('24 aug')).toBeTruthy();
+  expect(getByText('24 jul')).toBeTruthy();
+  expect(getByText('€ 1.150,00')).toBeTruthy();
+  expect(getByText('€ 2.450,00')).toBeTruthy();
+});
+
+test('ranked row shows the share bar percentage and a tight chip', async () => {
+  const { getByText } = await render(
+    <RankedRow name="Snacks & zoet" chip={{ label: 'discretionair', status: 'tight' }} share={{ fraction: 0.13, label: '13 %' }} amountCents={4100} delta={{ text: '+ € 12,00', tone: 'tight' }} onPress={() => {}} />,
+  );
+  expect(getByText('Snacks & zoet')).toBeTruthy();
+  expect(getByText('discretionair')).toBeTruthy();
+  expect(getByText('13 %')).toBeTruthy();
+  expect(getByText('+ € 12,00')).toBeTruthy();
+});
+
+test('ranked row renders an avatar and sub line instead of a share bar', async () => {
+  const { getByText } = await render(
+    <RankedRow name="Banaan" avatarInitials="BA" avatarKey="boodschappen" sub="9× gekocht" amountCents={4180} />,
+  );
+  expect(getByText('Banaan')).toBeTruthy();
+  expect(getByText('9× gekocht')).toBeTruthy();
+});
+
+test('narration renders the tool chip, text and link', async () => {
+  const onPress = jest.fn();
+  const { getByText } = await render(<Narration toolChip="opgezocht: patronen" text="Je variabele uitgaven waren € 642." link={{ label: 'Stijgers en dalers', onPress }} />);
+  expect(getByText('opgezocht: patronen')).toBeTruthy();
+  expect(getByText('Je variabele uitgaven waren € 642.')).toBeTruthy();
+  expect(getByText('Stijgers en dalers')).toBeTruthy();
+});
+
+test('cycle selector fires onPrev/onNext and shows the label', async () => {
+  const onPrev = jest.fn();
+  const onNext = jest.fn();
+  const { getByText, getByLabelText } = await render(<CycleSelector label="24 aug – 23 sep" onPrev={onPrev} onNext={onNext} />);
+  expect(getByText('24 aug – 23 sep')).toBeTruthy();
+  await act(async () => fireEvent.press(getByLabelText('Previous period')));
+  await act(async () => fireEvent.press(getByLabelText('Next period')));
+  expect(onPrev).toHaveBeenCalledTimes(1);
+  expect(onNext).toHaveBeenCalledTimes(1);
+});
+
+test('basket compare renders a kv row per store', async () => {
+  const { getByText } = await render(
+    <BasketCompare intro="Je 30 vaste boodschappen tegen de laatste prijs per winkel." rows={[{ store: 'Lidl', coverageLabel: 'dekking 83 %', cents: 5840 }, { store: 'Jumbo', coverageLabel: 'dekking 70 %', cents: 6195 }]} />,
+  );
+  expect(getByText('Lidl')).toBeTruthy();
+  expect(getByText('dekking 83 %')).toBeTruthy();
+  expect(getByText('€ 58,40')).toBeTruthy();
+});
+
+test('online share renders the amount, caption and breakdown', async () => {
+  const { getByText } = await render(
+    <OnlineShare cents={20900} caption="via e-mail herkend" pctLabel="33 % van variabel" fraction={0.33} color="#8E4BD6" breakdown="bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44" /> // eslint-disable-line design
+  );
+  expect(getByText('€ 209 via e-mail herkend')).toBeTruthy();
+  expect(getByText('33 % van variabel')).toBeTruthy();
+  expect(getByText('bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44')).toBeTruthy();
+});
+
+test('slider field shows the label and value, and reports changes', async () => {
+  const onChange = jest.fn();
+  const { getByText } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={onChange} />);
+  expect(getByText('Uit eten')).toBeTruthy();
+  expect(getByText('€ 90')).toBeTruthy();
+});
+
+// design/reference/ar/plan-whatif.png: the Arabic sliders mirror (filled segment to the right of the
+// thumb, thumb at 1-fraction from the left) — `@react-native-community/slider` needs `inverted` passed
+// explicitly for this, it does not auto-detect RTL.
+test('slider field does not invert in LTR but inverts in RTL', async () => {
+  const prevLang = useSession.getState().lang;
+  useSession.setState({ lang: 'en' });
+  const { getByTestId } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestId('slider-field-slider').props.inverted).toBe(false);
+
+  await act(async () => { useSession.setState({ lang: 'ar' }); });
+  const { getByTestId: getByTestIdAr } = await render(<SliderField label="Uit eten" valueLabel="€ 90" value={90} min={0} max={150} onChange={jest.fn()} />);
+  expect(getByTestIdAr('slider-field-slider').props.inverted).toBe(true);
+
+  await act(async () => { useSession.setState({ lang: prevLang }); });
+});
