@@ -233,7 +233,7 @@ test('ProviderPicker falls back to the first task when opened with no props (vis
 
 test('ProviderPicker switching provider updates the API-key field label', async () => {
   const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
-  await fireEvent.press(getByText('Google Gemini'));
+  await fireEvent.press(getByText('Gemini')); // segment shows the short label (ruling U); full name still in the field below
   expect(getByText('API key (Google Gemini)')).toBeTruthy();
 });
 
@@ -255,10 +255,20 @@ test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows t
 
 test("ProviderPicker's API-key placeholder follows the selected provider's key_hint, not DeepSeek's", async () => {
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
-  await fireEvent.press(getByText('Google Gemini'));
+  await fireEvent.press(getByText('Gemini'));
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('AIza…');
-  await fireEvent.press(getByText('Anders (OpenAI-compatible)'));
+  await fireEvent.press(getByText('Other')); // segment shows t('anders') — "Other" in English (i18n/en.json)
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('');
+});
+
+test('ProviderPicker segment labels are short and single-line; the custom preset shows the translated "anders" id', async () => {
+  const { getByText, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('DeepSeek')).toBeTruthy();
+  expect(getByText('Gemini')).toBeTruthy();
+  expect(getByText('OpenAI')).toBeTruthy();
+  expect(getByText('Other')).toBeTruthy(); // t('anders', 'en') — i18n/en.json's "anders" -> "Other"
+  expect(queryByText('Google Gemini')).toBeNull();
+  expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });
 
 test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {

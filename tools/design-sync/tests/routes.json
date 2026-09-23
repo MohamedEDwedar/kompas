@@ -388,6 +388,6 @@
     "sh-contract": { "route": "/?sheet=sh-contract", "status": "planned", "label": "ContractEdit" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "planned", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
-    "sh-provider": { "route": "/?sheet=sh-provider", "status": "planned", "label": "ProviderPicker" }
+    "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" }
   }
 }

@@ -12,13 +12,16 @@ import { useAiSettings, type AiSettingsModel } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
 
-// prototype/parts/5b-extra-sheets.html:132-141 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
+// prototype/parts/5b-extra-sheets.html:132-146 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
 // Categoriseren row. Provider list (controller ruling P, task-6 fix round 1): the prototype itself was
 // updated to kompas-ui-spec.md §4.2's presets (config/providers.json — "the provider list is rendered
-// from providers.json, so adding a preset is config, not UI") to match the app, so there is no longer a
-// prototype/code difference here. `task` is the task key the sheet was opened for (task-6-brief:
-// `openSheet('provider', { task: 'categorise' })`); undefined (the `?sheet=sh-provider` visual-gate
-// route) falls back to the first task, matching the prototype's only wired call site.
+// from providers.json, so adding a preset is config, not UI") to match the app. Segment labels (ruling U,
+// fix round 2): the Segmented control shows each preset's short, single-line name (`provider.short`, or
+// the translated `anders` string for the one preset that has none — "Anders" is copy, not a brand name);
+// the full display name still shows via the API-key field label below, same as the prototype. `task` is
+// the task key the sheet was opened for (task-6-brief: `openSheet('provider', { task: 'categorise' })`);
+// undefined (the `?sheet=sh-provider` visual-gate route) falls back to the first task, matching the
+// prototype's only wired call site.
 export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][number]['key'] } = {}) {
   const lang = useSession((s) => s.lang);
   const { closeSheet, openSheet, showToast } = useOverlay();
@@ -55,7 +58,7 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
     <>
       <Txt style="title">{activeTask.label}</Txt>
       <FieldShell label={t('aanbieder', lang)}>
-        <Segmented options={providers.map((p) => p.displayName)} value={providerIndex} onChange={setProviderIndex} />
+        <Segmented options={providers.map((p) => p.short ?? t('anders', lang))} value={providerIndex} onChange={setProviderIndex} />
       </FieldShell>
       <Field label={t('model', lang)} value={model} onChange={setModel} ltr />
       {/* fix round 1 (security): `secure` is back on — a typed key must never render as plain text.
