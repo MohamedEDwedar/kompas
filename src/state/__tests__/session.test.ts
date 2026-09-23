@@ -1,4 +1,5 @@
-import { sessionFromParams, useSession } from '../session';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPersistedDemo, persistDemo, sessionFromParams, useSession } from '../session';
 
 test('parses lang, demo and state from URL params', () => {
   expect(sessionFromParams({ lang: 'ar', demo: '1', state: 'setup' })).toEqual({ lang: 'ar', demo: true, state: 'setup' });
@@ -9,4 +10,33 @@ test('ignores unknown lang and missing values', () => {
 test('store defaults to en, light, no demo', () => {
   const s = useSession.getState();
   expect([s.lang, s.theme, s.demo, s.state]).toEqual(['en', 'light', false, null]);
+});
+
+// Task 8's native demo toggle (Diagnostics screen): persistDemo() writes 'kompas.demo', loadPersistedDemo()
+// reads it back into the store. jest-expo's default test platform is 'ios' (not 'web'), so both run their
+// real (non-no-op) branch here.
+describe('demo persistence (native)', () => {
+  beforeEach(async () => { await AsyncStorage.clear(); useSession.setState({ demo: false }); });
+
+  test('persistDemo writes kompas.demo; loadPersistedDemo reads it back into the store', async () => {
+    await persistDemo(true);
+    expect(await AsyncStorage.getItem('kompas.demo')).toBe('1');
+    useSession.setState({ demo: false }); // simulate a fresh app launch's default before the read resolves
+    await loadPersistedDemo();
+    expect(useSession.getState().demo).toBe(true);
+  });
+
+  test('persistDemo(false) round-trips to false', async () => {
+    await persistDemo(false);
+    expect(await AsyncStorage.getItem('kompas.demo')).toBe('0');
+    useSession.setState({ demo: true });
+    await loadPersistedDemo();
+    expect(useSession.getState().demo).toBe(false);
+  });
+
+  test('loadPersistedDemo is a no-op when nothing was ever persisted', async () => {
+    useSession.setState({ demo: true });
+    await loadPersistedDemo();
+    expect(useSession.getState().demo).toBe(true); // untouched: no stored key to override it
+  });
 });

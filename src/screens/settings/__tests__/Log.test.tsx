@@ -1,0 +1,44 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { Log } from '../Log';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+
+// showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  useSession.setState({ lang: 'en' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+});
+afterEach(() => jest.useRealTimers());
+
+test('"All" is the default filter: all nine demo lines render, one marked error', async () => {
+  const { getByText, getAllByText, getByTestId } = await render(<Log />);
+  expect(getByTestId('screen-settings-log')).toBeTruthy();
+  expect(getAllByText(/^\d\d:\d\d:\d\d /)).toHaveLength(9); // every line starts with an HH:MM:SS timestamp
+  expect(getByText(/bank\.sync abnamro ok inserted=3/)).toBeTruthy();
+  const errorLine = getByText(/bank\.sync abnamro ERROR timeout after 30s/);
+  expect(errorLine.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: expect.any(String) })]));
+});
+
+test('filter chips narrow the log lines (Errors: just the one error line; Bank: three bank lines)', async () => {
+  const { getByText, queryByText } = await render(<Log />);
+  await fireEvent.press(getByText('Errors'));
+  expect(getByText(/ERROR timeout after 30s/)).toBeTruthy();
+  expect(queryByText(/inserted=3 skipped=41/)).toBeNull();
+
+  await fireEvent.press(getByText('Bank'));
+  expect(getByText(/inserted=3 skipped=41/)).toBeTruthy();
+  expect(queryByText(/receipts\.lidl/)).toBeNull();
+});
+
+test('back header reads "Diagnostics"; "Export log" shows a toast', async () => {
+  const { getByText } = await render(<Log />);
+  await fireEvent.press(getByText('Diagnostics'));
+  expect(mockBack).toHaveBeenCalled();
+  await fireEvent.press(getByText('Export log'));
+  expect(useOverlay.getState().toast?.text).toBe('Log exported');
+});

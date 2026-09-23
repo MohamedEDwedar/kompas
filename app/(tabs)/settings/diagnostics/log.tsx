@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-log" />; }
+import { Log } from '@/screens/settings/Log';
+export default function Screen() { return <Log />; }

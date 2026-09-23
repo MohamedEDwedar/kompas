@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-diagnostics" />; }
+import { Diagnostics } from '@/screens/settings/Diagnostics';
+export default function Screen() { return <Diagnostics />; }

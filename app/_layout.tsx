@@ -1,7 +1,7 @@
 import { Stack, useGlobalSearchParams } from 'expo-router';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Platform, Text } from 'react-native';
-import { sessionFromParams, useSession } from '@/state/session';
+import { loadPersistedDemo, sessionFromParams, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
 import { getDb, useDbReady } from '@/data/db';
@@ -54,6 +54,10 @@ function DemoGate({ children }: PropsWithChildren) {
 export default function RootLayout() {
   const params = useGlobalSearchParams();
   const set = useSession((s) => s.set);
+  // Native-only persisted demo flag (Task 8), read once before the params effect below — on native
+  // there's no query string to race with (sessionFromParams' `demo` stays unset there), and on web
+  // loadPersistedDemo() is a no-op so ?demo=1 always wins.
+  useEffect(() => { loadPersistedDemo(); }, []);
   useEffect(() => { set(sessionFromParams(params as Record<string, string | string[] | undefined>)); }, [params, set]);
   return (
     <AppProviders>
