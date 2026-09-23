@@ -93,6 +93,16 @@ describe('Import', () => {
     await fireEvent.press(toToday);
     expect(mockPush).toHaveBeenCalledWith('/');
   });
+
+  test('outside demo the button toasts "Not available yet" and shows no demo counts', async () => {
+    useSession.setState({ demo: false });
+    const { getByText, queryByText } = await render(withQueryClient(<Import />));
+    await fireEvent.press(getByText('Choose CAMT file'));
+    await act(async () => { jest.advanceTimersByTime(1400); });
+    expect(queryByText('Reading file…')).toBeNull();
+    expect(queryByText('1.842 new, 0 duplicates, 2 accounts')).toBeNull();
+    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+  });
 });
 
 describe('Backup', () => {

@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 type ImportStep = 'idle' | 'reading' | 'assigning' | 'done';
 const STEP_MS = 700; // controller ruling: normalised step timing, not the prototype's own 900/2200ms
@@ -33,8 +34,12 @@ function useImportDemo() {
 export function Import() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { step, start } = useImportDemo();
+  // The CAMT import itself is a phase feature: outside demo the button says so instead of playing the
+  // demo's "1.842 nieuw" run.
+  const showToast = useActionToast();
 
   return (
     <View testID="screen-settings-import" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -44,7 +49,7 @@ export function Import() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
           {t('download-een-camt-053-bestand-in-de-abn-amro-app', lang)}
         </Txt>
-        <Button label={t('kies-camt-bestand', lang)} variant="primary" style={{ marginTop: 24 }} onPress={start} />
+        <Button label={t('kies-camt-bestand', lang)} variant="primary" style={{ marginTop: 24 }} onPress={demo ? start : () => showToast('')} />
 
         <View style={{ marginTop: 24 }}>
           {step === 'reading' && <SyncStatus state="syncing" text={t('bestand-lezen', lang)} />}
