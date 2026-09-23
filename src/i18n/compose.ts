@@ -200,3 +200,24 @@ export const weekRange = (startDay: string, endLabel: string, lang?: Lang) => tr
 // strings (formatCents). i18n/patterns.json has a real (non-"(function)") rule for this exact shape
 // (`^(€ [\d.,]+) van (€ [\d.,]+)$`), so this fully translates for any pair, not just the demo's.
 export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit}`, lang);
+
+// Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets). No patterns.json
+// rule covers an arbitrary name/amount pair, so wishTitle degrades to a partial token pass outside the
+// demo's own "Sneakers · € 80" (which is also the literal id's own value — see i18n/en.json's null EN
+// entry for "sneakers-eur-80"/"sneakers", reported as a missing-string concern in the task report).
+export const wishTitle = (name: string, cents: number, lang?: Lang) => tr(`${name} · ${formatCents(cents, { whole: true })}`, lang);
+// WishDecide's meta ("Geparkeerd op 6 sep"): dayLabel is a Dutch-source day label, same convention as
+// receiptSource/accountsCount above; only the demo's own "6 sep" is a literal dictionary entry.
+export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd op ${dayLabel}`, lang);
+// WishDecide's "Nog 7 dagen" toast ("Nog 7 dagen, tot 20 sep"): literal for the demo's own 7/"20 sep" pair.
+export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`Nog ${n} dagen, tot ${dayLabel}`, lang);
+// SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own
+// two senders; any other name degrades to a partial token pass.
+export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
+// GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
+export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
+// LiabilityCard's "Volgende termijn"/"Laatste betaling" values ("€ 103,00 · 5 okt"): amount is an
+// already-formatted string (formatCents), dayLabel a Dutch-source day label. No patterns.json rule
+// covers this shape, but tokenPass's own day-month rule (src/i18n/index.ts) translates the embedded
+// date generically, so this fully translates for any amount/day pair, not just the demo's own two.
+export const amountOn = (amount: string, dayLabel: string, lang?: Lang) => tr(`${amount} · ${dayLabel}`, lang);

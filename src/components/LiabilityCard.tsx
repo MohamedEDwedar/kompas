@@ -1,0 +1,50 @@
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { LtrText } from './primitives/LtrText';
+import { Avatar } from './Avatar';
+import { Button } from './Button';
+import { KvRow } from './KvRow';
+import { MoneyText } from './MoneyText';
+import { Card } from './Card';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { t, tr } from '@/i18n';
+import { amountOn } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+
+// prototype/parts/4b-extra-screens.html:217-222 `.card[data-component=LiabilityCard]`. `next`'s value
+// carries the `.t-amount` class (RTL-isolated per prototype/parts/1-head.html:124), `last`'s the
+// lighter `.t-meta` class (not in that isolate list) — see i18n/compose.ts's `amountOn`.
+export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, next, last, onAdjust, onAddPurchase }: {
+  name: string;
+  initials: string;
+  sourcesLabel: string;
+  outstandingCents: number;
+  next: { cents: number; date: string };
+  last: { cents: number; date: string };
+  onAdjust: () => void;
+  onAddPurchase: () => void;
+}) {
+  const lang = useSession((s) => s.lang);
+  const { color } = useTheme();
+  return (
+    <Card style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar initials={initials} categoryKey="openstaand" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{tr(sourcesLabel, lang)}</Txt>
+        </View>
+        <MoneyText cents={outstandingCents} size="l" />
+      </View>
+      <View style={{ marginTop: 8 }}>
+        <KvRow k={t('volgende-termijn', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />
+        <KvRow k={t('laatste-betaling', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents), last.date, lang)}</Txt>} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+        <View style={{ flex: 1 }}><Button label={t('saldo-aanpassen', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>
+        <View style={{ flex: 1 }}><Button label={t('aankoop-toevoegen', lang)} variant="secondary" height={40} fontSize={14} onPress={onAddPurchase} /></View>
+      </View>
+    </Card>
+  );
+}
