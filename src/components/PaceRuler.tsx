@@ -3,12 +3,14 @@ import { Txt } from './primitives/Txt';
 import { MoneyText } from './MoneyText';
 import { Press } from './primitives/Pressable';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
-import { tr } from '@/i18n';
+import { tr, dirOf } from '@/i18n';
+import { useSession } from '@/state/session';
 import { rulerLabel } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
 export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, elapsed, compact, onPress }: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over'; elapsed: number; compact?: boolean; onPress?: () => void }) {
   const { color } = useTheme();
+  const rtl = dirOf(useSession((s) => s.lang)) === 'rtl';
   const cat = categoryColor(categoryKey);
   const pct = status === 'over' ? 100 : Math.min(100, (spentCents / limitCents) * 100);
   const fill = status === 'fine' ? cat : statusColor(status).fg;
@@ -42,8 +44,10 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: track, marginTop: 8 }}>
         <View testID="ruler-fill" style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 4, backgroundColor: fill }} />
-        {/* `left` (not `start`) on purpose: the track mirrors as a whole in RTL, so the elapsed fraction is measured from the visual start regardless of writing direction. */}
-        <View testID="ruler-tick" style={{ position: 'absolute', top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: color.ink, left: `${(elapsed * 100).toFixed(1)}%` as `${number}%` }} />
+        {/* prototype/parts/7-js.html:91 `inset-inline-start:<tick>%` + 1-head.html:128 `.phone[dir="rtl"] .ruler .tick
+            {transform:translateX(100%)}`: measured from the inline start, and in RTL shifted one tick width (2px)
+            toward the end. RN transforms never mirror, so the +2 is the same physical shift as the CSS. */}
+        <View testID="ruler-tick" style={{ position: 'absolute', top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: color.ink, start: `${(elapsed * 100).toFixed(1)}%` as `${number}%`, ...(rtl && { transform: [{ translateX: 2 }] }) }} />
       </View>
     </Press>
   );
