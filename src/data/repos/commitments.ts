@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import { toIso } from '@/lib/dateMath';
 import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
@@ -181,13 +181,27 @@ export async function countCommitmentsToConfirm(db: Db): Promise<number> {
   }).length;
 }
 
-// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts. Non-demo mode has
-// no per-toggle commitment mapping yet (which real commitment is "the gym"/"Netflix" isn't modelled), so
-// it returns 0 for a toggle whose commitment isn't in the (real, still-empty this phase) table.
+// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts.
+// ponytail: non-demo mode has no per-toggle commitment mapping yet (which real commitment is "the
+// gym"/"Netflix" isn't modelled) — 0 for a toggle whose commitment isn't in the (real, still-empty this
+// phase) table; a real mapping table replaces this label lookup if that's ever wrong in practice.
 export async function getWhatIfToggleCents(db: Db, demo: boolean): Promise<{ gymCents: number; netflixCents: number }> {
   if (demo) return { gymCents: GYM_CENTS, netflixCents: NETFLIX_CENTS };
   const rows = await db.select({ label: commitments.label, amountCents: commitments.amountCents }).from(commitments).where(eq(commitments.active, 1));
   const byLabel = new Map(rows.map((r) => [r.label, r.amountCents]));
   return { gymCents: byLabel.get('Sportschool') ?? 0, netflixCents: byLabel.get('Netflix') ?? 0 };
+}
+
+// PlanFixedDetail's own status chip (task-5-fix2.md fix #6): "betaald" when a real transaction for this
+// commitment landed in the current cycle, otherwise "verwacht" — real for any commitment/cycle, demo and
+// non-demo alike (unlike the Gezien history/contract literals below, which have no real backing table).
+export async function getCommitmentPaidThisCycle(db: Db, commitmentId: number, cycleStart: string, cycleEnd: string): Promise<{ iso: string; cents: number } | null> {
+  const [row] = await db
+    .select({ bookingDate: transactions.bookingDate, amountCents: transactions.amountCents })
+    .from(transactions)
+    .where(and(eq(transactions.commitmentId, commitmentId), gte(transactions.bookingDate, cycleStart), lte(transactions.bookingDate, cycleEnd)))
+    .orderBy(desc(transactions.bookingDate))
+    .limit(1);
+  return row ? { iso: row.bookingDate, cents: -row.amountCents } : null;
 }
 

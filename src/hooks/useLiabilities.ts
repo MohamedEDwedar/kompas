@@ -80,7 +80,7 @@ export function useLiabilities() {
     queryKey: ['liabilities', demo, state, lang],
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
-      const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db)]);
+      const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);
       return buildLiabilities({ now, lang, liabilities, purchases });
     },
   });

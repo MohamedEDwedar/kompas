@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
-import { liabilities } from '../schema';
+import { liabilities, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 
 export interface LiabilityRow {
@@ -21,10 +21,18 @@ export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
 
 /**
  * PlanLiabilities' "Aankopen" list. No `purchases` table exists yet (fixture.ts: "Phase 6c moves it"),
- * so this returns the literal demo rows (src/data/demo/liabilities.ts) regardless of `db` — ponytail:
- * same pattern as repos/candidates.ts and repos/analytics.ts; Phase 6c replaces this body with a real
- * query and keeps the signature.
+ * so demo mode returns the literal rows (src/data/demo/liabilities.ts, with their own noteNl/chip second
+ * lines no real data backs yet); non-demo mode restores the real signal — unlinked manual transactions
+ * (no category, entered by hand rather than from a bank feed) — same as before the R4 fix, with a
+ * ponytail note that noteNl/chip have no real source yet either (task-5-fix2.md ruling W4).
  */
-export async function listLiabilityPurchases(_db: Db): Promise<LiabilityPurchaseRow[]> {
-  return LIABILITY_PURCHASES;
+export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
+  if (demo) return LIABILITY_PURCHASES;
+  const rows = await db
+    .select({ name: transactions.displayName, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents })
+    .from(transactions)
+    .where(and(isNull(transactions.categoryId), eq(transactions.source, 'manual')));
+  // ponytail: no real note/chip source yet (Phase 6c's purchases table) — a real unlinked purchase shows
+  // its amount with an empty second line and no chip rather than an invented one.
+  return rows.map((t) => ({ name: t.name ?? t.descriptionRaw, amountCents: -t.amountCents, noteNl: '', chip: null }));
 }

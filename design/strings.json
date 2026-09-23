@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T02:15:53.478Z",
+  "generated": "2026-09-23T02:53:25.503Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 832,
+  "count": 839,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2924,6 +2924,41 @@
       "nl": "maandelijks, 24e",
       "en": "monthly, 24th",
       "ar": "شهريًا، يوم 24"
+    },
+    "maandelijks-1e": {
+      "nl": "maandelijks, 1e",
+      "en": "monthly, 1st",
+      "ar": "شهريًا، يوم 1"
+    },
+    "maandelijks-3e": {
+      "nl": "maandelijks, 3e",
+      "en": "monthly, 3rd",
+      "ar": "شهريًا، يوم 3"
+    },
+    "maandelijks-6e": {
+      "nl": "maandelijks, 6e",
+      "en": "monthly, 6th",
+      "ar": "شهريًا، يوم 6"
+    },
+    "maandelijks-9e": {
+      "nl": "maandelijks, 9e",
+      "en": "monthly, 9th",
+      "ar": "شهريًا، يوم 9"
+    },
+    "maandelijks-10e": {
+      "nl": "maandelijks, 10e",
+      "en": "monthly, 10th",
+      "ar": "شهريًا، يوم 10"
+    },
+    "maandelijks-15e": {
+      "nl": "maandelijks, 15e",
+      "en": "monthly, 15th",
+      "ar": "شهريًا، يوم 15"
+    },
+    "maandelijks-28e": {
+      "nl": "maandelijks, 28e",
+      "en": "monthly, 28th",
+      "ar": "شهريًا، يوم 28"
     },
     "je-30-vaste-boodschappen-tegen-de-laatste-prijs-": {
       "nl": "Je 30 vaste boodschappen tegen de laatste prijs per winkel.",

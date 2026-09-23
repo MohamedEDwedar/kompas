@@ -1,6 +1,8 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { commitments, goals, incomeSources, liabilities, provisions } from '../schema';
+import { goals, liabilities, provisions } from '../schema';
+import { countCommitmentsToConfirm } from './commitments';
+import { countIncomeSourcesToConfirm } from './income';
 import { HUB_COUNTS } from '../demo/plan';
 
 export interface PlanTotals {
@@ -45,16 +47,15 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
 // Plan hub (Task 5/6): "12 vaste lasten", "2 inkomen", "2 afzenders" (prototype/parts/3-scan-plan.html's
 // three chip badges) are hand-authored demo counts the fixture's own tables don't back 1:1 (task-5-fix1.md
 // ruling R5) — real once the fixed-cost confirm queue, income-source list and inbox-sender list exist for
-// real; in demo mode this returns the prototype's own literal numbers, in non-demo mode it computes what
-// it can from the (still-empty, this phase) real tables and reports 0 "afzenders" with a ponytail note.
+// real; in demo mode this returns the prototype's own literal numbers. In non-demo mode the badges count
+// items still waiting to be confirmed (task-5-fix2.md ruling W4), the same "sure" detector rule the
+// confirm queue itself uses (commitments.ts's countCommitmentsToConfirm / income.ts's
+// countIncomeSourcesToConfirm), not every active row.
 export async function getHubCounts(db: Db, demo: boolean): Promise<{ fixed: number; income: number; senders: number }> {
   if (demo) return HUB_COUNTS;
-  const [[fixedRow], [incomeRow]] = await Promise.all([
-    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(commitments).where(eq(commitments.active, 1)),
-    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(incomeSources).where(eq(incomeSources.active, 1)),
-  ]);
+  const [fixed, income] = await Promise.all([countCommitmentsToConfirm(db), countIncomeSourcesToConfirm(db)]);
   // ponytail: no inbox/sender ingestion table yet (Phase 2) — real "afzenders" count lands with it.
-  return { fixed: fixedRow?.n ?? 0, income: incomeRow?.n ?? 0, senders: 0 };
+  return { fixed, income, senders: 0 };
 }
 
 /**

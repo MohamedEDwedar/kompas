@@ -279,8 +279,9 @@ test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce th
   expect(fromDb).toEqual(fromFixture);
 
   const payday = 24;
-  const viaDb = buildFixed({ now: DEMO_NOW, lang: 'nl', payday, commitments: fromDb });
-  const viaFixture = buildFixed({ now: DEMO_NOW, lang: 'nl', payday, commitments: fromFixture });
+  const due = { dueCents: 0, paidCents: 0, next: null }; // not asserted here — only groups/rows are
+  const viaDb = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: true, payday, commitments: fromDb, due });
+  const viaFixture = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: true, payday, commitments: fromFixture, due });
   expect(viaDb).toEqual(viaFixture);
   expect(viaDb.groups.map((g) => g.title)).toEqual(['Wonen', 'Verzekeringen', 'Abonnementen']);
 });

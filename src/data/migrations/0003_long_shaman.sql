@@ -1,1 +1,0 @@
-ALTER TABLE `calendar_events` ADD `show_in_provisions` integer DEFAULT 1 NOT NULL;

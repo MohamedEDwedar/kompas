@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listWishlist, type WishlistRow } from '@/data/repos/wishlist';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
 import { decideInDays, parkedAmount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { daysBetween, toIso } from '@/lib/dateMath';
@@ -33,7 +33,7 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
     const decideNow = daysLeft <= 0;
     return {
       id: w.id,
-      label: w.label,
+      label: tr(w.label, i.lang),
       amountCents: w.amountCents,
       status: decideNow ? { text: t('beslis-nu', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
     };

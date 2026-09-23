@@ -1,6 +1,6 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
-import { CANDIDATES, type CandidateRaw } from '@/data/repos/candidates';
+import { CANDIDATES, type CandidateRaw } from '@/data/demo/candidates';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 import { HUB_COUNTS } from '@/data/demo/plan';
@@ -210,10 +210,14 @@ export function fixtureViews(f: Fixture) {
 
   return {
     state: null,
+    demo: true,
     payday,
     incomeCents,
     counts: HUB_COUNTS,
     fixed: { dueCents: dueTotal - paidCents, paidCents, next },
+    due: { dueCents: dueTotal - paidCents, paidCents, next },
+    cycle: { start: cycleStart, end: cycleEnd },
+    budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
     budgets,
     provisionsCents: f.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0),
     savingsCents: f.goals!.reduce((a, g) => a + g.monthlyContributionCents, 0),

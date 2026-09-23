@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listCommitmentDetails, type CommitmentDetailRow } from '@/data/repos/commitments';
+import { fixedDueAndPaid, listCommitmentDetails, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { getSetting } from '@/data/repos/settings';
 import { t, tr } from '@/i18n';
-import { expectedOn, notSeenPeriods, paidOn } from '@/i18n/compose';
+import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
@@ -13,6 +14,7 @@ export interface FixedRow {
   id: number;
   label: string;
   amountCents: number;
+  day: number | null; // dueDay for a monthly row (feeds cadenceLabel); null otherwise
   cadenceLabel: string;
   status: { text: string; tone: 'ink-2' | 'tight' };
 }
@@ -35,8 +37,10 @@ export type CommitmentDetail = CommitmentDetailRow;
 export interface FixedInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
   payday: number;
   commitments: CommitmentDetail[];
+  due: FixedDueAndPaid;
 }
 
 // PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
@@ -84,11 +88,28 @@ function isoToLocalDate(iso: string): Date {
 
 const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'maandelijks-2', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks-2' };
 
+// PlanFixed's second line for a monthly row is the prototype's own literal "maandelijks, Ne"
+// (3-scan-plan.html:115-130), one dictionary id per day — added via the design-change path for every day
+// the markup actually uses (task-5-fix2.md ruling W2; the prototype's own EN build showed the untranslated
+// Dutch ordinal for any day without one, a prototype defect fixed at the source, not papered over here).
+const MONTHLY_DAY_IDS = new Set([1, 3, 6, 9, 10, 15, 24, 28]);
+function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
+  if (c.cadence === 'monthly' && c.dueDay != null && MONTHLY_DAY_IDS.has(c.dueDay)) return t(`maandelijks-${c.dueDay}e`, lang);
+  // ponytail: a monthly day outside the demo's own set has no dictionary literal — bare cadence word only.
+  return t(CADENCE_ID[c.cadence], lang);
+}
+
 export function buildFixed(i: FixedInput): FixedModel {
-  // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is literal prototype text — the
-  // aggregate paid/due split depends on real transaction matching (src/data/repos/commitments.ts's
-  // fixedDueAndPaid), which this per-commitment day-of-month view doesn't have.
-  const summary = t('eur-1-830-per-maand-deze-periode-betaald-eur-680', i.lang);
+  // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
+  // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
+  const summary = i.demo
+    ? t('eur-1-830-per-maand-deze-periode-betaald-eur-680', i.lang)
+    : fixedSummary(
+        formatCents(i.due.dueCents + i.due.paidCents, { whole: true }),
+        formatCents(i.due.paidCents, { whole: true }),
+        formatCents(i.due.dueCents, { whole: true }),
+        i.lang,
+      );
 
   const visible = i.commitments.filter((c) => c.showInFixed);
   const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
@@ -99,9 +120,10 @@ export function buildFixed(i: FixedInput): FixedModel {
       title: tr(rows[0].categoryLabel, i.lang),
       rows: rows.map((c) => ({
         id: c.id,
-        label: c.label,
+        label: tr(c.label, i.lang),
         amountCents: c.amountCents,
-        cadenceLabel: t(CADENCE_ID[c.cadence], i.lang),
+        day: c.cadence === 'monthly' ? c.dueDay : null,
+        cadenceLabel: cadenceLabel(c, i.lang),
         status: commitmentStatus(c, i.now, i.payday, i.lang),
       })),
     }];
@@ -119,8 +141,10 @@ export function useFixed() {
     queryKey: ['fixed', demo, state, lang],
     queryFn: async (): Promise<FixedModel> => {
       const db = getDb();
-      const [payday, commitments] = await Promise.all([getSetting<number>(db, 'payday'), listCommitmentDetails(db)]);
-      return buildFixed({ now, lang, payday: payday ?? 1, commitments });
+      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const cycle = cycleFor(payday, now);
+      const [commitments, due] = await Promise.all([listCommitmentDetails(db), fixedDueAndPaid(db, cycle.start, cycle.end)]);
+      return buildFixed({ now, lang, demo, payday, commitments, due });
     },
   });
 }

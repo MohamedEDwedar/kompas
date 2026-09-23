@@ -235,3 +235,27 @@ screens that show them are built (the prototype is the source of truth, so the p
   capitalised Segmented-button forms, `maandelijks`→"Maandelijks", `jaarlijks`→"Jaarlijks"); `per-kwartaal-2`
   (lowercase) does exist as a one-off. `CandidateModel.cadenceLabel` and a few other lowercase, mid-sentence
   uses fall back to the capitalised id. Flagged rather than hand-edited into `i18n/`.
+
+## 2026-09-23 — Stage D2 execution facts (Task 5, fix round 2)
+
+- **The 14-vs-10 fixed-cost count.** `Screen/Plan`'s hub row keeps the prototype's own literal "14 posten"
+  (`fixedMonthlyPosts(amount, i.commitments.length, lang)` in `usePlan.ts`, over ALL 14 active commitments),
+  while `Screen/PlanFixed` shows only the prototype's own 10 rows (`3-scan-plan.html:113-131`). These are
+  deliberately different counts over the same table, not a bug: the hub's "posten" literally means "active
+  commitments" (14), the Fixed screen's own list is curated (10) — 4 active commitments (Disney+, Waterschap
+  Aa en Maas, Inboedel- & aansprakelijkheidsverzekering, Brabant Water) contribute to totals other D1
+  screens/tests already depend on (Today's € 1.830/€ 680/€ 1.150 figures) but were never in the prototype's
+  own PlanFixed markup.
+- **The `showInFixed` approach.** Rather than removing those 4 commitments (which D1 depends on) or inventing
+  a formula that happens to exclude them, `commitments.showInFixed` (schema.ts) is an explicit, nullable-
+  default-1 flag: 1 for the prototype's own 10 rows, 0 for the 4 that only ever appear in totals. `useFixed.ts`
+  filters on it before grouping; every other total (`fixedMonthlyPosts`, Today's rulers, `fixedDueAndPaid`)
+  reads the full active set, unfiltered. `commitments.sortOrder` is the same pattern for the Fixed screen's own
+  row order within a category, which isn't category-id order either (task-5-fix1.md ruling R2).
+- **"Gemeente" is the prototype's name, not "Gemeente Veghel".** Once confirmed, `Screen/PlanFixed`'s own row
+  literally reads "Gemeente" (`3-scan-plan.html:117`), not the longer name the *detected candidate* carries
+  before confirmation (`7-js.html` CANDIDATES / `src/data/demo/candidates.ts`: "Gemeente Veghel"). The
+  confirmed `commitments` fixture row (id 4) uses "Gemeente"; the candidate and the raw bank transaction/
+  merchant-rule text both keep "Gemeente Veghel" — the prototype's own CandidateEdit flow implies the owner
+  renames/shortens a detected candidate on confirmation, and this is that one instance of it (task-5-fix2.md
+  fix #1).
