@@ -18,6 +18,7 @@
   --shadow-card:0 1px 2px rgba(20,28,51,.05),0 8px 24px rgba(20,28,51,.07);
   --shadow-button:0 6px 16px rgba(37,87,214,.28);
   --shadow-fab:0 8px 20px rgba(37,87,214,.38);
+  --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
 }
 .phone[data-app-theme="dark"] {
   --color-paper:#0E1524; --color-sheet:#182238; --color-rule:#273350;
@@ -32,6 +33,7 @@
   --shadow-card:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
   --shadow-button:0 6px 16px rgba(58,111,224,.35);
   --shadow-fab:0 8px 20px rgba(58,111,224,.45);
+  --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
 }
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
@@ -292,7 +294,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .sheet-layer{position:absolute;inset:0;display:none;z-index:20}
 .sheet-layer[data-open]{display:block}
 .sheet-layer .scrim{position:absolute;inset:0;background:var(--color-scrim)}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--color-sheet);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;padding:8px var(--space-sheet) var(--space-sheet);display:flex;flex-direction:column;transform:translateY(100%);animation:sheet-in var(--dur-sheet) ease-out forwards;box-shadow:0 -12px 40px rgba(20,28,51,.18)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--color-sheet);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;padding:8px var(--space-sheet) var(--space-sheet);display:flex;flex-direction:column;transform:translateY(100%);animation:sheet-in var(--dur-sheet) ease-out forwards;box-shadow:var(--shadow-sheet)}
 @keyframes sheet-in{to{transform:none}}
 .sheet .handle{width:36px;height:4px;border-radius:2px;background:var(--color-rule);margin:0 auto 12px}
 .sheet .sheet-body{overflow-y:auto;min-height:0;flex:1}
