@@ -226,10 +226,16 @@ export const endsOn = (dayLabel: string, lang?: Lang) => tr(`loopt af ${dayLabel
 // each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4).
 export const perMonthNote = (amount: string, noteNl: string, lang?: Lang) => tr(`${amount} per maand · ${noteNl}`, lang);
 
-// PlanFixed's per-commitment cadence + day subtitle ("maandelijks, 24e"). Uses the lowercase
-// maandelijks-2 id (added via the design-change path, task-5-fix1.md ruling R7) — the ordinal ("24e")
-// itself still degrades to a partial token pass for en/ar outside the "op de Ne" pattern.
+// PlanIncome's primary-source subtitle ("maandelijks, 24e", prototype/parts/4b-extra-screens.html:173).
+// A dictionary literal for the demo's own day (added via the design-change path, task-5-fix1.md ruling
+// R7): EN "monthly, 24th", AR "شهريًا، يوم 24" — a proper ordinal/comma, not what the bare
+// `/\bmaandelijks\b/g` word rule alone produces (it only translates "maandelijks" and leaves ", 24e" and
+// its punctuation as-is). Any other day degrades to that partial token pass.
 export const monthlyOnDay = (day: number, lang?: Lang) => tr(`maandelijks, ${day}e`, lang);
+// PlanFixedDetail's "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191) — the
+// same literal with a provider prefix, its own dictionary entry (not composed from monthlyOnDay's output,
+// which would double-translate). Any other provider/day degrades the same way.
+export const commitmentMonthlyOnDay = (provider: string, day: number, lang?: Lang) => tr(`${provider} · maandelijks, ${day}e`, lang);
 
 // PlanBudgets/PlanProposal narration and PlanIncome/PlanLiabilities/PlanContracts meta lines (Task 5
 // hooks). Each composed sentence below is also a literal prototype demo string with its own dictionary
@@ -246,3 +252,9 @@ export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => 
 // niet bevestigd"). monthLabel is Dutch-source (formatDay-style month name via i18n/months.json).
 export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lang) =>
   tr(confirmed ? `jaarlijks, ${monthLabel}` : `jaarlijks, ${monthLabel} · niet bevestigd`, lang);
+
+// PlanGoals' Buffer kv ("€ 960" + "van € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
+// and a parked goal's "na buffer" sub-label (shown while its own monthly contribution is 0, waiting for
+// the buffer to fill first).
+export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`van ${targetAmount} · ${pct} %`, lang);
+export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · na buffer`, lang);

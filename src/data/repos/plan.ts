@@ -1,17 +1,13 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { budgets, commitments, goals, liabilities, provisions, wishlist } from '../schema';
+import { commitments, goals, incomeSources, liabilities, provisions } from '../schema';
+import { HUB_COUNTS } from '../demo/plan';
 
 export interface PlanTotals {
   provisionsMonthlyCents: number;
   savingsMonthlyCents: number;
   liabilitiesOutstandingCents: number;
   buffer: { targetCents: number; savedCents: number; monthlyCents: number } | null;
-  // Plan hub (Task 5/6): one bundled query for the hub's own row values.
-  fixedMonthlyCents: number;
-  fixedCount: number;
-  budgetsTotalCents: number;
-  wishlistParkedCents: number;
 }
 
 export async function planTotals(db: Db): Promise<PlanTotals> {
@@ -27,15 +23,6 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     .select({ v: sql<number>`coalesce(sum(${liabilities.currentBalanceCents}), 0)`.mapWith(Number) })
     .from(liabilities)
     .where(eq(liabilities.active, 1));
-  const [fixedRow] = await db
-    .select({ v: sql<number>`coalesce(sum(${commitments.amountCents}), 0)`.mapWith(Number), n: sql<number>`count(*)`.mapWith(Number) })
-    .from(commitments)
-    .where(eq(commitments.active, 1));
-  const [budgetsRow] = await db.select({ v: sql<number>`coalesce(sum(${budgets.limitCents}), 0)`.mapWith(Number) }).from(budgets);
-  const [wishlistRow] = await db
-    .select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) })
-    .from(wishlist)
-    .where(eq(wishlist.status, 'parked'));
 
   const [b] = await db
     .select({
@@ -52,11 +39,22 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     savingsMonthlyCents: savingsRow?.v ?? 0,
     liabilitiesOutstandingCents: liabilitiesRow?.v ?? 0,
     buffer: b ? { targetCents: b.targetCents, savedCents: b.manualBalanceCents ?? 0, monthlyCents: b.monthlyContributionCents } : null,
-    fixedMonthlyCents: fixedRow?.v ?? 0,
-    fixedCount: fixedRow?.n ?? 0,
-    budgetsTotalCents: budgetsRow?.v ?? 0,
-    wishlistParkedCents: wishlistRow?.v ?? 0,
   };
+}
+
+// Plan hub (Task 5/6): "12 vaste lasten", "2 inkomen", "2 afzenders" (prototype/parts/3-scan-plan.html's
+// three chip badges) are hand-authored demo counts the fixture's own tables don't back 1:1 (task-5-fix1.md
+// ruling R5) — real once the fixed-cost confirm queue, income-source list and inbox-sender list exist for
+// real; in demo mode this returns the prototype's own literal numbers, in non-demo mode it computes what
+// it can from the (still-empty, this phase) real tables and reports 0 "afzenders" with a ponytail note.
+export async function getHubCounts(db: Db, demo: boolean): Promise<{ fixed: number; income: number; senders: number }> {
+  if (demo) return HUB_COUNTS;
+  const [[fixedRow], [incomeRow]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(commitments).where(eq(commitments.active, 1)),
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(incomeSources).where(eq(incomeSources.active, 1)),
+  ]);
+  // ponytail: no inbox/sender ingestion table yet (Phase 2) — real "afzenders" count lands with it.
+  return { fixed: fixedRow?.n ?? 0, income: incomeRow?.n ?? 0, senders: 0 };
 }
 
 /**

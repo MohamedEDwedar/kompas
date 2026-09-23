@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listGoals, type GoalRow } from '@/data/repos/goals';
-import { t } from '@/i18n';
-import { ofAmount, perMonthOnTrack } from '@/i18n/compose';
+import { t, tr } from '@/i18n';
+import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
 export interface GoalsModel {
-  buffer: { label: string; ofTarget: string; pct: number; note: string } | null;
+  buffer: { label: string; valueText: string; meta: string; pct: number; note: string } | null;
   afterBuffer: { id: number; label: string; sub: string; valueCents: number }[];
 }
 
@@ -21,18 +21,25 @@ export interface GoalsInput {
 export function buildGoals(i: GoalsInput): GoalsModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const rest = i.goals.filter((g) => !g.isBuffer);
+  const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0;
   return {
     buffer: buffer
       ? {
           label: t('buffer-2', i.lang),
-          ofTarget: ofAmount(formatCents(buffer.manualBalanceCents, { whole: true }), formatCents(buffer.targetCents, { whole: true }), i.lang),
-          pct: buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0,
+          valueText: formatCents(buffer.manualBalanceCents, { whole: true }),
+          pct,
+          meta: ofTargetPct(formatCents(buffer.targetCents, { whole: true }), pct, i.lang),
           note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { whole: true }), i.lang),
         }
       : null,
-    // "€ 1.400 · na buffer" style sub-labels need the goal's own full target text; the demo's Nieuwe
-    // laptop row contributes 0/month until the buffer is full (fixture.ts comment).
-    afterBuffer: rest.map((g) => ({ id: g.id, label: g.label, sub: formatCents(g.targetCents, { whole: true }), valueCents: g.manualBalanceCents })),
+    // "€ 1.400 · na buffer" (prototype/parts/3-scan-plan.html:166): shown while the goal's own monthly
+    // contribution is 0, i.e. it's waiting for the buffer to fill first (fixture.ts's Nieuwe laptop row).
+    afterBuffer: rest.map((g) => ({
+      id: g.id,
+      label: tr(g.label, i.lang),
+      sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { whole: true }), i.lang) : formatCents(g.targetCents, { whole: true }),
+      valueCents: g.manualBalanceCents,
+    })),
   };
 }
 

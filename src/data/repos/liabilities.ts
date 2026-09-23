@@ -1,6 +1,7 @@
-import { eq, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
-import { liabilities, transactions } from '../schema';
+import { liabilities } from '../schema';
+import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 
 export interface LiabilityRow {
   id: number;
@@ -16,20 +17,14 @@ export async function listLiabilities(db: Db): Promise<LiabilityRow[]> {
   return rows.map((l) => ({ id: l.id, label: l.label, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay }));
 }
 
-export interface LiabilityPurchaseRow {
-  name: string;
-  amountCents: number;
-  date: string;
-}
+export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
 
 /**
- * A pending purchase seen in e-mail/manual before it has a category (fixture.ts: "Phase 6c moves it" to
- * its own `purchases` table) — Klarna/bol.com-style rows on PlanLiabilities' "Aankopen" list.
+ * PlanLiabilities' "Aankopen" list. No `purchases` table exists yet (fixture.ts: "Phase 6c moves it"),
+ * so this returns the literal demo rows (src/data/demo/liabilities.ts) regardless of `db` — ponytail:
+ * same pattern as repos/candidates.ts and repos/analytics.ts; Phase 6c replaces this body with a real
+ * query and keeps the signature.
  */
-export async function listLiabilityPurchases(db: Db): Promise<LiabilityPurchaseRow[]> {
-  const rows = await db
-    .select({ name: transactions.displayName, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, date: transactions.bookingDate, source: transactions.source })
-    .from(transactions)
-    .where(isNull(transactions.categoryId));
-  return rows.filter((r) => r.source === 'manual').map((r) => ({ name: r.name ?? r.descriptionRaw, amountCents: -r.amountCents, date: r.date }));
+export async function listLiabilityPurchases(_db: Db): Promise<LiabilityPurchaseRow[]> {
+  return LIABILITY_PURCHASES;
 }

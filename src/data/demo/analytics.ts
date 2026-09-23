@@ -125,27 +125,29 @@ export const variableHeadlineCents = 64200;
 export const variablePrevHeadlineCents = 52200;
 
 // 7-js.html LEAKS: [name, meta, totalEuros, series]. Kept in the prototype's own (unranked) order —
-// useLeaks passes rankLeaks() only when not demo (docs/superpowers plan, task-4-brief.md note).
+// useLeaks passes rankLeaks() only when not demo (docs/superpowers plan, task-4-brief.md note). Each
+// row's meta line is a literal (task-5-fix1.md ruling R4): the unit word differs per row ("bezoeken" /
+// "bestellingen" / "bonnen · % van boodschappen" / "×"), so metaNl is the prototype's own Dutch text,
+// tr()'d as a whole by useLeaks rather than recomposed from visits/medianCents.
 export const leaks: LeakInput[] = [
-  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9] },
-  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3] },
-  // "12 bonnen · 23 % van boodschappen", not a per-visit median — medianCents approximates totalCents/visits
-  // (the prototype's own meta line for this row isn't shaped like the other rows' "N bezoeken · mediaan €").
-  { key: 'snacks-drank-op-bonnen', name: 'Snacks & drank op bonnen', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71] },
-  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6] },
-  { key: 'parkeren', name: 'Parkeren', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8] },
+  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9], metaNl: '9 bezoeken · mediaan € 4,20' },
+  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3], metaNl: '3 bestellingen · mediaan € 14,50' },
+  { key: 'snacks-drank-op-bonnen', name: 'Snacks & drank op bonnen', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71], metaNl: '12 bonnen · 23 % van boodschappen' },
+  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6], metaNl: '6 bezoeken · mediaan € 4,20' },
+  { key: 'parkeren', name: 'Parkeren', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8], metaNl: '8× · mediaan € 4,50' },
 ];
 export const leaksColors = ['koffie', 'bezorgd', 'uiteten', 'kleding', 'vervoer'];
 
-// 7-js.html HEALTH: [value, title, meaning, series, arrow]. The prototype's own render rule maps every
-// arrow that isn't '→' to the "up" (positive) CSS class regardless of the glyph shown — e.g. Discretionair
-// shows '↓' but is styled "up" because a falling discretionary share is good news. Reproduced exactly
-// (ruling 0), not "fixed" to match the glyph's literal direction.
-export const health: { value: string; label: string; meaning: string; arrow: 'up' | 'down' | 'flat'; series: number[]; colorKey: string }[] = [
-  { value: '6 %', label: 'Spaarquote', meaning: 'deel van je inkomen dat naar sparen ging', arrow: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 6], colorKey: 'inkomen' },
-  { value: '0,4 mnd', label: 'Buffer', meaning: 'maanden vaste lasten die je buffer dekt', arrow: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
-  { value: '75 %', label: 'Vaste lasten', meaning: 'deel van je inkomen dat vastligt', arrow: 'flat', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 75], colorKey: 'wonen' },
-  { value: '18 %', label: 'Discretionair', meaning: 'deel van je inkomen dat vrij besteed werd', arrow: 'up', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 18], colorKey: 'uiteten' },
+// 7-js.html HEALTH: [value, title, meaning, series, arrow]. The prototype's own markup shows two
+// independent things per card — a CSS tone class (`arrow up/down/flat`, the colour) and a glyph
+// (↑/↓/→, the character) — and they disagree for Discretionair: class="arrow up" (green/positive) but
+// glyph "↓" (a falling discretionary share is good news, task-5-fix1.md ruling R4). `tone` drives colour,
+// `glyph` drives the printed character; every other card has tone === glyph.
+export const health: { value: string; label: string; meaning: string; tone: 'up' | 'down' | 'flat'; glyph: 'up' | 'down' | 'flat'; series: number[]; colorKey: string }[] = [
+  { value: '6 %', label: 'Spaarquote', meaning: 'deel van je inkomen dat naar sparen ging', tone: 'up', glyph: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 6], colorKey: 'inkomen' },
+  { value: '0,4 mnd', label: 'Buffer', meaning: 'maanden vaste lasten die je buffer dekt', tone: 'up', glyph: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
+  { value: '75 %', label: 'Vaste lasten', meaning: 'deel van je inkomen dat vastligt', tone: 'flat', glyph: 'flat', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 75], colorKey: 'wonen' },
+  { value: '18 %', label: 'Discretionair', meaning: 'deel van je inkomen dat vrij besteed werd', tone: 'up', glyph: 'down', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 18], colorKey: 'uiteten' },
 ];
 
 // InsightsGroceries "Mandje vergelijken" (BasketCompare).

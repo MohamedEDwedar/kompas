@@ -5,7 +5,7 @@ import { listCandidates, type CandidateModel, type CandidateRaw } from '@/data/r
 import { listCommitments } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
 import { listIncomeSources } from '@/data/repos/income';
-import { planTotals } from '@/data/repos/plan';
+import { getHubCounts, planTotals } from '@/data/repos/plan';
 import { getSetting } from '@/data/repos/settings';
 import { listWishlist } from '@/data/repos/wishlist';
 import { contractIdFromAlerts } from './useContracts';
@@ -31,6 +31,7 @@ export interface PlanHubInput {
   lang: Lang;
   payday: number;
   incomeCents: number;
+  counts: { fixed: number; income: number; senders: number };
   commitments: { amountCents: number }[];
   candidates: CandidateRaw[];
   provisionsCents: number;
@@ -40,12 +41,6 @@ export interface PlanHubInput {
   contracts: { id: number; label: string; kind: string; endDate: string | null }[];
   alerts: { kind: string; payloadJson: string }[];
 }
-
-// prototype/parts/3-scan-plan.html Screen/Plan's three chip badges ("12 vaste lasten", "2 inkomen",
-// "2 afzenders") are literal, hand-authored counts — the fixture's own `candidates` array only carries
-// the 5 rows the To-Confirm screen renders in detail (a demo illustration, not the real backlog size),
-// so these are reproduced as the prototype's own numbers rather than `candidates.length`.
-const HUB_COUNTS = { fixed: 12, income: 2, senders: 2 };
 
 // PlanHub's and PlanBudgets' own "€ 1.120 per periode" (i18n id eur-1-120-per-periode) is literal
 // prototype text that doesn't reconcile with summing the demo budgets' limitCents (€ 1.020) — see
@@ -82,7 +77,7 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   ];
 
   return {
-    counts: HUB_COUNTS,
+    counts: i.counts,
     preview: i.candidates.slice(0, 3).map((c) => mapCandidate(c, i.now, i.lang)),
     rows,
     empty: i.state === 'empty',
@@ -98,9 +93,10 @@ export function usePlan() {
     queryKey: ['plan', demo, state, lang],
     queryFn: async (): Promise<PlanHubModel> => {
       const db = getDb();
-      const [payday, totals, candidates, alerts, commitments, incomeSources, wishlist, contracts] = await Promise.all([
+      const [payday, totals, counts, candidates, alerts, commitments, incomeSources, wishlist, contracts] = await Promise.all([
         getSetting<number>(db, 'payday'),
         planTotals(db),
+        getHubCounts(db, demo),
         listCandidates(db),
         listAlerts(db),
         listCommitments(db),
@@ -115,6 +111,7 @@ export function usePlan() {
         lang,
         payday: payday ?? 1,
         incomeCents: primaryIncomeCents,
+        counts,
         commitments: commitments.filter((c) => c.active),
         candidates,
         provisionsCents: totals.provisionsMonthlyCents,

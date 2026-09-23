@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getDonut, getLeaks } from '@/data/repos/analytics';
+import { getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -38,6 +38,7 @@ export interface InsightsInput {
   lang: Lang;
   budgets: BudgetWithSpend[];
   analytics: typeof demoAnalytics;
+  receiptsN: number;
 }
 
 // The Insights overview's own "Variabel deze periode € 642 · + € 120" headline is literal prototype text
@@ -66,9 +67,7 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     donut: {
       slices: i.analytics.donut,
       centerTop: formatCents(groceries?.spentCents ?? 0, { whole: true }),
-      // "7 bonnen" is the prototype's own literal receipt count for the demo period — Phase 4's real
-      // receipt-per-category query replaces this once it exists.
-      centerBottom: receiptCount(7, i.lang),
+      centerBottom: receiptCount(i.receiptsN, i.lang),
     },
     online: i.analytics.online,
     leaks: i.analytics.leaks.slice(0, 3),
@@ -87,8 +86,13 @@ export function useInsights() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const [budgets, donutSlices, leaks] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getDonut(db, cycle), getLeaks(db, cycle)]);
-      return buildInsights({ now, lang, budgets, analytics: { ...demoAnalytics, donut: donutSlices, leaks } });
+      const [budgets, donutSlices, leaks, receiptsN] = await Promise.all([
+        listBudgetsWithSpend(db, cycle.start, cycle.end),
+        getDonut(db, cycle),
+        getLeaks(db, cycle),
+        getReceiptCount(db, cycle, demo),
+      ]);
+      return buildInsights({ now, lang, budgets, analytics: { ...demoAnalytics, donut: donutSlices, leaks }, receiptsN });
     },
   });
 }

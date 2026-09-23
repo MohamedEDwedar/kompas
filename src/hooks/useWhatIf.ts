@@ -3,7 +3,7 @@ import { getDb } from '@/data/db';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
-import { fixedDueAndPaid } from '@/data/repos/commitments';
+import { fixedDueAndPaid, getWhatIfToggleCents } from '@/data/repos/commitments';
 import { listIncomeSources } from '@/data/repos/income';
 import { simulate, type WhatIfInput } from '@/engine/whatIf';
 import { t } from '@/i18n';
@@ -26,6 +26,8 @@ export interface WhatIfBase {
   provisionsCents: number;
   fixedBudgetsCents: number;
   days: number;
+  gymCents: number;
+  netflixCents: number;
 }
 
 export interface WhatIfOverrides {
@@ -44,9 +46,10 @@ export interface WhatIfInputModel {
   overrides?: WhatIfOverrides;
 }
 
-// prototype/parts/3-scan-plan.html Screen/PlanWhatIf's slider/toggle defaults (task-4-brief.md's
-// reference figures: € 35 / € 1 / € 250 with both toggles off).
-const DEFAULTS = { uitetenCents: 9000, kledingCents: 15000, bezorgdCents: 6000, saveCents: 25000, gymCents: 2900, netflixCents: 1200 };
+// prototype/parts/3-scan-plan.html Screen/PlanWhatIf's slider defaults (task-4-brief.md's reference
+// figures: € 35 / € 1 / € 250 with both toggles off). The toggles' own cents are per-commitment data
+// (i.base.gymCents/netflixCents — task-5-fix1.md ruling R5), not a UI default.
+const DEFAULTS = { uitetenCents: 9000, kledingCents: 15000, bezorgdCents: 6000, saveCents: 25000 };
 
 export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
   const o = i.overrides ?? {};
@@ -63,7 +66,7 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
     provisionsCents: i.base.provisionsCents,
     fixedBudgetsCents: i.base.fixedBudgetsCents,
     sliders: [{ key: 'uiteten', cents: uitetenCents }, { key: 'kleding', cents: kledingCents }, { key: 'bezorgd', cents: bezorgdCents }],
-    toggles: [{ key: 'gym', cents: DEFAULTS.gymCents, off: gymOff }, { key: 'netflix', cents: DEFAULTS.netflixCents, off: netflixOff }],
+    toggles: [{ key: 'gym', cents: i.base.gymCents, off: gymOff }, { key: 'netflix', cents: i.base.netflixCents, off: netflixOff }],
     saveCents,
     days: i.base.days,
   };
@@ -78,8 +81,8 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
       { key: 'save', label: t('buffer-per-maand', i.lang), valueCents: saveCents, min: 0, max: 50000, step: 1000 },
     ],
     toggles: [
-      { key: 'gym', label: t('zonder-sportschool', i.lang), cents: DEFAULTS.gymCents, off: gymOff },
-      { key: 'netflix', label: t('zonder-netflix', i.lang), cents: DEFAULTS.netflixCents, off: netflixOff },
+      { key: 'gym', label: t('zonder-sportschool', i.lang), cents: i.base.gymCents, off: gymOff },
+      { key: 'netflix', label: t('zonder-netflix', i.lang), cents: i.base.netflixCents, off: netflixOff },
     ],
   };
 }
@@ -95,11 +98,12 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const [totals, fixed, budgets, incomeSources] = await Promise.all([
+      const [totals, fixed, budgets, incomeSources, toggleCents] = await Promise.all([
         planTotals(db),
         fixedDueAndPaid(db, cycle.start, cycle.end),
         listBudgetsWithSpend(db, cycle.start, cycle.end),
         listIncomeSources(db),
+        getWhatIfToggleCents(db, demo),
       ]);
       const nonSliderBudgetsCents = budgets.filter((b) => !['uiteten', 'kleding', 'bezorgd'].includes(b.key)).reduce((a, b) => a + b.limitCents, 0);
       const incomeCents = incomeSources.find((s) => s.isPrimary)?.amountCents ?? 0;
@@ -112,6 +116,8 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
           provisionsCents: totals.provisionsMonthlyCents,
           fixedBudgetsCents: nonSliderBudgetsCents,
           days: cycle.days,
+          gymCents: toggleCents.gymCents,
+          netflixCents: toggleCents.netflixCents,
         },
         overrides,
       });

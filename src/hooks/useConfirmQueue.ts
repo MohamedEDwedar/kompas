@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listCandidates, type CandidateRaw, type CandidateModel } from '@/data/repos/candidates';
+import { getHubCounts } from '@/data/repos/plan';
 import { t } from '@/i18n';
 import { seenTimes } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
@@ -48,6 +49,7 @@ export interface ConfirmQueueInput {
   candidates: CandidateRaw[];
   now: Date;
   lang: Lang;
+  filterCounts: { fixed: number; income: number };
 }
 
 export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
@@ -55,8 +57,8 @@ export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
   return {
     title: t('te-bevestigen', i.lang),
     filters: [
-      { key: 'fixed', label: t('vaste-lasten', i.lang), n: 12 },
-      { key: 'income', label: t('inkomen', i.lang), n: 2 },
+      { key: 'fixed', label: t('vaste-lasten', i.lang), n: i.filterCounts.fixed },
+      { key: 'income', label: t('inkomen', i.lang), n: i.filterCounts.income },
     ],
     confirmAllLabel: t('bevestig-alles-met-hoge-zekerheid-9', i.lang),
     rows,
@@ -72,8 +74,9 @@ export function useConfirmQueue() {
   return useQuery({
     queryKey: ['confirmQueue', demo, state, lang],
     queryFn: async (): Promise<ConfirmQueueModel> => {
-      const candidates = await listCandidates(getDb());
-      return buildConfirmQueue({ candidates, now, lang });
+      const db = getDb();
+      const [candidates, counts] = await Promise.all([listCandidates(db), getHubCounts(db, demo)]);
+      return buildConfirmQueue({ candidates, now, lang, filterCounts: counts });
     },
   });
 }

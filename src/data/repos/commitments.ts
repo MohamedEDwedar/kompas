@@ -3,6 +3,7 @@ import { toIso } from '@/lib/dateMath';
 import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
+import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
 
 export interface CommitmentRow {
   id: number;
@@ -31,6 +32,7 @@ export interface CommitmentDetailRow {
   detectedSeen: number | null;
   lastSeenIso: string | null;
   showInFixed: boolean;
+  provider: string | null;
 }
 
 export function parseDetected(json: string | null): { seen: number | null; lastSeenIso: string | null } {
@@ -56,6 +58,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       confirmed: commitments.confirmed,
       detectedJson: commitments.detectedJson,
       showInFixed: commitments.showInFixed,
+      provider: commitments.provider,
     })
     .from(commitments)
     .innerJoin(categories, eq(commitments.categoryId, categories.id))
@@ -77,6 +80,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       detectedSeen: seen,
       lastSeenIso,
       showInFixed: !!r.showInFixed,
+      provider: r.provider,
     };
   });
 }
@@ -175,5 +179,15 @@ export async function countCommitmentsToConfirm(db: Db): Promise<number> {
       return false;
     }
   }).length;
+}
+
+// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts. Non-demo mode has
+// no per-toggle commitment mapping yet (which real commitment is "the gym"/"Netflix" isn't modelled), so
+// it returns 0 for a toggle whose commitment isn't in the (real, still-empty this phase) table.
+export async function getWhatIfToggleCents(db: Db, demo: boolean): Promise<{ gymCents: number; netflixCents: number }> {
+  if (demo) return { gymCents: GYM_CENTS, netflixCents: NETFLIX_CENTS };
+  const rows = await db.select({ label: commitments.label, amountCents: commitments.amountCents }).from(commitments).where(eq(commitments.active, 1));
+  const byLabel = new Map(rows.map((r) => [r.label, r.amountCents]));
+  return { gymCents: byLabel.get('Sportschool') ?? 0, netflixCents: byLabel.get('Netflix') ?? 0 };
 }
 

@@ -2,6 +2,8 @@ import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { CANDIDATES, type CandidateRaw } from '@/data/repos/candidates';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
+import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
+import { HUB_COUNTS } from '@/data/demo/plan';
 
 /**
  * Turns the fixture's raw insert-shaped arrays into the shapes the repos above would return, so a pure
@@ -109,6 +111,7 @@ export function fixtureViews(f: Fixture) {
         detectedSeen: seen,
         lastSeenIso,
         showInFixed: c.showInFixed !== 0,
+        provider: c.provider ?? null,
       };
     });
 
@@ -129,6 +132,7 @@ export function fixtureViews(f: Fixture) {
     annualAmountCents: p.annualAmountCents,
     monthlySetAsideCents: p.monthlySetAsideCents,
     nextDue: p.nextDue ?? null,
+    covered: !!p.covered,
   }));
 
   const calendarEvents = (f.calendarEvents ?? []).map((e) => ({
@@ -138,25 +142,35 @@ export function fixtureViews(f: Fixture) {
     day: e.day ?? null,
     typicalAmountCents: e.typicalAmountCents ?? null,
     kind: e.kind,
+    showInProvisions: e.showInProvisions !== 0,
   }));
 
-  const incomeSources = (f.incomeSources ?? []).map((s) => ({
-    id: s.id!,
-    label: s.label,
-    amountCents: s.amountCents,
-    cadence: s.cadence,
-    dayOfMonth: s.dayOfMonth ?? null,
-    month: s.month ?? null,
-    isPrimary: !!s.isPrimary,
-    confirmed: !!s.confirmed,
-  }));
+  const incomeSources = (f.incomeSources ?? []).map((s) => {
+    const detected = s.detectedJson ? (JSON.parse(s.detectedJson) as { seen?: number }) : null;
+    return {
+      id: s.id!,
+      label: s.label,
+      amountCents: s.amountCents,
+      cadence: s.cadence,
+      dayOfMonth: s.dayOfMonth ?? null,
+      month: s.month ?? null,
+      isPrimary: !!s.isPrimary,
+      confirmed: !!s.confirmed,
+      detectedSeen: detected?.seen ?? null,
+      initials: s.initials ?? null,
+    };
+  });
 
-  // "Gezien" list for the primary income source: its own in-cycle debits, most recent first (matches
-  // PlanIncome's four rows — this cycle's 24 aug plus the three closed cycles before it).
-  const incomeSeen = f
-    .transactions!.filter((t) => t.incomeSourceId === incomeSources.find((s) => s.isPrimary)?.id)
-    .sort((a, b) => b.bookingDate!.localeCompare(a.bookingDate!))
-    .map((t) => ({ date: t.bookingDate!, cents: t.amountCents! }));
+  // "Gezien" list (Screen/PlanIncome): every income-source credit, summed per date (24 May combines
+  // salary + Vakantiegeld into € 4.410,00), most recent first — task-5-fix1.md ruling R4's 4 rows.
+  const incomeByDate = new Map<string, number>();
+  for (const t of f.transactions!) {
+    if (t.incomeSourceId == null) continue;
+    incomeByDate.set(t.bookingDate!, (incomeByDate.get(t.bookingDate!) ?? 0) + t.amountCents!);
+  }
+  const incomeSeen = [...incomeByDate.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([date, cents]) => ({ date, cents }));
 
   const wishlist = (f.wishlist ?? []).map((w) => ({
     id: w.id!,
@@ -176,11 +190,9 @@ export function fixtureViews(f: Fixture) {
     dueDay: l.dueDay ?? null,
   }));
 
-  // The one pending, categoryId-null purchase (bol.com) doubles as a liability "purchase" row until
-  // Phase 6c gives purchases their own table (fixture.ts's own comment on this transaction).
-  const liabilityPurchases = f
-    .transactions!.filter((t) => t.categoryId == null && t.source === 'manual')
-    .map((t) => ({ name: t.displayName ?? t.descriptionRaw!, amountCents: -t.amountCents!, date: t.bookingDate! }));
+  // PlanLiabilities' "Aankopen" list — the same demo literal src/data/repos/liabilities.ts's
+  // listLiabilityPurchases() serves (no `purchases` table exists yet; task-5-fix1.md ruling R5).
+  const liabilityPurchases = LIABILITY_PURCHASES;
 
   const contracts = (f.contracts ?? []).map((c) => {
     const commitment = c.commitmentId != null ? commitmentsById.get(c.commitmentId) : undefined;
@@ -191,7 +203,7 @@ export function fixtureViews(f: Fixture) {
       provider: c.provider,
       amountCents: commitment?.amountCents ?? null,
       endDate: c.endDate ?? null,
-      noticeDays: c.noticeDays,
+      noticeDays: c.noticeDays ?? 30, // schema default
       notes: c.notes ?? null,
     };
   });
@@ -200,6 +212,7 @@ export function fixtureViews(f: Fixture) {
     state: null,
     payday,
     incomeCents,
+    counts: HUB_COUNTS,
     fixed: { dueCents: dueTotal - paidCents, paidCents, next },
     budgets,
     provisionsCents: f.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0),

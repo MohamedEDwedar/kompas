@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
 
@@ -11,30 +11,48 @@ export interface IncomeSourceRow {
   month: number | null;
   isPrimary: boolean;
   confirmed: boolean;
+  detectedSeen: number | null;
+  // See src/data/schema.ts's own comment: not always derivable from `label` (task-5-fix1.md ruling R4).
+  initials: string | null;
 }
 
 export async function listIncomeSources(db: Db): Promise<IncomeSourceRow[]> {
   const rows = await db.select().from(incomeSources).where(eq(incomeSources.active, 1));
-  return rows.map((s) => ({
-    id: s.id,
-    label: s.label,
-    amountCents: s.amountCents,
-    cadence: s.cadence,
-    dayOfMonth: s.dayOfMonth,
-    month: s.month,
-    isPrimary: !!s.isPrimary,
-    confirmed: !!s.confirmed,
-  }));
+  return rows.map((s) => {
+    let detectedSeen: number | null = null;
+    if (s.detectedJson) {
+      try {
+        detectedSeen = (JSON.parse(s.detectedJson) as { seen?: number }).seen ?? null;
+      } catch {
+        detectedSeen = null;
+      }
+    }
+    return {
+      id: s.id,
+      label: s.label,
+      amountCents: s.amountCents,
+      cadence: s.cadence,
+      dayOfMonth: s.dayOfMonth,
+      month: s.month,
+      isPrimary: !!s.isPrimary,
+      confirmed: !!s.confirmed,
+      detectedSeen,
+      initials: s.initials,
+    };
+  });
 }
 
-// The primary income source's own past debits ("Gezien" on PlanIncome), most recent first.
-export async function listPrimaryIncomeSeen(db: Db): Promise<{ date: string; cents: number }[]> {
-  const [primary] = await db.select({ id: incomeSources.id }).from(incomeSources).where(eq(incomeSources.isPrimary, 1)).limit(1);
-  if (!primary) return [];
+/**
+ * "Gezien" on PlanIncome (task-5-fix1.md ruling R4): every income-source credit, summed per date — 24
+ * May combines the salary and Vakantiegeld payments into a single € 4.410,00 row, matching the prototype
+ * exactly. Most recent first.
+ */
+export async function listIncomeSeen(db: Db): Promise<{ date: string; cents: number }[]> {
   const rows = await db
-    .select({ date: transactions.bookingDate, cents: transactions.amountCents })
+    .select({ date: transactions.bookingDate, cents: sql<number>`sum(${transactions.amountCents})`.mapWith(Number) })
     .from(transactions)
-    .where(eq(transactions.incomeSourceId, primary.id))
+    .where(isNotNull(transactions.incomeSourceId))
+    .groupBy(transactions.bookingDate)
     .orderBy(desc(transactions.bookingDate));
   return rows;
 }

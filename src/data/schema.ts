@@ -146,6 +146,11 @@ export const commitments = sqliteTable('commitments', {
   // demo's Disney+, Waterschap, Inboedelverzekering, Brabant Water) contribute to the fixed-cost totals
   // other screens/tests already depend on but aren't in the prototype's own PlanFixed markup (ruling R2).
   showInFixed: integer('show_in_fixed').notNull().default(1),
+  // PlanFixedDetail's "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191):
+  // Huur's own `label` is just "Huur" (no "· <provider>" suffix the way Energie/Zorgverzekering's labels
+  // already carry one), so the provider can't be split out of it — an explicit, nullable field instead;
+  // null falls back to that split-from-label heuristic (task-5-fix1.md ruling R4/minors).
+  provider: text('provider'),
 });
 
 export const provisions = sqliteTable('provisions', {
@@ -290,6 +295,9 @@ export const calendarEvents = sqliteTable('calendar_events', {
   provisionId: integer('provision_id').references(() => provisions.id),
   kind: text('kind', { enum: ['cost', 'income', 'admin'] }).notNull(),
   seeded: integer('seeded').notNull().default(0),
+  // PlanProvisions' "Gebeurtenissen" list shows only Vakantiegeld among the two income events (the
+  // prototype's literal 4-row list — task-5-fix1.md ruling R4); 13e maand still drives the MonthStrip dot.
+  showInProvisions: integer('show_in_provisions').notNull().default(1),
 });
 
 export const healthScores = sqliteTable('health_scores', {

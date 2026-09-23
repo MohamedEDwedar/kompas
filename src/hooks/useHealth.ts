@@ -10,7 +10,8 @@ export interface HealthCardModel {
   value: string;
   label: string;
   meaning: string;
-  arrow: 'up' | 'down' | 'flat';
+  tone: 'up' | 'down' | 'flat'; // drives the card's colour
+  glyph: 'up' | 'down' | 'flat'; // drives the printed arrow character (↑/↓/→) — can disagree with tone
   series: number[];
   colorKey: string;
 }

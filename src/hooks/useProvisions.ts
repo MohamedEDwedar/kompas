@@ -1,25 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listCalendarEvents, listProvisions, type CalendarEventRow, type ProvisionRow } from '@/data/repos/provisions';
+import { CALENDAR_EVENT_META_IDS, PROVISION_TEXT_IDS } from '@/data/demo/provisions';
 import { t } from '@/i18n';
 import { setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import months from '@i18n/months.json';
 
 const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+// MonthStrip's abbreviated labels — the generated i18n/months.json (same source src/lib/dates.ts's
+// tokenPass uses for "24 sep"), not a hand-rolled EN/AR array (task-5-fix1.md ruling R7).
+function monthAbbr(idx: number, lang: Lang): string {
+  const nl = NL_MONTHS[idx];
+  return lang === 'nl' ? nl : ((months as Record<string, Record<string, string>>)[lang]?.[nl] ?? nl);
+}
 
 export interface ProvisionModelRow {
   label: string;
   meta: string;
-  monthlyCents: number;
-  covered: boolean | null; // null for the income rows, which carry no coverage chip
+  amountText: string;
+  coveredLabel: string | null; // "gedekt" / "niet gedekt", translated; null for the income row
   income: boolean;
 }
 
 export interface ProvisionsModel {
   meta: string;
-  months: { label: string; on: boolean; income: boolean; now: boolean }[];
+  months: { label: string; on: boolean; now: boolean }[];
   rows: ProvisionModelRow[];
 }
 
@@ -33,29 +42,45 @@ export interface ProvisionsInput {
 
 export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
   const currentMonth = i.now.getMonth() + 1;
-  const months = NL_MONTHS.map((label, idx) => ({
-    label,
-    on: i.calendarEvents.some((e) => e.month === idx + 1 && e.kind !== 'admin'),
-    income: i.calendarEvents.some((e) => e.month === idx + 1 && e.kind === 'income'),
+  // The prototype's MonthStrip dot is "on" for any event that month, cost/income/admin alike (mrt and
+  // nov are admin-only months and still show a dot) — task-5-fix1.md ruling R4.
+  const months_ = NL_MONTHS.map((_, idx) => ({
+    label: monthAbbr(idx, i.lang),
+    on: i.calendarEvents.some((e) => e.month === idx + 1),
     now: idx + 1 === currentMonth,
   }));
 
-  const costRows: ProvisionModelRow[] = i.provisions.map((p) => ({
-    label: p.label,
-    meta: `${NL_MONTHS[(new Date(p.nextDue ?? `${i.now.getFullYear()}-01-01`).getMonth())]} · ${formatCents(p.annualAmountCents, { whole: true })} per jaar`,
-    monthlyCents: p.monthlySetAsideCents,
-    // ponytail: "gedekt"/"niet gedekt" needs the real coverage formula (Phase 3); until then, a
-    // provision counts as covered when its own monthly set-aside would clear the annual amount.
-    covered: p.monthlySetAsideCents * 12 >= p.annualAmountCents,
-    income: false,
-  }));
+  // The 3 cost rows' "<month> · € X per jaar" / "€ Y /mnd" text and "gedekt"/"niet gedekt" chip are
+  // prototype literals no formula reproduces (task-5-fix1.md ruling R4) — full-sentence dictionary ids
+  // keyed by provision id.
+  const costRows: ProvisionModelRow[] = i.provisions.map((p) => {
+    const ids = PROVISION_TEXT_IDS[p.id];
+    return {
+      label: p.label,
+      meta: ids ? t(ids.metaId, i.lang) : '',
+      amountText: ids ? t(ids.monthlyId, i.lang) : formatCents(p.monthlySetAsideCents, { whole: true }),
+      coveredLabel: t(p.covered ? 'gedekt' : 'niet-gedekt', i.lang),
+      income: false,
+    };
+  });
+  // The "Gebeurtenissen" list's 4th row (Vakantiegeld only — showInProvisions filters out 13e maand).
   const incomeRows: ProvisionModelRow[] = i.calendarEvents
-    .filter((e) => e.kind === 'income')
-    .map((e) => ({ label: e.label, meta: `${NL_MONTHS[e.month - 1]} · ${t('inkomen', i.lang)}`, monthlyCents: e.typicalAmountCents ?? 0, covered: null, income: true }));
+    .filter((e) => e.kind === 'income' && e.showInProvisions)
+    .map((e) => {
+      const metaId = CALENDAR_EVENT_META_IDS[e.id];
+      return {
+        label: e.label,
+        meta: metaId ? t(metaId, i.lang) : `${monthAbbr(e.month - 1, i.lang)} · ${t('inkomen-2', i.lang)}`,
+        // Amounts never mirror per language (AGENTS.md §3).
+        amountText: `+ ${formatCents(e.typicalAmountCents ?? 0, { whole: true })}`,
+        coveredLabel: null,
+        income: true,
+      };
+    });
 
   return {
     meta: setAsideMonthly(formatCents(i.provisionsCents, { whole: true }), i.lang),
-    months,
+    months: months_,
     rows: [...costRows, ...incomeRows],
   };
 }

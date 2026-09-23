@@ -141,7 +141,7 @@ export const fixture: Fixture = {
    * src/data/repos/candidates.ts (see that file's own header comment).
    */
   commitments: [
-    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Woningstichting' },
     { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
     { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
     { id: 4, label: 'Gemeente Veghel', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
@@ -361,6 +361,14 @@ export const fixture: Fixture = {
     // here with categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96.
     // Phase 6c moves it. Recorded in docs/DECISIONS.md.
     tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
+
+    // -- PlanIncome's "Gezien" history (task-5-fix1.md ruling R4: 4 rows) — three prior salary payments
+    // (the six closed cycles before the raise all paid € 2.450, fixture.ts's own header comment) plus 24
+    // May's Vakantiegeld, appended so every earlier row's carefully-tuned same-day id ordering is untouched.
+    tx('2026-07-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, merchantKey: 'werkgever b.v.', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris juli' }),
+    tx('2026-06-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, merchantKey: 'werkgever b.v.', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris juni' }),
+    tx('2026-05-24', 245000, 'Werkgever B.V.', { categoryId: 8, categorySource: 'rule', incomeSourceId: 1, merchantKey: 'werkgever b.v.', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Salaris mei' }),
+    tx('2026-05-24', 196000, 'Vakantiegeld', { categoryId: 8, categorySource: 'manual', incomeSourceId: 2, merchantKey: 'vakantiegeld', descriptionRaw: 'SEPA Salarisbetaling · Werkgever B.V. · Vakantiegeld' }),
   ],
 
   liabilities: [
@@ -373,7 +381,10 @@ export const fixture: Fixture = {
   contracts: [
     { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'opzegtermijn 30 dagen', active: 1 },
     { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'overstappen 12 nov – 31 dec', active: 1 },
-    { id: 3, label: 'Mobiel · Odido', kind: 'mobiel', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'loopt af 15 jan, opzegtermijn 30 dagen', active: 1 },
+    // kind is 'telefoon' (not 'mobiel') to match the prototype's own kind vocabulary — the "Soort" filter
+    // chips (prototype/parts/5b-extra-sheets.html:98) list Energie/Zorg/Telefoon/Internet/Verzekering/
+    // Anders, each with its own dictionary id; 'mobiel' has none (task-5-fix1.md ruling R4).
+    { id: 3, label: 'Mobiel · Odido', kind: 'telefoon', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'loopt af 15 jan, opzegtermijn 30 dagen', active: 1 },
     { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'maandelijks opzegbaar', active: 1 },
     { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'loopt af 1 jun', active: 1 },
   ],
@@ -414,15 +425,18 @@ export const fixture: Fixture = {
     { id: 4, householdType: 'single', categoryId: 6, monthlyCents: 7000, source: 'nibud', validYear: 2026 },
   ],
 
-  // The dots on Screen/PlanProvisions' month strip.
+  // The dots on Screen/PlanProvisions' month strip (all 7 rows drive a dot, regardless of kind — the
+  // static prototype markup shows "on" for jan/mrt/apr/mei/jul/nov/dec alike). Its "Gebeurtenissen" list
+  // is narrower: the prototype's literal 4 rows are the 3 provisions plus Vakantiegeld only — 13e maand
+  // (id 7) still lights the December dot but has no row of its own (task-5-fix1.md ruling R4).
   calendarEvents: [
-    { id: 1, label: 'Eigen risico', month: 1, typicalAmountCents: 38500, provisionId: 2, kind: 'cost', seeded: 1 },
-    { id: 2, label: 'Energiecontract loopt af', month: 3, day: 1, kind: 'admin', seeded: 1 },
-    { id: 3, label: 'APK & onderhoud', month: 4, typicalAmountCents: 40000, provisionId: 3, kind: 'cost', seeded: 1 },
-    { id: 4, label: 'Vakantiegeld', month: 5, typicalAmountCents: 196000, kind: 'income', seeded: 1 },
-    { id: 5, label: 'Vakantie', month: 7, typicalAmountCents: 120000, provisionId: 1, kind: 'cost', seeded: 1 },
-    { id: 6, label: 'Zorgverzekering overstappen', month: 11, day: 12, kind: 'admin', seeded: 1 },
-    { id: 7, label: '13e maand', month: 12, typicalAmountCents: 245000, kind: 'income', seeded: 1 },
+    { id: 1, label: 'Eigen risico', month: 1, typicalAmountCents: 38500, provisionId: 2, kind: 'cost', seeded: 1, showInProvisions: 1 },
+    { id: 2, label: 'Energiecontract loopt af', month: 3, day: 1, kind: 'admin', seeded: 1, showInProvisions: 1 },
+    { id: 3, label: 'APK & onderhoud', month: 4, typicalAmountCents: 40000, provisionId: 3, kind: 'cost', seeded: 1, showInProvisions: 1 },
+    { id: 4, label: 'Vakantiegeld', month: 5, typicalAmountCents: 196000, kind: 'income', seeded: 1, showInProvisions: 1 },
+    { id: 5, label: 'Vakantie', month: 7, typicalAmountCents: 120000, provisionId: 1, kind: 'cost', seeded: 1, showInProvisions: 1 },
+    { id: 6, label: 'Zorgverzekering overstappen', month: 11, day: 12, kind: 'admin', seeded: 1, showInProvisions: 1 },
+    { id: 7, label: '13e maand', month: 12, typicalAmountCents: 245000, kind: 'income', seeded: 1, showInProvisions: 0 },
   ],
 
   bankSessions: [

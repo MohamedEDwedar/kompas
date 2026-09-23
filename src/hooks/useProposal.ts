@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
+import { getProposalOverrides, listBudgetsWithSpend, type BudgetWithSpend, type ProposalOverrides } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { propose, type ProposalBudget, type ProposalRow } from '@/engine/proposal';
 import { t, tr } from '@/i18n';
@@ -29,16 +29,14 @@ export interface ProposalInput {
   now: Date;
   lang: Lang;
   budgets: BudgetWithSpend[];
+  overrides: ProposalOverrides;
 }
 
 // prototype/parts/3-scan-plan.html Screen/PlanProposal's demo table cuts Uit eten (€ 90 → € 70), Bezorgd
 // (€ 60 → € 40) and Kleding (€ 150 → € 100) and keeps every other row, including the other discretionary
 // row (Koffie & snacks) — task-4-brief.md ruling A (refined by review): the cut set is "discretionary AND
-// carries an explicit proposedCents", not "discretionary AND below median". ponytail: proposedCents isn't
-// a persisted `budgets` column yet (Phase 8 computes real proposals) — the demo supplies the prototype's
-// own literal cut-set values directly, same pattern as usePlan.ts's BUDGETS_HEADLINE_CENTS.
-const DISCRETIONARY_KEYS = new Set(['uiteten', 'bezorgd', 'koffie', 'kleding']);
-const PROPOSED_CENTS: Record<string, number> = { uiteten: 7000, bezorgd: 4000, kleding: 10000 };
+// carries an explicit proposedCents", not "discretionary AND below median". Demo-only (task-5-fix1.md
+// ruling R5): i.overrides comes from src/data/repos/budgets.ts's getProposalOverrides, empty outside demo.
 
 function toRow(r: ProposalRow, lang: Lang): ProposalTableRow {
   return {
@@ -52,8 +50,8 @@ function toRow(r: ProposalRow, lang: Lang): ProposalTableRow {
 
 export function buildProposal(i: ProposalInput): ProposalModel {
   const budgets: ProposalBudget[] = i.budgets.map((b) => {
-    const discretionary = DISCRETIONARY_KEYS.has(b.key);
-    const proposedCents = PROPOSED_CENTS[b.key];
+    const discretionary = i.overrides.discretionaryKeys.has(b.key);
+    const proposedCents = i.overrides.proposedCents[b.key];
     return { key: b.key, label: b.label, limitCents: b.limitCents, medianCents: b.medianCents, discretionary, ...(discretionary && proposedCents != null ? { proposedCents } : {}) };
   });
   const { rows, totalCurrent, totalProposed } = propose(budgets);
@@ -77,8 +75,8 @@ export function useProposal() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
-      return buildProposal({ now, lang, budgets });
+      const [budgets, overrides] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getProposalOverrides(db, demo)]);
+      return buildProposal({ now, lang, budgets, overrides });
     },
   });
 }

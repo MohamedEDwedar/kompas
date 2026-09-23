@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listLiabilities, listLiabilityPurchases, type LiabilityPurchaseRow, type LiabilityRow } from '@/data/repos/liabilities';
+import { tr } from '@/i18n';
 import { outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -22,10 +23,17 @@ export interface LiabilityModel {
   last: { cents: number; date: string } | null;
 }
 
+export interface LiabilityPurchaseModel {
+  name: string;
+  amountCents: number;
+  note: string;
+  chip: 'e-mail' | 'unknown' | null;
+}
+
 export interface LiabilitiesModel {
   meta: string;
   liabilities: LiabilityModel[];
-  purchases: { name: string; amountCents: number; date: string }[];
+  purchases: LiabilityPurchaseModel[];
 }
 
 export interface LiabilitiesInput {
@@ -37,6 +45,7 @@ export interface LiabilitiesInput {
 
 export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   const totalCents = i.liabilities.reduce((a, l) => a + l.currentBalanceCents, 0);
+  let nextDateNl: string | null = null;
   const liabilities: LiabilityModel[] = i.liabilities.map((l) => {
     const nextDate = l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, i.now) : null;
     // The demo has no per-payment ledger yet (fixture: instalment is a fixed monthly amount) — "last
@@ -44,6 +53,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
     const [ny, nm, nd] = (nextDate ?? '2026-01-01').split('-').map(Number);
     const lastDate = new Date(ny, nm - 2, nd);
     const lastIso = `${lastDate.getFullYear()}-${String(lastDate.getMonth() + 1).padStart(2, '0')}-${String(lastDate.getDate()).padStart(2, '0')}`;
+    if (nextDate) nextDateNl = nextDateNl ?? formatDay(nextDate, 'nl');
     return {
       id: l.id,
       label: l.label,
@@ -54,9 +64,10 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
     };
   });
   return {
-    meta: outstandingAtProvider(formatCents(totalCents, { whole: true }), i.liabilities.length, liabilities[0]?.next?.date ?? '', i.lang),
+    // Composer argument is Dutch-source (task-5-fix1.md ruling R3) — outstandingAtProvider itself tr()s.
+    meta: outstandingAtProvider(formatCents(totalCents, { whole: true }), i.liabilities.length, nextDateNl ?? '', i.lang),
     liabilities,
-    purchases: i.purchases,
+    purchases: i.purchases.map((p) => ({ name: tr(p.name, i.lang), amountCents: p.amountCents, note: tr(p.noteNl, i.lang), chip: p.chip })),
   };
 }
 
