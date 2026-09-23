@@ -11,7 +11,8 @@
 // task-2 report for the controller.
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
-import { expiresInDays } from '@/i18n/compose';
+import { activeCount, expiresInDays, moreItems, tabBadge } from '@/i18n/compose';
+import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
 import { categoryColor } from '@/lib/theme';
 import { color } from '@theme';
 import { useSession, type Lang } from '@/state/session';
@@ -229,25 +230,44 @@ export function useReceiptSources(): ReceiptSourceRow[] { return receiptSourcesM
 // ---------------------------------------------------------------------------------------------
 export interface MailModel {
   mailboxes: { label: string; sub: string }[];
-  activeCount: number;
+  // Afzenders section (closeout #54): every figure is counted from the sender rows, not a literal id.
+  activeMeta: string;
+  chips: { active: string; proposed: string; blocked: string };
   senders: { name: string; initials: string; categoryKey: string; sub: string }[];
-  moreCount: number;
+  more: string | null;
 }
-export function mailModel(lang: Lang): MailModel {
+export interface MailData { mailboxes: MailModel['mailboxes']; senders: MailSenderRaw[]; proposed: number }
+// The list shows the first five active senders and folds the rest into "… N meer" (the prototype's split).
+const MAIL_SHOWN = 5;
+export function mailModel(lang: Lang, data: MailData): MailModel {
+  const active = data.senders.filter((s) => s.status === 'active');
+  const blocked = data.senders.filter((s) => s.status === 'blocked').length;
+  const shown = active.slice(0, MAIL_SHOWN);
+  const more = active.length - shown.length;
   return {
-    mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('alleen-lezen-laatste-sync-13-58-4-nieuwe', lang) }],
-    activeCount: 12,
-    senders: [
-      { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', sub: t('noreply-bol-com-14-bestellingen', lang) },
-      { name: 'Klarna', initials: 'KL', categoryKey: 'openstaand', sub: t('klarna-com-9-berichten', lang) },
-      { name: 'Coolblue', initials: 'CB', categoryKey: 'uiteten', sub: t('no-reply-coolblue-nl-2-bestellingen', lang) },
-      { name: 'Netflix', initials: 'NF', categoryKey: 'abonnementen', sub: t('info-netflix-com-facturen', lang) },
-      { name: 'Tikkie', initials: 'TK', categoryKey: 'overig', sub: t('noreply-tikkie-me-betalingen', lang) },
-    ],
-    moreCount: 7,
+    mailboxes: data.mailboxes,
+    activeMeta: activeCount(active.length, lang),
+    chips: {
+      active: tabBadge('Actief', active.length, lang),
+      proposed: tabBadge('Voorgesteld', data.proposed, lang),
+      blocked: tabBadge('Geblokkeerd', blocked, lang),
+    },
+    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : '' })),
+    more: more > 0 ? moreItems(more, lang) : null,
   };
 }
-export function useMail(): MailModel { return mailModel(useSession((s) => s.lang)); }
+// Demo: the prototype's mailbox and sender rows. A real database has no mailbox or sender store until
+// Phase 6c (mail_accounts / mail_senders), so it has none of either, and no proposals (listSenders).
+export function mailData(demo: boolean, lang: Lang): MailData {
+  return demo
+    ? { mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('alleen-lezen-laatste-sync-13-58-4-nieuwe', lang) }], senders: MAIL_SENDERS, proposed: SENDERS.length }
+    : { mailboxes: [], senders: [], proposed: 0 };
+}
+export function useMail(): MailModel {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  return mailModel(lang, mailData(demo, lang));
+}
 
 // ---------------------------------------------------------------------------------------------
 // AI (prototype/parts/4-insights-settings.html:203-221, Screen/SettingsAI) + config/providers.json

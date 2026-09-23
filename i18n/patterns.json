@@ -483,5 +483,15 @@
     "source": "/^Gedempt tot morgen (\\d{1,2}:\\d{2})$/",
     "en": "Muted until tomorrow $1",
     "ar": "مكتوم حتى الغد $1"
+  },
+  {
+    "source": "/^([3-9]|10) actief$/",
+    "en": "$1 active",
+    "ar": "$1 نشطة"
+  },
+  {
+    "source": "/^(\\d+) actief$/",
+    "en": "$1 active",
+    "ar": "$1 نشطًا"
   }
 ]

@@ -17,3 +17,27 @@ export const SENDERS: SenderRaw[] = [
   { id: 1, name: 'bol.com', avatarKey: 'kleding', initials: 'BC', meta: "noreply@bol.com · 'Je bestelling 12345' · 11 sep", ordersRead: 6 },
   { id: 2, name: 'Thuisbezorgd', avatarKey: 'uiteten', initials: 'TB', meta: "no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep", ordersRead: 3 },
 ];
+
+// Settings → E-mail's allow-list (prototype/parts/4c-extra-screens.html Screen/SettingsMail: "12 actief",
+// five rows, "… 7 meer", "Geblokkeerd · 1"). Until Phase 6c's `mail_senders` table these rows are the demo
+// data the screen's counts are computed from (closeout #54). The five shown rows carry their prototype sub
+// line (a string id); the seven hidden ones are the rest of Phase 6c's seed allow-list, minus Thuisbezorgd,
+// which the demo proposes instead. The prototype never names the blocked sender, so its name here is a
+// placeholder that is never rendered.
+export interface MailSenderRaw {
+  name: string;
+  status: 'active' | 'blocked';
+  initials?: string;
+  categoryKey?: string;
+  subId?: string;
+}
+const hidden = (name: string): MailSenderRaw => ({ name, status: 'active' });
+export const MAIL_SENDERS: MailSenderRaw[] = [
+  { name: 'bol.com', status: 'active', initials: 'BC', categoryKey: 'kleding', subId: 'noreply-bol-com-14-bestellingen' },
+  { name: 'Klarna', status: 'active', initials: 'KL', categoryKey: 'openstaand', subId: 'klarna-com-9-berichten' },
+  { name: 'Coolblue', status: 'active', initials: 'CB', categoryKey: 'uiteten', subId: 'no-reply-coolblue-nl-2-bestellingen' },
+  { name: 'Netflix', status: 'active', initials: 'NF', categoryKey: 'abonnementen', subId: 'info-netflix-com-facturen' },
+  { name: 'Tikkie', status: 'active', initials: 'TK', categoryKey: 'overig', subId: 'noreply-tikkie-me-betalingen' },
+  hidden('Zalando'), hidden('Amazon'), hidden('Riverty'), hidden('in3'), hidden('Jumbo'), hidden('Albert Heijn'), hidden('PayPal'),
+  { name: 'blocked-placeholder', status: 'blocked' },
+];
