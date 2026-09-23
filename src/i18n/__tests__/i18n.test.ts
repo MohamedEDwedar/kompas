@@ -153,6 +153,9 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
+  // Stage D2 Task 8 (PlanWhatIf toggles).
+  ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'en'), '€ 29 per month'],
+  ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'en'), '€ 12 per month'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
@@ -275,6 +278,9 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '€ 145 شهريًا · مهلة إلغاء 30 يومًا'],
+  // Stage D2 Task 8 (PlanWhatIf toggles).
+  ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'ar'), '€ 29 شهريًا'],
+  ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'ar'), '€ 12 شهريًا'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],

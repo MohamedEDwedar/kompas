@@ -120,8 +120,8 @@ test('what-if sliders/toggles default to the prototype reference figures', () =>
   const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 } });
   expect(m.sliders.map((s) => s.valueCents)).toEqual([9000, 15000, 6000, 25000]);
   expect(m.toggles).toEqual([
-    { key: 'gym', label: 'Zonder sportschool', cents: 2900, off: false },
-    { key: 'netflix', label: 'Zonder Netflix', cents: 1200, off: false },
+    { key: 'gym', label: 'Zonder sportschool', sub: '€ 29 per maand', cents: 2900, off: false },
+    { key: 'netflix', label: 'Zonder Netflix', sub: '€ 12 per maand', cents: 1200, off: false },
   ]);
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {

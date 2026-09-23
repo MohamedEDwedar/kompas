@@ -36,11 +36,11 @@ export function WhatIfResult({ periodCents, dayCents, saveCents }: { periodCents
         <Circle cx={110} cy={110} r={110} fill="url(#whatif-glow)" />
       </Svg>
       <KvRow
-        k={<Txt color={keyColor}>{t('vrij-te-besteden-per-periode', lang)}</Txt>}
+        k={<Txt style="meta" color={keyColor}>{t('vrij-te-besteden-per-periode', lang)}</Txt>}
         v={<MoneyText cents={periodCents} whole color={periodCents < 0 ? color.over : white} />}
       />
-      <KvRow k={<Txt color={keyColor}>{t('per-dag', lang)}</Txt>} v={<MoneyText cents={dayCents} whole color={white} />} />
-      <KvRow k={<Txt color={keyColor}>{t('sparen-per-maand', lang)}</Txt>} v={<MoneyText cents={saveCents} whole color={white} />} />
+      <KvRow k={<Txt style="meta" color={keyColor}>{t('per-dag', lang)}</Txt>} v={<MoneyText cents={dayCents} whole color={white} />} />
+      <KvRow k={<Txt style="meta" color={keyColor}>{t('sparen-per-maand', lang)}</Txt>} v={<MoneyText cents={saveCents} whole color={white} />} />
     </LinearGradient>
   );
 }

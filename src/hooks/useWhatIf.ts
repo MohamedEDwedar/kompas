@@ -7,12 +7,14 @@ import { fixedDueAndPaid, getWhatIfToggleCents } from '@/data/repos/commitments'
 import { listIncomeSources } from '@/data/repos/income';
 import { simulate, type WhatIfInput } from '@/engine/whatIf';
 import { t } from '@/i18n';
+import { perMonth } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
 export interface WhatIfSlider { key: 'uiteten' | 'kleding' | 'bezorgd' | 'save'; label: string; valueCents: number; min: number; max: number; step: number }
-export interface WhatIfToggle { key: 'gym' | 'netflix'; label: string; cents: number; off: boolean }
+export interface WhatIfToggle { key: 'gym' | 'netflix'; label: string; sub: string; cents: number; off: boolean }
 
 export interface WhatIfModel {
   result: { periodCents: number; dayCents: number; saveCents: number };
@@ -81,8 +83,8 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
       { key: 'save', label: t('buffer-per-maand', i.lang), valueCents: saveCents, min: 0, max: 50000, step: 1000 },
     ],
     toggles: [
-      { key: 'gym', label: t('zonder-sportschool', i.lang), cents: i.base.gymCents, off: gymOff },
-      { key: 'netflix', label: t('zonder-netflix', i.lang), cents: i.base.netflixCents, off: netflixOff },
+      { key: 'gym', label: t('zonder-sportschool', i.lang), sub: perMonth(formatCents(i.base.gymCents, { whole: true }), i.lang), cents: i.base.gymCents, off: gymOff },
+      { key: 'netflix', label: t('zonder-netflix', i.lang), sub: perMonth(formatCents(i.base.netflixCents, { whole: true }), i.lang), cents: i.base.netflixCents, off: netflixOff },
     ],
   };
 }
