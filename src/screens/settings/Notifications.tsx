@@ -59,6 +59,10 @@ export function Notifications() {
           style={{ marginTop: 24 }}
           onPress={() => {
             void setSetting(getDb(), 'notifications.mutedUntil', new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
+            // ponytail: the toast text is the prototype's own literal ("Gedempt tot morgen 14:02" —
+            // prototype/parts/4-insights-settings.html:272 hardcodes it, not a template), so this stays
+            // t(id) rather than a real "muted until <time>" composer; add one with the Phase 6a
+            // scheduler, once there's a real expiry to format instead of always "tomorrow 14:02".
             showToast(t('gedempt-tot-morgen-14-02', lang));
           }}
         />

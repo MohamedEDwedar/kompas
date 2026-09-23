@@ -8,6 +8,7 @@ import { List } from '@/components/List';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { Txt } from '@/components/primitives/Txt';
+import { LtrText } from '@/components/primitives/LtrText';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -32,13 +33,16 @@ export function Telegram() {
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('Telegram', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('meldingen-en-snelle-opdrachten-via-je-eigen-bot-', lang)}</Txt>
 
-        {/* StatusCard's `title` is plain text (KvRow's `bold` prop, string-only — ruling: reuse D2's
-            KvRow exactly as specced, no ReactNode). "@kompas_mo_bot" is all-Latin/digits, so Unicode's
-            bidi algorithm already keeps it LTR inside Arabic without an explicit LtrText wrapper. */}
+        {/* "@kompas_mo_bot" and "/check, /wish, /cash, /review" both start with a leading neutral
+            character (@, /) — Arabic's UBA moves it to the far end of the run otherwise (confirmed a
+            prototype defect in design/reference/ar/settings-telegram.png; fixed at the source first,
+            prototype/parts/1-head.html's [dir="rtl"] LTR-isolate list, `#s-settings-telegram .kv .k` /
+            `.toggle .t-meta`). Mirrored here with LtrText, now that StatusCard's `title` and Switch's
+            `sub` accept a ReactNode. */}
         <StatusCard
           style={{ marginTop: 16 }}
           variant="card"
-          title="@kompas_mo_bot"
+          title={<LtrText weight="400" textStyle={{ fontSize: 16, lineHeight: 20 }}>@kompas_mo_bot</LtrText>}
           chip={{ label: t('verbonden', lang), status: 'fine' }}
           meta={t('chat-id-4812-laatste-bericht-vandaag-08-00', lang)}
         />
@@ -48,7 +52,12 @@ export function Telegram() {
         <View style={{ marginTop: 16 }}>
           <List card>
             <Switch label={t('meldingen-via-telegram', lang)} value={notifyOn} onChange={setNotifyOn} />
-            <Switch label={t('opdrachten-toestaan', lang)} sub="/check, /wish, /cash, /review" value={commandsOn} onChange={setCommandsOn} />
+            <Switch
+              label={t('opdrachten-toestaan', lang)}
+              sub={<LtrText style="meta" color={color['ink-2']}>/check, /wish, /cash, /review</LtrText>}
+              value={commandsOn}
+              onChange={setCommandsOn}
+            />
           </List>
         </View>
 
