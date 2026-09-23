@@ -351,13 +351,13 @@
     },
     "settings-diagnostics": {
       "route": "/settings/diagnostics",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Diagnostics"
     },
     "settings-log": {
       "route": "/settings/diagnostics/log",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Log viewer"
     },

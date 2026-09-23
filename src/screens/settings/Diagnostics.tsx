@@ -1,0 +1,69 @@
+import { Platform, ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { SectionHeader } from '@/components/SectionHeader';
+import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
+import { Chip } from '@/components/Chip';
+import { Switch } from '@/components/Switch';
+import { Button } from '@/components/Button';
+import { useTheme } from '@/lib/theme';
+import { useSession, persistDemo } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useDiagnostics } from '@/hooks/useSettingsDemo';
+import { t } from '@/i18n';
+
+// prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
+export function Diagnostics() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const set = useSession((s) => s.set);
+  const { color, space } = useTheme();
+  const { showToast } = useOverlay();
+  const { requestsToday, runs } = useDiagnostics();
+
+  async function onToggleDemo(value: boolean) {
+    set({ demo: value });
+    await persistDemo(value);
+    router.replace('/');
+  }
+
+  return (
+    <View testID="screen-settings-diagnostics" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('diagnose', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{requestsToday}</Txt>
+        <SectionHeader title={t('synchronisaties', lang)} />
+        <List card>
+          {runs.map((r, i) => (
+            <ListRow
+              key={i}
+              title={r.job}
+              sub={r.sub}
+              right={<Chip label={r.status === 'ok' ? t('ok', lang) : t('fout', lang)} variant="status" status={r.status === 'ok' ? 'fine' : 'over'} sm />}
+            />
+          ))}
+        </List>
+        <Button label={t('bekijk-logboek', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => router.push('/settings/diagnostics/log')} />
+        <Button
+          label={t('exporteer-logboek', lang)}
+          variant="text"
+          style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
+          onPress={() => showToast(t('logboek-ge-xporteerd', lang))}
+        />
+        {/* Native-only, persisted demo switch (Task 8 context): the prototype's own web reference never
+            shows this row, so it renders only off the web platform and doesn't affect the pixel gate. */}
+        {Platform.OS !== 'web' && (
+          <View style={{ marginTop: 24 }}>
+            <List card>
+              <Switch value={demo} onChange={onToggleDemo} label={t('demo-data', lang)} />
+            </List>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}

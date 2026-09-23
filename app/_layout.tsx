@@ -1,13 +1,17 @@
 import { Stack, useGlobalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { sessionFromParams, useSession } from '@/state/session';
+import { loadPersistedDemo, sessionFromParams, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
-import { DemoGate } from '@/components/DemoGate';
 import { OverlayHost } from '@/components/OverlayHost';
+import { DemoGate } from '@/components/DemoGate';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
   const set = useSession((s) => s.set);
+  // Native-only persisted demo flag (Task 8), read once before the params effect below — on native
+  // there's no query string to race with (sessionFromParams' `demo` stays unset there), and on web
+  // loadPersistedDemo() is a no-op so ?demo=1 always wins.
+  useEffect(() => { loadPersistedDemo(); }, []);
   useEffect(() => { set(sessionFromParams(params as Record<string, string | string[] | undefined>)); }, [params, set]);
   return (
     <AppProviders>
