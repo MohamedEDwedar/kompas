@@ -471,7 +471,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     for (const key of ['boodschappen', 'uiteten']) {
       const series = await getCategorySeries(db, key, false);
       const analytics = { ...analyticsFor(false), [key === 'boodschappen' ? 'groceries12' : 'fixedSeries']: series };
-      const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: cycle.elapsed, days: cycle.days }, budgets, analytics }, key)!;
+      const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics }, key)!;
       expect(m.series).toEqual([]);
       expect(m.stores).toEqual([]);
       expect(Number.isFinite(m.seriesMax) && m.seriesMax > 0).toBe(true);
@@ -484,7 +484,12 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     const m = buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets, analytics: { ...analyticsFor(false), subcats } });
     expect(m.rows).toEqual([]);
     expect(m.basket).toEqual([]);
-    expect(m.withoutReceipt).toEqual({ cents: 0, pct: 0 });
+    // No receipt data: coverage is 0 % (never 100 % of nothing) and all of the real groceries spend is
+    // "zonder bon".
+    const spent = budgets.find((b) => b.key === 'boodschappen')?.spentCents ?? 0;
+    expect(m.coveragePct).toBe(0);
+    expect(m.withoutReceipt).toEqual({ cents: spent, pct: spent > 0 ? 100 : 0 });
+    expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: { ...analyticsFor(false), subcats } }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
   });
 
   test('useLeaks / useHealth / useMovers: empty lists', async () => {

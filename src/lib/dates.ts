@@ -10,6 +10,14 @@ export function rawDayMonth(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} ${NL_MONTHS[m - 1]}`;
 }
+// The raw Dutch "mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
+// rawMonthYear('2026-09-23') = "sep '26", rawMonthYear('2026-09-23', 11) = "okt '25"); tr() translates it
+// through the month-year rule in src/i18n/index.ts.
+export function rawMonthYear(iso: string, monthsBack = 0): string {
+  const [y, m] = iso.split('-').map(Number);
+  const idx = y * 12 + (m - 1) - monthsBack;
+  return `${NL_MONTHS[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
+}
 export function formatDay(iso: string, lang: Lang): string {
   return tr(rawDayMonth(iso), lang);
 }

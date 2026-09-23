@@ -47,6 +47,7 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
   const b = i.budgets.find((x) => x.key === 'boodschappen');
   const spentCents = b?.spentCents ?? 0;
   const limitCents = b?.limitCents ?? 0;
+  const hasReceiptData = i.analytics.subcats.length > 0;
   return {
     title: tr(b?.label ?? 'Boodschappen', i.lang),
     rangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
@@ -56,8 +57,11 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
     // slug is derived from the Dutch source name (never the translated one), so it stays stable across
     // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
     rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: tr(s.name, i.lang), delta: tr(s.delta, i.lang) })),
-    withoutReceipt: i.analytics.withoutReceipt,
-    coveragePct: 100 - i.analytics.withoutReceipt.pct,
+    // No receipt data at all (a real install before Phase 4's receipt analytics, EMPTY_ANALYTICS): nothing
+    // is covered by a receipt, so coverage is 0 % and all of the period's spend is "zonder bon" — never
+    // 100 % coverage of nothing.
+    withoutReceipt: hasReceiptData ? i.analytics.withoutReceipt : { cents: spentCents, pct: spentCents > 0 ? 100 : 0 },
+    coveragePct: hasReceiptData ? 100 - i.analytics.withoutReceipt.pct : 0,
     basket: i.analytics.basket,
   };
 }

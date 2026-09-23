@@ -9,6 +9,7 @@ import { buildMovers } from '../useMovers';
 import { buildCategory } from '../useCategory';
 import { fixture } from '@/data/demo/fixture';
 import { demoAnalytics } from '@/data/demo/analytics';
+import { EMPTY_ANALYTICS } from '@/data/repos/analytics';
 import { DEMO_NOW } from '@/lib/clock';
 import { cycleFor } from '@/engine/cycle';
 import { fixtureViews } from './views';
@@ -192,15 +193,20 @@ test('movers up/down, in the prototype order', () => {
   expect(ar.down.map((r) => r.name)).toEqual(['المواصلات · النقل العام', 'اللحوم والأسماك', 'التوصيل']);
 });
 test('category detail (Boodschappen) carries the 12-cycle series and store list', () => {
-  const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 21, days: 31 }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
+  const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
   expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620, axisStartNl: "okt '25", axisEndNl: "sep '26" }));
   expect(m!.cycle).toEqual({ elapsed: 21, days: 31 });
   expect(m!.series).toHaveLength(12);
   expect(m!.stores.map((s) => s.name)).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
   // R3 fix #2.
-  const en = buildCategory({ now: DEMO_NOW, lang: 'en', cycle: { elapsed: 21, days: 31 }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
+  const en = buildCategory({ now: DEMO_NOW, lang: 'en', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
   expect(en!.label).toBe('Groceries');
   // task-5-fix3.md item 1.
-  const ar = buildCategory({ now: DEMO_NOW, lang: 'ar', cycle: { elapsed: 21, days: 31 }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
+  const ar = buildCategory({ now: DEMO_NOW, lang: 'ar', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
   expect(ar!.label).toBe('البقالة');
+});
+test('category chart axis labels come from the current cycle, not the demo literals', () => {
+  const at = (end: string) => buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 3, days: 28, end }, budgets: input.budgets, analytics: EMPTY_ANALYTICS }, 'boodschappen')!;
+  expect([at('2027-03-23').axisStartNl, at('2027-03-23').axisEndNl]).toEqual(["apr '26", "mrt '27"]);
+  expect([at('2027-01-05').axisStartNl, at('2027-01-05').axisEndNl]).toEqual(["feb '26", "jan '27"]);
 });
