@@ -39,11 +39,11 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', chevro
           {chip && <Chip sm label={chip.label} variant={chip.status ? 'status' : 'default'} status={chip.status} />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
-            truncating (only l1's `.name` gets `text-overflow:ellipsis`, line 221). `two` rows are the
-            only ones whose l2 has been long enough to hit this in practice (Screen/SettingsBanks'
-            "2 rekeningen · tot 12 mrt · bijgewerkt 14:02"); default-height rows keep the old
-            single-line ellipsis rather than risk a pixel shift on every other existing `sub` caller. */}
-        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }} numberOfLines={two ? undefined : 1}>{sub}</Txt>}
+            truncating, unconditionally (only l1's `.name` gets `text-overflow:ellipsis`, line 221).
+            Fix-round-1 (controller review): the earlier `two`-gated version only wrapped 64px rows;
+            confirmed with the full visual gate that ReceiptDetail's own short `sub` (its only other
+            caller, default height, never long enough to overflow either way) doesn't move. */}
+        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>}
       </View>
       {right ?? (
         <>
