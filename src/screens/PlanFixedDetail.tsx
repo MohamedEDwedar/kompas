@@ -62,7 +62,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
           <KvRow k={t('bedrag', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
-          <KvRow k={t('deze-periode', lang)} v={<Chip label={model.status.text} variant={model.status.tone ? 'status' : 'default'} status={model.status.tone} sm />} />
+          <KvRow k={t('deze-periode', lang)} v={<Chip label={model.status.text} variant="status" status={model.status.tone} sm />} />
           <KvRow k={t('categorie', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
         </Card>
 
