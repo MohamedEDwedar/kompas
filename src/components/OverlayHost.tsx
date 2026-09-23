@@ -17,8 +17,10 @@ export function OverlayHost() {
 
   return (
     <>
+      {/* A sheet opened from another sheet (Check's category picker) can pass `onDismiss` to go back there
+          instead of closing everything when its scrim is tapped. */}
       {sheet && SheetContent && (
-        <Sheet onClose={closeSheet} instant={sheet.instant}>
+        <Sheet onClose={(sheet.props?.onDismiss as (() => void) | undefined) ?? closeSheet} instant={sheet.instant}>
           <SheetContent {...sheet.props} />
         </Sheet>
       )}

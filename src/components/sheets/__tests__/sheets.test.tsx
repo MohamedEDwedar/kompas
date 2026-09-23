@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '../../Sheet';
 import { HeroExplain } from '../HeroExplain';
@@ -143,6 +144,20 @@ test("Check's category field opens the category picker; picking reopens Check wi
   expect(sheet.props?.selectedKey).toBe('kleding');
   (sheet.props!.onSelect as (k: string | null) => void)('overig');
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120' } }));
+});
+
+// Review I-2: dismissing the picker (its scrim) must not throw away Check and the typed amount — it returns
+// to Check unchanged, like cancelling a select. Driven through OverlayHost, which owns the scrim's onClose.
+test('dismissing the category picker returns to Check with the typed amount and category kept', async () => {
+  const { getByLabelText, getByTestId, getByDisplayValue } = await render(withSafeArea(<OverlayHost />));
+  await act(async () => useOverlay.getState().openSheet('check', undefined, true));
+  await fireEvent.changeText(getByLabelText('Amount'), '120');
+  await fireEvent.press(getByLabelText('Category (optional)'));
+  expect(useOverlay.getState().sheet?.id).toBe('category-pick');
+  await fireEvent.press(getByTestId('sheet-scrim', { includeHiddenElements: true }));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'kleding', amountText: '120' } }));
+  expect(getByDisplayValue('120')).toBeTruthy();
+  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: 'Clothing' });
 });
 
 test('Check reopened with a category and amount uses them', async () => {

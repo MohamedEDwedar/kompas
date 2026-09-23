@@ -86,6 +86,8 @@ export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string
         onPress={() => openSheet('category-pick', {
           selectedKey: category?.categoryKey ?? null,
           onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
+          // Dismissing the picker (scrim) is a cancelled select: back to Check, unchanged, amount as typed.
+          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text }, true),
         }, true)}
       />
       {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
