@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings" />; }
+import { Hub } from '@/screens/settings/Hub';
+export default function Screen() { return <Hub />; }

@@ -31,6 +31,18 @@ test('tr skips "(function)"-sentinel rules and falls through to the token pass',
   expect(tr("sep '26", 'en')).toBe("Sep '26");
   expect(tr('sep', 'ar')).toBe('سبت'); // bare abbreviation (chart axis) stays short
 });
+// review fix-round-1 (task-3): extract.mjs's id-dedup used to silently drop the prototype's capitalised
+// "E-mail" entry (design/strings.json's slug() folds case, so "e-mail" and "E-mail" both slug to
+// "e-mail" — see extract.mjs's comment for the full bug). Pinned here so a future prototype/extractor
+// edit that reshuffles these two ids' order fails a test immediately instead of silently drifting.
+test('the "e-mail" / "E-mail" case-fold collision keeps two separate, correct ids', () => {
+  expect(t('e-mail', 'en')).toBe('e-mail'); // the lowercase chip label (TransactionRow, TransactionDetail)
+  expect(t('e-mail', 'nl')).toBe('e-mail');
+  expect(t('e-mail', 'ar')).toBe('بريد');
+  expect(t('e-mail-2', 'en')).toBe('E-mail'); // the capitalised hub-row/screen-title text
+  expect(t('e-mail-2', 'nl')).toBe('E-mail');
+  expect(t('e-mail-2', 'ar')).toBe('البريد الإلكتروني');
+});
 test('rules whose en/ar is the "(function)" sentinel are excluded from the compiled rule set', () => {
   const expected = (patterns as { en: unknown; ar: unknown }[]).filter(
     (p) => p.en !== '(function)' && p.ar !== '(function)'

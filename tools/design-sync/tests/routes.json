@@ -267,13 +267,13 @@
     },
     "settings": {
       "route": "/settings",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Settings hub"
     },
     "settings-server": {
       "route": "/settings/server",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Server"
     },
@@ -345,7 +345,7 @@
     },
     "settings-language": {
       "route": "/settings/language",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Language & theme"
     },
@@ -363,7 +363,7 @@
     },
     "settings-about": {
       "route": "/settings/about",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "About"
     }

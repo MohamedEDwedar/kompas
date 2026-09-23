@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T00:11:08.461Z",
+  "generated": "2026-09-23T01:48:37.902Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 824,
+  "count": 826,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -691,9 +691,9 @@
       "ar": "الدخل هذه الفترة"
     },
     "inkomen-2": {
-      "nl": "inkomen",
-      "en": "income",
-      "ar": "دخل"
+      "nl": "Inkomen · 2",
+      "en": "Income · 2",
+      "ar": "الدخل · 2"
     },
     "inkomen-sparen-overboeking": {
       "nl": "Inkomen · Sparen · Overboeking",
@@ -2691,6 +2691,11 @@
       "ar": "بريد"
     },
     "e-mail-2": {
+      "nl": "E-mail",
+      "en": "E-mail",
+      "ar": "البريد الإلكتروني"
+    },
+    "e-mail-2-2": {
       "nl": "E-mail · 2",
       "en": "E-mail · 2",
       "ar": "البريد · 2"
@@ -2864,6 +2869,11 @@
       "nl": "info@netflix.com · facturen",
       "en": "info@netflix.com · invoices",
       "ar": "info@netflix.com · فواتير"
+    },
+    "inkomen-3": {
+      "nl": "inkomen",
+      "en": "income",
+      "ar": "دخل"
     },
     "internet": {
       "nl": "Internet",

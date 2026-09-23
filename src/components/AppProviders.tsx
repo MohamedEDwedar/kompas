@@ -1,23 +1,63 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts, IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { I18nManager, Platform, View } from 'react-native';
+import { Appearance, I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { usePathname } from 'expo-router';
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect, type PropsWithChildren } from 'react';
-import { useSession, isScanCameraState } from '@/state/session';
+import { useSession, isScanCameraState, type Lang, type ThemeMode } from '@/state/session';
 import { dirOf } from '@/i18n';
 import { useTheme, DIM_35 } from '@/lib/theme';
 import { log } from '@/lib/log';
+import { getDb, useDbReady } from '@/data/db';
+import { getSetting } from '@/data/repos/settings';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 0 } } });
+
+const oneParam = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+// Appearance.getColorScheme() / the change-listener payload can be null or 'unspecified' (an OS with no
+// preference set); ThemeName only ever means light or dark, so anything else resolves to light.
+export const resolveScheme = (s: ReturnType<typeof Appearance.getColorScheme>): 'light' | 'dark' => (s === 'dark' ? 'dark' : 'light');
+
+// D3 task-3: `lang`/`themeMode` persist across launches (Settings → Language, src/data/repos/settings.ts's
+// setSetting). Loaded once the current db (real or demo, whichever `useSession.demo` already points at) is
+// migrated, and only into whichever of the two a URL param hasn't already pinned — every visual-gate route
+// passes `?lang=`, so this never fights the gate; a bare app launch has neither and reads its last choice.
+function usePersistedSettings() {
+  const params = useGlobalSearchParams();
+  const { ready } = useDbReady();
+  const set = useSession((s) => s.set);
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    (async () => {
+      const db = getDb();
+      const patch: Partial<{ lang: Lang; themeMode: ThemeMode; theme: 'light' | 'dark' }> = {};
+      if (!oneParam(params.lang)) {
+        const lang = await getSetting<Lang>(db, 'lang');
+        if (lang) patch.lang = lang;
+      }
+      if (!oneParam(params.theme)) {
+        const themeMode = await getSetting<ThemeMode>(db, 'themeMode');
+        if (themeMode) {
+          patch.themeMode = themeMode;
+          patch.theme = themeMode === 'system' ? resolveScheme(Appearance.getColorScheme()) : themeMode;
+        }
+      }
+      if (!cancelled && Object.keys(patch).length) set(patch);
+    })();
+    return () => { cancelled = true; };
+  }, [ready, params, set]);
+}
 
 export function AppProviders({ children }: PropsWithChildren) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const [loaded, fontError] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   const dir = dirOf(lang);
+  usePersistedSettings();
   useEffect(() => {
     if (Platform.OS === 'web') { document.documentElement.dir = dir; document.documentElement.lang = lang; }
     else if (I18nManager.isRTL !== (dir === 'rtl')) { I18nManager.allowRTL(dir === 'rtl'); I18nManager.forceRTL(dir === 'rtl'); }
@@ -26,6 +66,14 @@ export function AppProviders({ children }: PropsWithChildren) {
   useEffect(() => {
     if (fontError) log.error('fonts', String(fontError));
   }, [fontError]);
+  // D3 task-3: 'systeem' (themeMode 'system') tracks the OS going forward — the Language screen resolves
+  // the CURRENT scheme itself the moment it's picked (the listener only fires on the next OS change).
+  useEffect(() => {
+    const sub = Appearance.addChangeListener(({ colorScheme }) => {
+      if (useSession.getState().themeMode === 'system') useSession.getState().set({ theme: resolveScheme(colorScheme) });
+    });
+    return () => sub.remove();
+  }, []);
   if (!loaded && !fontError) return null;
   return (
     <QueryClientProvider client={client}>
