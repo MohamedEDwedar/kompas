@@ -24,23 +24,36 @@ jobs:
 
   # Visual regression against the prototype references. Runs after drift so a stale theme/i18n
   # export fails fast before spending time on a browser install and screenshot comparison.
+  #
+  # Runs on windows-latest (not ubuntu-latest): the references were captured on Windows Chromium
+  # (--disable-lcd-text) and Linux Chromium rasterises fonts differently, which pushed several
+  # text-heavy screens over their diff threshold with no real regression (see run 35803330443).
+  # Also serves the static export (`visual:static`, tools/design-sync/README.md), not the Metro
+  # dev server — Metro's /assets/ requests wedge under CI load.
   visual:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     needs: drift
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Start the app
-        run: npm run web &
+      # better-sqlite3 (devDependency) tries to build from source on the Windows runner and fails;
+      # it ships win32 prebuilds, so skip install scripts entirely — the same remedy local worktrees use.
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - name: Export static web build
+        run: npx expo export -p web
+      - name: Serve static export
+        run: npx --yes serve@14.2.6 -s dist -l 8090 &
       - name: Wait for the app
-        run: npx wait-on http://localhost:8081
+        run: npx wait-on http://localhost:8090
       - name: Visual test
-        run: KOMPAS_APP_URL=http://localhost:8081 npx playwright test -c tools/design-sync/playwright.config.ts visual
+        run: KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/playwright.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
