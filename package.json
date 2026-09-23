@@ -5,6 +5,7 @@
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@expo/metro-runtime": "~57.0.16",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/slider": "5.2.0",
     "@tanstack/react-query": "^5.103.1",
     "drizzle-orm": "^0.45.2",
@@ -22,6 +23,7 @@
     "expo-router": "~57.0.22",
     "expo-sqlite": "~57.0.3",
     "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.23",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
@@ -29,6 +31,7 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-web": "^0.21.2",
+    "react-native-webview": "13.16.1",
     "sql.js": "^1.14.2",
     "zod": "^4.6.5",
     "zustand": "^5.0.15"
@@ -70,7 +73,14 @@
       "/tools/",
       "/data/__tests__/testDb.ts",
       "/hooks/__tests__/views.ts"
-    ]
+    ],
+    "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
+    "setupFiles": [
+      "<rootDir>/src/test-utils/preloadNative.ts"
+    ],
+    "moduleNameMapper": {
+      "^@react-native-async-storage/async-storage$": "<rootDir>/node_modules/@react-native-async-storage/async-storage/jest/async-storage-mock.js"
+    }
   },
   "private": true
 }

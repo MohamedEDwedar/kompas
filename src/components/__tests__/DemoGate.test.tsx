@@ -2,7 +2,8 @@ import { render, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
 import { DemoGate } from '../DemoGate';
-import { useSession } from '@/state/session';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadPersistedDemo, useSession } from '@/state/session';
 
 jest.mock('expo-router', () => ({ useGlobalSearchParams: () => ({}) }));
 jest.mock('@/data/db', () => ({
@@ -34,8 +35,10 @@ function renderGate() {
   );
 }
 
-beforeEach(() => { fetches = 0; mockSeeds.length = 0; useSession.setState({ demo: false, state: null }); });
-afterAll(() => useSession.setState({ demo: false, state: null }));
+// demoKnown: the native persisted demo flag is resolved (D3 task-8); every case below except the last
+// two starts from that settled state.
+beforeEach(() => { fetches = 0; mockSeeds.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
+afterAll(() => useSession.setState({ demo: false, demoKnown: true, state: null }));
 
 test('switching demo on renders nothing until that seed completes, then queries refetch', async () => {
   const { findByText, queryByText } = await renderGate();
@@ -59,4 +62,43 @@ test('a new ?state= hides the old dataset until its own seed completes', async (
   expect(queryByText(/^fetch/)).toBeNull();
   await act(async () => mockSeeds[mockSeeds.length - 1].resolve());
   await findByText('fetch 2');
+});
+
+// D3 task-8 fix-round-1: on a native relaunch with a persisted demo=true, the real db can report ready
+// before the async AsyncStorage read (loadPersistedDemo, src/state/session.ts) resolves and flips
+// `demo`/`demoKnown`. Without gating on `demoKnown`, DemoGate would render the real (possibly empty)
+// dataset, then blank while it re-keys to kompas-demo.db, then the demo dataset.
+test('nothing renders — not even the real dataset — before demoKnown is true', async () => {
+  useSession.setState({ demoKnown: false });
+  const { queryByText } = await renderGate();
+  expect(queryByText(/^fetch/)).toBeNull();
+  expect(mockSeeds).toHaveLength(0);
+});
+
+test('once the persisted flag resolves to demo=true, children stay hidden until the demo seed completes', async () => {
+  useSession.setState({ demoKnown: false });
+  const { findByText, queryByText } = await renderGate();
+  expect(queryByText(/^fetch/)).toBeNull();
+
+  // loadPersistedDemo(): `set({ demo })`, then in `finally` `set({ demoKnown: true })`.
+  await act(async () => useSession.setState({ demoKnown: true, demo: true }));
+  expect(mockSeeds.map((s) => s.state)).toEqual([null]);
+  expect(queryByText(/^fetch/)).toBeNull(); // seed still in flight
+
+  await act(async () => mockSeeds[0].resolve());
+  await findByText('fetch 1');
+});
+
+// The native persisted-flag read throwing (storage unavailable) must not leave DemoGate blank forever:
+// loadPersistedDemo's `finally` sets demoKnown, so the real dataset renders with no demo seed.
+test('a throwing AsyncStorage read still lets DemoGate render the real dataset', async () => {
+  useSession.setState({ demoKnown: false });
+  // One queued rejection on the async-storage mock's own jest.fn (no spyOn/mockRestore, which would wipe it).
+  (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage unavailable'));
+  const { findByText, queryByText } = await renderGate();
+  expect(queryByText(/^fetch/)).toBeNull();
+  await act(async () => { await loadPersistedDemo(); });
+  await findByText('fetch 1');
+  expect(mockSeeds).toHaveLength(0);
+  expect(useSession.getState().demo).toBe(false);
 });

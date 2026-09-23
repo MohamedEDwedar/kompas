@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Segmented } from '../Segmented';
 import { AmountInput } from '../AmountInput';
@@ -37,9 +37,9 @@ export function GoalEdit() {
         <AmountInput valueCents={perMonthCents} onChange={setPerMonthCents} />
       </View>
       <TextField label={t('streefdatum-optioneel', lang)} value={targetDate} onChangeText={setTargetDate} />
-      <Field label={t('saldo', lang)}>
+      <FieldShell label={t('saldo', lang)}>
         <Segmented options={[savingsAccount('NL•• 5678', lang), t('handmatig', lang)]} value={balance} onChange={setBalance} />
-      </Field>
+      </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
         {t('kompas-controleert-na-elke-salarisdag-of-de-over', lang)}
       </Txt>

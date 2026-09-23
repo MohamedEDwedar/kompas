@@ -97,6 +97,12 @@
       "group": "Transacties",
       "label": "Detail — pending purchase (mail, Klarna)"
     },
+    "tx-detail-notfound": {
+      "route": "/transactions/demo-tx-missing",
+      "status": "done",
+      "group": "Transacties",
+      "label": "Detail — not found"
+    },
     "scan-camera": {
       "route": "/scan",
       "status": "done",
@@ -267,103 +273,103 @@
     },
     "settings": {
       "route": "/settings",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Settings hub"
     },
     "settings-server": {
       "route": "/settings/server",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Server"
     },
     "settings-banks": {
       "route": "/settings/banks",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Banks"
     },
     "settings-bank-add": {
       "route": "/settings/banks/add",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Add bank"
     },
     "settings-bank": {
       "route": "/settings/banks/demo-abnamro",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Bank accounts"
     },
     "settings-receipts": {
       "route": "/settings/receipts",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Receipt sources"
     },
     "settings-webview": {
       "route": "/settings/receipts/login/jumbo",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "WebView login"
     },
     "settings-mail": {
       "route": "/settings/mail",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "E-mail"
     },
     "settings-ai": {
       "route": "/settings/ai",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "AI provider"
     },
     "settings-import": {
       "route": "/settings/import",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Import CAMT"
     },
     "settings-backup": {
       "route": "/settings/backup",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Backup"
     },
     "settings-notifications": {
       "route": "/settings/notifications",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Notifications"
     },
     "settings-telegram": {
       "route": "/settings/telegram",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Telegram"
     },
     "settings-language": {
       "route": "/settings/language",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Language & theme"
     },
     "settings-diagnostics": {
       "route": "/settings/diagnostics",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Diagnostics"
     },
     "settings-log": {
       "route": "/settings/diagnostics/log",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Log viewer"
     },
     "settings-about": {
       "route": "/settings/about",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "About"
     }
@@ -376,6 +382,7 @@
     "sh-income": { "route": "/?sheet=sh-income", "status": "done", "label": "IncomeEdit" },
     "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "done", "label": "CandidateEdit" },
     "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
+    "sh-category-pick": { "route": "/?sheet=sh-category-pick", "status": "done", "label": "CategoryPicker (pick mode, from Check)" },
     "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
     "sh-decide": { "route": "/?sheet=sh-decide", "status": "done", "label": "WishDecide" },
     "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },
@@ -386,8 +393,8 @@
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
     "sh-contract": { "route": "/?sheet=sh-contract", "status": "done", "label": "ContractEdit" },
-    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "planned", "label": "QuietHours" },
-    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "planned", "label": "AiTest" },
-    "sh-provider": { "route": "/?sheet=sh-provider", "status": "planned", "label": "ProviderPicker" }
+    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
+    "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
+    "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" }
   }
 }

@@ -35,8 +35,9 @@ export function formatDayWithWeekday(iso: string, lang: Lang): string {
   const [, m, d] = iso.split('-').map(Number);
   return tr(`${wd} ${d} ${NL_MONTHS[m - 1]}`, lang);
 }
-export function relativeDay(iso: string, now: Date, lang: Lang): string {
-  const today = toIso(now);
+// `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
+// buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
+export function relativeDay(iso: string, now: Date, lang: Lang, today: string = toIso(now)): string {
   if (iso === today) return tr('vandaag', lang);
   if (iso === addDays(today, -1)) return tr('gisteren', lang);
   return formatDay(iso, lang);
@@ -45,4 +46,11 @@ export function relativeDay(iso: string, now: Date, lang: Lang): string {
 // this needs no tr() — it fixes the IANA zone (ruling H, docs/DECISIONS.md) rather than the runtime's own.
 export function formatTime(iso: string): string {
   return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' }).format(new Date(iso));
+}
+// The Europe/Amsterdam calendar day ('YYYY-MM-DD') of an instant — the same zone formatTime shows
+// the time in, so "is this today" and the clock time it prints can never disagree.
+const AMS_DAY = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Amsterdam' });
+export function amsterdamDay(d: Date): string {
+  const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }

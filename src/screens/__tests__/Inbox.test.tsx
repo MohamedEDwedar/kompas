@@ -3,6 +3,9 @@ import { Inbox } from '../Inbox';
 import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedDemo } from '@/data/demo/seed';
+import { listAlerts } from '@/data/repos/alerts';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -59,6 +62,17 @@ test('renders the unread rows under Today, then the read rows under Earlier, in 
   const escaped = titles.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(titles);
+});
+
+// ROWS' order was only documented by the comment above it. This ties it to the real data: seeded demo db,
+// listAlerts' own ORDER BY, split into unread/read the way Inbox.tsx splits it — the same ids, read flags
+// and relative order as ROWS, so the rendered-order test above checks the order the app really shows.
+test('ROWS mirror the real demo alerts: same ids and read flags, same order within unread and read', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const real = (await listAlerts(db)).map((a) => ({ id: a.id, read: a.readAt != null }));
+  const split = (rows: { id: number; read: boolean }[]) => [...rows.filter((r) => !r.read), ...rows.filter((r) => r.read)].map((r) => `${r.id}:${r.read}`);
+  expect(split(ROWS)).toEqual(split(real));
 });
 
 test('a row with a link navigates there on press', async () => {

@@ -7,7 +7,8 @@ import { MoneyText } from '@/components/MoneyText';
 import { Button } from '@/components/Button';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
-import { Icon } from '@/components/Icon';
+import { NotFound } from '@/components/NotFound';
+import { Icon, ICON_SM } from '@/components/Icon';
 import { KIND_WORD, KIND_COLOR } from './ReceiptDetail';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -30,7 +31,12 @@ export function ReceiptReview({ id }: { id: string }) {
   const now = useClock();
   const { data: receipt } = useReceipt(Number(id));
 
-  if (!receipt) return null;
+  if (receipt === undefined) return null; // still loading
+  // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
+  // the body says what happened with one button — the same not-found state as PlanFixedDetail.
+  if (receipt === null) {
+    return <NotFound testID="screen-scan-review" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
+  }
 
   const sumCents = receipt.items.reduce((s, i) => s + i.priceCents, 0);
   const sumOk = sumCents === receipt.totalCents;
@@ -55,10 +61,12 @@ export function ReceiptReview({ id }: { id: string }) {
         {receipt.transactionId != null && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
             <Txt style="meta" color={color['ink-2']}>{linkedTo(receipt.merchant, receipt.totalCents, dayNl, lang)}</Txt>
-            <Icon name="check" size={16} color={color.fine} />
+            <Icon name="check" size={ICON_SM} color={color.fine} />
           </View>
         )}
 
+        {/* Default List, not autoHeight: every prototype `.item-row` here is 48px with its 1px separator
+            inside (min-height under border-box; all 11 measured 48px in the built prototype). */}
         <View style={{ marginTop: 24 }}>
           <List>
             {receipt.items.map((item, i) => (

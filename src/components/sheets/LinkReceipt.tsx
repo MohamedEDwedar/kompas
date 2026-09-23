@@ -39,7 +39,7 @@ export function LinkReceipt({ aroundDateNl = '24 aug', days = 3 }: { aroundDateN
             onPress={() => { closeSheet(); showToast(t('bon-gekoppeld', lang)); }}
             style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }, i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
           >
-            <Icon name="receipt" size={20} color={color['ink-2']} />
+            <Icon name="receipt" color={color['ink-2']} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt weight="500" numberOfLines={1}>{receiptItems(r.merchant, r.itemCount, lang)}</Txt>
               <Txt style="meta" color={color['ink-2']}>{receiptSource(formatDay(r.purchasedAt.slice(0, 10), 'nl'), SOURCE_WORD[r.source] ?? r.source, lang)}</Txt>

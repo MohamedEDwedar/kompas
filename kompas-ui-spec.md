@@ -121,7 +121,7 @@ No letter-spacing changes except titles and the wordmark (−0.02 em). No all-ca
 ### 2.3 Spacing, shape, elevation
 - 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 28. Sheet padding 24. Card padding 16 (lists 4 / 16).
 - Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 20 · sheets 24 (top corners) · app icon 22 %.
-- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
+- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
 
 ### 2.4 Iconography
 Lucide icons, stroke 1.75; 20 px in rows, 24 px in the tab bar (active tab: 2.0 stroke in a 48 × 30 soft-blue pill). **Tile**: 36 px, radius 10, icon in its category colour on a 14 % tint; leads Plan and Settings rows. **Avatar**: 40 px, radius 13, merchant initials (600, 13 px) in the category colour on a 14 % tint; income avatars are solid green with white initials. Icons never appear without a label except in the tab bar, FAB and header icon buttons.
@@ -236,7 +236,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **PaceRuler** — the signature component. An 8-px track tinted with the category colour, a solid category-colour fill (tight → `tight`, over → `over` at 100 % on an `over-bg` track) from 0 to `spent/limit`, and a 2‑px `ink` tick at `elapsed` (fraction of cycle passed). Right‑aligned MoneyText `spent` of `limit` in `meta`. Variants: with label (category name left) · compact (no label, used in rows). States: fine · tight · over (fill turns solid status colour when over; fill extends to 100% and a small "+ € 32" appears after the limit).
 
-**TransactionRow** — 56/64 px. Left: merchant display name (`body`), second line `meta`: date, category chip (small), and — only when more than one account is connected — the account short name ("ABN", "bunq") in `meta`. Klarna purchases from mail render with a "Klarna" chip in the second line and the plan on its own third line ("3 × € 34,33, volgende 5 okt"). **Pending purchase** variant (from e‑mail, no bank match yet): merchant from the e‑mail, amount, second line "in afwachting, e‑mail 12 sep" with an "e‑mail" chip; the row is set in `ink‑2` until matched, then becomes a normal row whose merchant name is the real shop (not "Mollie Payments"). Refunded purchases show a "terugbetaald" chip and are struck through. Right: MoneyText(amount). Optional receipt icon (20 px) when a receipt is linked; optional "?" chip when `needs_review`. States: default · needs review · matched to commitment (shows commitment label instead of category) · income (+ sign).
+**TransactionRow** — 56/64 px. Left: merchant display name (`body`), second line `meta`: date, category chip (small), and — only when more than one account is connected — the account short name ("ABN", "bunq") in `meta`. Klarna purchases from mail render with a "Klarna" chip in the second line and the plan on its own third line ("3 × € 34,33, volgende 5 okt"). **Pending purchase** variant (from e‑mail, no bank match yet): merchant from the e‑mail, amount, second line "in afwachting, e‑mail 12 sep" with an "e‑mail" chip and an "in afwachting" (`tight`) chip; the name and amount stay in `ink` like any other row (the chips carry the state, as the prototype renders it). Once matched it becomes a normal row whose merchant name is the real shop (not "Mollie Payments"). Refunded purchases show a "terugbetaald" chip and are struck through. Right: MoneyText(amount). Optional receipt icon (20 px) when a receipt is linked; optional "?" chip when `needs_review`. States: default · needs review · matched to commitment (shows commitment label instead of category) · income (+ sign).
 
 **ReceiptItemRow** — 48 px. Left: item name (`body`), `meta` qty if > 1. Middle: kind chip (small; staple / vers / snack / drank / alcohol / kant‑en‑klaar / huishouden / verzorging / non‑food). Right: MoneyText. Discount lines render in `ink‑2` with "korting".
 
@@ -403,6 +403,17 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 │ [ Zet op wensenlijst ]      [ Sluiten ]      │
 ```
 Verdict words: **Past.** (`fine`) / **Krap.** (`tight`) / **Niet nu.** (`over`) — the verdict line is the only coloured text. Result recomputes as the amount changes (debounced).
+
+**Category field** (decision 2026-09-23, docs/DECISIONS.md). The field `[Kleding ▾]` is not a dropdown: a phone has no `<select>`. Tapping it opens the category sheet in **pick mode** (`sh-category-pick`):
+```
+│ Categorie                                    │
+│ [ 🔍 Zoek categorie ]                        │
+│ Variabel                                     │
+│ —                                            │
+│ Boodschappen · Uit eten · Bezorgd · Koffie & │
+│ snacks · Vervoer · Kleding ✓ · Overig        │
+```
+The list is "—" (no category) followed by the variable categories, with the current one checked. There is no "Ook toepassen op … eerdere transacties" switch, because nothing is recategorised. Picking a row returns to the Check sheet with that category and the amount as typed. Dismissing the picker (scrim or back) returns to the Check sheet unchanged.
 The rule is phone spec §11.5 as resolved on 18 Sep 2026 (over → tight → fine):
 ```
 allowance_days_cost = amount / daily_allowance
@@ -566,6 +577,7 @@ Filter chips add **Rekening ▾**. Rows: a purchase seen in e-mail before the ba
 ### 5.34 Transaction detail — variants
 - **Fixed cost** (`TransactionDetail-Commitment`): card with toggle "Onderdeel van vaste last: Huur" (off = unlink), category, `Koppel bon` → Link-receipt sheet (5.42), bank description.
 - **Pending purchase** (`TransactionDetail-PendingPurchase`): amount, merchant avatar, chips `e-mail` · `in afwachting` · `Klarna`; PurchasePlan block; explanation "Nog niet gezien op je bankrekening. Telt al mee in Kleding deze periode; wordt samengevoegd zodra de betaling verschijnt."; items from the mail; category; footer actions "Betaald met cadeaukaart of contant" / "Negeer deze aankoop".
+- **Not found** (`TransactionDetail-NotFound`, id `tx-detail-notfound`): the id no longer resolves (stale link, deleted row). The back header stays, and the body is one EmptyState: `tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`. Receipt detail, receipt review and fixed-cost detail (5.39) use the same state with their own icon, sentence and target ("Deze bon is niet gevonden." / "Deze vaste last is niet gevonden.", `Naar vaste lasten`).
 
 ### 5.35 Scan — additions
 Camera shows the pill "Nog een foto (lange bon)". Failure frame (`ScanFailed`): step list with the failed step in `over`, message, `Opnieuw` / `Handmatig invoeren`. Item edit sheet (5.43) adds product and subcategory (F35).

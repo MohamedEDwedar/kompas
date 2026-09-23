@@ -265,3 +265,25 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Rule.** In Arabic, every amount gets an LTR isolate (LRI…PDI). The amount regex is `(?:[−+]\s?)?€\s?[\d.,]+`: a sign may carry its space into the isolate ("+ € 6"), but a bare space before `€` stays outside it. The same regex is used in `prototype/parts/9-i18n.html` `t()` and `src/i18n/index.ts` `AMOUNT_RE`, whose first alternative still keeps an already-isolated run whole (M1).
 - **Why.** The old `[−+]?\s?€…` also took the separator after the preceding word. In an RTL line, the isolate then drew that space on its far side, so the amount touched the word: "€ 480من", "€ 420Nibud".
 - **Result.** The 27 Arabic references that contain a "word € amount" run were recaptured. The Nibud chip's `<bdi>` special case is removed.
+
+## 2026-09-23 — Stage D3 close-out review: Check's category field opens the category sheet (review I-1)
+
+- **Ruling (controller, prototype-first).** A phone has no HTML `<select>`, and the category sheet is the prototype's own component. So Check's "Categorie (optioneel)" field opens `sh-category` in a pick mode, and the prototype was changed to match the app. The earlier drafts drew something else: UI spec §5.12 a dropdown, and the D1 plan a Segmented-like picker inside Check.
+- **Prototype.**
+  - `5-sheets.html`: the field is now a `.input` button (value plus a chevron) that opens a new sheet state, `sh-category-pick`. That state lists "—" and the variable categories, with the current one checked. It has no "apply to earlier transactions" switch.
+  - `7-js.html`: `pickCheckCat()` sets the field and returns to `sh-check`, with the amount input untouched. The scrim calls `dismissSheet()`, which returns to Check when the picker is open.
+  - No new strings were needed.
+  - The `sh-check` reference was recaptured (the field changed). `sh-category-pick` has its own en reference and a `routes.json` entry.
+- **App.**
+  - `SheetId 'category-pick'` renders `CategoryPick`, the pick mode of `CategoryPicker`.
+  - Check opens it with its current key, and picking reopens Check with the key and the typed amount.
+  - Dismissing it (scrim or back) also reopens Check with the typed amount; see review I-2.
+- **Spec.** §5.12 describes the field and the pick mode.
+
+
+## 2026-09-23 — Stage D3 exit: the shared not-found state gets a prototype screen (close-out leftover M7)
+
+- **Why.** Four detail screens render one `NotFound` state (review M7, `src/components/NotFound.tsx`). Its strings were already in the prototype dictionaries, but the prototype had no frame for it, so nothing guarded it visually.
+- **Prototype.** `4b-extra-screens.html` gains `#s-tx-detail-notfound` (`Screen/TransactionDetail-NotFound`): the back header, then one EmptyState (`tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`) inside the usual `.scroll`. `7b-extra-js.html` lists it in the Transacties group. It is modelled like the other states (`transactions-empty`, `scan-failed`): a screen entry with en/nl/ar references. No new strings. The screen count goes from 61 to 62.
+- **App.** `routes.json` maps `tx-detail-notfound` to `/transactions/demo-tx-missing` (done). TransactionDetail's not-found root carries `screen-tx-detail-notfound`; NotFound pads its body by `space.screen`, like `.scroll`. Receipt detail, receipt review and fixed-cost detail keep the same state with their own icon, sentence and target.
+- **Spec.** §5.34 describes the variant.

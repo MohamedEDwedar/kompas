@@ -5,8 +5,7 @@ import { ALERT_COPY } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
 import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
-import { formatTime, relativeDay } from '@/lib/dates';
-import { toIso } from '@/lib/dateMath';
+import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 
 export interface InboxAlertModel {
@@ -23,9 +22,13 @@ export interface InboxAlertModel {
 
 // Today's own alerts show a clock time (they're still "vandaag"); older ones show a relative day
 // ("gisteren", "27 aug"), same rule as a transaction's dateLabel (src/lib/dates.ts relativeDay).
-function alertTime(createdAt: string, now: Date, lang: Lang): string {
-  const created = new Date(createdAt);
-  return created.toDateString() === now.toDateString() ? formatTime(createdAt) : relativeDay(toIso(created), now, lang);
+// Both the day buckets and the time are Europe/Amsterdam (formatTime's zone, ruling H), so the result
+// doesn't depend on the host's time zone — the old host-local toDateString() bucket could print
+// "23:50" for an alert that was yesterday in Amsterdam.
+export function alertTime(createdAt: string, now: Date, lang: Lang): string {
+  const day = amsterdamDay(new Date(createdAt));
+  const today = amsterdamDay(now);
+  return day === today ? formatTime(createdAt) : relativeDay(day, now, lang, today);
 }
 
 // The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey; a real,

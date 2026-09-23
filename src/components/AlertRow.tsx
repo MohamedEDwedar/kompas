@@ -19,7 +19,7 @@ export function AlertRow({ title, sub, time, tone = 'default', read, onPress }: 
   const body = (
     <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 12, width: '100%', alignItems: 'flex-start' }}>
       <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: dotBg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="bell" size={20} color={dotFg} />
+        <Icon name="bell" color={dotFg} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight={read ? '400' : '500'} color={read ? color['ink-2'] : color.ink}>{title}</Txt>

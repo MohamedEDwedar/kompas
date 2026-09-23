@@ -86,7 +86,7 @@ export function Insights() {
       <Donut slices={model.donut.slices.map((s) => ({ key: s.key, label: t(s.key, lang), cents: s.cents, color: categoryColor(s.colorKey) }))} centerTop={model.donut.centerTop} centerBottom={model.donut.centerBottom} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-gemidde', lang)}</Txt>
 
-      <SectionHeader title={t('online-aankopen', lang)} link={{ label: t('e-mail', lang), onPress: () => router.push('/settings/mail') }} />
+      <SectionHeader title={t('online-aankopen', lang)} link={{ label: t('e-mail-2', lang), onPress: () => router.push('/settings/mail') }} />
       <OnlineShare
         cents={model.online.cents}
         caption={t('via-e-mail-herkend', lang)}

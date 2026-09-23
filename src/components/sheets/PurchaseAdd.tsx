@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Segmented } from '../Segmented';
 import { Chip } from '../Chip';
@@ -36,16 +36,16 @@ export function PurchaseAdd() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
         <AmountInput valueCents={amountCents} onChange={setAmountCents} />
       </View>
-      <Field label={t('plan', lang)}>
+      <FieldShell label={t('plan', lang)}>
         <Segmented options={PLAN_OPTIONS.map((id) => t(id, lang))} value={plan} onChange={setPlan} />
-      </Field>
-      <Field label={t('categorie', lang)}>
+      </FieldShell>
+      <FieldShell label={t('categorie', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {CATEGORY_OPTIONS.map((id, i) => (
             <Chip key={id} label={t(id, lang)} variant="filter" pressed={category === i} onPress={() => setCategory(i)} />
           ))}
         </View>
-      </Field>
+      </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
         {t('telt-nu-volledig-mee-als-uitgave-niet-als-eerste', lang)}
       </Txt>

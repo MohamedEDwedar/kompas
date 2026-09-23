@@ -1,5 +1,4 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 import { TabBar } from '../TabBar';
 import { Sheet } from '../Sheet';
@@ -8,21 +7,13 @@ import { Toast } from '../Toast';
 import { OverlayHost } from '../OverlayHost';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import { Text } from 'react-native';
+import { Keyboard, Platform, StyleSheet, Text } from 'react-native';
+import { withSafeArea } from '@/test-utils/safeArea';
 
-// TabBar/Sheet/Toast now read useSafeAreaInsets() (task-12c); every render in this file goes
-// through a real SafeAreaProvider rather than the app's own (AppProviders isn't mounted here),
-// same as react-native-safe-area-context's own testing guidance. withInsets sets a non-zero
-// bottom inset so the new padding/position math is exercised; withoutInsets (the default below)
-// mirrors a browser/device with no gesture bar, i.e. every other test in this file.
-const FRAME = { x: 0, y: 0, width: 412, height: 915 };
-function withInsets(ui: ReactNode, bottom: number) {
-  return (
-    <SafeAreaProvider initialMetrics={{ frame: FRAME, insets: { top: 0, left: 0, right: 0, bottom } }}>
-      {ui}
-    </SafeAreaProvider>
-  );
-}
+// TabBar/Sheet/Toast read useSafeAreaInsets() (task-12c); every render in this file goes through
+// withSafeArea (src/test-utils/safeArea.tsx). A non-zero bottom inset exercises the padding/position
+// math; 0 mirrors a browser/device with no gesture bar, i.e. most tests in this file.
+const withInsets = (ui: ReactNode, bottom: number) => withSafeArea(ui, { bottom });
 
 // These components read their own chrome text via t() (labels, the sheet-scrim close label);
 // pin the session to Dutch (the id space `t()` is keyed by) so the assertions below don't
@@ -111,10 +102,45 @@ test('Sheet pads its content bottom by the device bottom inset', async () => {
   expect(flat.paddingBottom).toBe(24 + 24); // space.sheet is 24 (theme/tokens.ts)
 });
 
+// Keyboard avoidance (open-items #45): the panel's box ends at the keyboard's top edge, sliding there with the
+// keyboard's own duration (iOS) or dur.sheet (Android, whose did-events carry none). The overlay here is 915
+// tall at y 0 and the keyboard's top is at 615, so the box ends 300 up.
+test.each(['ios', 'android'] as const)('%s: Sheet slides its panel above the keyboard and drops the bottom inset while it is up', async (os) => {
+  jest.useFakeTimers();
+  const platform = jest.replaceProperty(Platform, 'OS', os);
+  const handlers: Record<string, (e?: unknown) => void> = {};
+  const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, fn: (e?: unknown) => void) => {
+    handlers[name] = fn;
+    return { remove: () => {} };
+  }) as never);
+  try {
+    const { getByTestId } = await render(withInsets(<Sheet onClose={() => {}} instant><Text>Hallo</Text></Sheet>, 24)); // eslint-disable-line design
+    const box = () => StyleSheet.flatten(getByTestId('sheet-keyboard-box').props.style).bottom;
+    const pad = () => StyleSheet.flatten(getByTestId('sheet-panel').props.style).paddingBottom;
+    const [show, hide] = os === 'ios' ? ['keyboardWillShow', 'keyboardWillHide'] : ['keyboardDidShow', 'keyboardDidHide'];
+    await act(async () => { fireEvent(getByTestId('sheet-keyboard-box').parent!, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 915 } } }); });
+    expect([box(), pad()]).toEqual([0, 24 + 24]);
+    await act(async () => { handlers[show](os === 'ios' ? { endCoordinates: { screenY: 615, height: 300 }, duration: 250 } : { endCoordinates: { screenY: 615, height: 300 } }); });
+    expect(pad()).toBe(24); // the gesture area is under the keyboard
+    await act(async () => { jest.advanceTimersByTime(100); });
+    expect(box()).toBeGreaterThan(0); // mid-slide, not a jump
+    expect(box()).toBeLessThan(300);
+    await act(async () => { jest.advanceTimersByTime(300); });
+    expect(box()).toBe(300);
+    await act(async () => { handlers[hide](); });
+    await act(async () => { jest.advanceTimersByTime(400); });
+    expect([box(), pad()]).toEqual([0, 24 + 24]);
+  } finally {
+    spy.mockRestore();
+    platform.restore();
+    jest.useRealTimers();
+  }
+});
+
 test('Dialog shows title, body and its actions in order', async () => {
   const onCancel = jest.fn();
   const onConfirm = jest.fn();
-  const { getByText } = await render(
+  const { getByText, getAllByText } = await render(
     <Dialog
       title="Bon verwijderen?"
       body="De transactie blijft staan."
@@ -124,10 +150,26 @@ test('Dialog shows title, body and its actions in order', async () => {
       ]}
     />
   );
-  expect(getByText('Bon verwijderen?')).toBeTruthy();
-  expect(getByText('De transactie blijft staan.')).toBeTruthy();
+  // getAllByText walks the tree in document order: title, body, then the actions left to right.
+  const order = getAllByText(/^(Bon verwijderen\?|De transactie blijft staan\.|Annuleren|Verwijderen)$/).map((el) => el.props.children);
+  expect(order).toEqual(['Bon verwijderen?', 'De transactie blijft staan.', 'Annuleren', 'Verwijderen']);
   fireEvent.press(getByText('Verwijderen'));
   expect(onConfirm).toHaveBeenCalled();
+});
+
+// task-5-brief.md: Dialog gains an optional `children` slot, rendered between body and actions
+// (dlg-mail's Gmail/Outlook/IMAP row picker).
+test('Dialog renders its children between the body and the actions', async () => {
+  const { getByText } = await render(
+    <Dialog
+      title="Mailbox toevoegen"
+      body="Alleen lezen."
+      actions={[{ label: 'Annuleren', variant: 'secondary', onPress: () => {} }]}
+    >
+      <Text>Gmail</Text>{/* eslint-disable-line design */}
+    </Dialog>
+  );
+  expect(getByText('Gmail')).toBeTruthy();
 });
 
 test('Toast shows its text and an optional action', async () => {

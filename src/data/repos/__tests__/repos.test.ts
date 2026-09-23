@@ -23,7 +23,7 @@ import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
-import { getSetting } from '../settings';
+import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
 import { analyticsFor, getCategorySeries, getComparison, getDonut, getGroceriesTree, getHealthSeries, getLeaks, getMovers, getProduct, getProducts } from '../analytics';
 import { demoAnalytics } from '../../demo/analytics';
@@ -89,6 +89,17 @@ test('fixedDueAndPaid reports € 680 paid, € 1.150 still due, next = Huur on 
   expect(result.paidCents).toBe(68000);
   expect(result.dueCents).toBe(115000);
   expect(result.next).toEqual({ label: 'Huur', date: '2026-09-24', amountCents: 115000 });
+});
+
+// No payday (no cycle): useToday passes a same-day window (toIso(now) as both ends). Nothing is paid inside
+// one day that has no commitment debit, so everything reads as due — the found total (due + paid) is the
+// same EUR 1.830 as with a real cycle, which is all Today-NoPayday shows.
+test('fixedDueAndPaid with no cycle (same-day window) still finds the full fixed total', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const result = await fixedDueAndPaid(db, '2026-09-13', '2026-09-13');
+  expect(result.paidCents).toBe(0);
+  expect(result.dueCents + result.paidCents).toBe(183000);
 });
 
 // Smoke tests for the remaining repo functions — one runnable check per non-trivial query, against the
@@ -183,6 +194,28 @@ test('getSetting parses the JSON-encoded payday and lastSyncAt settings', async 
   expect(await getSetting(db, 'no-such-key')).toBeNull();
 });
 
+test('getSetting returns null (and logs) for a malformed JSON value instead of throwing', async () => {
+  const { db, raw } = makeTestDb();
+  await seedDemo(db, null);
+  raw.prepare("UPDATE settings SET value = ? WHERE key = 'payday'").run('{not json');
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(await getSetting<number>(db, 'payday')).toBeNull();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('getSetting: malformed JSON'));
+  } finally {
+    error.mockRestore();
+  }
+});
+
+test('setSetting inserts a new key and updates an existing one', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  await setSetting(db, 'notifications.quiet', { from: '22:00', to: '07:00' });
+  expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '22:00', to: '07:00' });
+  await setSetting(db, 'notifications.quiet', { from: '23:00', to: '06:00' });
+  expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '23:00', to: '06:00' });
+});
+
 test('planTotals sums provisions, savings and liabilities and finds the Buffer goal', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
@@ -224,6 +257,17 @@ test('listTransactions orders same-day rows to match the prototype (desc(id) tie
   expect(nineSep.indexOf('Spotify')).toBeLessThan(nineSep.indexOf('NS'));
   const threeSep = await namesOn('2026-09-03');
   expect(threeSep.indexOf('Autoverzekering · ANWB')).toBeLessThan(threeSep.indexOf('Bakkerij Van Dijk'));
+});
+
+// A transaction only carries its commitment's label once that commitment is confirmed: Disney+ (commitment
+// 11, detected but unconfirmed) shows no "vaste last Disney+" line in the prototype's list, Ziggo does.
+test('listTransactions labels a transaction with its commitment only once the commitment is confirmed', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listTransactions(db, { cycleStart: CYCLE_START, cycleEnd: CYCLE_END });
+  const disney = rows.find((r) => r.displayName === 'Disney+')!;
+  expect([disney.commitmentId, disney.commitmentLabel]).toEqual([11, null]);
+  expect(rows.find((r) => r.displayName === 'Ziggo')!.commitmentLabel).toBe('Ziggo');
 });
 
 test('getTransaction joins category, commitment and account detail', async () => {

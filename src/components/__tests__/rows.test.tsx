@@ -1,8 +1,10 @@
-import { render, fireEvent } from '@testing-library/react-native';
-import { View, Text } from 'react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { Animated, View, Text, StyleSheet } from 'react-native';
+import { color } from '@theme';
 import { TransactionRow, type TxRowModel } from '../TransactionRow';
 import { ListRow } from '../ListRow';
 import { List } from '../List';
+import { Chip } from '../Chip';
 import { ReceiptItemRow } from '../ReceiptItemRow';
 import { AlertRow } from '../AlertRow';
 import { ReviewCard } from '../ReviewCard';
@@ -10,6 +12,7 @@ import { QuickAction } from '../QuickAction';
 import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
+import { SenderRow } from '../SenderRow';
 
 const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
 
@@ -51,6 +54,36 @@ test('klarnaPlan shows a Klarna chip and the plan text', async () => {
 
 // task-12e: the plan text moved off the nowrap chip row onto its own line (prototype's new `.l3`) —
 // on native, Yoga has no min-content floor, so a shrinking trailing Text there collapsed to ~0 width.
+// Prototype txRow() (7-js.html:93) styles a pending purchase like any other row: only its chips differ
+// (the ink-2 "pending" treatment in kompas-ui-spec.md §4 was never in the prototype; the spec now follows it).
+test('a pending row keeps ink name and amount, like any other row', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true }} onPress={() => {}} />);
+  const { getByText: plain } = await render(<TransactionRow tx={base} onPress={() => {}} />);
+  expect(StyleSheet.flatten(getByText('Albert Heijn').props.style).color).toBe(StyleSheet.flatten(plain('Albert Heijn').props.style).color);
+});
+
+// txRow(): the receipt glyph is a plain 20px `svg.i`; an uncategorised row's avatar uses ink-3.
+test('receipt icon is 20px; a row with no category gets the ink-3 avatar', async () => {
+  const { getByTestId, getByText } = await render(<TransactionRow tx={{ ...base, categoryKey: null, categoryLabel: null }} onPress={() => {}} />);
+  expect(getByTestId('icon-receipt').props.width).toBe(20);
+  expect(StyleSheet.flatten(getByText('AH').props.style).color).toBe(color.light['ink-3']);
+});
+
+// `.list > * + *{border-top}` drawn on the row's own box (List's ListSeparatorContext), so its min-height
+// includes the border exactly as border-box does in the prototype.
+test('TransactionRows in a List draw the separator themselves, on every row but the first', async () => {
+  const { getAllByText } = await render(<List><TransactionRow tx={base} onPress={() => {}} /><TransactionRow tx={{ ...base, id: 2, name: 'Lidl' }} onPress={() => {}} /></List>);
+  const rowOf = (name: string) => { let n = getAllByText(name)[0].parent; while (n && StyleSheet.flatten(n.props.style)?.minHeight !== 64) n = n.parent; return StyleSheet.flatten(n!.props.style); };
+  expect(rowOf('Albert Heijn').borderTopWidth).toBeUndefined();
+  expect(rowOf('Lidl')).toEqual(expect.objectContaining({ borderTopWidth: 1, minHeight: 64 }));
+});
+
+test('Chip iconEnd puts the icon after the label (Transactions filter chips, "Deze periode ⌄")', async () => {
+  const { toJSON } = await render(<Chip variant="filter" iconEnd="chev-d" label="Deze periode" />);
+  const row = JSON.stringify(toJSON());
+  expect(row.indexOf('Deze periode')).toBeLessThan(row.indexOf('icon-chev-d'));
+});
+
 test('pending row with a plan renders the plan text on its own line, not inside the chip row', async () => {
   const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
   const chip = getByText('Klarna');
@@ -118,11 +151,37 @@ test('QuickAction renders every item and fires its own onPress', async () => {
   expect(onPress).toHaveBeenCalled();
 });
 
+// 1-head.html:175 `.quick{grid-template-columns:repeat(3,1fr)}`: a fourth item starts a new row and stays
+// one column wide (flexBasis/flexGrow wrapping used to stretch it across the whole row).
+test('QuickAction lays items out as a three-column grid', async () => {
+  const item = (label: string) => ({ icon: 'scale' as const, label, color: '#2557D6', onPress: () => {} }); // eslint-disable-line design
+  const { getAllByTestId } = await render(<QuickAction items={['A', 'B', 'C', 'D'].map(item)} />);
+  const rows = getAllByTestId('quick-row');
+  expect(rows).toHaveLength(2);
+  expect(rows.map((r) => r.children.length)).toEqual([3, 3]);
+});
+
 test('SearchField renders value and calls onChange', async () => {
   const onChange = jest.fn();
   const { getByDisplayValue } = await render(<SearchField value="ah" placeholder="Zoek" onChange={onChange} />);
   fireEvent.changeText(getByDisplayValue('ah'), 'ahz');
   expect(onChange).toHaveBeenCalledWith('ahz');
+});
+
+// 1-head.html:277 `.input:focus-within{border-color:brand;box-shadow:0 0 0 3px brand-soft}`.
+test('SearchField shows the brand focus ring while its input has focus', async () => {
+  const { getByDisplayValue, getByTestId } = await render(<SearchField value="ah" placeholder="Zoek" onChange={() => {}} />);
+  const row = () => Object.assign({}, ...[getByTestId('search-field').props.style].flat());
+  const rest = row().borderColor;
+  expect(row().boxShadow).toBeUndefined();
+  // `.input input{outline:0}`: the input itself never draws the browser's focus outline.
+  expect(StyleSheet.flatten(getByDisplayValue('ah').props.style)).toEqual(expect.objectContaining({ outlineStyle: 'solid', outlineWidth: 0 }));
+  await fireEvent(getByDisplayValue('ah'), 'focus');
+  expect(row().borderColor).not.toBe(rest);
+  expect(row().boxShadow).toEqual([expect.objectContaining({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 3 })]);
+  await fireEvent(getByDisplayValue('ah'), 'blur');
+  expect(row().borderColor).toBe(rest);
+  expect(row().boxShadow).toBeUndefined();
 });
 
 test('Segmented marks the selected option and calls onChange with its index', async () => {
@@ -142,4 +201,46 @@ test('Switch toggles and shows label/sub', async () => {
   expect(getByText('Meldingen').parent?.parent?.props.accessibilityState).toEqual({ checked: false });
   fireEvent.press(getByText('Meldingen'));
   expect(onChange).toHaveBeenCalledWith(true);
+});
+
+// 1-head.html:285-287: the knob carries --shadow-knob and slides 3 -> 21 (inset-inline-start) over
+// --dur-row (180 ms) while the track fades rule -> brand; reduced motion makes that instant.
+const flat = (st: unknown) => Object.assign({}, ...[st].flat(Infinity as 1));
+test('Switch knob has the knob shadow and eases 3 -> 21 over dur.row', async () => {
+  jest.useFakeTimers();
+  try {
+    const { getByTestId, rerender } = await render(<Switch value={false} onChange={() => {}} label="Meldingen" />);
+    expect(flat(getByTestId('switch-knob').props.style)).toEqual(expect.objectContaining({ start: 3, boxShadow: expect.any(Array) }));
+    await rerender(<Switch value onChange={() => {}} label="Meldingen" />);
+    await act(async () => { jest.advanceTimersByTime(90); });
+    const mid = flat(getByTestId('switch-knob').props.style).start;
+    expect(mid).toBeGreaterThan(3);
+    expect(mid).toBeLessThan(21);
+    await act(async () => { jest.advanceTimersByTime(200); });
+    expect(flat(getByTestId('switch-knob').props.style).start).toBe(21);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('Switch starts no animation on mount, only when its value changes', async () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  try {
+    const { rerender } = await render(<Switch value onChange={() => {}} label="Meldingen" />);
+    expect(timing).not.toHaveBeenCalled();
+    await rerender(<Switch value={false} onChange={() => {}} label="Meldingen" />);
+    expect(timing).toHaveBeenCalledTimes(1);
+  } finally {
+    timing.mockRestore();
+  }
+});
+
+// SenderRow (task-5-brief.md, Screen/SettingsMail's Afzenders list): a 56px `.row`, not the 64px
+// `.row.two` other settings rows use (see SenderRow.tsx's own comment).
+test('SenderRow shows the avatar initials, name, sub and an "active" chip', async () => {
+  const { getByText } = await render(<SenderRow name="bol.com" initials="BC" categoryKey="kleding" sub="noreply@bol.com · 14 orders" status="active" />);
+  expect(getByText('BC')).toBeTruthy();
+  expect(getByText('bol.com')).toBeTruthy();
+  expect(getByText('noreply@bol.com · 14 orders')).toBeTruthy();
+  expect(getByText('active')).toBeTruthy();
 });

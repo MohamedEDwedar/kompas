@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { useOverlay, type DialogId } from '@/state/overlay';
 import { Sheet } from './Sheet';
 import { Dialog } from './Dialog';
 import { Toast } from './Toast';
 import { SHEETS } from './sheets';
 
-type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[] };
+type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode };
 
 export function OverlayHost() {
   const sheet = useOverlay((s) => s.sheet);
@@ -16,8 +17,10 @@ export function OverlayHost() {
 
   return (
     <>
+      {/* A sheet opened from another sheet (Check's category picker) can pass `onDismiss` to go back there
+          instead of closing everything when its scrim is tapped. */}
       {sheet && SheetContent && (
-        <Sheet onClose={closeSheet} instant={sheet.instant}>
+        <Sheet onClose={(sheet.props?.onDismiss as (() => void) | undefined) ?? closeSheet} instant={sheet.instant}>
           <SheetContent {...sheet.props} />
         </Sheet>
       )}
@@ -32,5 +35,5 @@ export function OverlayHost() {
 function DialogFromState({ props }: { id: DialogId; props?: Record<string, unknown> }) {
   const p = (props ?? {}) as Partial<DialogProps>;
   if (!p.title || !p.body || !p.actions) return null;
-  return <Dialog title={p.title} body={p.body} actions={p.actions} />;
+  return <Dialog title={p.title} body={p.body} actions={p.actions} children={p.children} />;
 }

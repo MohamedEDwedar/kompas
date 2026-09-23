@@ -6,9 +6,12 @@ import { Wish } from './Wish';
 import { Cash } from './Cash';
 import { IncomeEdit } from './IncomeEdit';
 import { Accounts } from './Accounts';
-import { CategoryPicker } from './CategoryPicker';
+import { CategoryPicker, CategoryPick } from './CategoryPicker';
 import { LinkReceipt } from './LinkReceipt';
 import { ItemEdit } from './ItemEdit';
+import { QuietHours } from './QuietHours';
+import { ProviderPicker } from './ProviderPicker';
+import { AiTest } from './AiTest';
 import { CandidateEdit } from './CandidateEdit';
 import { WishDecide } from './WishDecide';
 import { ProvisionEdit } from './ProvisionEdit';
@@ -28,6 +31,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'cash': Cash,
   'income': IncomeEdit,
   'category': CategoryPicker,
+  'category-pick': CategoryPick,
   'accounts': Accounts,
   'link-receipt': LinkReceipt,
   'item-edit': ItemEdit,
@@ -38,7 +42,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'liability': LiabilityEdit,
   'purchase': PurchaseAdd,
   'contract': ContractEdit,
-  'quiet': null,
-  'ai-test': null,
-  'provider': null,
+  'quiet': QuietHours,
+  'ai-test': AiTest,
+  'provider': ProviderPicker,
 };

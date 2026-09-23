@@ -10,7 +10,7 @@ import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
 
 export function DemoGate({ children }: PropsWithChildren) {
-  const { demo, state } = useSession();
+  const { demo, state, demoKnown } = useSession();
   const demoState = isDemoState(state) ? state : null;
   const { ready, error } = useDbReady();
   const client = useQueryClient();
@@ -21,7 +21,12 @@ export function DemoGate({ children }: PropsWithChildren) {
   const seeded = !demo || seededKey === key;
   const [seedError, setSeedError] = useState<string | undefined>(undefined);
   useEffect(() => {
-    if (!demo || !ready) return;
+    // D3 task-8: `demo` alone isn't enough to gate this — on native it starts false and flips only
+    // once loadPersistedDemo() (app/_layout.tsx's RootLayout) resolves, which is exactly the window
+    // `useDbReady()` (keyed by dbNameFor(demo)) reports the REAL db ready in. Without `demoKnown`,
+    // this effect (and the render guard below) would treat that stale `demo=false` as final and let
+    // real/empty content flash before the persisted flag loads and swaps to kompas-demo.db.
+    if (!demoKnown || !demo || !ready) return;
     let cancelled = false;
     setSeedError(undefined);
     seedDemo(getDb(), demoState)
@@ -40,7 +45,7 @@ export function DemoGate({ children }: PropsWithChildren) {
         if (!cancelled) setSeedError(`${e instanceof Error ? e.message : String(e)}${cause}`);
       });
     return () => { cancelled = true; };
-  }, [demo, ready, demoState, key, client]);
+  }, [demo, demoKnown, ready, demoState, key, client]);
 
   // Visual gate for sheets (task-8-brief.md): once the demo db is ready, `?sheet=<id>` opens that sheet
   // over the current route with no entrance animation, so a screenshot can be taken of it directly.
@@ -55,6 +60,8 @@ export function DemoGate({ children }: PropsWithChildren) {
 
   if (error) return <Text testID="db-error">{String(error.message)}</Text>;
   if (seedError) return <Text testID="db-error">{seedError}</Text>;
-  if (!ready || !seeded) return null;
+  // demoKnown first: nothing renders (not even the real/empty dataset) until the persisted `demo` flag
+  // is resolved (native) or immediately (web) — see the comment on the seed effect above.
+  if (!demoKnown || !ready || !seeded) return null;
   return <>{children}</>;
 }

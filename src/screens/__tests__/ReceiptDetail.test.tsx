@@ -8,7 +8,8 @@ import type { ReceiptDetail as ReceiptDetailModel } from '@/data/repos/receipts'
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
@@ -80,4 +81,23 @@ test('Delete receipt opens the confirm dialog; confirming closes it and toasts',
   await act(async () => props.actions[1].onPress()); // "Delete"
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Receipt deleted');
+});
+
+// An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).
+test('an unknown receipt shows the not-found state; its button goes to Transactions', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: null });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { getByText } = await render(<ReceiptDetail id="999" />);
+  expect(getByText('This receipt was not found.')).toBeTruthy();
+  expect(getByText('Back')).toBeTruthy();
+  await fireEvent.press(getByText('To transactions'));
+  expect(mockReplace).toHaveBeenCalledWith('/transactions');
+});
+
+test('nothing renders while the receipt is still loading', async () => {
+  mockUseReceipt.mockReturnValue({ data: undefined });
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  const { toJSON } = await render(<ReceiptDetail id="2" />);
+  expect(toJSON()).toBeNull();
 });

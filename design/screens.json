@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T03:41:49.238Z",
+  "generated": "2026-09-23T12:55:41.534Z",
   "size": {
     "width": 412,
     "height": 915
@@ -184,6 +184,17 @@
         "en": "reference/en/tx-detail-pending.png",
         "nl": "reference/nl/tx-detail-pending.png",
         "ar": "reference/ar/tx-detail-pending.png"
+      }
+    },
+    {
+      "id": "tx-detail-notfound",
+      "label": "Detail — not found",
+      "group": "Transacties",
+      "component": "Screen/TransactionDetail-NotFound",
+      "files": {
+        "en": "reference/en/tx-detail-notfound.png",
+        "nl": "reference/nl/tx-detail-notfound.png",
+        "ar": "reference/ar/tx-detail-notfound.png"
       }
     },
     {
@@ -707,6 +718,11 @@
       "id": "sh-candidate",
       "component": "Sheet/CandidateEdit",
       "file": "reference/en/sh-candidate.png"
+    },
+    {
+      "id": "sh-category-pick",
+      "component": "Sheet/CategoryPicker-Pick",
+      "file": "reference/en/sh-category-pick.png"
     },
     {
       "id": "sh-category",

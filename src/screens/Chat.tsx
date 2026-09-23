@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ChatBubble } from '@/components/ChatBubble';
 import { SuggestList } from '@/components/SuggestList';
 import { Icon } from '@/components/Icon';
+import { useFocusRing } from '@/components/primitives/focusRing';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -21,6 +23,8 @@ export function Chat() {
   const state = useSession((s) => s.state);
   const setSession = useSession((s) => s.set);
   const { color, space, radius } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const { thread, suggestions } = useChat();
   const [value, setValue] = useState('');
@@ -40,9 +44,15 @@ export function Chat() {
     <KeyboardAvoidingView
       testID={state ? `screen-chat-${state}` : 'screen-chat'}
       style={{ flex: 1, backgroundColor: color.paper }}
-      // Expo's keyboard guide: 'padding' on iOS, none on Android, whose default softwareKeyboardLayoutMode
-      // 'resize' (adjustResize, @expo/config-plugins WindowSoftInputMode.js) already shrinks the window.
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // 'padding' on both platforms. Expo's guide leaves Android at `undefined` because adjustResize used
+      // to shrink the window, but this app runs edge-to-edge (android/gradle.properties
+      // edgeToEdgeEnabled, RN's enableEdgeToEdge -> setDecorFitsSystemWindows(false)), where Android no
+      // longer resizes the window for the keyboard, so nothing would move the composer. 'padding' pads by
+      // the real overlap: 0 if a window does resize, so it can't double up. KAV measures its frame
+      // relative to its parent, which starts below Shell's top inset — keyboardVerticalOffset adds that
+      // back so the overlap is computed in window coordinates (iOS was short by the same inset).
+      behavior="padding"
+      keyboardVerticalOffset={insets.top}
     >
       <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
@@ -62,15 +72,16 @@ export function Chat() {
         <SuggestList items={suggestions} onPress={pressSuggestion} />
       </ScrollView>
       <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 16 }}>
-        <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, ring]}>
           <TextInput
+            {...focusProps}
             value={value}
             onChangeText={setValue}
             placeholder={t('stel-een-vraag', lang)}
             placeholderTextColor={color['ink-3']}
-            style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
-          <Icon name="send" size={20} color={color.brand} />
+          <Icon name="send" color={color.brand} />
         </View>
       </View>
     </KeyboardAvoidingView>

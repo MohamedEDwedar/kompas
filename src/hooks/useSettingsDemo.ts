@@ -1,0 +1,409 @@
+// Settings demo view models (Stage D3, Task 2). One pure builder per screen group, each taking the
+// current `lang` explicitly so it's testable without React (src/hooks/__tests__/useSettingsDemo.test.ts);
+// a thin `useXxx()` hook below each builder reads `useSession` and calls it.
+//
+// ponytail: every builder here is fixture-backed only (reads `fixture` from src/data/demo/fixture.ts
+// directly, synchronously — no db/repos). The brief's interface comment ("reading settings/bankSessions/
+// syncRuns/accounts otherwise") describes a real-data branch this task does not build: the Files list for
+// this task creates only this one hook file (no repos/*), the RED test below calls `hubRows()` as a plain
+// synchronous function, and the screens that would consume a real branch are still ScreenStub (later
+// tasks). Wiring `demo` to real repo queries is a real follow-up, not a speculative one — flagged in the
+// task-2 report for the controller.
+import Constants from 'expo-constants';
+import { t, tr } from '@/i18n';
+import { expiresInDays } from '@/i18n/compose';
+import { categoryColor } from '@/lib/theme';
+import { color } from '@theme';
+import { useSession, type Lang } from '@/state/session';
+import { fixture } from '@/data/demo/fixture';
+import type { IconName } from '@/components/icons.gen';
+import providersJson from '../../config/providers.json';
+
+const theme = () => useSession.getState().theme;
+const brand = () => color[theme()].brand;
+
+// ---------------------------------------------------------------------------------------------
+// Hub (prototype/parts/4-insights-settings.html:132-151, Screen/Settings)
+// ---------------------------------------------------------------------------------------------
+export type HubKey =
+  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'telegram'
+  | 'notifications' | 'language' | 'diagnostics' | 'about';
+
+export interface HubRow {
+  key: HubKey;
+  label: string;
+  value: string;
+  tile: { icon: IconName; color: string };
+  route: string;
+  demoOnly?: boolean;
+}
+
+const HUB_ROUTES: Record<HubKey, string> = {
+  server: '/settings/server',
+  banks: '/settings/banks',
+  receipts: '/settings/receipts',
+  mail: '/settings/mail',
+  ai: '/settings/ai',
+  import: '/settings/import',
+  backup: '/settings/backup',
+  telegram: '/settings/telegram',
+  notifications: '/settings/notifications',
+  language: '/settings/language',
+  diagnostics: '/settings/diagnostics',
+  about: '/settings/about',
+};
+
+// icon/tile-colour pairs read off the prototype's `--c:var(--cat-*)`/`--c:var(--color-brand)` per row
+// (line 137-148); label/value per the task-2 brief's exact list.
+//
+// AI/Telegram labels: 'ai'/'telegram' ids don't exist in i18n/nl.json or design/strings.json (checked;
+// 'bank'/'test' do, despite en:null, via t()'s Dutch fallback). Checked the actual rendering instead of
+// guessing (fix-round-1 review): design/reference/{en,nl,ar}/settings.png all three show the bare
+// literals "AI" and "Telegram" (prototype/parts/4-insights-settings.html:141,144 — no dict entry to
+// translate them means the prototype's own JS falls back to the Dutch source unchanged, in every
+// language) — so `tr('AI', lang)` / `tr('Telegram', lang)` is the right port, not a design-change gap.
+const HUB_DEFS: {
+  key: HubKey; label: (lang: Lang) => string; icon: IconName; tileColor: () => string; value: (lang: Lang) => string; demoOnly?: boolean;
+}[] = [
+  { key: 'server', label: (l) => t('server', l), icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('verbonden-42-ms', l), demoOnly: true },
+  { key: 'banks', label: (l) => t('banken', l), icon: 'bank', tileColor: brand, value: (l) => t('2-koppelingen-1-verloopt', l) },
+  { key: 'receipts', label: (l) => t('bonnen', l), icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
+  // task-3 review fix-round-1: the hub row's literal DOM text is capitalised "E-mail"
+  // (prototype/parts/4-insights-settings.html:141) — a DIFFERENT source string from the lowercase
+  // "e-mail" this used to read, and design/strings.json only ever carried the lowercase one because
+  // extract.mjs's id-dedup silently overwrote "E-mail"'s entry with an unrelated third string
+  // ("E-mail · 2") that happened to collide on the same counter-generated id (fixed in extract.mjs —
+  // see its comment there; regenerated design/strings.json + i18n/*.json). "E-mail" now has its own id,
+  // 'e-mail-2', carrying exactly the triple this row needs (en/nl "E-mail", ar "البريد الإلكتروني",
+  // matching design/reference/*/settings.png in all three languages) — no more per-language branch.
+  { key: 'mail', label: (l) => t('e-mail-2', l), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
+  { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
+  { key: 'import', label: (l) => t('importeren', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
+  { key: 'backup', label: (l) => t('back-up', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('laatste-vandaag-14-02', l) },
+  { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
+  { key: 'notifications', label: (l) => t('meldingen', l), icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('stil-22-00-07-00', l) },
+  { key: 'language', label: (l) => t('taal-thema', l), icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-licht', l) },
+  { key: 'diagnostics', label: (l) => t('diagnose', l), icon: 'activity', tileColor: () => categoryColor('overig'), value: () => '' },
+  { key: 'about', label: (l) => t('over', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
+];
+
+export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[] {
+  return HUB_DEFS.filter((d) => demo || !d.demoOnly).map((d) => ({
+    key: d.key,
+    label: d.label(lang),
+    value: d.value(lang),
+    tile: { icon: d.icon, color: d.tileColor() },
+    route: HUB_ROUTES[d.key],
+    demoOnly: d.demoOnly,
+  }));
+}
+
+export function useSettingsHub(): { rows: HubRow[] } {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  return { rows: hubRows({ demo, lang }) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Banks (prototype/parts/4c-extra-screens.html:125-139, Screen/SettingsBanks)
+// ---------------------------------------------------------------------------------------------
+export interface BankConnection {
+  id: string;
+  name: string;
+  tileColor: string;
+  icon: IconName;
+  status?: { label: string; tone: 'fine' | 'tight' };
+  sub: string;
+  route: string | null;
+}
+export interface BanksModel { summary: string; connections: BankConnection[] }
+
+export function banksModel(lang: Lang): BanksModel {
+  return {
+    summary: t('2-koppelingen-3-rekeningen', lang),
+    connections: [
+      {
+        id: 'demo-abnamro', name: 'ABN AMRO', tileColor: brand(), icon: 'bank',
+        status: { label: t('verbonden', lang), tone: 'fine' },
+        sub: t('2-rekeningen-tot-12-mrt-bijgewerkt-14-02', lang),
+        route: '/settings/banks/demo-abnamro',
+      },
+      {
+        id: 'demo-bunq', name: 'bunq', tileColor: categoryColor('vers'), icon: 'bank',
+        status: { label: t('verloopt-over-3-dagen', lang), tone: 'tight' },
+        sub: t('1-rekening-vernieuw-toestemming', lang),
+        route: '/settings/banks/demo-bunq',
+      },
+      // Screen/SettingsBanks' third row (a CAMT import, no live link): line 134 has no `onclick` and no
+      // matching `accounts` row in the fixture (every seeded account is abnamro/bunq) — hardcoded here
+      // to match the prototype rather than invented data (ruling 0).
+      {
+        id: 'camt', name: t('ge-mporteerd-camt', lang), tileColor: categoryColor('overig'), icon: 'upload',
+        sub: t('1-rekening-geen-koppeling', lang),
+        route: null,
+      },
+    ],
+  };
+}
+export function useBanks(): BanksModel { return banksModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Bank detail (prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank)
+// ---------------------------------------------------------------------------------------------
+export interface BankAccountRow {
+  name: string; kindLabel: string; ibanMasked: string; updated: string; balanceCents: number; goal?: string; inBudget: boolean;
+}
+export interface BankDetail { name: string; validUntil: string; accounts: BankAccountRow[]; requestsToday: string }
+
+const BANK_PROVIDER: Record<string, string> = { 'demo-abnamro': 'abnamro', 'demo-bunq': 'bunq' };
+const BANK_NAME: Record<string, string> = { 'demo-abnamro': 'ABN AMRO', 'demo-bunq': 'bunq' };
+const maskIban = (iban: string | null | undefined) => `NL•• •••• ${(iban ?? '').slice(-4)}`;
+
+function bankAccountRow(a: NonNullable<typeof fixture.accounts>[number], lang: Lang): BankAccountRow {
+  const savings = a.role === 'savings';
+  const goal = fixture.goals?.find((g) => g.savingsAccountId === a.id)?.label;
+  return {
+    name: savings ? t('spaarrekening', lang) : t('betaalrekening', lang),
+    kindLabel: savings ? t('spaar', lang) : t('betaal', lang),
+    ibanMasked: maskIban(a.iban),
+    updated: '14:02', // prototype's own "bijgewerkt 14:02" on every account row (line 164-165)
+    balanceCents: a.balanceCents ?? 0,
+    goal,
+    inBudget: !!a.inBudget,
+  };
+}
+
+// Only ABN AMRO's detail is authored in the prototype (id 's-settings-bank' is a single hardcoded
+// screen); bunq's is extrapolated from data using text the prototype already uses for bunq elsewhere
+// (Screen/SettingsBanks' own "verloopt over 3 dagen" row, via the same expiresInDays() composer) rather
+// than invented copy (ruling 0) — flagged in the report.
+export function bankDetail(id: string, lang: Lang): BankDetail | null {
+  const provider = BANK_PROVIDER[id];
+  if (!provider) return null;
+  const accounts = (fixture.accounts ?? []).filter((a) => a.provider === provider).map((a) => bankAccountRow(a, lang));
+  const validUntil = id === 'demo-abnamro' ? t('toestemming-geldig-tot-12-mrt-2027', lang) : expiresInDays(3, lang);
+  return { name: BANK_NAME[id], validUntil, accounts, requestsToday: t('bankverzoeken-vandaag-2-van-4', lang) };
+}
+export function useBank(id: string): BankDetail | null { return bankDetail(id, useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Add bank / AspspPicker (prototype/parts/4c-extra-screens.html:146-153, Screen/SettingsBankAdd).
+// Fix-round-1 (controller review): moved out of BankAdd.tsx so every settings view-model value
+// comes from this one place (D3 ruling 8) — same convention as Banks' own hardcoded CAMT row
+// above: the seven demo ASPSPs and their tile colours are the task-4 brief's own fixed list, no
+// real aggregator/ASPSP list exists yet.
+// ---------------------------------------------------------------------------------------------
+export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean }
+export function aspspList(): AspspListing[] {
+  return [
+    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand(), linked: true },
+    { id: 'ing', name: 'ING', tileColor: categoryColor('uiteten') },
+    { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor('vervoer') },
+    { id: 'bunq', name: 'bunq', tileColor: categoryColor('vers') },
+    { id: 'revolut', name: 'Revolut', tileColor: categoryColor('kleding') },
+    { id: 'triodos', name: 'Triodos', tileColor: categoryColor('inkomen') },
+    { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
+  ];
+}
+export function useAspsps(): AspspListing[] { return aspspList(); }
+
+// ---------------------------------------------------------------------------------------------
+// Receipts (prototype/parts/4-insights-settings.html:174-188, Screen/SettingsReceipts)
+// ---------------------------------------------------------------------------------------------
+export interface ReceiptSourceRow {
+  name: string; status?: string; sub: string; action?: { label: string; kind: 'logout' | 'login' | 'manage' };
+}
+export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
+  return [
+    { name: 'Lidl Plus', status: t('ingelogd', lang), sub: t('laatste-sync-13-58-12-bonnen', lang), action: { label: t('uitloggen', lang), kind: 'logout' } },
+    { name: 'Albert Heijn', status: t('ingelogd', lang), sub: t('laatste-sync-13-58-9-bonnen', lang), action: { label: t('uitloggen', lang), kind: 'logout' } },
+    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' } },
+    { name: t('foto', lang), status: t('altijd-aan', lang), sub: t('scan-met-de-camera-3-bonnen-deze-periode', lang) },
+    { name: t('e-mail-2', lang), status: t('verbonden', lang), sub: t('bestellingen-van-goedgekeurde-afzenders-4-deze-p', lang), action: { label: t('beheer', lang), kind: 'manage' } },
+  ];
+}
+export function useReceiptSources(): ReceiptSourceRow[] { return receiptSourcesModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Mail (prototype/parts/4c-extra-screens.html:159-182, Screen/SettingsMail)
+// ---------------------------------------------------------------------------------------------
+export interface MailModel {
+  mailboxes: { label: string; sub: string }[];
+  activeCount: number;
+  senders: { name: string; initials: string; categoryKey: string; sub: string }[];
+  moreCount: number;
+}
+export function mailModel(lang: Lang): MailModel {
+  return {
+    mailboxes: [{ label: 'Gmail · m•••••@gmail.com', sub: t('alleen-lezen-laatste-sync-13-58-4-nieuwe', lang) }],
+    activeCount: 12,
+    senders: [
+      { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', sub: t('noreply-bol-com-14-bestellingen', lang) },
+      { name: 'Klarna', initials: 'KL', categoryKey: 'openstaand', sub: t('klarna-com-9-berichten', lang) },
+      { name: 'Coolblue', initials: 'CB', categoryKey: 'uiteten', sub: t('no-reply-coolblue-nl-2-bestellingen', lang) },
+      { name: 'Netflix', initials: 'NF', categoryKey: 'abonnementen', sub: t('info-netflix-com-facturen', lang) },
+      { name: 'Tikkie', initials: 'TK', categoryKey: 'overig', sub: t('noreply-tikkie-me-betalingen', lang) },
+    ],
+    moreCount: 7,
+  };
+}
+export function useMail(): MailModel { return mailModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// AI (prototype/parts/4-insights-settings.html:203-221, Screen/SettingsAI) + config/providers.json
+// ---------------------------------------------------------------------------------------------
+export interface Provider {
+  // `short` is the Segmented control's single-line label (ProviderPicker.tsx, controller ruling U,
+  // task-6 fix round 2) for the three brand presets; the "Anders" custom preset has none — its segment
+  // label is the translated `anders` string id instead, since it's copy, not a brand name.
+  id: string; displayName: string; short?: string; base_url: string; key_hint: string; policy_url: string;
+  models_endpoint: boolean; recommended: { text: string[]; vision: string[] };
+}
+const PROVIDERS = providersJson as Provider[];
+
+export interface AiSettingsModel {
+  tasks: { key: 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat'; label: string; value: string }[];
+  keyMasked: string;
+  providers: Provider[];
+}
+export function aiSettingsModel(lang: Lang): AiSettingsModel {
+  return {
+    tasks: [
+      { key: 'categorise', label: t('categoriseren', lang), value: 'DeepSeek · deepseek-chat' },
+      { key: 'receiptVision', label: t('bonnen-lezen', lang), value: 'OpenRouter · gemini-flash' },
+      { key: 'itemKinds', label: t('artikelen-indelen', lang), value: 'DeepSeek' },
+      { key: 'explain', label: t('uitleg', lang), value: 'DeepSeek' },
+      { key: 'chat', label: t('chat', lang), value: 'Ollama (LAN)' },
+    ],
+    keyMasked: 'sk-••••••••••••••••4f2a',
+    providers: PROVIDERS,
+  };
+}
+export function useAiSettings(): AiSettingsModel { return aiSettingsModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Backup (prototype/parts/4-insights-settings.html:234-253, Screen/SettingsBackup)
+// ---------------------------------------------------------------------------------------------
+export interface BackupModel { folder: string; passphraseSet: boolean; includeReceipts: boolean; history: { label: string; size: string }[] }
+export function backupModel(lang: Lang): BackupModel {
+  return {
+    folder: 'Downloads/Kompas',
+    passphraseSet: true,
+    includeReceipts: true,
+    history: [
+      { label: t('vandaag-14-02', lang), size: '4,2 MB' },
+      { label: t('gisteren-14-00', lang), size: '4,1 MB' },
+      { label: tr('11 sep', lang), size: '4,1 MB' },
+    ],
+  };
+}
+export function useBackup(): BackupModel { return backupModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Notifications (prototype/parts/4-insights-settings.html:255-284, Screen/SettingsNotifications)
+// ---------------------------------------------------------------------------------------------
+export interface NotificationSettingsModel {
+  quiet: { from: string; to: string };
+  kinds: { key: string; label: string; on: boolean }[];
+  previews: { app: string; title: string; body: string; action?: string }[];
+}
+export function notificationSettingsModel(lang: Lang): NotificationSettingsModel {
+  return {
+    quiet: { from: '22:00', to: '07:00' },
+    kinds: [
+      { key: 'dailyBudget', label: t('dagelijks-dagbudget', lang), on: true },
+      { key: 'fixedCosts', label: t('vaste-lasten', lang), on: true },
+      { key: 'salaryAndSavings', label: t('salaris-sparen', lang), on: true },
+      { key: 'wishesWeekly', label: t('wensen-weekoverzicht', lang), on: true },
+      { key: 'contracts', label: t('contracten', lang), on: false },
+      { key: 'bank', label: t('bank', lang), on: true },
+    ],
+    previews: [
+      { app: t('kompas-nu', lang), title: t('eur-23-vandaag', lang), body: t('nog-11-dagen-tot-salaris-vaste-lasten-zijn-gedek', lang) },
+      { app: t('kompas-08-00', lang), title: t('sneakers-eur-80-beslis-nu', lang), body: t('past-nu-binnen-je-dagbudget-eur-23', lang), action: t('beslissen', lang) },
+      { app: t('kompas-07-30', lang), title: t('huur-eur-1-150-op-donderdag', lang), body: t('saldo-na-overige-vaste-lasten-eur-1-340', lang) },
+      { app: t('kompas-nu', lang), title: t('huur-komt-in-de-knel', lang), body: t('op-donderdag-kom-je-eur-210-tekort-open-kompas-v', lang), action: t('open', lang) },
+      { app: t('kompas-08-00', lang), title: t('salaris-verwacht-vandaag', lang), body: t('zet-eur-250-apart-voor-buffer', lang), action: t('open-abn-amro', lang) },
+      { app: t('kompas-zo-18-00', lang), title: t('weekoverzicht-klaar', lang), body: t('2-minuten-4-transacties-om-in-te-delen-2', lang), action: t('open', lang) },
+      { app: t('kompas-09-00', lang), title: t('energiecontract-loopt-af-op-1-mrt', lang), body: t('opzegtermijn-tot-30-jan-vergelijk-aanbieders', lang) },
+      { app: t('kompas-09-00', lang), title: t('bankkoppeling-verloopt-over-3-dagen', lang), body: t('vernieuw-je-toestemming-in-instellingen', lang), action: t('vernieuwen', lang) },
+      { app: t('kompas-09-00', lang), title: t('kompas-is-3-dagen-niet-bijgewerkt', lang), body: t('open-de-app-om-je-transacties-op-te-halen', lang) },
+    ],
+  };
+}
+export function useNotificationSettings(): NotificationSettingsModel { return notificationSettingsModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)
+// ---------------------------------------------------------------------------------------------
+// ponytail: fixture-backed only, same as every other builder in this file — a real (non-demo) branch
+// would read `syncRuns` (last 20, src/data/schema.ts) via a repos/diagnostics.ts query plus
+// `getSetting<number>(db, 'ai.callCount')` (src/data/repos/settings.ts's existing `getSetting`) for the
+// `composer aiCalls(n)` line, and turn this into a `useQuery`-backed hook the way `useToday` already is
+// (real db always; `demo` only changes what's seeded — see src/hooks/useToday.ts). Task 8 review
+// (fix-round-1): accepted as a documented Phase 1 gap, not built here — add it when a real (non-demo)
+// Diagnostics screen is needed.
+export interface DiagnosticsModel { requestsToday: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
+export function diagnosticsModel(lang: Lang): DiagnosticsModel {
+  return {
+    requestsToday: t('bankverzoeken-vandaag-2-van-4', lang),
+    runs: [
+      { job: t('bank', lang), sub: t('14-02-3-nieuw-0-dubbel', lang), status: 'ok' },
+      { job: 'Lidl Plus', sub: t('13-58-1-bon', lang), status: 'ok' },
+      { job: 'Albert Heijn', sub: t('13-58-0-bonnen', lang), status: 'ok' },
+      { job: t('bank', lang), sub: t('08-00-time-out-na-30-s', lang), status: 'error' },
+    ],
+  };
+}
+export function useDiagnostics(): DiagnosticsModel { return diagnosticsModel(useSession((s) => s.lang)); }
+
+// ---------------------------------------------------------------------------------------------
+// Log viewer (prototype/parts/4c-extra-screens.html:228-246, Screen/SettingsLog) — always LTR, never
+// translated (d3-rulings / plan's Global Constraints: "log lines are LtrText").
+// ---------------------------------------------------------------------------------------------
+type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
+type LogCategory = 'bank' | 'receipts' | 'ai' | 'mail' | 'alerts' | 'scheduler';
+const LOG_LINES: { text: string; error: boolean; category: LogCategory }[] = [
+  { text: '14:02:11 bank.sync abnamro ok inserted=3 skipped=41 359ms', error: false, category: 'bank' },
+  { text: '14:02:10 bank.sync abnamro balance=•••• accounts=2', error: false, category: 'bank' },
+  { text: '13:58:40 receipts.lidl ok new=1 380ms', error: false, category: 'receipts' },
+  { text: '13:58:39 receipts.ah ok new=0 512ms', error: false, category: 'receipts' },
+  { text: '13:58:20 mail.sync gmail headers=18 parsed=4 skipped=14', error: false, category: 'mail' },
+  { text: '13:58:22 ai.extract deepseek tokens=1.2k 2.1s conf=0.91', error: false, category: 'ai' },
+  { text: '13:40:02 alerts.eval fired=recurring_candidate(Disney+)', error: false, category: 'alerts' },
+  { text: '08:00:31 bank.sync abnamro ERROR timeout after 30s', error: true, category: 'bank' },
+  { text: '08:00:00 scheduler tick jobs=4', error: false, category: 'scheduler' },
+];
+
+// prototype's filter chips (Alles/Fouten/Bank/Bonnen/AI, line 232) carry no onclick handler — the
+// filtering behaviour itself is this task's own interface (useLogLines(filter)), not ported from the
+// prototype; 'mail'/'alerts'/'scheduler' lines have no matching chip, so they show only under 'all'.
+//
+// ponytail: LOG_LINES is fixed demo content, same gap as diagnosticsModel above — a real branch would
+// read `log.lines()` (src/lib/log.ts's in-memory ring buffer; Phase 1 also adds the rolling file per
+// phone spec §4.1) and apply the same level/prefix filter (bank./receipts./ai.) instead of `category`.
+// Task 8 review (fix-round-1): accepted as a documented Phase 1 gap.
+export function logLines(filter: LogFilter): { text: string; error: boolean }[] {
+  const rows = filter === 'all' ? LOG_LINES : filter === 'errors' ? LOG_LINES.filter((l) => l.error) : LOG_LINES.filter((l) => l.category === filter);
+  return rows.map(({ text, error }) => ({ text, error }));
+}
+export function useLogLines(filter: LogFilter): { text: string; error: boolean }[] { return logLines(filter); }
+
+// ---------------------------------------------------------------------------------------------
+// About (prototype/parts/4c-extra-screens.html:212-225, Screen/SettingsAbout) — version/server are
+// technical identifiers (like a build number or an IBAN), not sentence-level UI text; no lang needed.
+// review fix-round-1: outside demo, the version reads the real app config (task-3-brief.md Step 4)
+// instead of the prototype's fixture text. `Constants.nativeBuildVersion` was removed from expo-constants
+// some SDKs ago (the docs now point at expo-application's Application.nativeBuildVersion instead, which
+// isn't installed here) — it still type-checks (NativeConstants intersects Record<string, any>) and
+// reads as `undefined` at runtime rather than throwing, so the build suffix is dropped when it's unset
+// instead of ever rendering "(build undefined)".
+// ---------------------------------------------------------------------------------------------
+export interface AboutModel { version: string; server: string }
+export function aboutModel(demo: boolean): AboutModel {
+  if (demo) return { version: '0.1 (build 42)', server: 'Kompas.Api 0.8' };
+  const version = Constants.expoConfig?.version ?? '';
+  const build = Constants.nativeBuildVersion as string | number | undefined;
+  return { version: build ? `${version} (build ${build})` : version, server: 'Kompas.Api 0.8' };
+}
+export function useAbout(): AboutModel { return aboutModel(useSession((s) => s.demo)); }

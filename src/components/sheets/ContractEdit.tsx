@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { useSheetSticky } from '../Sheet';
@@ -28,19 +28,19 @@ export function ContractEdit() {
   return (
     <>
       <Txt style="title">{t('energie-eneco', lang)}</Txt>
-      <Field label={t('soort', lang)}>
+      <FieldShell label={t('soort', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {KIND_OPTIONS.map((id, i) => (
             <Chip key={id} label={t(id, lang)} variant="filter" pressed={kind === i} onPress={() => setKind(i)} />
           ))}
         </View>
-      </Field>
+      </FieldShell>
       <TextField label={t('aanbieder', lang)} value={provider} onChangeText={setProvider} />
       <TextField label={t('einddatum', lang)} value={endDate} onChangeText={setEndDate} />
       <TextField label={t('opzegtermijn-dagen', lang)} value={noticeDays} onChangeText={setNoticeDays} />
-      <Field label={t('gekoppelde-vaste-last', lang)}>
+      <FieldShell label={t('gekoppelde-vaste-last', lang)}>
         <Chip label={t('energie-eneco-eur-145', lang)} variant="category" categoryKey="potjes" />
-      </Field>
+      </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
         {t('melding-14-dagen-v-r-de-opzegdeadline-30-jan-en-', lang)}
       </Txt>

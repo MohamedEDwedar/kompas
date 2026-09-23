@@ -1,4 +1,4 @@
-/* GENERATED from design/tokens.json on 2026-09-23T09:26:55.224Z. Do not edit. */
+/* GENERATED from design/tokens.json on 2026-09-23T10:46:50.794Z. Do not edit. */
 :root, [data-theme="light"] {
   --color-paper: #F2F4FA;
   --color-sheet: #FFFFFF;
@@ -66,6 +66,9 @@
   --size-icon-tab: 24px;
   --size-avatar: 40px;
   --size-tile: 36px;
+  --dur-sheet: 220ms;
+  --dur-row: 180ms;
+  --dur-hero: 300ms;
 }
 [data-theme="dark"] {
   --color-paper: #0E1524;

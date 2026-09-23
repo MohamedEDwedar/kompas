@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
@@ -39,9 +39,9 @@ export function IncomeEdit() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
         <AmountInput valueCents={amountCents} onChange={setAmountCents} />
       </View>
-      <Field label={t('frequentie', lang)}>
+      <FieldShell label={t('frequentie', lang)}>
         <Segmented options={[t('maandelijks', lang), t('per-4-weken', lang), t('jaarlijks', lang)]} value={frequency} onChange={setFrequency} />
-      </Field>
+      </FieldShell>
       <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
       {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
           no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a

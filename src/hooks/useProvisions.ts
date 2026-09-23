@@ -86,7 +86,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
       return {
         id: e.id,
         label: tr(e.label, i.lang),
-        meta: metaId ? t(metaId, i.lang) : `${monthAbbr(e.month - 1, i.lang)} · ${t('inkomen-2', i.lang)}`,
+        meta: metaId ? t(metaId, i.lang) : `${monthAbbr(e.month - 1, i.lang)} · ${t('inkomen-3', i.lang)}`,
         // Amounts never mirror per language (AGENTS.md §3).
         amountText: `+ ${formatCents(e.typicalAmountCents ?? 0, { whole: true })}`,
         coveredLabel: null,

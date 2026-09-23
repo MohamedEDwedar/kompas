@@ -18,7 +18,7 @@ const vars = (txt) => Object.fromEntries([...txt.matchAll(/--([\w-]+):\s*([^;]+)
 const light = vars(block(':root, .phone[data-app-theme="light"] {'));
 const dark = vars(block('.phone[data-app-theme="dark"] {'));
 const base = vars(block('\n:root {'));
-const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, space: {}, radius: {}, size: {}, text: {}, effect: {} };
+const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, space: {}, radius: {}, size: {}, text: {}, effect: {}, duration: {} };
 for (const [k, v] of Object.entries(light)) {
   if (k === 'color-action' || k.startsWith('shadow-')) continue;
   if (k.startsWith('color-')) tokens.color[k.slice(6)] = { $type: 'color', $value: v, $extensions: { modes: { light: v, dark: dark[k] || v }, css: `var(--${k})` } };
@@ -26,6 +26,7 @@ for (const [k, v] of Object.entries(light)) {
 }
 for (const [k, v] of Object.entries(base)) {
   for (const grp of ['space', 'radius', 'size']) if (k.startsWith(grp + '-')) tokens[grp][k.slice(grp.length + 1)] = { $type: 'dimension', $value: v, $extensions: { css: `var(--${k})` } };
+  if (k.startsWith('dur-')) tokens.duration[k.slice(4)] = { $type: 'duration', $value: v, $extensions: { css: `var(--${k})`, reducedMotion: '0ms' } };
 }
 const weight = { 400: 400, 500: 500, 600: 600, 700: 700 };
 for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/g)) {
@@ -33,7 +34,7 @@ for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/
   tokens.text[m[1]] = { $type: 'typography', $value: { fontFamily: 'IBM Plex Sans', fontFamilyArabic: 'IBM Plex Sans Arabic', fontWeight: weight[m[2]] || +m[2], fontSize: m[3] + 'px', lineHeight: m[4] + 'px', letterSpacing: ls ? (Math.round(+ls * +m[3] * 100) / 100) + 'px' : 'normal' } };
 }
 const parseShadow = s => { const parts = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.map(p => { const color = (p.match(/rgba?\([^)]*\)/) || [])[0]; const n = p.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/); return { offsetX: n[0], offsetY: n[1], blur: n[2] || '0', spread: n[3] || '0px', color }; }); };
-for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
+for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet', 'shadow-knob']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
 const hero = css.match(/\.hero\{[^}]*box-shadow:([^;}]+)/); if (hero) tokens.effect.hero = { $type: 'shadow', $value: parseShadow(hero[1]) };
 fs.writeFileSync(path.join(out, 'tokens.json'), JSON.stringify(tokens, null, 2) + '\n');
 
@@ -46,10 +47,36 @@ const js = [
 ].join('\n');
 const ctx = {}; vm.createContext(ctx); vm.runInContext(js + '\nthis.EN = EN; this.AR = AR; this.RULES = RULES; this.AR_RULES = AR_RULES; this.MONTHS = MONTHS; this.AR_MONTHS = AR_MONTHS;', ctx);
 const slug = s => s.toLowerCase().replace(/€/g, 'eur').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'str';
-const seen = {}; const strings = {};
+const strings = {};
 // EN ∪ AR: a string the prototype leaves untranslated in English (Plan, Inbox, Chat, …) still needs its
 // Arabic entry; en is null for those so the app falls back to the Dutch value / the token rules.
-for (const nl of [...new Set([...Object.keys(ctx.EN), ...Object.keys(ctx.AR)])]) { let id = slug(nl); if (seen[id]) { seen[id]++; id += '-' + seen[id]; } else seen[id] = 1; strings[id] = { nl, en: ctx.EN[nl] === undefined ? null : ctx.EN[nl], ar: ctx.AR[nl] === undefined ? null : ctx.AR[nl] }; }
+//
+// review fix-round-1 (task-3): dedup used to keep a counter PER BASE SLUG ("e-mail" -> 1, 2, 3, ...) and
+// append it blindly — but two DIFFERENT source strings can independently slug to the same counter-shaped
+// id ("E-mail" collides case-insensitively with "e-mail" and gets bumped to "e-mail-2"; "E-mail · 2"
+// slugs to "e-mail-2" on its OWN, naturally, with no collision recorded against it) and silently
+// overwrote the same `strings[id]` key — "E-mail" (matching the prototype's hub row exactly, incl. its
+// correct AR translation) was lost entirely, which is why the hub row fell back to the unrelated
+// lowercase "e-mail" id. Checking against the actual `strings` object being built (not a separate
+// per-base counter) guarantees every distinct NL source string keeps its own id — no silent overwrite,
+// regardless of processing order or what any other string's natural slug happens to be.
+//
+// The counter suffix itself ("-2", "-3", ...) is still assigned in ENCOUNTER order (which source string
+// the dict literal happens to declare first), same as it always has been — this file has 7 pre-existing
+// pure-case collisions like this one (inkomen/Inkomen, totaal/Totaal, per-kwartaal/Per kwartaal, anders/
+// Anders, kant-en-klaar/Kant-en-klaar, huishouden/Huishouden, e-mail/E-mail): checked, and which variant
+// currently holds the bare id is NOT consistent (sometimes the capitalised form won it, sometimes the
+// lowercase one) — a "sort case variants alphabetically" rule would be genuinely deterministic, but it
+// would silently reassign 4 of those 7 (inkomen, totaal, per-kwartaal, anders) to ids other screens
+// already read, well outside this task's scope. Encounter-order suffixing is exactly as stable as it's
+// always been for those 7 — not a new category of fragility — and src/i18n/__tests__/i18n.test.ts pins
+// the one pair this task actually needs ('e-mail' / 'e-mail-2') so a future prototype edit that reorders
+// them fails a test immediately instead of silently drifting.
+for (const nl of [...new Set([...Object.keys(ctx.EN), ...Object.keys(ctx.AR)])]) {
+  let id = slug(nl);
+  if (strings[id] && strings[id].nl !== nl) { let n = 2; while (strings[id + '-' + n]) n++; id += '-' + n; }
+  strings[id] = { nl, en: ctx.EN[nl] === undefined ? null : ctx.EN[nl], ar: ctx.AR[nl] === undefined ? null : ctx.AR[nl] };
+}
 const patterns = ctx.RULES.map((r, i) => ({ source: r[0].toString(), en: typeof r[1] === 'string' ? r[1] : '(function)', ar: ctx.AR_RULES[i] ? (typeof ctx.AR_RULES[i][1] === 'string' ? ctx.AR_RULES[i][1] : '(function)') : null }));
 const missingAr = Object.values(strings).filter(v => v.ar === null).length;
 fs.writeFileSync(path.join(out, 'strings.json'), JSON.stringify({ generated, source: 'prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html', note: 'Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.', count: Object.keys(strings).length, missingAr, strings, patterns, months: { en: ctx.MONTHS, ar: ctx.AR_MONTHS } }, null, 2) + '\n');

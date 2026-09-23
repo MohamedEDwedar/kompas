@@ -71,9 +71,9 @@ export function Transactions() {
           // day-head (and the whole list below it) sits 4px too high.
           contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 4, gap: 8 }}
         >
-          <Chip variant="filter" icon="chev-d" label={t('deze-periode', lang)} />
-          <Chip variant="filter" icon="chev-d" label={t('categorie', lang)} />
-          <Chip variant="filter" icon="chev-d" label={t('rekening', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('deze-periode', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('categorie', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('rekening', lang)} />
           <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}

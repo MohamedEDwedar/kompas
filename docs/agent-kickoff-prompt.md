@@ -2,6 +2,8 @@
 
 Paste the block below at the start of any session with a coding agent (Claude Code, Codex, Copilot, Cursor). Replace the last line with the screens or feature you want built.
 
+Status (Stage D3 exit): all 62 screens are implemented; new work is feature phases.
+
 ---
 
 You are implementing the Kompas app in this repository. Before doing anything, read `AGENTS.md` and follow it exactly.

@@ -1,0 +1,117 @@
+import { useRouter } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import { Button } from '@/components/Button';
+import { SenderRow } from '@/components/SenderRow';
+import { useTheme, categoryColor } from '@/lib/theme';
+import { useSession, type Lang } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useMail } from '@/hooks/useSettingsDemo';
+import { t } from '@/i18n';
+
+// prototype/parts/5b-extra-sheets.html:152 (dlg-mail): the row picker between body and actions is
+// Dialog's new `children` slot (task-5-brief.md). "Gmail"/"Outlook / Microsoft 365" are literal brand
+// names (no i18n id — same convention as receiptSourcesModel's store names); "Andere (IMAP)" has no
+// `onclick` in the prototype, so it renders inert with just its `alleen server` value, like the
+// Receipts screen's un-wired "Uitloggen".
+function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void) {
+  return {
+    title: t('mailbox-toevoegen', lang),
+    body: t('alleen-lezen-kompas-verstuurt-verplaatst-of-verw', lang),
+    children: (
+      <View style={{ marginVertical: 8 }}>
+        <List>
+          <ListRow title="Gmail" chevron onPress={() => { closeDialog(); showToast(t('gmail-gekoppeld-alleen-lezen', lang)); }} />
+          <ListRow title="Outlook / Microsoft 365" chevron onPress={() => { closeDialog(); showToast(t('outlook-gekoppeld-alleen-lezen', lang)); }} />
+          <ListRow title={t('andere-imap', lang)} value={t('alleen-server', lang)} />
+        </List>
+      </View>
+    ),
+    actions: [
+      { label: t('annuleren', lang), variant: 'secondary' as const, onPress: closeDialog },
+    ],
+  };
+}
+
+// prototype/parts/5b-extra-sheets.html:153 (dlg-mail-disconnect).
+function mailDisconnectDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void) {
+  return {
+    title: t('mailbox-verbreken', lang),
+    body: t('de-toegang-wordt-ingetrokken-en-alle-berichtverw', lang),
+    actions: [
+      { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
+      { label: t('verbreken', lang), variant: 'danger' as const, onPress: () => { closeDialog(); showToast(t('mailbox-verbroken', lang)); } },
+    ],
+  };
+}
+
+// prototype/parts/4c-extra-screens.html:159-182 (Screen/SettingsMail).
+export function Mail() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, size, space } = useTheme();
+  const { openDialog, closeDialog, showToast } = useOverlay();
+  const mail = useMail();
+  const mailbox = mail.mailboxes[0];
+
+  return (
+    <View testID="screen-settings-mail" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('e-mail-2', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('bestel-en-betaalbevestigingen-worden-aankopen-al', lang)}</Txt>
+
+        <SectionHeader
+          title={t('mailboxen', lang)}
+          link={{ label: t('toevoegen', lang), onPress: () => openDialog('mail', mailDialogProps(lang, closeDialog, showToast)) }}
+        />
+        <List card>
+          {/* `.row.two` (ListRow `two`); its sub is long enough at 412px to wrap onto two lines
+              (design/reference/en/settings-mail.png) — ListRow's l2 wraps, like 1-head.html:222. */}
+          <ListRow
+            two
+            tile={{ icon: 'chat', color: categoryColor('openstaand') }}
+            title={mailbox.label}
+            titleLtr
+            chip={{ label: t('verbonden', lang), status: 'fine' }}
+            sub={mailbox.sub}
+            right={
+              <Button
+                label={t('verbreek', lang)}
+                variant="text"
+                color={color.over}
+                onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
+              />
+            }
+          />
+        </List>
+
+        <SectionHeader title={t('afzenders', lang)} meta={t('12-actief', lang)} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <Chip variant="filter" pressed label={t('actief-12', lang)} />
+          <Chip variant="filter" label={t('voorgesteld-2', lang)} onPress={() => router.push('/plan/confirm?filter=mail')} />
+          <Chip variant="filter" label={t('geblokkeerd-1', lang)} />
+        </View>
+        <List card>
+          {mail.senders.map((s) => (
+            <SenderRow key={s.name} name={s.name} initials={s.initials} categoryKey={s.categoryKey} sub={s.sub} status="active" />
+          ))}
+          <View style={{ minHeight: size.row, justifyContent: 'center' }}>
+            <Txt style="meta" color={color['ink-2']}>{t('7-meer', lang)}</Txt>
+          </View>
+        </List>
+
+        <SectionHeader title={t('privacy', lang)} />
+        <Card style={{ paddingVertical: 12 }}>
+          <Txt style="meta">{t('alleen-berichten-van-goedgekeurde-afzenders-word', lang)}</Txt>
+        </Card>
+      </ScrollView>
+    </View>
+  );
+}

@@ -34,7 +34,7 @@ function CamControl({ name, label, onPress }: { name: IconName; label: string; o
       accessibilityLabel={label}
       style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Icon name={name} size={20} color={WHITE} />
+      <Icon name={name} color={WHITE} />
     </Press>
   );
 }
@@ -81,7 +81,7 @@ export function ScanCamera() {
         accessibilityLabel={t('sluiten', lang)}
         style={{ position: 'absolute', start: 12, top: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="x" size={20} color={WHITE} />
+        <Icon name="x" color={WHITE} />
       </Press>
 
       <Txt color={WHITE_90} textStyle={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', fontSize: 14, lineHeight: 20 }}>

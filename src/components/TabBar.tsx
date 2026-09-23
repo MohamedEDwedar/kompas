@@ -1,4 +1,4 @@
-import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,12 +20,14 @@ const TABS = {
 
 // The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
 // app/(tabs)/_layout.tsx registers one `href: null` screen per key; the value is the tab its prototype
-// screen's `data-tab` shows active (task-11 fix-round-1). Adding a hidden route is one line here.
+// screen's `data-tab` shows active (task-11 fix-round-1; D3 ruling 7: every Settings screen is `data-tab="today"`,
+// prototype/parts/4-insights-settings.html:132 etc.). Adding a hidden route is one line here.
 export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   inbox: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
   'purchases/[id]': 'transactions',
+  settings: 'index',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -87,6 +89,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   end={{ x: 1, y: 1 }}
                   style={{ width: size.fab, height: size.fab, borderRadius: size.fab / 2, alignItems: 'center', justifyContent: 'center' }}
                 >
+                  {/* 1-head.html:145 `.fab svg{width:26px;height:26px;stroke-width:2.25}` */}
                   <Icon name="plus" size={26} color={palette.light['on-brand']} strokeWidth={2.25} />
                 </LinearGradient>
               </Press>

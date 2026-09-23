@@ -1,0 +1,142 @@
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { Ai } from '../settings/Ai';
+import { Import } from '../settings/Import';
+import { Backup } from '../settings/Backup';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+
+// Ai/Import/Backup are all fixture-backed (useSettingsDemo.ts reads src/data/demo/fixture.ts directly,
+// no db) — same reasoning as src/screens/__tests__/Chat.test.tsx, no data-hook mocks needed.
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockPush.mockClear();
+  mockBack.mockClear();
+  useSession.setState({ lang: 'en', demo: true, state: null });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+});
+afterEach(() => jest.useRealTimers());
+
+describe('Ai', () => {
+  test('renders the privacy paragraph, all five task rows and the masked key field', async () => {
+    const { getByTestId, getByText } = await render(<Ai />);
+    expect(getByTestId('screen-settings-ai')).toBeTruthy();
+    expect(getByText('AI')).toBeTruthy();
+    expect(getByText(/Kompas only sends shop names/)).toBeTruthy();
+    expect(getByText('Categorise')).toBeTruthy();
+    expect(getByText('DeepSeek · deepseek-chat')).toBeTruthy();
+    expect(getByText('Read receipts')).toBeTruthy();
+    expect(getByText('OpenRouter · gemini-flash')).toBeTruthy();
+    expect(getByText('Classify items')).toBeTruthy();
+    expect(getByText('Explanations')).toBeTruthy();
+    expect(getByText('Chat')).toBeTruthy();
+    expect(getByText('Ollama (LAN)')).toBeTruthy();
+    expect(getByText('sk-••••••••••••••••4f2a')).toBeTruthy();
+  });
+
+  test('only the first (Categorise) row opens ProviderPicker; the others have no handler', async () => {
+    const { getByText } = await render(<Ai />);
+    await fireEvent.press(getByText('Categorise'));
+    expect(useOverlay.getState().sheet).toEqual({ id: 'provider', props: { task: 'categorise' } });
+    await act(async () => { useOverlay.setState({ sheet: null }); });
+    await fireEvent.press(getByText('Read receipts'));
+    expect(useOverlay.getState().sheet).toBeNull();
+  });
+
+  test('Test opens the AiTest sheet', async () => {
+    const { getByText } = await render(<Ai />);
+    await fireEvent.press(getByText('Test'));
+    expect(useOverlay.getState().sheet?.id).toBe('ai-test');
+  });
+
+  test('back returns to the hub', async () => {
+    const { getByText } = await render(<Ai />);
+    await fireEvent.press(getByText('Settings'));
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Import', () => {
+  test('idle: choose-file button, no result yet', async () => {
+    const { getByTestId, getByText, queryByText } = await render(<Import />);
+    expect(getByTestId('screen-settings-import')).toBeTruthy();
+    expect(getByText('Choose CAMT file')).toBeTruthy();
+    expect(queryByText('Reading file…')).toBeNull();
+  });
+
+  test('runs the demo import sequence in order on fake timers, then navigates to Today', async () => {
+    const { getByText, queryByText } = await render(<Import />);
+    await fireEvent.press(getByText('Choose CAMT file'));
+    expect(getByText('Reading file…')).toBeTruthy();
+
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect(getByText('1.842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+    expect(getByText('Assigning categories…')).toBeTruthy();
+    expect(queryByText('Reading file…')).toBeNull();
+
+    await act(async () => { jest.advanceTimersByTime(700); });
+    expect(getByText('Categories assigned · 14 fixed costs found')).toBeTruthy();
+    expect(queryByText('Assigning categories…')).toBeNull();
+    const toToday = getByText('To Today');
+    await fireEvent.press(toToday);
+    expect(mockPush).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('Backup', () => {
+  test('renders folder, passphrase, receipts switch and the backup history', async () => {
+    const { getByTestId, getByText } = await render(<Backup />);
+    expect(getByTestId('screen-settings-backup')).toBeTruthy();
+    expect(getByText('Folder')).toBeTruthy();
+    expect(getByText('Downloads/Kompas')).toBeTruthy();
+    expect(getByText('Passphrase')).toBeTruthy();
+    expect(getByText('set')).toBeTruthy();
+    expect(getByText('Include receipts')).toBeTruthy();
+    expect(getByText('today 14:02')).toBeTruthy();
+    expect(getByText('4,2 MB')).toBeTruthy();
+    expect(getByText('yesterday 14:00')).toBeTruthy();
+    expect(getByText('11 Sep')).toBeTruthy();
+  });
+
+  // Review fix (d3-t6 round 1, item 3): the folder path is a technical string, so it renders through
+  // LtrText and stays left-to-right even in Arabic. A plain Txt/ListRow value would fail this.
+  test('the folder path renders LTR', async () => {
+    useSession.setState({ lang: 'ar' });
+    const { getByText } = await render(<Backup />);
+    expect(StyleSheet.flatten(getByText('Downloads/Kompas').props.style)).toEqual(expect.objectContaining({ writingDirection: 'ltr' }));
+  });
+
+  test('Back up now toasts', async () => {
+    const { getByText } = await render(<Backup />);
+    await fireEvent.press(getByText('Back up now'));
+    expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB');
+  });
+
+  test('Restore opens the confirm dialog; confirming closes it and toasts', async () => {
+    const { getByText } = await render(<Backup />);
+    await fireEvent.press(getByText('Restore'));
+    const dialog = useOverlay.getState().dialog;
+    expect(dialog?.id).toBe('restore');
+    const props = dialog?.props as { title: string; body: string; actions: { label: string; onPress: () => void }[] };
+    expect(props.title).toBe('Restore backup?');
+    expect(props.body).toBe('This replaces all data on this phone with the backup from yesterday 14:00.');
+    expect(props.actions[0].label).toBe('Cancel');
+    expect(props.actions[1].label).toBe('Restore');
+    await act(async () => { props.actions[1].onPress(); });
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(useOverlay.getState().toast?.text).toBe('Restored');
+  });
+
+  test('Restore dialog Cancel just closes', async () => {
+    const { getByText } = await render(<Backup />);
+    await fireEvent.press(getByText('Restore'));
+    const props = useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] };
+    await act(async () => { props.actions[0].onPress(); });
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(useOverlay.getState().toast).toBeNull();
+  });
+});

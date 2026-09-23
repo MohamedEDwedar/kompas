@@ -1,4 +1,6 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
+import { withSafeArea } from '@/test-utils/safeArea';
 import { Chat } from '../Chat';
 import { useChat } from '@/hooks/useChat';
 import { useSession } from '@/state/session';
@@ -16,7 +18,7 @@ const SUGGESTIONS_4 = [...SUGGESTIONS_3.slice(0, 2), 'How much did I spend on sn
 function renderScreen(chat: ReturnType<typeof useChat>, state: string | null = null) {
   useSession.setState({ state, lang: 'en' });
   mockUseChat.mockReturnValue(chat);
-  return render(<Chat />);
+  return render(withSafeArea(<Chat />, { top: 24 }));
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -63,4 +65,27 @@ test('an empty-state suggestion opens the thread instead of toasting', async () 
 test('the composer input renders with its placeholder', async () => {
   const { getByPlaceholderText } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
   expect(getByPlaceholderText('Ask a question')).toBeTruthy();
+});
+
+// Android runs edge-to-edge, so the window no longer resizes for the keyboard: the composer only stays
+// visible if the KeyboardAvoidingView pads on Android too, measured in window coordinates (+ top inset).
+// Driven through KAV's own keyboard subscription: a 776-tall screen under a 24dp top inset ends at window
+// y 800; a keyboard whose top is at 500 overlaps it by 300, which becomes the screen's bottom padding.
+test.each(['ios', 'android'] as const)('%s: the screen pads its bottom by the keyboard overlap, in window coordinates', async (os) => {
+  const platform = jest.replaceProperty(Platform, 'OS', os);
+  const handlers: Record<string, (e: unknown) => void> = {};
+  const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, fn: (e: unknown) => void) => {
+    handlers[name] = fn;
+    return { remove: () => {} };
+  }) as never);
+  try {
+    const { getByTestId } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
+    await act(async () => { fireEvent(getByTestId('screen-chat'), 'layout', { persist: () => {}, nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 776 } } }); });
+    const show = os === 'ios' ? handlers.keyboardWillShow : handlers.keyboardDidShow;
+    await act(async () => { show({ endCoordinates: { screenY: 500, height: 300, screenX: 0, width: 412 }, duration: 0 }); });
+    expect(StyleSheet.flatten(getByTestId('screen-chat').props.style).paddingBottom).toBe(300);
+  } finally {
+    spy.mockRestore();
+    platform.restore();
+  }
 });

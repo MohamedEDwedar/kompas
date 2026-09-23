@@ -19,6 +19,7 @@
   --shadow-button:0 6px 16px rgba(37,87,214,.28);
   --shadow-fab:0 8px 20px rgba(37,87,214,.38);
   --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
+  --shadow-knob:0 1px 2px rgba(0,0,0,.2);
 }
 .phone[data-app-theme="dark"] {
   --color-paper:#0E1524; --color-sheet:#182238; --color-rule:#273350;
@@ -34,6 +35,7 @@
   --shadow-button:0 6px 16px rgba(58,111,224,.35);
   --shadow-fab:0 8px 20px rgba(58,111,224,.45);
   --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
+  --shadow-knob:0 1px 2px rgba(0,0,0,.2);
 }
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
@@ -123,7 +125,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-title,.phone[dir="rtl"] .t-section,.phone[dir="rtl"] .t-body,.phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .wordmark,.phone[dir="rtl"] .btn,.phone[dir="rtl"] .chip,.phone[dir="rtl"] .verdict .word,.phone[dir="rtl"] .tabbar button,.phone[dir="rtl"] .t-small{font-family:var(--font-family-ar)}
 .phone[dir="rtl"] .t-body,.phone[dir="rtl"] .row .main .l1{font-size:17px}
 .phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
-.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .health .n,.phone[dir="rtl"] .sync{direction:ltr;unicode-bidi:isolate}
+.phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .health .n,.phone[dir="rtl"] .sync,.phone[dir="rtl"] #s-settings-telegram .kv .k,.phone[dir="rtl"] #s-settings-telegram .toggle .t-meta{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .hero .num,.phone[dir="rtl"] .amount-input{text-align:start}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
@@ -143,6 +145,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .tabbar .fab-slot{display:flex;align-items:center;justify-content:center}
 .fab{width:var(--size-fab);height:var(--size-fab);border-radius:50%;background:linear-gradient(145deg,var(--color-hero-2),var(--color-brand-deep));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-fab);margin-top:-18px}
 .fab svg{width:26px;height:26px;stroke-width:2.25}
+.tabbar .fab{color:#fff} /* the FAB sits in .tabbar: `.tabbar button{color:ink-2}` (0,1,1) out-ranked `.fab{color:#fff}` (0,1,0) and drew its plus grey */
 
 /* ===== Components ===== */
 .card{background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:4px 16px}
@@ -283,7 +286,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .amount-input input{flex:1;border:0;background:none;outline:0;font:600 28px/32px var(--font-family);font-variant-numeric:tabular-nums;color:var(--color-ink);min-width:0}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;width:100%;text-align:start;color:var(--color-ink)}
 .switch{width:44px;height:26px;border-radius:13px;background:var(--color-rule);position:relative;flex:none;transition:background var(--dur-row)}
-.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:var(--shadow-knob)}
 .switch[aria-checked="true"]{background:var(--color-brand)} .switch[aria-checked="true"]::after{inset-inline-start:21px}
 .seg{display:flex;border-radius:var(--radius-button);padding:3px;background:var(--color-paper)}
 .seg button{flex:1;height:36px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
@@ -1303,6 +1306,14 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
 
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <section class="screen" id="s-tx-detail-notfound" data-tab="transactions" data-component="Screen/TransactionDetail-NotFound">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transacties</button></div>
+        <div class="scroll">
+          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Deze transactie is niet gevonden.</div><button class="btn secondary" onclick="go('transactions')">Naar transacties</button></div>
+        </div>
+      </section>
+
       <!-- ================= SCAN: failed ================= -->
       <section class="screen no-tabs" id="s-scan-failed" data-component="Screen/ScanFailed">
         <div class="header sub"><button class="back" onclick="go('scan-camera')"><svg class="i"><use href="#i-chev-l"/></svg>Annuleren</button></div>
@@ -1690,14 +1701,14 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= SHEETS ================= -->
       <div class="sheet-layer" id="sheets">
-        <div class="scrim" onclick="closeSheet()"></div>
+        <div class="scrim" onclick="dismissSheet()"></div>
 
         <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Kan ik dit betalen?</div>
             <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
-            <div class="field"><label for="check-cat">Categorie (optioneel)</label><label class="input"><select id="check-cat" onchange="runCheck()" style="flex:1;border:0;background:none;outline:0;font-size:16px;color:var(--color-ink)"><option value="">—</option><option value="kleding" selected>Kleding</option><option value="uiteten">Uit eten</option><option value="boodschappen">Boodschappen</option><option value="overig">Overig</option></select></label></div>
+            <div class="field"><label for="check-cat">Categorie (optioneel)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Kleding</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
             <div class="verdict" id="check-verdict" data-component="Verdict"></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Geparkeerd tot 20 sep')">Zet op wensenlijst</button><button class="btn secondary" onclick="closeSheet()">Sluiten</button></div>
@@ -1757,6 +1768,19 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             </div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Bevestigd')">Bevestigen</button><button class="btn secondary" onclick="closeSheet()">Negeren</button></div>
+        </div>
+
+        <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
+             field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
+             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept. -->
+        <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Categorie</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Variabel</span></div>
+            <div class="list" id="cat-pick-list"></div>
+          </div>
         </div>
 
         <div class="sheet" id="sh-category" hidden data-component="Sheet/CategoryPicker">
@@ -1958,7 +1982,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Categoriseren</div>
-            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>OpenRouter</button><button>Ollama (LAN)</button><button>Custom</button></div></div>
+            <!-- controller ruling P (task-6 fix round 1): presets follow kompas-ui-spec.md §4.2/config/providers.json
+                 ("the provider list is rendered from providers.json, so adding a preset is config, not UI") instead
+                 of the four this sheet used to show — was DeepSeek/OpenRouter/Ollama (LAN)/Custom.
+                 Ruling U (fix round 2): a 3-line label spilling out of the 36px pill is a prototype defect, not
+                 something to reproduce — short, single-line segment labels instead; the full display name (e.g.
+                 "Google Gemini", "Anders (OpenAI-compatible)") already shows wherever the sheet names the
+                 selected provider elsewhere (the API-key field label below). "Anders" is the plain-text dictionary
+                 entry (10-extra-i18n.html/8-ar.html "Anders" → "Other"/"أخرى"), same as every other prototype string. -->
+            <div class="field"><div class="lbl">Aanbieder</div><div class="seg"><button aria-pressed="true">DeepSeek</button><button>Gemini</button><button>OpenAI</button><button>Anders</button></div></div>
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
           </div>
@@ -2251,7 +2283,7 @@ function renderDS(){
 const SAFE = 412.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = parseFloat(($('#check-amt').value||'0').replace(',','.')) || 0;
-  const cat = BUDGETS.find(b=>b.key===$('#check-cat').value);
+  const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
   /* phone spec §11.5 */
   const days = v / DAY;                                     // allowance_days_cost
   const safeAfter = SAFE - v;                               // safe_after
@@ -2309,8 +2341,18 @@ function go(id, push=true){
   try { location.hash = id; } catch(e){}
 }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
+/* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
+function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet('sh-check'); else closeSheet(); }
+/* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
+const PICK_CATS = [['boodschappen','Boodschappen'],['uiteten','Uit eten'],['bezorgd','Bezorgd'],['koffie','Koffie & snacks'],['vervoer','Vervoer'],['kleding','Kleding'],['overig','Overig']];
+function renderCatPick(){
+  const cur = $('#check-cat').dataset.value;
+  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCheckCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
+  $('#cat-pick-list').innerHTML = row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+}
+function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Categorie ${name} opgeslagen, ook toegepast op 14 eerdere transacties`, 'Ongedaan maken'); }
@@ -2339,7 +2381,7 @@ const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>
 SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday']);
 SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty']);
 SCREENS[1][1].splice(1, 0, ['transactions-empty','Transactions — empty']);
-SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)']);
+SCREENS[1][1].push(['tx-detail-commit','Detail — fixed cost'], ['tx-detail-pending','Detail — pending purchase (mail, Klarna)'], ['tx-detail-notfound','Detail — not found']);
 SCREENS[2][1].push(['scan-failed','Processing — failed']);
 SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], ['plan-income','Income']);
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
@@ -2350,6 +2392,7 @@ Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'today-nopayday':'First-run state before a payday is set: hero shows “—” with the action link.',
+  'tx-detail-notfound':'A detail link whose id no longer resolves (stale link, deleted row): the back header stays, and one EmptyState says what happened with one button. Receipt detail, receipt review and fixed-cost detail use the same state with their own icon, text and target.',
   'tx-detail-pending':'A purchase seen in e-mail before the bank: “e-mail” + “in afwachting” chips, Klarna plan, counts in Kleding already.',
   'plan-liabilities':'Klarna as a liability source: active paths (bank ✓, e-mail ✓), purchases with plans, unknown Klarna purchase to assign.',
   'plan-confirm-mail':'Discovery queue: unknown senders whose subject matched; only sender + subject were read.',
@@ -2393,7 +2436,7 @@ const AR = {
 '+ Artikel toevoegen':'+ إضافة صنف','+ € 120 ten opzichte van vorige periode':'+ € 120 مقارنة بالفترة السابقة','1 bezoek':'زيارة واحدة','1 bon te controleren':'إيصال واحد للمراجعة','1 wens te beslissen':'أمنية واحدة للبتّ فيها','11e':'11','24e':'24','13:58 · 0 bonnen':'13:58 · 0 إيصالات','13:58 · 1 bon':'13:58 · إيصال واحد','14 artikelen':'14 صنفًا','14 dagen vanaf € 250':'14 يومًا ابتداءً من € 250','14 gevonden':'14 مكتشفة','14:02 · 3 nieuw, 0 dubbel':'14:02 · 3 جديدة، 0 مكررة','08:00 · time-out na 30 s':'08:00 · انتهت المهلة بعد 30 ث','2 bonnen':'إيصالان','2 periodes niet gezien':'لم تُرَ منذ فترتين','2 vaste lasten te bevestigen':'تكلفتان ثابتتان للتأكيد','3 vaste lasten':'3 تكاليف ثابتة','4 bezoeken':'4 زيارات','5 bezoeken':'5 زيارات','4 transacties zonder categorie':'4 معاملات بلا فئة','7 – 13 sep':'7 – 13 سبتمبر',
 'Aanbieders':'مزوّدو الخدمة','Abonnementen':'الاشتراكات','Albert Heijn, 14 artikelen':'Albert Heijn، 14 صنفًا','Alle 14 bekijken':'عرض الـ 14 كلها','alleen online bestellingen':'الطلبات عبر الإنترنت فقط','Alles':'الكل','Alles bevestigd. Nieuwe posten verschijnen hier vanzelf.':'تم تأكيد كل شيء. ستظهر البنود الجديدة هنا تلقائيًا.','Annuleren':'إلغاء','APK & onderhoud':'الفحص الفني والصيانة','april · € 400 per jaar':'أبريل · € 400 في السنة','Artikelen':'الأصناف','Artikelen indelen':'تصنيف الأصناف','Artikelen indelen…':'جارٍ تصنيف الأصناف…','Autoverzekering':'تأمين السيارة',
 'Back-up':'النسخ الاحتياطي','Bankkoppeling verlengd':'تم تجديد ربط البنك','Bankomschrijving':'وصف البنك','Bankverzoeken vandaag: 2 van 4':'طلبات البنك اليوم: 2 من 4','Bedrag':'المبلغ','Bekijken':'عرض','Bepaalt de salarisdag':'يحدد يوم الراتب','beslis nu':'قرّر الآن','beslis over 14 dagen':'قرّر بعد 14 يومًا','Beslis over 7 dagen':'قرّر بعد 7 أيام','Beslissen':'قرار','betaald 1 sep':'مدفوع 1 سبتمبر','Betaalrekening':'الحساب الجاري','Bevestig alles met hoge zekerheid (9)':'تأكيد كل ما هو عالي الثقة (9)','Bevestig je vaste lasten':'أكّد تكاليفك الثابتة','Bevestigen':'تأكيد','Bewerken':'تعديل','Bezorgd':'التوصيل','bijgewerkt 14:02':'حُدّث 14:02','Bijv. sneakers':'مثلًا: حذاء رياضي','Bon':'الإيصال','Bon lezen…':'جارٍ قراءة الإيصال…','Bon van Lidl te controleren':'إيصال Lidl للمراجعة','Bonnen':'الإيصالات','Bonnen lezen':'قراءة الإيصالات','Bonnen meenemen':'تضمين الإيصالات','Bonus korting':'خصم Bonus','Boodschappen':'البقالة','Budgetten':'الميزانيات','Buffer per maand':'الاحتياطي شهريًا','buffer ↑':'الاحتياطي ↑','buffer':'الاحتياطي',
-'Categorie':'الفئة','Categorie (optioneel)':'الفئة (اختياري)','Categoriseren':'التصنيف','Contant':'نقدًا','Contracten':'العقود','Daarna € 16 per dag tot salaris.':'بعدها € 16 في اليوم حتى الراتب.','Dag':'اليوم','Dagelijks dagbudget':'الميزانية اليومية','DeepSeek API-sleutel':'مفتاح DeepSeek API','Demp 24 uur':'كتم 24 ساعة','Deze periode':'هذه الفترة','deze periode, 21 van 31 dagen':'هذه الفترة، اليوم 21 من 31','Deze week':'هذا الأسبوع','Diagnose':'التشخيص','discretionair ↓':'الإنفاق الحر ↓','discretionair':'الإنفاق الحر','Dit is 3,5 dag van je dagbudget.':'هذا 3,5 يوم من ميزانيتك اليومية.','Dit is mijn hoofdinkomen':'هذا دخلي الرئيسي','Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420':'الخط المتصل: وسيطك € 540 · المتقطع: Nibud € 420','Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.':'نزّل ملف CAMT.053 من تطبيق ABN AMRO (Overzichten › Downloaden) ثم اختره هنا.','drank':'مشروبات','dag 21 van 31':'اليوم 21 من 31','salaris 24 sep':'الراتب 24 سبتمبر',
+'Categorie':'الفئة','Categorie (optioneel)':'الفئة (اختياري)','Categoriseren':'التصنيف','Contant':'نقدًا','Contracten':'العقود','Daarna € 16 per dag tot salaris.':'بعدها € 16 في اليوم حتى الراتب.','Dag':'اليوم','Dagelijks dagbudget':'الميزانية اليومية','DeepSeek API-sleutel':'مفتاح DeepSeek API','Demo-data':'بيانات تجريبية','Demp 24 uur':'كتم 24 ساعة','Deze periode':'هذه الفترة','deze periode, 21 van 31 dagen':'هذه الفترة، اليوم 21 من 31','Deze week':'هذا الأسبوع','Diagnose':'التشخيص','discretionair ↓':'الإنفاق الحر ↓','discretionair':'الإنفاق الحر','Dit is 3,5 dag van je dagbudget.':'هذا 3,5 يوم من ميزانيتك اليومية.','Dit is mijn hoofdinkomen':'هذا دخلي الرئيسي','Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420':'الخط المتصل: وسيطك € 540 · المتقطع: Nibud € 420','Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.':'نزّل ملف CAMT.053 من تطبيق ABN AMRO (Overzichten › Downloaden) ثم اختره هنا.','drank':'مشروبات','dag 21 van 31':'اليوم 21 من 31','salaris 24 sep':'الراتب 24 سبتمبر',
 'E-mailadres':'البريد الإلكتروني','Eerder':'سابقًا','Eigen risico':'التحمّل الصحي','Energie loopt af 1 mrt':'الطاقة تنتهي 1 مارس','Energie · Eneco':'الطاقة · Eneco','Energiecontract loopt af op 1 mrt':'عقد الطاقة ينتهي في 1 مارس','Energie loopt af 1 mrt, opzegtermijn 30 dagen':'الطاقة تنتهي 1 مارس، مهلة الإلغاء 30 يومًا','Exporteer logboek':'تصدير السجل','Flits':'الفلاش','Foto maken':'التقاط صورة','fout':'خطأ','Frequentie':'التكرار','Galerij':'المعرض','Gebeurtenissen':'الأحداث','gedekt':'مغطّى','Gekocht':'اشتريت','Gekocht, genoteerd als Kleding':'اشتريت، سُجّل ضمن الملابس','Gekoppeld aan: Lidl € 34,18 gisteren':'مرتبط بـ: Lidl € 34,18 أمس','Gemeente':'البلدية','Geparkeerd op 6 sep':'أُوقف في 6 سبتمبر','Geparkeerd tot 20 sep':'مؤجَّل حتى 20 سبتمبر','Gepland vs werkelijk':'المخطط مقابل الفعلي','Gevonden 6×, laatste 24 aug':'وُجد 6×، آخر مرة 24 أغسطس','Gevonden: € 3.300 op de 24e':'وُجد: € 3.300 في يوم 24','Gezien':'شوهد','Gezien 3×, laatste 11 sep. Bevestig in Plan.':'شوهد 3×، آخر مرة 11 سبتمبر. أكّده في الخطة.','Gezondheid':'الصحة المالية','gisteren':'أمس','gisteren 14:00':'أمس 14:00','gisteren · Betaalrekening NL•• •••• 1234':'أمس · الحساب الجاري NL•• •••• 1234','gisteren · Boodschappen':'أمس · البقالة',
 'Halfvolle melk 1,5L':'حليب نصف دسم 1,5 ل','Halfvolle melk 2L':'حليب نصف دسم 2 ل','Handmatig invoeren':'إدخال يدوي','Herstellen':'استعادة','Hoe is dit berekend?':'كيف حُسب هذا؟','Hoeveel gaf ik uit aan snacks?':'كم أنفقت على الوجبات الخفيفة؟','Hoofdnavigatie':'التنقل الرئيسي','Huidig':'الحالي','Huur':'الإيجار','Huur, 24 sep':'الإيجار، 24 سبتمبر','Huur · Woningstichting':'الإيجار · جمعية الإسكان','Iets bijzonders deze week?':'أي شيء مميز هذا الأسبوع؟','Importeer eerst je transacties':'استورد معاملاتك أولًا','Importeer je banktransacties':'استورد معاملاتك البنكية','Importeren':'استيراد','Inbox':'الوارد','Inbox, 3 ongelezen':'الوارد، 3 غير مقروءة','ingelogd':'مسجّل الدخول','ingesteld':'مضبوط','Inkomen':'الدخل','Inkomen deze periode':'الدخل هذه الفترة','Inkomen · 2':'الدخل · 2','Inkomen · Sparen · Overboeking':'الدخل · الادخار · التحويل','Inloggen':'تسجيل الدخول','Instellen':'ضبط','Instellingen':'الإعدادات','Inzicht':'رؤى',
 'Jaarlijks':'سنويًا','jaarlijks':'سنويًا','9 bezoeken · mediaan € 4,20':'9 زيارات · الوسيط € 4,20','3 bestellingen · mediaan € 14,50':'3 طلبات · الوسيط € 14,50','12 bonnen · 23 % van boodschappen':'12 إيصالات · 23 % من البقالة','6 bezoeken · mediaan € 4,20':'6 زيارات · الوسيط € 4,20','8× · mediaan € 4,50':'8× · الوسيط € 4,50','januari · € 385 per jaar':'يناير · € 385 في السنة','Je logt in bij ABN AMRO. Kompas ziet alleen je betaalrekening, 180 dagen.':'تسجّل الدخول لدى ABN AMRO. كومباس يرى حسابك الجاري فقط، 180 يومًا.','Je plan':'خطتك','Je variabele uitgaven liggen € 120 boven je limieten. Boodschappen zit op je mediaan; het verschil zit in uit eten en kleding. Dit voorstel houdt boodschappen gelijk en verlaagt de rest tot je mediaan van de laatste 6 periodes, zodat Buffer op koers blijft.':'إنفاقك المتغير يزيد € 120 عن حدودك. البقالة عند وسيطك؛ الفرق في الأكل خارج المنزل والملابس. هذا المقترح يبقي البقالة كما هي ويخفض الباقي إلى وسيطك في آخر 6 فترات، ليبقى الاحتياطي على المسار.','Jouw mediaan':'وسيطك','juli · € 1.200 per jaar':'يوليو · € 1.200 في السنة',
@@ -2448,7 +2491,7 @@ const EN = {
 '+ Artikel toevoegen':'+ Add item','+ € 120 ten opzichte van vorige periode':'+ € 120 compared with last period','1 bezoek':'1 visit','1 bon te controleren':'1 receipt to check','1 wens te beslissen':'1 wish to decide','11e':'11th','24e':'24th','13:58 · 0 bonnen':'13:58 · 0 receipts','13:58 · 1 bon':'13:58 · 1 receipt','14 artikelen':'14 items','14 dagen vanaf € 250':'14 days from € 250','14 gevonden':'14 found','14:02 · 3 nieuw, 0 dubbel':'14:02 · 3 new, 0 duplicates','08:00 · time-out na 30 s':'08:00 · timed out after 30 s','2 bonnen':'2 receipts','2 periodes niet gezien':'not seen for 2 periods','2 vaste lasten te bevestigen':'2 fixed costs to confirm','3 vaste lasten':'3 fixed costs','4 bezoeken':'4 visits','5 bezoeken':'5 visits','4 transacties zonder categorie':'4 transactions without a category','7 – 13 sep':'7 – 13 Sep',
 'Aanbieders':'Providers','Abonnementen':'Subscriptions','Albert Heijn, 14 artikelen':'Albert Heijn, 14 items','Alle 14 bekijken':'View all 14','alleen online bestellingen':'online orders only','Alles':'All','Alles bevestigd. Nieuwe posten verschijnen hier vanzelf.':'All confirmed. New items will appear here by themselves.','Annuleren':'Cancel','APK & onderhoud':'MOT & maintenance','april · € 400 per jaar':'April · € 400 per year','Artikelen':'Items','Artikelen indelen':'Classify items','Artikelen indelen…':'Classifying items…','Autoverzekering':'Car insurance',
 'Back-up':'Backup','Bankkoppeling verlengd':'Bank connection renewed','Bankomschrijving':'Bank description','Bankverzoeken vandaag: 2 van 4':'Bank requests today: 2 of 4','Bedrag':'Amount','Bekijken':'View','Bepaalt de salarisdag':'Sets the payday','beslis nu':'decide now','beslis over 14 dagen':'decide in 14 days','Beslis over 7 dagen':'Decide in 7 days','Beslissen':'Decide','Betaalrekening':'Current account','Bevestig alles met hoge zekerheid (9)':'Confirm all with high confidence (9)','Bevestig je vaste lasten':'Confirm your fixed costs','Bevestigen':'Confirm','Bewerken':'Edit','Bezorgd':'Delivery','bijgewerkt 14:02':'updated 14:02','Bijv. sneakers':'E.g. sneakers','Bon':'Receipt','Bon lezen…':'Reading receipt…','Bon van Lidl te controleren':'Lidl receipt to check','Bonnen':'Receipts','Bonnen lezen':'Read receipts','Bonnen meenemen':'Include receipts','Bonus korting':'Bonus discount','Boodschappen':'Groceries','Budgetten':'Budgets','Buffer per maand':'Buffer per month','buffer ↑':'buffer ↑',
-'Categorie':'Category','Categorie (optioneel)':'Category (optional)','Categoriseren':'Categorise','Contant':'Cash','Contracten':'Contracts','Daarna € 16 per dag tot salaris.':'Then € 16 per day until payday.','Dag':'Day','Dagelijks dagbudget':'Daily allowance','DeepSeek API-sleutel':'DeepSeek API key','Demp 24 uur':'Mute 24 hours','Deze periode':'This period','deze periode, 21 van 31 dagen':'this period, day 21 of 31','Deze week':'This week','Diagnose':'Diagnostics','discretionair ↓':'discretionary ↓','Dit is 3,5 dag van je dagbudget.':"That's 3.5 days of your daily budget.",'Dit is mijn hoofdinkomen':'This is my main income','Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420':'Solid line: your median € 540 · dashed: Nibud € 420','Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.':'Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.','drank':'drink',
+'Categorie':'Category','Categorie (optioneel)':'Category (optional)','Categoriseren':'Categorise','Contant':'Cash','Contracten':'Contracts','Daarna € 16 per dag tot salaris.':'Then € 16 per day until payday.','Dag':'Day','Dagelijks dagbudget':'Daily allowance','DeepSeek API-sleutel':'DeepSeek API key','Demo-data':'Demo data','Demp 24 uur':'Mute 24 hours','Deze periode':'This period','deze periode, 21 van 31 dagen':'this period, day 21 of 31','Deze week':'This week','Diagnose':'Diagnostics','discretionair ↓':'discretionary ↓','Dit is 3,5 dag van je dagbudget.':"That's 3.5 days of your daily budget.",'Dit is mijn hoofdinkomen':'This is my main income','Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420':'Solid line: your median € 540 · dashed: Nibud € 420','Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.':'Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.','drank':'drink',
 'E-mailadres':'Email address','Eerder':'Earlier','Eigen risico':'Health excess','Energie loopt af 1 mrt':'Energy ends 1 Mar','Energie · Eneco':'Energy · Eneco','Energiecontract loopt af op 1 mrt':'Energy contract ends on 1 Mar','Energie loopt af 1 mrt, opzegtermijn 30 dagen':'Energy ends 1 Mar, 30 days notice','Exporteer logboek':'Export log','Flits':'Flash','Foto maken':'Take photo','fout':'error','Frequentie':'Frequency','Galerij':'Gallery','Gebeurtenissen':'Events','gedekt':'covered','Gekocht':'Bought','Gekocht, genoteerd als Kleding':'Bought, recorded as Clothing','Gekoppeld aan: Lidl € 34,18 gisteren':'Linked to: Lidl € 34,18 yesterday','Gemeente':'Municipality','Geparkeerd op 6 sep':'Parked on 6 Sep','Geparkeerd tot 20 sep':'Parked until 20 Sep','Gepland vs werkelijk':'Planned vs actual','Gevonden 6×, laatste 24 aug':'Found 6×, last 24 Aug','Gevonden: € 3.300 op de 24e':'Found: € 3.300 on the 24th','Gezien':'Seen','Gezien 3×, laatste 11 sep. Bevestig in Plan.':'Seen 3×, last 11 Sep. Confirm in Plan.','Gezondheid':'Health','gisteren':'yesterday','gisteren 14:00':'yesterday 14:00','gisteren · Betaalrekening NL•• •••• 1234':'yesterday · Current account NL•• •••• 1234','gisteren · Boodschappen':'yesterday · Groceries',
 'Halfvolle melk 1,5L':'Semi-skimmed milk 1,5L','Halfvolle melk 2L':'Semi-skimmed milk 2L','Handmatig invoeren':'Enter manually','Herstellen':'Restore','Hoe is dit berekend?':'How is this calculated?','Hoeveel gaf ik uit aan snacks?':'How much did I spend on snacks?','Hoofdnavigatie':'Main navigation','Huidig':'Current','Huur':'Rent','Huur, 24 sep':'Rent, 24 Sep','Huur · Woningstichting':'Rent · Housing association','Iets bijzonders deze week?':'Anything special this week?','Importeer eerst je transacties':'Import your transactions first','Importeer je banktransacties':'Import your bank transactions','Importeren':'Import','Inbox, 3 ongelezen':'Inbox, 3 unread','ingelogd':'signed in','ingesteld':'set','Inkomen':'Income','Inkomen deze periode':'Income this period','Inkomen · 2':'Income · 2','Inkomen · Sparen · Overboeking':'Income · Savings · Transfer','Inloggen':'Sign in','Instellen':'Set up','Instellingen':'Settings','Inzicht':'Insights',
 'Jaarlijks':'Yearly','jaarlijks':'yearly','9 bezoeken · mediaan € 4,20':'9 visits · median € 4,20','3 bestellingen · mediaan € 14,50':'3 orders · median € 14,50','12 bonnen · 23 % van boodschappen':'12 receipts · 23 % of groceries','6 bezoeken · mediaan € 4,20':'6 visits · median € 4,20','8× · mediaan € 4,50':'8× · median € 4,50','januari · € 385 per jaar':'January · € 385 per year','Je logt in bij ABN AMRO. Kompas ziet alleen je betaalrekening, 180 dagen.':'You sign in at ABN AMRO. Kompas only sees your current account, 180 days.','Je plan':'Your plan','Je variabele uitgaven liggen € 120 boven je limieten. Boodschappen zit op je mediaan; het verschil zit in uit eten en kleding. Dit voorstel houdt boodschappen gelijk en verlaagt de rest tot je mediaan van de laatste 6 periodes, zodat Buffer op koers blijft.':'Your variable spending is € 120 above your limits. Groceries sit at your median; the difference is in eating out and clothing. This proposal keeps groceries unchanged and lowers the rest to your median of the last 6 periods, so Buffer stays on track.','Jouw mediaan':'Your median','juli · € 1.200 per jaar':'July · € 1.200 per year',
@@ -2553,6 +2596,7 @@ Object.assign(EN, {
 '€ 103,00 · 5 okt':'€ 103,00 · 5 Oct','€ 103,00 · 5 sep':'€ 103,00 · 5 Sep','€ 142 per maand · overstappen 12 nov – 31 dec':'€ 142 per month · switch 12 Nov – 31 Dec','€ 145 per maand · opzegtermijn 30 dagen':'€ 145 per month · 30 days notice','€ 3.300 per maand · salarisdag de 24e':'€ 3.300 per month · payday the 24th','€ 210 tekort':'€ 210 short','€ 250 naar Buffer verwacht na 24 aug.':'€ 250 to Buffer expected after 24 Aug.','€ 27 per maand · loopt af 15 jan, opzegtermijn 30 dagen':'€ 27 per month · ends 15 Jan, 30 days notice','€ 32 per dag, nog 31 dagen tot salaris':'€ 32 per day, 31 days to payday','€ 400 verwacht, € 264 opzij.':'€ 400 expected, € 264 set aside.','€ 412 bij 1 aanbieder · volgende termijn 5 okt':'€ 412 at 1 provider · next instalment 5 Oct','€ 52 per maand · maandelijks opzegbaar':'€ 52 per month · cancel monthly','€ 68 per maand · loopt af 1 jun':'€ 68 per month · ends 1 Jun','€ 69 zonder bon · scan of koppel bonnen om alles te zien':'€ 69 without receipt · scan or link receipts to see everything','Zonder bon':'Without receipt','discretionair':'discretionary','nieuw':'new','× gekocht':'× bought','Tweede foto toegevoegd':'Second photo added','Afzender toegevoegd, 6 bestellingen gelezen':'Sender added, 6 orders read','Afzender toegevoegd, 3 bestellingen gelezen':'Sender added, 3 orders read','Afzender geblokkeerd':'Sender blocked','Bon gekoppeld':'Receipt linked','Artikel opgeslagen':'Item saved','Opgeslagen':'Saved','Aankoop toegevoegd':'Purchase added','Huur op niet actief gezet':'Rent set to inactive','Hersteld':'Restored','Mailbox verbroken':'Mailbox disconnected','Gmail gekoppeld, alleen lezen':'Gmail connected, read-only','Outlook gekoppeld, alleen lezen':'Outlook connected, read-only','ING gekoppeld, 1 rekening':'ING connected, 1 account','Gemarkeerd als betaald met cadeaukaart':'Marked as paid with gift card','Aankoop genegeerd':'Purchase dismissed','Testbericht verstuurd':'Test message sent','Verbinding ok, 42 ms':'Connection ok, 42 ms','Opent ABN AMRO':'Opens ABN AMRO','Gedaan':'Done','Appel':'Apple','Druiven':'Grapes','Mandarijnen':'Mandarins','Aardbeien':'Strawberries','Kleding · bol.com':'Clothing · bol.com','Uit eten · Restaurant':'Eating out · Restaurant','Vervoer · OV':'Transport · Public transport',
 'januari':'January','februari':'February','maart':'March','juni':'June','juli':'July','augustus':'August','september':'September','november':'November','december':'December',
 'Deze vaste last is niet gevonden.':'This fixed cost was not found.','Naar vaste lasten':'To fixed costs',
+'Deze transactie is niet gevonden.':'This transaction was not found.','Deze bon is niet gevonden.':'This receipt was not found.','Naar transacties':'To transactions',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
 });
@@ -2610,6 +2654,7 @@ Object.assign(AR, {
 '€ 103,00 · 5 okt':'€ 103,00 · 5 أكتوبر','€ 103,00 · 5 sep':'€ 103,00 · 5 سبتمبر','€ 142 per maand · overstappen 12 nov – 31 dec':'€ 142 شهريًا · التبديل 12 نوفمبر – 31 ديسمبر','€ 145 per maand · opzegtermijn 30 dagen':'€ 145 شهريًا · مهلة إلغاء 30 يومًا','€ 3.300 per maand · salarisdag de 24e':'€ 3.300 شهريًا · يوم الراتب 24','€ 210 tekort':'نقص € 210','€ 250 naar Buffer verwacht na 24 aug.':'€ 250 إلى الاحتياطي متوقعة بعد 24 أغسطس.','€ 27 per maand · loopt af 15 jan, opzegtermijn 30 dagen':'€ 27 شهريًا · ينتهي 15 يناير، مهلة إلغاء 30 يومًا','€ 32 per dag, nog 31 dagen tot salaris':'€ 32 في اليوم، 31 يومًا حتى الراتب','€ 400 verwacht, € 264 opzij.':'€ 400 متوقعة، € 264 مخصصة.','€ 412 bij 1 aanbieder · volgende termijn 5 okt':'€ 412 لدى مزوّد واحد · القسط التالي 5 أكتوبر','€ 52 per maand · maandelijks opzegbaar':'€ 52 شهريًا · قابل للإلغاء شهريًا','€ 68 per maand · loopt af 1 jun':'€ 68 شهريًا · ينتهي 1 يونيو','€ 69 zonder bon · scan of koppel bonnen om alles te zien':'€ 69 بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء','Zonder bon':'بلا إيصال','nieuw':'جديد','Tweede foto toegevoegd':'أُضيفت صورة ثانية','Afzender toegevoegd, 6 bestellingen gelezen':'أُضيف المرسل، قُرئت 6 طلبات','Afzender toegevoegd, 3 bestellingen gelezen':'أُضيف المرسل، قُرئت 3 طلبات','Afzender geblokkeerd':'حُظر المرسل','Bon gekoppeld':'رُبط الإيصال','Artikel opgeslagen':'حُفظ الصنف','Opgeslagen':'تم الحفظ','Aankoop toegevoegd':'أُضيفت عملية الشراء','Huur op niet actief gezet':'الإيجار غير نشط الآن','Hersteld':'تمت الاستعادة','Mailbox verbroken':'قُطع اتصال صندوق البريد','Gmail gekoppeld, alleen lezen':'رُبط Gmail، قراءة فقط','Outlook gekoppeld, alleen lezen':'رُبط Outlook، قراءة فقط','ING gekoppeld, 1 rekening':'رُبط ING، حساب واحد','Gemarkeerd als betaald met cadeaukaart':'وُسم كمدفوع ببطاقة هدية','Aankoop genegeerd':'تم تجاهل عملية الشراء','Testbericht verstuurd':'أُرسلت رسالة الاختبار','Verbinding ok, 42 ms':'الاتصال سليم، 42 م.ث','Opent ABN AMRO':'يفتح ABN AMRO','Appel':'تفاح','Druiven':'عنب','Mandarijnen':'يوسفي','Aardbeien':'فراولة','Kleding · bol.com':'الملابس · bol.com','Uit eten · Restaurant':'الأكل خارج المنزل · مطعم','Vervoer · OV':'المواصلات · النقل العام','× gekocht':'× مشتراة','English':'الإنجليزية','Licht':'فاتح','Donker':'داكن','ING':'ING','Rabobank':'Rabobank',
 'januari':'يناير','februari':'فبراير','maart':'مارس','juni':'يونيو','juli':'يوليو','augustus':'أغسطس','september':'سبتمبر','november':'نوفمبر','december':'ديسمبر',
 'Deze vaste last is niet gevonden.':'لم يُعثر على هذه التكلفة الثابتة.','Naar vaste lasten':'إلى التكاليف الثابتة',
+'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],

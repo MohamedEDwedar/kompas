@@ -58,6 +58,18 @@ test('tr skips "(function)"-sentinel rules and falls through to the token pass',
   expect(tr("sep '26", 'en')).toBe("Sep '26");
   expect(tr('sep', 'ar')).toBe('سبت'); // bare abbreviation (chart axis) stays short
 });
+// review fix-round-1 (task-3): extract.mjs's id-dedup used to silently drop the prototype's capitalised
+// "E-mail" entry (design/strings.json's slug() folds case, so "e-mail" and "E-mail" both slug to
+// "e-mail" — see extract.mjs's comment for the full bug). Pinned here so a future prototype/extractor
+// edit that reshuffles these two ids' order fails a test immediately instead of silently drifting.
+test('the "e-mail" / "E-mail" case-fold collision keeps two separate, correct ids', () => {
+  expect(t('e-mail', 'en')).toBe('e-mail'); // the lowercase chip label (TransactionRow, TransactionDetail)
+  expect(t('e-mail', 'nl')).toBe('e-mail');
+  expect(t('e-mail', 'ar')).toBe('بريد');
+  expect(t('e-mail-2', 'en')).toBe('E-mail'); // the capitalised hub-row/screen-title text
+  expect(t('e-mail-2', 'nl')).toBe('E-mail');
+  expect(t('e-mail-2', 'ar')).toBe('البريد الإلكتروني');
+});
 test('rules whose en/ar is the "(function)" sentinel are excluded from the compiled rule set', () => {
   const expected = (patterns as { en: unknown; ar: unknown }[]).filter(
     (p) => p.en !== '(function)' && p.ar !== '(function)'
@@ -154,6 +166,17 @@ test.each([
   ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'en'), '3 × € 34,33 · next 5 Oct'],
   ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'en'), '4 × € 12,50 · next 12 Nov'],
   ['klarnaPlan nl', () => compose.klarnaPlan(4, 1250, '12 nov', 'nl'), '4 × € 12,50 · volgende 12 nov'],
+  ['toBank (demo)', () => compose.toBank('ING', 'en'), 'To ING'],
+  ['toBank (alt)', () => compose.toBank('Rabobank', 'en'), 'To Rabobank'],
+  ['consentBody (demo)', () => compose.consentBody('ING', 'en'), 'You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.'],
+  ['disconnectBank (demo)', () => compose.disconnectBank('ABN AMRO', 'en'), 'Disconnect ABN AMRO?'],
+  ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'en'), 'ING connected, 1 account'],
+  ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'en'), 'NL•• •••• 1234 · updated 14:02 · € 1.812,40'],
+  ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'en'), 'NL•• •••• 5678 · updated 14:02 · € 960,00 · target Buffer'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'en'), 'Groceries → expected Coffee & snacks'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'en'), 'Other → expected Transport'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'en'), 'This replaces all data on this phone with the backup from yesterday 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · € 80'],
   ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'en'), 'Parked on 6 Sep'],
   ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'en'), '7 more days, until 20 Sep'],
@@ -301,6 +324,16 @@ test.each([
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '⁦€ 218⁩ من ⁦€ 253⁩'],
   ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × ⁦€ 34,33⁩ · التالي 5 أكتوبر'],
   ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × ⁦€ 12,50⁩ · التالي 12 نوفمبر'],
+  ['toBank (demo)', () => compose.toBank('ING', 'ar'), 'إلى ING'],
+  ['consentBody (demo)', () => compose.consentBody('ING', 'ar'), 'تسجّل الدخول لدى ING في المتصفح. كومباس يرى فقط الحسابات التي تختارها هناك، 180 يومًا.'],
+  ['disconnectBank (demo)', () => compose.disconnectBank('ABN AMRO', 'ar'), 'قطع الاتصال بـ ABN AMRO؟'],
+  ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'ar'), 'رُبط ING، حساب واحد'],
+  ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'ar'), 'NL•• •••• 1234 · حُدّث 14:02 · € 1.812,40'],
+  ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'ar'), 'NL•• •••• 5678 · حُدّث 14:02 · € 960,00 · الهدف Buffer'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'ar'), 'البقالة → المتوقع القهوة والوجبات الخفيفة'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'ar'), 'أخرى → المتوقع المواصلات'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), 'حذاء رياضي · ⁦€ 80⁩'],
   ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'ar'), 'أُوقف في 6 سبتمبر'],
   ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'ar'), '7 أيام أخرى، حتى 20 سبتمبر'],

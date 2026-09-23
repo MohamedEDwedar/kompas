@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { Segmented } from '../Segmented';
@@ -68,16 +68,16 @@ export function CandidateEdit({
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
         <AmountInput valueCents={amountCents} onChange={setAmountCents} />
       </View>
-      <Field label={t('frequentie', lang)}>
+      <FieldShell label={t('frequentie', lang)}>
         <Segmented options={CADENCE_OPTIONS.map((id) => t(id, lang))} value={frequency} onChange={setFrequency} />
-      </Field>
+      </FieldShell>
       <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
-      <Field label={t('categorie', lang)}>
+      <FieldShell label={t('categorie', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Chip label={tr(categoryLabel, lang)} />
           <Button label={t('wijzig', lang)} variant="text" style={{ height: 28 }} onPress={() => openSheet('category')} />
         </View>
-      </Field>
+      </FieldShell>
       <SectionHeader title={t('gezien', lang)} marginTop={24} />
       {/* 5-sheets.html:74-78: a bare `.list.t-meta` (no card, default `.kv{min-height:32px}`), unlike
           the income-sources "Gezien" card SeenList.tsx models — see that file's header comment. */}

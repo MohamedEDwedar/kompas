@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { TextField, Field } from '../primitives/Field';
+import { TextField, FieldShell } from '../primitives/Field';
 import { Button } from '../Button';
 import { Segmented } from '../Segmented';
 import { Card } from '../Card';
@@ -40,9 +40,9 @@ export function ProvisionEdit() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-jaar', lang)}</Txt>
         <AmountInput valueCents={yearlyCents} onChange={setYearlyCents} />
       </View>
-      <Field label={t('maand', lang)}>
+      <FieldShell label={t('maand', lang)}>
         <Segmented options={MONTH_OPTIONS.map((id) => t(id, lang))} value={month} onChange={setMonth} />
-      </Field>
+      </FieldShell>
       <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, boxShadow: [] }}>
         <KvRow k={t('per-maand-opzij', lang)} v={<MoneyText cents={monthlyCents} size="m" />} />
         <Txt style="meta" color={color['ink-2']}>{t('automatisch-berekend-pas-aan-als-je-wilt', lang)}</Txt>

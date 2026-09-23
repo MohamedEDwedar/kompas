@@ -7,7 +7,8 @@ import type { ReceiptDetail } from '@/data/repos/receipts';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 
@@ -41,6 +42,22 @@ function renderScreen(overrides: Partial<ReceiptDetail> = {}) {
   mockUseReceipt.mockReturnValue({ data: receipt(overrides) });
   return render(<ReceiptReview id="1" />);
 }
+
+// Audited against the prototype (open-items #32): every `.item-row` in #s-scan-review renders 48px tall
+// with its 1px separator inside that height (min-height:48px under box-sizing:border-box; measured in the
+// built prototype, all 11 rows 48px). That is List's default (no autoHeight): each separator wrapper pulls
+// the next row up by its 1px, so rows keep their 48px pitch instead of growing to 49.
+test('item rows sit in a default (not autoHeight) List: separators inside the 48px row pitch', async () => {
+  const { toJSON } = await renderScreen();
+  type N = { props: { style?: unknown }; children: (N | string)[] | null };
+  const flat = (st: unknown) => Object.assign({}, ...[st].flat(Infinity as 1).filter(Boolean));
+  const all: N[] = [];
+  const walk = (n: N | string) => { if (typeof n === 'string') return; all.push(n); n.children?.forEach(walk); };
+  walk(toJSON() as unknown as N);
+  const separators = all.filter((n) => { const st = flat(n.props.style); return st.borderTopWidth === 1 && st.marginBottom === -1; });
+  expect(separators).toHaveLength(10); // 11 rows, a separator above every row but the first
+  expect(all.filter((n) => flat(n.props.style).minHeight === 48)).toHaveLength(11);
+});
 
 test('shows the merchant, total, linked line and every one of the 11 rows', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
@@ -83,4 +100,13 @@ test('Back goes back', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Back'));
   expect(mockBack).toHaveBeenCalled();
+});
+
+test('an unknown receipt shows the not-found state; its button goes to Transactions', async () => {
+  useSession.setState({ lang: 'en', demo: true, state: null });
+  mockUseReceipt.mockReturnValue({ data: null });
+  const { getByText } = await render(<ReceiptReview id="999" />);
+  expect(getByText('This receipt was not found.')).toBeTruthy();
+  await fireEvent.press(getByText('To transactions'));
+  expect(mockReplace).toHaveBeenCalledWith('/transactions');
 });

@@ -1,4 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { AmountInput } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSession } from '@/state/session';
@@ -12,27 +13,27 @@ test('AmountInput shows the seeded cents value formatted with a comma', async ()
   expect(getByLabelText('Amount').props.value).toBe('80,00');
 });
 
-test('AmountInput typing digits reports cents to onChange', async () => {
+test('AmountInput typing digits reports cents (and the typed text) to onChange', async () => {
   const onChange = jest.fn();
   const { getByLabelText } = await render(<AmountInput valueCents={null} onChange={onChange} />);
   await fireEvent.changeText(getByLabelText('Amount'), '80');
-  expect(onChange).toHaveBeenCalledWith(8000);
+  expect(onChange).toHaveBeenCalledWith(8000, '80');
   await fireEvent.changeText(getByLabelText('Amount'), '12,5');
-  expect(onChange).toHaveBeenCalledWith(1250);
+  expect(onChange).toHaveBeenCalledWith(1250, '12,5');
 });
 
 test('AmountInput clears to null', async () => {
   const onChange = jest.fn();
   const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={onChange} />);
   await fireEvent.changeText(getByLabelText('Amount'), '');
-  expect(onChange).toHaveBeenCalledWith(null);
+  expect(onChange).toHaveBeenCalledWith(null, '');
 });
 
 test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored', async () => {
   await act(async () => { useSession.setState({ lang: 'ar' }); });
   const { getByTestId } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} testID="amt" />);
-  expect(getByTestId('amt').props.style).toEqual(expect.objectContaining({ direction: 'ltr' }));
-  expect(getByTestId('amt-input').props.style).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
+  expect(StyleSheet.flatten(getByTestId('amt').props.style)).toEqual(expect.objectContaining({ direction: 'ltr' }));
+  expect(StyleSheet.flatten(getByTestId('amt-input').props.style)).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
   await act(async () => { useSession.setState({ lang: 'en' }); });
 });
 

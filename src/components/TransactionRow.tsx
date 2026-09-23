@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
@@ -5,6 +6,7 @@ import { Icon } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { MoneyText } from './MoneyText';
+import { ListSeparatorContext } from './List';
 import { useTheme } from '@/lib/theme';
 import { t } from '@/i18n';
 import { fixedCostLabel } from '@/i18n/compose';
@@ -36,14 +38,16 @@ export interface TxRowModel {
 
 export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPress: () => void; hideDate?: boolean }) {
   const { color, size } = useTheme();
-  const mainColor = tx.pending ? color['ink-2'] : color.ink;
+  const separator = useContext(ListSeparatorContext);
   return (
-    <Press onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
-      <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} />
+    <Press onPress={onPress} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
+      <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} neutral={color['ink-3']} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" color={mainColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tx.name}</Txt>
-          {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-2']} />}
+          {/* A pending purchase renders like any other row: txRow() (7-js.html:93) adds only its chips. */}
+          <Txt weight="500" color={color.ink} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tx.name}</Txt>
+          {/* txRow() (7-js.html:101) uses a plain `svg.i` here: the 20px size-icon default. */}
+          {tx.hasReceipt && <Icon name="receipt" color={color['ink-2']} />}
           {tx.needsReview && <Chip label="?" sm />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{...flex-wrap:wrap;column-gap:8px;row-gap:2px}`
@@ -75,7 +79,9 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
             floor, so a shrinking trailing Text there collapsed to near-0 width on native (task-12e brief). */}
         {tx.klarnaPlan && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tx.klarnaPlan}</Txt>}
       </View>
-      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} color={tx.pending ? mainColor : undefined} />
+      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} />
     </Press>
   );
 }
+// Draws its own List separator (List.tsx ListSeparatorContext): exact border-box row heights.
+TransactionRow.ownsSeparator = true;

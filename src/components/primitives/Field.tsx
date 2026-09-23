@@ -2,6 +2,7 @@ import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { Txt } from './Txt';
 import { Press } from './Pressable';
 import { Icon } from '../Icon';
+import { useFocusRing } from './focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
@@ -10,7 +11,7 @@ import { useSession } from '@/state/session';
 // is a plain shared helper rather than a registered sheets/ component — every text field in Task 8's six
 // sheets (Wish's "Wat", Cash's "Notitie", IncomeEdit's "Naam"/"Dag", ...) reuses it instead of duplicating
 // the row's styling six times.
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function FieldShell({ label, children }: { label: string; children: React.ReactNode }) {
   const { color } = useTheme();
   return (
     <View style={{ marginTop: 16 }}>
@@ -27,9 +28,10 @@ export function TextField({
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   return (
-    <Field label={label}>
-      <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }}>
+    <FieldShell label={label}>
+      <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -37,22 +39,22 @@ export function TextField({
           placeholderTextColor={color['ink-3']}
           autoFocus={autoFocus}
           keyboardType={keyboardType}
+          {...focusProps}
           accessibilityLabel={label}
-          style={{ fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+          style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
         />
       </View>
-    </Field>
+    </FieldShell>
   );
 }
 
-// The prototype's category/frequency `<select>` (e.g. Check's "Categorie (optioneel)"): a plain HTML
-// select has no native React Native equivalent, so this cycles through `options` on press — same visual
-// row (`.input` + a trailing chevron), no extra dependency. ponytail: cycling, not a real dropdown/sheet;
-// upgrade to opening sh-category (a later task) if this needs search or a long list.
+// The prototype's category/frequency `<select>` (e.g. Check's "Categorie (optioneel)"): the same visual
+// row (`.input` + a trailing chevron); React Native has no <select>, so `onPress` opens the caller's
+// picker (Check opens the category picker sheet with an `onSelect`).
 export function SelectField({ label, valueLabel, onPress }: { label: string; valueLabel: string; onPress: () => void }) {
   const { color, radius } = useTheme();
   return (
-    <Field label={label}>
+    <FieldShell label={label}>
       <Press
         onPress={onPress}
         accessibilityRole="button"
@@ -65,6 +67,6 @@ export function SelectField({ label, valueLabel, onPress }: { label: string; val
         <Txt numberOfLines={1} textStyle={{ flexShrink: 1 }}>{valueLabel}</Txt>
         <Icon name="chev-d" size={18} color={color['ink-2']} />
       </Press>
-    </Field>
+    </FieldShell>
   );
 }
