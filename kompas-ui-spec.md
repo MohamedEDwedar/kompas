@@ -84,6 +84,7 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 | Category token | Light | Dark |
 |---|---|---|
 | `cat/boodschappen` (Groceries) | `#1F9D6A` | `#4CCB8E` |
+| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#157A52` | `#157A52` |
 | `cat/uiteten` (Eating out) | `#E8772E` | `#F59A5C` |
 | `cat/bezorgd` (Delivery) | `#E0455E` | `#F27083` |
 | `cat/koffie` (Coffee & snacks) | `#B5722A` | `#D9A066` |
