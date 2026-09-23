@@ -28,7 +28,7 @@ export interface FixedDetailModel {
   provider: string;
   meta: string;
   amountCents: number;
-  status: { text: string; tone: 'ink-2' | 'tight' | 'fine' };
+  status: { text: string; tone: 'fine' };
   categoryLabel: string;
   series: number[];
   seriesCaption: string;
@@ -56,8 +56,11 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
   // commitment without one falls back to splitting a compound label like "Energie · Eneco".
   const provider = c.provider ?? (c.label.includes('·') ? c.label.split('·')[1]!.trim() : c.label);
   // Composer arguments are Dutch-source (task-5-fix1.md ruling R3) — both composers call tr() themselves.
+  // The prototype only ever shows the "verwacht" chip statically, styled `chip fine`
+  // (4b-extra-screens.html:194) — there's no second state to reverse-engineer a distinct style from, so
+  // "betaald" reuses the same `fine` tone rather than inventing a new one (task-5-fix3.md item 5).
   const status = i.paidThisCycle
-    ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'nl'), i.lang), tone: 'ink-2' as const }
+    ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'nl'), i.lang), tone: 'fine' as const }
     : { text: expectedOn(formatDay(expectedIso, 'nl'), i.lang), tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
   const contract = i.demo ? FIXED_DETAIL_CONTRACT[c.id] : undefined; // ponytail: no real commitment→contract link for Huur outside demo
@@ -97,7 +100,11 @@ export function useFixedDetail(id: number) {
       // W4), so it's fetched after the commitment lookup, not in the same Promise.all.
       const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
       const series = await getCategorySeries(db, categoryKey);
-      return buildFixedDetail({ now, lang, demo, commitments, series: series.length ? series : demoAnalytics.fixedSeries, paidThisCycle }, id);
+      // ponytail: demoAnalytics.fixedSeries is demo-only reference data — outside demo an empty real
+      // series (getCategorySeries has no real rows yet either, this phase) stays empty rather than
+      // silently substituting the demo's own numbers (task-5-fix3.md item 4).
+      const filledSeries = series.length ? series : demo ? demoAnalytics.fixedSeries : [];
+      return buildFixedDetail({ now, lang, demo, commitments, series: filledSeries, paidThisCycle }, id);
     },
   });
 }
