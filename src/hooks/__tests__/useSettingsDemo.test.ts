@@ -1,0 +1,125 @@
+import {
+  hubRows, banksModel, bankDetail, receiptSourcesModel, mailModel, aiSettingsModel, backupModel,
+  notificationSettingsModel, diagnosticsModel, logLines, aboutModel,
+} from '../useSettingsDemo';
+
+test('hub rows follow the v2 order and mark server/telegram as demo-only', () => {
+  const rows = hubRows({ demo: true, lang: 'nl' });
+  expect(rows.map((r) => r.key)).toEqual(['server', 'banks', 'receipts', 'mail', 'ai', 'import', 'backup', 'telegram', 'notifications', 'language', 'diagnostics', 'about']);
+  expect(rows.filter((r) => r.demoOnly).map((r) => r.key)).toEqual(['server', 'telegram']);
+});
+test('outside demo the server and telegram rows are not listed', () => {
+  const keys = hubRows({ demo: false, lang: 'nl' }).map((r) => r.key);
+  expect(keys).not.toContain('server');
+  expect(keys).not.toContain('telegram');
+  expect(keys).toHaveLength(10);
+});
+test('hub row values match the prototype (nl)', () => {
+  const byKey = Object.fromEntries(hubRows({ demo: true, lang: 'nl' }).map((r) => [r.key, r.value]));
+  expect(byKey.server).toBe('verbonden · 42 ms');
+  expect(byKey.banks).toBe('2 koppelingen · 1 verloopt');
+  expect(byKey.receipts).toBe('Lidl ✓, AH ✓, Jumbo –');
+  expect(byKey.mail).toBe('Gmail · 12 afzenders');
+  expect(byKey.ai).toBe('DeepSeek');
+  expect(byKey.import).toBe('CAMT');
+  expect(byKey.backup).toBe('laatste: vandaag 14:02');
+  expect(byKey.telegram).toBe('@kompas_mo_bot');
+  expect(byKey.notifications).toBe('stil 22:00–07:00');
+  expect(byKey.language).toBe('English, licht');
+  expect(byKey.diagnostics).toBe('');
+  expect(byKey.about).toBe('Kompas 0.1');
+});
+test('hub rows translate to English', () => {
+  const rows = hubRows({ demo: true, lang: 'en' });
+  const server = rows.find((r) => r.key === 'server')!;
+  expect(server.label).toBe('Server');
+  expect(server.value).toBe('connected · 42 ms');
+});
+
+test('banks summary and the three connections (ABN AMRO, bunq, CAMT import)', () => {
+  const m = banksModel('nl');
+  expect(m.summary).toBe('2 koppelingen · 3 rekeningen');
+  expect(m.connections.map((c) => c.name)).toEqual(['ABN AMRO', 'bunq', 'Geïmporteerd (CAMT)']);
+  expect(m.connections[0].status).toEqual({ label: 'verbonden', tone: 'fine' });
+  expect(m.connections[1].status).toEqual({ label: 'verloopt over 3 dagen', tone: 'tight' });
+  expect(m.connections[2].status).toBeUndefined();
+  expect(m.connections[2].route).toBeNull();
+});
+
+test('bank detail: ABN AMRO has both accounts, matching the prototype amounts', () => {
+  const bank = bankDetail('demo-abnamro', 'nl');
+  expect(bank?.name).toBe('ABN AMRO');
+  expect(bank?.validUntil).toBe('Toestemming geldig tot 12 mrt 2027');
+  expect(bank?.accounts).toEqual([
+    { name: 'Betaalrekening', kindLabel: 'betaal', ibanMasked: 'NL•• •••• 1234', updated: '14:02', balanceCents: 181240, goal: undefined, inBudget: true },
+    { name: 'Spaarrekening', kindLabel: 'spaar', ibanMasked: 'NL•• •••• 5678', updated: '14:02', balanceCents: 96000, goal: 'Buffer', inBudget: false },
+  ]);
+});
+test('bank detail: unknown id returns null', () => {
+  expect(bankDetail('nope', 'nl')).toBeNull();
+});
+test('bank detail: bunq has its own account and an expiry-based validUntil', () => {
+  const bank = bankDetail('demo-bunq', 'nl');
+  expect(bank?.name).toBe('bunq');
+  expect(bank?.validUntil).toBe('verloopt over 3 dagen');
+  expect(bank?.accounts).toHaveLength(1);
+});
+
+test('receipt sources: five rows, Jumbo needs a login action', () => {
+  const rows = receiptSourcesModel('nl');
+  expect(rows.map((r) => r.name)).toEqual(['Lidl Plus', 'Albert Heijn', 'Jumbo', 'Foto', 'e-mail']);
+  const jumbo = rows.find((r) => r.name === 'Jumbo')!;
+  expect(jumbo.status).toBeUndefined();
+  expect(jumbo.action).toEqual({ label: 'Inloggen', kind: 'login' });
+});
+
+test('mail: one mailbox, five senders, 7 more', () => {
+  const m = mailModel('nl');
+  expect(m.activeCount).toBe(12);
+  expect(m.moreCount).toBe(7);
+  expect(m.senders.map((s) => s.name)).toEqual(['bol.com', 'Klarna', 'Coolblue', 'Netflix', 'Tikkie']);
+});
+
+test('AI: per-task values and the four provider presets', () => {
+  const m = aiSettingsModel('nl');
+  expect(m.tasks.map((t) => t.value)).toEqual(['DeepSeek · deepseek-chat', 'OpenRouter · gemini-flash', 'DeepSeek', 'DeepSeek', 'Ollama (LAN)']);
+  expect(m.providers.map((p) => p.id)).toEqual(['deepseek', 'gemini', 'openai', 'custom']);
+  expect(m.providers[0].recommended).toEqual({ text: ['chat', 'flash', 'mini'], vision: ['flash', 'vision', '4o'] });
+});
+
+test('backup: folder, three history rows matching the prototype sizes', () => {
+  const m = backupModel('nl');
+  expect(m.folder).toBe('Downloads/Kompas');
+  expect(m.history).toEqual([
+    { label: 'vandaag 14:02', size: '4,2 MB' },
+    { label: 'gisteren 14:00', size: '4,1 MB' },
+    { label: '11 sep', size: '4,1 MB' },
+  ]);
+});
+
+test('notifications: quiet hours, six kinds (Contracten off), nine previews', () => {
+  const m = notificationSettingsModel('nl');
+  expect(m.quiet).toEqual({ from: '22:00', to: '07:00' });
+  expect(m.kinds.find((k) => k.key === 'contracts')?.on).toBe(false);
+  expect(m.kinds.filter((k) => k.on)).toHaveLength(5);
+  expect(m.previews).toHaveLength(9);
+  expect(m.previews[1].action).toBe('Beslissen');
+});
+
+test('diagnostics: four runs, the second bank run is an error', () => {
+  const m = diagnosticsModel('nl');
+  expect(m.runs.map((r) => r.status)).toEqual(['ok', 'ok', 'ok', 'error']);
+  expect(m.runs[3].sub).toBe('08:00 · time-out na 30 s');
+});
+
+test('log lines: nine prototype lines, one error, filterable by category', () => {
+  expect(logLines('all')).toHaveLength(9);
+  expect(logLines('errors')).toEqual([{ text: '08:00:31 bank.sync abnamro ERROR timeout after 30s', error: true }]);
+  expect(logLines('bank')).toHaveLength(3);
+  expect(logLines('receipts')).toHaveLength(2);
+  expect(logLines('ai')).toHaveLength(1);
+});
+
+test('about: version and server', () => {
+  expect(aboutModel()).toEqual({ version: '0.1 (build 42)', server: 'Kompas.Api 0.8' });
+});

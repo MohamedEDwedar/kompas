@@ -20,6 +20,11 @@ export default function TabsLayout() {
       <Tabs.Screen name="chat" options={{ href: null }} />
       <Tabs.Screen name="receipts/[id]" options={{ href: null }} />
       <Tabs.Screen name="purchases/[id]" options={{ href: null }} />
+      {/* Settings (D3 ruling 7): a hidden nested Stack, Today active for it (TabBar.tsx's
+          ACTIVE_TAB_OVERRIDE) — not scan's "hide for the whole subtree" pattern, since most settings
+          screens keep the bar; only settings/receipts/login/[source] (the WebView login, `no-tabs` in
+          the prototype) hides it itself, dynamically, the way that screen's own file comments. */}
+      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }

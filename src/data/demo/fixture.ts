@@ -406,13 +406,24 @@ export const fixture: Fixture = {
     { id: 7, label: '13e maand', month: 12, typicalAmountCents: 245000, kind: 'income', seeded: 1 },
   ],
 
+  // -- Stage D3 Task 2 (settings view models, prototype/parts/4-insights-settings.html #s-settings-banks
+  // and #s-settings-diagnostics): bankSessions/syncRuns rows read by useSettingsDemo.ts's banksModel()/
+  // bankDetail()/diagnosticsModel(). Kept in their own block so this doesn't collide with D2's own
+  // additions elsewhere in this file.
   bankSessions: [
     { id: 1, provider: 'enablebanking', sessionId: 'demo-session', validUntil: '2027-03-12T00:00:00.000Z', accountUidsJson: '["demo-abn-1","demo-abn-2"]', createdAt: '2026-09-08T08:00:00.000Z', revoked: 0 },
+    // bunq, expires 3 days after DEMO_NOW (13 Sep 12:00Z) -> 16 Sep 12:00Z ("verloopt over 3 dagen").
+    { id: 2, provider: 'enablebanking', sessionId: 'demo-session-bunq', validUntil: '2026-09-16T12:00:00.000Z', accountUidsJson: '["demo-bunq-1"]', createdAt: T, revoked: 0 },
   ],
 
+  // Matches Screen/SettingsDiagnostics' four rows exactly (line 294-297): bank 14:02 3 nieuw/0 dubbel ok;
+  // Lidl Plus 13:58 1 bon ok; Albert Heijn 13:58 0 bonnen ok; bank 08:00 time-out na 30s fout. Local
+  // 14:02/13:58/08:00 are UTC 12:02/11:58/06:00 (DEMO_NOW's own +02:00 offset, see the file header).
   syncRuns: [
-    { id: 1, job: 'bank', startedAt: '2026-09-13T12:01:30.000Z', finishedAt: '2026-09-13T12:02:00.000Z', status: 'ok', inserted: 3, skipped: 41 },
-    { id: 2, job: 'mail', startedAt: '2026-09-13T06:00:00.000Z', finishedAt: '2026-09-13T06:00:20.000Z', status: 'ok', inserted: 2, skipped: 12 },
+    { id: 1, job: 'bank', startedAt: '2026-09-13T12:01:30.000Z', finishedAt: '2026-09-13T12:02:00.000Z', status: 'ok', inserted: 3, skipped: 0 },
+    { id: 2, job: 'receipts.lidl', startedAt: '2026-09-13T11:57:40.000Z', finishedAt: '2026-09-13T11:58:00.000Z', status: 'ok', inserted: 1, skipped: 0 },
+    { id: 3, job: 'receipts.ah', startedAt: '2026-09-13T11:57:39.000Z', finishedAt: '2026-09-13T11:58:00.000Z', status: 'ok', inserted: 0, skipped: 0 },
+    { id: 4, job: 'bank', startedAt: '2026-09-13T06:00:01.000Z', finishedAt: '2026-09-13T06:00:31.000Z', status: 'error', inserted: 0, skipped: 0, error: 'timeout after 30s' },
   ],
 
   // cash_log stays empty on purpose: 11.2 folds it into variable_spent, which must stay at 64270.
