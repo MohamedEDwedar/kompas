@@ -323,6 +323,9 @@ export const setInactive = (label: string, lang?: Lang) => tr(`${label} op niet 
 // space stays outside it ("€ 420 Nibud" in RTL). Composing "Nibud € 420" through tr() instead would pull
 // the space into the isolate and render "€ 420Nibud" (triage #13).
 export const nibudReference = (amount: string, lang?: Lang) => `${t('nibud', lang)} ${isolateAmounts(amount, lang ?? useSession.getState().lang)}`;
+// Accounts sheet's savings-account sub line ("NL•• •••• 5678 · spaardoel Buffer", 5b-extra-sheets.html:9):
+// goalLabel is the raw Dutch goal label; the prototype has an anchored rule for any IBAN/goal.
+export const savingsGoalSub = (ibanMasked: string, goalLabel: string, lang?: Lang) => tr(`${ibanMasked} · spaardoel ${goalLabel}`, lang);
 export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
 export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} tegenover de vorige periode`, lang);
 

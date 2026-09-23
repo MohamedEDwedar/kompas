@@ -83,9 +83,9 @@ beforeEach(() => {
       // bypasses the hook entirely, so the order here is what the *component* is asserted to render;
       // the hook's own sort is covered separately in src/hooks/__tests__/useAccounts.test.ts.
       rows: [
-        { id: 1, name: 'ABN AMRO betaalrekening', short: 'ABN', ibanMasked: 'NL•• •••• 1234', role: 'current', inBudget: true, balanceCents: 181240, balanceAsOf: '2026-09-12', goalLabel: null },
+        { id: 1, name: 'ABN AMRO betaal', short: 'ABN', ibanMasked: 'NL•• •••• 1234', role: 'current', inBudget: true, balanceCents: 181240, balanceAsOf: '2026-09-12', goalLabel: null },
         { id: 3, name: 'bunq', short: 'bunq', ibanMasked: 'NL•• •••• 9012', role: 'current', inBudget: true, balanceCents: 24015, balanceAsOf: '2026-09-12', goalLabel: null },
-        { id: 2, name: 'ABN AMRO spaarrekening', short: 'ABN', ibanMasked: 'NL•• •••• 5678', role: 'savings', inBudget: false, balanceCents: 96000, balanceAsOf: '2026-09-12', goalLabel: 'Buffer' },
+        { id: 2, name: 'ABN AMRO spaar', short: 'ABN', ibanMasked: 'NL•• •••• 5678', role: 'savings', inBudget: false, balanceCents: 96000, balanceAsOf: '2026-09-12', goalLabel: 'Buffer' },
       ],
       totalCents: 205255,
     },
@@ -147,7 +147,10 @@ test('Cash defaults to Groceries selected and toasts on Save', async () => {
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
   const { getByText, getAllByText } = await renderSheet(<Accounts />);
   expect(getByText('Balance per account')).toBeTruthy();
-  expect(getByText('ABN AMRO betaalrekening')).toBeTruthy();
+  expect(getByText('ABN AMRO current')).toBeTruthy();
+  // Triage #14: the prototype's sub lines — the balance day, and the savings goal with its own words.
+  expect(getByText(/^NL•• •••• 1234 · (yesterday|\d{1,2} [A-Z][a-z]{2})$/)).toBeTruthy(); // relative to the test clock
+  expect(getByText('NL•• •••• 5678 · savings goal Buffer')).toBeTruthy();
   expect(getByText('not counted')).toBeTruthy();
   expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Manage accounts'));
@@ -156,8 +159,8 @@ test('Accounts lists every account with its balance and totals the in-budget one
 
 test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)', async () => {
   const { getAllByText } = await renderSheet(<Accounts />);
-  const names = getAllByText(/^(ABN AMRO betaalrekening|bunq|ABN AMRO spaarrekening)$/);
-  expect(names.map((n) => n.props.children)).toEqual(['ABN AMRO betaalrekening', 'bunq', 'ABN AMRO spaarrekening']);
+  const names = getAllByText(/^(ABN AMRO current|bunq|ABN AMRO savings)$/);
+  expect(names.map((n) => n.props.children)).toEqual(['ABN AMRO current', 'bunq', 'ABN AMRO savings']);
 });
 
 test('IncomeEdit shows the detected income and confirms', async () => {

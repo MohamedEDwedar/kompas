@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T07:54:56.997Z",
+  "generated": "2026-09-23T08:40:54.323Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 851,
@@ -4386,6 +4386,11 @@
       "source": "/^(.+) op niet actief gezet$/",
       "en": "$1 set to inactive",
       "ar": "$1 غير نشط الآن"
+    },
+    {
+      "source": "/^(NL•• •••• \\d{4}) · spaardoel (.+)$/",
+      "en": "$1 · savings goal $2",
+      "ar": "$1 · هدف الادخار $2"
     },
     {
       "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",

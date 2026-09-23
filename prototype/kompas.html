@@ -1824,8 +1824,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="t-title">Saldo per rekening</div>
             <div class="t-meta ink-2" style="margin-top:4px">Alleen rekeningen met "Meetellen in budget" tellen mee.</div>
             <div class="list" style="margin-top:12px">
-              <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO betaal</span></div><div class="l2">NL•• •••• 1234 · 14:02</div></div><span class="t-amount">€ 1.812,40</span></div>
-              <div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span></div><div class="l2">NL•• •••• 4421 · 13:40</div></div><span class="t-amount">€ 240,15</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO betaal</span></div><div class="l2">NL•• •••• 1234 · gisteren</div></div><span class="t-amount">€ 1.812,40</span></div>
+              <div class="row two"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span></div><div class="l2">NL•• •••• 9012 · gisteren</div></div><span class="t-amount">€ 240,15</span></div>
               <div class="row two"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO spaar</span><span class="chip sm">telt niet mee</span></div><div class="l2">NL•• •••• 5678 · spaardoel Buffer</div></div><span class="t-amount ink-2">€ 960,00</span></div>
               <div class="kv" style="min-height:48px;font-weight:600"><span>Saldo voor budget</span><span class="t-amount">€ 2.052,55</span></div>
             </div>
@@ -2427,6 +2427,7 @@ const AR_RULES = [
   [/^(€ [\d.,]+) per maand · deze periode betaald (€ [\d.,]+), nog (€ [\d.,]+)$/, '$1 شهريًا · دُفع $2 هذه الفترة، المتبقي $3'],
   [/^van (€ [\d.,]+) · (\d+) %$/, 'من $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · بعد الاحتياطي'],
   [/^(.+) niet meer actief\?$/, '$1 لم يعد نشطًا؟'], [/^(.+) op niet actief gezet$/, '$1 غير نشط الآن'],
+  [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · هدف الادخار $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${AR_CATS[a]||a}، ${b} من ${c} يورو، ${{ 'op schema':'على المسار','voor op schema':'متقدّم','over':'تجاوز' }[d]||d}`],
   [/\bmaandelijks\b/g, 'شهريًا'], [/\bper kwartaal\b/g, 'كل ربع سنة'], [/\bjaarlijks\b/g, 'سنويًا'],
   [/\bbetaald\b/g, 'مدفوع'], [/\bverwacht\b/g, 'متوقع'], [/\bmediaan\b/g, 'الوسيط'],
@@ -2485,6 +2486,7 @@ const RULES = [
   [/^(€ [\d.,]+) per maand · deze periode betaald (€ [\d.,]+), nog (€ [\d.,]+)$/, '$1 per month · paid $2 this period, $3 to go'],
   [/^van (€ [\d.,]+) · (\d+) %$/, 'of $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · after buffer'],
   [/^(.+) niet meer actief\?$/, '$1 no longer active?'], [/^(.+) op niet actief gezet$/, '$1 set to inactive'],
+  [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · savings goal $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${CATS[a]||a}, ${b} of ${c} euro, ${{ 'op schema':'on track','voor op schema':'ahead of pace','over':'over' }[d]||d}`],
   [/\bmaandelijks\b/g, 'monthly'], [/\bper kwartaal\b/g, 'quarterly'], [/\bjaarlijks\b/g, 'yearly'],
   [/\bbetaald\b/g, 'paid'], [/\bverwacht\b/g, 'expected'], [/\bmediaan\b/g, 'median'],

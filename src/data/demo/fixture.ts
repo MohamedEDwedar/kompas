@@ -86,8 +86,8 @@ export const fixture: Fixture = {
 
   // 181240 + 24015 = 205255 -> Today "EUR 2.052,55 - 2 rekeningen"; ABN alone is the nopayday "EUR 1.812,40".
   accounts: [
-    { id: 1, provider: 'abnamro', iban: 'NL00ABNA0000001234', name: 'ABN AMRO betaalrekening', role: 'current', inBudget: 1, balanceCents: 181240, balanceAsOf: '2026-09-12', createdAt: T },
-    { id: 2, provider: 'abnamro', iban: 'NL00ABNA0000005678', name: 'ABN AMRO spaarrekening', role: 'savings', inBudget: 0, balanceCents: 96000, balanceAsOf: '2026-09-12', createdAt: T },
+    { id: 1, provider: 'abnamro', iban: 'NL00ABNA0000001234', name: 'ABN AMRO betaal', role: 'current', inBudget: 1, balanceCents: 181240, balanceAsOf: '2026-09-12', createdAt: T },
+    { id: 2, provider: 'abnamro', iban: 'NL00ABNA0000005678', name: 'ABN AMRO spaar', role: 'savings', inBudget: 0, balanceCents: 96000, balanceAsOf: '2026-09-12', createdAt: T },
     { id: 3, provider: 'bunq', iban: 'NL00BUNQ0000009012', name: 'bunq', role: 'current', inBudget: 1, balanceCents: 24015, balanceAsOf: '2026-09-12', createdAt: T },
   ],
 

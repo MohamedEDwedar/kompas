@@ -724,7 +724,7 @@ All frames below exist in the clickable prototype, in English, Dutch and Arabic,
 Not in the prototype (server-side or trivial): Telegram message layouts, the share card (see brand board), pull-to-refresh gesture, long-press gestures (the quick category sheet is reachable from the row).
 
 ### 11.2 Demo dataset (use these exact values so screens are consistent)
-- Accounts: ABN AMRO betaalrekening `NL•• •••• 1234` (in budget), ABN AMRO spaarrekening `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul and 24 jun credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
+- Accounts: ABN AMRO betaal `NL•• •••• 1234` (in budget), ABN AMRO spaar `NL•• •••• 5678` (linked to Buffer), bunq `NL•• •••• 9012` (in budget, € 214,10). Payday: 24th. Salary € 3.300,00 into the ABN AMRO betaalrekening (raised on 24 Aug 2026; the 24 jul and 24 jun credits keep their old amounts). Cycle: 24 aug – 23 sep; today 13 sep; 11 days left; balance € 1.812,40 as of yesterday.
 - Fixed (monthly): Huur € 1.150 (24th), Energie (Eneco) € 145 (1st), Zorgverzekering € 142 (28th), Odido € 27 (15th), Ziggo € 52 (10th), Sportschool € 29 (1st), Netflix € 12, Spotify € 11, Gemeente (quarterly) € 95, Autoverzekering € 68. Fixed due this cycle € 1.830; paid so far € 680; remaining € 1.150 (rent).
 - Provisions: Vakantie € 1.200/yr → € 100/mo; Eigen risico € 385/yr → € 32/mo; APK/onderhoud € 400/yr → € 33/mo. Total € 165.
 - Goals: Buffer target € 3.000, saved € 960 (32 %), € 250/mo.

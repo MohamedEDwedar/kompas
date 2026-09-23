@@ -125,6 +125,11 @@
     "ar": "$1 غير نشط الآن"
   },
   {
+    "source": "/^(NL•• •••• \\d{4}) · spaardoel (.+)$/",
+    "en": "$1 · savings goal $2",
+    "ar": "$1 · هدف الادخار $2"
+  },
+  {
     "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
     "en": "(function)",
     "ar": "(function)"

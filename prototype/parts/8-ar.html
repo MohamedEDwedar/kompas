@@ -40,6 +40,7 @@ const AR_RULES = [
   [/^(€ [\d.,]+) per maand · deze periode betaald (€ [\d.,]+), nog (€ [\d.,]+)$/, '$1 شهريًا · دُفع $2 هذه الفترة، المتبقي $3'],
   [/^van (€ [\d.,]+) · (\d+) %$/, 'من $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · بعد الاحتياطي'],
   [/^(.+) niet meer actief\?$/, '$1 لم يعد نشطًا؟'], [/^(.+) op niet actief gezet$/, '$1 غير نشط الآن'],
+  [/^(NL•• •••• \d{4}) · spaardoel (.+)$/, '$1 · هدف الادخار $2'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${AR_CATS[a]||a}، ${b} من ${c} يورو، ${{ 'op schema':'على المسار','voor op schema':'متقدّم','over':'تجاوز' }[d]||d}`],
   [/\bmaandelijks\b/g, 'شهريًا'], [/\bper kwartaal\b/g, 'كل ربع سنة'], [/\bjaarlijks\b/g, 'سنويًا'],
   [/\bbetaald\b/g, 'مدفوع'], [/\bverwacht\b/g, 'متوقع'], [/\bmediaan\b/g, 'الوسيط'],

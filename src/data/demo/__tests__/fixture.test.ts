@@ -7,8 +7,8 @@ import { makeTestDb } from '../../__tests__/testDb';
 
 test('accounts: ABN current, ABN savings (Buffer), bunq', () => {
   expect(fixture.accounts!.map((a) => a.name)).toEqual([
-    'ABN AMRO betaalrekening',
-    'ABN AMRO spaarrekening',
+    'ABN AMRO betaal',
+    'ABN AMRO spaar',
     'bunq',
   ]);
 });
