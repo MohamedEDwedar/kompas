@@ -40,7 +40,9 @@ export function Chat() {
     <KeyboardAvoidingView
       testID={state ? `screen-chat-${state}` : 'screen-chat'}
       style={{ flex: 1, backgroundColor: color.paper }}
-      behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+      // Expo's keyboard guide: 'padding' on iOS, none on Android, whose default softwareKeyboardLayoutMode
+      // 'resize' (adjustResize, @expo/config-plugins WindowSoftInputMode.js) already shrinks the window.
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
