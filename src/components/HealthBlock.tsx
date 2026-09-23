@@ -1,0 +1,28 @@
+import { View } from 'react-native';
+import { Txt } from './primitives/Txt';
+import { LtrText } from './primitives/LtrText';
+import { Arrow } from './Arrow';
+import { Sparkline } from './charts/Sparkline';
+import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
+
+// prototype/parts/1-head.html:398-401 `.review-sec`/`.kv` + `7-js.html:169` HealthBlock markup
+// (`review-sec` card, `border-inline-start:4px solid <colour>`, a `.kv` row of amount-l+Arrow and
+// the sparkline, then the title/meaning paragraphs).
+export function HealthBlock({ value, arrow, title, meaning, points, color: c }: { value: string; arrow: 'up' | 'down' | 'flat'; title: string; meaning: string; points: number[]; color: string }) {
+  const { color, radius, shadow } = useTheme();
+  return (
+    <View style={[{ marginTop: 16, backgroundColor: color.sheet, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16, borderStartWidth: 4, borderStartColor: c }, boxShadow(shadow.card)]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {/* `.phone[dir="rtl"] .t-amount-l{direction:ltr;unicode-bidi:isolate}` — the figure never mirrors. */}
+          <LtrText style="amount-l">{value}</LtrText>
+          <Arrow dir={arrow} />
+        </View>
+        <Sparkline points={points} width={120} height={36} color={c} />
+      </View>
+      <Txt weight="500" textStyle={{ marginTop: 2 }}>{title}</Txt>
+      <Txt style="meta" color={color['ink-2']}>{meaning}</Txt>
+    </View>
+  );
+}

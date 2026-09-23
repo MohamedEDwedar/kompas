@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Txt } from '../primitives/Txt';
-import { Field, TextField } from '../primitives/Field';
+import { FieldShell, TextField } from '../primitives/Field';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { AmountInput } from '../AmountInput';
@@ -48,7 +48,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('prijs', lang)}</Txt>
         <AmountInput valueCents={priceCents} onChange={setPriceCents} />
       </View>
-      <Field label={t('product', lang)}>
+      <FieldShell label={t('product', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 }}>
           <TextInput
             value={productText}
@@ -58,14 +58,14 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
           />
           <Chip label={aliases(aliasCount, lang)} sm />
         </View>
-      </Field>
-      <Field label={t('subcategorie', lang)}>
+      </FieldShell>
+      <FieldShell label={t('subcategorie', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {SUBCATEGORIES.map((key) => (
             <Chip key={key} label={t(key, lang)} variant="filter" pressed={sub === key} onPress={() => setSub(key)} />
           ))}
         </View>
-      </Field>
+      </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
         {t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang)}
       </Txt>

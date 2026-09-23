@@ -10,7 +10,7 @@ import { useSession } from '@/state/session';
 // is a plain shared helper rather than a registered sheets/ component — every text field in Task 8's six
 // sheets (Wish's "Wat", Cash's "Notitie", IncomeEdit's "Naam"/"Dag", ...) reuses it instead of duplicating
 // the row's styling six times.
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function FieldShell({ label, children }: { label: string; children: React.ReactNode }) {
   const { color } = useTheme();
   return (
     <View style={{ marginTop: 16 }}>
@@ -28,7 +28,7 @@ export function TextField({
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   return (
-    <Field label={label}>
+    <FieldShell label={label}>
       <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }}>
         <TextInput
           value={value}
@@ -41,7 +41,7 @@ export function TextField({
           style={{ fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
         />
       </View>
-    </Field>
+    </FieldShell>
   );
 }
 
@@ -52,7 +52,7 @@ export function TextField({
 export function SelectField({ label, valueLabel, onPress }: { label: string; valueLabel: string; onPress: () => void }) {
   const { color, radius } = useTheme();
   return (
-    <Field label={label}>
+    <FieldShell label={label}>
       <Press
         onPress={onPress}
         accessibilityRole="button"
@@ -65,6 +65,6 @@ export function SelectField({ label, valueLabel, onPress }: { label: string; val
         <Txt numberOfLines={1} textStyle={{ flexShrink: 1 }}>{valueLabel}</Txt>
         <Icon name="chev-d" size={18} color={color['ink-2']} />
       </Press>
-    </Field>
+    </FieldShell>
   );
 }

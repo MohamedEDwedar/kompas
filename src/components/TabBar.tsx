@@ -20,12 +20,14 @@ const TABS = {
 
 // The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
 // app/(tabs)/_layout.tsx registers one `href: null` screen per key; the value is the tab its prototype
-// screen's `data-tab` shows active (task-11 fix-round-1). Adding a hidden route is one line here.
+// screen's `data-tab` shows active (task-11 fix-round-1; D3 ruling 7: every Settings screen is `data-tab="today"`,
+// prototype/parts/4-insights-settings.html:132 etc.). Adding a hidden route is one line here.
 export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   inbox: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
   'purchases/[id]': 'transactions',
+  settings: 'index',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
