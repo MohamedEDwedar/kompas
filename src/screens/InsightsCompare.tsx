@@ -27,11 +27,13 @@ export function InsightsCompare() {
   if (!m) return null;
 
   const rows: Cell[][] = m.rows.map((r) => [{ text: r.label }, { text: r.current }, { text: r.previous, tone: 'ink-2' }, { text: r.delta.text, tone: r.delta.tone }]);
+  // prototype/parts/7b-extra-js.html:52 — only the Totaal row's label cell is bold (weight 600); the
+  // amount/delta cells next to it are plain weight (controller ruling AB).
   rows.push([
-    { text: t('totaal', lang), bold: true },
-    { text: m.totals.a, bold: true },
+    { text: t('totaal', lang), weight: '600' },
+    { text: m.totals.a },
     { text: m.totals.b, tone: 'ink-2' },
-    { text: m.totals.delta.text, tone: m.totals.delta.tone, bold: true },
+    { text: m.totals.delta.text, tone: m.totals.delta.tone },
   ]);
 
   return (

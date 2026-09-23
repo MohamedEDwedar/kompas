@@ -249,7 +249,7 @@
     },
     "insights-compare": {
       "route": "/insights/compare",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Compare + narration"
     },
