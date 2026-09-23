@@ -26,3 +26,11 @@ export function sessionFromParams(p: Record<string, string | string[] | undefine
   if (theme === 'dark' || theme === 'light') out.theme = theme;
   return out;
 }
+
+// `/scan` (app/(tabs)/scan/index.tsx) renders three different screens off this one field: the plain
+// camera, or — while `state` is 'processing'/'failed' — ScanProcessing. Shell (AppProviders.tsx, task-12f)
+// needs the same "is this the plain camera state" check to know when to go full-bleed dark, so it lives
+// here once rather than as two copies of the same switch.
+export function isScanCameraState(state: string | null): boolean {
+  return state !== 'processing' && state !== 'failed';
+}

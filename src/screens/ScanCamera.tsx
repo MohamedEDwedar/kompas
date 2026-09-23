@@ -5,7 +5,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/icons.gen';
-import { useTheme } from '@/lib/theme';
+import { useTheme, DIM_35 } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useScan } from '@/hooks/useScan';
@@ -13,15 +13,15 @@ import { t } from '@/i18n';
 
 // prototype/parts/1-head.html:382-391 (.camera/.guide/.hint/.ctrls/.shutter/.ctl): a fixed dark camera
 // chrome, identical in both app themes already (theme/tokens.ts's `camera` token). These translucent
-// white/black overlays are one-off values the prototype never tokenized either (baked straight into
-// those CSS rules, not a `--color-*` custom property) — kept as local literals here rather than
-// inventing new design tokens for a single screen.
+// white overlays are one-off values the prototype never tokenized either (baked straight into those
+// CSS rules, not a `--color-*` custom property) — kept as local literals here rather than inventing
+// new design tokens for a single screen. DIM_35 (the black dim) lives in '@/lib/theme' instead: Shell
+// (AppProviders.tsx) composites it too, over its full-bleed strip above this screen.
 const WHITE_90 = 'rgba(255,255,255,0.9)'; // eslint-disable-line design
 const WHITE_70 = 'rgba(255,255,255,0.7)'; // eslint-disable-line design
 const WHITE_35 = 'rgba(255,255,255,0.35)'; // eslint-disable-line design
 const WHITE_15 = 'rgba(255,255,255,0.15)'; // eslint-disable-line design
 const WHITE = '#fff'; // eslint-disable-line design
-const DIM_35 = 'rgba(0,0,0,0.35)'; // eslint-disable-line design
 
 const GUIDE_W = 240;
 const GUIDE_H = 400;
@@ -61,11 +61,12 @@ export function ScanCamera() {
     <View testID="screen-scan-camera" style={{ flex: 1, backgroundColor: color.camera }}>
       {/* Native use lands in Phase 4 (task-10-brief.md); web and demo always show the solid background.
           The strip above this screen — reserved by Shell (AppProviders.tsx) for the status bar on every
-          other screen — is handled by Shell itself (task-12f): it skips that padding and switches to
-          this same camera colour and a light status-bar style while `/scan` shows this state. A local
-          fix here (painting past this View's own top edge) doesn't work on native — react-native-screens
-          clips each tab's scene view to its own bounds, so nothing drawn in this screen can reach above
-          where Shell's padding starts it. */}
+          other screen — is handled by Shell itself (task-12f): Shell keeps that padding (this screen's
+          own layout, the Close button included, stays exactly where it always was) but recolours and
+          dims the strip to match this screen's own camera+DIM_35 chrome and switches to a light
+          status-bar style while `/scan` shows this state. A local fix here (painting past this View's
+          own top edge) doesn't work on native — react-native-screens clips each tab's scene view to its
+          own bounds, so nothing drawn in this screen can reach above where Shell's padding starts it. */}
 
       {/* Dimmed surroundings: four bars outside the guide rect — prototype/parts/1-head.html:383's
           box-shadow trick has no RN equivalent, so this draws the same 35% black overlay as plain Views. */}
