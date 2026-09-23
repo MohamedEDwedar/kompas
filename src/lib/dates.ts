@@ -3,9 +3,23 @@ import type { Lang } from '@/state/session';
 export { toIso, addDays } from './dateMath';
 import { toIso, addDays } from './dateMath';
 const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-export function formatDay(iso: string, lang: Lang): string {
+// The raw "D mon" Dutch fragment, split out of formatDay so a caller composing a bigger Dutch sentence
+// around a date (Task 10's cycleRange, e.g. "24 aug – 23 sep") can tr() the whole composed string once
+// instead of pre-translating each side (which would double-translate — tr() only matches Dutch source).
+export function rawDayMonth(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
-  return tr(`${d} ${NL_MONTHS[m - 1]}`, lang);
+  return `${d} ${NL_MONTHS[m - 1]}`;
+}
+// The raw Dutch "mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
+// rawMonthYear('2026-09-23') = "sep '26", rawMonthYear('2026-09-23', 11) = "okt '25"); tr() translates it
+// through the month-year rule in src/i18n/index.ts.
+export function rawMonthYear(iso: string, monthsBack = 0): string {
+  const [y, m] = iso.split('-').map(Number);
+  const idx = y * 12 + (m - 1) - monthsBack;
+  return `${NL_MONTHS[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
+}
+export function formatDay(iso: string, lang: Lang): string {
+  return tr(rawDayMonth(iso), lang);
 }
 // ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html:37 "ma 12 sep" — a weekday
 // abbreviation the other date labels above never show). This can't compute the weekday from the ISO

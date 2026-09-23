@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { PaceRuler } from '../PaceRuler';
 import { HeroNumber } from '../HeroNumber';
 import { useSession } from '@/state/session';
@@ -30,4 +30,14 @@ test('in Arabic the tick shifts one tick-width toward the end, like the prototyp
 test('hero shows an em dash when there is no figure', async () => {
   const { getByText } = await render(<HeroNumber safeCents={null} meta="x" />);
   expect(getByText('—')).toBeTruthy();
+});
+
+test('in Arabic the over-badge keeps "+ € 6" in reading order (LTR isolate), as ar/today.png', async () => {
+  useSession.setState({ lang: 'ar' });
+  try {
+    const { getByTestId } = await render(<PaceRuler categoryKey="uiteten" label="Uit eten" spentCents={9600} limitCents={9000} status="over" elapsed={0.677} />);
+    expect(within(getByTestId('ruler-over')).getByText('⁦+ € 6⁩')).toBeTruthy();
+  } finally {
+    useSession.setState({ lang: 'en' });
+  }
 });

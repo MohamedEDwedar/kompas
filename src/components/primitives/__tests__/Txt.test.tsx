@@ -1,0 +1,36 @@
+import { render } from '@testing-library/react-native';
+import { Txt } from '../Txt';
+import { LtrText } from '../LtrText';
+import { useSession } from '@/state/session';
+
+// The pixel gate is blind to amount order (final review I1): in an RTL paragraph a bare "+ € 6" reorders
+// to "6 € +" unless the amount sits in an LTR isolate, as the prototype's t() puts it (9-i18n.html:56).
+const LRI = '⁦', PDI = '⁩';
+afterEach(() => useSession.setState({ lang: 'en' }));
+
+test('in Arabic a plain Txt LTR-isolates bare amounts: signed delta and bare amount', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByTestId } = await render(<><Txt testID="d">{'+ € 6'}</Txt><Txt testID="b">{'€ 312'}</Txt><Txt testID="s">{'+ '}{'€ 120'}</Txt></>);
+  expect(getByTestId('d').props.children).toEqual([`${LRI}+ € 6${PDI}`]);
+  expect(getByTestId('b').props.children).toEqual([`${LRI}€ 312${PDI}`]);
+  expect(getByTestId('s').props.children).toEqual([`${LRI}+ € 120${PDI}`]);
+});
+
+test('in Arabic a percentage is not isolated (the prototype isolates only € amounts) and reads RTL', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByTestId } = await render(<Txt testID="p">{'13 %'}</Txt>);
+  expect(getByTestId('p').props.children).toEqual(['13 %']);
+  expect(getByTestId('p').props.style).toEqual(expect.objectContaining({ direction: 'rtl' }));
+});
+
+test('already-isolated text and LtrText are left as they are', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByTestId } = await render(<><Txt testID="i">{`من ${LRI}€ 480${PDI}`}</Txt><LtrText testID="l">{'€ 312'}</LtrText></>);
+  expect(getByTestId('i').props.children).toEqual([`من ${LRI}€ 480${PDI}`]);
+  expect(getByTestId('l').props.children).toBe('€ 312');
+});
+
+test('non-Arabic text is left as it is', async () => {
+  const { getByTestId } = await render(<Txt testID="e">{'+ € 6'}</Txt>);
+  expect(getByTestId('e').props.children).toBe('+ € 6');
+});

@@ -1,0 +1,58 @@
+import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { Segmented } from '@/components/Segmented';
+import { Card } from '@/components/Card';
+import { Table, type Cell } from '@/components/Table';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Narration } from '@/components/Narration';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useCompare, type CompareMode } from '@/hooks/useCompare';
+import { t } from '@/i18n';
+
+const MODES: CompareMode[] = ['previous', 'year', 'median'];
+
+export function InsightsCompare() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space } = useTheme();
+  const [modeIndex, setModeIndex] = useState(0);
+  const { data: m } = useCompare(MODES[modeIndex]);
+
+  const back = useMemo(() => ({ label: t('inzicht', lang), onPress: () => router.back() }), [lang, router]);
+
+  if (!m) return null;
+
+  const rows: Cell[][] = m.rows.map((r) => [{ text: r.label }, { text: r.current }, { text: r.previous, tone: 'ink-2' }, { text: r.delta.text, tone: r.delta.tone }]);
+  // prototype/parts/7b-extra-js.html:52 — only the Totaal row's label cell is bold (weight 600); the
+  // amount/delta cells next to it are plain weight (controller ruling AB).
+  rows.push([
+    { text: t('totaal', lang), weight: '600' },
+    { text: m.totals.a },
+    { text: m.totals.b, tone: 'ink-2' },
+    { text: m.totals.delta.text, tone: m.totals.delta.tone },
+  ]);
+
+  return (
+    <View testID="screen-insights-compare" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={back} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('periodes-vergelijken', lang)}</Txt>
+
+        <View style={{ marginTop: 12 }}>
+          <Segmented options={[t('vorige-periode', lang), t('zelfde-maand-vorig-jaar', lang), t('mediaan-6', lang)]} value={modeIndex} onChange={setModeIndex} />
+        </View>
+
+        <Card padded={false} style={{ marginTop: 16, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
+          <Table head={[t('categorie', lang), m.currentRangeLabel, m.previousRangeLabel, t('verschil', lang)]} rows={rows} />
+        </Card>
+
+        <SectionHeader title={t('waar-ging-het-geld-heen', lang)} />
+        <Narration toolChip={t('opgezocht-periodeoverzicht-stijgers-patronen', lang)} text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer-2', lang)} fontSize={16} />
+      </ScrollView>
+    </View>
+  );
+}

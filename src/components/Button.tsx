@@ -7,15 +7,19 @@ import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; testID?: string }) {
+export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, height: heightOverride, fontSize: fontSizeOverride, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; height?: number; fontSize?: number; testID?: string }) {
   const { color, radius, size, shadow } = useTheme();
-  const height = small ? 36 : size.button;
+  // height/fontSize: an explicit override for a `.btn` used with its own inline style (e.g.
+  // LiabilityCard's `.btn-row .btn{height:40px;font-size:14px}`, prototype/parts/4b-extra-screens.html:221)
+  // that doesn't match either the normal or `small` preset — independent of `small` (which also changes
+  // radius/padding/auto-width, none of which that row overrides).
+  const height = heightOverride ?? (small ? 36 : size.button);
   const isText = variant === 'text';
   // small reproduces the prototype's .confirm .actions .btn exactly: fixed auto width, no shadow.
   const wide = !isText && !autoWidth && !small;
   const borderRadius = small ? 10 : radius.button;
   const padH = padding ?? (isText ? 8 : small ? 18 : 20);
-  const fontSize = small ? 14 : 16;
+  const fontSize = fontSizeOverride ?? (small ? 14 : 16);
   const lineHeight = small ? 20 : 24;
 
   const bg = variant === 'secondary' ? color['brand-soft'] : 'transparent';

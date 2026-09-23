@@ -9,10 +9,18 @@ import { Accounts } from './Accounts';
 import { CategoryPicker } from './CategoryPicker';
 import { LinkReceipt } from './LinkReceipt';
 import { ItemEdit } from './ItemEdit';
+import { CandidateEdit } from './CandidateEdit';
+import { WishDecide } from './WishDecide';
+import { ProvisionEdit } from './ProvisionEdit';
+import { GoalEdit } from './GoalEdit';
+import { LiabilityEdit } from './LiabilityEdit';
+import { PurchaseAdd } from './PurchaseAdd';
+import { ContractEdit } from './ContractEdit';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
-// accounts/income; task 9/10: category/link-receipt/item-edit); this file is just the registry
-// they plug into. An id still null lands in a later task.
+// accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
+// goal/liability/purchase/contract); this file is just the registry they plug into. An id still null
+// lands in a later task.
 export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'explain': HeroExplain,
   'check': Check,
@@ -23,13 +31,13 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'accounts': Accounts,
   'link-receipt': LinkReceipt,
   'item-edit': ItemEdit,
-  'candidate': null,
-  'decide': null,
-  'provision': null,
-  'goal': null,
-  'liability': null,
-  'purchase': null,
-  'contract': null,
+  'candidate': CandidateEdit,
+  'decide': WishDecide,
+  'provision': ProvisionEdit,
+  'goal': GoalEdit,
+  'liability': LiabilityEdit,
+  'purchase': PurchaseAdd,
+  'contract': ContractEdit,
   'quiet': null,
   'ai-test': null,
   'provider': null,

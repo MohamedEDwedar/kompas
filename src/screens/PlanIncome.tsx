@@ -1,0 +1,71 @@
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { Press } from '@/components/primitives/Pressable';
+import { Avatar } from '@/components/Avatar';
+import { Chip } from '@/components/Chip';
+import { RowChevron } from '@/components/Icon';
+import { MoneyText } from '@/components/MoneyText';
+import { SectionHeader } from '@/components/SectionHeader';
+import { List } from '@/components/List';
+import { SeenList } from '@/components/SeenList';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useIncome } from '@/hooks/useIncome';
+import { t } from '@/i18n';
+import { formatDay } from '@/lib/dates';
+
+// prototype/parts/4b-extra-screens.html:166-185 Screen/PlanIncome.
+export function PlanIncome() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space, size } = useTheme();
+  const { openSheet } = useOverlay();
+  const { data: model } = useIncome();
+
+  if (!model) return null;
+
+  return (
+    <View testID="screen-plan-income" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inkomen', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
+
+        <SectionHeader title={t('bronnen', lang)} link={{ label: t('toevoegen', lang), onPress: () => openSheet('income') }} />
+        <List card>
+          {model.sources.map((s) => (
+            <Press
+              key={s.id}
+              onPress={() => openSheet('income')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}
+            >
+              {/* prototype/parts/4b-extra-screens.html:173-175: the primary source's avatar is the
+                  solid ".avatar income" fill; the other two are the tinted "--c:var(--cat-inkomen)"
+                  style — `income` (Avatar's solid variant) tracks the model's own `primary` flag, the
+                  only field that distinguishes them. */}
+              <Avatar initials={s.initials} categoryKey="inkomen" income={s.primary} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{s.name}</Txt>
+                  {/* Only the primary (monthly, salarisdag) source carries this chip in the prototype
+                      (4b-extra-screens.html:173) — the model has no separate "show chip" field, but
+                      `primary` already tracks the same source. */}
+                  {s.primary && <Chip label={t('salarisdag', lang)} variant="status" status="fine" sm />}
+                </View>
+                <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{s.meta}</Txt>
+              </View>
+              <MoneyText cents={s.amountCents} size="m" sign="plus" color={s.amountMuted ? color['ink-2'] : undefined} />
+              <RowChevron />
+            </Press>
+          ))}
+        </List>
+
+        <SectionHeader title={t('gezien', lang)} />
+        <SeenList rows={model.seen.map((r) => ({ date: formatDay(r.date, lang), cents: r.cents }))} />
+      </ScrollView>
+    </View>
+  );
+}

@@ -33,7 +33,7 @@ for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/
   tokens.text[m[1]] = { $type: 'typography', $value: { fontFamily: 'IBM Plex Sans', fontFamilyArabic: 'IBM Plex Sans Arabic', fontWeight: weight[m[2]] || +m[2], fontSize: m[3] + 'px', lineHeight: m[4] + 'px', letterSpacing: ls ? (Math.round(+ls * +m[3] * 100) / 100) + 'px' : 'normal' } };
 }
 const parseShadow = s => { const parts = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.map(p => { const color = (p.match(/rgba?\([^)]*\)/) || [])[0]; const n = p.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/); return { offsetX: n[0], offsetY: n[1], blur: n[2] || '0', spread: n[3] || '0px', color }; }); };
-for (const k of ['shadow-card', 'shadow-button', 'shadow-fab']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
+for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
 const hero = css.match(/\.hero\{[^}]*box-shadow:([^;}]+)/); if (hero) tokens.effect.hero = { $type: 'shadow', $value: parseShadow(hero[1]) };
 fs.writeFileSync(path.join(out, 'tokens.json'), JSON.stringify(tokens, null, 2) + '\n');
 

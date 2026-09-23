@@ -32,7 +32,7 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
   const [applyAll, setApplyAll] = useState(true);
 
   useSheetSticky(
-    <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} />,
+    <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
   );
 
   const groups = useMemo(() => {
@@ -57,7 +57,9 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
       </View>
       {groups.map((g, gi) => g.rows.length > 0 && (
         <View key={g.title}>
-          <SectionHeader title={g.title} first={gi === 0} />
+          {/* 5-sheets.html:88: the first header carries an inline margin-top:20px (it is not the sheet
+              body's first child, so .section-header:first-child's 8px never applied). */}
+          <SectionHeader title={g.title} marginTop={gi === 0 ? 20 : undefined} />
           <View>
             {g.rows.map((c, i) => (
               <Press

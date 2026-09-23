@@ -179,7 +179,7 @@ export function Today() {
               </FigureRow>
             )}
             <FigureRow value={model.liabilitiesCents}>
-              <FigureKey bold={t('openstaand', lang)} rest="Klarna" />
+              <FigureKey bold={t('openstaand', lang)} rest={t('klarna', lang)} />
             </FigureRow>
           </Figures>
         )}

@@ -1,0 +1,75 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { InsightsProduct } from '../InsightsProduct';
+import { useProduct, type ProductModel } from '@/hooks/useProduct';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { categoryColor } from '@/lib/theme';
+import { Sparkline } from '@/components/charts/Sparkline';
+
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
+jest.mock('@/hooks/useProduct', () => ({ useProduct: jest.fn() }));
+const mockUseProduct = useProduct as unknown as jest.Mock;
+jest.mock('@/components/charts/Sparkline', () => ({ Sparkline: jest.fn(() => null) }));
+const mockSparkline = Sparkline as unknown as jest.Mock;
+
+const MODEL: ProductModel = {
+  name: 'Banana',
+  sub: 'Fruit',
+  cents: 1420,
+  delta: '+ € 3,10 vs last period · rising',
+  series: [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.4, 11.1, 13.9, 14.2],
+  pattern: [
+    ['Bought', '6× this period · usually Saturday'],
+    ['Per purchase', '1.1 kg · € 2.37'],
+    ['Kilo price now', '€ 2.15'],
+    ['Kilo price 6 periods ago', '€ 1.89 · + 14 %'],
+    ['Same month last year', '€ 11.40'],
+  ],
+  kiloprijsNuCents: 215,
+  stores: [
+    { name: 'Lidl', fraction: 1, perKg: '€ 1,99', colorKey: 'boodschappen' },
+    { name: 'Jumbo', fraction: 0.92, perKg: '€ 2,19', colorKey: 'vers' },
+    { name: 'Albert Heijn', fraction: 0.85, perKg: '€ 2,35', colorKey: 'vervoer' },
+  ],
+};
+
+function renderScreen() {
+  useSession.setState({ state: null, lang: 'en' });
+  mockUseProduct.mockReturnValue({ data: MODEL });
+  return render(<InsightsProduct sub="fruit" product="banaan" />);
+}
+
+afterEach(() => {
+  useSession.setState({ state: null, lang: 'en' });
+  useOverlay.setState({ sheet: null });
+  mockBack.mockClear();
+});
+
+test('renders the pattern rows in order, "Kilo price now" as its own MoneyText not the plain string', async () => {
+  const { getAllByText, queryByText, getByText } = await renderScreen();
+  const wanted = MODEL.pattern.map(([k]) => k);
+  const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(wanted);
+  // pattern[2][1] ("€ 2.15") is not rendered as plain text — it's replaced by MoneyText(kiloprijsNuCents).
+  expect(queryByText('€ 2.15')).toBeNull();
+  expect(getByText('€ 2,15')).toBeTruthy();
+});
+
+test('renders the three stores in order', async () => {
+  const { getAllByText } = await renderScreen();
+  const wanted = MODEL.stores.map((s) => s.name);
+  const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(wanted);
+});
+
+test('the text link opens the item-edit sheet, not a Button (controller ruling 4)', async () => {
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Correct product or subcategory'));
+  expect(useOverlay.getState().sheet).toEqual({ id: 'item-edit', props: undefined, instant: undefined });
+});
+
+test('the sparkline is pinned to the boodschappen category colour (ruling AD: prototype spark() dedupe fix)', async () => {
+  await renderScreen();
+  expect(mockSparkline.mock.calls[0][0]).toEqual(expect.objectContaining({ color: categoryColor('boodschappen') }));
+});

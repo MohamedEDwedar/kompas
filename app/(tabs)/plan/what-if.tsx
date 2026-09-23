@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="plan-whatif" />; }
+import { PlanWhatIf } from '@/screens/PlanWhatIf';
+export default function Screen() { return <PlanWhatIf />; }

@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-23T00:11:08.461Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-23T09:26:55.224Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -71,6 +71,7 @@ export const category = {
     'huishouden': '#6B7A99',
     'potjes': '#D98A00',
     'contracten': '#5A6479',
+    'boodschappen-deep': '#157A52',
   },
   dark: {
     'boodschappen': '#4CCB8E',
@@ -90,6 +91,7 @@ export const category = {
     'huishouden': '#93A0BC',
     'potjes': '#F0B24A',
     'contracten': '#9AA6BE',
+    'boodschappen-deep': '#157A52',
   },
 } as const;
 
@@ -146,12 +148,14 @@ export const shadow = {
     'card': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(20,28,51,.05)"},{"x":0,"y":8,"blur":24,"spread":0,"color":"rgba(20,28,51,.07)"}],
     'button': [{"x":0,"y":6,"blur":16,"spread":0,"color":"rgba(37,87,214,.28)"}],
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(37,87,214,.38)"}],
+    'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
   },
   dark: {
     'card': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.3)"},{"x":0,"y":8,"blur":24,"spread":0,"color":"rgba(0,0,0,.35)"}],
     'button': [{"x":0,"y":6,"blur":16,"spread":0,"color":"rgba(58,111,224,.35)"}],
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(58,111,224,.45)"}],
+    'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
   },
 } as const;

@@ -1,6 +1,8 @@
-import { t, tr, dirOf, ruleCount } from '../index';
+import { t, tr, dirOf, ruleCount, isolateAmounts } from '../index';
 import * as compose from '../compose';
 import patterns from '@i18n/patterns.json';
+import en from '@i18n/en.json';
+import ar from '@i18n/ar.json';
 
 const { toConfirm } = compose;
 
@@ -17,11 +19,36 @@ test('tr translates a composed sentence through patterns', () => {
   expect(tr('3 te bevestigen', 'nl')).toBe('3 te bevestigen');
   expect(tr('gezien 3×, laatste 11 sep', 'en')).toBe('seen 3×, last 11 Sep');
 });
+// Triage #10: these ids are real EN and AR entries (not a Dutch fallback that happens to read the same).
+test.each(['plan', 'sneakers', 'sneakers-eur-80', 'klarna', 'kompas', 'inbox', 'chat', 'check'])('%s has its own en and ar entry', (id) => {
+  expect(en).toHaveProperty([id]);
+  expect(ar).toHaveProperty([id]);
+});
+test('Klarna is a brand id, the same text in every language', () => {
+  expect([t('klarna', 'nl'), t('klarna', 'en'), t('klarna', 'ar')]).toEqual(['Klarna', 'Klarna', 'Klarna']);
+});
 test('tr translates an exact dictionary value', () => {
   expect(tr('Vrij te besteden', 'en')).toBe('Safe to spend');
 });
 test('composers are thin', () => {
   expect(toConfirm(3, 'en')).toBe('3 to confirm');
+});
+test('isolateAmounts is idempotent: a second pass never nests isolates', () => {
+  for (const x of ['van € 480', '+ € 120', 'من € 480 و − € 6', 'أنت € 84 تحت الصفر']) {
+    const once = isolateAmounts(x, 'ar');
+    expect(isolateAmounts(once, 'ar')).toBe(once);
+  }
+  expect(isolateAmounts('⁦+ € 120⁩', 'ar')).toBe('⁦+ € 120⁩');
+  expect(tr(tr('van € 480', 'ar'), 'ar')).toBe(tr('van € 480', 'ar'));
+  expect(isolateAmounts('+ € 6', 'ar')).toBe('⁦+ € 6⁩');
+});
+// Review I1: a sign carries its space into the isolate, a bare space before € does not — taking it drew
+// the space on the isolate's far side in RTL, so the amount touched the word before it ("€ 480من").
+test('the amount isolate leaves the space before an unsigned amount outside', () => {
+  expect(isolateAmounts('من € 480', 'ar')).toBe('من ⁦€ 480⁩');
+  expect(isolateAmounts('Nibud € 420', 'ar')).toBe('Nibud ⁦€ 420⁩');
+  expect(isolateAmounts('من € 480 و − € 6', 'ar')).toBe('من ⁦€ 480⁩ و ⁦− € 6⁩');
+  expect(isolateAmounts('€ 312', 'ar')).toBe('⁦€ 312⁩');
 });
 test('direction', () => { expect(dirOf('ar')).toBe('rtl'); expect(dirOf('nl')).toBe('ltr'); });
 test('tr skips "(function)"-sentinel rules and falls through to the token pass', () => {
@@ -127,6 +154,70 @@ test.each([
   ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'en'), '3 × € 34,33 · next 5 Oct'],
   ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'en'), '4 × € 12,50 · next 12 Nov'],
   ['klarnaPlan nl', () => compose.klarnaPlan(4, 1250, '12 nov', 'nl'), '4 × € 12,50 · volgende 12 nov'],
+  ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · € 80'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'en'), 'Parked on 6 Sep'],
+  ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'en'), '7 more days, until 20 Sep'],
+  ['addSender (demo)', () => compose.addSender('bol.com', 'en'), 'Add sender? bol.com'],
+  ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'en'), 'Savings account NL•• 5678'],
+  ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'en'), '€ 103,00 · 5 Oct'],
+  ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'en'), '€ 103,00 · 5 Sep'],
+  // Stage D2 Task 5 (Plan/Insights hooks).
+  ['paidOn (demo)', () => compose.paidOn('1 sep', 'en'), 'paid 1 Sep'],
+  ['incomeOnPayday (demo)', () => compose.incomeOnPayday('€ 3.300', 24, 'en'), '€ 3.300 on the 24th'],
+  ['fixedMonthlyPosts (demo)', () => compose.fixedMonthlyPosts('€ 1.830', 14, 'en'), '€ 1.830 per month, 14 items'],
+  ['setAsideMonthly (demo)', () => compose.setAsideMonthly('€ 165', 'en'), '€ 165 per month set aside'],
+  ['bufferPct (demo)', () => compose.bufferPct(32, 'en'), 'Buffer 32 %'],
+  ['parkedAmount (demo)', () => compose.parkedAmount('€ 329', 'en'), '€ 329 parked'],
+  ['contractEndingShort (demo)', () => compose.contractEndingShort('Energie', '1 mrt', 'en'), 'Energy ends 1 Mar'],
+  ['monthlyOnDay (demo)', () => compose.monthlyOnDay(24, 'en'), 'monthly, 24th'],
+  ['commitmentMonthlyOnDay (demo)', () => compose.commitmentMonthlyOnDay('Woningstichting', 24, 'en'), 'Housing association · monthly, 24th'],
+  ['perPeriodRange (demo)', () => compose.perPeriodRange('€ 1.120', '24 aug', '23 sep', 'en'), '€ 1.120 per period · 24 Aug – 23 Sep'],
+  ['perMonthOnTrack (demo)', () => compose.perMonthOnTrack('€ 250', 'en'), '€ 250 per month · on track'],
+  ['outstandingAtProvider (demo)', () => compose.outstandingAtProvider('€ 412', 1, '5 okt', 'en'), '€ 412 at 1 provider · next instalment 5 Oct'],
+  ['contractsSummary (demo)', () => compose.contractsSummary(5, 1, 'en'), '5 contracts · 1 ends soon'],
+  ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'en'), '€ 3.300 per month · payday the 24th'],
+  ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'en'), 'yearly, May'],
+  ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
+  // Stage D2 Task 8 (PlanWhatIf toggles).
+  ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'en'), '€ 29 per month'],
+  ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'en'), '€ 12 per month'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
+  ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],
+  ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'en'), '€ 69 without receipt · scan or link receipts to see everything'],
+  ['coverage 83 (demo)', () => compose.coverage(83, 'en'), 'coverage 83 %'],
+  ['coverage 70 (alt)', () => compose.coverage(70, 'en'), 'coverage 70 %'],
+  ['coverage 90 (alt)', () => compose.coverage(90, 'en'), 'coverage 90 %'],
+  ['shareOfParentVisits (demo)', () => compose.shareOfParentVisits(13, 'boodschappen', 9, 'en'), '13 % of groceries · 9 visits'],
+  ['vsPreviousPeriod (demo)', () => compose.vsPreviousPeriod('+ € 6,10', 'en'), '+ € 6,10 vs last period'],
+  ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'en'), 'median 6 periods € 37'],
+  ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'en'), '6× bought'],
+  ['boughtTimes 1', () => compose.boughtTimes(1, 'en'), '1× bought'],
+  // Triage #13: only the amount is isolated; the space before it stays outside the isolate.
+  ['nibudReference (demo)', () => compose.nibudReference('€ 420', 'en'), 'Nibud € 420'],
+  // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
+  ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'en'), 'of € 3.000 · 32 %'],
+  ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'en'), 'of € 5.000 · 7 %'],
+  ['afterBufferNote (demo)', () => compose.afterBufferNote('€ 1.400', 'en'), '€ 1.400 · after buffer'],
+  ['afterBufferNote (alt)', () => compose.afterBufferNote('€ 2.500', 'en'), '€ 2.500 · after buffer'],
+  ['provisionAnnual (demo)', () => compose.provisionAnnual('juli', '€ 1.200', 'en'), 'July · € 1.200 per year'],
+  ['provisionAnnual (alt)', () => compose.provisionAnnual('maart', '€ 250', 'en'), 'March · € 250 per year'],
+  ['perMonthSetAside (demo)', () => compose.perMonthSetAside('€ 100', 'en'), '€ 100 /mo'],
+  ['perMonthSetAside (alt)', () => compose.perMonthSetAside('€ 55', 'en'), '€ 55 /mo'],
+  ['fixedSummary (demo)', () => compose.fixedSummary('€ 1.830', '€ 680', '€ 1.150', 'en'), '€ 1.830 per month · paid € 680 this period, € 1.150 to go'],
+  ['fixedSummary (alt)', () => compose.fixedSummary('€ 900', '€ 400', '€ 500', 'en'), '€ 900 per month · paid € 400 this period, € 500 to go'],
+  ['perPeriod (demo)', () => compose.perPeriod('€ 1.120', 'en'), '€ 1.120 per period'],
+  ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'en'), '€ 1.020 per period'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -152,8 +243,8 @@ test.each([
   ['uncategorised 6 (plural)', () => compose.uncategorised(6, 'ar'), '6 معاملات بلا فئة'],
   ['daysToPaydayCovered 6 (plural)', () => compose.daysToPaydayCovered(6, 'ar'), '6 أيام حتى الراتب. التكاليف الثابتة مغطّاة.'],
   ['daysToPaydayCovered 12 (accusative)', () => compose.daysToPaydayCovered(12, 'ar'), '12 يومًا حتى الراتب. التكاليف الثابتة مغطّاة.'],
-  ['perDayUntilPayday 9 (plural)', () => compose.perDayUntilPayday('€ 18', 9, 'ar'), '€ 18 في اليوم، 9 أيام حتى الراتب'],
-  ['perDayUntilPayday 11 (accusative)', () => compose.perDayUntilPayday('€ 18', 11, 'ar'), '€ 18 في اليوم، 11 يومًا حتى الراتب'],
+  ['perDayUntilPayday 9 (plural)', () => compose.perDayUntilPayday('€ 18', 9, 'ar'), '⁦€ 18⁩ في اليوم، 9 أيام حتى الراتب'],
+  ['perDayUntilPayday 11 (accusative)', () => compose.perDayUntilPayday('€ 18', 11, 'ar'), '⁦€ 18⁩ في اليوم، 11 يومًا حتى الراتب'],
   ['tabBadge Te controleren', () => compose.tabBadge('Te controleren', 7, 'ar'), 'للمراجعة · 7'],
   ['tabBadge Actief', () => compose.tabBadge('Actief', 3, 'ar'), 'نشط · 3'],
   ['tabBadge Voorgesteld', () => compose.tabBadge('Voorgesteld', 5, 'ar'), 'مقترح · 5'],
@@ -180,15 +271,15 @@ test.each([
   ['fixedCostLabel', () => compose.fixedCostLabel('Huur', 'ar'), 'تكلفة ثابتة الإيجار'],
   ['accountsCount with day', () => compose.accountsCount(2, 'gisteren', 'ar'), 'أمس · حسابان'],
   ['paydayOn', () => compose.paydayOn('24 sep', 'ar'), 'الراتب 24 سبتمبر'],
-  ['belowZero', () => compose.belowZero(8410, 'ar'), 'أنت € 84 تحت الصفر هذه الفترة'],
+  ['belowZero', () => compose.belowZero(8410, 'ar'), 'أنت ⁦€ 84⁩ تحت الصفر هذه الفترة'],
   ['notUpdatedSince', () => compose.notUpdatedSince(3, 'ar'), 'لم يُحدَّث منذ 3 أيام'],
-  ['shortfall', () => compose.shortfall(21000, 'ar'), 'نقص € 210'],
+  ['shortfall', () => compose.shortfall(21000, 'ar'), 'نقص ⁦€ 210⁩'],
   ['fixedCostsCount', () => compose.fixedCostsCount(3, 'ar'), '3 تكاليف ثابتة'],
   ['commitmentDue', () => compose.commitmentDue('Huur', '24 sep', 'ar'), 'الإيجار، 24 سبتمبر'],
   ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'ar'), 'هذا 2,13 يوم من ميزانيتك اليومية.'],
-  ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها € 30 في اليوم حتى الراتب.'],
-  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون € 88 تحت الصفر هذه الفترة.'],
-  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح € 176 من € 150.'],
+  ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها ⁦€ 30⁩ في اليوم حتى الراتب.'],
+  ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون ⁦€ 88⁩ تحت الصفر هذه الفترة.'],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح ⁦€ 176⁩ من ⁦€ 150.⁩'],
   ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
   ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
   ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'ar'), 'Albert Heijn، 14 صنفًا'],
@@ -201,15 +292,79 @@ test.each([
   ['categorySaved (demo)', () => compose.categorySaved('Boodschappen', 14, 'ar'), 'حُفظت الفئة البقالة، وطُبّقت أيضًا على 14 معاملة سابقة'],
   ['categorySaved (alt)', () => compose.categorySaved('Kleding', 2, 'ar'), 'حُفظت الفئة الملابس، وطُبّقت أيضًا على 2 معاملة سابقة'],
   ['itemsDisappear (demo)', () => compose.itemsDisappear(14, 'ar'), 'تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة.'],
-  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'ar'), 'مرتبط بـ: Lidl € 34,18 أمس'],
-  ['itemSumOk', () => compose.itemSumOk(3418, 'ar'), 'مجموع الأصناف € 34,18 ✓'],
-  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'ar'), 'المجموع € 33,68 ≠ الإجمالي € 34,18'],
+  ['linkedTo (demo)', () => compose.linkedTo('Lidl', 3418, 'gisteren', 'ar'), 'مرتبط بـ: Lidl ⁦€ 34,18⁩ أمس'],
+  ['itemSumOk', () => compose.itemSumOk(3418, 'ar'), 'مجموع الأصناف ⁦€ 34,18⁩ ✓'],
+  ['itemSumMismatch', () => compose.itemSumMismatch(3368, 3418, 'ar'), 'المجموع ⁦€ 33,68⁩ ≠ الإجمالي ⁦€ 34,18⁩'],
   ['tapItemToCorrect', () => compose.tapItemToCorrect('ar'), '· اضغط على صنف لتصحيحه'],
-  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
+  ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl ⁦€ 34,18⁩'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
-  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
-  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × € 34,33 · التالي 5 أكتوبر'],
-  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × € 12,50 · التالي 12 نوفمبر'],
+  ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '⁦€ 218⁩ من ⁦€ 253⁩'],
+  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × ⁦€ 34,33⁩ · التالي 5 أكتوبر'],
+  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × ⁦€ 12,50⁩ · التالي 12 نوفمبر'],
+  ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), 'حذاء رياضي · ⁦€ 80⁩'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'ar'), 'أُوقف في 6 سبتمبر'],
+  ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'ar'), '7 أيام أخرى، حتى 20 سبتمبر'],
+  ['addSender (demo)', () => compose.addSender('bol.com', 'ar'), 'إضافة المرسل؟ bol.com'],
+  ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'ar'), 'حساب التوفير NL•• 5678'],
+  ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'ar'), '⁦€ 103,00⁩ · 5 أكتوبر'],
+  ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'ar'), '⁦€ 103,00⁩ · 5 سبتمبر'],
+  // Stage D2 Task 5 (Plan/Insights hooks).
+  ['paidOn (demo)', () => compose.paidOn('1 sep', 'ar'), 'مدفوع 1 سبتمبر'],
+  ['incomeOnPayday (demo)', () => compose.incomeOnPayday('€ 3.300', 24, 'ar'), '⁦€ 3.300⁩ في يوم 24'],
+  ['fixedMonthlyPosts (demo)', () => compose.fixedMonthlyPosts('€ 1.830', 14, 'ar'), '⁦€ 1.830⁩ شهريًا، 14 بندًا'],
+  ['setAsideMonthly (demo)', () => compose.setAsideMonthly('€ 165', 'ar'), '⁦€ 165⁩ شهريًا جانبًا'],
+  ['bufferPct (demo)', () => compose.bufferPct(32, 'ar'), 'الاحتياطي 32 %'],
+  ['parkedAmount (demo)', () => compose.parkedAmount('€ 329', 'ar'), '⁦€ 329⁩ مؤجَّلة'],
+  ['contractEndingShort (demo)', () => compose.contractEndingShort('Energie', '1 mrt', 'ar'), 'الطاقة تنتهي 1 مارس'],
+  ['monthlyOnDay (demo)', () => compose.monthlyOnDay(24, 'ar'), 'شهريًا، يوم 24'],
+  ['commitmentMonthlyOnDay (demo)', () => compose.commitmentMonthlyOnDay('Woningstichting', 24, 'ar'), 'جمعية الإسكان · شهريًا، يوم 24'],
+  ['perPeriodRange (demo)', () => compose.perPeriodRange('€ 1.120', '24 aug', '23 sep', 'ar'), '⁦€ 1.120⁩ في الفترة · 24 أغسطس – 23 سبتمبر'],
+  ['perMonthOnTrack (demo)', () => compose.perMonthOnTrack('€ 250', 'ar'), '⁦€ 250⁩ شهريًا · على المسار'],
+  ['outstandingAtProvider (demo)', () => compose.outstandingAtProvider('€ 412', 1, '5 okt', 'ar'), '⁦€ 412⁩ لدى مزوّد واحد · القسط التالي 5 أكتوبر'],
+  ['contractsSummary (demo)', () => compose.contractsSummary(5, 1, 'ar'), '5 عقود · واحد ينتهي قريبًا'],
+  ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'ar'), '⁦€ 3.300⁩ شهريًا · يوم الراتب 24'],
+  ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'ar'), 'سنويًا، مايو'],
+  ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '⁦€ 145⁩ شهريًا · مهلة إلغاء 30 يومًا'],
+  // Stage D2 Task 8 (PlanWhatIf toggles).
+  ['perMonth (demo, gym)', () => compose.perMonth('€ 29', 'ar'), '⁦€ 29⁩ شهريًا'],
+  ['perMonth (demo, netflix)', () => compose.perMonth('€ 12', 'ar'), '⁦€ 12⁩ شهريًا'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم 21 من 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '33 % من المتغير'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],
+  ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), 'من ⁦€ 480⁩ · على المسار'],
+  ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'ar'), '⁦€ 69⁩ بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء'],
+  ['coverage 83 (demo)', () => compose.coverage(83, 'ar'), 'تغطية 83 %'],
+  ['coverage 70 (alt)', () => compose.coverage(70, 'ar'), 'تغطية 70 %'],
+  ['coverage 90 (alt)', () => compose.coverage(90, 'ar'), 'تغطية 90 %'],
+  ['shareOfParentVisits (demo)', () => compose.shareOfParentVisits(13, 'boodschappen', 9, 'ar'), '13 % من البقالة · 9 زيارات'],
+  ['vsPreviousPeriod (demo)', () => compose.vsPreviousPeriod('+ € 6,10', 'ar'), '⁦+ € 6,10⁩ مقارنة بالفترة السابقة'],
+  ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'ar'), 'وسيط 6 فترات ⁦€ 37⁩'],
+  ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'ar'), '6× مشتراة'],
+  ['boughtTimes 1', () => compose.boughtTimes(1, 'ar'), '1× مشتراة'],
+  // Triage #13: only the amount is isolated; the space before it stays outside the isolate.
+  ['nibudReference (demo)', () => compose.nibudReference('€ 420', 'ar'), 'Nibud ⁦€ 420⁩'],
+  // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
+  ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'ar'), 'من ⁦€ 3.000⁩ · 32 %'],
+  ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'ar'), 'من ⁦€ 5.000⁩ · 7 %'],
+  ['afterBufferNote (demo)', () => compose.afterBufferNote('€ 1.400', 'ar'), '⁦€ 1.400⁩ · بعد الاحتياطي'],
+  ['afterBufferNote (alt)', () => compose.afterBufferNote('€ 2.500', 'ar'), '⁦€ 2.500⁩ · بعد الاحتياطي'],
+  ['provisionAnnual (demo)', () => compose.provisionAnnual('juli', '€ 1.200', 'ar'), 'يوليو · ⁦€ 1.200⁩ في السنة'],
+  ['provisionAnnual (alt)', () => compose.provisionAnnual('maart', '€ 250', 'ar'), 'مارس · ⁦€ 250⁩ في السنة'],
+  ['perMonthSetAside (demo)', () => compose.perMonthSetAside('€ 100', 'ar'), '⁦€ 100⁩ /شهر'],
+  ['perMonthSetAside (alt)', () => compose.perMonthSetAside('€ 55', 'ar'), '⁦€ 55⁩ /شهر'],
+  ['fixedSummary (demo)', () => compose.fixedSummary('€ 1.830', '€ 680', '€ 1.150', 'ar'), '⁦€ 1.830⁩ شهريًا · دُفع ⁦€ 680⁩ هذه الفترة، المتبقي ⁦€ 1.150⁩'],
+  ['fixedSummary (alt)', () => compose.fixedSummary('€ 900', '€ 400', '€ 500', 'ar'), '⁦€ 900⁩ شهريًا · دُفع ⁦€ 400⁩ هذه الفترة، المتبقي ⁦€ 500⁩'],
+  ['perPeriod (demo)', () => compose.perPeriod('€ 1.120', 'ar'), '⁦€ 1.120⁩ في الفترة'],
+  ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'ar'), '⁦€ 1.020⁩ في الفترة'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

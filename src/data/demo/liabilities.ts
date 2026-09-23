@@ -1,0 +1,28 @@
+// PlanLiabilities' "Aankopen" list (prototype/parts/4b-extra-screens.html:224-228) — no `purchases` table
+// exists yet (fixture.ts: "Phase 6c moves it"), so these three rows live here as a plain demo literal,
+// same pattern as src/data/repos/candidates.ts's CANDIDATES (task-5-fix1.md ruling R5: demo-only literals
+// live in src/data/demo/*, not inline in a hook).
+export interface LiabilityPurchaseRaw {
+  name: string;
+  // Row avatar (prototype/parts/4b-extra-screens.html:225-227's literal `.avatar` initials/--c): not
+  // derivable from `name` by Avatar.tsx's own algorithm ("bol.com" has no space, so that gives "B", not
+  // "BC") — task-9-brief.md's Step 2, added here since Screen/PlanLiabilities genuinely needs it (D2
+  // screen-dispatch-common.md "hook is missing a field the prototype needs").
+  // Nullable: a real (non-demo) purchase has no literal, so the hook falls back to initialsOf(name).
+  initials: string | null;
+  categoryKey: string;
+  amountCents: number;
+  // Dutch-source second line, verbatim from the markup.
+  noteNl: string;
+  chip: 'e-mail' | 'unknown' | null;
+  // Only bol.com's row is a real link in the app (prototype's own `onclick="go('tx-detail-pending')"` is
+  // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
+  // task-9-brief.md Step 2); Zalando and the unmatched Klarna row have nowhere to go yet.
+  route: string | null;
+}
+
+export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, noteNl: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
+  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', chip: 'e-mail', route: null },
+  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null },
+];

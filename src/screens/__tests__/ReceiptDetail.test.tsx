@@ -77,7 +77,7 @@ test('Delete receipt opens the confirm dialog; confirming closes it and toasts',
   const props = dialog?.props as { title: string; body: string; actions: { label: string; onPress: () => void }[] };
   expect(props.title).toBe('Delete receipt?');
   expect(props.body).toBe('The 14 items disappear from your insights. The transaction stays.');
-  act(() => props.actions[1].onPress()); // "Delete"
+  await act(async () => props.actions[1].onPress()); // "Delete"
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Receipt deleted');
 });

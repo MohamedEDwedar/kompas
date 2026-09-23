@@ -1,0 +1,159 @@
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { fixedDueAndPaid, listCommitmentDetails, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { getSetting } from '@/data/repos/settings';
+import { t, tr } from '@/i18n';
+import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+import { formatDay } from '@/lib/dates';
+import { cycleFor } from '@/engine/cycle';
+import { useClock } from '@/lib/clock';
+import { useSession, type Lang } from '@/state/session';
+
+export interface FixedRow {
+  id: number;
+  label: string;
+  amountCents: number;
+  day: number | null; // dueDay for a monthly row (feeds cadenceLabel); null otherwise
+  cadenceLabel: string;
+  status: { text: string; tone: 'ink-2' | 'tight' };
+}
+
+export interface FixedGroup {
+  categoryKey: string;
+  title: string;
+  rows: FixedRow[];
+}
+
+export interface FixedModel {
+  summary: string;
+  groups: FixedGroup[];
+}
+
+// The repo's own row shape (task-5-fix1.md ruling R1) — reused as-is by both the hook and the test
+// fixture view (src/hooks/__tests__/views.ts), so the two can't quietly diverge again.
+export type CommitmentDetail = CommitmentDetailRow;
+
+export interface FixedInput {
+  now: Date;
+  lang: Lang;
+  demo: boolean;
+  payday: number;
+  commitments: CommitmentDetail[];
+  due: FixedDueAndPaid;
+}
+
+// PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
+// derivable from category id (10=abonnementen, 11=wonen, 12=verzekeringen would sort abonnementen first).
+const GROUP_ORDER = ['wonen', 'verzekeringen', 'abonnementen'];
+
+function cycleMonthsBetween(startA: string, startB: string): number {
+  const [ay, am] = startA.split('-').map(Number);
+  const [by, bm] = startB.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am);
+}
+
+/**
+ * PlanFixed is entirely static markup in the prototype (no renderFixed() JS function) — its per-row
+ * status label is reverse engineered:
+ * - A monthly commitment's own due day vs "today"'s day-of-month reproduces all 10 visible rows exactly
+ *   (dueDay <= today -> betaald <day>, dueDay > today -> verwacht <day>).
+ * - The one non-monthly row shown (Gemeente, quarterly) instead reads "N periodes niet gezien" — task-5-fix1.md
+ *   ruling R2 requires this come from missed CYCLES, not the candidate's raw detection seen-count (which
+ *   is a different number, 2, that only coincidentally matches Gemeente's case): the number of monthly
+ *   payday cycles between the cycle containing `lastSeenIso` and the current cycle. For Gemeente
+ *   (lastSeen 1 Jul, cycle "24 Jun-23 Jul") against "now" (13 Sep, cycle "24 Aug-23 Sep") that is 2 —
+ *   the "24 Jul-23 Aug" and "24 Aug-23 Sep" cycles, neither of which has seen it again.
+ * Composer arguments are Dutch-source (formatDay(iso, 'nl')) per the composer contract (task-5-fix1.md
+ * ruling R3) — passing an already-localised label double-translates for en/ar.
+ */
+function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: Lang): FixedRow['status'] {
+  if (c.cadence !== 'monthly' && c.lastSeenIso) {
+    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso));
+    const nowCycle = cycleFor(payday, now);
+    const missed = Math.max(0, cycleMonthsBetween(lastCycle.start, nowCycle.start));
+    return { text: notSeenPeriods(missed, lang), tone: 'tight' };
+  }
+  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
+  const label = formatDay(iso, 'nl');
+  return c.dueDay <= now.getDate() ? { text: paidOn(label, lang), tone: 'ink-2' } : { text: expectedOn(label, lang), tone: 'ink-2' };
+}
+
+// Parses a bare 'YYYY-MM-DD' as a local-midnight Date, not `new Date(iso)`'s UTC midnight — avoids a
+// timezone shift moving the date a day either way (task-5-fix1.md minor: "date parsing local").
+function isoToLocalDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'maandelijks-2', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks-2' };
+
+// PlanFixed's second line for a monthly row is the prototype's own literal "maandelijks, Ne"
+// (3-scan-plan.html:115-130), one dictionary id per day — added via the design-change path for every day
+// the markup actually uses (task-5-fix2.md ruling W2; the prototype's own EN build showed the untranslated
+// Dutch ordinal for any day without one, a prototype defect fixed at the source, not papered over here).
+//
+// Kept as an explicit id-lookup Set rather than calling compose.ts's monthlyOnDay(day, lang) (task-5-
+// fix3.md item 5): for a day IN this set the two are identical (monthlyOnDay's tr() finds the same exact-
+// match dictionary entry this does), but for a day OUTSIDE it — any real, non-demo due day — monthlyOnDay
+// falls through tr()'s pattern rule and reproduces the exact prototype defect W2 just fixed (a translated
+// "monthly" with the Dutch ordinal suffix still attached, e.g. "monthly, 5e"). This Set's own fallback
+// (below) instead drops to the bare, fully-translated cadence word — no day, but never half-Dutch. A real
+// day-suffix pattern rule for arbitrary days is Phase 1 work (ruling AA, same class as the other non-demo
+// composers).
+const MONTHLY_DAY_IDS = new Set([1, 3, 6, 9, 10, 15, 24, 28]);
+function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
+  if (c.cadence === 'monthly' && c.dueDay != null && MONTHLY_DAY_IDS.has(c.dueDay)) return t(`maandelijks-${c.dueDay}e`, lang);
+  // ponytail: a monthly day outside the demo's own set has no dictionary literal — bare cadence word only.
+  return t(CADENCE_ID[c.cadence], lang);
+}
+
+export function buildFixed(i: FixedInput): FixedModel {
+  // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
+  // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
+  const summary = i.demo
+    ? t('eur-1-830-per-maand-deze-periode-betaald-eur-680', i.lang)
+    : fixedSummary(
+        formatCents(i.due.dueCents + i.due.paidCents, { whole: true }),
+        formatCents(i.due.paidCents, { whole: true }),
+        formatCents(i.due.dueCents, { whole: true }),
+        i.lang,
+      );
+
+  const visible = i.commitments.filter((c) => c.showInFixed);
+  const groups: FixedGroup[] = GROUP_ORDER.flatMap((key) => {
+    const rows = visible.filter((c) => c.categoryKey === key);
+    if (!rows.length) return [];
+    return [{
+      categoryKey: key,
+      title: tr(rows[0].categoryLabel, i.lang),
+      rows: rows.map((c) => ({
+        id: c.id,
+        label: tr(c.label, i.lang),
+        amountCents: c.amountCents,
+        day: c.cadence === 'monthly' ? c.dueDay : null,
+        cadenceLabel: cadenceLabel(c, i.lang),
+        status: commitmentStatus(c, i.now, i.payday, i.lang),
+      })),
+    }];
+  });
+
+  return { summary, groups };
+}
+
+export function useFixed() {
+  const now = useClock();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  return useQuery({
+    queryKey: ['fixed', demo, state, lang],
+    queryFn: async (): Promise<FixedModel> => {
+      const db = getDb();
+      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const cycle = cycleFor(payday, now);
+      const [commitments, due] = await Promise.all([listCommitmentDetails(db), fixedDueAndPaid(db, cycle.start, cycle.end)]);
+      return buildFixed({ now, lang, demo, payday, commitments, due });
+    },
+  });
+}

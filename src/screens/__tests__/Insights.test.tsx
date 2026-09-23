@@ -1,0 +1,91 @@
+import { render } from '@testing-library/react-native';
+import { Insights } from '../Insights';
+import { useInsights, type InsightsModel } from '@/hooks/useInsights';
+import { useSession } from '@/state/session';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/hooks/useInsights', () => ({ useInsights: jest.fn() }));
+// TabScreen's own bell/chat cluster hook — mocked the same way Today.test.tsx does, not what this
+// screen's own tests assert on.
+jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+const mockUseInsights = useInsights as unknown as jest.Mock;
+
+function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
+  return {
+    variableCents: 64200,
+    deltaCents: 12000,
+    cycle: { start: '2026-08-24', end: '2026-09-23' },
+    // Labels deliberately don't reuse "Groceries" (the "Boodschappen" SectionHeader's own text,
+    // t('boodschappen', 'en')) — the real boodschappen row would collide with it there too, but this
+    // fixture only needs to prove the screen preserves array order, not real category names.
+    barPairs: [
+      { key: 'boodschappen', label: 'Staples', colorKey: 'boodschappen', plannedFraction: 0.77, actualFraction: 0.65, over: false, spentCents: 31200, limitCents: 48000 },
+      { key: 'uiteten', label: 'Eating out', colorKey: 'uiteten', plannedFraction: 0.94, actualFraction: 1, over: true, spentCents: 9600, limitCents: 9000 },
+      { key: 'bezorgd', label: 'Delivery', colorKey: 'bezorgd', plannedFraction: 1, actualFraction: 0.64, over: false, spentCents: 3200, limitCents: 5000 },
+    ],
+    donut: {
+      slices: [
+        { key: 'staple', label: 'staple', cents: 12800, colorKey: 'boodschappen' },
+        { key: 'vers', label: 'vers', cents: 7400, colorKey: 'vers' },
+      ],
+      centerTop: '€ 312',
+      centerBottom: '7 receipts',
+    },
+    online: { cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' },
+    leaks: [
+      { key: 'coffee-company', name: 'Coffee Company', meta: '9 visits · median € 4.20', totalCents: 3800, series: [3, 5, 4, 6, 7, 9], colorKey: 'koffie' },
+      { key: 'thuisbezorgd', name: 'Thuisbezorgd', meta: '3 orders · median € 14.50', totalCents: 4400, series: [2, 1, 3, 2, 4, 3], colorKey: 'bezorgd' },
+      { key: 'snacks-drank-op-bonnen', name: 'Snacks & drink on receipts', meta: '12 receipts · 23 % of groceries', totalCents: 7100, series: [50, 55, 48, 62, 66, 71], colorKey: 'uiteten' },
+    ],
+    health: [
+      { value: '6 %', label: 'Savings rate', meaning: 'share of income that went to savings', tone: 'up', glyph: 'up', series: [2, 3, 4, 5, 6], colorKey: 'inkomen' },
+      { value: '0,4 mnd', label: 'Buffer', meaning: 'months of fixed costs your buffer covers', tone: 'up', glyph: 'up', series: [0, 0.1, 0.2, 0.3, 0.4], colorKey: 'sparen' },
+      { value: '75 %', label: 'Fixed costs', meaning: 'share of income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 74, 75, 75, 75], colorKey: 'wonen' },
+      { value: '18 %', label: 'Discretionary', meaning: 'share of income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 21, 19, 18], colorKey: 'uiteten' },
+    ],
+    ...overrides,
+  };
+}
+
+function renderScreen(model: InsightsModel) {
+  useSession.setState({ lang: 'en' });
+  mockUseInsights.mockReturnValue({ data: model });
+  return render(<Insights />);
+}
+
+afterEach(() => useSession.setState({ lang: 'en' }));
+
+test('renders the headline, tab-root testID and section links', async () => {
+  const { getByTestId, getByText } = await renderScreen(baseModel());
+  expect(getByTestId('screen-insights')).toBeTruthy();
+  expect(getByText('€ 642')).toBeTruthy();
+  expect(getByText('+ € 120')).toBeTruthy();
+});
+
+test('bar pairs render in the model order (Staples, Eating out, Delivery)', async () => {
+  const { getAllByText } = await renderScreen(baseModel());
+  const found = getAllByText(/^(Staples|Eating out|Delivery)$/).map((el) => el.children[0]);
+  expect(found).toEqual(['Staples', 'Eating out', 'Delivery']);
+});
+
+test('leak preview renders the first three rows in the model order', async () => {
+  const { getAllByText } = await renderScreen(baseModel());
+  const found = getAllByText(/^(Coffee Company|Thuisbezorgd|Snacks & drink on receipts)$/).map((el) => el.children[0]);
+  expect(found).toEqual(['Coffee Company', 'Thuisbezorgd', 'Snacks & drink on receipts']);
+});
+
+test('health figure renders the four cards in the model order', async () => {
+  const { getAllByText } = await renderScreen(baseModel());
+  const found = getAllByText(/^(Savings rate|Buffer|Fixed costs|Discretionary)$/).map((el) => el.children[0]);
+  expect(found).toEqual(['Savings rate', 'Buffer', 'Fixed costs', 'Discretionary']);
+});
+
+// Final review I1: in Arabic the delta chip and the donut centre are plain Txt; without an LTR isolate
+// the RTL paragraph reorders them to "120 € +" / "312 €". The pixel gate cannot see amount order.
+test('in Arabic the delta chip and donut centre keep their amounts in reading order', async () => {
+  useSession.setState({ lang: 'ar' });
+  mockUseInsights.mockReturnValue({ data: baseModel() });
+  const { getByText } = await render(<Insights />);
+  expect(getByText('⁦+ € 120⁩')).toBeTruthy();
+  expect(getByText('⁦€ 312⁩')).toBeTruthy();
+});

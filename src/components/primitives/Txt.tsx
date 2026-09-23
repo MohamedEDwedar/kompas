@@ -1,5 +1,6 @@
 import { StyleSheet, Text, type TextStyle, type TextProps, type StyleProp } from 'react-native';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
+import { isolateAmounts } from '@/i18n';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { text } from '@theme';
@@ -13,9 +14,24 @@ export function Txt({ style = 'body', color, weight, numeric, textStyle, childre
   // prototype/parts/1-head.html's RTL rules bump only body/meta text by 1px (16->17, 14->15);
   // title/section/small/amount styles are untouched.
   const rtlBump = lang === 'ar' && (style === 'body' || style === 'meta') ? 1 : 0;
+  const flat = StyleSheet.flatten<TextStyle>([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, lang === 'ar' && { direction: 'rtl' as const }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] as TextStyle['fontVariant'] }, textStyle]);
+  // prototype/parts/9-i18n.html:56 — t() LTR-isolates every amount in every Arabic text node. In an RTL
+  // paragraph a bare "+ € 6" otherwise reorders to "6 € +". Strings that went through tr()/t() are already
+  // isolated (isolateAmounts is idempotent); LtrText/MoneyText override to ltr and need none.
   return (
-    <Text {...rest} style={StyleSheet.flatten([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] }, textStyle])}>
-      {children}
+    <Text {...rest} style={flat}>
+      {flat.direction === 'rtl' ? isolateChildren(children) : children}
     </Text>
   );
+}
+
+// Adjacent string/number children are joined first, so `{'+ '}{amount}` isolates as one "+ € 6" run.
+function isolateChildren(children: ReactNode): ReactNode[] {
+  const out: ReactNode[] = [];
+  for (const k of Children.toArray(children)) {
+    const prim = typeof k === 'string' || typeof k === 'number';
+    if (prim && typeof out[out.length - 1] === 'string') out[out.length - 1] += String(k);
+    else out.push(prim ? String(k) : k);
+  }
+  return out.map((k) => (typeof k === 'string' ? isolateAmounts(k, 'ar') : k));
 }
