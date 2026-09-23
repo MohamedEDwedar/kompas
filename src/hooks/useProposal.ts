@@ -19,7 +19,9 @@ export interface ProposalTableRow {
 }
 
 export interface ProposalModel {
-  narration: string;
+  // The prototype's AI narration and the Boodschappen "waarvan snacks/drank" line are demo literals;
+  // outside demo there is no AI narration yet (the AI phase), so narration is null and no sub line shows.
+  narration: string | null;
   rows: ProposalTableRow[];
   totalCurrent: string;
   totalProposed: string;
@@ -29,6 +31,7 @@ export interface ProposalModel {
 export interface ProposalInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
   budgets: BudgetWithSpend[];
   overrides: ProposalOverrides;
 }
@@ -39,7 +42,7 @@ export interface ProposalInput {
 // carries an explicit proposedCents", not "discretionary AND below median". Demo-only (task-5-fix1.md
 // ruling R5): i.overrides comes from src/data/repos/budgets.ts's getProposalOverrides, empty outside demo.
 
-function toRow(r: ProposalRow, lang: Lang): ProposalTableRow {
+function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
   return {
     key: r.key,
     label: tr(r.label, lang),
@@ -49,7 +52,7 @@ function toRow(r: ProposalRow, lang: Lang): ProposalTableRow {
     // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
     // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
     // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
-    sub: r.key === 'boodschappen' ? t('waarvan-snacks-drank-eur-71', lang) : undefined,
+    sub: demo && r.key === 'boodschappen' ? t('waarvan-snacks-drank-eur-71', lang) : undefined,
   };
 }
 
@@ -61,8 +64,8 @@ export function buildProposal(i: ProposalInput): ProposalModel {
   });
   const { rows, totalCurrent, totalProposed } = propose(budgets);
   return {
-    narration: t('je-variabele-uitgaven-liggen-eur-120-boven-je-li', i.lang),
-    rows: rows.map((r) => toRow(r, i.lang)),
+    narration: i.demo ? t('je-variabele-uitgaven-liggen-eur-120-boven-je-li', i.lang) : null,
+    rows: rows.map((r) => toRow(r, i.lang, i.demo)),
     totalCurrent: formatCents(totalCurrent, { whole: true }),
     totalProposed: formatCents(totalProposed, { whole: true }),
     totalDelta: formatCents(totalProposed - totalCurrent, { sign: 'plus', whole: true }),
@@ -81,7 +84,7 @@ export function useProposal() {
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
       const [budgets, overrides] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getProposalOverrides(db, demo)]);
-      return buildProposal({ now, lang, budgets, overrides });
+      return buildProposal({ now, lang, demo, budgets, overrides });
     },
   });
 }

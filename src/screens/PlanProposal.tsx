@@ -43,7 +43,7 @@ export function PlanProposal() {
       <ScreenHeader back={{ label: t('budgetten', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('voorstel', lang)}</Txt>
-        <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.narration}</Txt>
+        {model.narration && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.narration}</Txt>}
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
           <Table head={[t('categorie', lang), t('huidig', lang), t('voorstel', lang), t('verschil', lang)]} rows={rows} />

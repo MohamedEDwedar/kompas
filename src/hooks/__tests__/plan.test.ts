@@ -349,16 +349,16 @@ test('what-if sliders/toggles default to the prototype reference figures', () =>
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);
   const overrides = { discretionaryKeys: new Set(['uiteten', 'bezorgd', 'koffie', 'kleding']), proposedCents: { uiteten: 7000, bezorgd: 4000, kleding: 10000 } };
-  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', budgets: v.budgets, overrides });
+  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', demo: true, budgets: v.budgets, overrides });
   expect(m.rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
   expect(m.rows.map((r) => r.delta.text)).toEqual(['—', '− € 20', '− € 20', '—', '—', '− € 50', '—']);
   expect(m.totalCurrent).toBe('€ 1.020');
   expect(m.totalProposed).toBe('€ 930');
   expect(m.totalDelta).toBe('− € 90');
   // R3 fix #2.
-  const en = buildProposal({ now: DEMO_NOW, lang: 'en', budgets: v.budgets, overrides });
+  const en = buildProposal({ now: DEMO_NOW, lang: 'en', demo: true, budgets: v.budgets, overrides });
   expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
   // task-5-fix3.md item 1.
-  const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', budgets: v.budgets, overrides });
+  const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', demo: true, budgets: v.budgets, overrides });
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
 });

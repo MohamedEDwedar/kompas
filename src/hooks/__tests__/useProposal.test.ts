@@ -8,7 +8,7 @@ import { DISCRETIONARY_KEYS, PROPOSED_CENTS } from '@/data/demo/proposal';
 test('buildProposal reproduces the reference order, cuts and totals', () => {
   const v = fixtureViews(fixture);
   const overrides = { discretionaryKeys: new Set(DISCRETIONARY_KEYS), proposedCents: PROPOSED_CENTS };
-  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', budgets: v.budgets, overrides });
+  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', demo: true, budgets: v.budgets, overrides });
   expect(m.rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
   expect(m.rows.map((r) => r.proposed)).toEqual(['€ 480', '€ 70', '€ 40', '€ 40', '€ 120', '€ 100', '€ 80']);
   expect(m.rows.map((r) => r.delta.text)).toEqual(['—', '− € 20', '− € 20', '—', '—', '− € 50', '—']);
@@ -24,4 +24,11 @@ test('buildProposal reproduces the reference order, cuts and totals', () => {
   expect(m.narration).toBe(
     'Je variabele uitgaven liggen € 120 boven je limieten. Boodschappen zit op je mediaan; het verschil zit in uit eten en kleding. Dit voorstel houdt boodschappen gelijk en verlaagt de rest tot je mediaan van de laatste 6 periodes, zodat Buffer op koers blijft.',
   );
+});
+
+test('outside demo there is no demo narration or "waarvan snacks/drank" line, and no demo cuts', () => {
+  const v = fixtureViews(fixture);
+  const m = buildProposal({ now: DEMO_NOW, lang: 'nl', demo: false, budgets: v.budgets, overrides: { discretionaryKeys: new Set(), proposedCents: {} } });
+  expect(m.narration).toBeNull();
+  expect(m.rows.every((r) => r.sub === undefined)).toBe(true);
 });
