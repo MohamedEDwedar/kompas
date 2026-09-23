@@ -11,6 +11,11 @@ import { useOverlay } from '@/state/overlay';
 import { aiSettingsModel, type AiSettingsModel } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTheme } from '@/lib/theme';
+import { getDb } from '@/data/db';
+import { setTaskConfig } from '@/integrations/llm/settings';
+import { useSettingsSnapshot } from '@/hooks/useSettingsData';
 
 // prototype/parts/5b-extra-sheets.html:132-146 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
 // Categoriseren row. Provider list (controller ruling P, task-6 fix round 1): the prototype itself was
@@ -29,8 +34,10 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   const { tasks, providers } = aiSettingsModel(lang);
   const activeTask = tasks.find((tk) => tk.key === task) ?? tasks[0];
 
-  const [providerIndex, setProviderIndex] = useState(0);
-  const [model, setModel] = useState('deepseek-chat');
+  // Outside demo the sheet opens on the task's saved choice, if any (the snapshot the AI screen loaded).
+  const saved = useSettingsSnapshot()?.ai[activeTask.key];
+  const [providerIndex, setProviderIndex] = useState(() => Math.max(0, providers.findIndex((p) => p.id === saved?.providerId)));
+  const [model, setModel] = useState(saved?.model ?? 'deepseek-chat');
   // fix round 1 (security): the field is a REAL secret input now (secureTextEntry) — it starts empty,
   // never pre-filled with the demo "saved" key, so a typed key is never rendered in clear.
   const [apiKey, setApiKey] = useState('');
@@ -44,13 +51,26 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   const demo = useSession((s) => s.demo);
   const keyPlaceholder = demo && provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : provider.key_hint;
 
+  // Outside demo Opslaan stores the provider and model where Phase 1's adapter reads them (`ai.<task>`,
+  // TaskConfig). Secure key storage is Phase 1's (expo-secure-store, a native module not installed yet),
+  // so the key is not stored and the toast names only what was saved (closeout C).
+  const queryClient = useQueryClient();
+  const { color } = useTheme();
+  async function save() {
+    closeSheet();
+    if (demo) return showToast(t('opgeslagen', lang));
+    await setTaskConfig(getDb(), activeTask.key, { providerId: provider.id, baseUrl: provider.base_url, model: model.trim() });
+    await queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+    showToast(t('aanbieder-en-model-opgeslagen', lang));
+  }
+
   useSheetSticky(
     // prototype/parts/5-sheets.html's `.sticky btn-row` — Sheet.tsx's own wrapper already supplies the
     // sticky's 16px padding-top; `.btn-row{margin-top:16px}` is a second, additive 16px (Cash.tsx/Check.tsx
     // carry the same comment).
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
       <View style={{ flex: 1 }}>
-        <Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('opgeslagen', lang)); }} />
+        <Button label={t('opslaan', lang)} variant="primary" onPress={save} />
       </View>
       <View style={{ flex: 1 }}>
         <Button label={t('test', lang)} variant="secondary" onPress={() => { closeSheet(); openSheet('ai-test'); }} />
@@ -78,6 +98,7 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
         ltr
         secure
       />
+      {!demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('de-sleutel-wordt-nog-niet-bewaard', lang)}</Txt>}
     </>
   );
 }

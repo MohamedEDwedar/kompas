@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { withQueryClient } from '@/test-utils/query';
@@ -330,6 +330,7 @@ test('LinkReceipt lists the unlinked receipts and links one on press', async () 
 });
 
 test('ProviderPicker defaults to Categorise/DeepSeek and saves + toasts', async () => {
+  useSession.setState({ demo: true });
   const { getByText, getByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
   expect(getByText('Categorise')).toBeTruthy();
   expect(getByText('Provider')).toBeTruthy();
@@ -398,7 +399,31 @@ test('ProviderPicker segment labels are short and single-line; the custom preset
   expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });
 
+// Closeout C: outside demo Opslaan stores the provider and model under Phase 1's `ai.<task>` key and says
+// only that; the key is not stored (SecureStore is Phase 1) and the sheet says so.
+test('ProviderPicker outside demo saves ai.<task> as a TaskConfig, not the key, and says what it saved', async () => {
+  mockSetSetting.mockClear();
+  const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('The key is not stored yet.')).toBeTruthy();
+  await fireEvent.press(getByText('Gemini'));
+  await fireEvent.changeText(getByTestId('provider-api-key-input'), 'AIza-secret');
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Provider and model saved'));
+  expect(mockSetSetting).toHaveBeenCalledTimes(1);
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'deepseek-chat' });
+  expect(JSON.stringify(mockSetSetting.mock.calls)).not.toContain('AIza-secret');
+});
+
+test('AiTest outside demo shows the not-configured state and never a result', async () => {
+  const { getByText, queryByText } = await renderSheet(<AiTest />);
+  expect(getByText('Test: categorise')).toBeTruthy();
+  expect(getByText('Set up a provider and API key first.')).toBeTruthy();
+  expect(queryByText('94 %')).toBeNull();
+  expect(queryByText('Misclassified')).toBeNull();
+});
+
 test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {
+  useSession.setState({ demo: true });
   const { getByText } = await renderSheet(<AiTest />);
   expect(getByText('Test: categorise')).toBeTruthy();
   expect(getByText('DeepSeek · deepseek-chat · 50 transactions from the test set')).toBeTruthy();

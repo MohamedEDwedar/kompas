@@ -27,7 +27,19 @@ export function AiTest() {
   const { color, radius } = useTheme();
   const { closeSheet } = useOverlay();
 
+  const demo = useSession((s) => s.demo);
   useSheetSticky(<Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} />);
+
+  // Outside demo no test can run: the API key is only stored from Phase 1 (SecureStore) and so is the
+  // eval (runEval, Phase 1 Task 9). The sheet shows the not-configured state, never a result (closeout C).
+  if (!demo) {
+    return (
+      <>
+        <Txt style="title">{t('test-categoriseren', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('stel-eerst-een-aanbieder-en-api-sleutel-in', lang)}</Txt>
+      </>
+    );
+  }
 
   return (
     <>
