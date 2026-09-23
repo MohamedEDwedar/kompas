@@ -13,7 +13,7 @@ import { useClock } from '@/lib/clock';
 import { formatDay, formatTime } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { t } from '@/i18n';
-import { expectedOn, notUpdatedSince, updatedAt } from '@/i18n/compose';
+import { expectedOn, notUpdatedSince, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -22,7 +22,7 @@ import { mapTxRow } from './useTransactions';
 export interface BannerModel {
   tone: 'info' | 'tight' | 'over' | 'brand';
   title: string;
-  sub: string;
+  sub?: string;
   route?: string;
   sheet?: SheetId;
   action?: string;
@@ -102,19 +102,27 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
   return { state: 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
 }
 
-// Banner copy per demo state (task-6-brief.md Step 3); real (non-demo) banners are Phase 2+ work.
-function buildBanners(state: string | null, cycle: Cycle | null, lang: Lang): BannerModel[] {
+// The four first-run banners (Screen/Today-FirstRun). Their demo subs ("Gevonden: € 3.300 op de 24e",
+// "14 gevonden") are the prototype's own literals; the data-driven setup/no-payday states below reuse the
+// same banners without them.
+const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) });
+const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub, sheet: 'income', action: t('instellen', lang) });
+const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub, route: '/plan/confirm', action: t('bekijken', lang) });
+const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang) });
+
+// Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
+// (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
+// while fixed costs wait for confirmation, bank until Phase 5 links one.
+function buildBanners(
+  state: string | null,
+  cycle: Cycle | null,
+  lang: Lang,
+  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number },
+): BannerModel[] {
   if (state === 'setup') {
-    return [
-      { tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) },
-      { tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income', action: t('instellen', lang) },
-      { tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub: t('14-gevonden', lang), route: '/plan/confirm', action: t('bekijken', lang) },
-      { tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang) },
-    ];
+    return [importBanner(lang), paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang)), confirmBanner(lang, t('14-gevonden', lang)), bankBanner(lang)];
   }
-  if (state === 'nopayday') {
-    return [{ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub: t('gevonden-eur-3-300-op-de-24e', lang), sheet: 'income', action: t('instellen', lang) }];
-  }
+  if (state === 'nopayday') return [paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang))];
   if (state === 'negative') {
     return [
       { tone: 'over', title: t('salaris-nog-niet-ontvangen', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '', sheet: 'income', action: t('bekijk', lang) },
@@ -132,6 +140,15 @@ function buildBanners(state: string | null, cycle: Cycle | null, lang: Lang): Ba
       },
     ];
   }
+  if (data.setup) {
+    return [
+      importBanner(lang),
+      ...(data.payday == null ? [paydayBanner(lang)] : []),
+      ...(data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []),
+      bankBanner(lang),
+    ];
+  }
+  if (data.noPayday) return [paydayBanner(lang)];
   return [];
 }
 
@@ -177,8 +194,14 @@ export function buildToday(input: TodayInput): TodayModel {
     ? { label: rawNext.label, date: rawNext.date, status: (short !== undefined ? 'over' : 'fine') as 'fine' | 'over', shortCents: short }
     : null;
 
+  // First run and no-payday come from the data, not only from the demo's ?state= overlay: a real, empty
+  // database is Screen/Today-FirstRun (no transactions at all), and transactions without a payday are
+  // Screen/Today-NoPayday. `latest` is the newest two rows, so it's empty exactly when nothing is stored.
+  const setup = state === 'setup' || input.latest.length === 0;
+  const noPayday = state === 'nopayday' || (!setup && payday == null);
+
   return {
-    setup: state === 'setup',
+    setup,
     payday,
     cycle,
     hero,
@@ -191,9 +214,9 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed }),
     showReview: state === 'payday',
-    paydayBanner: state === 'nopayday',
+    paydayBanner: noPayday,
   };
 }
 

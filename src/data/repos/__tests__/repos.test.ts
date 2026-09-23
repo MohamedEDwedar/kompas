@@ -418,6 +418,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     demo: false,
     payday: 24,
     incomeCents: 0,
+    incomeSourceCount: 0,
     counts: hubCounts,
     commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
     candidates,

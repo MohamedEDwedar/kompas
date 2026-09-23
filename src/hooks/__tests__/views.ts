@@ -217,6 +217,7 @@ export function fixtureViews(f: Fixture) {
     demo: true,
     payday,
     incomeCents,
+    incomeSourceCount: (f.incomeSources ?? []).filter((s) => s.active !== 0).length,
     counts: HUB_COUNTS,
     // useToday's `fixed` and useFixed's `due` are two independent hook fetches that happen to call the
     // same repo function with the same cycle in production (fixedDueAndPaid) — kept as two distinct

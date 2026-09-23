@@ -34,6 +34,8 @@ export interface PlanHubInput {
   demo: boolean;
   payday: number;
   incomeCents: number;
+  // Active income sources, confirmed or not — part of the "is anything in the plan yet" test below.
+  incomeSourceCount: number;
   counts: { fixed: number; income: number; senders: number };
   commitments: { amountCents: number }[];
   candidates: CandidateRaw[];
@@ -84,7 +86,12 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
     counts: i.counts,
     preview: i.candidates.slice(0, 3).map((c) => mapCandidate(c, i.now, i.lang)),
     rows,
-    empty: i.state === 'empty',
+    // Screen/Plan-Empty comes from the data too, not only from the demo's ?state=empty: a real database
+    // with nothing typed in, imported or detected yet has nothing for any of the five rows to show.
+    empty: i.state === 'empty' || (
+      i.incomeSourceCount === 0 && i.commitments.length === 0 && i.candidates.length === 0 && i.provisionsCents === 0 &&
+      i.goals.length === 0 && i.budgetsTotalCents === 0 && i.counts.fixed + i.counts.income + i.counts.senders === 0
+    ),
   };
 }
 
@@ -118,6 +125,7 @@ export function usePlan() {
         demo,
         payday,
         incomeCents: primaryIncomeCents,
+        incomeSourceCount: incomeSources.length,
         counts,
         commitments: commitments.filter((c) => c.active),
         candidates,

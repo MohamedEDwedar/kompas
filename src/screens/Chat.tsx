@@ -29,14 +29,15 @@ export function Chat() {
   const { thread, suggestions } = useChat();
   const [value, setValue] = useState('');
 
-  const isEmpty = state === 'empty';
+  const isEmpty = thread === null;
 
   function pressSuggestion() {
     // Chat-Empty's suggestions just open the (non-empty) thread (`onclick="go('chat')"`); Chat's own
     // suggestions toast, same as SuggestList everywhere else (task-11-brief.md Step 2).
     // session.state only changes when the URL carries ?state=, so clear it before the push or the
     // screen stays empty (final review #2).
-    if (isEmpty) { setSession({ state: null }); router.push('/chat'); }
+    // Outside demo (empty without ?state=empty) there is no thread to open, so it toasts like Chat does.
+    if (state === 'empty') { setSession({ state: null }); router.push('/chat'); }
     else showToast(t('vraag-verstuurd', lang));
   }
 

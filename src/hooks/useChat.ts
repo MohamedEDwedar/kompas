@@ -14,7 +14,10 @@ export interface ChatModel {
 export function useChat(): ChatModel {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
-  const empty = state === 'empty';
+  const demo = useSession((s) => s.demo);
+  // Outside demo there is no conversation to show yet (no chat store until Phase 8), so a real database
+  // is always Screen/Chat-Empty — the running thread above is demo copy only.
+  const empty = state === 'empty' || !demo;
 
   return {
     thread: empty
