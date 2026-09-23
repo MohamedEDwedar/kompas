@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { PlanConfirm } from '../PlanConfirm';
 import { useConfirmQueue, type ConfirmQueueModel, type SenderModel } from '@/hooks/useConfirmQueue';
 import { useSession } from '@/state/session';
@@ -57,7 +57,12 @@ function renderScreen(model: ConfirmQueueModel | undefined, filter?: string) {
   return render(<PlanConfirm />);
 }
 
-afterEach(() => {
+// ConfirmCard's collapse is an Animated.timing: fake timers let each test finish it inside act instead of
+// it updating the view after the test (act warnings).
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  await act(async () => { jest.runOnlyPendingTimers(); });
+  jest.useRealTimers();
   useSession.setState({ state: null, lang: 'en' });
   useOverlay.setState({ toast: null, sheet: null });
   mockPush.mockClear();
