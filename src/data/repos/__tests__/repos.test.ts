@@ -137,9 +137,8 @@ test('firstReceiptToConfirm is a real unconfirmed receipt id, or null on an empt
   const { db } = makeTestDb();
   expect(await firstReceiptToConfirm(db)).toBeNull();
   await seedDemo(db, null);
-  const id = await firstReceiptToConfirm(db);
-  expect(id).not.toBeNull();
-  expect(await getReceipt(db, id as number)).not.toBeNull();
+  // Newest first: the demo's Lidl € 34,18 (id 1, 12 Sep), the prototype's own review — not Jumbo (id 3, 8 Sep).
+  expect(await firstReceiptToConfirm(db)).toBe(1);
 });
 
 test('getReceipt returns the Lidl receipt with its 11 items', async () => {

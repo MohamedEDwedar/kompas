@@ -44,9 +44,10 @@ export async function countReceiptsToConfirm(db: Db): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** The oldest receipt still to confirm — where Today's receipts chip opens the review; null when none. */
+/** The newest receipt still to confirm — where Today's receipts chip opens the review (the demo's Lidl
+ *  € 34,18, as the prototype's go('scan-review')); null when none. */
 export async function firstReceiptToConfirm(db: Db): Promise<number | null> {
-  const [row] = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed')).orderBy(asc(receipts.purchasedAt), asc(receipts.id)).limit(1);
+  const [row] = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed')).orderBy(desc(receipts.purchasedAt), desc(receipts.id)).limit(1);
   return row?.id ?? null;
 }
 
