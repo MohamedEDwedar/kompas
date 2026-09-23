@@ -29,6 +29,7 @@ export interface FixedDetailModel {
   meta: string;
   amountCents: number;
   status: { text: string; tone: 'fine' };
+  categoryKey: string;
   categoryLabel: string;
   series: number[];
   seriesCaption: string;
@@ -70,6 +71,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     meta: commitmentMonthlyOnDay(provider, c.dueDay, i.lang),
     amountCents: c.amountCents,
     status,
+    categoryKey: c.categoryKey,
     categoryLabel: tr(c.categoryLabel, i.lang),
     series: i.series,
     // "12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)" is the prototype's own literal caption for

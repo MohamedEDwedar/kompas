@@ -14,7 +14,11 @@ export function MonthStrip({ months }: { months: { label: string; on: boolean; i
         return (
           <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
             <View testID="month-dot" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-            <Txt style="small" weight={m.now ? '600' : '400'} color={m.now ? c.brand : c['ink-2']}>{m.label}</Txt>
+            {/* prototype/parts/1-head.html:366-367 `.month-strip span` sets no line-height of its own, so
+                it inherits `.phone`'s 24px (a length, not a unitless multiplier) rather than scaling with
+                its 12px font — same class of bug as Transactions.tsx's own day-head comment; without this
+                the whole card below (SectionHeader onward) measured a constant 8px short. */}
+            <Txt style="small" weight={m.now ? '600' : '400'} color={m.now ? c.brand : c['ink-2']} textStyle={{ lineHeight: 24 }}>{m.label}</Txt>
           </View>
         );
       })}
