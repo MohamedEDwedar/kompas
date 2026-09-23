@@ -301,7 +301,7 @@ screens that show them are built (the prototype is the source of truth, so the p
 ## 2026-09-23 — Closeout B: Settings on real data (hub, Banken, Bonnen, AI, Back-up)
 
 - **Not-configured presentation.** Outside demo, Settings reads a single snapshot (`src/hooks/useSettingsData.ts`):
-  - Phase 1's settings keys (`ai.<task>` and `ai.default`, `backup.*`, `notifications.quiet`);
+  - Phase 1's settings keys (`ai.<task>` and `ai.default`, `backup.*`) and D3/Phase 6a's `notifications.quiet`;
   - `bank_sessions`;
   - accounts without an `external_id`, shown as the CAMT row;
   - photo receipts this period.
@@ -318,3 +318,35 @@ screens that show them are built (the prototype is the source of truth, so the p
   backup run and restore (Phase 1), and real bank detail (Phase 5) are not built. Real mode says so rather than
   showing demo values: "niet ingelogd", "Nog niets", "Kies eerst een map". It never toasts a backup or restore it did
   not make.
+
+## 2026-09-23 — Closeout C: no demo value outside demo (S0–S20)
+
+- **Unpersisted actions say so.** Every action with no writer yet goes through `useActionToast`: demo shows the
+  prototype's toast, real mode shows "Nog niet beschikbaar". Sheets, screens and Settings never claim a result they
+  did not store. Backup's "Nu back-uppen" and "Herstellen" with a folder chosen do the same until Phase 1 Task 10.
+- **Demo overlays are demo-only.** `?state=` (payday, setup, processing, …) applies only when demo is on
+  (`sessionPatch`); a URL that carries `demo=1` keeps its state, which is what the visual gate uses.
+- **Screens with no real source.** Server and Telegram (server variant only) show the shared NotFound state with
+  "Nog niet beschikbaar". WeeklyReview shows NotFound "Nog niets" (Phase 6b computes it). Chat outside demo is always
+  Chat-Empty. Import plays its demo run only in demo; the CAMT import is Phase 1's.
+- **Insights.** The AI narrations, the basket line and intro, and the bananas merge note are demo-only; an empty leaks,
+  health or basket section reads "Nog niets". The leaks intro and the category median legend are composed over the
+  real figures through new prototype rules.
+- **Notification preview cards stay in both modes.** The "Zo zien ze eruit" cards ("Sneakers € 80", "Huur € 1.150",
+  the energy contract) are the prototype's style specimens of what each kind looks like, not the owner's data, so they
+  are not "demo values". Recorded because it reads like an exception to "no demo value outside demo".
+- **Notification settings keys.** Split keys, not one JSON: `notifications.kinds` (daily, fixed, payday, wishes,
+  contracts, bank), `notifications.quiet` (`{from, to}`) and `notifications.mutedUntil` (ISO), with `muteFor24h` in
+  `src/data/repos/settings.ts`. Phase 6a's plan was amended to read these and reuse `muteFor24h`.
+- **Edit sheets open blank.** Outside demo the contract, goal, income, item, liability and provision sheets, the
+  category picker and Check start empty and hide their demo-only lines. LinkReceipt uses the transaction's own date,
+  WishDecide titles the pressed wish without a verdict, and a fixed cost's Bewerken edits that commitment.
+  In demo, clearing Check's amount now hides the verdict instead of showing a € 0 one (it used to), a harmless change
+  the gate cannot see.
+- **AI provider.** ProviderPicker saves provider, base URL and model to `ai.<task>` (Phase 1's `TaskConfig`); the key
+  is not stored (Phase 1: expo-secure-store under `llm.key.<providerId>`), and the sheet says so. Switching provider
+  clears the model (providers.json holds name patterns, not model ids), "Anders" asks for a Basis-URL, and a missing
+  model or base URL shows the UI spec's inline `over` line (§5.27) and writes nothing. AiTest outside demo is the
+  not-configured state.
+- **Today's receipts chip** opens the newest receipt still to confirm; in demo that is the Lidl € 34,18 review, as in
+  the prototype.
