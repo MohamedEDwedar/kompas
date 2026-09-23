@@ -114,7 +114,7 @@ test('Sheet pads its content bottom by the device bottom inset', async () => {
 test('Dialog shows title, body and its actions in order', async () => {
   const onCancel = jest.fn();
   const onConfirm = jest.fn();
-  const { getByText } = await render(
+  const { getByText, getAllByText } = await render(
     <Dialog
       title="Bon verwijderen?"
       body="De transactie blijft staan."
@@ -124,8 +124,9 @@ test('Dialog shows title, body and its actions in order', async () => {
       ]}
     />
   );
-  expect(getByText('Bon verwijderen?')).toBeTruthy();
-  expect(getByText('De transactie blijft staan.')).toBeTruthy();
+  // getAllByText walks the tree in document order: title, body, then the actions left to right.
+  const order = getAllByText(/^(Bon verwijderen\?|De transactie blijft staan\.|Annuleren|Verwijderen)$/).map((el) => el.props.children);
+  expect(order).toEqual(['Bon verwijderen?', 'De transactie blijft staan.', 'Annuleren', 'Verwijderen']);
   fireEvent.press(getByText('Verwijderen'));
   expect(onConfirm).toHaveBeenCalled();
 });
