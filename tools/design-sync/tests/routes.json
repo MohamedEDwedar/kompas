@@ -279,19 +279,19 @@
     },
     "settings-banks": {
       "route": "/settings/banks",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Banks"
     },
     "settings-bank-add": {
       "route": "/settings/banks/add",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Add bank"
     },
     "settings-bank": {
       "route": "/settings/banks/demo-abnamro",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Bank accounts"
     },

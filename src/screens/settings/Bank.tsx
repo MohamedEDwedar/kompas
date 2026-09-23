@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { View, ScrollView } from 'react-native';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Txt } from '@/components/primitives/Txt';
+import { LtrText } from '@/components/primitives/LtrText';
+import { Press } from '@/components/primitives/Pressable';
+import { StatusCard } from '@/components/StatusCard';
+import { SectionHeader } from '@/components/SectionHeader';
+import { List } from '@/components/List';
+import { Chip } from '@/components/Chip';
+import { Button } from '@/components/Button';
+import { useTheme } from '@/lib/theme';
+import { color as palette } from '@theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useBank, type BankAccountRow } from '@/hooks/useSettingsDemo';
+import { t } from '@/i18n';
+import { disconnectBank, accountLine } from '@/i18n/compose';
+
+// The `.switch` knob alone (Screen/SettingsBank's rows put it beside a bare "Meetellen" label inline
+// in the row, prototype/parts/4-insights-settings.html:164-165) — unlike Switch.tsx, which always
+// renders its own full-width label+sub row (Notifications/Telegram's `.toggle`, a different prototype
+// arrangement). Same knob geometry/colour as Switch.tsx, kept local rather than reworking that shared
+// component's shape for one row that doesn't use its label.
+function BareSwitch({ value, onChange, label }: { value: boolean; onChange: () => void; label: string }) {
+  const { color } = useTheme();
+  const knob = palette.light['on-brand'];
+  return (
+    <Press onPress={onChange} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? color.brand : color.rule }}>
+      <View style={{ position: 'absolute', top: 3, start: value ? 21 : 3, width: 20, height: 20, borderRadius: 10, backgroundColor: knob }} />
+    </Press>
+  );
+}
+
+function AccountRow({ account, checked, onToggle }: { account: BankAccountRow; checked: boolean; onToggle: () => void }) {
+  const { color, size } = useTheme();
+  const lang = useSession((s) => s.lang);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{account.name}</Txt>
+          <Chip sm label={account.kindLabel} />
+        </View>
+        {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps, it doesn't
+            ellipsize (only l1's `.name` does, line 221); the current account's own l2 needs it
+            (design/reference/en/settings-bank.png wraps "€ 1.812,40" onto a second line). */}
+        <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>
+          {accountLine(account.ibanMasked, account.updated, account.balanceCents, account.goal, lang)}
+        </LtrText>
+      </View>
+      <Txt style="meta" color={color['ink-2']}>{t('meetellen', lang)}</Txt>
+      <BareSwitch value={checked} onChange={onToggle} label={t('meetellen', lang)} />
+    </View>
+  );
+}
+
+// prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank.
+export function Bank({ id }: { id: string }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color, space } = useTheme();
+  const { openDialog, closeDialog, showToast } = useOverlay();
+  const bank = useBank(id);
+
+  // Demo-only local toggle (task-4-brief.md: "in the demo toggling only flips local state") — reset
+  // when navigating to a different bank id.
+  const [checked, setChecked] = useState<boolean[]>(() => (bank?.accounts ?? []).map((a) => a.inBudget));
+  useEffect(() => { setChecked((bank?.accounts ?? []).map((a) => a.inBudget)); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!bank) return null;
+
+  return (
+    <View testID="screen-settings-bank" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('banken', lang), onPress: () => router.push('/settings/banks') }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{bank.name}</Txt>
+
+        <StatusCard
+          style={{ marginTop: 16 }}
+          title={bank.name}
+          chip={{ label: t('verbonden', lang), status: 'fine' }}
+          meta={bank.validUntil}
+        />
+
+        <SectionHeader title={t('rekeningen', lang)} />
+        <List card>
+          {bank.accounts.map((account, i) => (
+            <AccountRow key={i} account={account} checked={checked[i] ?? account.inBudget} onToggle={() => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))} />
+          ))}
+        </List>
+
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16 }}>{bank.requestsToday}</Txt>
+
+        <Button
+          label={t('vernieuw-toestemming', lang)}
+          variant="secondary"
+          style={{ marginTop: 24 }}
+          onPress={() => showToast(t('opent-abn-amro-in-de-browser', lang))}
+        />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
+          {t('je-logt-in-bij-abn-amro-kompas-ziet-alleen-je-be', lang)}
+        </Txt>
+
+        <Button
+          label={t('verbinding-verbreken', lang)}
+          variant="text"
+          color={color.over}
+          padding={0}
+          style={{ marginTop: 24, alignSelf: 'flex-start' }}
+          onPress={() => openDialog('disconnect', {
+            title: disconnectBank(bank.name, lang),
+            body: t('nieuwe-transacties-komen-niet-meer-binnen-je-bes', lang),
+            actions: [
+              { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('verbreken', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('verbinding-verbroken', lang)); } },
+            ],
+          })}
+        />
+      </ScrollView>
+    </View>
+  );
+}

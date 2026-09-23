@@ -124,6 +124,13 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'en'), '7 – 13 Sep'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'en'), '€ 218 of € 253'],
+  ['toBank (demo)', () => compose.toBank('ING', 'en'), 'To ING'],
+  ['toBank (alt)', () => compose.toBank('Rabobank', 'en'), 'To Rabobank'],
+  ['consentBody (demo)', () => compose.consentBody('ING', 'en'), 'You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.'],
+  ['disconnectBank (demo)', () => compose.disconnectBank('ABN AMRO', 'en'), 'Disconnect ABN AMRO?'],
+  ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'en'), 'ING connected, 1 account'],
+  ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'en'), 'NL•• •••• 1234 · updated 14:02 · € 1.812,40'],
+  ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'en'), 'NL•• •••• 5678 · updated 14:02 · € 960,00 · target Buffer'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -205,6 +212,12 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
+  ['toBank (demo)', () => compose.toBank('ING', 'ar'), 'إلى ING'],
+  ['consentBody (demo)', () => compose.consentBody('ING', 'ar'), 'تسجّل الدخول لدى ING في المتصفح. كومباس يرى فقط الحسابات التي تختارها هناك، 180 يومًا.'],
+  ['disconnectBank (demo)', () => compose.disconnectBank('ABN AMRO', 'ar'), 'قطع الاتصال بـ ABN AMRO؟'],
+  ['bankLinked (demo)', () => compose.bankLinked('ING', 1, 'ar'), 'رُبط ING، حساب واحد'],
+  ['accountLine (demo)', () => compose.accountLine('NL•• •••• 1234', '14:02', 181240, undefined, 'ar'), 'NL•• •••• 1234 · حُدّث 14:02 · € 1.812,40'],
+  ['accountLine with goal (demo)', () => compose.accountLine('NL•• •••• 5678', '14:02', 96000, 'Buffer', 'ar'), 'NL•• •••• 5678 · حُدّث 14:02 · € 960,00 · الهدف Buffer'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
