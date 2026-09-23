@@ -118,40 +118,53 @@ export const fixture: Fixture = {
     rule(24, 'bol.com', 'bol.com', 6),
   ],
 
+  // Avatar initials (task-5-fix1.md ruling R4): PlanIncome's static markup shows "WB"/"VG"/"13" — WB is
+  // the counterparty's (not the category's) initials, and "13" isn't alphabetic at all, so neither comes
+  // from any general split-on-"·" formula. Set explicitly; a source without one falls back to that rule.
   incomeSources: [
-    { id: 1, label: 'Salaris · Werkgever B.V.', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, merchantRuleId: 22, isPrimary: 1, confirmed: 1, active: 1 },
-    { id: 2, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly', month: 5, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-05-24"}' },
-    { id: 3, label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2025-12-24"}' },
+    { id: 1, label: 'Salaris · Werkgever B.V.', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, merchantRuleId: 22, isPrimary: 1, confirmed: 1, active: 1, initials: 'WB' },
+    { id: 2, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly', month: 5, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-05-24"}', initials: 'VG' },
+    { id: 3, label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, isPrimary: 0, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2025-12-24"}', initials: '13' },
   ],
 
   /*
-   * 14 rows, EUR 1.830,00 due this cycle. Ten come from Screen/PlanFixed; the four that close the EUR 99,00 gap
-   * between those ten (EUR 1.731,00) and the EUR 1.830,00 the plan hub and UI spec 11.2 both state are:
-   *   Disney+ 8,99 - Waterschap Aa en Maas 17,67 - Inboedel- & aansprakelijkheidsverzekering 43,34
-   *   - Brabant Water 29,00 (per kwartaal).
-   * The five unconfirmed rows are exactly the prototype's CANDIDATES list (Screen/PlanConfirm).
+   * 14 rows, EUR 1.830,00 due this cycle. Ten come from Screen/PlanFixed (Wonen: Huur, Energie · Eneco,
+   * Gemeente; Verzekeringen: Zorgverzekering, Autoverzekering; Abonnementen: Ziggo, Odido, Sportschool,
+   * Netflix, Spotify — exact markup order, task-5-fix1.md ruling R2, kept via `sortOrder`). The four that
+   * close the EUR 99,00 gap between those ten (EUR 1.731,00) and the EUR 1.830,00 the plan hub and UI spec
+   * 11.2 both state are: Disney+ 8,99 - Waterschap Aa en Maas 17,67 - Inboedel- & aansprakelijkheidsverzekering
+   * 43,34 - Brabant Water 29,00 (per kwartaal); Today's totals, alerts and tx-detail-commit/-pending all
+   * depend on at least one of these four (Disney+: alert `commitment_detected:11`, the 11 sep tx's
+   * commitmentId; the other three: Today's EUR 1.830/680/1.150 totals), so `showInFixed: 0` hides them
+   * from PlanFixed rather than removing them. The five unconfirmed rows are exactly the prototype's
+   * CANDIDATES list (Screen/PlanConfirm) — a separate, deliberately independent literal in
+   * src/data/repos/candidates.ts (see that file's own header comment).
    */
   commitments: [
-    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1 },
-    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1 },
-    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}' },
-    { id: 4, label: 'Gemeente Veghel', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}' },
-    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1 },
-    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1 },
-    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1 },
-    { id: 8, label: 'Sportschool', amountCents: 2900, cadence: 'monthly', dueDay: 1, categoryId: 10, merchantRuleId: 13, confirmed: 0, active: 1, detectedJson: '{"seen":6,"lastSeen":"2026-09-01","sure":true}' },
-    { id: 9, label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: 10, merchantRuleId: 10, confirmed: 1, active: 1 },
-    { id: 10, label: 'Spotify', amountCents: 1100, cadence: 'monthly', dueDay: 9, categoryId: 10, merchantRuleId: 9, confirmed: 1, active: 1 },
-    { id: 11, label: 'Disney+', amountCents: 899, cadence: 'monthly', dueDay: 11, categoryId: 10, merchantRuleId: 11, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-09-11","sure":true}' },
-    { id: 12, label: 'Waterschap Aa en Maas', amountCents: 1767, cadence: 'monthly', dueDay: 8, categoryId: 11, merchantRuleId: 20, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2026-03-12","sure":false}' },
-    { id: 13, label: 'Inboedel- & aansprakelijkheidsverzekering', amountCents: 4334, cadence: 'monthly', dueDay: 5, categoryId: 12, merchantRuleId: 16, confirmed: 1, active: 1 },
-    { id: 14, label: 'Brabant Water', amountCents: 2900, cadence: 'quarterly', dueDay: 5, categoryId: 11, merchantRuleId: 21, confirmed: 1, active: 1 },
+    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
+    { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
+    { id: 4, label: 'Gemeente Veghel', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
+    { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
+    { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
+    { id: 8, label: 'Sportschool', amountCents: 2900, cadence: 'monthly', dueDay: 1, categoryId: 10, merchantRuleId: 13, confirmed: 0, active: 1, detectedJson: '{"seen":6,"lastSeen":"2026-09-01","sure":true}', sortOrder: 3, showInFixed: 1 },
+    { id: 9, label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: 10, merchantRuleId: 10, confirmed: 1, active: 1, sortOrder: 4, showInFixed: 1 },
+    { id: 10, label: 'Spotify', amountCents: 1100, cadence: 'monthly', dueDay: 9, categoryId: 10, merchantRuleId: 9, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 1 },
+    { id: 11, label: 'Disney+', amountCents: 899, cadence: 'monthly', dueDay: 11, categoryId: 10, merchantRuleId: 11, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-09-11","sure":true}', sortOrder: 6, showInFixed: 0 },
+    { id: 12, label: 'Waterschap Aa en Maas', amountCents: 1767, cadence: 'monthly', dueDay: 8, categoryId: 11, merchantRuleId: 20, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2026-03-12","sure":false}', sortOrder: 4, showInFixed: 0 },
+    { id: 13, label: 'Inboedel- & aansprakelijkheidsverzekering', amountCents: 4334, cadence: 'monthly', dueDay: 5, categoryId: 12, merchantRuleId: 16, confirmed: 1, active: 1, sortOrder: 3, showInFixed: 0 },
+    { id: 14, label: 'Brabant Water', amountCents: 2900, cadence: 'quarterly', dueDay: 5, categoryId: 11, merchantRuleId: 21, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 0 },
   ],
 
+  // `covered` (task-5-fix1.md ruling R4): Screen/PlanProvisions shows Vakantie and Eigen risico "gedekt",
+  // APK & onderhoud "niet gedekt" — not `monthlySetAsideCents * 12 >= annualAmountCents` (Eigen risico is
+  // € 1/year short of that and still "gedekt"), so this is the prototype's own literal per Vakantie ruling
+  // 0; no formula reproduces it until Phase 3's real coverage engine exists.
   provisions: [
-    { id: 1, label: 'Vakantie', annualAmountCents: 120000, monthlySetAsideCents: 10000, nextDue: '2027-07-01', categoryId: 7, active: 1 },
-    { id: 2, label: 'Eigen risico', annualAmountCents: 38500, monthlySetAsideCents: 3200, nextDue: '2027-01-01', categoryId: 12, active: 1 },
-    { id: 3, label: 'APK & onderhoud', annualAmountCents: 40000, monthlySetAsideCents: 3300, nextDue: '2027-04-01', categoryId: 5, active: 1 },
+    { id: 1, label: 'Vakantie', annualAmountCents: 120000, monthlySetAsideCents: 10000, nextDue: '2027-07-01', categoryId: 7, active: 1, covered: 1 },
+    { id: 2, label: 'Eigen risico', annualAmountCents: 38500, monthlySetAsideCents: 3200, nextDue: '2027-01-01', categoryId: 12, active: 1, covered: 1 },
+    { id: 3, label: 'APK & onderhoud', annualAmountCents: 40000, monthlySetAsideCents: 3300, nextDue: '2027-04-01', categoryId: 5, active: 1, covered: 0 },
   ],
 
   budgets: [
@@ -354,16 +367,22 @@ export const fixture: Fixture = {
     { id: 1, label: 'Klarna', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
   ],
 
+  // `notes` carries each row's own second-line suffix verbatim from prototype/parts/4b-extra-screens.html
+  // (240-249) — heterogeneous per row (opzegtermijn, an "overstappen" window, a end date, or neither) with
+  // no shared formula, so it's stored rather than computed (task-5-fix1.md ruling R4).
   contracts: [
-    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, active: 1 },
-    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'Overstappen 12 nov - 31 dec', active: 1 },
-    { id: 3, label: 'Mobiel · Odido', kind: 'mobiel', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, active: 1 },
-    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'Maandelijks opzegbaar', active: 1 },
-    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, active: 1 },
+    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'opzegtermijn 30 dagen', active: 1 },
+    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'overstappen 12 nov – 31 dec', active: 1 },
+    { id: 3, label: 'Mobiel · Odido', kind: 'mobiel', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'loopt af 15 jan, opzegtermijn 30 dagen', active: 1 },
+    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'maandelijks opzegbaar', active: 1 },
+    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'loopt af 1 jun', active: 1 },
   ],
 
+  // Sneakers' decideAfter is DEMO_NOW's own date (13 Sep) so Screen/PlanWishlist renders "beslis nu" for
+  // it, matching the prototype exactly (task-5-fix1.md ruling R4) — createdAt moved back 14 days to keep
+  // it before decideAfter.
   wishlist: [
-    { id: 1, label: 'Sneakers', amountCents: 8000, categoryId: 6, createdAt: '2026-09-05T10:00:00.000Z', decideAfter: '2026-09-19', status: 'parked' },
+    { id: 1, label: 'Sneakers', amountCents: 8000, categoryId: 6, createdAt: '2026-08-30T10:00:00.000Z', decideAfter: '2026-09-13', status: 'parked' },
     { id: 2, label: 'Koptelefoon', amountCents: 24900, categoryId: 7, url: 'https://www.bol.com/nl/p/koptelefoon/', createdAt: '2026-09-13T08:00:00.000Z', decideAfter: '2026-09-27', status: 'parked' },
   ],
 
