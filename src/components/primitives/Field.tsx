@@ -28,7 +28,7 @@ export function TextField({
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
       <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
@@ -41,7 +41,7 @@ export function TextField({
           keyboardType={keyboardType}
           {...focusProps}
           accessibilityLabel={label}
-          style={{ outlineStyle: 'solid', outlineWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+          style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
         />
       </View>
     </FieldShell>

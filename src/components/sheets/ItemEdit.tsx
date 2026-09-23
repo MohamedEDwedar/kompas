@@ -33,7 +33,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   const { closeSheet, showToast } = useOverlay();
   const [name, setName] = useState(initialName ?? t('kipfilet-600g', lang));
   const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents);
@@ -57,7 +57,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
             onChangeText={setProductText}
             accessibilityLabel={t('product', lang)}
             {...focusProps}
-            style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
           <Chip label={aliases(aliasCount, lang)} sm />
         </View>

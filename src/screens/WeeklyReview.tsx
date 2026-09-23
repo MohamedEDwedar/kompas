@@ -47,7 +47,7 @@ export function WeeklyReview() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space, radius } = useTheme();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const review = useReview();
   const [note, setNote] = useState('');
@@ -97,7 +97,7 @@ export function WeeklyReview() {
               onChangeText={setNote}
               placeholder={t('optioneel', lang)}
               placeholderTextColor={color['ink-3']}
-              style={{ outlineStyle: 'solid', outlineWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+              style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
             />
           </View>
         </ReviewSection>

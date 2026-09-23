@@ -33,7 +33,7 @@ test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored'
   await act(async () => { useSession.setState({ lang: 'ar' }); });
   const { getByTestId } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} testID="amt" />);
   expect(StyleSheet.flatten(getByTestId('amt').props.style)).toEqual(expect.objectContaining({ direction: 'ltr' }));
-  expect(getByTestId('amt-input').props.style).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
+  expect(StyleSheet.flatten(getByTestId('amt-input').props.style)).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
   await act(async () => { useSession.setState({ lang: 'en' }); });
 });
 

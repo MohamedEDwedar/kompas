@@ -24,7 +24,7 @@ export function Chat() {
   const setSession = useSession((s) => s.set);
   const { color, space, radius } = useTheme();
   const insets = useSafeAreaInsets();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const { thread, suggestions } = useChat();
   const [value, setValue] = useState('');
@@ -79,7 +79,7 @@ export function Chat() {
             onChangeText={setValue}
             placeholder={t('stel-een-vraag', lang)}
             placeholderTextColor={color['ink-3']}
-            style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
           <Icon name="send" color={color.brand} />
         </View>

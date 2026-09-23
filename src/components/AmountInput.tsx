@@ -32,7 +32,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
   // not one formatting rule "whole euros never show decimals" (IncomeEdit's does), so Check passes its
   // own seed text rather than have centsToText reformat 8000 into "80,00").
   const [text, setText] = useState(() => initialText ?? centsToText(valueCents));
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     // prototype/parts/1-head.html:124 `.phone[dir="rtl"] .amount-input{direction:ltr;unicode-bidi:isolate}`
     // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English
@@ -52,7 +52,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={t('bedrag', lang)}
         testID={testID && `${testID}-input`}
-        style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }}
+        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
       />
     </View>
   );

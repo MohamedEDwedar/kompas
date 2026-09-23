@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ViewStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
@@ -12,8 +12,10 @@ export function useFocusRing() {
   const ring: ViewStyle | null = focused
     ? { borderColor: color.brand, ...boxShadow([{ x: 0, y: 0, blur: 0, spread: 3, color: color['brand-soft'] }]) }
     : null;
-  return { ring, focusProps: { onFocus: () => setFocused(true), onBlur: () => setFocused(false) } };
+  return { ring, inputStyle: NO_OUTLINE, focusProps: { onFocus: () => setFocused(true), onBlur: () => setFocused(false) } };
 }
-// Every input inside such a row also sets `outlineStyle: 'solid', outlineWidth: 0` — the prototype's
-// `.input input{outline:0}` / `.amount-input input{outline:0}`; on web, Chrome's default `outline:auto`
-// ignores a zero width, so the style has to be named too (RN's type has no 'none').
+
+// The input inside such a row: the prototype's `.input input{outline:0}` / `.amount-input input{outline:0}`.
+// On web, Chrome's default `outline:auto` ignores a zero width, so the style is named too (RN's type has no
+// 'none'); a no-op on native.
+const NO_OUTLINE: TextStyle = { outlineStyle: 'solid', outlineWidth: 0 };

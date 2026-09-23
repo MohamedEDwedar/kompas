@@ -8,7 +8,7 @@ import { useSession } from '@/state/session';
 export function SearchField({ value, placeholder, onChange, trailing }: { value: string; placeholder: string; onChange: (v: string) => void; trailing?: ReactNode }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     <View testID="search-field" style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, ring]}>
       <Icon name="search" color={color['ink-3']} />
@@ -18,7 +18,7 @@ export function SearchField({ value, placeholder, onChange, trailing }: { value:
         placeholder={placeholder}
         placeholderTextColor={color['ink-3']}
         {...focusProps}
-        style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
       />
       {trailing}
     </View>

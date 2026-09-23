@@ -174,6 +174,8 @@ test('SearchField shows the brand focus ring while its input has focus', async (
   const row = () => Object.assign({}, ...[getByTestId('search-field').props.style].flat());
   const rest = row().borderColor;
   expect(row().boxShadow).toBeUndefined();
+  // `.input input{outline:0}`: the input itself never draws the browser's focus outline.
+  expect(StyleSheet.flatten(getByDisplayValue('ah').props.style)).toEqual(expect.objectContaining({ outlineStyle: 'solid', outlineWidth: 0 }));
   await fireEvent(getByDisplayValue('ah'), 'focus');
   expect(row().borderColor).not.toBe(rest);
   expect(row().boxShadow).toEqual([expect.objectContaining({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 3 })]);

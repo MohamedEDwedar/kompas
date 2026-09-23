@@ -19,7 +19,7 @@ import { useSession } from '@/state/session';
 export function Field({ label, value, placeholder, onChange, secure, readOnly, ltr, trailing, testID }: { label: string; value?: string; placeholder?: string; onChange?: (v: string) => void; secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const { ring, focusProps } = useFocusRing();
+  const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
       <View
@@ -39,7 +39,7 @@ export function Field({ label, value, placeholder, onChange, secure, readOnly, l
             secureTextEntry={secure}
             {...focusProps}
             testID={testID && `${testID}-input`}
-            style={[{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
+            style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
           />
         )}
         {trailing}
