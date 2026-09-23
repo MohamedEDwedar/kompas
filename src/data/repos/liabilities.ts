@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { liabilities, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
+import { getPrimaryLiabilityDueDay } from './plan';
 
 export interface LiabilityRow {
   id: number;
@@ -31,13 +32,19 @@ export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
  */
 export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
-  const rows = await db
-    .select({ name: transactions.displayName, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents })
-    .from(transactions)
-    .where(and(isNull(transactions.categoryId), eq(transactions.source, 'manual')));
+  const [rows, dueDay] = await Promise.all([
+    db
+      .select({ name: transactions.displayName, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents })
+      .from(transactions)
+      .where(and(isNull(transactions.categoryId), eq(transactions.source, 'manual'))),
+    getPrimaryLiabilityDueDay(db),
+  ]);
   // ponytail: no real note/chip source yet (Phase 6c's purchases table) — a real unlinked purchase shows
   // its amount with an empty second line and no chip rather than an invented one. T9's avatar fields: no
   // initials literal (the hook derives them from the name), the uncategorised 'openstaand' colour like the
   // demo's unmatched Klarna row, and no route until Phase 6c gives purchases their own ids.
-  return rows.map((t) => ({ name: t.name ?? t.descriptionRaw, initials: null, categoryKey: 'openstaand', amountCents: -t.amountCents, noteNl: '', chip: null, route: null }));
+  // Closeout #34: the plan line is the same one the purchase's own transaction row shows (useTransactions.ts:
+  // Klarna's fixed "pay in 3" on the active liability's due day), so the two screens never disagree.
+  const plan = dueDay != null ? { parts: 3, dueDay } : null;
+  return rows.map((t) => ({ name: t.name ?? t.descriptionRaw, initials: null, categoryKey: 'openstaand', amountCents: -t.amountCents, noteNl: '', plan, chip: null, route: null }));
 }

@@ -375,7 +375,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
   expect(await listCandidates(db, false)).toEqual([]);
   expect(await listLiabilityPurchases(db, false)).toEqual([
-    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', chip: null, route: null },
+    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: null, route: null },
   ]);
   expect(await countIncomeSourcesToConfirm(db)).toBe(0);
 

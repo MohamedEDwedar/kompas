@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listLiabilities, listLiabilityPurchases, type LiabilityPurchaseRow, type LiabilityRow } from '@/data/repos/liabilities';
 import { t, tr } from '@/i18n';
-import { outstandingAtProvider } from '@/i18n/compose';
+import { klarnaPlan, outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
@@ -85,7 +85,10 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       initials: p.initials ?? initialsOf(p.name),
       categoryKey: p.categoryKey,
       amountCents: p.amountCents,
-      note: tr(p.noteNl, i.lang),
+      // Composed like useTransactions.ts's pending row (klarnaPlan over the next due day), not a literal.
+      note: p.plan
+        ? klarnaPlan(p.plan.parts, Math.round(p.amountCents / p.plan.parts), formatDay(nextMonthlyOccurrence(p.plan.dueDay, i.now), 'nl'), i.lang)
+        : tr(p.noteNl, i.lang),
       chip: p.chip,
       route: p.route,
     })),
