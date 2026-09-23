@@ -1,5 +1,6 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { About } from '../About';
+import { aboutModel } from '@/hooks/useSettingsDemo';
 import { useSession } from '@/state/session';
 
 const mockBack = jest.fn();
@@ -45,4 +46,12 @@ test('Licences/Privacy rows do not crash when pressed (no destination, no toast 
   await fireEvent.press(getByText('Licences'));
   await fireEvent.press(getByText('Privacy'));
   expect(mockBack).not.toHaveBeenCalled();
+});
+
+// Closeout C: the model itself carries no server outside demo, and no "Server" row renders.
+test('outside demo the about model has no server and the Server row is absent', async () => {
+  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
+  expect(aboutModel(false).server).toBeNull();
+  const { queryByText } = await render(<About />);
+  expect(queryByText('Server')).toBeNull();
 });

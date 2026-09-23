@@ -8,14 +8,14 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
-  useSession.setState({ lang: 'en' });
+  useSession.setState({ lang: 'en', demo: false });
   useOverlay.setState({ toast: null });
   mockBack.mockClear();
   jest.useRealTimers();
 });
 
 function renderScreen() {
-  useSession.setState({ lang: 'en', theme: 'light' });
+  useSession.setState({ lang: 'en', theme: 'light', demo: true });
   return render(<Server />);
 }
 
@@ -29,4 +29,13 @@ test('Test connection shows the ok toast', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Test connection'));
   expect(useOverlay.getState().toast?.text).toBe('Connection ok, 42 ms');
+});
+
+// Closeout C: the phone build has no Kompas server; outside demo the screen shows no demo values.
+test('outside demo the screen says it is not available and shows no demo server', async () => {
+  useSession.setState({ demo: false });
+  const { getByTestId, getByText, queryByText } = await render(<Server />);
+  expect(getByTestId('screen-settings-server-unavailable')).toBeTruthy();
+  expect(getByText('Not available yet')).toBeTruthy();
+  expect(queryByText(/42 ms/)).toBeNull();
 });

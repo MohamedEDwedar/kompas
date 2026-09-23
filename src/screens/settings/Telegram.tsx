@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NotFound } from '@/components/NotFound';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -18,7 +19,27 @@ import { t, tr } from '@/i18n';
 // SettingsDemo view model (a real bot token/chat-id has no fixture to derive from), so the copy is
 // ported verbatim from the prototype, same as the hub's own 'ai'/'telegram' literals (tr() passthrough
 // — 'telegram' has no dictionary id, see useSettingsDemo.ts's HUB_DEFS comment).
+// The phone build has no Kompas server or Telegram bot (server variant only; the hub lists these rows in
+// demo only). Reached outside demo, the screen says it is not available rather than showing demo values.
 export function Telegram() {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const router = useRouter();
+  if (!demo) {
+    return (
+      <NotFound
+        testID="screen-settings-telegram-unavailable"
+        back={{ label: t('instellingen', lang), onPress: () => router.back() }}
+        icon="send"
+        text={t('nog-niet-beschikbaar', lang)}
+        action={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }}
+      />
+    );
+  }
+  return <TelegramScreen />;
+}
+
+function TelegramScreen() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();

@@ -175,7 +175,7 @@ test('about: demo mode uses the prototype fixture', () => {
 });
 
 test('about: outside demo, version comes from Constants.expoConfig + nativeBuildVersion', () => {
-  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: 'Kompas.Api 0.8' });
+  expect(aboutModel(false)).toEqual({ version: '1.2.3 (build 44)', server: null });
 });
 
 // Closeout B: the real-data snapshot every Settings builder reads, loaded from a real (non-demo) database.

@@ -568,11 +568,13 @@ export function logLines(filter: LogFilter): { text: string; error: boolean }[] 
 // reads as `undefined` at runtime rather than throwing, so the build suffix is dropped when it's unset
 // instead of ever rendering "(build undefined)".
 // ---------------------------------------------------------------------------------------------
-export interface AboutModel { version: string; server: string }
+// `server` is null outside demo: the phone build talks to no Kompas server (the prototype's Server and
+// Telegram rows are the server variant's, demo-only in the hub), so About shows no server line.
+export interface AboutModel { version: string; server: string | null }
 export function aboutModel(demo: boolean): AboutModel {
   if (demo) return { version: '0.1 (build 42)', server: 'Kompas.Api 0.8' };
   const version = Constants.expoConfig?.version ?? '';
   const build = Constants.nativeBuildVersion as string | number | undefined;
-  return { version: build ? `${version} (build ${build})` : version, server: 'Kompas.Api 0.8' };
+  return { version: build ? `${version} (build ${build})` : version, server: null };
 }
 export function useAbout(): AboutModel { return aboutModel(useSession((s) => s.demo)); }

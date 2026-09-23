@@ -8,7 +8,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 beforeEach(() => {
   jest.useFakeTimers();
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: true });
   mockPush.mockClear();
 });
 afterEach(() => {
@@ -30,4 +30,12 @@ test('Send test message toasts, demo mode content', async () => {
   const { getByText } = await render(<Telegram />);
   await fireEvent.press(getByText('Send test message'));
   expect(useOverlay.getState().toast?.text).toBe('Test message sent');
+});
+
+// Closeout C: no Telegram bot in the phone build; outside demo no demo bot or chat id.
+test('outside demo the screen says it is not available and shows no demo bot', async () => {
+  useSession.setState({ demo: false });
+  const { getByTestId, queryByText } = await render(<Telegram />);
+  expect(getByTestId('screen-settings-telegram-unavailable')).toBeTruthy();
+  expect(queryByText(/kompas_mo_bot/)).toBeNull();
 });
