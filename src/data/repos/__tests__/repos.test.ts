@@ -4,10 +4,20 @@ import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
 import { getTransaction, getTransactionByHash, listCategories, listMerchantSuggestedCategories, listTransactions } from '../transactions';
 import { listUnlinkedReceipts } from '../receipts';
-import { getPrimaryLiabilityDueDay } from '../plan';
+import { getHubCounts, getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitmentDetails, listCommitments } from '../commitments';
+import { countCommitmentsToConfirm, fixedDueAndPaid, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
+import { listCandidates } from '../candidates';
+import { listLiabilityPurchases } from '../liabilities';
+import { countIncomeSourcesToConfirm } from '../income';
+import { listCalendarEvents, listProvisions } from '../provisions';
 import { buildFixed } from '@/hooks/useFixed';
+import { buildFixedDetail } from '@/hooks/useFixedDetail';
+import { buildBudgets } from '@/hooks/useBudgets';
+import { buildPlanHub } from '@/hooks/usePlan';
+import { buildProvisions } from '@/hooks/useProvisions';
+import { fixedSummary, perPeriod, perPeriodRange, provisionAnnual } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
@@ -19,6 +29,15 @@ import { planTotals } from '../plan';
 // The demo cycle is 24 Aug - 23 Sep 2026 (payday 24th); see src/data/demo/fixture.ts for the arithmetic.
 const CYCLE_START = '2026-08-24';
 const CYCLE_END = '2026-09-23';
+
+// task-5-fix3.md item 3: no ORDER BY meant this relied on SQLite's incidental rowid order — pin it now
+// that listBudgetsWithSpend has an explicit one.
+test('listBudgetsWithSpend orders rows to match the fixture/prototype BUDGETS order', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  expect(rows.map((r) => r.key)).toEqual(['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig']);
+});
 
 test('listBudgetsWithSpend sums variable spend to the fixture total (€ 642,70)', async () => {
   const { db } = makeTestDb();
@@ -265,4 +284,91 @@ test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce th
   const viaFixture = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: true, payday, commitments: fromFixture, due });
   expect(viaDb).toEqual(viaFixture);
   expect(viaDb.groups.map((g) => g.title)).toEqual(['Wonen', 'Verzekeringen', 'Abonnementen']);
+});
+
+/**
+ * task-5-fix3.md item 2: every non-demo branch (W4), exercised together against one real seeded db —
+ * `demo` is a runtime flag repos/builders take as a parameter, not something derived from the db's own
+ * content, so the same seeded fixture db doubles as "a real, non-demo database" here.
+ */
+test('demo: false exercises every non-demo branch end to end (repos through builders)', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+
+  // Repos (task-5-fix2.md ruling W4).
+  expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
+  expect(await listCandidates(db, false)).toEqual([]);
+  expect(await listLiabilityPurchases(db, false)).toEqual([
+    { name: 'bol.com', amountCents: 10300, noteNl: '', chip: null },
+  ]);
+  expect(await countIncomeSourcesToConfirm(db)).toBe(0);
+
+  // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
+  // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as
+  // expectedOn below.
+  const paidInCycle = await getCommitmentPaidThisCycle(db, 2, CYCLE_START, CYCLE_END);
+  expect(paidInCycle).toEqual({ iso: '2026-09-01', cents: 14500 });
+  const beforeCycle = await getCommitmentPaidThisCycle(db, 1, CYCLE_START, CYCLE_END);
+  expect(beforeCycle).toBeNull();
+
+  const commitments = await listCommitmentDetails(db);
+  const due = await fixedDueAndPaid(db, CYCLE_START, CYCLE_END);
+
+  // buildFixed: summary is composed from the real due/paid split, not the demo literal.
+  const fixedModel = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due });
+  expect(fixedModel.summary).toBe(
+    fixedSummary(formatCents(due.dueCents + due.paidCents, { whole: true }), formatCents(due.paidCents, { whole: true }), formatCents(due.dueCents, { whole: true }), 'nl'),
+  );
+
+  // buildBudgets: total is composed from the real budgets' limitCents and cycle dates.
+  const budgetRows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
+  const budgetsModel = buildBudgets({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, budgets: budgetRows, cycle: { start: CYCLE_START, end: CYCLE_END } });
+  expect(budgetsModel.total).toBe(
+    perPeriodRange(formatCents(budgetRows.reduce((a, b) => a + b.limitCents, 0), { whole: true }), '24 aug', '23 sep', 'nl'),
+  );
+
+  // buildPlanHub: budgets row is composed from budgetsTotalCents, not the demo literal.
+  const totals = await planTotals(db);
+  const hubCounts = await getHubCounts(db, false);
+  const candidates = await listCandidates(db, false);
+  const budgetsTotalCents = budgetRows.reduce((a, b) => a + b.limitCents, 0);
+  const hub = buildPlanHub({
+    state: null,
+    now: DEMO_NOW,
+    lang: 'nl',
+    demo: false,
+    payday: 24,
+    incomeCents: 0,
+    counts: hubCounts,
+    commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
+    candidates,
+    provisionsCents: totals.provisionsMonthlyCents,
+    goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
+    wishlist: [],
+    liabilitiesCents: totals.liabilitiesOutstandingCents,
+    budgetsTotalCents,
+    contracts: [],
+    alerts: [],
+  });
+  expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { whole: true }), 'nl'));
+
+  // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
+  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape.
+  const provisions = await listProvisions(db);
+  const calendarEvents = await listCalendarEvents(db);
+  const provisionsCents = provisions.reduce((a, p) => a + p.monthlySetAsideCents, 0);
+  const provisionsModel = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions, calendarEvents });
+  const vakantie = provisions.find((p) => p.label === 'Vakantie')!;
+  const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
+  const monthsFull = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { whole: true }), 'nl'));
+
+  // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
+  // still composes from the real paidThisCycle (fix #6).
+  const detail = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments, series: [], paidThisCycle: beforeCycle }, 1)!;
+  expect(detail.history).toEqual([]);
+  expect(detail.contract).toBeNull();
+  expect(detail.seriesCaption).toBe('');
+  expect(detail.status.tone).toBe('fine');
+  expect(detail.status.text).toContain('verwacht');
 });
