@@ -89,6 +89,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   end={{ x: 1, y: 1 }}
                   style={{ width: size.fab, height: size.fab, borderRadius: size.fab / 2, alignItems: 'center', justifyContent: 'center' }}
                 >
+                  {/* 1-head.html:145 `.fab svg{width:26px;height:26px;stroke-width:2.25}` */}
                   <Icon name="plus" size={26} color={palette.light['on-brand']} strokeWidth={2.25} />
                 </LinearGradient>
               </Press>

@@ -46,7 +46,7 @@ export function Ai() {
                   <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>
                     {task.value}
                   </LtrText>
-                  <Icon name="chev-r" size={20} color={color['ink-3']} />
+                  <Icon name="chev-r" color={color['ink-3']} />
                 </>
               }
               onPress={i === 0 ? () => openSheet('provider', { task: task.key }) : undefined}

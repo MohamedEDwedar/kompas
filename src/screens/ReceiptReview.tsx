@@ -7,7 +7,7 @@ import { MoneyText } from '@/components/MoneyText';
 import { Button } from '@/components/Button';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
-import { Icon } from '@/components/Icon';
+import { Icon, ICON_SM } from '@/components/Icon';
 import { KIND_WORD, KIND_COLOR } from './ReceiptDetail';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -55,7 +55,7 @@ export function ReceiptReview({ id }: { id: string }) {
         {receipt.transactionId != null && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
             <Txt style="meta" color={color['ink-2']}>{linkedTo(receipt.merchant, receipt.totalCents, dayNl, lang)}</Txt>
-            <Icon name="check" size={16} color={color.fine} />
+            <Icon name="check" size={ICON_SM} color={color.fine} />
           </View>
         )}
 

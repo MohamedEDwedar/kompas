@@ -70,7 +70,7 @@ export function Chat() {
             placeholderTextColor={color['ink-3']}
             style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
           />
-          <Icon name="send" size={20} color={color.brand} />
+          <Icon name="send" color={color.brand} />
         </View>
       </View>
     </KeyboardAvoidingView>

@@ -34,7 +34,7 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
   ];
   const row = (
     <View style={{ flex: 1, paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      {icon && <Icon name={icon} size={20} color={fg} />}
+      {icon && <Icon name={icon} color={fg} />}
       <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize, lineHeight }}>{label}</Txt>
     </View>
   );

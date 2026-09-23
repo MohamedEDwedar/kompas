@@ -40,7 +40,7 @@ export function Backup() {
               right={
                 <>
                   <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{backup.folder}</LtrText>
-                  <Icon name="chev-r" size={20} color={color['ink-3']} />
+                  <Icon name="chev-r" color={color['ink-3']} />
                 </>
               }
             />

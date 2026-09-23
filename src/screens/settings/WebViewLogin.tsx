@@ -44,7 +44,7 @@ export function WebViewLogin({ source }: { source: string }) {
           accessibilityLabel={t('sluiten', lang)}
           style={{ height: 32, marginStart: -4, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon name="x" size={20} color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
+          <Icon name="x" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
         </Press>
         <Txt style="meta" textStyle={{ flex: 1 }}>{t('log-in-bij-jumbo-daarna-keer-je-vanzelf-terug', lang)}</Txt>
       </View>

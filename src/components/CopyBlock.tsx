@@ -13,7 +13,7 @@ export function CopyBlock({ text }: { text: string }) {
   return (
     <View style={{ backgroundColor: color.sheet, borderRadius: radius.input, padding: 12, paddingStart: 14, flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
       <LtrText style="meta" color={color['ink-2']} textStyle={{ flex: 1 }}>{text}</LtrText>
-      <Icon name="copy" size={20} color={color['ink-2']} />
+      <Icon name="copy" color={color['ink-2']} />
     </View>
   );
 }

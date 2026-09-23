@@ -23,7 +23,7 @@ export function IconButton({ name, onPress, count, label }: { name: IconName; on
         ...boxShadow(shadow.card.slice(0, 1)),
       }}
     >
-      <Icon name={name} size={20} color={color['ink-2']} />
+      <Icon name={name} color={color['ink-2']} />
       {typeof count === 'number' && count > 0 && (
         <View
           testID="icon-button-count"

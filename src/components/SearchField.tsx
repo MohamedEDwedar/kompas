@@ -9,7 +9,7 @@ export function SearchField({ value, placeholder, onChange, trailing }: { value:
   const { color, radius } = useTheme();
   return (
     <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Icon name="search" size={20} color={color['ink-3']} />
+      <Icon name="search" color={color['ink-3']} />
       <TextInput
         value={value}
         onChangeText={onChange}

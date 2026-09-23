@@ -70,7 +70,7 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
                 style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
               >
                 <Txt>{tr(c.label, lang)}</Txt>
-                {c.key === selectedKey && <Icon name="check" size={20} color={color.brand} />}
+                {c.key === selectedKey && <Icon name="check" color={color.brand} />}
               </Press>
             ))}
           </View>

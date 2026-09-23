@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
-import { Icon } from './Icon';
+import { Icon, ICON_SM } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
 
@@ -14,7 +14,7 @@ export function Chip({ label, variant = 'default', categoryKey, status, sm, icon
   if (variant === 'filter') { h = 34; px = 12; fs = 14; lh = 20; bg = pressed ? color['brand-soft'] : color.sheet; border = pressed ? color.brand : color.rule; fg = pressed ? color.brand : color.ink; }
   const body = (
     <View style={{ height: h, paddingHorizontal: px, borderRadius: radius.chip, backgroundColor: bg, borderWidth: 1, borderColor: border, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
-      {icon && <Icon name={icon} size={16} color={fg} />}
+      {icon && <Icon name={icon} size={ICON_SM} color={fg} />}
       <Txt style="small" weight="500" color={fg} textStyle={{ fontSize: fs, lineHeight: lh }} numberOfLines={1}>{label}</Txt>
     </View>
   );

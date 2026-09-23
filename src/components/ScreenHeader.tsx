@@ -21,7 +21,7 @@ export function ScreenHeader({ title, sync, icons, back, right, afterBrandBar }:
       {back ? (
         <>
           <Press onPress={back.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, marginStart: -4 }}>
-            <Icon name="chev-l" size={20} color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
+            <Icon name="chev-l" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
             <Txt weight="500" color={color.brand}>{back.label}</Txt>
           </Press>
           <View style={{ flex: 1 }} />

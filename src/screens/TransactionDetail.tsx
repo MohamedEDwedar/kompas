@@ -143,7 +143,7 @@ export function TransactionDetail({ id }: { id: string }) {
                 onPress={() => router.push(`/receipts/${receipt.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}
               >
-                <Icon name="receipt" size={20} color={color['ink-2']} />
+                <Icon name="receipt" color={color['ink-2']} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   {/* ReceiptDetail.tsx's own productCount: a discount line isn't an "item" (fixture.ts's
                       comment on receipt id 2 — 15 rows, 14 items, discount doesn't count). */}

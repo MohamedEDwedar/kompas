@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
-import { Icon } from './Icon';
+import { Icon, ICON_SM } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { MoneyText } from './MoneyText';
@@ -43,7 +43,7 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt weight="500" color={mainColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tx.name}</Txt>
-          {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-2']} />}
+          {tx.hasReceipt && <Icon name="receipt" size={ICON_SM} color={color['ink-2']} />}
           {tx.needsReview && <Chip label="?" sm />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{...flex-wrap:wrap;column-gap:8px;row-gap:2px}`
