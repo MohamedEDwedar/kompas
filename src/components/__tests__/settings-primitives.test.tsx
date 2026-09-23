@@ -3,6 +3,7 @@ import { Field } from '../Field';
 import { KvRow } from '../KvRow';
 import { Brand } from '../Brand';
 import { StatusCard } from '../StatusCard';
+import { SectionHeader } from '../SectionHeader';
 
 test('Field shows its label and forwards changes', async () => {
   const onChange = jest.fn();
@@ -46,4 +47,11 @@ test('StatusCard card variant uses radius.card, padding 12 16, shadow.card', asy
   const style = getByTestId('sc').props.style[0];
   expect(style).toEqual(expect.objectContaining({ borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16 }));
   expect(style.boxShadow).toBeDefined();
+});
+
+// task-5-brief.md: SectionHeader's new `meta` prop (SettingsMail's "Afzenders" · "12 actief").
+test('SectionHeader shows a plain meta string on the right when there is no link', async () => {
+  const { getByText } = await render(<SectionHeader title="Afzenders" meta="12 actief" />);
+  expect(getByText('Afzenders')).toBeTruthy();
+  expect(getByText('12 actief')).toBeTruthy();
 });

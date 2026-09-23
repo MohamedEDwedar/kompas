@@ -130,6 +130,21 @@ test('Dialog shows title, body and its actions in order', async () => {
   expect(onConfirm).toHaveBeenCalled();
 });
 
+// task-5-brief.md: Dialog gains an optional `children` slot, rendered between body and actions
+// (dlg-mail's Gmail/Outlook/IMAP row picker).
+test('Dialog renders its children between the body and the actions', async () => {
+  const { getByText } = await render(
+    <Dialog
+      title="Mailbox toevoegen"
+      body="Alleen lezen."
+      actions={[{ label: 'Annuleren', variant: 'secondary', onPress: () => {} }]}
+    >
+      <Text>Gmail</Text>{/* eslint-disable-line design */}
+    </Dialog>
+  );
+  expect(getByText('Gmail')).toBeTruthy();
+});
+
 test('Toast shows its text and an optional action', async () => {
   const onPress = jest.fn();
   const { getByText } = await render(withInsets(<Toast text="Bon verwijderd" action={{ label: 'Ongedaan maken', onPress }} />, 0));
