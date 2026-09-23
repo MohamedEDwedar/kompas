@@ -195,7 +195,7 @@ describe('Backup outside demo', () => {
     for (const demoValue of ['Downloads/Kompas', 'set', 'today 14:02', '4,2 MB']) expect(queryByText(demoValue)).toBeNull();
     await fireEvent.press(getByText('Back up now'));
     expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
-    useOverlay.setState({ toast: null });
+    await act(() => useOverlay.setState({ toast: null }));
     await fireEvent.press(getByText('Restore'));
     expect(useOverlay.getState().dialog).toBeNull();
     expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');

@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { accounts, alerts, incomeSources, settings, transactions } from '@/data/schema';
@@ -81,7 +81,7 @@ test('Chat outside demo is the empty state (no demo thread leaks); demo keeps th
   const real = (await renderHook(() => useChat())).result.current;
   expect(real.thread).toBeNull();
   expect(real.suggestions).toHaveLength(4);
-  useSession.setState({ demo: true });
+  await act(() => useSession.setState({ demo: true }));
   expect((await renderHook(() => useChat())).result.current.thread).not.toBeNull();
 });
 
