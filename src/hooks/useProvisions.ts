@@ -29,6 +29,7 @@ export interface ProvisionModelRow {
   meta: string;
   amountText: string;
   coveredLabel: string | null; // "gedekt" / "niet gedekt", translated; null for the income row
+  covered: boolean | null; // drives the chip's status colour; null for the income row (no chip)
   income: boolean;
 }
 
@@ -73,6 +74,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
           : '',
       amountText: ids ? t(ids.monthlyId, i.lang) : perMonthSetAside(formatCents(p.monthlySetAsideCents, { whole: true }), i.lang),
       coveredLabel: t(p.covered ? 'gedekt' : 'niet-gedekt', i.lang),
+      covered: p.covered,
       income: false,
     };
   });
@@ -88,6 +90,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
         // Amounts never mirror per language (AGENTS.md §3).
         amountText: `+ ${formatCents(e.typicalAmountCents ?? 0, { whole: true })}`,
         coveredLabel: null,
+        covered: null,
         income: true,
       };
     });

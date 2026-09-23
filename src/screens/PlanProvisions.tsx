@@ -37,7 +37,7 @@ export function PlanProvisions() {
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <LtrText style="amount">{r.amountText}</LtrText>
-          {r.coveredLabel && <Chip label={r.coveredLabel} variant="status" status={r.coveredLabel === t('niet-gedekt', lang) ? 'tight' : 'fine'} sm />}
+          {r.coveredLabel && <Chip label={r.coveredLabel} variant="status" status={r.covered ? 'fine' : 'tight'} sm />}
         </View>
       </View>
     );

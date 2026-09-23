@@ -81,6 +81,9 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(m.rows.map((r) => r.meta)).toEqual(['juli · € 1.200 per jaar', 'januari · € 385 per jaar', 'april · € 400 per jaar', 'mei · inkomen']);
   expect(m.rows.map((r) => r.amountText)).toEqual(['€ 100 /mnd', '€ 32 /mnd', '€ 33 /mnd', '+ € 1.960']);
   expect(m.rows.map((r) => r.coveredLabel)).toEqual(['gedekt', 'gedekt', 'niet gedekt', null]);
+  // review fix (2026-09-23): `covered` is the raw boolean the chip's status colour reads — the screen
+  // must not re-derive it by string-comparing coveredLabel against a translated "niet gedekt".
+  expect(m.rows.map((r) => r.covered)).toEqual([true, true, false, null]);
   // task-7-brief.md: id (provision id for cost rows, calendar event id for the income row) — the
   // screen's own pressable/non-pressable split (3-scan-plan.html:146-149) keys off this.
   expect(m.rows.map((r) => r.id)).toEqual([1, 2, 3, 4]);

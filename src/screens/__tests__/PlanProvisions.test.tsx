@@ -18,10 +18,10 @@ const MODEL: ProvisionsModel = {
     { label: 'Oct', on: false, now: false }, { label: 'Nov', on: true, now: false }, { label: 'Dec', on: true, now: false },
   ],
   rows: [
-    { id: 1, label: 'Holiday', meta: 'July · € 1.200 per year', amountText: '€ 100 /mo', coveredLabel: 'covered', income: false },
-    { id: 2, label: 'Health excess', meta: 'January · € 385 per year', amountText: '€ 32 /mo', coveredLabel: 'covered', income: false },
-    { id: 3, label: 'MOT & maintenance', meta: 'April · € 400 per year', amountText: '€ 33 /mo', coveredLabel: 'not covered', income: false },
-    { id: 4, label: 'Holiday allowance', meta: 'May · income', amountText: '+ € 1.960', coveredLabel: null, income: true },
+    { id: 1, label: 'Holiday', meta: 'July · € 1.200 per year', amountText: '€ 100 /mo', coveredLabel: 'covered', covered: true, income: false },
+    { id: 2, label: 'Health excess', meta: 'January · € 385 per year', amountText: '€ 32 /mo', coveredLabel: 'covered', covered: true, income: false },
+    { id: 3, label: 'MOT & maintenance', meta: 'April · € 400 per year', amountText: '€ 33 /mo', coveredLabel: 'not covered', covered: false, income: false },
+    { id: 4, label: 'Holiday allowance', meta: 'May · income', amountText: '+ € 1.960', coveredLabel: null, covered: null, income: true },
   ],
 };
 
