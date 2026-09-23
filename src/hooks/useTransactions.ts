@@ -5,7 +5,7 @@ import { getPrimaryLiabilityDueDay } from '@/data/repos/plan';
 import { useClock } from '@/lib/clock';
 import { relativeDay, formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
-import { formatCents } from '@/lib/money';
+import { klarnaPlan as klarnaPlanText } from '@/i18n/compose';
 import { tr } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -50,7 +50,7 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
   const categoryKey = suggestedCategory?.key ?? raw.categoryKey;
   const categoryLabelNl = suggestedCategory?.label ?? raw.categoryLabel;
   const klarnaPlan = pending && ctx.klarnaDueDay != null
-    ? tr(`${3} × ${formatCents(Math.round(Math.abs(raw.amountCents) / 3))} · volgende ${formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'nl')}`, lang)
+    ? klarnaPlanText(3, Math.round(Math.abs(raw.amountCents) / 3), formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'nl'), lang)
     : null;
   return {
     id: raw.id,

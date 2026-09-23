@@ -200,3 +200,9 @@ export const weekRange = (startDay: string, endLabel: string, lang?: Lang) => tr
 // strings (formatCents). i18n/patterns.json has a real (non-"(function)") rule for this exact shape
 // (`^(€ [\d.,]+) van (€ [\d.,]+)$`), so this fully translates for any pair, not just the demo's.
 export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit}`, lang);
+
+// A pending purchase's instalment plan ("3 × € 34,33 · volgende 5 okt", TransactionRow's third line).
+// dayNl is a Dutch-source day label (formatDay(iso, 'nl')). i18n/patterns.json has a real rule for this
+// shape (prototype/parts/10-extra-i18n.html), so any count, amount and day translates, not just the demo's.
+export const klarnaPlan = (parts: number, partCents: number, dayNl: string, lang?: Lang) =>
+  tr(`${parts} × ${formatCents(partCents)} · volgende ${dayNl}`, lang);

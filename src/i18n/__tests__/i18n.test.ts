@@ -124,6 +124,9 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'en'), '7 – 13 Sep'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'en'), '€ 218 of € 253'],
+  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'en'), '3 × € 34,33 · next 5 Oct'],
+  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'en'), '4 × € 12,50 · next 12 Nov'],
+  ['klarnaPlan nl', () => compose.klarnaPlan(4, 1250, '12 nov', 'nl'), '4 × € 12,50 · volgende 12 nov'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -205,6 +208,8 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
+  ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × € 34,33 · التالي 5 أكتوبر'],
+  ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × € 12,50 · التالي 12 نوفمبر'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

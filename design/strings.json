@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-22T23:01:49.139Z",
+  "generated": "2026-09-23T00:11:08.461Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 824,
@@ -4311,6 +4311,11 @@
       "source": "/^(\\d+)× gekocht$/",
       "en": "$1× bought",
       "ar": "$1× مشتراة"
+    },
+    {
+      "source": "/^(\\d+) × (€ [\\d.,]+) · volgende (.+)$/",
+      "en": "$1 × $2 · next $3",
+      "ar": "$1 × $2 · التالي $3"
     },
     {
       "source": "/^termijn (\\d) van (\\d) · (.+)$/",
