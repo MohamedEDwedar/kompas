@@ -4,6 +4,7 @@ import { TabScreen } from '@/components/TabScreen';
 import { CycleSelector } from '@/components/CycleSelector';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { KvRow } from '@/components/KvRow';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { BarPair } from '@/components/charts/BarPair';
@@ -43,10 +44,8 @@ export function Insights() {
       />
 
       <Card style={{ marginTop: 12, paddingVertical: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
-          <Txt weight="400" color={color.ink} textStyle={{ fontSize: 16, lineHeight: 20 }}>{t('variabel-deze-periode', lang)}</Txt>
-          <MoneyText cents={model.variableCents} size="l" whole />
-        </View>
+        {/* 4-insights-settings.html:6 `.kv` with only a `.k b` label: KvRow's `bold` slot, no plain `k` text. */}
+        <KvRow bold={t('variabel-deze-periode', lang)} k={null} v={<MoneyText cents={model.variableCents} size="l" whole />} />
         {/* deltaCents is 0 only outside demo, where there is no previous period yet (final review I2). */}
         {model.deltaCents !== 0 && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
