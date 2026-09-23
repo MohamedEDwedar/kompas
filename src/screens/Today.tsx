@@ -248,7 +248,7 @@ export function Today() {
             <SectionHeader title={t('te-bevestigen', lang)} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip variant="count" icon="bank" label={fixedCostsCount(model.toConfirm.fixed, lang)} onPress={() => router.push('/plan/confirm')} />
-              <Chip variant="count" icon="receipt" label={receiptCount(model.toConfirm.receipts, lang)} onPress={() => router.push('/scan/review/demo-lidl-34-18')} />
+              <Chip variant="count" icon="receipt" label={receiptCount(model.toConfirm.receipts, lang)} onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')} />
             </View>
           </>
         )}

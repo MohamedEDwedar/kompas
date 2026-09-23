@@ -44,6 +44,12 @@ export async function countReceiptsToConfirm(db: Db): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** The oldest receipt still to confirm — where Today's receipts chip opens the review; null when none. */
+export async function firstReceiptToConfirm(db: Db): Promise<number | null> {
+  const [row] = await db.select({ id: receipts.id }).from(receipts).where(ne(receipts.status, 'confirmed')).orderBy(asc(receipts.purchasedAt), asc(receipts.id)).limit(1);
+  return row?.id ?? null;
+}
+
 export interface UnlinkedReceipt { id: number; merchant: string; source: string; purchasedAt: string; totalCents: number; itemCount: number }
 
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */

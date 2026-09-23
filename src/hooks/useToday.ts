@@ -3,7 +3,7 @@ import { getDb } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
-import { countReceiptsToConfirm } from '@/data/repos/receipts';
+import { countReceiptsToConfirm, firstReceiptToConfirm } from '@/data/repos/receipts';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
@@ -57,7 +57,7 @@ export interface TodayModel {
     perDayCents: number;
     days: number;
   } | null;
-  toConfirm: { fixed: number; receipts: number };
+  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowModel[];
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
@@ -81,7 +81,7 @@ export interface TodayInput {
   savingsCents: number;
   liabilitiesCents: number;
   balance: { cents: number; asOf: string; accounts: number } | null;
-  toConfirm: { fixed: number; receipts: number };
+  toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
 }
@@ -237,7 +237,7 @@ export function useToday() {
       // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
       // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
       // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
-      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest] = await Promise.all([
+      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest, receiptId] = await Promise.all([
         listAccounts(db),
         cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
         fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
@@ -247,6 +247,7 @@ export function useToday() {
         countReceiptsToConfirm(db),
         cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
         listTransactions(db, { limit: 2 }),
+        firstReceiptToConfirm(db),
       ]);
 
       const incomeCents = cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
@@ -272,7 +273,7 @@ export function useToday() {
         savingsCents: plan.savingsMonthlyCents,
         liabilitiesCents: plan.liabilitiesOutstandingCents,
         balance,
-        toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts },
+        toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts, receiptId },
         latest,
         lastSyncAt,
       });
