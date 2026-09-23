@@ -584,7 +584,7 @@ git commit -m "Phase 4: Insights groceries tree on the analytics engine"
 
 **Files:**
 - Create: `src/app/liabilities/instalments.ts`, `src/app/liabilities/__tests__/instalments.test.ts`, `src/data/repos/liabilities.ts`, `src/hooks/useLiabilities.ts`
-- Modify: `src/data/schema.ts` (+ `liability_purchases`, `liability_payments` tables in migration `0003_liabilities`), `src/data/seed/rules.ts` (Phase 1 seed: Klarna, Riverty, in3, ICS, loan providers → category `aflossing` kind `transfer`, label "Loan repayment"; add the `aflossing` category to the seed and the `category.aflossing` colour request through the prototype if it is missing from `theme/tokens.ts`), `src/screens/PlanLiabilities.tsx`, `src/components/sheets/LiabilityEdit.tsx`, `PurchaseAdd.tsx`, `src/hooks/useToday.ts` (`liabilitiesCents` from the repo), `src/app/sync/SyncOrchestrator.ts` (step `updateLiabilitiesFromInstalments`)
+- Modify: `src/data/schema.ts` (+ `liability_purchases`, `liability_payments` tables in the next generated migration, `0004_*` — `0003` is closeout A's `0003_stormy_the_executioner` (`transactions.refunded_at`); keep the drizzle-kit name, do not rename), `src/data/seed/rules.ts` (Phase 1 seed: Klarna, Riverty, in3, ICS, loan providers → category `aflossing` kind `transfer`, label "Loan repayment"; add the `aflossing` category to the seed and the `category.aflossing` colour request through the prototype if it is missing from `theme/tokens.ts`), `src/screens/PlanLiabilities.tsx`, `src/components/sheets/LiabilityEdit.tsx`, `PurchaseAdd.tsx`, `src/hooks/useToday.ts` (`liabilitiesCents` from the repo), `src/app/sync/SyncOrchestrator.ts` (step `updateLiabilitiesFromInstalments`)
 
 **Interfaces:**
 - Produces:
