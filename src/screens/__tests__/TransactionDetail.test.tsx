@@ -94,6 +94,17 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
   expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
 });
 
+test('outside demo a pending purchase shows no demo items, and no Klarna chip without a plan', async () => {
+  const { getByTestId, queryByText } = await renderScreen(base({
+    id: 45, name: 'Coolblue', merchantKey: 'coolblue', commitmentLabel: null, amountCents: -9000, hasReceipt: false, receiptId: null,
+    pending: true, mail: true, dateLabel: '11 Sep', accountShort: null, descriptionRaw: 'Coolblue', klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
+  }));
+  expect(getByTestId('screen-tx-detail-pending')).toBeTruthy();
+  expect(queryByText('Items')).toBeNull();
+  expect(queryByText(/Sneakers/)).toBeNull();
+  expect(queryByText('Klarna')).toBeNull();
+});
+
 // An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).
 test('an unknown transaction shows the not-found state; its button goes to Transactions', async () => {
   const { getByText, getByTestId } = await renderScreen(null);
