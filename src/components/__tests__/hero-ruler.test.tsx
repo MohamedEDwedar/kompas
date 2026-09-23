@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react-native';
+import { act, render, within } from '@testing-library/react-native';
 import { PaceRuler } from '../PaceRuler';
 import { HeroNumber } from '../HeroNumber';
 import { useSession } from '@/state/session';
@@ -23,7 +23,8 @@ test('in Arabic the tick shifts one tick-width toward the end, like the prototyp
     const { getByTestId } = await render(<PaceRuler categoryKey="boodschappen" label="Boodschappen" spentCents={31200} limitCents={48000} status="fine" elapsed={0.677} />);
     expect(getByTestId('ruler-tick').props.style).toEqual(expect.objectContaining({ start: '67.7%', transform: [{ translateX: 2 }] }));
   } finally {
-    useSession.setState({ lang: 'en' });
+    // The tree is still mounted, so restoring the language re-renders it: inside act, or React warns.
+    await act(async () => { useSession.setState({ lang: 'en' }); });
   }
 });
 
@@ -38,7 +39,8 @@ test('in Arabic the over-badge keeps "+ € 6" in reading order (LTR isolate), a
     const { getByTestId } = await render(<PaceRuler categoryKey="uiteten" label="Uit eten" spentCents={9600} limitCents={9000} status="over" elapsed={0.677} />);
     expect(within(getByTestId('ruler-over')).getByText('⁦+ € 6⁩')).toBeTruthy();
   } finally {
-    useSession.setState({ lang: 'en' });
+    // The tree is still mounted, so restoring the language re-renders it: inside act, or React warns.
+    await act(async () => { useSession.setState({ lang: 'en' }); });
   }
 });
 
