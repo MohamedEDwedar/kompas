@@ -33,7 +33,7 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
         <Avatar initials={initials} categoryKey="openstaand" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{tr(sourcesLabel, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>
         </View>
         {/* prototype/parts/4b-extra-screens.html:218 `.t-amount-l` shows the headline as whole euros
             ("€ 412", no cents) — the KvRow amounts below it keep the cents. */}
