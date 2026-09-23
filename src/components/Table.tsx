@@ -32,6 +32,18 @@ function normalLineHeight(fontSize: 14 | 12, lang: string): number {
   return fontSize === 14 ? 18 : 15;
 }
 
+type OnLayout = (e: LayoutChangeEvent) => void;
+
+// Column i's width from every column's max-/min-content and the row width (see the comment in Table).
+// Slack: a minWidth of max-content scaled by rowWidth / sumMax. Squeezed: Chrome's min→max interpolation.
+export function columnWidth(maxW: number[], minW: number[], rowWidth: number, i: number): { minWidth?: number; width?: number } {
+  const sumMax = maxW.reduce((a, w) => a + w, 0);
+  const sumMin = minW.reduce((a, w) => a + w, 0);
+  if (sumMax <= rowWidth) return { minWidth: maxW[i] * (rowWidth / sumMax) };
+  const f = sumMax > sumMin ? Math.min(1, Math.max(0, rowWidth - sumMin) / (sumMax - sumMin)) : 0;
+  return { width: minW[i] + (maxW[i] - minW[i]) * f };
+}
+
 export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; rulers?: (ReactNode | null)[] }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
@@ -45,97 +57,118 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
     return color.ink;
   };
 
-  // controller ruling AC: HTML's own auto table layout sizes every non-first column to the widest cell
-  // in that column across ALL rows (head included), then gives the first column whatever's left. The
-  // earlier `flexShrink:0` approach sized each column independently PER ROW instead, so one row's wider
-  // content (e.g. a bold "+ € 120" Totaal cell) never narrowed the label column in every other row the
-  // way a real table's shared column width does — the exact gap that left Compare's own long Arabic
-  // label ("القهوة والوجبات الخفيفة") one line short of the reference (task-11 report, "ids left
-  // planned"). Measured by watching every real cell's own onLayout (its natural, unconstrained width —
-  // these columns are never `alignItems:'stretch'`, so the Text's box is never forced wider by an
-  // applied column width) and keeping the running max per column index; once a column's width is set,
-  // narrower cells in it report a smaller onLayout width than the recorded max and are ignored, so this
-  // converges after one pass and never oscillates. `undefined` (pre-measurement) falls back to the
-  // previous per-row auto behaviour, same as before this ruling.
+  // HTML's auto table layout on a `width:100%` table (1-head.html:375) — controller ruling AC, the
+  // stage-exit fix and close-out triage #1. Every column's widths come from the hidden measure layer
+  // below, never from the real cells (whose widths are what gets set): max-content = its widest cell on
+  // one line, min-content = its widest single word.
+  //  - Slack (sum of max <= row width): the non-first columns get their max-content scaled by
+  //    rowWidth / sum, i.e. the spare width is shared in proportion to content width (reference
+  //    plan-budgets: Nibud/Your median/Limit each ~1.38x their content); the first column is flex:1 and
+  //    takes the rest. This is the earlier behaviour, unchanged.
+  //  - No slack (Arabic Compare's long date heads): each column gets
+  //    min + (max - min) * (rowWidth - sumMin) / (sumMax - sumMin), the interpolation Chrome uses —
+  //    measured on the prototype, ar compare's columns are 110.05 / 96.59 / 90.13 / 41.23 of 338, exactly
+  //    this formula. Cells then wrap inside their column (the two date heads onto two lines, the "+ € 120"
+  //    total too), as in design/reference/ar/insights-compare.png.
+  // Widths are ceil'd whole pixels (RN Web's onLayout rounds down: a 37.27px "€ 420" reports 37, which
+  // clipped cells to an ellipsis before) and only ever grow, so the measure converges in one pass.
   const columnCount = head.length;
-  const measured = useRef<number[]>(new Array(columnCount).fill(0));
-  const [colWidths, setColWidths] = useState<(number | undefined)[]>(() => new Array(columnCount).fill(undefined));
-  // Stage-exit fix (Phase 4): two gaps against the references (plan-budgets/plan-proposal/insights-
-  // compare, every language). (1) RN Web's onLayout reports a rounded-down whole-pixel width (a 37.27px
-  // "€ 420" reports 37), so a column pinned to exactly that `width` clipped its own widest cell into an
-  // ellipsis ("€ 4…", "Propo…"): columns now take `minWidth`, which never clamps the text. (2) HTML's
-  // auto layout on a `width:100%` table (1-head.html:375) hands any spare row width to EVERY column in
-  // proportion to its max-content width, not all of it to the first one (reference plan-budgets: Nibud/
-  // Your median/Limit each ~1.38× their content), so the first column's natural width is measured too
-  // and the non-first columns are scaled by rowWidth / sum while the row has slack. No slack (Compare's
-  // wide date heads) leaves scale at 1, i.e. the ruling-AC behaviour.
+  const maxRef = useRef<number[]>(new Array(columnCount).fill(0));
+  const minRef = useRef<number[]>(new Array(columnCount).fill(0));
+  const [maxW, setMaxW] = useState<number[]>(() => new Array(columnCount).fill(0));
+  const [minW, setMinW] = useState<number[]>(() => new Array(columnCount).fill(0));
   const [rowWidth, setRowWidth] = useState(0);
-  const reportWidth = useCallback((ci: number, e: LayoutChangeEvent) => {
+  const grow = useCallback((kind: 'max' | 'min', ci: number, e: LayoutChangeEvent) => {
+    const ref = kind === 'max' ? maxRef : minRef;
     const width = Math.ceil(e.nativeEvent.layout.width);
-    if (width <= measured.current[ci]) return;
-    measured.current[ci] = width;
-    setColWidths((prev) => {
+    if (width <= ref.current[ci]) return;
+    ref.current[ci] = width;
+    (kind === 'max' ? setMaxW : setMinW)((prev) => {
       const next = [...prev];
       next[ci] = width;
       return next;
     });
   }, []);
 
-  const known = colWidths.every((w) => w !== undefined);
-  const total = known ? colWidths.reduce<number>((a, w) => a + (w ?? 0), 0) : 0;
-  const scale = known && total > 0 && rowWidth > total ? rowWidth / total : 1;
-  const colMin = (i: number) => (colWidths[i] === undefined ? undefined : colWidths[i]! * scale);
+  const known = rowWidth > 0 && maxW.every((w) => w > 0);
+  const colWidth = (i: number) => (known ? columnWidth(maxW, minW, rowWidth, i) : {});
+  // th/td `text-align:end`: right in LTR; in Arabic the head cells are RTL (end = left) while the numeric
+  // body cells are `direction:ltr` (end = right). Only visible once a cell wraps.
+  const headAlign = lang === 'ar' ? 'left' : 'right';
+
+  const headText = (h: string, i: number, onLayout?: OnLayout) => (
+    <Txt weight="500" color={color['ink-2']} onLayout={onLayout} textStyle={{ fontSize: 12, lineHeight: headLineHeight, ...(i > 0 ? { textAlign: headAlign } : null) }}>
+      {h}
+    </Txt>
+  );
+  const labelText = (cell: Cell, onLayout?: OnLayout) => (
+    <Txt weight={cell.weight ?? '400'} color={toneColor(cell.tone)} onLayout={onLayout} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
+  );
+  const numText = (cell: Cell, onLayout?: OnLayout) => (
+    <LtrText weight={cell.weight ?? (cell.tone === 'edit' ? '600' : '400')} color={toneColor(cell.tone)} onLayout={onLayout} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight, textAlign: 'right' }}>
+      {cell.text}
+    </LtrText>
+  );
+  const subText = (sub: string, onLayout?: OnLayout) => <Txt style="small" color={color['ink-2']} onLayout={onLayout}>{sub}</Txt>;
+
+  // Every text the measure layer needs, with its column and its own renderer (same font, weight, size).
+  const measureItems: { ci: number; text: string; render: (text: string, onLayout: OnLayout) => ReactNode }[] = [
+    ...head.map((h, ci) => ({ ci, text: h, render: (x: string, on: OnLayout) => headText(x, ci, on) })),
+    ...rows.flatMap((row) => row.flatMap((cell, ci) => [
+      { ci, text: cell.text, render: (x: string, on: OnLayout) => (ci === 0 ? labelText({ ...cell, text: x }, on) : numText({ ...cell, text: x }, on)) },
+      ...(cell.sub ? [{ ci, text: cell.sub, render: (x: string, on: OnLayout) => subText(x, on) }] : []),
+    ])),
+  ];
+  const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
   return (
     <View>
+      {/* Measure layer: invisible, zero-size, hidden from accessibility (and so from RNTL queries), with a
+          10000px-wide inner box so every text reports its unwrapped width — once whole (max-content) and
+          once per word (min-content). */}
+      <View style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden', opacity: 0 }} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={{ position: 'absolute', width: 10000, alignItems: 'flex-start' }}>
+          {measureItems.map((m, k) => (
+            <View key={k} style={{ alignItems: 'flex-start' }}>
+              {m.render(m.text, (e) => grow('max', m.ci, e))}
+              {words(m.text).map((w, wi) => (
+                <View key={wi} style={{ alignItems: 'flex-start' }}>{m.render(w, (e) => grow('min', m.ci, e))}</View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </View>
       {/* prototype/parts/1-head.html:375-378 `.tbl{border-collapse:collapse}` / `.tbl th`/`.tbl td{padding:
-          Npx 0 Mpx}` — zero horizontal padding and no border-spacing, so real adjacent columns touch with
-          no gap at all; a `gap` here (an earlier, never-stress-tested approximation) ate real width that
-          the max-content sync above now needs — Compare's own wide date-range head columns left the label
-          column shorter than its own content once every column got its TRUE synced width, wrapping en/nl
-          rows ("Boodschappen", "Koffie & snacks") that the reference never wraps (task-11 controller
-          ruling AC fix-round-1 finding). */}
+          Npx 0 Mpx}` — zero horizontal padding and no border-spacing, so adjacent columns touch with no
+          gap (a `gap` here ate real width the column sizing above needs). */}
       <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
         {head.map((h, i) => (
-          <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { minWidth: colMin(i), flexShrink: 0, alignItems: 'flex-end' }}>
-            <Txt
-              weight="500"
-              color={color['ink-2']}
-              numberOfLines={1}
-              onLayout={(e) => reportWidth(i, e)}
-              textStyle={{ fontSize: 12, lineHeight: headLineHeight }}
-            >
-              {h}
-            </Txt>
+          <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { ...colWidth(i), flexShrink: 0, alignItems: 'flex-end' }}>
+            {headText(h, i)}
           </View>
         ))}
       </View>
       {rows.map((row, ri) => (
         <View key={ri}>
-          <View style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
+          {/* `.tbl td` sets no vertical-align, so cells take the table default (middle): in a row where
+              one cell wraps, the others centre on it (reference ar insights-compare). */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
             {row.map((cell, ci) =>
               ci === 0 ? (
                 // prototype/parts/1-head.html:377 `.tbl td:first-child{text-align:start}` has no
-                // line-clamp — a long label wraps in its flex:1 column (task-11 finding: Compare's own
-                // "Koffie & snacks" -> ar "القهوة والوجبات الخفيفة" wraps to 2 lines, design/reference/
-                // ar/insights-compare.png). No numberOfLines here, unlike the header row above (whose
-                // four short words never wrap in any of the three languages).
+                // line-clamp — a long label wraps in its flex:1 column (ar "القهوة والوجبات الخفيفة",
+                // design/reference/ar/insights-compare.png). No cell has numberOfLines: a squeezed column
+                // wraps, like the HTML table (triage #1).
                 <View key={ci} style={{ flex: 1, alignItems: 'flex-start' }}>
-                  <Txt weight={cell.weight ?? '400'} color={toneColor(cell.tone)} onLayout={(e) => reportWidth(0, e)} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
-                  {cell.sub && <Txt style="small" color={color['ink-2']} onLayout={(e) => reportWidth(0, e)}>{cell.sub}</Txt>}
+                  {labelText(cell)}
+                  {cell.sub && subText(cell.sub)}
                 </View>
               ) : (
-                <View key={ci} style={{ minWidth: colMin(ci), flexShrink: 0, alignItems: 'flex-end' }}>
-                  <LtrText
-                    weight={cell.weight ?? (cell.tone === 'edit' ? '600' : '400')}
-                    color={toneColor(cell.tone)}
-                    numberOfLines={1}
-                    onLayout={(e) => reportWidth(ci, e)}
-                    textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}
-                  >
-                    {cell.text}
-                  </LtrText>
-                  {cell.sub && <Txt style="small" color={color['ink-2']}>{cell.sub}</Txt>}
+                // `direction:ltr` cells: text-align:end is the column's right edge in every language, so in
+                // an RTL row (where flex-end is the left) Arabic aligns them to flex-start.
+                <View key={ci} style={{ ...colWidth(ci), flexShrink: 0, alignItems: lang === 'ar' ? 'flex-start' : 'flex-end' }}>
+                  {numText(cell)}
+                  {cell.sub && subText(cell.sub)}
                 </View>
               ),
             )}

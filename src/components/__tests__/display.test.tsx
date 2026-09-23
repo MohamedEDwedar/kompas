@@ -1,5 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { Table } from '../Table';
+import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
 import { HealthFigure } from '../HealthFigure';
 import { HealthBlock } from '../HealthBlock';
@@ -45,6 +45,18 @@ test('table cell weight: explicit 500/600 override the tone-based default', asyn
   expect(getByText('Totaal 600').props.style.fontFamily).toContain('SemiBold');
   expect(getByText('Plain').props.style.fontFamily).toContain('Regular');
   expect(getByText('€ 3').props.style.fontFamily).toContain('SemiBold'); // tone "edit" still defaults to 600
+});
+
+// Triage #1: the prototype's own ar insights-compare columns (Chrome, measured: max-content 136.38 /
+// 125.36 / 115.34 / 48.97, min-content 61.97 / 44.08 / 44.09 / 27.06, row 338) come out at 110.05 / 96.59 /
+// 90.13 / 41.23 — the squeezed interpolation must reproduce them; en compare (slack) keeps max × row/sum.
+test('table column widths follow HTML auto layout (squeezed and slack)', () => {
+  const max = [136.38, 125.36, 115.34, 48.97];
+  const min = [61.97, 44.08, 44.09, 27.06];
+  const got = max.map((_, i) => columnWidth(max, min, 338, i).width!);
+  [110.05, 96.59, 90.13, 41.23].forEach((want, i) => expect(got[i]).toBeCloseTo(want, 1));
+  const enMax = [100.52, 89.48, 85.28, 57.02];
+  expect(columnWidth(enMax, [60.78, 25.2, 25.2, 57.02], 338, 1).minWidth).toBeCloseTo(91.02, 1);
 });
 
 test('table skips the ruler row when null', async () => {
