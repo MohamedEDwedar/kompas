@@ -15,6 +15,7 @@ export interface ProposalTableRow {
   current: string;
   proposed: string;
   delta: { text: string; tone: 'tight' | 'ink-2' };
+  sub?: string;
 }
 
 export interface ProposalModel {
@@ -45,6 +46,10 @@ function toRow(r: ProposalRow, lang: Lang): ProposalTableRow {
     current: formatCents(r.currentCents, { whole: true }),
     proposed: formatCents(r.proposedCents, { whole: true }),
     delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { sign: 'plus', whole: true }), tone: 'tight' },
+    // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
+    // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
+    // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
+    sub: r.key === 'boodschappen' ? t('waarvan-snacks-drank-eur-71', lang) : undefined,
   };
 }
 

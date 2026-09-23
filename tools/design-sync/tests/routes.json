@@ -171,19 +171,19 @@
     },
     "plan-budgets": {
       "route": "/plan/budgets",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Budgets"
     },
     "plan-proposal": {
       "route": "/plan/proposal",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Proposal"
     },
     "plan-whatif": {
       "route": "/plan/what-if",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "What-if"
     },

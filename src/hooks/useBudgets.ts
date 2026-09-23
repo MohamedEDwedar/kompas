@@ -5,6 +5,7 @@ import { getSetting } from '@/data/repos/settings';
 import { t, tr } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { cycleFor } from '@/engine/cycle';
+import { paceStatus, elapsedFraction, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
@@ -14,10 +15,18 @@ export interface BudgetTableRow {
   nibud: string;
   median: string;
   limit: string;
+  // PlanBudgets' own PaceRuler row (Task 8 brief: `rulers[i] = <PaceRuler compact … />`) — the raw
+  // figures the screen composes the ruler from, not pre-rendered here (rulers are the screen's job).
+  spentCents: number;
+  limitCents: number;
+  status: PaceStatus;
 }
 
 export interface BudgetsModel {
   total: string;
+  // Cycle progress (0-1), same as Today's `model.cycle.elapsed / model.cycle.days` — every row's ruler
+  // tick sits at the same fraction, so it's one model field rather than duplicated per row.
+  elapsed: number;
   rows: BudgetTableRow[];
 }
 
@@ -33,14 +42,18 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
   // PlanBudgets meta share it) — see src/hooks/usePlan.ts's header comment: it doesn't reconcile with
   // summing the demo budgets' limitCents (€ 1.020). Reproduced as-is (ruling 0).
   const total = t('eur-1-120-per-periode-24-aug-23-sep', i.lang);
+  const cycle = cycleFor(i.payday, i.now);
   const rows: BudgetTableRow[] = i.budgets.map((b) => ({
     key: b.key,
     label: tr(b.label, i.lang),
     nibud: b.referenceCents != null ? formatCents(b.referenceCents, { whole: true }) : '—',
     median: b.medianCents != null ? formatCents(b.medianCents, { whole: true }) : '—',
     limit: formatCents(b.limitCents, { whole: true }),
+    spentCents: b.spentCents,
+    limitCents: b.limitCents,
+    status: paceStatus(b.spentCents, b.limitCents, cycle),
   }));
-  return { total, rows };
+  return { total, elapsed: elapsedFraction(cycle), rows };
 }
 
 export function useBudgets() {
