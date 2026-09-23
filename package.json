@@ -74,6 +74,7 @@
       "/data/__tests__/testDb.ts",
       "/hooks/__tests__/views.ts"
     ],
+    "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [
       "<rootDir>/src/test-utils/preloadNative.ts"
     ],
