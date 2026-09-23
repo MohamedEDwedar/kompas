@@ -13,6 +13,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { useActionToast } from '@/hooks/useActionToast';
 import { useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
@@ -30,6 +31,9 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
   const { openDialog, closeDialog, showToast } = useOverlay();
+  // The backup run and restore are Phase 1 Task 10: outside demo they say "Nog niet beschikbaar", never a
+  // silent no-op and never a result they did not produce.
+  const actionToast = useActionToast();
   const [includeReceipts, setIncludeReceipts] = useState(backup.includeReceipts);
   // Outside demo the switch is the stored choice (Phase 1 reads backup.includeImages when backing up).
   const onIncludeReceipts = (v: boolean) => {
@@ -70,7 +74,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
           style={{ marginTop: 24 }}
           onPress={() => {
             if (noFolder) showToast(t('kies-eerst-een-map', lang));
-            else if (demo) showToast(t('back-up-gemaakt-4-2-mb', lang)); // ponytail: exportBackup is Phase 1 Task 10
+            else actionToast(t('back-up-gemaakt-4-2-mb', lang));
           }}
         />
 
@@ -91,15 +95,14 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
           variant="secondary"
           style={{ marginTop: 24 }}
           onPress={() => {
-            if (noFolder || !backup.restoreFromNl) { if (noFolder) showToast(t('kies-eerst-een-map', lang)); return; }
+            if (noFolder) return showToast(t('kies-eerst-een-map', lang));
+            if (!backup.restoreFromNl) return actionToast(t('hersteld', lang));
             openDialog('restore', {
               title: t('back-up-herstellen', lang),
               body: restoreBody(backup.restoreFromNl, lang),
               actions: [
                 { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-                // ponytail: the real restore (document picker, decrypt, reload) is Phase 1 Task 10; until then
-                // only the demo claims it restored.
-                { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); if (demo) showToast(t('hersteld', lang)); } },
+                { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); actionToast(t('hersteld', lang)); } },
               ],
             });
           }}

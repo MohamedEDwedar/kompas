@@ -218,4 +218,30 @@ describe('Backup outside demo', () => {
     await fireEvent.press(getByText('Restore'));
     expect((useOverlay.getState().dialog?.props as { body: string }).body).toBe('This replaces all data on this phone with the backup from 1 Mar 09:15.');
   });
+
+  // Review M1: with a folder chosen, the run and the restore (Phase 1 Task 10) say so instead of doing nothing.
+  test('with a folder but no backup yet: Back up now and Restore say "Not available yet"; the restore dialog too', async () => {
+    await mockDb.insert(settings).values([{ key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' }]);
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Kompas');
+    await fireEvent.press(getByText('Back up now'));
+    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+    await act(() => useOverlay.setState({ toast: null }));
+    await fireEvent.press(getByText('Restore'));
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+  });
+
+  test('the restore dialog confirm outside demo says "Not available yet", not "Restored"', async () => {
+    await mockDb.insert(settings).values([
+      { key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' },
+      { key: 'backup.lastAt', value: JSON.stringify('2025-03-01T08:15:00.000Z'), updatedAt: 'x' },
+    ]);
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Kompas');
+    await fireEvent.press(getByText('Restore'));
+    const confirm = (useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] }).actions[1];
+    await act(() => confirm.onPress());
+    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+  });
 });
