@@ -20,12 +20,14 @@ const TABS: Record<string, { icon: IconName; labelId: string }> = {
 
 // The hidden (tabs) routes registered with `href: null` (app/(tabs)/_layout.tsx) have no button of their
 // own — each maps to the tab its own prototype screen's `data-tab` shows active instead (task-11
-// fix-round-1: Inbox/Chat → today; ReceiptDetail/PurchaseDetail → transactions).
+// fix-round-1: Inbox/Chat → today; ReceiptDetail/PurchaseDetail → transactions; D3 ruling 7: every
+// Settings screen is `data-tab="today"` too, prototype/parts/4-insights-settings.html:132 etc.).
 const ACTIVE_TAB_OVERRIDE: Record<string, string> = {
   inbox: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
   'purchases/[id]': 'transactions',
+  settings: 'index',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
