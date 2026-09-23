@@ -3,11 +3,15 @@ import { InsightsProduct } from '../InsightsProduct';
 import { useProduct, type ProductModel } from '@/hooks/useProduct';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { categoryColor } from '@/lib/theme';
+import { Sparkline } from '@/components/charts/Sparkline';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
 jest.mock('@/hooks/useProduct', () => ({ useProduct: jest.fn() }));
 const mockUseProduct = useProduct as unknown as jest.Mock;
+jest.mock('@/components/charts/Sparkline', () => ({ Sparkline: jest.fn(() => null) }));
+const mockSparkline = Sparkline as unknown as jest.Mock;
 
 const MODEL: ProductModel = {
   name: 'Banana',
@@ -63,4 +67,9 @@ test('the text link opens the item-edit sheet, not a Button (controller ruling 4
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Correct product or subcategory'));
   expect(useOverlay.getState().sheet).toEqual({ id: 'item-edit', props: undefined, instant: undefined });
+});
+
+test('the sparkline is pinned to the boodschappen category colour (ruling AD: prototype spark() dedupe fix)', async () => {
+  await renderScreen();
+  expect(mockSparkline.mock.calls[0][0]).toEqual(expect.objectContaining({ color: categoryColor('boodschappen') }));
 });

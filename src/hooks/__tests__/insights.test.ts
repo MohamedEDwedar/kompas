@@ -107,6 +107,12 @@ test('subcategory (Fruit) products, in the prototype order, with its own headlin
   expect(en.metaLabel).toBe('13 % of groceries · 9 visits');
   expect(en.deltaChip).toBe('+ € 6,10 vs last period');
 });
+test('subcategory product avatar initials stay Latin in Arabic (sliced from the Dutch source name, not the translated one)', () => {
+  // Prototype: PRODUCTS.map(p=>p[0].slice(0,2).toUpperCase()) (7b-extra-js.html:46), computed from the
+  // Dutch name in every language — design/reference/ar/insights-subcategory.png shows BA/AP/DR/MA/AA.
+  const ar = buildSubcategory(subcategoryInput('ar'), 'Fruit');
+  expect(ar.products.map((p) => p.initials)).toEqual(['BA', 'AP', 'DR', 'MA', 'AA']);
+});
 test('product detail (Banaan)', () => {
   const m = buildProduct({ now: DEMO_NOW, lang: 'nl', product: demoAnalytics.product }, 'Fruit', 'Banaan');
   expect(m.name).toBe('Banaan');

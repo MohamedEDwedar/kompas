@@ -68,3 +68,10 @@ test('the headline and CoverageBar render the model\'s own numbers', async () =>
   expect(getByText('€ 312')).toBeTruthy();
   expect(getByText('78 %')).toBeTruthy();
 });
+
+test('renders the three basket-compare stores in prototype order (Lidl, Jumbo, Albert Heijn)', async () => {
+  const { getAllByText } = await renderScreen();
+  const wanted = MODEL.basket.map((b) => b.store);
+  const found = getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(wanted);
+});

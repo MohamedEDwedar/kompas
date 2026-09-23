@@ -48,7 +48,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
             <RankedRow
               key={p.slug}
               name={p.name}
-              avatarInitials={p.name.slice(0, 2).toUpperCase()}
+              avatarInitials={p.initials}
               avatarKey="boodschappen"
               sub={boughtTimes(p.buys, lang)}
               amountCents={p.cents}

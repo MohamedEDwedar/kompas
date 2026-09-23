@@ -18,11 +18,11 @@ const MODEL: SubcategoryModel = {
   deltaChip: '+ € 6,10 vs last period',
   medianChip: 'median 6 periods € 37',
   products: [
-    { slug: 'banaan', name: 'Banana', buys: 6, cents: 1420, delta: '+ € 3,10', trend: 'up' },
-    { slug: 'appel', name: 'Apple', buys: 4, cents: 960, delta: '+ € 1,20', trend: 'flat' },
-    { slug: 'druiven', name: 'Grapes', buys: 3, cents: 840, delta: '+ € 2,90', trend: 'up' },
-    { slug: 'mandarijnen', name: 'Mandarins', buys: 2, cents: 520, delta: '− € 1,10', trend: 'down' },
-    { slug: 'aardbeien', name: 'Strawberries', buys: 1, cents: 440, delta: 'new', trend: 'flat' },
+    { slug: 'banaan', name: 'Banana', initials: 'BA', buys: 6, cents: 1420, delta: '+ € 3,10', trend: 'up' },
+    { slug: 'appel', name: 'Apple', initials: 'AP', buys: 4, cents: 960, delta: '+ € 1,20', trend: 'flat' },
+    { slug: 'druiven', name: 'Grapes', initials: 'DR', buys: 3, cents: 840, delta: '+ € 2,90', trend: 'up' },
+    { slug: 'mandarijnen', name: 'Mandarins', initials: 'MA', buys: 2, cents: 520, delta: '− € 1,10', trend: 'down' },
+    { slug: 'aardbeien', name: 'Strawberries', initials: 'AA', buys: 1, cents: 440, delta: 'new', trend: 'flat' },
   ],
 };
 
@@ -62,4 +62,11 @@ test('renders the headline meta and both chips', async () => {
   expect(getByText(MODEL.metaLabel)).toBeTruthy();
   expect(getByText(MODEL.deltaChip)).toBeTruthy();
   expect(getByText(MODEL.medianChip!)).toBeTruthy();
+});
+
+test('renders the avatar initials verbatim (Latin, from the model, never re-sliced from the translated name)', async () => {
+  const { getByText } = await renderScreen();
+  for (const p of MODEL.products) {
+    expect(getByText(p.initials)).toBeTruthy();
+  }
 });

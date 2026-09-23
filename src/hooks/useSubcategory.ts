@@ -15,6 +15,10 @@ import { useSession, type Lang } from '@/state/session';
 export interface SubcategoryProductRow {
   slug: string;
   name: string;
+  // Latin abbreviation for the RankedRow avatar, sliced from the Dutch source name (never the
+  // translated `name`) — matches the prototype's own PRODUCTS.map(p=>p[0].slice(0,2).toUpperCase())
+  // (7b-extra-js.html:46), which stays Latin in every language, e.g. ar: BA/AP/DR/MA/AA.
+  initials: string;
   buys: number;
   cents: number;
   delta: string;
@@ -58,7 +62,7 @@ export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryM
     metaLabel: shareOfParentVisits(row?.pct ?? 0, 'boodschappen', extra.visits, i.lang),
     deltaChip: vsPreviousPeriod(row?.delta ?? '± 0', i.lang),
     medianChip: extra.medianCents != null ? median6Periods(formatCents(extra.medianCents, { whole: true }), i.lang) : null,
-    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), name: tr(p.name, i.lang), delta: tr(p.delta, i.lang) })),
+    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: tr(p.name, i.lang), delta: tr(p.delta, i.lang) })),
   };
 }
 
