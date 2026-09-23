@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T14:18:43.356Z",
+  "generated": "2026-09-23T14:19:46.599Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 857,
@@ -4771,6 +4771,11 @@
       "source": "/^(\\d{1,2}:\\d{2}) · (\\d+) nieuw, (\\d+) dubbel$/",
       "en": "$1 · $2 new, $3 duplicates",
       "ar": "$1 · $2 جديدة، $3 مكررة"
+    },
+    {
+      "source": "/^Gedempt tot morgen (\\d{1,2}:\\d{2})$/",
+      "en": "Muted until tomorrow $1",
+      "ar": "مكتوم حتى الغد $1"
     }
   ],
   "months": {

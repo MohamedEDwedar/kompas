@@ -2642,7 +2642,9 @@ RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · vo
   [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'updated $1'],
   /* Settings → Diagnose on real data (closeout #57): one sync run's counts. The request-cap rule sits in
      9-i18n.html's RULES, ahead of the global "vandaag" rule that would otherwise take it. */
-  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 new, $3 duplicates']);
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 new, $3 duplicates'],
+  /* Meldingen → "Demp 24 uur" toast (closeout #59): the time the mute ends. */
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'Muted until tomorrow $1']);
 
 Object.assign(AR, {
 '*@klarna.com · 9 berichten':'*@klarna.com · 9 رسائل','+ € 3,10 vs vorige periode · stijgend':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs vorige periode':'+ € 6,10 مقارنة بالفترة السابقة','1 rekening · geen koppeling':'حساب واحد · بلا ربط','1 rekening · vernieuw toestemming':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 actief':'12 نشطًا','12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 vaste lasten':'12 تكلفة ثابتة','13 % van boodschappen · 9 bezoeken':'13 % من البقالة · 9 زيارات','13e maand':'الشهر الثالث عشر','2 afzenders':'مرسلان','2 afzenders gevonden':'وُجد مرسلان','2 aliassen':'اسمان بديلان','2 inkomen':'2 دخل','2 koppelingen · 1 verloopt':'ربطان · واحد ينتهي','2 koppelingen · 3 rekeningen':'ربطان · 3 حسابات','2 minuten · 4 transacties om in te delen':'دقيقتان · 4 معاملات للتصنيف','2 minuten. 4 transacties om in te delen.':'دقيقتان. 4 معاملات للتصنيف.','2 rekeningen · tot 12 mrt · bijgewerkt 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 aug · foto':'23 أغسطس · صورة','24 aug – 23 sep tegenover de vorige periode':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 aug · Betaalrekening NL•• •••• 1234':'24 أغسطس · الحساب الجاري NL•• •••• 1234','26 aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 dagen geleden':'قبل 3 أيام','3 × € 34,33 · volgende 5 okt':'3 × € 34,33 · التالي 5 أكتوبر','33 % van variabel':'33 % من المتغير','47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracten · 1 loopt binnenkort af':'5 عقود · واحد ينتهي قريبًا','6× deze periode · meestal zaterdag':'6× هذه الفترة · غالبًا السبت','9 keer, mediaan € 4,20. Grootste lek.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
@@ -2696,6 +2698,7 @@ AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,
   [/(\d+) bon\b/g, '$1 إيصال'],
   [/\b([3-9]|10) afzenders\b/g, '$1 مرسلين'], [/(\d+) afzenders\b/g, '$1 مرسلًا'],
   [/\bbijgewerkt (\d{1,2}:\d{1,2})/g, 'حُدّث $1'],
-  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 جديدة، $3 مكررة']);
+  [/^(\d{1,2}:\d{2}) · (\d+) nieuw, (\d+) dubbel$/, '$1 · $2 جديدة، $3 مكررة'],
+  [/^Gedempt tot morgen (\d{1,2}:\d{2})$/, 'مكتوم حتى الغد $1']);
 setLang(lang);
 </script>

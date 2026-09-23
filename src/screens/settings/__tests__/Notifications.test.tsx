@@ -2,7 +2,7 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { Notifications } from '../Notifications';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { setSetting } from '@/data/repos/settings';
+import { muteFor24h, setSetting } from '@/data/repos/settings';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -10,12 +10,16 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 // src/components/sheets/__tests__/sheets.test.tsx's QuietHours mock) — expo-sqlite has no native
 // module under jest-expo's component-test environment.
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
-jest.mock('@/data/repos/settings', () => ({ setSetting: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('@/data/repos/settings', () => ({
+  setSetting: jest.fn().mockResolvedValue(undefined),
+  muteFor24h: jest.fn().mockResolvedValue('2026-09-24T07:30:00.000Z'), // 09:30 in Amsterdam
+}));
 const mockSetSetting = setSetting as unknown as jest.Mock;
+const mockMute = muteFor24h as unknown as jest.Mock;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: false });
   mockPush.mockClear();
   mockSetSetting.mockClear();
 });
@@ -61,10 +65,21 @@ test('quiet hours row opens the quiet sheet', async () => {
   expect(useOverlay.getState().sheet?.id).toBe('quiet');
 });
 
-test('Mute 24 hours persists mutedUntil and toasts, even in demo mode', async () => {
+test('Mute 24 hours persists mutedUntil and toasts the prototype figure in demo mode', async () => {
   useSession.setState({ demo: true });
   const { getByText } = await render(<Notifications />);
   await fireEvent.press(getByText('Mute 24 hours'));
-  expect(mockSetSetting).toHaveBeenCalledWith({}, 'notifications.mutedUntil', expect.any(String));
+  expect(mockMute).toHaveBeenCalledWith({}, expect.any(Date));
   expect(useOverlay.getState().toast?.text).toBe('Muted until tomorrow 14:02');
+});
+
+test.each([
+  ['en', 'Mute 24 hours', 'Muted until tomorrow 09:30'],
+  ['nl', 'Demp 24 uur', 'Gedempt tot morgen 09:30'],
+  ['ar', 'كتم 24 ساعة', 'مكتوم حتى الغد 09:30'],
+] as const)('outside demo (%s) the toast composes the real mute end through mutedUntil', async (lang, button, toast) => {
+  useSession.setState({ demo: false, lang });
+  const { getByText } = await render(<Notifications />);
+  await fireEvent.press(getByText(button));
+  expect(useOverlay.getState().toast?.text).toBe(toast);
 });

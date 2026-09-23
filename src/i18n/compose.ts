@@ -281,6 +281,10 @@ export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API-sleutel (${p
 // (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
 export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bankverzoeken vandaag: ${used} van ${cap}`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
+
+// Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant
+// muteFor24h() returns. patterns.json has the rule, so any time translates.
+export const mutedUntil = (time: string, lang?: Lang) => tr(`Gedempt tot morgen ${time}`, lang);
 // Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets). No patterns.json
 // rule covers an arbitrary name/amount pair, so wishTitle degrades to a partial token pass outside the
 // demo's own "Sneakers · € 80" (which is also the literal id's own value — see i18n/en.json's null EN

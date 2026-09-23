@@ -478,5 +478,10 @@
     "source": "/^(\\d{1,2}:\\d{2}) · (\\d+) nieuw, (\\d+) dubbel$/",
     "en": "$1 · $2 new, $3 duplicates",
     "ar": "$1 · $2 جديدة، $3 مكررة"
+  },
+  {
+    "source": "/^Gedempt tot morgen (\\d{1,2}:\\d{2})$/",
+    "en": "Muted until tomorrow $1",
+    "ar": "مكتوم حتى الغد $1"
   }
 ]

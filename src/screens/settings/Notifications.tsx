@@ -14,7 +14,10 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useNotificationSettings } from '@/hooks/useSettingsDemo';
 import { getDb } from '@/data/db';
-import { setSetting } from '@/data/repos/settings';
+import { muteFor24h, setSetting } from '@/data/repos/settings';
+import { useClock } from '@/lib/clock';
+import { formatTime } from '@/lib/dates';
+import { mutedUntil } from '@/i18n/compose';
 import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html:256-284, Screen/SettingsNotifications. Quiet hours ("Stille
@@ -23,6 +26,8 @@ import { t } from '@/i18n';
 export function Notifications() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
   const { color, space } = useTheme();
   const { openSheet, showToast } = useOverlay();
   const model = useNotificationSettings();
@@ -57,13 +62,11 @@ export function Notifications() {
           label={t('demp-24-uur', lang)}
           variant="secondary"
           style={{ marginTop: 24 }}
-          onPress={() => {
-            void setSetting(getDb(), 'notifications.mutedUntil', new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
-            // ponytail: the toast text is the prototype's own literal ("Gedempt tot morgen 14:02" —
-            // prototype/parts/4-insights-settings.html:272 hardcodes it, not a template), so this stays
-            // t(id) rather than a real "muted until <time>" composer; add one with the Phase 6a
-            // scheduler, once there's a real expiry to format instead of always "tomorrow 14:02".
-            showToast(t('gedempt-tot-morgen-14-02', lang));
+          onPress={async () => {
+            const until = await muteFor24h(getDb(), now);
+            // Demo keeps the prototype's own figure ("Gedempt tot morgen 14:02", the demo's last sync time)
+            // rather than the demo clock's 14:10.
+            showToast(demo ? t('gedempt-tot-morgen-14-02', lang) : mutedUntil(formatTime(until), lang));
           }}
         />
 
