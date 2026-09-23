@@ -53,31 +53,35 @@ const HUB_ROUTES: Record<HubKey, string> = {
 };
 
 // icon/tile-colour pairs read off the prototype's `--c:var(--cat-*)`/`--c:var(--color-brand)` per row
-// (line 137-148); labelId/value per the task-2 brief's exact list.
+// (line 137-148); label/value per the task-2 brief's exact list.
+//
+// AI/Telegram labels: 'ai'/'telegram' ids don't exist in i18n/nl.json or design/strings.json (checked;
+// 'bank'/'test' do, despite en:null, via t()'s Dutch fallback). Checked the actual rendering instead of
+// guessing (fix-round-1 review): design/reference/{en,nl,ar}/settings.png all three show the bare
+// literals "AI" and "Telegram" (prototype/parts/4-insights-settings.html:141,144 — no dict entry to
+// translate them means the prototype's own JS falls back to the Dutch source unchanged, in every
+// language) — so `tr('AI', lang)` / `tr('Telegram', lang)` is the right port, not a design-change gap.
 const HUB_DEFS: {
-  key: HubKey; labelId: string; icon: IconName; tileColor: () => string; value: (lang: Lang) => string; demoOnly?: boolean;
+  key: HubKey; label: (lang: Lang) => string; icon: IconName; tileColor: () => string; value: (lang: Lang) => string; demoOnly?: boolean;
 }[] = [
-  { key: 'server', labelId: 'server', icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('verbonden-42-ms', l), demoOnly: true },
-  { key: 'banks', labelId: 'banken', icon: 'bank', tileColor: brand, value: (l) => t('2-koppelingen-1-verloopt', l) },
-  { key: 'receipts', labelId: 'bonnen', icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
-  { key: 'mail', labelId: 'e-mail', icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
-  // AI/Telegram labels: 'ai'/'telegram' ids don't exist in i18n/nl.json or design/strings.json (checked;
-  // 'bank'/'test' do, despite en:null, via t()'s Dutch fallback) — literal via tr() until the controller
-  // adds them through the design-change path (task-2-brief.md's read-first note); listed in the report.
-  { key: 'ai', labelId: 'ai', icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
-  { key: 'import', labelId: 'importeren', icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
-  { key: 'backup', labelId: 'back-up', icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('laatste-vandaag-14-02', l) },
-  { key: 'telegram', labelId: 'telegram', icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
-  { key: 'notifications', labelId: 'meldingen', icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('stil-22-00-07-00', l) },
-  { key: 'language', labelId: 'taal-thema', icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-licht', l) },
-  { key: 'diagnostics', labelId: 'diagnose', icon: 'activity', tileColor: () => categoryColor('overig'), value: () => '' },
-  { key: 'about', labelId: 'over', icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
+  { key: 'server', label: (l) => t('server', l), icon: 'settings', tileColor: () => categoryColor('contracten'), value: (l) => t('verbonden-42-ms', l), demoOnly: true },
+  { key: 'banks', label: (l) => t('banken', l), icon: 'bank', tileColor: brand, value: (l) => t('2-koppelingen-1-verloopt', l) },
+  { key: 'receipts', label: (l) => t('bonnen', l), icon: 'receipt', tileColor: () => categoryColor('uiteten'), value: (l) => t('lidl-ah-jumbo', l) },
+  { key: 'mail', label: (l) => t('e-mail', l), icon: 'chat', tileColor: () => categoryColor('openstaand'), value: (l) => t('gmail-12-afzenders', l) },
+  { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
+  { key: 'import', label: (l) => t('importeren', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
+  { key: 'backup', label: (l) => t('back-up', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('laatste-vandaag-14-02', l) },
+  { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
+  { key: 'notifications', label: (l) => t('meldingen', l), icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('stil-22-00-07-00', l) },
+  { key: 'language', label: (l) => t('taal-thema', l), icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-licht', l) },
+  { key: 'diagnostics', label: (l) => t('diagnose', l), icon: 'activity', tileColor: () => categoryColor('overig'), value: () => '' },
+  { key: 'about', label: (l) => t('over', l), icon: 'kompas', tileColor: brand, value: (l) => t('kompas-0-1', l) },
 ];
 
 export function hubRows({ demo, lang }: { demo: boolean; lang: Lang }): HubRow[] {
   return HUB_DEFS.filter((d) => demo || !d.demoOnly).map((d) => ({
     key: d.key,
-    label: t(d.labelId, lang),
+    label: d.label(lang),
     value: d.value(lang),
     tile: { icon: d.icon, color: d.tileColor() },
     route: HUB_ROUTES[d.key],

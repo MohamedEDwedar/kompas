@@ -36,6 +36,21 @@ test('hub rows translate to English', () => {
   expect(server.value).toBe('connected · 42 ms');
 });
 
+// fix-round-1: labels for ids that don't exist in i18n/nl.json (like a typo'd id) silently fall back to
+// the raw id itself (t()'s `?? id` fallback) instead of failing loudly — assert every row's label in
+// every language so a regression like that fails here instead of only showing up as a lowercase slug on
+// screen. 'AI'/'Telegram' are proper nouns with no dict entry in any language (checked design/reference/
+// {en,nl,ar}/settings.png — all three show the bare literal), so tr() passes them through unchanged.
+const HUB_LABELS: Record<'nl' | 'en' | 'ar', Record<string, string>> = {
+  nl: { server: 'Server', banks: 'Banken', receipts: 'Bonnen', mail: 'e-mail', ai: 'AI', import: 'Importeren', backup: 'Back-up', telegram: 'Telegram', notifications: 'Meldingen', language: 'Taal & thema', diagnostics: 'Diagnose', about: 'Over' },
+  en: { server: 'Server', banks: 'Banks', receipts: 'Receipts', mail: 'e-mail', ai: 'AI', import: 'Import', backup: 'Backup', telegram: 'Telegram', notifications: 'Notifications', language: 'Language & theme', diagnostics: 'Diagnostics', about: 'About' },
+  ar: { server: 'الخادم', banks: 'البنوك', receipts: 'الإيصالات', mail: 'بريد', ai: 'AI', import: 'استيراد', backup: 'النسخ الاحتياطي', telegram: 'Telegram', notifications: 'الإشعارات', language: 'اللغة والمظهر', diagnostics: 'التشخيص', about: 'حول' },
+};
+test.each(['nl', 'en', 'ar'] as const)('every hub row has a real label, not its raw id (%s)', (lang) => {
+  const byKey = Object.fromEntries(hubRows({ demo: true, lang }).map((r) => [r.key, r.label]));
+  expect(byKey).toEqual(HUB_LABELS[lang]);
+});
+
 test('banks summary and the three connections (ABN AMRO, bunq, CAMT import)', () => {
   const m = banksModel('nl');
   expect(m.summary).toBe('2 koppelingen · 3 rekeningen');
