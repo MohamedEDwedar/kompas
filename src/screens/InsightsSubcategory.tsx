@@ -17,6 +17,7 @@ import { boughtTimes } from '@/i18n/compose';
 export function InsightsSubcategory({ sub }: { sub: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: m } = useSubcategory(sub);
 
@@ -57,7 +58,8 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
             />
           ))}
         </List>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('merk-en-verpakking-zijn-samengevoegd-bananen-1-k', lang)}</Txt>
+        {/* The bananas example is the demo's own product merge. */}
+        {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('merk-en-verpakking-zijn-samengevoegd-bananen-1-k', lang)}</Txt>}
       </ScrollView>
     </View>
   );

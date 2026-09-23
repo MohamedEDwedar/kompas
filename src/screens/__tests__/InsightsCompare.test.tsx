@@ -20,13 +20,13 @@ const MODEL: CompareModel = {
 };
 
 function renderScreen() {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: true });
   mockUseCompare.mockReturnValue({ data: MODEL });
   return render(<InsightsCompare />);
 }
 
 afterEach(() => {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: false });
   mockBack.mockClear();
   mockUseCompare.mockClear();
 });
@@ -48,4 +48,12 @@ test('switching the Segmented control re-queries useCompare with the selected mo
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Median 6'));
   expect(mockUseCompare).toHaveBeenLastCalledWith('median');
+});
+
+test('outside demo the narration is "Nothing yet", never the demo sentence', async () => {
+  useSession.setState({ state: null, lang: 'en', demo: false });
+  mockUseCompare.mockReturnValue({ data: MODEL });
+  const { getByText, queryByText } = await render(<InsightsCompare />);
+  expect(queryByText(/Your variable spending was € 642/)).toBeNull();
+  expect(getByText('Nothing yet')).toBeTruthy();
 });

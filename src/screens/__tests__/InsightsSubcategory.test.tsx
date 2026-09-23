@@ -27,13 +27,13 @@ const MODEL: SubcategoryModel = {
 };
 
 function renderScreen() {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: true });
   mockUseSubcategory.mockReturnValue({ data: MODEL });
   return render(<InsightsSubcategory sub="fruit" />);
 }
 
 afterEach(() => {
-  useSession.setState({ state: null, lang: 'en' });
+  useSession.setState({ state: null, lang: 'en', demo: false });
   mockPush.mockClear();
   mockBack.mockClear();
 });
@@ -69,4 +69,11 @@ test('renders the avatar initials verbatim (Latin, from the model, never re-slic
   for (const p of MODEL.products) {
     expect(getByText(p.initials)).toBeTruthy();
   }
+});
+
+test('outside demo the demo bananas note is not shown', async () => {
+  useSession.setState({ state: null, lang: 'en', demo: false });
+  mockUseSubcategory.mockReturnValue({ data: MODEL });
+  const { queryByText } = await render(<InsightsSubcategory sub="fruit" />);
+  expect(queryByText(/bananas/i)).toBeNull();
 });

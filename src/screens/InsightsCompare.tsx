@@ -18,6 +18,7 @@ const MODES: CompareMode[] = ['previous', 'year', 'median'];
 export function InsightsCompare() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const [modeIndex, setModeIndex] = useState(0);
   const { data: m } = useCompare(MODES[modeIndex]);
@@ -51,7 +52,12 @@ export function InsightsCompare() {
         </Card>
 
         <SectionHeader title={t('waar-ging-het-geld-heen', lang)} />
-        <Narration toolChip={t('opgezocht-periodeoverzicht-stijgers-patronen', lang)} text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer-2', lang)} fontSize={16} />
+        {/* The AI narration is a demo literal; the real one is the AI phase's. */}
+        {demo ? (
+          <Narration toolChip={t('opgezocht-periodeoverzicht-stijgers-patronen', lang)} text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer-2', lang)} fontSize={16} />
+        ) : (
+          <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+        )}
       </ScrollView>
     </View>
   );
