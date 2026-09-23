@@ -5,19 +5,21 @@ import { useTheme, tint } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 
-// The one Dial mark drawing: ring, north tick, optional faint E/S/W ticks, needle
-// (prototype/parts/7-js.html:257 `MARK`, inserted into every header, and the same paths hand-authored
-// at 72px in prototype/parts/4c-extra-screens.html:201's AboutLockup). `on` is always literal white —
+// The one Dial mark drawing: ring, hero-glow north tick, faint E/S/W ticks, needle — the single MARK
+// template the prototype inserts into every header alike, at 24px, 30px and 72px
+// (prototype/parts/7-js.html:257,260,264 `MARK`, and the same paths hand-authored at 72px in
+// prototype/parts/4c-extra-screens.html:201's AboutLockup). `on` is always literal white —
 // BrandMini/BrandBar's own comment: "the prototype mark is literally white in both themes" — so it's
 // never `color['on-brand']` (dark theme's on-brand is near-black, meant for text on brand-soft chips,
 // not this mark). Shared here so BrandMini/BrandBar/Brand render one implementation instead of three
-// copies of the same five SVG nodes.
-export function DialMark({ markSize, on, northStroke, ticks }: { markSize: number; on: string; northStroke: string; ticks?: boolean }) {
+// copies of the same five SVG nodes, at every size — the prototype's MARK is one template, not a
+// size-conditional one, so this draws the same five nodes regardless of `markSize`.
+export function DialMark({ markSize, on, northStroke }: { markSize: number; on: string; northStroke: string }) {
   return (
     <Svg width={markSize} height={markSize} viewBox="0 0 24 24">
       <Circle cx={12} cy={12} r={8.2} fill="none" stroke={on} strokeWidth={1.5} />
       <Path d="M12 1.8v2.6" stroke={northStroke} strokeWidth={2.2} strokeLinecap="round" />
-      {ticks && <Path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke={on} strokeOpacity={0.55} strokeWidth={1.5} strokeLinecap="round" />}
+      <Path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke={on} strokeOpacity={0.55} strokeWidth={1.5} strokeLinecap="round" />
       <Path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill={on} />
     </Svg>
   );
@@ -28,17 +30,15 @@ const MARK = { 24: 15, 30: 19, 72: 44 } as const;
 
 // Settings' general-purpose brand tile (task-1-brief.md's Brand): the gradient tile + Dial mark at
 // the three sizes the prototype uses it — 24 (sub-screen `.brand-mini`), 30 (`.brandbar` tab-root
-// mark, BrandBar.tsx already owns that call site) and 72 (AboutLockup). Ticks are omitted at 24 per
-// the brief (too small to read, and `.brand-mini`'s CSS never shows a shadow either); BrandBar's
-// existing 30px mark keeps its own tick-less rendering (D1, already gated) rather than being switched
-// to this component's ticked one, to avoid a visual regression on already-passing screens — see the
-// task-1 report for this decision.
+// mark) and 72 (AboutLockup). BrandMini/BrandBar render this directly (controller ruling: one Dial
+// mark everywhere) rather than duplicating the tile.
 export function Brand({ size = 30, shadow = true }: { size?: 24 | 30 | 72; shadow?: boolean }) {
   const { color, shadow: sh } = useTheme();
   const on = palette.light['on-brand'];
   // prototype/parts/1-head.html:108 `.mark-sm`'s box-shadow (30px tile): 0 4px 10px at 28% of
   // hero-1 — not a preset shadow.* token (BrandBar.tsx's own comment: "shadow.card's own preset
   // shadow didn't match this one"), so it's built the same way here rather than reused from `sh`.
+  // 24px never gets a shadow (`.brand-mini .mark-sm{box-shadow:none}`).
   const shadowStyle =
     shadow && size === 72 ? boxShadow(sh.hero)
     : shadow && size === 30 ? boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }])
@@ -51,7 +51,7 @@ export function Brand({ size = 30, shadow = true }: { size?: 24 | 30 | 72; shado
       style={[{ width: size, height: size, borderRadius: RADIUS[size], alignItems: 'center', justifyContent: 'center' }, shadowStyle]}
     >
       <View testID="brand-mark" style={[{ direction: 'ltr' }]}>
-        <DialMark markSize={MARK[size]} on={on} northStroke={color['hero-glow']} ticks={size > 24} />
+        <DialMark markSize={MARK[size]} on={on} northStroke={color['hero-glow']} />
       </View>
     </LinearGradient>
   );

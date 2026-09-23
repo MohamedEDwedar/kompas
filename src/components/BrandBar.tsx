@@ -1,13 +1,10 @@
 import { View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { DialMark } from './Brand';
+import { Brand } from './Brand';
 import { Txt } from './primitives/Txt';
 import { IconButton } from './IconButton';
 import { Press } from './primitives/Pressable';
 import type { IconName } from './icons.gen';
-import { useTheme, tint } from '@/lib/theme';
-import { boxShadow } from '@/lib/shadow';
-import { color as palette } from '@theme';
+import { useTheme } from '@/lib/theme';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
 
@@ -17,7 +14,6 @@ import { useSession } from '@/state/session';
 // instead (`.brand-mini`) — out of scope here since Task 7 only covers Today's own header.
 export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => void; count?: number; label: string }[] }) {
   const { color, space } = useTheme();
-  const white = palette.light['on-brand']; // prototype mark is literally white in both themes, like HeroNumber's
   const set = useSession((s) => s.set);
   const demo = useSession((s) => s.demo);
   // Demo mode is reachable on web through `?demo=1`, and on a device through nothing at all: native
@@ -31,18 +27,7 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8, paddingHorizontal: space.screen }}>
       <Press onLongPress={devToggleDemo} disabled={!devToggleDemo} hitSlop={12}>
-      <LinearGradient
-        colors={[color['hero-1'], color['hero-2']]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        // prototype/parts/1-head.html:108 .mark-sm's box-shadow: offset 0/4, blur 10, colour at 28%
-        // opacity — that colour is exactly color.hero-1 (theme/tokens.ts) tinted, so it's built with
-        // the tint() helper rather than a literal per AGENTS.md's no-colour-literal rule
-        // (shadow.card's own preset shadow didn't match this one).
-        style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', ...boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }]) }}
-      >
-        <DialMark markSize={19} on={white} northStroke={tint(white, 0.85)} />
-      </LinearGradient>
+        <Brand size={30} />
       </Press>
       <Txt weight="600" color={color.ink} textStyle={{ fontSize: 18, lineHeight: 24, letterSpacing: -0.36, flex: 1 }}>{t('kompas')}</Txt>
       {icons && icons.length > 0 && (

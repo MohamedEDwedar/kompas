@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
-import { Field as FieldRow } from './primitives/Field';
+import { FieldShell } from './primitives/Field';
 import { LtrText } from './primitives/LtrText';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
@@ -11,16 +11,17 @@ import { useSession } from '@/state/session';
 // the border brand and adds a 3px brand-soft ring — RN has no `:focus-within`, so focus state is
 // tracked locally. `readOnly` shows the value as static (LTR-forced) text instead of a TextInput, for
 // masked/secret values that are never edited in place. `ltr` forces the input itself LTR (URLs, keys,
-// times), independent of `readOnly`. The "label above a row, margin-top 16" shell is the same shape as
-// `primitives/Field.tsx`'s own `Field` (built for the sheets in Task 8) — reused here rather than
-// duplicated; this component adds the settings-specific row (focus ring, secure/readOnly/ltr/trailing)
-// that its TextField doesn't need.
+// times), independent of `readOnly`. The "label above a row, margin-top 16" shell is
+// `primitives/Field.tsx`'s `FieldShell` (renamed from `Field` per controller ruling — `Field` is this
+// module's canonical export now, built for the sheets in Task 8) — reused here rather than duplicated;
+// this component adds the settings-specific row (focus ring, secure/readOnly/ltr/trailing) that
+// `primitives/Field.tsx`'s TextField doesn't need.
 export function Field({ label, value, placeholder, onChange, secure, readOnly, ltr, trailing, testID }: { label: string; value?: string; placeholder?: string; onChange?: (v: string) => void; secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    <FieldRow label={label}>
+    <FieldShell label={label}>
       <View
         style={[
           { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: focused ? color.brand : color.rule, paddingHorizontal: 14 },
@@ -44,6 +45,6 @@ export function Field({ label, value, placeholder, onChange, secure, readOnly, l
         )}
         {trailing}
       </View>
-    </FieldRow>
+    </FieldShell>
   );
 }
