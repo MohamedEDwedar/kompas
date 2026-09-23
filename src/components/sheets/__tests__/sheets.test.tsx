@@ -142,7 +142,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
   const sheet = useOverlay.getState().sheet!;
   expect(sheet.id).toBe('category-pick');
   expect(sheet.props?.selectedKey).toBe('kleding');
-  (sheet.props!.onSelect as (k: string | null) => void)('overig');
+  await act(async () => (sheet.props!.onSelect as (k: string | null) => void)('overig'));
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120' } }));
 });
 
