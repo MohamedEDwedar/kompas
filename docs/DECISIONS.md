@@ -183,3 +183,43 @@ screens that show them are built (the prototype is the source of truth, so the p
   decides the amount); rows without that key stay at their current limit regardless of median. Until Phase 8 builds
   the real proposal (variance analysis over the last 6 periods, per the prototype's copy on that screen), callers
   populate `proposedCents` themselves for the rows they want in the cut set. | task-4-brief.md ruling A; Phase 8
+
+## 2026-09-23 — Stage D2 execution facts (Task 5: demo analytics, repositories, hooks)
+
+- **Irreconcilable literal totals.** Several prototype screens show a headline total that does not equal
+  the sum of the rows underneath it: Insights' "Variabel deze periode € 642 · + € 120" and the Compare
+  table's totals row ("€ 642" / "€ 522" / "+ € 120") don't match summing `BUDGETS.spent` (€ 642,70) or
+  `PREV` (€ 582); PlanHub's and PlanBudgets' "€ 1.120 per periode" doesn't match summing the demo budgets'
+  `limitCents` (€ 1.020). Each is reproduced as the prototype's own literal cents figure (`variableHeadlineCents`/
+  `variablePrevHeadlineCents` in `src/data/demo/analytics.ts`; `eur-1-120-per-periode(-24-aug-23-sep)` looked
+  up by id in `usePlan.ts`/`useBudgets.ts`) rather than derived — same pattern as ruling K's groceries-rounding
+  note. Phase 4/8 give these a real formula once one exists.
+- **Plan hub badge counts.** `Screen/Plan`'s three chip badges ("12 vaste lasten", "2 inkomen", "2 afzenders")
+  are literal prototype numbers, not `candidates.length` — the fixture's candidate data (`src/data/repos/candidates.ts`
+  CANDIDATES, ported from `7-js.html`'s CANDIDATES) only carries the 5 rows the To-Confirm screen renders in
+  detail. `buildPlanHub`'s `counts` is the literal `{ fixed: 12, income: 2, senders: 2 }`.
+  `src/data/repos/candidates.ts` also documents that CANDIDATES uses its own amount/cadence per merchant,
+  independent of `commitments` (e.g. Sportschool € 29,99 there vs € 29,00 as a confirmed commitment) — a
+  prototype inconsistency, reproduced per-screen rather than reconciled.
+- **PlanFixed's per-row status has no formula in the prototype JS** (the screen is static markup). Reverse
+  engineered in `useFixed.ts`'s `commitmentStatus()`: a monthly commitment's own due day vs "today"'s
+  day-of-month (13 Sep) reproduces all 10 visible rows exactly (`betaald`/`verwacht`); the one quarterly
+  candidate shown (Gemeente) instead reports its detection count as "N periodes niet gezien". Recorded since
+  no other source states this rule.
+- **Which contract to flag "loopt binnenkort af".** Not the chronologically nearest `endDate` (Zorgverzekering's
+  2026-12-31 is nearer than Eneco's 2027-03-01, but only Eneco carries the chip in the prototype) and not the
+  soonest notice deadline either. The fixture's `alerts` table already carries a `contract_ending` alert naming
+  Eneco (contractId 1) — used as the signal in `useContracts.ts`'s `contractIndexFromAlerts()` (shared with
+  `usePlan.ts`'s hub row) instead of inventing a formula that doesn't reproduce the prototype.
+- **`fixture.ts` needed no changes.** Every value task-5-brief.md's fixture instructions call for (`incomeSources`
+  3 rows, `provisions` 4 conceptual rows incl. Vakantiegeld via `calendarEvents`, `goals` 2, `wishlist` 2,
+  `liabilities` 1, `contracts` 5, `calendarEvents` with on/off months) was already present in the base fixture.
+  `budgets.proposedCents` was deliberately kept out of the schema/fixture (no persisted column exists — Phase 8
+  computes real proposals) and lives instead as a small literal map in `useProposal.ts`. `cycles`/`healthScores`
+  were not expanded from 7/6 to 12 rows: nothing in this task's interfaces reads them — `demoAnalytics` carries
+  its own literal 12-point series for `groceries12`/`fixedSeries`/the health cards' `series`, per
+  `repos/analytics.ts`'s own "demo returns the module" comment — so an expanded table would be unused scaffolding.
+- **Missing string ids.** No standalone lowercase `maandelijks`/`jaarlijks` dictionary id exists (only the
+  capitalised Segmented-button forms, `maandelijks`→"Maandelijks", `jaarlijks`→"Jaarlijks"); `per-kwartaal-2`
+  (lowercase) does exist as a one-off. `CandidateModel.cadenceLabel` and a few other lowercase, mid-sentence
+  uses fall back to the capitalised id. Flagged rather than hand-edited into `i18n/`.

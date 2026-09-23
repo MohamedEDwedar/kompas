@@ -200,3 +200,41 @@ export const weekRange = (startDay: string, endLabel: string, lang?: Lang) => tr
 // strings (formatCents). i18n/patterns.json has a real (non-"(function)") rule for this exact shape
 // (`^(€ [\d.,]+) van (€ [\d.,]+)$`), so this fully translates for any pair, not just the demo's.
 export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit}`, lang);
+
+// Stage D2 (Plan/Insights, Task 5). dayLabel arguments are Dutch-source (formatDay(iso, 'nl')), same
+// convention as Task 7/8's composers. `betaald` has a real word-level pattern rule
+// (i18n/patterns.json `/\bbetaald\b/g` -> "paid"/"مدفوع"), mirroring `expectedOn`'s `/\bverwacht\b/g`.
+export const paidOn = (dayLabel: string, lang?: Lang) => tr(`betaald ${dayLabel}`, lang);
+
+// Plan hub row values (prototype/parts/3-scan-plan.html Screen/Plan). Each of these composed sentences
+// is also the prototype's own literal demo text (a real dictionary id already exists for the exact demo
+// values), so it translates perfectly for the demo and degrades to a partial token pass for any other
+// amount/count/day, same tradeoff as accountsCount/dayOrdinal above.
+export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} op de ${day}e`, lang);
+export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per maand, ${n} ${plural(n, 'post', 'posten')}`, lang);
+export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per maand opzij`, lang);
+export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
+export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} geparkeerd`, lang);
+// kindLabel is a Dutch-source category/contract-kind word (e.g. tr('Energie', 'nl') via t('energie')).
+export const contractEndingShort = (kindLabel: string, dayLabel: string, lang?: Lang) => tr(`${kindLabel} loopt af ${dayLabel}`, lang);
+
+// PlanFixed's per-commitment cadence + day subtitle ("maandelijks, 24e"). i18n/nl.json has no standalone
+// lowercase "maandelijks"/"jaarlijks" id (only the capitalised Segmented-button forms) — reported as a
+// missing string id in the task report; this degrades to a partial token pass for en/ar until one exists.
+export const monthlyOnDay = (day: number, lang?: Lang) => tr(`maandelijks, ${day}e`, lang);
+
+// PlanBudgets/PlanProposal narration and PlanIncome/PlanLiabilities/PlanContracts meta lines (Task 5
+// hooks). Each composed sentence below is also a literal prototype demo string with its own dictionary
+// id, so it translates exactly for the demo's own values and degrades to a partial token pass otherwise.
+export const perPeriodRange = (amount: string, startLabel: string, endLabel: string, lang?: Lang) =>
+  tr(`${amount} per periode · ${startLabel} – ${endLabel}`, lang);
+export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} per maand · op koers`, lang);
+export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
+  tr(`${amount} bij ${n} ${plural(n, 'aanbieder', 'aanbieders')} · volgende termijn ${nextDayLabel}`, lang);
+export const contractsSummary = (n: number, endingSoon: number, lang?: Lang) =>
+  tr(`${n} ${plural(n, 'contract', 'contracten')} · ${endingSoon} loopt binnenkort af`, lang);
+export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per maand · salarisdag de ${day}e`, lang);
+// PlanIncome's per-source subtitle for a yearly source (demo: "jaarlijks, mei" / "jaarlijks, december ·
+// niet bevestigd"). monthLabel is Dutch-source (formatDay-style month name via i18n/months.json).
+export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lang) =>
+  tr(confirmed ? `jaarlijks, ${monthLabel}` : `jaarlijks, ${monthLabel} · niet bevestigd`, lang);

@@ -1,12 +1,17 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { goals, liabilities, provisions } from '../schema';
+import { budgets, commitments, goals, liabilities, provisions, wishlist } from '../schema';
 
 export interface PlanTotals {
   provisionsMonthlyCents: number;
   savingsMonthlyCents: number;
   liabilitiesOutstandingCents: number;
   buffer: { targetCents: number; savedCents: number; monthlyCents: number } | null;
+  // Plan hub (Task 5/6): one bundled query for the hub's own row values.
+  fixedMonthlyCents: number;
+  fixedCount: number;
+  budgetsTotalCents: number;
+  wishlistParkedCents: number;
 }
 
 export async function planTotals(db: Db): Promise<PlanTotals> {
@@ -22,6 +27,15 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     .select({ v: sql<number>`coalesce(sum(${liabilities.currentBalanceCents}), 0)`.mapWith(Number) })
     .from(liabilities)
     .where(eq(liabilities.active, 1));
+  const [fixedRow] = await db
+    .select({ v: sql<number>`coalesce(sum(${commitments.amountCents}), 0)`.mapWith(Number), n: sql<number>`count(*)`.mapWith(Number) })
+    .from(commitments)
+    .where(eq(commitments.active, 1));
+  const [budgetsRow] = await db.select({ v: sql<number>`coalesce(sum(${budgets.limitCents}), 0)`.mapWith(Number) }).from(budgets);
+  const [wishlistRow] = await db
+    .select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) })
+    .from(wishlist)
+    .where(eq(wishlist.status, 'parked'));
 
   const [b] = await db
     .select({
@@ -38,6 +52,10 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     savingsMonthlyCents: savingsRow?.v ?? 0,
     liabilitiesOutstandingCents: liabilitiesRow?.v ?? 0,
     buffer: b ? { targetCents: b.targetCents, savedCents: b.manualBalanceCents ?? 0, monthlyCents: b.monthlyContributionCents } : null,
+    fixedMonthlyCents: fixedRow?.v ?? 0,
+    fixedCount: fixedRow?.n ?? 0,
+    budgetsTotalCents: budgetsRow?.v ?? 0,
+    wishlistParkedCents: wishlistRow?.v ?? 0,
   };
 }
 
