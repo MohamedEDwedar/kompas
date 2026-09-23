@@ -297,19 +297,19 @@
     },
     "settings-receipts": {
       "route": "/settings/receipts",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Receipt sources"
     },
     "settings-webview": {
       "route": "/settings/receipts/login/jumbo",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "WebView login"
     },
     "settings-mail": {
       "route": "/settings/mail",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "E-mail"
     },

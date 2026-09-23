@@ -10,6 +10,7 @@ import { QuickAction } from '../QuickAction';
 import { SearchField } from '../SearchField';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
+import { SenderRow } from '../SenderRow';
 
 const base: TxRowModel = { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742, income: false, dateLabel: 'gisteren', hasReceipt: true, receiptId: 2, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: null };
 
@@ -142,4 +143,14 @@ test('Switch toggles and shows label/sub', async () => {
   expect(getByText('Meldingen').parent?.parent?.props.accessibilityState).toEqual({ checked: false });
   fireEvent.press(getByText('Meldingen'));
   expect(onChange).toHaveBeenCalledWith(true);
+});
+
+// SenderRow (task-5-brief.md, Screen/SettingsMail's Afzenders list): a 56px `.row`, not the 64px
+// `.row.two` other settings rows use (see SenderRow.tsx's own comment).
+test('SenderRow shows the avatar initials, name, sub and an "active" chip', async () => {
+  const { getByText } = await render(<SenderRow name="bol.com" initials="BC" categoryKey="kleding" sub="noreply@bol.com · 14 orders" status="active" />);
+  expect(getByText('BC')).toBeTruthy();
+  expect(getByText('bol.com')).toBeTruthy();
+  expect(getByText('noreply@bol.com · 14 orders')).toBeTruthy();
+  expect(getByText('active')).toBeTruthy();
 });

@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Platform, View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Button } from './Button';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Dialog({ title, body, actions }: { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[] }) {
+export function Dialog({ title, body, actions, children }: { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode }) {
   const { color, radius, shadow } = useTheme();
   const focusRef = useRef<View>(null);
   useEffect(() => {
@@ -37,6 +37,7 @@ export function Dialog({ title, body, actions }: { title: string; body: string; 
       >
         <Txt style="section">{title}</Txt>
         <Txt color={color['ink-2']} textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{body}</Txt>
+        {children}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           {actions.map((a) => (
             <View key={a.label} ref={a.autofocus ? focusRef : undefined} accessible style={{ flex: 1 }}>
