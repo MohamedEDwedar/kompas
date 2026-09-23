@@ -226,3 +226,60 @@ export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening $
 // covers this shape, but tokenPass's own day-month rule (src/i18n/index.ts) translates the embedded
 // date generically, so this fully translates for any amount/day pair, not just the demo's own two.
 export const amountOn = (amount: string, dayLabel: string, lang?: Lang) => tr(`${amount} · ${dayLabel}`, lang);
+// Stage D2 (Plan/Insights, Task 5). dayLabel arguments are Dutch-source (formatDay(iso, 'nl')), same
+// convention as Task 7/8's composers. `betaald` has a real word-level pattern rule
+// (i18n/patterns.json `/\bbetaald\b/g` -> "paid"/"مدفوع"), mirroring `expectedOn`'s `/\bverwacht\b/g`.
+export const paidOn = (dayLabel: string, lang?: Lang) => tr(`betaald ${dayLabel}`, lang);
+
+// Plan hub row values (prototype/parts/3-scan-plan.html Screen/Plan). Each of these composed sentences
+// is also the prototype's own literal demo text (a real dictionary id already exists for the exact demo
+// values), so it translates perfectly for the demo and degrades to a partial token pass for any other
+// amount/count/day, same tradeoff as accountsCount/dayOrdinal above.
+export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} op de ${day}e`, lang);
+export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per maand, ${n} ${plural(n, 'post', 'posten')}`, lang);
+export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per maand opzij`, lang);
+export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
+export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} geparkeerd`, lang);
+// kindLabel is a Dutch-source category/contract-kind word (e.g. t('energie', 'nl') = "Energie").
+export const contractEndingShort = (kindLabel: string, dayLabel: string, lang?: Lang) => tr(`${kindLabel} loopt af ${dayLabel}`, lang);
+// The Contracts screen's own chip has no kind prefix (the row's own name already carries it) — Screen/
+// PlanContracts' "loopt af 1 mrt" (prototype/parts/4b-extra-screens.html:244), vs the Plan hub's fuller
+// "Energie loopt af 1 mrt" (contractEndingShort above). task-5-fix1.md ruling R3.
+export const endsOn = (dayLabel: string, lang?: Lang) => tr(`loopt af ${dayLabel}`, lang);
+// Contracts/liabilities per-row second line, built from the row's own Dutch-source suffix (fixture notes:
+// "opzegtermijn 30 dagen" / "overstappen 12 nov – 31 dec" / "maandelijks opzegbaar" / "loopt af 1 jun" —
+// each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4).
+export const perMonthNote = (amount: string, noteNl: string, lang?: Lang) => tr(`${amount} per maand · ${noteNl}`, lang);
+
+// PlanIncome's primary-source subtitle ("maandelijks, 24e", prototype/parts/4b-extra-screens.html:173).
+// A dictionary literal for the demo's own day (added via the design-change path, task-5-fix1.md ruling
+// R7): EN "monthly, 24th", AR "شهريًا، يوم 24" — a proper ordinal/comma, not what the bare
+// `/\bmaandelijks\b/g` word rule alone produces (it only translates "maandelijks" and leaves ", 24e" and
+// its punctuation as-is). Any other day degrades to that partial token pass.
+export const monthlyOnDay = (day: number, lang?: Lang) => tr(`maandelijks, ${day}e`, lang);
+// PlanFixedDetail's "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191) — the
+// same literal with a provider prefix, its own dictionary entry (not composed from monthlyOnDay's output,
+// which would double-translate). Any other provider/day degrades the same way.
+export const commitmentMonthlyOnDay = (provider: string, day: number, lang?: Lang) => tr(`${provider} · maandelijks, ${day}e`, lang);
+
+// PlanBudgets/PlanProposal narration and PlanIncome/PlanLiabilities/PlanContracts meta lines (Task 5
+// hooks). Each composed sentence below is also a literal prototype demo string with its own dictionary
+// id, so it translates exactly for the demo's own values and degrades to a partial token pass otherwise.
+export const perPeriodRange = (amount: string, startLabel: string, endLabel: string, lang?: Lang) =>
+  tr(`${amount} per periode · ${startLabel} – ${endLabel}`, lang);
+export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} per maand · op koers`, lang);
+export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
+  tr(`${amount} bij ${n} ${plural(n, 'aanbieder', 'aanbieders')} · volgende termijn ${nextDayLabel}`, lang);
+export const contractsSummary = (n: number, endingSoon: number, lang?: Lang) =>
+  tr(`${n} ${plural(n, 'contract', 'contracten')} · ${endingSoon} loopt binnenkort af`, lang);
+export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per maand · salarisdag de ${day}e`, lang);
+// PlanIncome's per-source subtitle for a yearly source (demo: "jaarlijks, mei" / "jaarlijks, december ·
+// niet bevestigd"). monthLabel is Dutch-source (formatDay-style month name via i18n/months.json).
+export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lang) =>
+  tr(confirmed ? `jaarlijks, ${monthLabel}` : `jaarlijks, ${monthLabel} · niet bevestigd`, lang);
+
+// PlanGoals' Buffer kv ("€ 960" + "van € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
+// and a parked goal's "na buffer" sub-label (shown while its own monthly contribution is 0, waiting for
+// the buffer to fill first).
+export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`van ${targetAmount} · ${pct} %`, lang);
+export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · na buffer`, lang);

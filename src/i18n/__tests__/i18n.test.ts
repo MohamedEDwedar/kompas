@@ -134,6 +134,25 @@ test.each([
   ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'en'), 'Savings account NL•• 5678'],
   ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'en'), '€ 103,00 · 5 Oct'],
   ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'en'), '€ 103,00 · 5 Sep'],
+  // Stage D2 Task 5 (Plan/Insights hooks).
+  ['paidOn (demo)', () => compose.paidOn('1 sep', 'en'), 'paid 1 Sep'],
+  ['incomeOnPayday (demo)', () => compose.incomeOnPayday('€ 3.300', 24, 'en'), '€ 3.300 on the 24th'],
+  ['fixedMonthlyPosts (demo)', () => compose.fixedMonthlyPosts('€ 1.830', 14, 'en'), '€ 1.830 per month, 14 items'],
+  ['setAsideMonthly (demo)', () => compose.setAsideMonthly('€ 165', 'en'), '€ 165 per month set aside'],
+  ['bufferPct (demo)', () => compose.bufferPct(32, 'en'), 'Buffer 32 %'],
+  ['parkedAmount (demo)', () => compose.parkedAmount('€ 329', 'en'), '€ 329 parked'],
+  ['contractEndingShort (demo)', () => compose.contractEndingShort('Energie', '1 mrt', 'en'), 'Energy ends 1 Mar'],
+  ['monthlyOnDay (demo)', () => compose.monthlyOnDay(24, 'en'), 'monthly, 24th'],
+  ['commitmentMonthlyOnDay (demo)', () => compose.commitmentMonthlyOnDay('Woningstichting', 24, 'en'), 'Housing association · monthly, 24th'],
+  ['perPeriodRange (demo)', () => compose.perPeriodRange('€ 1.120', '24 aug', '23 sep', 'en'), '€ 1.120 per period · 24 Aug – 23 Sep'],
+  ['perMonthOnTrack (demo)', () => compose.perMonthOnTrack('€ 250', 'en'), '€ 250 per month · on track'],
+  ['outstandingAtProvider (demo)', () => compose.outstandingAtProvider('€ 412', 1, '5 okt', 'en'), '€ 412 at 1 provider · next instalment 5 Oct'],
+  ['contractsSummary (demo)', () => compose.contractsSummary(5, 1, 'en'), '5 contracts · 1 ends soon'],
+  ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'en'), '€ 3.300 per month · payday the 24th'],
+  ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'en'), 'yearly, May'],
+  ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -224,6 +243,25 @@ test.each([
   ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'ar'), 'حساب التوفير NL•• 5678'],
   ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'ar'), '€ 103,00 · 5 أكتوبر'],
   ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'ar'), '€ 103,00 · 5 سبتمبر'],
+  // Stage D2 Task 5 (Plan/Insights hooks).
+  ['paidOn (demo)', () => compose.paidOn('1 sep', 'ar'), 'مدفوع 1 سبتمبر'],
+  ['incomeOnPayday (demo)', () => compose.incomeOnPayday('€ 3.300', 24, 'ar'), '€ 3.300 في يوم 24'],
+  ['fixedMonthlyPosts (demo)', () => compose.fixedMonthlyPosts('€ 1.830', 14, 'ar'), '€ 1.830 شهريًا، 14 بندًا'],
+  ['setAsideMonthly (demo)', () => compose.setAsideMonthly('€ 165', 'ar'), '€ 165 شهريًا جانبًا'],
+  ['bufferPct (demo)', () => compose.bufferPct(32, 'ar'), 'الاحتياطي 32 %'],
+  ['parkedAmount (demo)', () => compose.parkedAmount('€ 329', 'ar'), '€ 329 مؤجَّلة'],
+  ['contractEndingShort (demo)', () => compose.contractEndingShort('Energie', '1 mrt', 'ar'), 'الطاقة تنتهي 1 مارس'],
+  ['monthlyOnDay (demo)', () => compose.monthlyOnDay(24, 'ar'), 'شهريًا، يوم 24'],
+  ['commitmentMonthlyOnDay (demo)', () => compose.commitmentMonthlyOnDay('Woningstichting', 24, 'ar'), 'جمعية الإسكان · شهريًا، يوم 24'],
+  ['perPeriodRange (demo)', () => compose.perPeriodRange('€ 1.120', '24 aug', '23 sep', 'ar'), '€ 1.120 في الفترة · 24 أغسطس – 23 سبتمبر'],
+  ['perMonthOnTrack (demo)', () => compose.perMonthOnTrack('€ 250', 'ar'), '€ 250 شهريًا · على المسار'],
+  ['outstandingAtProvider (demo)', () => compose.outstandingAtProvider('€ 412', 1, '5 okt', 'ar'), '€ 412 لدى مزوّد واحد · القسط التالي 5 أكتوبر'],
+  ['contractsSummary (demo)', () => compose.contractsSummary(5, 1, 'ar'), '5 عقود · واحد ينتهي قريبًا'],
+  ['incomeMonthlyOnDay (demo)', () => compose.incomeMonthlyOnDay('€ 3.300', 24, 'ar'), '€ 3.300 شهريًا · يوم الراتب 24'],
+  ['yearlyInMonth confirmed (demo)', () => compose.yearlyInMonth('mei', true, 'ar'), 'سنويًا، مايو'],
+  ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
+  ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
+  ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '€ 145 شهريًا · مهلة إلغاء 30 يومًا'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

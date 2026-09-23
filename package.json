@@ -68,7 +68,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/tools/",
-      "/data/__tests__/testDb.ts"
+      "/data/__tests__/testDb.ts",
+      "/hooks/__tests__/views.ts"
     ]
   },
   "private": true

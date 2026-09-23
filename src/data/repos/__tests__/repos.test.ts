@@ -6,7 +6,11 @@ import { getTransaction, getTransactionByHash, listCategories, listMerchantSugge
 import { listUnlinkedReceipts } from '../receipts';
 import { getPrimaryLiabilityDueDay } from '../plan';
 import { listBudgetsWithSpend } from '../budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitments } from '../commitments';
+import { countCommitmentsToConfirm, fixedDueAndPaid, listCommitmentDetails, listCommitments } from '../commitments';
+import { buildFixed } from '@/hooks/useFixed';
+import { fixtureViews } from '@/hooks/__tests__/views';
+import { fixture } from '../../demo/fixture';
+import { DEMO_NOW } from '@/lib/clock';
 import { countReceiptsToConfirm, getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting } from '../settings';
@@ -259,4 +263,24 @@ test('listCategories returns categories in the prototype CATKEY order', async ()
     'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
     'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
   ]);
+});
+
+/**
+ * task-5-fix1.md ruling R1: useFixed's real query path (listCommitmentDetails, against a real seeded
+ * db) and its test fixture view (fixtureViews, over the raw fixture arrays) must build IDENTICAL rows —
+ * otherwise the hook and the pure builder's tests can silently diverge, which is exactly what happened
+ * before this fix (the hook stubbed cadence/categoryLabel/detectedSeen instead of reading them for real).
+ */
+test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce the same PlanFixed model', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const fromDb = await listCommitmentDetails(db);
+  const fromFixture = fixtureViews(fixture).commitments;
+  expect(fromDb).toEqual(fromFixture);
+
+  const payday = 24;
+  const viaDb = buildFixed({ now: DEMO_NOW, lang: 'nl', payday, commitments: fromDb });
+  const viaFixture = buildFixed({ now: DEMO_NOW, lang: 'nl', payday, commitments: fromFixture });
+  expect(viaDb).toEqual(viaFixture);
+  expect(viaDb.groups.map((g) => g.title)).toEqual(['Wonen', 'Verzekeringen', 'Abonnementen']);
 });

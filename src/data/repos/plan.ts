@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { goals, liabilities, provisions } from '../schema';
+import { commitments, goals, incomeSources, liabilities, provisions } from '../schema';
+import { HUB_COUNTS } from '../demo/plan';
 
 export interface PlanTotals {
   provisionsMonthlyCents: number;
@@ -39,6 +40,21 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     liabilitiesOutstandingCents: liabilitiesRow?.v ?? 0,
     buffer: b ? { targetCents: b.targetCents, savedCents: b.manualBalanceCents ?? 0, monthlyCents: b.monthlyContributionCents } : null,
   };
+}
+
+// Plan hub (Task 5/6): "12 vaste lasten", "2 inkomen", "2 afzenders" (prototype/parts/3-scan-plan.html's
+// three chip badges) are hand-authored demo counts the fixture's own tables don't back 1:1 (task-5-fix1.md
+// ruling R5) — real once the fixed-cost confirm queue, income-source list and inbox-sender list exist for
+// real; in demo mode this returns the prototype's own literal numbers, in non-demo mode it computes what
+// it can from the (still-empty, this phase) real tables and reports 0 "afzenders" with a ponytail note.
+export async function getHubCounts(db: Db, demo: boolean): Promise<{ fixed: number; income: number; senders: number }> {
+  if (demo) return HUB_COUNTS;
+  const [[fixedRow], [incomeRow]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(commitments).where(eq(commitments.active, 1)),
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(incomeSources).where(eq(incomeSources.active, 1)),
+  ]);
+  // ponytail: no inbox/sender ingestion table yet (Phase 2) — real "afzenders" count lands with it.
+  return { fixed: fixedRow?.n ?? 0, income: incomeRow?.n ?? 0, senders: 0 };
 }
 
 /**

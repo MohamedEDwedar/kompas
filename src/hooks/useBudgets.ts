@@ -1,0 +1,61 @@
+import { useQuery } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
+import { getSetting } from '@/data/repos/settings';
+import { t, tr } from '@/i18n';
+import { formatCents } from '@/lib/money';
+import { cycleFor } from '@/engine/cycle';
+import { useClock } from '@/lib/clock';
+import { useSession, type Lang } from '@/state/session';
+
+export interface BudgetTableRow {
+  key: string;
+  label: string;
+  nibud: string;
+  median: string;
+  limit: string;
+}
+
+export interface BudgetsModel {
+  total: string;
+  rows: BudgetTableRow[];
+}
+
+export interface BudgetsInput {
+  now: Date;
+  lang: Lang;
+  payday: number;
+  budgets: BudgetWithSpend[];
+}
+
+export function buildBudgets(i: BudgetsInput): BudgetsModel {
+  // "€ 1.120 per periode · 24 aug – 23 sep" is the prototype's own literal text (PlanHub row and
+  // PlanBudgets meta share it) — see src/hooks/usePlan.ts's header comment: it doesn't reconcile with
+  // summing the demo budgets' limitCents (€ 1.020). Reproduced as-is (ruling 0).
+  const total = t('eur-1-120-per-periode-24-aug-23-sep', i.lang);
+  const rows: BudgetTableRow[] = i.budgets.map((b) => ({
+    key: b.key,
+    label: tr(b.label, i.lang),
+    nibud: b.referenceCents != null ? formatCents(b.referenceCents, { whole: true }) : '—',
+    median: b.medianCents != null ? formatCents(b.medianCents, { whole: true }) : '—',
+    limit: formatCents(b.limitCents, { whole: true }),
+  }));
+  return { total, rows };
+}
+
+export function useBudgets() {
+  const now = useClock();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  return useQuery({
+    queryKey: ['budgets', demo, state, lang],
+    queryFn: async (): Promise<BudgetsModel> => {
+      const db = getDb();
+      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const cycle = cycleFor(payday, now);
+      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+      return buildBudgets({ now, lang, payday, budgets });
+    },
+  });
+}

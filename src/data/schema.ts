@@ -119,6 +119,11 @@ export const incomeSources = sqliteTable('income_sources', {
   confirmed: integer('confirmed').notNull().default(0),
   active: integer('active').notNull().default(1),
   detectedJson: text('detected_json'),
+  // PlanIncome's avatar initials aren't always derivable from `label` (Salaris · Werkgever B.V. shows
+  // "WB", the counterparty's initials, not "S"; 13e maand shows the literal "13") — an explicit,
+  // nullable override; a source without one falls back to the general split-on-"·" initials rule
+  // (task-5-fix1.md ruling R4).
+  initials: text('initials'),
 });
 
 export const commitments = sqliteTable('commitments', {
@@ -133,6 +138,19 @@ export const commitments = sqliteTable('commitments', {
   confirmed: integer('confirmed').notNull().default(0),
   active: integer('active').notNull().default(1),
   detectedJson: text('detected_json'),
+  // Screen/PlanFixed's own row order within a category isn't id order (task-5-fix1.md ruling R2) —
+  // an explicit, nullable sort key; null sorts last (real ordering arrives with Phase 3's recurring
+  // schedule engine).
+  sortOrder: integer('sort_order'),
+  // Whether this commitment appears on the PlanFixed list at all — a few active commitments (e.g. the
+  // demo's Disney+, Waterschap, Inboedelverzekering, Brabant Water) contribute to the fixed-cost totals
+  // other screens/tests already depend on but aren't in the prototype's own PlanFixed markup (ruling R2).
+  showInFixed: integer('show_in_fixed').notNull().default(1),
+  // PlanFixedDetail's "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191):
+  // Huur's own `label` is just "Huur" (no "· <provider>" suffix the way Energie/Zorgverzekering's labels
+  // already carry one), so the provider can't be split out of it — an explicit, nullable field instead;
+  // null falls back to that split-from-label heuristic (task-5-fix1.md ruling R4/minors).
+  provider: text('provider'),
 });
 
 export const provisions = sqliteTable('provisions', {
@@ -143,6 +161,11 @@ export const provisions = sqliteTable('provisions', {
   nextDue: text('next_due'),
   categoryId: integer('category_id').notNull().references(() => categories.id),
   active: integer('active').notNull().default(1),
+  // "gedekt"/"niet gedekt" (Screen/PlanProvisions) isn't `monthlySetAsideCents * 12 >= annualAmountCents`
+  // for the demo data (Eigen risico is short by € 1/year and still "gedekt") — no formula reproduces the
+  // prototype's three rows, so this is an explicit column until Phase 3's real coverage engine exists
+  // (task-5-fix1.md ruling R4).
+  covered: integer('covered').notNull().default(0),
 });
 
 export const budgets = sqliteTable('budgets', {
@@ -272,6 +295,9 @@ export const calendarEvents = sqliteTable('calendar_events', {
   provisionId: integer('provision_id').references(() => provisions.id),
   kind: text('kind', { enum: ['cost', 'income', 'admin'] }).notNull(),
   seeded: integer('seeded').notNull().default(0),
+  // PlanProvisions' "Gebeurtenissen" list shows only Vakantiegeld among the two income events (the
+  // prototype's literal 4-row list — task-5-fix1.md ruling R4); 13e maand still drives the MonthStrip dot.
+  showInProvisions: integer('show_in_provisions').notNull().default(1),
 });
 
 export const healthScores = sqliteTable('health_scores', {

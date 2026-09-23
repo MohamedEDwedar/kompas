@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T00:11:08.461Z",
+  "generated": "2026-09-23T02:15:53.478Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 824,
+  "count": 832,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -725,6 +725,36 @@
       "en": "Yearly",
       "ar": "سنويًا"
     },
+    "jaarlijks-2": {
+      "nl": "jaarlijks",
+      "en": "yearly",
+      "ar": "سنويًا"
+    },
+    "9-bezoeken-mediaan-eur-4-20": {
+      "nl": "9 bezoeken · mediaan € 4,20",
+      "en": "9 visits · median € 4,20",
+      "ar": "9 زيارات · الوسيط € 4,20"
+    },
+    "3-bestellingen-mediaan-eur-14-50": {
+      "nl": "3 bestellingen · mediaan € 14,50",
+      "en": "3 orders · median € 14,50",
+      "ar": "3 طلبات · الوسيط € 14,50"
+    },
+    "12-bonnen-23-van-boodschappen": {
+      "nl": "12 bonnen · 23 % van boodschappen",
+      "en": "12 receipts · 23 % of groceries",
+      "ar": "12 إيصالات · 23 % من البقالة"
+    },
+    "6-bezoeken-mediaan-eur-4-20": {
+      "nl": "6 bezoeken · mediaan € 4,20",
+      "en": "6 visits · median € 4,20",
+      "ar": "6 زيارات · الوسيط € 4,20"
+    },
+    "8-mediaan-eur-4-50": {
+      "nl": "8× · mediaan € 4,50",
+      "en": "8× · median € 4,50",
+      "ar": "8× · الوسيط € 4,50"
+    },
     "januari-eur-385-per-jaar": {
       "nl": "januari · € 385 per jaar",
       "en": "January · € 385 per year",
@@ -923,6 +953,11 @@
     "maandelijks": {
       "nl": "Maandelijks",
       "en": "Monthly",
+      "ar": "شهريًا"
+    },
+    "maandelijks-2": {
+      "nl": "maandelijks",
+      "en": "monthly",
       "ar": "شهريًا"
     },
     "map": {
@@ -2884,6 +2919,11 @@
       "nl": "jaarlijks, mei",
       "en": "yearly, May",
       "ar": "سنويًا، مايو"
+    },
+    "maandelijks-24e": {
+      "nl": "maandelijks, 24e",
+      "en": "monthly, 24th",
+      "ar": "شهريًا، يوم 24"
     },
     "je-30-vaste-boodschappen-tegen-de-laatste-prijs-": {
       "nl": "Je 30 vaste boodschappen tegen de laatste prijs per winkel.",

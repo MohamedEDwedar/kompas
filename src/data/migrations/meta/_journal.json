@@ -8,6 +8,34 @@
       "when": 1789683369708,
       "tag": "0000_exotic_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790125032107,
+      "tag": "0001_wakeful_mariko_yashida",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790125436260,
+      "tag": "0002_lyrical_moonstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1790126818342,
+      "tag": "0003_long_shaman",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1790128416694,
+      "tag": "0004_sweet_silver_samurai",
+      "breakpoints": true
     }
   ]
 }

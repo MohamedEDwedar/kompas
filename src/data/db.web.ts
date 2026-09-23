@@ -52,8 +52,15 @@ async function load(name: DbName): Promise<void> {
   const SQL = await initSqlJs({ locateFile: () => wasm.uri });
   const raw = new SQL.Database();
   raw.run('PRAGMA foreign_keys = ON');
-  for (const stmt of migrations.migrations.m0000.split('--> statement-breakpoint')) {
-    if (stmt.trim()) raw.run(stmt);
+  // Apply every migration in journal order, not just the first — a latent bug (only m0000 ever ran on
+  // web) that stayed invisible until a second migration existed (task-5-fix1.md ruling R1/R2's schema
+  // additions).
+  const bundle = migrations.migrations as Record<string, string>;
+  for (const entry of migrations.journal.entries) {
+    const key = `m${String(entry.idx).padStart(4, '0')}`;
+    for (const stmt of bundle[key].split('--> statement-breakpoint')) {
+      if (stmt.trim()) raw.run(stmt);
+    }
   }
   open.set(name, proxy(raw));
 }

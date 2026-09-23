@@ -1,8 +1,9 @@
-import { and, eq, gte, isNotNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import { toIso } from '@/lib/dateMath';
 import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
+import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
 
 export interface CommitmentRow {
   id: number;
@@ -11,6 +12,77 @@ export interface CommitmentRow {
   dueDay: number;
   active: boolean;
   categoryKey: string;
+}
+
+/**
+ * PlanFixed/PlanFixedDetail's full per-row shape (task-5-fix1.md ruling R1) — the ONE query both
+ * `useFixed.ts`/`useFixedDetail.ts` and the test fixture view (`src/hooks/__tests__/views.ts`) build
+ * their `CommitmentDetail` objects to match, so hook and builder can't drift apart again. `detectedSeen`/
+ * `lastSeenIso` come from parsing `detectedJson` here (once, not duplicated at each call site).
+ */
+export interface CommitmentDetailRow {
+  id: number;
+  label: string;
+  amountCents: number;
+  cadence: 'monthly' | 'quarterly' | 'yearly';
+  dueDay: number;
+  categoryKey: string;
+  categoryLabel: string;
+  confirmed: boolean;
+  detectedSeen: number | null;
+  lastSeenIso: string | null;
+  showInFixed: boolean;
+  provider: string | null;
+}
+
+export function parseDetected(json: string | null): { seen: number | null; lastSeenIso: string | null } {
+  if (!json) return { seen: null, lastSeenIso: null };
+  try {
+    const d = JSON.parse(json) as { seen?: number; lastSeen?: string };
+    return { seen: d.seen ?? null, lastSeenIso: d.lastSeen ?? null };
+  } catch {
+    return { seen: null, lastSeenIso: null };
+  }
+}
+
+export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow[]> {
+  const rows = await db
+    .select({
+      id: commitments.id,
+      label: commitments.label,
+      amountCents: commitments.amountCents,
+      cadence: commitments.cadence,
+      dueDay: commitments.dueDay,
+      categoryKey: categories.key,
+      categoryLabel: categories.name,
+      confirmed: commitments.confirmed,
+      detectedJson: commitments.detectedJson,
+      showInFixed: commitments.showInFixed,
+      provider: commitments.provider,
+    })
+    .from(commitments)
+    .innerJoin(categories, eq(commitments.categoryId, categories.id))
+    .where(eq(commitments.active, 1))
+    // Screen/PlanFixed's row order isn't id order (ruling R2) — sortOrder first (nulls last), id as a
+    // stable tiebreak for rows that don't carry one yet.
+    .orderBy(sql`${commitments.categoryId} asc, ${commitments.sortOrder} is null, ${commitments.sortOrder} asc`, asc(commitments.id));
+  return rows.map((r) => {
+    const { seen, lastSeenIso } = parseDetected(r.detectedJson);
+    return {
+      id: r.id,
+      label: r.label,
+      amountCents: r.amountCents,
+      cadence: r.cadence,
+      dueDay: r.dueDay ?? 1,
+      categoryKey: r.categoryKey,
+      categoryLabel: r.categoryLabel,
+      confirmed: !!r.confirmed,
+      detectedSeen: seen,
+      lastSeenIso,
+      showInFixed: !!r.showInFixed,
+      provider: r.provider,
+    };
+  });
 }
 
 export interface FixedDueAndPaid {
@@ -107,5 +179,15 @@ export async function countCommitmentsToConfirm(db: Db): Promise<number> {
       return false;
     }
   }).length;
+}
+
+// PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts. Non-demo mode has
+// no per-toggle commitment mapping yet (which real commitment is "the gym"/"Netflix" isn't modelled), so
+// it returns 0 for a toggle whose commitment isn't in the (real, still-empty this phase) table.
+export async function getWhatIfToggleCents(db: Db, demo: boolean): Promise<{ gymCents: number; netflixCents: number }> {
+  if (demo) return { gymCents: GYM_CENTS, netflixCents: NETFLIX_CENTS };
+  const rows = await db.select({ label: commitments.label, amountCents: commitments.amountCents }).from(commitments).where(eq(commitments.active, 1));
+  const byLabel = new Map(rows.map((r) => [r.label, r.amountCents]));
+  return { gymCents: byLabel.get('Sportschool') ?? 0, netflixCents: byLabel.get('Netflix') ?? 0 };
 }
 
