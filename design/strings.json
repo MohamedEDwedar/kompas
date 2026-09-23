@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T07:44:03.497Z",
+  "generated": "2026-09-23T07:54:56.997Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 850,
+  "count": 851,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4145,6 +4145,26 @@
       "en": "To fixed costs",
       "ar": "إلى التكاليف الثابتة"
     },
+    "plan": {
+      "nl": "Plan",
+      "en": "Plan",
+      "ar": "الخطة"
+    },
+    "sneakers": {
+      "nl": "Sneakers",
+      "en": "Sneakers",
+      "ar": "حذاء رياضي"
+    },
+    "sneakers-eur-80": {
+      "nl": "Sneakers · € 80",
+      "en": "Sneakers · € 80",
+      "ar": "حذاء رياضي · € 80"
+    },
+    "klarna": {
+      "nl": "Klarna",
+      "en": "Klarna",
+      "ar": "Klarna"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4159,11 +4179,6 @@
       "nl": "Kompas · 08:00",
       "en": null,
       "ar": "كومباس · 08:00"
-    },
-    "plan": {
-      "nl": "Plan",
-      "en": null,
-      "ar": "الخطة"
     },
     "check": {
       "nl": "Check",
@@ -4204,16 +4219,6 @@
       "nl": "Sneakers € 80 — beslis nu",
       "en": null,
       "ar": "حذاء رياضي € 80 — قرّر الآن"
-    },
-    "sneakers-eur-80": {
-      "nl": "Sneakers · € 80",
-      "en": null,
-      "ar": "حذاء رياضي · € 80"
-    },
-    "sneakers": {
-      "nl": "Sneakers",
-      "en": null,
-      "ar": "حذاء رياضي"
     },
     "lidl-veghel": {
       "nl": "Lidl, Veghel",

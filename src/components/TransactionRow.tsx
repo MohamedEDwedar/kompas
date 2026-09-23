@@ -68,7 +68,7 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           ) : tx.mail ? (
             <Chip label={t('e-mail')} sm />
           ) : null}
-          {tx.klarnaPlan && <Chip label="Klarna" variant="category" categoryKey="openstaand" sm />}
+          {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey="openstaand" sm />}
         </View>
         {/* prototype/parts/1-head.html `.row .main .l3` (task-12e): the plan text gets its own line
             under the chips instead of trailing them in the nowrap `l2` row — Yoga has no min-content

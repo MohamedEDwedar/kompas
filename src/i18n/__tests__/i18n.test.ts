@@ -1,6 +1,8 @@
 import { t, tr, dirOf, ruleCount, isolateAmounts } from '../index';
 import * as compose from '../compose';
 import patterns from '@i18n/patterns.json';
+import en from '@i18n/en.json';
+import ar from '@i18n/ar.json';
 
 const { toConfirm } = compose;
 
@@ -16,6 +18,14 @@ test('tr translates a composed sentence through patterns', () => {
   expect(tr('3 te bevestigen', 'en')).toBe('3 to confirm');
   expect(tr('3 te bevestigen', 'nl')).toBe('3 te bevestigen');
   expect(tr('gezien 3×, laatste 11 sep', 'en')).toBe('seen 3×, last 11 Sep');
+});
+// Triage #10: these ids are real EN and AR entries (not a Dutch fallback that happens to read the same).
+test.each(['plan', 'sneakers', 'sneakers-eur-80', 'klarna'])('%s has its own en and ar entry', (id) => {
+  expect(en).toHaveProperty([id]);
+  expect(ar).toHaveProperty([id]);
+});
+test('Klarna is a brand id, the same text in every language', () => {
+  expect([t('klarna', 'nl'), t('klarna', 'en'), t('klarna', 'ar')]).toEqual(['Klarna', 'Klarna', 'Klarna']);
 });
 test('tr translates an exact dictionary value', () => {
   expect(tr('Vrij te besteden', 'en')).toBe('Safe to spend');

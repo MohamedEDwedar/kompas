@@ -12,8 +12,7 @@ import { t } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 
 // prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
-// own zero-prop precedent) — "Klarna" has no i18n id (a brand name, same hardcoded-literal precedent as
-// TransactionRow.tsx's `<Chip label="Klarna" .../>`), reported as a missing-string concern.
+// own zero-prop precedent). "Klarna" is the brand-name id `klarna` (same text in every language).
 export function LiabilityEdit() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
@@ -26,7 +25,7 @@ export function LiabilityEdit() {
 
   return (
     <>
-      <Txt style="title">Klarna</Txt>{/* eslint-disable-line design -- brand name, no i18n id (see file header) */}
+      <Txt style="title">{t('klarna', lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
         {t('eerste-betaling-gezien-op-5-aug-wat-staat-er-nog', lang)}
       </Txt>
