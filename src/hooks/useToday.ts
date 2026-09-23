@@ -71,6 +71,9 @@ export interface TodayInput {
   lang: Lang;
   state: string | null;
   payday: number | null;
+  // cycleFor(payday, now), computed once by the caller (useToday's queryFn already needs it for its
+  // cycle-window queries); null exactly when payday is.
+  cycle: Cycle | null;
   incomeCents: number;
   fixed: FixedDueAndPaid;
   budgets: BudgetWithSpend[];
@@ -133,8 +136,7 @@ function buildBanners(state: string | null, cycle: Cycle | null, lang: Lang): Ba
 }
 
 export function buildToday(input: TodayInput): TodayModel {
-  const { now, lang, state, payday } = input;
-  const cycle = payday != null ? cycleFor(payday, now) : null;
+  const { now, lang, state, payday, cycle } = input;
 
   let hero: TodayModel['hero'] = null;
   let explain: TodayModel['explain'] = null;
@@ -239,6 +241,7 @@ export function useToday() {
         lang,
         state,
         payday,
+        cycle,
         incomeCents,
         fixed,
         budgets,

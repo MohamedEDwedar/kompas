@@ -5,6 +5,8 @@ import { SENDERS } from '@/data/demo/senders';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 import { HUB_COUNTS } from '@/data/demo/plan';
+import { cycleFor } from '@/engine/cycle';
+import { DEMO_NOW } from '@/lib/clock';
 
 /**
  * Turns the fixture's raw insert-shaped arrays into the shapes the repos above would return, so a pure
@@ -221,7 +223,9 @@ export function fixtureViews(f: Fixture) {
     // object literals here, not one shared reference, so each mirrors its own real query.
     fixed: { dueCents: dueTotal - paidCents, paidCents, next: { ...next } },
     due: { dueCents: dueTotal - paidCents, paidCents, next: { ...next } },
-    cycle: { start: cycleStart, end: cycleEnd },
+    // The full Cycle useToday computes (cycleFor at the demo clock) — the same 24 Aug - 23 Sep window
+    // the fixed cycleStart/cycleEnd above spell out; builders that only read start/end see the same values.
+    cycle: cycleFor(payday, DEMO_NOW),
     budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
     budgets,
     provisionsCents: f.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0),

@@ -1,11 +1,27 @@
-import { buildToday } from '../useToday';
+import { createElement, type ReactNode } from 'react';
+import { renderHook, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { buildToday, useToday, type TodayInput } from '../useToday';
 import { fixture } from '@/data/demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
-import { updatedAt } from '@/i18n/compose';
+import { expectedOn, notUpdatedSince, updatedAt } from '@/i18n/compose';
+import { eq } from 'drizzle-orm';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { settings } from '@/data/schema';
+import { seedDemo } from '@/data/demo/seed';
+import { useSession } from '@/state/session';
+import type { Db } from '@/data/db';
+import * as cycleModule from '@/engine/cycle';
 import { fixtureViews } from './views';
 
+// The hook-level tests below run useToday against a real seeded database (same migrations as the app).
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+
+const base = (): TodayInput => ({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
+
 test('buildToday reproduces the Today reference figures', () => {
-  const m = buildToday({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
+  const m = buildToday(base());
   expect(m.hero?.safeCents).toBe(41230);
   expect(m.cycle?.left).toBe(11);
   // HeroExplain's breakdown (Task 8): the same figures safeToSpend() already combines into `hero`.
@@ -19,7 +35,87 @@ test('buildToday reproduces the Today reference figures', () => {
 // buildToday must never read the session store itself — sync.text (like every other translated string on
 // the model) comes only from the `lang` argument it was called with (ruling H: 12:02Z -> 14:02 local).
 test('buildToday resolves sync.text from its lang argument, not the session store', () => {
-  const base = fixtureViews(fixture);
-  expect(buildToday({ ...base, now: DEMO_NOW, lang: 'nl' }).sync.text).toBe(updatedAt('14:02', 'nl'));
-  expect(buildToday({ ...base, now: DEMO_NOW, lang: 'en' }).sync.text).toBe(updatedAt('14:02', 'en'));
+  expect(buildToday(base()).sync.text).toBe(updatedAt('14:02', 'nl'));
+  expect(buildToday({ ...base(), lang: 'en' }).sync.text).toBe(updatedAt('14:02', 'en'));
+});
+
+test('no payday (no cycle): no hero, explain or rulers, but the fixed-cost total is still found', () => {
+  const m = buildToday({ ...base(), payday: null, cycle: null, state: 'nopayday' });
+  expect([m.hero, m.explain, m.cycle]).toEqual([null, null, null]);
+  expect(m.rulers).toEqual([]);
+  expect(m.fixed.foundCents).toBe(183000);
+  expect(m.paydayBanner).toBe(true);
+  expect(m.banners.map((b) => [b.tone, b.sheet])).toEqual([['info', 'income']]);
+});
+
+test('a negative free amount marks the hero negative and the banners explain why', () => {
+  const m = buildToday({ ...base(), incomeCents: 0, state: 'negative' });
+  expect(m.hero?.negative).toBe(true);
+  expect(m.hero!.safeCents).toBeLessThan(0);
+  expect(m.banners.map((b) => b.tone)).toEqual(['over', 'tight']);
+  expect(m.banners[0].sub).toBe(expectedOn('24 sep', 'nl'));
+  expect(m.banners[1].route).toBe('/settings/diagnostics');
+});
+
+test('setup shows the four onboarding banners; payday shows the brand banner, the review and the spinner', () => {
+  const setup = buildToday({ ...base(), state: 'setup' });
+  expect(setup.setup).toBe(true);
+  expect(setup.banners.map((b) => b.route ?? b.sheet)).toEqual(['/settings/import', 'income', '/plan/confirm', '/settings/banks']);
+  const payday = buildToday({ ...base(), state: 'payday' });
+  expect(payday.banners.map((b) => b.tone)).toEqual(['brand']);
+  expect(payday.showReview).toBe(true);
+  expect(payday.sync.state).toBe('syncing');
+});
+
+test('sync: never synced, and stale after more than 24 hours', () => {
+  expect(buildToday({ ...base(), lastSyncAt: null }).sync.state).toBe('never');
+  const stale = buildToday({ ...base(), lastSyncAt: '2026-09-10T08:00:00.000Z' });
+  expect(stale.sync).toEqual({ state: 'stale', text: notUpdatedSince(3, 'nl') });
+});
+
+test('the next fixed cost is "over" with the shortfall when the balance cannot cover it', () => {
+  const m = buildToday({ ...base(), balance: { cents: 100000, asOf: '2026-09-12', accounts: 2 } });
+  expect(m.fixed.next).toEqual({ label: 'Huur', date: '2026-09-24', status: 'over', shortCents: 15000 });
+  expect(buildToday(base()).fixed.next?.status).toBe('fine');
+});
+
+describe('useToday against a seeded database', () => {
+  function renderToday() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+    return renderHook(() => useToday(), { wrapper });
+  }
+  beforeEach(async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb, null);
+    useSession.setState({ demo: true, state: null, lang: 'nl' });
+  });
+  afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
+
+  test('computes the same model buildToday gives for the fixture views, computing the cycle once', async () => {
+    const cycleFor = jest.spyOn(cycleModule, 'cycleFor');
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(cycleFor).toHaveBeenCalledTimes(1);
+    cycleFor.mockRestore();
+    const m = result.current.data!;
+    const expected = buildToday(base());
+    expect(m.hero).toEqual(expected.hero);
+    expect(m.explain).toEqual(expected.explain);
+    expect(m.cycle).toEqual(expected.cycle);
+    expect(m.fixed).toEqual(expected.fixed);
+    expect(m.rulers).toEqual(expected.rulers);
+    expect(m.balance).toEqual(expected.balance);
+    expect(m.toConfirm).toEqual(expected.toConfirm);
+  });
+
+  test('with no payday setting: no cycle or hero, and the fixed total over a same-day window', async () => {
+    await mockDb.delete(settings).where(eq(settings.key, 'payday'));
+    const { result } = await renderToday();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    const m = result.current.data!;
+    expect([m.payday, m.cycle, m.hero, m.explain]).toEqual([null, null, null, null]);
+    expect(m.fixed.foundCents).toBe(183000);
+    expect(m.rulers).toEqual([]);
+  });
 });
