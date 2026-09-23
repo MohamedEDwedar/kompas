@@ -7,6 +7,8 @@ import { BarShare } from '../BarShare';
 import { ProgressBar } from '../ProgressBar';
 import { MonthStrip } from '../MonthStrip';
 import { Txt } from '../../primitives/Txt';
+import { processColor } from 'react-native';
+import { color, category } from '@theme';
 
 test('sparkPoints matches the prototype spark() maths', () => {
   const r = sparkPoints([3, 5, 4, 6, 7, 9], 80, 28);
@@ -42,6 +44,12 @@ test('cycle bars scale heights against max and mark the current cycle', async ()
   const bars = getAllByTestId('cycle-bar');
   expect(bars[0].props.style).toEqual(expect.objectContaining({ height: '50%', opacity: 0.55 }));
   expect(bars[1].props.style).toEqual(expect.objectContaining({ height: '100%', opacity: 1 }));
+});
+test('the current cycle bar draws its two-stop gradient; the others use the brand gradient', async () => {
+  const { getAllByTestId } = await render(<CycleBars values={[310, 620]} max={620} currentIndex={1} currentColor={category.light.boodschappen} currentColorEnd={category.light['boodschappen-deep']} />);
+  const bars = getAllByTestId('cycle-bar');
+  expect(bars[1].props.colors).toEqual([category.light.boodschappen, category.light['boodschappen-deep']].map((x) => processColor(x)));
+  expect(bars[0].props.colors).toEqual([color.light['hero-2'], color.light['brand-deep']].map((x) => processColor(x)));
 });
 test('cycle bars render the median and reference lines when given', async () => {
   const { getByTestId } = await render(

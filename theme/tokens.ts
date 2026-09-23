@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-23T03:41:49.238Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-23T07:50:58.019Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -71,6 +71,7 @@ export const category = {
     'huishouden': '#6B7A99',
     'potjes': '#D98A00',
     'contracten': '#5A6479',
+    'boodschappen-deep': '#157A52',
   },
   dark: {
     'boodschappen': '#4CCB8E',
@@ -90,6 +91,7 @@ export const category = {
     'huishouden': '#93A0BC',
     'potjes': '#F0B24A',
     'contracten': '#9AA6BE',
+    'boodschappen-deep': '#157A52',
   },
 } as const;
 

@@ -1,4 +1,4 @@
-/* GENERATED from design/tokens.json on 2026-09-23T03:41:49.238Z. Do not edit. */
+/* GENERATED from design/tokens.json on 2026-09-23T07:50:58.019Z. Do not edit. */
 :root, [data-theme="light"] {
   --color-paper: #F2F4FA;
   --color-sheet: #FFFFFF;
@@ -39,6 +39,7 @@
   --cat-huishouden: #6B7A99;
   --cat-potjes: #D98A00;
   --cat-contracten: #5A6479;
+  --cat-boodschappen-deep: #157A52;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -106,6 +107,7 @@
   --cat-huishouden: #93A0BC;
   --cat-potjes: #F0B24A;
   --cat-contracten: #9AA6BE;
+  --cat-boodschappen-deep: #157A52;
 }
 .t-hero { font: 600 44px/48px "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif; letter-spacing: -0.44px; font-variant-numeric: tabular-nums lining-nums; }
 .t-amount-l { font: 600 28px/32px "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif; letter-spacing: normal; font-variant-numeric: tabular-nums lining-nums; }

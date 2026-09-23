@@ -40,6 +40,9 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
           max={model.seriesMax}
           currentIndex={model.series.length - 1}
           currentColor={cat}
+          // 1-head.html .bars12 i.cur: the groceries bar ends on --cat-boodschappen-deep; no other category
+          // has a chart in the prototype, so theirs stays a flat bar in their own colour.
+          currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
           median={model.medianCents != null ? model.medianCents / 100 : undefined}
           reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: t('nibud-eur-420', lang) } : undefined}
         />
