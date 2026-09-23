@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="plan-goals" />; }
+import { PlanGoals } from '@/screens/PlanGoals';
+export default function Screen() { return <PlanGoals />; }

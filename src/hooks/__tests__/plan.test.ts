@@ -81,6 +81,9 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(m.rows.map((r) => r.meta)).toEqual(['juli · € 1.200 per jaar', 'januari · € 385 per jaar', 'april · € 400 per jaar', 'mei · inkomen']);
   expect(m.rows.map((r) => r.amountText)).toEqual(['€ 100 /mnd', '€ 32 /mnd', '€ 33 /mnd', '+ € 1.960']);
   expect(m.rows.map((r) => r.coveredLabel)).toEqual(['gedekt', 'gedekt', 'niet gedekt', null]);
+  // task-7-brief.md: id (provision id for cost rows, calendar event id for the income row) — the
+  // screen's own pressable/non-pressable split (3-scan-plan.html:146-149) keys off this.
+  expect(m.rows.map((r) => r.id)).toEqual([1, 2, 3, 4]);
   // R3 fix #2: at least one localised-content assertion per builder.
   const en = buildProvisions({ now: DEMO_NOW, lang: 'en', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
   expect(en.rows.map((r) => r.meta)).toEqual(['July · € 1.200 per year', 'January · € 385 per year', 'April · € 400 per year', 'May · income']);
@@ -95,6 +98,7 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', 
     meta: 'Woningstichting · maandelijks, 24e',
     amountCents: 115000,
     status: { text: 'verwacht 24 sep', tone: 'fine' },
+    categoryKey: 'wonen',
     categoryLabel: 'Wonen',
     seriesCaption: '12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)',
     contract: { label: 'Huurcontract', sub: 'onbepaalde tijd · opzegtermijn 1 maand' },
