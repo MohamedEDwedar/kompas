@@ -372,7 +372,7 @@ export const fixture: Fixture = {
   ],
 
   liabilities: [
-    { id: 1, label: 'Klarna', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
+    { id: 1, label: 'Klarna', initials: 'KL', provider: 'klarna', openingBalanceCents: 51500, currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, merchantRuleId: 23, active: 1, updatedAt: T },
   ],
 
   // `notes` carries each row's own second-line suffix verbatim from prototype/parts/4b-extra-screens.html

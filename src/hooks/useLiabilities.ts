@@ -9,14 +9,13 @@ import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
-// prototype/parts/4b-extra-screens.html:218's own LiabilityCard avatar is static markup, literally "KL"
-// for Klarna — not run through prototype/parts/7-js.html's shared `initials()` (which, for a one-word
-// name like "Klarna", would give just "K": `.slice(0,2)` of a 1-element word array is still 1 word). A
-// single-word label instead takes that word's own first two letters, which reproduces "KL" here without
-// changing multi-word behaviour (task-9 fix).
+// prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
+// a fallback for a liability without its own `initials` override (see src/data/schema.ts's comment —
+// same nullable-override pattern as incomeSources' own `initials` column; a one-word label like "Klarna"
+// gives only "K" here, so LiabilityCard's own literal "KL" (prototype/parts/4b-extra-screens.html:218)
+// comes from the column instead, task-9 fix round 1 controller ruling 2).
 function initialsOf(name: string): string {
   const words = name.replace(/[·,].*$/, '').split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
@@ -67,7 +66,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
     return {
       id: l.id,
       label: l.label,
-      initials: initialsOf(l.label),
+      initials: l.initials ?? initialsOf(l.label),
       // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220): a per-connection status
       // line with no source columns in the `liabilities` table yet — every demo liability (only Klarna
       // today) reads the same dictionary id (task-9-brief.md Step 2, missing-field ruling).

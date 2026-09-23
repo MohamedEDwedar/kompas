@@ -6,6 +6,9 @@ import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilit
 export interface LiabilityRow {
   id: number;
   label: string;
+  // Nullable override for LiabilityCard's avatar (schema.ts's own comment on this column) — a row
+  // without one falls back to the general split-on-"·" initials rule.
+  initials: string | null;
   openingBalanceCents: number;
   currentBalanceCents: number;
   instalmentCents: number | null;
@@ -14,7 +17,7 @@ export interface LiabilityRow {
 
 export async function listLiabilities(db: Db): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
-  return rows.map((l) => ({ id: l.id, label: l.label, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay }));
+  return rows.map((l) => ({ id: l.id, label: l.label, initials: l.initials, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay }));
 }
 
 export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
