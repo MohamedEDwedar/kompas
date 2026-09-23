@@ -53,17 +53,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-periode-12-periodes', lang)}</Txt>
-          {/* Deviation (ruling 0): the prototype's own spark() call passes 'var(--cat-boodschappen)'
-              (7b-extra-js.html:40), but the chained .replace('class="spark"', 'class="spark" style=...')
-              that forces full width inserts a SECOND style attribute on the same <svg> — the browser
-              keeps only the first (width:100%;height:60px) and silently drops the `--c` custom property,
-              so .spark's CSS default (`color:var(--c,var(--color-brand))`) wins and it renders brand
-              blue, not boodschappen green. Verified against the live prototype (the polyline's computed
-              stroke colour matches theme/tokens.ts's own brand token exactly) and against every
-              design/reference language's own insights-product.png, which was captured from that same
-              broken output. Reproduced here (color.brand) to match; a real fix belongs in the
-              prototype's spark() call, not copied over in application code. */}
-          <Sparkline points={m.series} width={SPARK_WIDTH} height={SPARK_HEIGHT} color={color.brand} />
+          <Sparkline points={m.series} width={SPARK_WIDTH} height={SPARK_HEIGHT} color={categoryColor('boodschappen')} />
         </Card>
 
         <SectionHeader title={t('patroon', lang)} />
