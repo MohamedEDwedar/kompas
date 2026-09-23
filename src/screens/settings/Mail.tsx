@@ -3,13 +3,11 @@ import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Txt } from '@/components/primitives/Txt';
-import { LtrText } from '@/components/primitives/LtrText';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Button } from '@/components/Button';
-import { Tile } from '@/components/Tile';
 import { SenderRow } from '@/components/SenderRow';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
@@ -74,25 +72,24 @@ export function Mail() {
           link={{ label: t('toevoegen', lang), onPress: () => openDialog('mail', mailDialogProps(lang, closeDialog, showToast)) }}
         />
         <List card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
-            <Tile icon="chat" color={categoryColor('openstaand')} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <LtrText weight="500" numberOfLines={1}>{mailbox.label}</LtrText>
-                <Chip sm variant="status" status="fine" label={t('verbonden', lang)} />
-              </View>
-              {/* prototype/parts/1-head.html:222 `.l2{flex-wrap:wrap}` — this sub is long enough at
-                  412px to wrap onto two lines (design/reference/en/settings-mail.png), unlike every
-                  other row's single-line sub, so no `numberOfLines` cap here. */}
-              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{mailbox.sub}</Txt>
-            </View>
-            <Button
-              label={t('verbreek', lang)}
-              variant="text"
-              color={color.over}
-              onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
-            />
-          </View>
+          {/* `.row.two` (ListRow `two`); its sub is long enough at 412px to wrap onto two lines
+              (design/reference/en/settings-mail.png) — ListRow's l2 wraps, like 1-head.html:222. */}
+          <ListRow
+            two
+            tile={{ icon: 'chat', color: categoryColor('openstaand') }}
+            title={mailbox.label}
+            titleLtr
+            chip={{ label: t('verbonden', lang), status: 'fine' }}
+            sub={mailbox.sub}
+            right={
+              <Button
+                label={t('verbreek', lang)}
+                variant="text"
+                color={color.over}
+                onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
+              />
+            }
+          />
         </List>
 
         <SectionHeader title={t('afzenders', lang)} meta={t('12-actief', lang)} />

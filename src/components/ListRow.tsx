@@ -9,8 +9,10 @@ import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function ListRow({ title, sub, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, two }: {
+export function ListRow({ title, titleLtr, sub, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, two }: {
   title: string;
+  // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
+  titleLtr?: boolean;
   sub?: string;
   tile?: { icon: IconName; color: string };
   value?: string;
@@ -39,7 +41,9 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', valueL
       {tile && <Tile icon={tile.icon} color={tile.color} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>
+          {titleLtr
+            ? <LtrText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</LtrText>
+            : <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
           {chip && <Chip sm label={chip.label} variant={chip.status ? 'status' : 'default'} status={chip.status} />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
