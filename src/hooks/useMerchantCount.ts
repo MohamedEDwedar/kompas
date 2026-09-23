@@ -7,8 +7,9 @@ import { useSession } from '@/state/session';
 export function useMerchantCount(merchantKey: string, excludeId: number) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const lang = useSession((s) => s.lang);
   return useQuery({
-    queryKey: ['merchantCount', demo, state, merchantKey, excludeId],
+    queryKey: ['merchantCount', demo, state, lang, merchantKey, excludeId],
     queryFn: () => countByMerchant(getDb(), merchantKey, excludeId),
   });
 }

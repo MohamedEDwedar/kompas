@@ -28,8 +28,9 @@ export function orderAccountRows(accounts: AccountRow[], goalLabels: Map<number,
 export function useAccountsSheet() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const lang = useSession((s) => s.lang);
   return useQuery({
-    queryKey: ['accounts-sheet', demo, state],
+    queryKey: ['accounts-sheet', demo, state, lang],
     queryFn: async (): Promise<AccountsSheetModel> => {
       const db = getDb();
       const [accounts, goalLabels] = await Promise.all([listAccounts(db), goalLabelsBySavingsAccount(db)]);
