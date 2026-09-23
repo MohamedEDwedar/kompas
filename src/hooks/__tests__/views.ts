@@ -42,7 +42,7 @@ export function fixtureViews(f: Fixture) {
       categoryLabel: category?.name ?? null,
       categoryKind: category?.kind ?? null,
       commitmentId: t.commitmentId ?? null,
-      commitmentLabel: commitment?.label ?? null,
+      commitmentLabel: commitment?.confirmed ? commitment.label : null, // repos/transactions.ts: confirmed only
       receiptId: t.receiptId ?? null,
       needsReview: !!t.needsReview,
       externalRef: t.externalRef ?? null,

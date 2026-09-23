@@ -259,6 +259,17 @@ test('listTransactions orders same-day rows to match the prototype (desc(id) tie
   expect(threeSep.indexOf('Autoverzekering · ANWB')).toBeLessThan(threeSep.indexOf('Bakkerij Van Dijk'));
 });
 
+// A transaction only carries its commitment's label once that commitment is confirmed: Disney+ (commitment
+// 11, detected but unconfirmed) shows no "vaste last Disney+" line in the prototype's list, Ziggo does.
+test('listTransactions labels a transaction with its commitment only once the commitment is confirmed', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const rows = await listTransactions(db, { cycleStart: CYCLE_START, cycleEnd: CYCLE_END });
+  const disney = rows.find((r) => r.displayName === 'Disney+')!;
+  expect([disney.commitmentId, disney.commitmentLabel]).toEqual([11, null]);
+  expect(rows.find((r) => r.displayName === 'Ziggo')!.commitmentLabel).toBe('Ziggo');
+});
+
 test('getTransaction joins category, commitment and account detail', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);

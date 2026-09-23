@@ -5,7 +5,9 @@ import { Icon, ICON_SM } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
 
-export function Chip({ label, variant = 'default', categoryKey, status, sm, icon, pressed, onPress }: { label: string; variant?: 'default' | 'category' | 'status' | 'count' | 'filter'; categoryKey?: string; status?: 'fine' | 'tight' | 'over'; sm?: boolean; icon?: IconName; pressed?: boolean; onPress?: () => void }) {
+// icon: a leading icon (Plan/Today's count chips, `<svg>` before the text); iconEnd: a trailing one
+// (Transactions' filter chips, 2-shell.html:138 `Deze periode <svg chev-d>`).
+export function Chip({ label, variant = 'default', categoryKey, status, sm, icon, iconEnd, pressed, onPress }: { label: string; variant?: 'default' | 'category' | 'status' | 'count' | 'filter'; categoryKey?: string; status?: 'fine' | 'tight' | 'over'; sm?: boolean; icon?: IconName; iconEnd?: IconName; pressed?: boolean; onPress?: () => void }) {
   const { color, radius, size } = useTheme();
   let bg: string = color.paper, fg: string = color['ink-2'], border: string = 'transparent', h = sm ? 22 : size.chip, px = sm ? 7 : 10, fs = 12, lh = 16;
   if (variant === 'category' && categoryKey) { fg = categoryColor(categoryKey); bg = tint(fg, 0.12); }
@@ -16,6 +18,7 @@ export function Chip({ label, variant = 'default', categoryKey, status, sm, icon
     <View style={{ height: h, paddingHorizontal: px, borderRadius: radius.chip, backgroundColor: bg, borderWidth: 1, borderColor: border, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
       {icon && <Icon name={icon} size={ICON_SM} color={fg} />}
       <Txt style="small" weight="500" color={fg} textStyle={{ fontSize: fs, lineHeight: lh }} numberOfLines={1}>{label}</Txt>
+      {iconEnd && <Icon name={iconEnd} size={ICON_SM} color={fg} />}
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;

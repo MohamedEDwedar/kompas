@@ -15,7 +15,9 @@ export function TabScreen({ testID, title, sync, settings, children }: { testID?
   const { color, space } = useTheme();
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: color.paper }}>
-      <BrandBar icons={icons} />
+      {/* Today's icon cluster (settings) is static prototype markup with a text space between the buttons;
+          the other tabs' bell/chat pair is built without one (BrandBar.tsx). */}
+      <BrandBar icons={icons} iconGap={settings ? 4 : 0} />
       <ScreenHeader title={title} sync={sync} afterBrandBar />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {children}

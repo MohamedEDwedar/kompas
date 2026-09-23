@@ -12,7 +12,7 @@ import { useSession } from '@/state/session';
 // "Brand in every header": a BrandBar carries the logo, wordmark and the header's icon cluster,
 // moved out of the screen's own header row). Sub-screens (with a back button) get a small mark
 // instead (`.brand-mini`) — out of scope here since Task 7 only covers Today's own header.
-export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => void; count?: number; label: string }[] }) {
+export function BrandBar({ icons, iconGap = 0 }: { icons?: { name: IconName; onPress: () => void; count?: number; label: string }[]; iconGap?: number }) {
   const { color, space } = useTheme();
   const set = useSession((s) => s.set);
   const demo = useSession((s) => s.demo);
@@ -30,8 +30,14 @@ export function BrandBar({ icons }: { icons?: { name: IconName; onPress: () => v
         <Brand size={30} />
       </Press>
       <Txt weight="600" color={color.ink} textStyle={{ fontSize: 18, lineHeight: 24, letterSpacing: -0.36, flex: 1 }}>{t('kompas')}</Txt>
+      {/* 1-head.html:115 `.brandbar .h-icons{margin-inline-end:-8px}` only: the `gap:4px` and the
+          buttons' `margin-inline-start:4px` are `.header .h-icons` rules (lines 101/103), which never
+          match inside `.brandbar` (7-js.html:268-271 moves .h-icons there). What separates the buttons is
+          the markup itself: the bell/chat pair 7-js.html builds has no whitespace (they touch, iconGap 0);
+          Today's static three-button markup (2-shell.html:66-70) has a text space between buttons, 4px
+          wide in every Today reference (iconGap 4). */}
       {icons && icons.length > 0 && (
-        <View style={{ flexDirection: 'row', gap: 4, marginEnd: -8 }}>
+        <View style={{ flexDirection: 'row', gap: iconGap, marginEnd: -8 }}>
           {icons.map((ic) => <IconButton key={`${ic.name}-${ic.label}`} {...ic} />)}
         </View>
       )}

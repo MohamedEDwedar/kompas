@@ -1,8 +1,10 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { View, Text } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { color } from '@theme';
 import { TransactionRow, type TxRowModel } from '../TransactionRow';
 import { ListRow } from '../ListRow';
 import { List } from '../List';
+import { Chip } from '../Chip';
 import { ReceiptItemRow } from '../ReceiptItemRow';
 import { AlertRow } from '../AlertRow';
 import { ReviewCard } from '../ReviewCard';
@@ -52,6 +54,36 @@ test('klarnaPlan shows a Klarna chip and the plan text', async () => {
 
 // task-12e: the plan text moved off the nowrap chip row onto its own line (prototype's new `.l3`) —
 // on native, Yoga has no min-content floor, so a shrinking trailing Text there collapsed to ~0 width.
+// Prototype txRow() (7-js.html:93) styles a pending purchase like any other row: only its chips differ
+// (the ink-2 "pending" treatment in kompas-ui-spec.md §4 was never in the prototype; the spec now follows it).
+test('a pending row keeps ink name and amount, like any other row', async () => {
+  const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true }} onPress={() => {}} />);
+  const { getByText: plain } = await render(<TransactionRow tx={base} onPress={() => {}} />);
+  expect(StyleSheet.flatten(getByText('Albert Heijn').props.style).color).toBe(StyleSheet.flatten(plain('Albert Heijn').props.style).color);
+});
+
+// txRow(): the receipt glyph is a plain 20px `svg.i`; an uncategorised row's avatar uses ink-3.
+test('receipt icon is 20px; a row with no category gets the ink-3 avatar', async () => {
+  const { getByTestId, getByText } = await render(<TransactionRow tx={{ ...base, categoryKey: null, categoryLabel: null }} onPress={() => {}} />);
+  expect(getByTestId('icon-receipt').props.width).toBe(20);
+  expect(StyleSheet.flatten(getByText('AH').props.style).color).toBe(color.light['ink-3']);
+});
+
+// `.list > * + *{border-top}` drawn on the row's own box (List's ListSeparatorContext), so its min-height
+// includes the border exactly as border-box does in the prototype.
+test('TransactionRows in a List draw the separator themselves, on every row but the first', async () => {
+  const { getAllByText } = await render(<List><TransactionRow tx={base} onPress={() => {}} /><TransactionRow tx={{ ...base, id: 2, name: 'Lidl' }} onPress={() => {}} /></List>);
+  const rowOf = (name: string) => { let n = getAllByText(name)[0].parent; while (n && StyleSheet.flatten(n.props.style)?.minHeight !== 64) n = n.parent; return StyleSheet.flatten(n!.props.style); };
+  expect(rowOf('Albert Heijn').borderTopWidth).toBeUndefined();
+  expect(rowOf('Lidl')).toEqual(expect.objectContaining({ borderTopWidth: 1, minHeight: 64 }));
+});
+
+test('Chip iconEnd puts the icon after the label (Transactions filter chips, "Deze periode ⌄")', async () => {
+  const { toJSON } = await render(<Chip variant="filter" iconEnd="chev-d" label="Deze periode" />);
+  const row = JSON.stringify(toJSON());
+  expect(row.indexOf('Deze periode')).toBeLessThan(row.indexOf('icon-chev-d'));
+});
+
 test('pending row with a plan renders the plan text on its own line, not inside the chip row', async () => {
   const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
   const chip = getByText('Klarna');

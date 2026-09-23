@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, like, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { maskIban, shortName } from './accounts';
@@ -46,7 +46,10 @@ const ROW_COLUMNS = {
   categoryLabel: categories.name,
   categoryKind: categories.kind,
   commitmentId: transactions.commitmentId,
-  commitmentLabel: commitments.label,
+  // Only a confirmed commitment labels its transactions ("vaste last Disney+"); an unconfirmed candidate
+  // (Disney+ in the demo, still waiting in Plan > Te bevestigen) doesn't yet — 7-js.html's TX rows show
+  // Disney+ with no second line, only the review "?".
+  commitmentLabel: sql<string | null>`case when ${commitments.confirmed} = 1 then ${commitments.label} end`,
   receiptId: transactions.receiptId,
   needsReview: transactions.needsReview,
   externalRef: transactions.externalRef,

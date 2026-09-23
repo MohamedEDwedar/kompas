@@ -1,15 +1,25 @@
-import { Children } from 'react';
+import { Children, createContext, isValidElement } from 'react';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Card } from './Card';
 import { useTheme } from '@/lib/theme';
+
+// Exact `.list > * + *{border-top}` for rows that can draw it themselves: a row component with a static
+// `ownsSeparator = true` reads this context (true for every row but the first) and puts the 1px top border
+// on its OWN box. Yoga, like CSS border-box, counts that border inside the row's min-height, so the row is
+// min-height tall while its content fits and content + 1px once the content outgrows it — exactly the
+// prototype (a two-line TransactionRow with a chip line is 65px there, not 64). The wrapper below can only
+// approximate one of those two cases (see its comment); rows without the marker keep using it.
+export const ListSeparatorContext = createContext(false);
 
 export function List({ children, card, autoHeight }: { children: ReactNode; card?: boolean; autoHeight?: boolean }) {
   const { color } = useTheme();
   const rows = Children.toArray(children);
   const body = (
     <View>
-      {rows.map((child, i) => (
+      {rows.map((child, i) => isValidElement(child) && (child.type as { ownsSeparator?: boolean }).ownsSeparator ? (
+        <ListSeparatorContext.Provider key={i} value={i > 0}>{child}</ListSeparatorContext.Provider>
+      ) : (
         // prototype/parts/1-head.html:64,217 `*{box-sizing:border-box}` + `.list > * + *{border-top:1px
         // solid ...}`. For a row with an explicit min-height (ListRow/TransactionRow, `.row{min-height:56px}`
         // — the default, `autoHeight` unset) that border is drawn INTO the declared height there
