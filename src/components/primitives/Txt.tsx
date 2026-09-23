@@ -14,7 +14,7 @@ export function Txt({ style = 'body', color, weight, numeric, textStyle, childre
   // title/section/small/amount styles are untouched.
   const rtlBump = lang === 'ar' && (style === 'body' || style === 'meta') ? 1 : 0;
   return (
-    <Text {...rest} style={StyleSheet.flatten([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] }, textStyle])}>
+    <Text {...rest} style={StyleSheet.flatten([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, lang === 'ar' && { direction: 'rtl' as const }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] }, textStyle])}>
       {children}
     </Text>
   );
