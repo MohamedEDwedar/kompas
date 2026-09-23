@@ -74,3 +74,17 @@ test('outside demo: no demo mailbox or senders, "Nothing yet" and zero counts', 
   expect(getByText('0 active')).toBeTruthy();
   expect(getByText('Active · 0')).toBeTruthy();
 });
+
+// Closeout C: outside demo the add-mailbox dialog offers the providers but connects nothing yet (6c),
+// so no row claims a connected mailbox, and no disconnect dialog is reachable without a mailbox.
+test('outside demo the mailbox dialogs show no demo mailbox and claim no connection', async () => {
+  useSession.setState({ demo: false });
+  const { getByText, queryByText } = await render(<Mail />);
+  expect(queryByText('Disconnect')).toBeNull();
+  await fireEvent.press(getByText('Add'));
+  const props = useOverlay.getState().dialog?.props as { children: ReactElement; body: string };
+  const inDialog = await render(props.children);
+  expect(inDialog.queryByText(/m•••••@gmail\.com/)).toBeNull();
+  await fireEvent.press(inDialog.getByText('Gmail'));
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+});
