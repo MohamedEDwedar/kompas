@@ -60,6 +60,16 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
   const columnCount = head.length;
   const measured = useRef<number[]>(new Array(columnCount).fill(0));
   const [colWidths, setColWidths] = useState<(number | undefined)[]>(() => new Array(columnCount).fill(undefined));
+  // Stage-exit fix (Phase 4): two gaps against the references (plan-budgets/plan-proposal/insights-
+  // compare, every language). (1) RN Web's onLayout reports a rounded-down whole-pixel width (a 37.27px
+  // "€ 420" reports 37), so a column pinned to exactly that `width` clipped its own widest cell into an
+  // ellipsis ("€ 4…", "Propo…"): columns now take `minWidth`, which never clamps the text. (2) HTML's
+  // auto layout on a `width:100%` table (1-head.html:375) hands any spare row width to EVERY column in
+  // proportion to its max-content width, not all of it to the first one (reference plan-budgets: Nibud/
+  // Your median/Limit each ~1.38× their content), so the first column's natural width is measured too
+  // and the non-first columns are scaled by rowWidth / sum while the row has slack. No slack (Compare's
+  // wide date heads) leaves scale at 1, i.e. the ruling-AC behaviour.
+  const [rowWidth, setRowWidth] = useState(0);
   const reportWidth = useCallback((ci: number, e: LayoutChangeEvent) => {
     const width = Math.ceil(e.nativeEvent.layout.width);
     if (width <= measured.current[ci]) return;
@@ -71,6 +81,11 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
     });
   }, []);
 
+  const known = colWidths.every((w) => w !== undefined);
+  const total = known ? colWidths.reduce<number>((a, w) => a + (w ?? 0), 0) : 0;
+  const scale = known && total > 0 && rowWidth > total ? rowWidth / total : 1;
+  const colMin = (i: number) => (colWidths[i] === undefined ? undefined : colWidths[i]! * scale);
+
   return (
     <View>
       {/* prototype/parts/1-head.html:375-378 `.tbl{border-collapse:collapse}` / `.tbl th`/`.tbl td{padding:
@@ -80,14 +95,14 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
           column shorter than its own content once every column got its TRUE synced width, wrapping en/nl
           rows ("Boodschappen", "Koffie & snacks") that the reference never wraps (task-11 controller
           ruling AC fix-round-1 finding). */}
-      <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
         {head.map((h, i) => (
-          <View key={i} style={i === 0 ? { flex: 1 } : { width: colWidths[i], flexShrink: 0, alignItems: 'flex-end' }}>
+          <View key={i} style={i === 0 ? { flex: 1, alignItems: 'flex-start' } : { minWidth: colMin(i), flexShrink: 0, alignItems: 'flex-end' }}>
             <Txt
               weight="500"
               color={color['ink-2']}
               numberOfLines={1}
-              onLayout={i > 0 ? (e) => reportWidth(i, e) : undefined}
+              onLayout={(e) => reportWidth(i, e)}
               textStyle={{ fontSize: 12, lineHeight: headLineHeight }}
             >
               {h}
@@ -105,12 +120,12 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
                 // "Koffie & snacks" -> ar "القهوة والوجبات الخفيفة" wraps to 2 lines, design/reference/
                 // ar/insights-compare.png). No numberOfLines here, unlike the header row above (whose
                 // four short words never wrap in any of the three languages).
-                <View key={ci} style={{ flex: 1 }}>
-                  <Txt weight={cell.weight ?? '400'} color={toneColor(cell.tone)} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
-                  {cell.sub && <Txt style="small" color={color['ink-2']}>{cell.sub}</Txt>}
+                <View key={ci} style={{ flex: 1, alignItems: 'flex-start' }}>
+                  <Txt weight={cell.weight ?? '400'} color={toneColor(cell.tone)} onLayout={(e) => reportWidth(0, e)} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
+                  {cell.sub && <Txt style="small" color={color['ink-2']} onLayout={(e) => reportWidth(0, e)}>{cell.sub}</Txt>}
                 </View>
               ) : (
-                <View key={ci} style={{ width: colWidths[ci], flexShrink: 0, alignItems: 'flex-end' }}>
+                <View key={ci} style={{ minWidth: colMin(ci), flexShrink: 0, alignItems: 'flex-end' }}>
                   <LtrText
                     weight={cell.weight ?? (cell.tone === 'edit' ? '600' : '400')}
                     color={toneColor(cell.tone)}
