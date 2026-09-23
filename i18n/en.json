@@ -852,5 +852,9 @@
   "nog-niet-beschikbaar": "Not available yet",
   "aanbieder-en-model-opgeslagen": "Provider and model saved",
   "de-sleutel-wordt-nog-niet-bewaard": "The key is not stored yet.",
-  "stel-eerst-een-aanbieder-en-api-sleutel-in": "Set up a provider and API key first."
+  "stel-eerst-een-aanbieder-en-api-sleutel-in": "Set up a provider and API key first.",
+  "basis-url": "Base URL",
+  "vul-een-model-in": "Enter a model.",
+  "vul-een-basis-url-in": "Enter a base URL.",
+  "opslaan-mislukt-probeer-het-opnieuw": "Couldn't save. Try again."
 }

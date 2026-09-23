@@ -485,12 +485,38 @@ test('ProviderPicker outside demo saves ai.<task> as a TaskConfig, not the key, 
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
   expect(getByText('The key is not stored yet.')).toBeTruthy();
   await fireEvent.press(getByText('Gemini'));
+  // Review I2: switching provider never carries DeepSeek's model over; the Gemini model is typed.
+  expect(getByTestId('provider-model-input').props.value).toBe('');
+  await fireEvent.changeText(getByTestId('provider-model-input'), 'gemini-2.5-flash');
   await fireEvent.changeText(getByTestId('provider-api-key-input'), 'AIza-secret');
   await fireEvent.press(getByText('Save'));
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Provider and model saved'));
   expect(mockSetSetting).toHaveBeenCalledTimes(1);
-  expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'deepseek-chat' });
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' });
   expect(JSON.stringify(mockSetSetting.mock.calls)).not.toContain('AIza-secret');
+});
+
+test('ProviderPicker outside demo refuses an unusable config: no model, or "Other" without a base URL', async () => {
+  mockSetSetting.mockClear();
+  const { getByText, getByTestId, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Other'));
+  await fireEvent.press(getByText('Save'));
+  expect(getByText('Enter a model.')).toBeTruthy();
+  expect(getByText('Enter a base URL.')).toBeTruthy();
+  expect(mockSetSetting).not.toHaveBeenCalled();
+  expect(useOverlay.getState().sheet).not.toBeNull(); // stays open to fix the fields
+  await fireEvent.changeText(getByTestId('provider-model-input'), 'llama3');
+  await fireEvent.changeText(getByTestId('provider-base-url-input'), 'http://192.168.1.5:11434/v1');
+  expect(queryByText('Enter a model.')).toBeNull();
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama3' }));
+});
+
+test('ProviderPicker says the save failed instead of throwing when the write fails', async () => {
+  mockSetSetting.mockRejectedValueOnce(new Error('disk full'));
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again."));
 });
 
 test('AiTest outside demo shows the not-configured state and never a result', async () => {
