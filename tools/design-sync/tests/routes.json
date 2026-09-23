@@ -189,19 +189,19 @@
     },
     "plan-wishlist": {
       "route": "/plan/wishlist",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Wishlist"
     },
     "plan-liabilities": {
       "route": "/plan/outstanding",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Outstanding (Klarna)"
     },
     "plan-contracts": {
       "route": "/plan/contracts",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Contracts"
     },
