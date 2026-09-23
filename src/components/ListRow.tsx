@@ -5,9 +5,10 @@ import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
+import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function ListRow({ title, sub, tile, value, valueTone = 'default', chevron, onPress, right }: {
+export function ListRow({ title, sub, tile, value, valueTone = 'default', chevron, onPress, right, chip, two }: {
   title: string;
   sub?: string;
   tile?: { icon: IconName; color: string };
@@ -16,6 +17,12 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', chevro
   chevron?: boolean;
   onPress?: () => void;
   right?: ReactNode;
+  // l1's inline status/plain chip (`.row .main .l1 .chip`, e.g. Screen/SettingsBanks' "verbonden"/
+  // "verloopt over 3 dagen" or Screen/SettingsBank's "betaal"/"spaar") — separate from `right`, which is
+  // the row's trailing end (Screen/SettingsBanks' rows use both: an l1 chip AND a trailing chevron).
+  chip?: { label: string; status?: 'fine' | 'tight' | 'over' };
+  // `.row.two` (`--size-row-2`, 64px) for a title+sub two-line row instead of the 56px default.
+  two?: boolean;
 }) {
   const { color, size } = useTheme();
   const valueColor = valueTone === 'default' ? color['ink-2'] : statusColor(valueTone).fg;
@@ -24,11 +31,19 @@ export function ListRow({ title, sub, tile, value, valueTone = 'default', chevro
     // fix-round-4: without the vertical padding, a two-line title+sub (as receipt-detail's own
     // transaction row) fits under the 56px min-height and never reaches the real (padding-inclusive)
     // 64px the border-box row renders at.
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 8, width: '100%' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: two ? size['row-2'] : size.row, paddingVertical: 8, width: '100%' }}>
       {tile && <Tile icon={tile.icon} color={tile.color} />}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt weight="500" numberOfLines={1}>{title}</Txt>
-        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }} numberOfLines={1}>{sub}</Txt>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>
+          {chip && <Chip sm label={chip.label} variant={chip.status ? 'status' : 'default'} status={chip.status} />}
+        </View>
+        {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
+            truncating, unconditionally (only l1's `.name` gets `text-overflow:ellipsis`, line 221).
+            Fix-round-1 (controller review): the earlier `two`-gated version only wrapped 64px rows;
+            confirmed with the full visual gate that ReceiptDetail's own short `sub` (its only other
+            caller, default height, never long enough to overflow either way) doesn't move. */}
+        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>}
       </View>
       {right ?? (
         <>

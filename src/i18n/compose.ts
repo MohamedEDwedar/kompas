@@ -206,3 +206,55 @@ export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spe
 // shape (prototype/parts/10-extra-i18n.html), so any count, amount and day translates, not just the demo's.
 export const klarnaPlan = (parts: number, partCents: number, dayNl: string, lang?: Lang) =>
   tr(`${parts} × ${formatCents(partCents)} · volgende ${dayNl}`, lang);
+
+// Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule
+// (checked: no rule source mentions "Naar", "Verbinding met" or "logt in bij") — like categoryAfter/
+// categorySaved above, they're hand-ported templates, each verified against a literal dictionary id
+// the prototype's own demo values already produced (naar-ing "Naar ING"/"To ING"/"إلى ING",
+// je-logt-in-bij-ing-in-de-browser-kompas-ziet-all..., verbinding-met-abn-amro-verbreken, and
+// ing-gekoppeld-1-rekening) so the non-demo-bank case (Rabobank, Triodos, ...) generalises correctly
+// instead of falling back to tr()'s word-by-word token pass (which would leave "Naar Rabobank"
+// untranslated — "Naar" alone isn't a dictionary entry).
+const TO_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
+  nl: (n) => `Naar ${n}`,
+  en: (n) => `To ${n}`,
+  ar: (n) => `إلى ${n}`,
+};
+export const toBank = (name: string, lang: Lang = useSession.getState().lang) => TO_BANK_TEMPLATE[lang](name);
+
+const CONSENT_BODY_TEMPLATE: Record<Lang, (name: string) => string> = {
+  nl: (n) => `Je logt in bij ${n} in de browser. Kompas ziet alleen de rekeningen die je daar kiest, 180 dagen.`,
+  en: (n) => `You sign in at ${n} in the browser. Kompas only sees the accounts you choose there, 180 days.`,
+  ar: (n) => `تسجّل الدخول لدى ${n} في المتصفح. كومباس يرى فقط الحسابات التي تختارها هناك، 180 يومًا.`,
+};
+export const consentBody = (name: string, lang: Lang = useSession.getState().lang) => CONSENT_BODY_TEMPLATE[lang](name);
+
+const DISCONNECT_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
+  nl: (n) => `Verbinding met ${n} verbreken?`,
+  en: (n) => `Disconnect ${n}?`,
+  ar: (n) => `قطع الاتصال بـ ${n}؟`,
+};
+export const disconnectBank = (name: string, lang: Lang = useSession.getState().lang) => DISCONNECT_BANK_TEMPLATE[lang](name);
+
+// dlg-consent's primary-action toast ("ING gekoppeld, 1 rekening" -> ing-gekoppeld-1-rekening confirms
+// the en/ar word order below). ponytail: the brief only ever calls bankLinked(name, 1) — the Arabic
+// n!==1 branch doesn't apply real numeral agreement (dual/3-10 plural/11+ accusative, see
+// docs/DECISIONS.md's rule used elsewhere in this file); upgrade to a per-count table like
+// expiresInDays/wishesToDecide if a future caller passes a different count.
+const BANK_LINKED_TEMPLATE: Record<Lang, (name: string, n: number) => string> = {
+  nl: (name, n) => `${name} gekoppeld, ${n} ${plural(n, 'rekening', 'rekeningen')}`,
+  en: (name, n) => `${name} connected, ${n} ${plural(n, 'account', 'accounts')}`,
+  ar: (name, n) => `رُبط ${name}، ${n === 1 ? 'حساب واحد' : `${n} حسابات`}`,
+};
+export const bankLinked = (name: string, n: number, lang: Lang = useSession.getState().lang) => BANK_LINKED_TEMPLATE[lang](name, n);
+
+// Bank account row's l2 (LtrText, prototype/parts/4-insights-settings.html:164-165): ibanMasked and the
+// amount never translate (AGENTS.md §3), "bijgewerkt HH:MM" goes through the real patterns.json rule via
+// updatedAt() above. "doel" has no patterns.json rule (a bare dictionary word, id "doel", capitalised
+// "Target"/"Doel" for field-label use) so its lowercase mid-sentence form is hand-ported here, same
+// tradeoff as GOAL_WORD-shaped tables elsewhere in this file.
+const GOAL_WORD: Record<Lang, string> = { nl: 'doel', en: 'target', ar: 'الهدف' };
+export const accountLine = (ibanMasked: string, time: string, cents: number, goal?: string, lang: Lang = useSession.getState().lang) => {
+  const base = `${ibanMasked} · ${updatedAt(time, lang)} · ${formatCents(cents)}`;
+  return goal ? `${base} · ${GOAL_WORD[lang]} ${goal}` : base;
+};

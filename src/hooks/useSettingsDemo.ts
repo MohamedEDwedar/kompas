@@ -187,6 +187,27 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
 export function useBank(id: string): BankDetail | null { return bankDetail(id, useSession((s) => s.lang)); }
 
 // ---------------------------------------------------------------------------------------------
+// Add bank / AspspPicker (prototype/parts/4c-extra-screens.html:146-153, Screen/SettingsBankAdd).
+// Fix-round-1 (controller review): moved out of BankAdd.tsx so every settings view-model value
+// comes from this one place (D3 ruling 8) — same convention as Banks' own hardcoded CAMT row
+// above: the seven demo ASPSPs and their tile colours are the task-4 brief's own fixed list, no
+// real aggregator/ASPSP list exists yet.
+// ---------------------------------------------------------------------------------------------
+export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean }
+export function aspspList(): AspspListing[] {
+  return [
+    { id: 'abnamro', name: 'ABN AMRO', tileColor: brand(), linked: true },
+    { id: 'ing', name: 'ING', tileColor: categoryColor('uiteten') },
+    { id: 'rabobank', name: 'Rabobank', tileColor: categoryColor('vervoer') },
+    { id: 'bunq', name: 'bunq', tileColor: categoryColor('vers') },
+    { id: 'revolut', name: 'Revolut', tileColor: categoryColor('kleding') },
+    { id: 'triodos', name: 'Triodos', tileColor: categoryColor('inkomen') },
+    { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
+  ];
+}
+export function useAspsps(): AspspListing[] { return aspspList(); }
+
+// ---------------------------------------------------------------------------------------------
 // Receipts (prototype/parts/4-insights-settings.html:174-188, Screen/SettingsReceipts)
 // ---------------------------------------------------------------------------------------------
 export interface ReceiptSourceRow {

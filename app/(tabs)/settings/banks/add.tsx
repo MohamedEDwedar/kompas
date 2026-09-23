@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-bank-add" />; }
+import { BankAdd } from '@/screens/settings/BankAdd';
+export default function Screen() { return <BankAdd />; }
