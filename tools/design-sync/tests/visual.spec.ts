@@ -67,6 +67,27 @@ async function hideDevOverlay(page: import('@playwright/test').Page) {
   });
 }
 
+// `networkidle` is not "rendered": the app mounts its screen only after in-page async work (sql.js db, demo
+// seed, react-query), none of it network. Under CPU contention a capture at networkidle caught a blank page —
+// the nl scan-review "flake" (logged 0.0578 in full-suite runs vs 0.0342 alone; reproduced with CDP CPU
+// throttling 6x: 0.1714 at networkidle, 0.0341 once rendered). Every route's root view carries a
+// `screen-<id>` testID (and a sheet its `sheet-panel`), so wait for that, then for two identical consecutive
+// frames — the same settle rule toHaveScreenshot applies — before the diagnostic ratio screenshot.
+async function waitForRender(page: import('@playwright/test').Page, sheet = false) {
+  await page.locator('[data-testid^="screen-"]').first().waitFor({ state: 'visible' });
+  if (sheet) await page.getByTestId('sheet-panel').waitFor({ state: 'visible' });
+}
+async function settledScreenshot(page: import('@playwright/test').Page) {
+  let prev = await page.screenshot({ animations: 'disabled' });
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(100);
+    const next = await page.screenshot({ animations: 'disabled' });
+    if (next.equals(prev)) return next;
+    prev = next;
+  }
+  return prev;
+}
+
 for (const screen of manifest.screens) {
   const entry = routes[screen.id];
   if (!entry || !entry.route) continue;
@@ -77,9 +98,10 @@ for (const screen of manifest.screens) {
       await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
+      await waitForRender(page);
       await hideDevOverlay(page);
       if (RATIO_LOG) {
-        logRatio(lang, screen.id, await page.screenshot(), path.join(root, 'design/reference', lang, `${screen.id}.png`));
+        logRatio(lang, screen.id, await settledScreenshot(page), path.join(root, 'design/reference', lang, `${screen.id}.png`));
       }
       if (entry.status === 'done') {
         // Planned screens render ScreenStub (no tab bar either way), so this only means something once
@@ -104,9 +126,10 @@ for (const sheet of manifest.sheets ?? []) {
     await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
     await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=en&demo=1`);
     await page.waitForLoadState('networkidle');
+    await waitForRender(page, true);
     await hideDevOverlay(page);
     if (RATIO_LOG) {
-      logRatio('en', sheet.id, await page.screenshot(), path.join(root, 'design/reference/en', `${sheet.id}.png`));
+      logRatio('en', sheet.id, await settledScreenshot(page), path.join(root, 'design/reference/en', `${sheet.id}.png`));
     }
     await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: thresholdFor('en'), animations: 'disabled' });
   });
