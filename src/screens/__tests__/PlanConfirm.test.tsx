@@ -91,6 +91,7 @@ test('back navigates to Plan', async () => {
 });
 
 test('confirming a card toasts "Confirmed", dismissing toasts "Dismissed"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getAllByText('Confirm')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -106,6 +107,7 @@ test('tapping a card name opens the candidate sheet with that row\'s data', asyn
 });
 
 test('"Confirm all with high confidence" collapses the 3 sure rows and toasts once', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, queryAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getByText('Confirm all with high confidence (9)'));
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -151,9 +153,13 @@ test('the "Fixed costs" chip on the mail screen navigates to /plan/confirm; the 
 });
 
 test('adding a sender toasts "Sender added, N orders read", blocking toasts "Sender blocked"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel(), 'mail');
   await fireEvent.press(getAllByText('Add')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Sender added, 6 orders read');
   await fireEvent.press(getAllByText('Block')[1]);
   expect(useOverlay.getState().toast?.text).toBe('Sender blocked');
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

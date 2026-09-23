@@ -15,6 +15,7 @@ import { useOverlay } from '@/state/overlay';
 import { useConfirmQueue } from '@/hooks/useConfirmQueue';
 import { t } from '@/i18n';
 import { toConfirm, sendersFound, senderAdded, tabBadge } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html Screen/PlanConfirm (fixed/income queue) and
 // prototype/parts/4b-extra-screens.html Screen/PlanConfirm-Senders (`?filter=mail`) — one route,
@@ -26,7 +27,9 @@ export function PlanConfirm() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { data: model } = useConfirmQueue();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
 
   if (!model) return null;

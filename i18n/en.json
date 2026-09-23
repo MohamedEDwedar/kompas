@@ -848,5 +848,9 @@
   "niet-ingelogd": "not signed in",
   "bestellingen-van-goedgekeurde-afzenders": "orders from approved senders",
   "kies-eerst-een-map": "Choose a folder first",
-  "verlopen": "expired"
+  "verlopen": "expired",
+  "nog-niet-beschikbaar": "Not available yet",
+  "aanbieder-en-model-opgeslagen": "Provider and model saved",
+  "de-sleutel-wordt-nog-niet-bewaard": "The key is not stored yet.",
+  "stel-eerst-een-aanbieder-en-api-sleutel-in": "Set up a provider and API key first."
 }

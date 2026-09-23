@@ -72,6 +72,7 @@ test('commitment variant: switch card present, no "mark as" actions', async () =
 });
 
 test('pending purchase variant: Klarna chip, Category section, its own two actions, no receipt/bank-description sections', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByTestId, getByText, queryByText } = await renderScreen(base({
     id: 44, name: 'bol.com', merchantKey: 'bol.com', categoryKey: 'kleding', categoryLabel: 'Kleding', commitmentLabel: null,
     amountCents: -10300, hasReceipt: false, receiptId: null, pending: true, mail: true, dateLabel: '11 Sep', accountShort: null,
@@ -110,3 +111,6 @@ test('nothing renders while the transaction is still loading', async () => {
   const { toJSON } = await render(<TransactionDetail id="101" />);
   expect(toJSON()).toBeNull();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

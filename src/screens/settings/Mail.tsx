@@ -14,6 +14,7 @@ import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useMail } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5b-extra-sheets.html:152 (dlg-mail): the row picker between body and actions is
 // Dialog's new `children` slot (task-5-brief.md). "Gmail"/"Outlook / Microsoft 365" are literal brand
@@ -66,7 +67,9 @@ export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
+  const { openDialog, closeDialog } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const mail = useMail();
   const mailbox = mail.mailboxes[0];
 

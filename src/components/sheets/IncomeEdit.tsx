@@ -13,6 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { t } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:53-63 Sheet/IncomeEdit. Demo mode: Confirm only closes the sheet and
 // toasts (no persistence yet). Name/day default to the detected demo income; the amount comes from
@@ -20,7 +21,9 @@ import { dayOrdinal } from '@/i18n/compose';
 export function IncomeEdit() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useToday();
   const [name, setName] = useState(t('salaris-werkgever-b-v', lang));
   const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents ?? 330000);

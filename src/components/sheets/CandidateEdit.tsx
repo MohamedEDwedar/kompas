@@ -16,6 +16,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 const CADENCE_OPTIONS = ['maandelijks', 'per-kwartaal', 'jaarlijks'] as const;
 const CADENCE_INDEX: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 0, quarterly: 1, yearly: 2 };
@@ -47,7 +48,9 @@ export function CandidateEdit({
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast, openSheet } = useOverlay();
+  const { closeSheet, openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [name, setName] = useState(tr(initialName, lang));
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[cadence]);

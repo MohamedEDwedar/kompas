@@ -8,6 +8,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 import { wishTitle, parkedOn, moreDaysUntil } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:132-143 Sheet/WishDecide. Demo mode: no props (matches Wish/Check's own
 // zero-prop precedent) — the three verdict lines are the literal dictionary ids for the prototype's own
@@ -18,7 +19,9 @@ import { wishTitle, parkedOn, moreDaysUntil } from '@/i18n/compose';
 export function WishDecide() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
 
   useSheetSticky(
     <>

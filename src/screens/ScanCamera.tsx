@@ -10,6 +10,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useScan } from '@/hooks/useScan';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/1-head.html:382-391 (.camera/.guide/.hint/.ctrls/.shutter/.ctl): a fixed dark camera
 // chrome, identical in both app themes already (theme/tokens.ts's `camera` token). These translucent
@@ -49,7 +50,8 @@ export function ScanCamera() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   useScan(); // reads whether a real camera would mount and the current permission; never requests it (final review #9)

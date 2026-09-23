@@ -12,6 +12,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 import { aliases } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // The subcategory chip row's ids, in prototype/parts/5b-extra-sheets.html:36 order.
 const SUBCATEGORIES = ['fruit', 'groente', 'zuivel-eieren', 'vlees-vis', 'brood', 'snacks-zoet', 'dranken', 'kant-en-klaar-2', 'huishouden-2'] as const;
@@ -34,7 +35,9 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [name, setName] = useState(initialName ?? t('kipfilet-600g', lang));
   const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents);
   const [productText, setProductText] = useState(product);

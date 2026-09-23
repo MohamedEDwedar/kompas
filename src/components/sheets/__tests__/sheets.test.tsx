@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
+import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
 import { HeroExplain } from '../HeroExplain';
 import { Check } from '../Check';
@@ -74,7 +75,7 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
 // src/components/__tests__/overlay-ui.test.tsx. Zero inset here — these tests assert sheet
 // content/behaviour, not the inset math, which is covered there.
 function renderSheet(node: ReactNode) {
-  return render(withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>));
+  return render(withQueryClient(withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)));
 }
 
 // showToast's 2500ms auto-hide (src/state/overlay.ts) would otherwise leave a real timer running past
@@ -124,6 +125,7 @@ test('HeroExplain shows the income-this-period breakdown and closes on its Close
 });
 
 test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Add to wishlist', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Check />);
   expect(getByText('Can I afford this?')).toBeTruthy();
   expect(getByText('Tight.')).toBeTruthy();
@@ -182,6 +184,7 @@ test('Check reopened with no category ("—") shows no category line', async () 
 });
 
 test('Wish takes a name and amount, toasts and closes on Park', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByLabelText } = await renderSheet(<Wish />);
   expect(getByText('New wish')).toBeTruthy();
   await fireEvent.changeText(getByLabelText('What'), 'Sneakers');
@@ -191,12 +194,21 @@ test('Wish takes a name and amount, toasts and closes on Park', async () => {
 });
 
 test('Cash defaults to Groceries selected and toasts on Save', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Cash />);
   expect(getByText('Cash')).toBeTruthy();
   expect(getByText('Groceries').props.style).toEqual(expect.objectContaining({ color: expect.any(String) }));
   await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Cash recorded');
+});
+
+// Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.
+test('outside demo Cash Save closes and says "Not available yet", not "Cash recorded"', async () => {
+  const { getByText } = await renderSheet(<Cash />);
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
 });
 
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
@@ -221,6 +233,7 @@ test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)
 });
 
 test('IncomeEdit shows the detected income and confirms', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<IncomeEdit />);
   expect(getByText('Income')).toBeTruthy();
   expect(getByText('Found 6×, last 24 Aug')).toBeTruthy();
@@ -230,6 +243,7 @@ test('IncomeEdit shows the detected income and confirms', async () => {
 });
 
 test('CategoryPicker groups by kind, marks the selected row and saves + toasts on press', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByTestId } = await renderSheet(<CategoryPicker />);
   expect(getByText('Category')).toBeTruthy();
   expect(getByText('Variable')).toBeTruthy();
@@ -275,6 +289,7 @@ test('pick mode keeps the "—" row when a search matches no category', async ()
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText, getByLabelText } = await renderSheet(<ItemEdit />);
   expect(getByText('Edit item')).toBeTruthy();
   expect(getByLabelText('Name on the receipt').props.value).toBe('Chicken fillet 600g');
@@ -291,6 +306,7 @@ test('ItemEdit seeds name/price from the pressed row when given props', async ()
 });
 
 test('QuietHours saves the from/to times and toasts on Save', async () => {
+  useSession.setState({ demo: true }); // demo defaults; real stored hours are covered by Notifications.test
   mockSetSetting.mockClear();
   const { getByText, getByDisplayValue } = await renderSheet(<QuietHours />);
   expect(getByText('Quiet hours')).toBeTruthy();
@@ -303,6 +319,7 @@ test('QuietHours saves the from/to times and toasts on Save', async () => {
 });
 
 test('LinkReceipt lists the unlinked receipts and links one on press', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<LinkReceipt />);
   expect(getByText('Link receipt')).toBeTruthy();
   expect(getByText('Jumbo, 8 items')).toBeTruthy();

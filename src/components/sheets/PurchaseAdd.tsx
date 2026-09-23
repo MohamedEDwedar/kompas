@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 const PLAN_OPTIONS = ['betaal-later-30-dagen', 'in-3-delen'] as const;
 const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
@@ -20,7 +21,9 @@ const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
 export function PurchaseAdd() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [shop, setShop] = useState('');
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [plan, setPlan] = useState(0);

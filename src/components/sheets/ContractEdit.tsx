@@ -9,6 +9,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 const KIND_OPTIONS = ['energie', 'zorg', 'telefoon', 'internet', 'verzekering', 'anders'] as const;
 
@@ -17,7 +18,9 @@ const KIND_OPTIONS = ['energie', 'zorg', 'telefoon', 'internet', 'verzekering', 
 export function ContractEdit() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [kind, setKind] = useState(0);
   const [provider, setProvider] = useState('Eneco');
   const [endDate, setEndDate] = useState(tr('1 mrt 2027', lang));

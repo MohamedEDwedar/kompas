@@ -85,6 +85,7 @@ test('Edit opens the candidate sheet; the contract row navigates to Contracts', 
 });
 
 test('No longer active opens the inactive dialog; Cancel closes it with no toast, the danger action closes it and toasts', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen(MODEL);
   type DialogProps = { title: string; body: string; actions: { label: string; variant: string; onPress: () => void }[] };
 
@@ -116,3 +117,6 @@ test('renders nothing while the model is still loading', async () => {
   const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-fixed-detail')).toBeNull();
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

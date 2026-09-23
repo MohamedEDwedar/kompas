@@ -11,13 +11,16 @@ import { useOverlay } from '@/state/overlay';
 import { useAspsps } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { toBank, consentBody, bankLinked } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4c-extra-screens.html:141-157, Screen/SettingsBankAdd.
 export function BankAdd() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
+  const { openDialog, closeDialog } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [query, setQuery] = useState('');
 
   const banks = useAspsps();

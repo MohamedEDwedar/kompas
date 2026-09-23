@@ -13,6 +13,7 @@ import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useDiagnostics } from '@/hooks/useDiagnostics';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
 export function Diagnostics() {
@@ -21,7 +22,8 @@ export function Diagnostics() {
   const demo = useSession((s) => s.demo);
   const set = useSession((s) => s.set);
   const { color, space, size } = useTheme();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const model = useDiagnostics();
 
   async function onToggleDemo(value: boolean) {

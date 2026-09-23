@@ -19,7 +19,7 @@ Object.assign(EN, {
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
 'terugbetaald':'refunded',
-'1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired',
+'1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired','Nog niet beschikbaar':'Not available yet','Aanbieder en model opgeslagen':'Provider and model saved','De sleutel wordt nog niet bewaard.':'The key is not stored yet.','Stel eerst een aanbieder en API-sleutel in.':'Set up a provider and API key first.',
 });
 RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -85,7 +85,7 @@ Object.assign(AR, {
 'Deze transactie is niet gevonden.':'لم يُعثر على هذه المعاملة.','Deze bon is niet gevonden.':'لم يُعثر على هذا الإيصال.','Naar transacties':'إلى المعاملات',
 'Klarna':'Klarna',
 'terugbetaald':'مُسترد',
-'1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية',
+'1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية','Nog niet beschikbaar':'غير متاح بعد','Aanbieder en model opgeslagen':'حُفظ المزوّد والنموذج','De sleutel wordt nog niet bewaard.':'لا يُحفظ المفتاح بعد.','Stel eerst een aanbieder en API-sleutel in.':'اضبط مزوّدًا ومفتاح API أولًا.',
 });
 AR_RULES.push([/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],

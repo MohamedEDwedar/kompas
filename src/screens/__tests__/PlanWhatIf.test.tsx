@@ -60,8 +60,12 @@ test('toggling a switch recomputes via an updated override', async () => {
 });
 
 test('Make this my plan navigates to Budgets and shows a toast', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Make this my plan'));
   expect(mockPush).toHaveBeenCalledWith('/plan/budgets');
   expect(useOverlay.getState().toast?.text).toBe('Plan saved');
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

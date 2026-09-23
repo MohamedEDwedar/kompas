@@ -13,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 const MONTH_OPTIONS = ['april', 'oktober', 'anders'] as const;
 const KIND_OPTIONS = ['kosten', 'inkomen', 'admin'] as const;
@@ -23,7 +24,9 @@ const KIND_OPTIONS = ['kosten', 'inkomen', 'admin'] as const;
 export function ProvisionEdit() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [name, setName] = useState(t('apk-onderhoud', lang));
   const [yearlyCents, setYearlyCents] = useState<number | null>(40000);
   const [month, setMonth] = useState(0);

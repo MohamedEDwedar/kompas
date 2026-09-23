@@ -10,13 +10,16 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent). "Klarna" is the brand-name id `klarna` (same text in every language).
 export function LiabilityEdit() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [outstandingCents, setOutstandingCents] = useState<number | null>(41200);
   const [instalmentCents, setInstalmentCents] = useState<number | null>(10300);
   const [day, setDay] = useState(dayOrdinal(5, lang));

@@ -14,6 +14,7 @@ import { useOverlay } from '@/state/overlay';
 import { useWhatIf, type WhatIfOverrides } from '@/hooks/useWhatIf';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html:203-220 Screen/PlanWhatIf. Sliders/toggles hold local overrides;
 // useWhatIf(overrides) recomputes the result live, same as the prototype's own oninput="whatIf()".
@@ -21,7 +22,8 @@ export function PlanWhatIf() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [overrides, setOverrides] = useState<WhatIfOverrides>({});
   const { data: model } = useWhatIf(overrides);
 

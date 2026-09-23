@@ -27,6 +27,7 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { t, tr } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
 // table yet, fixture.ts's own comment: "Phase 6 moves it") — derived here rather than fabricated.
@@ -38,7 +39,9 @@ export function TransactionDetail({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: tx } = useTransaction(id);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);

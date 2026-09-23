@@ -91,6 +91,7 @@ test('a plan row routes to its own screen', async () => {
 });
 
 test('confirming a preview card toasts "Confirmed" and dismissing toasts "Dismissed"', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getAllByText } = await renderScreen(baseModel());
   await fireEvent.press(getAllByText('Confirm')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Confirmed');
@@ -117,3 +118,6 @@ test('state=empty shows the empty state, no "View all" link, and the first 5 row
   await fireEvent.press(getByText('Budgets'));
   expect(mockPush).not.toHaveBeenCalled(); // empty rows aren't pressable (no chevron/route in the prototype)
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

@@ -18,6 +18,7 @@ import { useClock } from '@/lib/clock';
 import { t, tr } from '@/i18n';
 import { linkedTo, itemSumOk, itemSumMismatch, tapItemToCorrect, receiptSavedLinked } from '@/i18n/compose';
 import { formatDayWithWeekday, relativeDay } from '@/lib/dates';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html:31-38 Screen/ReceiptReview (task-10-brief.md; Controller ruling #1:
 // the real route is /scan/review/<receipt id>, e.g. /scan/review/1 for the demo's linked Lidl receipt —
@@ -27,7 +28,9 @@ export function ReceiptReview({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const now = useClock();
   const { data: receipt } = useReceipt(Number(id));
 

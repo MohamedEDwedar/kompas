@@ -14,6 +14,7 @@ import { useReview } from '@/hooks/useReview';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { useFocusRing } from '@/components/primitives/focusRing';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/1-head.html:179-181 `.kv`. Inlined here (not a shared component) the same way
 // ReceiptDetail inlines its own single kv row — Weekly review is the only screen with more than one,
@@ -48,7 +49,8 @@ export function WeeklyReview() {
   const lang = useSession((s) => s.lang);
   const { color, space, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const review = useReview();
   const [note, setNote] = useState('');
 

@@ -12,6 +12,7 @@ import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { t } from '@/i18n';
 import { receiptItems, receiptSource, receiptsNear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // A receipt's source enum -> the Dutch word for the row subtitle ("23 aug · foto" / "26 aug · Lidl
 // Plus", prototype/parts/5b-extra-sheets.html:22-23) — the two the demo actually seeds; ah/jumbo fall
@@ -25,7 +26,9 @@ export function LinkReceipt({ aroundDateNl = '24 aug', days = 3 }: { aroundDateN
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: receipts } = useUnlinkedReceipts();
 
   return (

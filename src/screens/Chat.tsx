@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useChat } from '@/hooks/useChat';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4-insights-settings.html Screen/Chat + 4c-extra-screens.html Screen/Chat-Empty. Both
 // states keep the same composer bar at the bottom (fixed, outside the scroll) — only the thread/intro
@@ -25,7 +26,8 @@ export function Chat() {
   const { color, space, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { showToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { thread, suggestions } = useChat();
   const [value, setValue] = useState('');
 

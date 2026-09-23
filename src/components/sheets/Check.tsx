@@ -14,6 +14,7 @@ import { purchaseCheck } from '@/engine/purchaseCheck';
 import { t, tr } from '@/i18n';
 import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
 // category, then the live verdict. The default amount (€ 80) and category (Kleding) match the prototype's
@@ -29,7 +30,9 @@ import { formatCents } from '@/lib/money';
 // starts on the prototype's defaults, "80" and Kleding.
 export function Check({ categoryKey, amountText = '80' }: { categoryKey?: string | null; amountText?: string }) {
   const lang = useSession((s) => s.lang);
-  const { closeSheet, openSheet, showToast } = useOverlay();
+  const { closeSheet, openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: model } = useToday();
   const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText));
   const [text, setText] = useState(amountText);

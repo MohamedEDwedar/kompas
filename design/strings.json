@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-23T14:54:28.066Z",
+  "generated": "2026-09-23T15:04:39.620Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 865,
+  "count": 869,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4255,6 +4255,26 @@
       "en": "expired",
       "ar": "منتهية"
     },
+    "nog-niet-beschikbaar": {
+      "nl": "Nog niet beschikbaar",
+      "en": "Not available yet",
+      "ar": "غير متاح بعد"
+    },
+    "aanbieder-en-model-opgeslagen": {
+      "nl": "Aanbieder en model opgeslagen",
+      "en": "Provider and model saved",
+      "ar": "حُفظ المزوّد والنموذج"
+    },
+    "de-sleutel-wordt-nog-niet-bewaard": {
+      "nl": "De sleutel wordt nog niet bewaard.",
+      "en": "The key is not stored yet.",
+      "ar": "لا يُحفظ المفتاح بعد."
+    },
+    "stel-eerst-een-aanbieder-en-api-sleutel-in": {
+      "nl": "Stel eerst een aanbieder en API-sleutel in.",
+      "en": "Set up a provider and API key first.",
+      "ar": "اضبط مزوّدًا ومفتاح API أولًا."
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4526,6 +4546,11 @@
       "source": "/^stil (\\d{1,2}:\\d{2})–(\\d{1,2}:\\d{2})$/",
       "en": "quiet $1–$2",
       "ar": "صامت $1–$2"
+    },
+    {
+      "source": "/^Kleine, vaak terugkerende uitgaven\\. Samen (€ [\\d.,]+) deze periode\\.$/",
+      "en": "Small, frequently recurring expenses. $1 together this period.",
+      "ar": "مصروفات صغيرة متكررة. معًا $1 هذه الفترة."
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",

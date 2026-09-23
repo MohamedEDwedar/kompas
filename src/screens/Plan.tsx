@@ -14,6 +14,7 @@ import { useOverlay } from '@/state/overlay';
 import { usePlan } from '@/hooks/usePlan';
 import { t } from '@/i18n';
 import { viewAll, fixedCostsCount, incomeCount, senders } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/3-scan-plan.html's `.row .tile` colour: every "Je plan" row but Budgetten reads its
 // colour from a `--cat-*` category token; Budgetten alone uses `--color-brand` (usePlan.ts's own
@@ -30,7 +31,9 @@ export function Plan() {
   const state = useSession((s) => s.state);
   const { color } = useTheme();
   const { data: model } = usePlan();
-  const { openSheet, showToast } = useOverlay();
+  const { openSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
 
   if (!model) return null;

@@ -38,6 +38,7 @@ test('renders the thread bubbles, then the suggestions below, in order', async (
 });
 
 test('pressing a suggestion toasts (does not navigate) when a thread is already open', async () => {
+  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
   await fireEvent.press(getByText(SUGGESTIONS_3[0]));
   expect(mockPush).not.toHaveBeenCalled();
@@ -89,3 +90,6 @@ test.each(['ios', 'android'] as const)('%s: the screen pads its bottom by the ke
     platform.restore();
   }
 });
+
+// Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
+afterEach(() => useSession.setState({ demo: false }));

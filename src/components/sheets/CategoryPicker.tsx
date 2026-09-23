@@ -13,6 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { useCategories } from '@/hooks/useCategories';
 import { t, tr } from '@/i18n';
 import { applyToEarlier, categorySaved } from '@/i18n/compose';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:83-113 Sheet/CategoryPicker — the real category picker (task-9-brief.md):
 // every category in the data layer, grouped by kind, not the prototype's curated subset (same call task 8
@@ -32,7 +33,9 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast, hideToast } = useOverlay();
+  const { closeSheet, hideToast } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const { data: categories } = useCategories();
   const [query, setQuery] = useState('');
   const [applyAll, setApplyAll] = useState(true);

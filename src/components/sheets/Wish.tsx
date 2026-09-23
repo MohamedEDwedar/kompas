@@ -9,6 +9,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
+import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:33-41 Sheet/Wish. Demo mode: saving only closes the sheet and toasts
 // (no wishlist persistence yet — task-8-brief.md); the "Wijzig" button is inert in the prototype too
@@ -16,7 +17,9 @@ import { t } from '@/i18n';
 export function Wish() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const { closeSheet } = useOverlay();
+  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const showToast = useActionToast();
   const [what, setWhat] = useState('');
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [link, setLink] = useState('');
