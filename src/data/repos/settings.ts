@@ -8,3 +8,10 @@ export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   if (!row) return null;
   return JSON.parse(row.value) as T;
 }
+
+// Upsert: every screen that writes a setting (D3 Task 7's quiet hours, mute, notification kinds, ...)
+// calls this rather than hand-rolling insert-or-update. JSON-encoded like getSetting expects.
+export async function setSetting<T>(db: Db, key: string, value: T): Promise<void> {
+  const row = { key, value: JSON.stringify(value), updatedAt: new Date().toISOString() };
+  await db.insert(settings).values(row).onConflictDoUpdate({ target: settings.key, set: row });
+}

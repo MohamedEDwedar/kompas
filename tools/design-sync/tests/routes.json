@@ -333,13 +333,13 @@
     },
     "settings-notifications": {
       "route": "/settings/notifications",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Notifications"
     },
     "settings-telegram": {
       "route": "/settings/telegram",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Telegram"
     },
@@ -386,7 +386,7 @@
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "planned", "label": "LiabilityEdit" },
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "planned", "label": "PurchaseAdd" },
     "sh-contract": { "route": "/?sheet=sh-contract", "status": "planned", "label": "ContractEdit" },
-    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "planned", "label": "QuietHours" },
+    "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "planned", "label": "AiTest" },
     "sh-provider": { "route": "/?sheet=sh-provider", "status": "planned", "label": "ProviderPicker" }
   }

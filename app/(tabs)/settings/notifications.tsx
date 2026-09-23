@@ -1,2 +1,2 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-notifications" />; }
+import { Notifications } from '@/screens/settings/Notifications';
+export default function Screen() { return <Notifications />; }
