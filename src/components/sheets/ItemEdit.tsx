@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { FieldShell, TextField } from '../primitives/Field';
+import { useFocusRing } from '../primitives/focusRing';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { AmountInput } from '../AmountInput';
@@ -32,6 +33,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { closeSheet, showToast } = useOverlay();
   const [name, setName] = useState(initialName ?? t('kipfilet-600g', lang));
   const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents);
@@ -49,12 +51,13 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
         <AmountInput valueCents={priceCents} onChange={setPriceCents} />
       </View>
       <FieldShell label={t('product', lang)}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 }}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 }, ring]}>
           <TextInput
             value={productText}
             onChangeText={setProductText}
             accessibilityLabel={t('product', lang)}
-            style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            {...focusProps}
+            style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
           />
           <Chip label={aliases(aliasCount, lang)} sm />
         </View>

@@ -2,6 +2,7 @@ import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { Txt } from './Txt';
 import { Press } from './Pressable';
 import { Icon } from '../Icon';
+import { useFocusRing } from './focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
@@ -27,9 +28,10 @@ export function TextField({
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
+  const { ring, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
-      <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }}>
+      <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -37,8 +39,9 @@ export function TextField({
           placeholderTextColor={color['ink-3']}
           autoFocus={autoFocus}
           keyboardType={keyboardType}
+          {...focusProps}
           accessibilityLabel={label}
-          style={{ fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+          style={{ outlineStyle: 'solid', outlineWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
         />
       </View>
     </FieldShell>

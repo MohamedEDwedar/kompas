@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { LtrText } from './primitives/LtrText';
+import { useFocusRing } from './primitives/focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
@@ -31,11 +32,12 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
   // not one formatting rule "whole euros never show decimals" (IncomeEdit's does), so Check passes its
   // own seed text rather than have centsToText reformat 8000 into "80,00").
   const [text, setText] = useState(() => initialText ?? centsToText(valueCents));
+  const { ring, focusProps } = useFocusRing();
   return (
     // prototype/parts/1-head.html:124 `.phone[dir="rtl"] .amount-input{direction:ltr;unicode-bidi:isolate}`
     // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English
     // (€ first, left-anchored, no mirroring), the same treatment MoneyText/LtrText give every amount.
-    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16, direction: 'ltr' }}>
+    <View testID={testID} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16, direction: 'ltr' }, ring]}>
       <LtrText weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</LtrText>
       <TextInput
         value={text}
@@ -45,11 +47,12 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         }}
         inputMode="decimal"
         autoFocus={autoFocus}
+        {...focusProps}
         placeholder="0,00"
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={t('bedrag', lang)}
         testID={testID && `${testID}-input`}
-        style={{ flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }}
+        style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }}
       />
     </View>
   );

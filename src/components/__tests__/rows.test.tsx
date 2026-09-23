@@ -126,6 +126,20 @@ test('SearchField renders value and calls onChange', async () => {
   expect(onChange).toHaveBeenCalledWith('ahz');
 });
 
+// 1-head.html:277 `.input:focus-within{border-color:brand;box-shadow:0 0 0 3px brand-soft}`.
+test('SearchField shows the brand focus ring while its input has focus', async () => {
+  const { getByDisplayValue, getByTestId } = await render(<SearchField value="ah" placeholder="Zoek" onChange={() => {}} />);
+  const row = () => Object.assign({}, ...[getByTestId('search-field').props.style].flat());
+  const rest = row().borderColor;
+  expect(row().boxShadow).toBeUndefined();
+  await fireEvent(getByDisplayValue('ah'), 'focus');
+  expect(row().borderColor).not.toBe(rest);
+  expect(row().boxShadow).toEqual([expect.objectContaining({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 3 })]);
+  await fireEvent(getByDisplayValue('ah'), 'blur');
+  expect(row().borderColor).toBe(rest);
+  expect(row().boxShadow).toBeUndefined();
+});
+
 test('Segmented marks the selected option and calls onChange with its index', async () => {
   const onChange = jest.fn();
   const { getByText } = await render(<Segmented options={['A', 'B', 'C']} value={1} onChange={onChange} />);

@@ -13,6 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { useReview } from '@/hooks/useReview';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
+import { useFocusRing } from '@/components/primitives/focusRing';
 
 // prototype/parts/1-head.html:179-181 `.kv`. Inlined here (not a shared component) the same way
 // ReceiptDetail inlines its own single kv row — Weekly review is the only screen with more than one,
@@ -46,6 +47,7 @@ export function WeeklyReview() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space, radius } = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const review = useReview();
   const [note, setNote] = useState('');
@@ -88,13 +90,14 @@ export function WeeklyReview() {
         </ReviewSection>
 
         <ReviewSection title={t('iets-bijzonders-deze-week', lang)}>
-          <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }}>
+          <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
             <TextInput
+              {...focusProps}
               value={note}
               onChangeText={setNote}
               placeholder={t('optioneel', lang)}
               placeholderTextColor={color['ink-3']}
-              style={{ fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+              style={{ outlineStyle: 'solid', outlineWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
             />
           </View>
         </ReviewSection>

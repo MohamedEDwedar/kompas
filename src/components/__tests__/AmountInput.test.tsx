@@ -1,4 +1,5 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { AmountInput } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSession } from '@/state/session';
@@ -31,7 +32,7 @@ test('AmountInput clears to null', async () => {
 test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored', async () => {
   await act(async () => { useSession.setState({ lang: 'ar' }); });
   const { getByTestId } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} testID="amt" />);
-  expect(getByTestId('amt').props.style).toEqual(expect.objectContaining({ direction: 'ltr' }));
+  expect(StyleSheet.flatten(getByTestId('amt').props.style)).toEqual(expect.objectContaining({ direction: 'ltr' }));
   expect(getByTestId('amt-input').props.style).toEqual(expect.objectContaining({ writingDirection: 'ltr', textAlign: 'left' }));
   await act(async () => { useSession.setState({ lang: 'en' }); });
 });

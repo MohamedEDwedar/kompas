@@ -5,6 +5,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ChatBubble } from '@/components/ChatBubble';
 import { SuggestList } from '@/components/SuggestList';
 import { Icon } from '@/components/Icon';
+import { useFocusRing } from '@/components/primitives/focusRing';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -21,6 +22,7 @@ export function Chat() {
   const state = useSession((s) => s.state);
   const setSession = useSession((s) => s.set);
   const { color, space, radius } = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const { thread, suggestions } = useChat();
   const [value, setValue] = useState('');
@@ -62,13 +64,14 @@ export function Chat() {
         <SuggestList items={suggestions} onPress={pressSuggestion} />
       </ScrollView>
       <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 16 }}>
-        <View style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, ring]}>
           <TextInput
+            {...focusProps}
             value={value}
             onChangeText={setValue}
             placeholder={t('stel-een-vraag', lang)}
             placeholderTextColor={color['ink-3']}
-            style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
+            style={{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }}
           />
           <Icon name="send" color={color.brand} />
         </View>

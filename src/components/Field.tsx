@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import { FieldShell } from './primitives/Field';
 import { LtrText } from './primitives/LtrText';
+import { useFocusRing } from './primitives/focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
-import { boxShadow } from '@/lib/shadow';
 import { useSession } from '@/state/session';
 
 // prototype/parts/1-head.html:269-274 `.field`/`.input`: label (14/20 ink-2, margin-bottom 6) above a
@@ -19,13 +19,13 @@ import { useSession } from '@/state/session';
 export function Field({ label, value, placeholder, onChange, secure, readOnly, ltr, trailing, testID }: { label: string; value?: string; placeholder?: string; onChange?: (v: string) => void; secure?: boolean; readOnly?: boolean; ltr?: boolean; trailing?: ReactNode; testID?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
-  const [focused, setFocused] = useState(false);
+  const { ring, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
       <View
         style={[
-          { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: focused ? color.brand : color.rule, paddingHorizontal: 14 },
-          focused && boxShadow([{ x: 0, y: 0, blur: 0, spread: 3, color: color['brand-soft'] }]),
+          { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14 },
+          ring,
         ]}
       >
         {readOnly ? (
@@ -37,10 +37,9 @@ export function Field({ label, value, placeholder, onChange, secure, readOnly, l
             placeholder={placeholder}
             placeholderTextColor={color['ink-3']}
             secureTextEntry={secure}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            {...focusProps}
             testID={testID && `${testID}-input`}
-            style={[{ flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
+            style={[{ outlineStyle: 'solid', outlineWidth: 0, flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { writingDirection: 'ltr', textAlign: 'left' }]}
           />
         )}
         {trailing}
