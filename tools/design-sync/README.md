@@ -62,7 +62,14 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 On web the app has no native SQLite, so it uses [sql.js](https://sql.js.org/) (SQLite compiled to WebAssembly) behind drizzle's `sqlite-proxy` driver — see `src/data/db.web.ts`. Every query is proxied through that WASM instance instead of `expo-sqlite`, so the same drizzle schema and queries work unchanged on web and native.
 
 ## CI notes
-`better-sqlite3` (a devDependency, used by the fixture seeding test) has a native build step; `npm ci` needs Python and build tools for it, which the `ubuntu-latest` GitHub-hosted runner provides out of the box, so no extra setup step is required in the workflow.
+The `visual` job runs on `windows-latest` against the static export (`visual:static`, above), not
+`ubuntu-latest` against the Metro dev server: Linux Chromium's font rasterisation differs enough
+from the Windows Chromium the references were captured on to push text-heavy screens over their
+diff threshold with no real regression, and Metro wedges under CI load. `npm ci` there uses
+`--ignore-scripts` — `better-sqlite3` (a devDependency, used by the fixture seeding test) tries to
+build from source on that runner and fails; it ships win32 prebuilds, so skipping install scripts
+is the fix, same as in local worktrees. The `drift` job still runs on `ubuntu-latest`, which builds
+`better-sqlite3` from source fine (Python and build tools are preinstalled there).
 
 ## Review ritual
 A design change goes **prototype → Figma (plugin re-push) → code**, never code first. A pull request that changes a screen includes the screen next to its Figma frame (frames are named `Screen/<id>` like the prototype), and the visual test must pass or its reference must be updated in the same PR with the prototype change that justifies it.
