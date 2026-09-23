@@ -47,13 +47,26 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
   };
 }
 
-function renderScreen(model: InsightsModel) {
-  useSession.setState({ lang: 'en' });
+function renderScreen(model: InsightsModel, demo = true) {
+  useSession.setState({ lang: 'en', demo });
   mockUseInsights.mockReturnValue({ data: model });
   return render(<Insights />);
 }
 
-afterEach(() => useSession.setState({ lang: 'en' }));
+afterEach(() => useSession.setState({ lang: 'en', demo: false }));
+
+test('outside demo: no basket line or narration, and empty leaks/health read "Nothing yet"', async () => {
+  const { queryByText, getAllByText } = await renderScreen(baseModel({ leaks: [], health: [] }), false);
+  expect(queryByText('Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item')).toBeNull();
+  expect(queryByText(/Your variable spending was € 642/)).toBeNull();
+  expect(getAllByText('Nothing yet')).toHaveLength(3);
+});
+
+test('in demo the basket line and narration show as in the prototype', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  expect(getByText('Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item')).toBeTruthy();
+  expect(getByText(/Your variable spending was € 642/)).toBeTruthy();
+});
 
 test('renders the headline, tab-root testID and section links', async () => {
   const { getByTestId, getByText } = await renderScreen(baseModel());
