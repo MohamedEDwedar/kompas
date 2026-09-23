@@ -2,7 +2,7 @@ import { color, category, space, radius, size, text, shadow, font, type ThemeNam
 import { useSession, type Lang } from '@/state/session';
 export function useTheme() {
   const name = useSession((s) => s.theme);
-  return { name, color: color[name], category: category[name], space, radius, size, text, shadow, font };
+  return { name, color: color[name], category: category[name], space, radius, size, text, shadow: shadow[name], font };
 }
 export function categoryColor(key: string, theme: ThemeName = useSession.getState().theme): string {
   const c = category[theme] as Record<string, string>;
