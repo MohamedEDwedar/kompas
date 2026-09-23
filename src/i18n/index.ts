@@ -48,11 +48,12 @@ export function dirOf(lang: Lang): 'ltr' | 'rtl' { return lang === 'ar' ? 'rtl' 
 
 // prototype/parts/9-i18n.html:56 — every translated Arabic string gets an LTR isolate (LRI…PDI) around
 // each amount, so "من € 480" keeps "€ 480" in reading order instead of the bidi algorithm pulling the
-// euro sign to the other side ("480 €"). Same regex as the prototype; the lookbehind skips an amount
-// that an earlier tr()/t() pass already isolated (composers nest).
-const AMOUNT_RE = /(?<!⁦)[−+]?\s?€\s?[\d.,]+/g;
+// euro sign to the other side ("480 €"). Same regex as the prototype, plus a first alternative that
+// matches an already-isolated run whole and keeps it, so a second pass (nested composers, Txt over tr()
+// output) is a no-op instead of nesting isolates.
+const AMOUNT_RE = /⁦[^⁩]*⁩|[−+]?\s?€\s?[\d.,]+/g;
 export function isolateAmounts(text: string, lang: Lang): string {
-  return lang === 'ar' ? text.replace(AMOUNT_RE, (a) => `⁦${a}⁩`) : text;
+  return lang === 'ar' ? text.replace(AMOUNT_RE, (a) => (a.startsWith('⁦') ? a : `⁦${a}⁩`)) : text;
 }
 
 export function t(id: string, lang: Lang = useSession.getState().lang): string {

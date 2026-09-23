@@ -1,4 +1,4 @@
-import { t, tr, dirOf, ruleCount } from '../index';
+import { t, tr, dirOf, ruleCount, isolateAmounts } from '../index';
 import * as compose from '../compose';
 import patterns from '@i18n/patterns.json';
 
@@ -22,6 +22,15 @@ test('tr translates an exact dictionary value', () => {
 });
 test('composers are thin', () => {
   expect(toConfirm(3, 'en')).toBe('3 to confirm');
+});
+test('isolateAmounts is idempotent: a second pass never nests isolates', () => {
+  for (const x of ['van € 480', '+ € 120', 'من € 480 و − € 6', 'أنت € 84 تحت الصفر']) {
+    const once = isolateAmounts(x, 'ar');
+    expect(isolateAmounts(once, 'ar')).toBe(once);
+  }
+  expect(isolateAmounts('⁦+ € 120⁩', 'ar')).toBe('⁦+ € 120⁩');
+  expect(tr(tr('van € 480', 'ar'), 'ar')).toBe(tr('van € 480', 'ar'));
+  expect(isolateAmounts('+ € 6', 'ar')).toBe('⁦+ € 6⁩');
 });
 test('direction', () => { expect(dirOf('ar')).toBe('rtl'); expect(dirOf('nl')).toBe('ltr'); });
 test('tr skips "(function)"-sentinel rules and falls through to the token pass', () => {
