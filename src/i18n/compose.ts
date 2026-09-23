@@ -294,15 +294,15 @@ export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} ·
 
 // PlanProvisions' real (non-demo) cost-row text — the demo's own 3 rows use a literal dictionary id per
 // row (src/data/demo/provisions.ts) instead, since no formula reproduces those three exactly (task-5-
-// fix1.md ruling R4). A real provision degrades to a partial token pass for any month/amount outside the
-// demo's own three (task-5-fix2.md ruling W4 — ponytail: no dictionary rule covers an arbitrary "per
-// jaar"/"/mnd" phrase, same tradeoff as every other composer in this file).
+// fix1.md ruling R4). A real provision translates fully for any month/amount: the prototype has an
+// anchored rule for each shape (9-i18n.html / 8-ar.html, "per jaar" and "/mnd") and a dictionary entry
+// for every full month name (10-extra-i18n.html).
 export const provisionAnnual = (monthLabel: string, amount: string, lang?: Lang) => tr(`${monthLabel} · ${amount} per jaar`, lang);
 export const perMonthSetAside = (amount: string, lang?: Lang) => tr(`${amount} /mnd`, lang);
 
 // PlanFixed's own summary line ("€ 1.830 per maand · deze periode betaald € 680, nog € 1.150") — the
 // demo's own literal has a dictionary id (task-5-fix1.md), real (non-demo) totals compose through here
-// instead (task-5-fix2.md ruling W4), degrading to a partial token pass outside the demo's own figures.
+// instead (task-5-fix2.md ruling W4) and translate through their own anchored prototype rule.
 export const fixedSummary = (total: string, paid: string, remaining: string, lang?: Lang) =>
   tr(`${total} per maand · deze periode betaald ${paid}, nog ${remaining}`, lang);
 

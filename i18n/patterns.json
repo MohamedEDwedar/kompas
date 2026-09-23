@@ -85,6 +85,36 @@
     "ar": "من $1"
   },
   {
+    "source": "/^(€ [\\d.,]+) per periode$/",
+    "en": "$1 per period",
+    "ar": "$1 في الفترة"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) \\/mnd$/",
+    "en": "$1 /mo",
+    "ar": "$1 /شهر"
+  },
+  {
+    "source": "/^(.+) · (€ [\\d.,]+) per jaar$/",
+    "en": "$1 · $2 per year",
+    "ar": "$1 · $2 في السنة"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per maand · deze periode betaald (€ [\\d.,]+), nog (€ [\\d.,]+)$/",
+    "en": "$1 per month · paid $2 this period, $3 to go",
+    "ar": "$1 شهريًا · دُفع $2 هذه الفترة، المتبقي $3"
+  },
+  {
+    "source": "/^van (€ [\\d.,]+) · (\\d+) %$/",
+    "en": "of $1 · $2 %",
+    "ar": "من $1 · $2 %"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) · na buffer$/",
+    "en": "$1 · after buffer",
+    "ar": "$1 · بعد الاحتياطي"
+  },
+  {
     "source": "/^(.+), (\\d+) van (\\d+) euro, (.+)$/",
     "en": "(function)",
     "ar": "(function)"

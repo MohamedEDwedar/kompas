@@ -185,6 +185,19 @@ test.each([
   ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'en'), 'median 6 periods € 37'],
   ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'en'), '6× bought'],
   ['boughtTimes 1', () => compose.boughtTimes(1, 'en'), '1× bought'],
+  // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
+  ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'en'), 'of € 3.000 · 32 %'],
+  ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'en'), 'of € 5.000 · 7 %'],
+  ['afterBufferNote (demo)', () => compose.afterBufferNote('€ 1.400', 'en'), '€ 1.400 · after buffer'],
+  ['afterBufferNote (alt)', () => compose.afterBufferNote('€ 2.500', 'en'), '€ 2.500 · after buffer'],
+  ['provisionAnnual (demo)', () => compose.provisionAnnual('juli', '€ 1.200', 'en'), 'July · € 1.200 per year'],
+  ['provisionAnnual (alt)', () => compose.provisionAnnual('maart', '€ 250', 'en'), 'March · € 250 per year'],
+  ['perMonthSetAside (demo)', () => compose.perMonthSetAside('€ 100', 'en'), '€ 100 /mo'],
+  ['perMonthSetAside (alt)', () => compose.perMonthSetAside('€ 55', 'en'), '€ 55 /mo'],
+  ['fixedSummary (demo)', () => compose.fixedSummary('€ 1.830', '€ 680', '€ 1.150', 'en'), '€ 1.830 per month · paid € 680 this period, € 1.150 to go'],
+  ['fixedSummary (alt)', () => compose.fixedSummary('€ 900', '€ 400', '€ 500', 'en'), '€ 900 per month · paid € 400 this period, € 500 to go'],
+  ['perPeriod (demo)', () => compose.perPeriod('€ 1.120', 'en'), '€ 1.120 per period'],
+  ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'en'), '€ 1.020 per period'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -317,6 +330,19 @@ test.each([
   ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'ar'), 'وسيط 6 فترات⁦ € 37⁩'],
   ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'ar'), '6× مشتراة'],
   ['boughtTimes 1', () => compose.boughtTimes(1, 'ar'), '1× مشتراة'],
+  // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
+  ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'ar'), 'من⁦ € 3.000⁩ · 32 %'],
+  ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'ar'), 'من⁦ € 5.000⁩ · 7 %'],
+  ['afterBufferNote (demo)', () => compose.afterBufferNote('€ 1.400', 'ar'), '⁦€ 1.400⁩ · بعد الاحتياطي'],
+  ['afterBufferNote (alt)', () => compose.afterBufferNote('€ 2.500', 'ar'), '⁦€ 2.500⁩ · بعد الاحتياطي'],
+  ['provisionAnnual (demo)', () => compose.provisionAnnual('juli', '€ 1.200', 'ar'), 'يوليو ·⁦ € 1.200⁩ في السنة'],
+  ['provisionAnnual (alt)', () => compose.provisionAnnual('maart', '€ 250', 'ar'), 'مارس ·⁦ € 250⁩ في السنة'],
+  ['perMonthSetAside (demo)', () => compose.perMonthSetAside('€ 100', 'ar'), '⁦€ 100⁩ /شهر'],
+  ['perMonthSetAside (alt)', () => compose.perMonthSetAside('€ 55', 'ar'), '⁦€ 55⁩ /شهر'],
+  ['fixedSummary (demo)', () => compose.fixedSummary('€ 1.830', '€ 680', '€ 1.150', 'ar'), '⁦€ 1.830⁩ شهريًا · دُفع⁦ € 680⁩ هذه الفترة، المتبقي⁦ € 1.150⁩'],
+  ['fixedSummary (alt)', () => compose.fixedSummary('€ 900', '€ 400', '€ 500', 'ar'), '⁦€ 900⁩ شهريًا · دُفع⁦ € 400⁩ هذه الفترة، المتبقي⁦ € 500⁩'],
+  ['perPeriod (demo)', () => compose.perPeriod('€ 1.120', 'ar'), '⁦€ 1.120⁩ في الفترة'],
+  ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'ar'), '⁦€ 1.020⁩ في الفترة'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

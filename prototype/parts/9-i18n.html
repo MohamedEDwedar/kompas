@@ -37,6 +37,12 @@ const RULES = [
   [/· tik een artikel om te corrigeren/, '· tap an item to correct'],
   [/^(€ [\d.,]+) van (€ [\d.,]+)$/, '$1 of $2'],
   [/^van (€ [\d.,]+)$/, 'of $1'],
+  /* Non-demo composers (src/i18n/compose.ts perPeriod, perMonthSetAside, provisionAnnual, fixedSummary,
+     ofTargetPct, afterBufferNote): anchored and ahead of the global fragments, so the whole sentence wins. */
+  [/^(€ [\d.,]+) per periode$/, '$1 per period'], [/^(€ [\d.,]+) \/mnd$/, '$1 /mo'],
+  [/^(.+) · (€ [\d.,]+) per jaar$/, '$1 · $2 per year'],
+  [/^(€ [\d.,]+) per maand · deze periode betaald (€ [\d.,]+), nog (€ [\d.,]+)$/, '$1 per month · paid $2 this period, $3 to go'],
+  [/^van (€ [\d.,]+) · (\d+) %$/, 'of $1 · $2 %'], [/^(€ [\d.,]+) · na buffer$/, '$1 · after buffer'],
   [/^(.+), (\d+) van (\d+) euro, (.+)$/, (m,a,b,c,d)=>`${CATS[a]||a}, ${b} of ${c} euro, ${{ 'op schema':'on track','voor op schema':'ahead of pace','over':'over' }[d]||d}`],
   [/\bmaandelijks\b/g, 'monthly'], [/\bper kwartaal\b/g, 'quarterly'], [/\bjaarlijks\b/g, 'yearly'],
   [/\bbetaald\b/g, 'paid'], [/\bverwacht\b/g, 'expected'], [/\bmediaan\b/g, 'median'],
