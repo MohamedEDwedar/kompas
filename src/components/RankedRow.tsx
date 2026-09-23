@@ -5,7 +5,8 @@ import { RowChevron } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { MoneyText } from './MoneyText';
-import { useTheme, categoryColor, statusColor } from '@/lib/theme';
+import { BarShare } from './charts/BarShare';
+import { useTheme, statusColor } from '@/lib/theme';
 
 // prototype/parts/7b-extra-js.html:43,46 `SUBCATS`/`PRODUCTS` row markup (`.row.two` variant with
 // either a share bar or an avatar in the main column, `.t-amount`/`.t-meta` end column, chevron).
@@ -41,9 +42,7 @@ export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, chip, sh
         </View>
         {share ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-            <View style={{ width: 80, height: 6, borderRadius: 3, backgroundColor: color.rule, marginEnd: 8, overflow: 'hidden' }}>
-              <View style={{ width: `${Math.min(100, share.fraction * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: share.muted ? color.rule : categoryColor('boodschappen') }} />
-            </View>
+            <BarShare fraction={share.fraction} color={share.muted ? color.rule : undefined} />
             <Txt style="meta" color={color['ink-2']}>{share.label}</Txt>
           </View>
         ) : sub ? (

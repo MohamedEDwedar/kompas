@@ -15,6 +15,7 @@ import { SliderField } from '../SliderField';
 import { MoneyText } from '../MoneyText';
 import { useSession } from '@/state/session';
 import { statusColor } from '@/lib/theme';
+import { color } from '@theme';
 
 test('table renders head, cells and an optional ruler row', async () => {
   const { getByText, getByTestId } = await render(
@@ -117,6 +118,13 @@ test('ranked row shows the share bar percentage and a tight chip', async () => {
   expect(getByText('discretionair')).toBeTruthy();
   expect(getByText('13 %')).toBeTruthy();
   expect(getByText('+ € 12,00')).toBeTruthy();
+});
+
+test('ranked row draws its share through BarShare (muted rows use the rule colour)', async () => {
+  const { getByTestId, rerender } = await render(<RankedRow name="Fruit" share={{ fraction: 0.13, label: '13 %' }} amountCents={4100} />);
+  expect(getByTestId('barshare-fill').props.style.width).toBe('13%');
+  await rerender(<RankedRow name="Zonder bon" share={{ fraction: 0.2, label: '20 %', muted: true }} amountCents={6900} chevron={false} />);
+  expect(getByTestId('barshare-fill').props.style.backgroundColor).toBe(color.light.rule);
 });
 
 test('ranked row renders an avatar and sub line instead of a share bar', async () => {
