@@ -20,7 +20,7 @@ test('tr translates a composed sentence through patterns', () => {
   expect(tr('gezien 3×, laatste 11 sep', 'en')).toBe('seen 3×, last 11 Sep');
 });
 // Triage #10: these ids are real EN and AR entries (not a Dutch fallback that happens to read the same).
-test.each(['plan', 'sneakers', 'sneakers-eur-80', 'klarna'])('%s has its own en and ar entry', (id) => {
+test.each(['plan', 'sneakers', 'sneakers-eur-80', 'klarna', 'kompas', 'inbox', 'chat', 'check'])('%s has its own en and ar entry', (id) => {
   expect(en).toHaveProperty([id]);
   expect(ar).toHaveProperty([id]);
 });

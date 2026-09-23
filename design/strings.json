@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-23T08:40:54.323Z",
+  "generated": "2026-09-23T09:29:46.488Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 851,
@@ -4165,30 +4165,35 @@
       "en": "Klarna",
       "ar": "Klarna"
     },
+    "kompas": {
+      "nl": "Kompas",
+      "en": "Kompas",
+      "ar": "كومباس"
+    },
+    "inbox": {
+      "nl": "Inbox",
+      "en": "Inbox",
+      "ar": "الوارد"
+    },
+    "chat": {
+      "nl": "Chat",
+      "en": "Chat",
+      "ar": "محادثة"
+    },
+    "check": {
+      "nl": "Check",
+      "en": "Check",
+      "ar": "فحص"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
       "ar": "مدفوع 1 سبتمبر"
     },
-    "inbox": {
-      "nl": "Inbox",
-      "en": null,
-      "ar": "الوارد"
-    },
     "kompas-08-00": {
       "nl": "Kompas · 08:00",
       "en": null,
       "ar": "كومباس · 08:00"
-    },
-    "check": {
-      "nl": "Check",
-      "en": null,
-      "ar": "فحص"
-    },
-    "chat": {
-      "nl": "Chat",
-      "en": null,
-      "ar": "محادثة"
     },
     "test": {
       "nl": "Test",
@@ -4199,11 +4204,6 @@
       "nl": "Kompas 0.1",
       "en": null,
       "ar": "كومباس 0.1"
-    },
-    "kompas": {
-      "nl": "Kompas",
-      "en": null,
-      "ar": "كومباس"
     },
     "nibud-eur-420": {
       "nl": "Nibud € 420",
