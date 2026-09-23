@@ -28,8 +28,8 @@ function baseModel(overrides: Partial<CategoryModel> = {}): CategoryModel {
   };
 }
 
-function renderScreen(model: CategoryModel) {
-  useSession.setState({ lang: 'en' });
+function renderScreen(model: CategoryModel, lang: 'en' | 'ar' = 'en') {
+  useSession.setState({ lang });
   mockUseCategory.mockReturnValue({ data: model });
   return render(<InsightsCategory categoryKey="boodschappen" />);
 }
@@ -41,6 +41,11 @@ test('renders the shops list in fixture order (Albert Heijn, Lidl, Jumbo)', asyn
   expect(getByTestId('screen-insights-category')).toBeTruthy();
   const found = getAllByText(/^(Albert Heijn|Lidl|Jumbo)$/).map((el) => el.children[0]);
   expect(found).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
+});
+
+test('ar: the Nibud chip isolates only the amount, the space stays outside (triage #13)', async () => {
+  const { getByText } = await renderScreen(baseModel(), 'ar');
+  expect(getByText('Nibud ⁦€ 420⁩')).toBeTruthy();
 });
 
 test('omits the median/reference caption when the category has neither', async () => {

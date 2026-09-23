@@ -3,7 +3,7 @@
 // Each composer builds the Dutch source and hands it to tr(); the matching rule lives in
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
-import { tr, isolateAmounts } from './index';
+import { t, tr, isolateAmounts } from './index';
 import { useSession, type Lang } from '@/state/session';
 import { formatCents } from '@/lib/money';
 
@@ -318,6 +318,11 @@ export const setInactive = (label: string, lang?: Lang) => tr(`${label} op niet 
 // endLabel are Dutch-source day labels (formatDay(iso, 'nl')), same convention as weekRange above; no
 // dedicated regex rule, but tokenPass's own day-month rule (src/i18n/index.ts) translates each embedded
 // date regardless, so this fully translates for any pair, not just the demo's own "24 aug – 23 sep".
+// InsightsCategory's reference chip ("Nibud € 420", prototype/parts/7-js.html:174 `<span>Nibud <bdi>€ 420
+// </bdi></span>`): label and amount are separate nodes, so in Arabic only the amount is isolated and the
+// space stays outside it ("€ 420 Nibud" in RTL). Composing "Nibud € 420" through tr() instead would pull
+// the space into the isolate and render "€ 420Nibud" (triage #13).
+export const nibudReference = (amount: string, lang?: Lang) => `${t('nibud', lang)} ${isolateAmounts(amount, lang ?? useSession.getState().lang)}`;
 export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
 export const rangeVsPrevious = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel} tegenover de vorige periode`, lang);
 

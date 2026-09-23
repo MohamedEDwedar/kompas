@@ -11,7 +11,7 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useCategory } from '@/hooks/useCategory';
 import { t, tr } from '@/i18n';
-import { thisPeriodDays, visits } from '@/i18n/compose';
+import { nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:35-51 `Screen/InsightsCategory`.
@@ -44,7 +44,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
           // has a chart in the prototype, so theirs stays a flat bar in their own colour.
           currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
           median={model.medianCents != null ? model.medianCents / 100 : undefined}
-          reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: t('nibud-eur-420', lang) } : undefined}
+          reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
           <Txt style="small" color={color['ink-2']}>{tr(model.axisStartNl, lang)}</Txt>

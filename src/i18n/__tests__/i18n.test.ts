@@ -195,6 +195,8 @@ test.each([
   ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'en'), 'median 6 periods € 37'],
   ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'en'), '6× bought'],
   ['boughtTimes 1', () => compose.boughtTimes(1, 'en'), '1× bought'],
+  // Triage #13: only the amount is isolated; the space before it stays outside the isolate.
+  ['nibudReference (demo)', () => compose.nibudReference('€ 420', 'en'), 'Nibud € 420'],
   // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
   ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'en'), 'of € 3.000 · 32 %'],
   ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'en'), 'of € 5.000 · 7 %'],
@@ -340,6 +342,8 @@ test.each([
   ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'ar'), 'وسيط 6 فترات⁦ € 37⁩'],
   ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'ar'), '6× مشتراة'],
   ['boughtTimes 1', () => compose.boughtTimes(1, 'ar'), '1× مشتراة'],
+  // Triage #13: only the amount is isolated; the space before it stays outside the isolate.
+  ['nibudReference (demo)', () => compose.nibudReference('€ 420', 'ar'), 'Nibud ⁦€ 420⁩'],
   // Final-review M3: the non-demo Plan composers translate through their own rules (demo figures and others).
   ['ofTargetPct (demo)', () => compose.ofTargetPct('€ 3.000', 32, 'ar'), 'من⁦ € 3.000⁩ · 32 %'],
   ['ofTargetPct (alt)', () => compose.ofTargetPct('€ 5.000', 7, 'ar'), 'من⁦ € 5.000⁩ · 7 %'],

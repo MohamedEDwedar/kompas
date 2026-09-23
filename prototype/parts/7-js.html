@@ -171,7 +171,7 @@ function renderInsights(){
   $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
-  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
+  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud <bdi>€ 420</bdi></span></div>`;
   const HC = ['var(--cat-inkomen)','var(--cat-sparen)','var(--cat-wonen)','var(--cat-uiteten)'];
   $('#health-blocks').innerHTML = HEALTH.map((h,i)=>`<div class="review-sec" data-component="HealthBlock" style="border-inline-start:4px solid ${HC[i]}"><div class="kv"><span class="t-amount-l">${h.n}<span class="arrow ${h.arrow==='→'?'flat':'up'}">${h.arrow}</span></span>${spark(h.pts,120,36,HC[i])}</div><div class="t-body" style="font-weight:500">${h.t}</div><p class="t-meta">${h.m}</p></div>`).join('');
 }
