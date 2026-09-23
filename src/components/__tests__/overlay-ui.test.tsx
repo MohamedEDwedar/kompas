@@ -7,7 +7,7 @@ import { Toast } from '../Toast';
 import { OverlayHost } from '../OverlayHost';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import { Text } from 'react-native';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 import { withSafeArea } from '@/test-utils/safeArea';
 
 // TabBar/Sheet/Toast read useSafeAreaInsets() (task-12c); every render in this file goes through
@@ -100,6 +100,30 @@ test('Sheet pads its content bottom by the device bottom inset', async () => {
   const style = getByTestId('sheet-panel').props.style;
   const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
   expect(flat.paddingBottom).toBe(24 + 24); // space.sheet is 24 (theme/tokens.ts)
+});
+
+// Keyboard avoidance (open-items #45): the panel's box ends at the keyboard's top edge. jest-expo runs as iOS,
+// so the will-events are the ones subscribed; the overlay here is 915 tall at y 0, the keyboard's top at 615.
+test('Sheet lifts its panel above the keyboard and drops the bottom inset while it is up', async () => {
+  const handlers: Record<string, (e?: unknown) => void> = {};
+  const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, fn: (e?: unknown) => void) => {
+    handlers[name] = fn;
+    return { remove: () => {} };
+  }) as never);
+  try {
+    const { getByTestId } = await render(withInsets(<Sheet onClose={() => {}}><Text>Hallo</Text></Sheet>, 24)); // eslint-disable-line design
+    const box = () => StyleSheet.flatten(getByTestId('sheet-keyboard-box').props.style);
+    const panel = () => StyleSheet.flatten(getByTestId('sheet-panel').props.style);
+    const overlay = getByTestId('sheet-keyboard-box').parent!;
+    await act(async () => { fireEvent(overlay, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 412, height: 915 } } }); });
+    expect([box().bottom, panel().paddingBottom]).toEqual([0, 24 + 24]);
+    await act(async () => { handlers.keyboardWillShow({ endCoordinates: { screenY: 615, height: 300 } }); });
+    expect([box().bottom, panel().paddingBottom]).toEqual([300, 24]);
+    await act(async () => { handlers.keyboardWillHide(); });
+    expect([box().bottom, panel().paddingBottom]).toEqual([0, 24 + 24]);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test('Dialog shows title, body and its actions in order', async () => {
