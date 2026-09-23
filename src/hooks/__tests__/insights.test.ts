@@ -24,6 +24,10 @@ test('overview headline and bar pairs', () => {
   const en = buildInsights({ ...input, lang: 'en' });
   expect(en.barPairs[1].label).toBe('Eating out');
   expect(en.donut.centerBottom).toBe('7 receipts');
+  // task-5-fix3.md item 1.
+  const ar = buildInsights({ ...input, lang: 'ar' });
+  expect(ar.barPairs[1].label).toBe('الأكل خارج المنزل');
+  expect(ar.donut.centerBottom).toBe('7 إيصالات');
 });
 test('compare table against previous period', () => {
   const m = buildCompare(input, 'previous');
@@ -32,6 +36,9 @@ test('compare table against previous period', () => {
   // R3 fix #2.
   const en = buildCompare({ ...input, lang: 'en' }, 'previous');
   expect(en.rows.find((r) => r.label === 'Clothing')!.delta).toEqual({ text: '+ € 60', tone: 'tight' });
+  // task-5-fix3.md item 1.
+  const ar = buildCompare({ ...input, lang: 'ar' }, 'previous');
+  expect(ar.rows.find((r) => r.label === 'الملابس')!.delta).toEqual({ text: '+ € 60', tone: 'tight' });
 });
 test('groceries level 2, all nine subcategories in the prototype SUBCATS order, plus the without-receipt row', () => {
   const m = buildGroceries(input);
@@ -41,6 +48,9 @@ test('groceries level 2, all nine subcategories in the prototype SUBCATS order, 
   // R3 fix #2.
   const en = buildGroceries({ ...input, lang: 'en' });
   expect(en.rows.map((r) => r.name)).toEqual(['Fruit', 'Dairy & eggs', 'Snacks & sweets', 'Meat & fish', 'Bread', 'Vegetables', 'Drinks', 'Ready-made', 'Household']);
+  // task-5-fix3.md item 1.
+  const ar = buildGroceries({ ...input, lang: 'ar' });
+  expect(ar.rows.map((r) => r.name)).toEqual(['الفاكهة', 'الألبان والبيض', 'وجبات خفيفة وحلويات', 'اللحوم والأسماك', 'الخبز', 'الخضار', 'المشروبات', 'جاهز', 'منزلي']);
 });
 test('leaks, in the prototype hand-authored order, with each row\'s own meta shape (7-js.html LEAKS)', () => {
   const m = buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
@@ -61,6 +71,15 @@ test('leaks, in the prototype hand-authored order, with each row\'s own meta sha
     '6 visits · median € 4,20',
     '8× · median € 4,50',
   ]);
+  // task-5-fix3.md item 1.
+  const ar = buildLeaks({ now: DEMO_NOW, lang: 'ar', leaks: demoAnalytics.leaks, colors: demoAnalytics.leaksColors, demo: true });
+  expect(ar.rows.map((r) => r.meta)).toEqual([
+    '9 زيارات · الوسيط € 4,20',
+    '3 طلبات · الوسيط € 14,50',
+    '12 إيصالات · 23 % من البقالة',
+    '6 زيارات · الوسيط € 4,20',
+    '8× · الوسيط € 4,50',
+  ]);
 });
 test('health cards: tone and glyph can disagree (Discretionair, 7-js.html HEALTH)', () => {
   const m = buildHealth({ now: DEMO_NOW, lang: 'nl', cards: demoAnalytics.health });
@@ -73,6 +92,9 @@ test('health cards: tone and glyph can disagree (Discretionair, 7-js.html HEALTH
   // R3 fix #2.
   const en = buildHealth({ now: DEMO_NOW, lang: 'en', cards: demoAnalytics.health });
   expect(en.map((c) => c.label)).toEqual(['Savings rate', 'Buffer', 'Fixed costs', 'Discretionary']);
+  // task-5-fix3.md item 1.
+  const ar = buildHealth({ now: DEMO_NOW, lang: 'ar', cards: demoAnalytics.health });
+  expect(ar.map((c) => c.label)).toEqual(['معدل الادخار', 'الاحتياطي', 'التكاليف الثابتة', 'الإنفاق الحر']);
 });
 test('subcategory (Fruit) products, in the prototype order', () => {
   const m = buildSubcategory({ now: DEMO_NOW, lang: 'nl', products: demoAnalytics.products }, 'Fruit');
@@ -84,6 +106,10 @@ test('subcategory (Fruit) products, in the prototype order', () => {
   const en = buildSubcategory({ now: DEMO_NOW, lang: 'en', products: demoAnalytics.products }, 'Fruit');
   expect(en.products.map((p) => p.name)).toEqual(['Banana', 'Apple', 'Grapes', 'Mandarins', 'Strawberries']);
   expect(en.products[4].delta).toBe('new');
+  // task-5-fix3.md item 1.
+  const ar = buildSubcategory({ now: DEMO_NOW, lang: 'ar', products: demoAnalytics.products }, 'Fruit');
+  expect(ar.products.map((p) => p.name)).toEqual(['موز', 'تفاح', 'عنب', 'يوسفي', 'فراولة']);
+  expect(ar.products[4].delta).toBe('جديد');
 });
 test('product detail (Banaan)', () => {
   const m = buildProduct({ now: DEMO_NOW, lang: 'nl', product: demoAnalytics.product }, 'Fruit', 'Banaan');
@@ -94,6 +120,9 @@ test('product detail (Banaan)', () => {
   // R3 fix #2.
   const en = buildProduct({ now: DEMO_NOW, lang: 'en', product: demoAnalytics.product }, 'Fruit', 'Banaan');
   expect(en.delta).toBe('+ € 3,10 vs last period · rising');
+  // task-5-fix3.md item 1.
+  const ar = buildProduct({ now: DEMO_NOW, lang: 'ar', product: demoAnalytics.product }, 'Fruit', 'Banaan');
+  expect(ar.delta).toBe('+ € 3,10 مقارنة بالفترة السابقة · صاعد');
 });
 test('movers up/down, in the prototype order', () => {
   const m = buildMovers({ now: DEMO_NOW, lang: 'nl', up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
@@ -103,6 +132,10 @@ test('movers up/down, in the prototype order', () => {
   const en = buildMovers({ now: DEMO_NOW, lang: 'en', up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
   expect(en.up.map((r) => r.name)).toEqual(['Clothing · bol.com', 'Eating out · Restaurant', 'Snacks & sweets', 'Fruit']);
   expect(en.down.map((r) => r.name)).toEqual(['Transport · Public transport', 'Meat & fish', 'Delivery']);
+  // task-5-fix3.md item 1.
+  const ar = buildMovers({ now: DEMO_NOW, lang: 'ar', up: demoAnalytics.moversUp, down: demoAnalytics.moversDown });
+  expect(ar.up.map((r) => r.name)).toEqual(['الملابس · bol.com', 'الأكل خارج المنزل · مطعم', 'وجبات خفيفة وحلويات', 'الفاكهة']);
+  expect(ar.down.map((r) => r.name)).toEqual(['المواصلات · النقل العام', 'اللحوم والأسماك', 'التوصيل']);
 });
 test('category detail (Boodschappen) carries the 12-cycle series and store list', () => {
   const m = buildCategory({ now: DEMO_NOW, lang: 'nl', budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
@@ -112,4 +145,7 @@ test('category detail (Boodschappen) carries the 12-cycle series and store list'
   // R3 fix #2.
   const en = buildCategory({ now: DEMO_NOW, lang: 'en', budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
   expect(en!.label).toBe('Groceries');
+  // task-5-fix3.md item 1.
+  const ar = buildCategory({ now: DEMO_NOW, lang: 'ar', budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
+  expect(ar!.label).toBe('البقالة');
 });
