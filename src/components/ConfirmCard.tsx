@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Avatar } from './Avatar';
@@ -25,10 +26,20 @@ export interface CandidateModel {
   seen: { date: string; cents: number }[];
 }
 
+const DUR_ROW = 180; // theme/tokens.ts exports no durations yet (Sheet.tsx's own SLIDE_MS note) — prototype/parts/1-head.html:42 `--dur-row:180ms`
+// prototype/parts/1-head.html:253 `.confirm{...max-height:260px}` — the resting state's own cap (not a
+// measured "natural" height: real content never gets near it), so `gone` animates this fixed number down
+// to 0 rather than measuring layout on every render.
+const REST_MAX_HEIGHT = 260;
+
 // prototype/parts/1-head.html:252-260 `.confirm` + `.confirm .head/.meta/.actions`; prototype/parts/
-// 7-js.html:129 candCard() (the ".chips"/"hoge zekerheid" row). `gone` is the dismiss transition
-// (`.confirm.gone{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-top:0}` over
-// `--dur-row`) — a later task wires the actual removal, this component only renders the collapsed state.
+// 7-js.html:129 candCard() (the ".chips"/"hoge zekerheid" row). `gone` is the dismiss transition:
+// `.confirm{transition:opacity var(--dur-row),max-height var(--dur-row)}` +
+// `.confirm.gone{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-top:0}` — only opacity and
+// max-height are in the CSS `transition` list, so padding-top/padding-bottom/margin-top snap instantly
+// (not animated) while opacity/max-height ease over 180ms; ported the same way below (Animated on
+// opacity+maxHeight only, gone ? 0 : constant directly on the padding/margin). A later task wires the
+// actual list removal after the animation completes — this component only renders the transition itself.
 export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
   c: CandidateModel;
   onConfirm: () => void;
@@ -38,12 +49,21 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius, shadow } = useTheme();
+  const progress = useRef(new Animated.Value(gone ? 1 : 0)).current;
+  useEffect(() => {
+    const anim = Animated.timing(progress, { toValue: gone ? 1 : 0, duration: DUR_ROW, useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [gone, progress]);
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  const maxHeight = progress.interpolate({ inputRange: [0, 1], outputRange: [REST_MAX_HEIGHT, 0] });
   return (
-    <View
+    <Animated.View
+      testID="confirm-card"
       style={[
-        { backgroundColor: color.sheet, borderRadius: radius.card, paddingTop: 14, paddingBottom: 14, paddingHorizontal: 16, marginTop: 12, overflow: 'hidden' },
+        { backgroundColor: color.sheet, borderRadius: radius.card, paddingTop: gone ? 0 : 14, paddingBottom: gone ? 0 : 14, paddingHorizontal: 16, marginTop: gone ? 0 : 12, overflow: 'hidden' },
         boxShadow(shadow.card),
-        gone && { opacity: 0, maxHeight: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0 },
+        { opacity, maxHeight },
       ]}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
@@ -64,6 +84,6 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
         <Button label={t('bevestigen', lang)} variant="primary" small onPress={onConfirm} />
         <Button label={t('negeren', lang)} variant="text" small onPress={onDismiss} />
       </View>
-    </View>
+    </Animated.View>
   );
 }

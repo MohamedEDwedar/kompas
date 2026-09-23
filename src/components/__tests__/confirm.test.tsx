@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { ConfirmCard, type CandidateModel } from '../ConfirmCard';
 import { useSession } from '@/state/session';
 
@@ -57,4 +57,24 @@ test('confirm card shows the category chip, amount and composed meta', async () 
   expect(getByText('€ 8,99')).toBeTruthy();
   expect(getByText('Abonnementen')).toBeTruthy();
   expect(getByText('Abonnementen · gezien 3×, laatste 11 sep')).toBeTruthy();
+});
+
+// prototype/parts/1-head.html:252-260 `.confirm{transition:opacity var(--dur-row),max-height
+// var(--dur-row)}` (--dur-row:180ms, :42) + `.confirm.gone{opacity:0;max-height:0}` — `gone` flipping
+// true animates over 180ms rather than snapping straight to the end state.
+function flatStyle(props: Record<string, unknown>) {
+  const style = props.style;
+  return Array.isArray(style) ? Object.assign({}, ...style) : style;
+}
+
+test('confirm card collapses opacity/max-height over 180ms when gone flips true', async () => {
+  jest.useFakeTimers();
+  const { getByTestId, rerender } = await render(<ConfirmCard c={c} onConfirm={() => {}} onDismiss={() => {}} onEdit={() => {}} />);
+  expect(flatStyle(getByTestId('confirm-card').props)).toEqual(expect.objectContaining({ opacity: 1, maxHeight: 260 }));
+  await act(async () => { rerender(<ConfirmCard c={c} onConfirm={() => {}} onDismiss={() => {}} onEdit={() => {}} gone />); });
+  // Still mid-flight right after the prop flips (the timing animation hasn't ticked yet).
+  expect(flatStyle(getByTestId('confirm-card').props)).toEqual(expect.objectContaining({ opacity: 1, maxHeight: 260 }));
+  await act(async () => { jest.advanceTimersByTime(180); });
+  expect(flatStyle(getByTestId('confirm-card').props)).toEqual(expect.objectContaining({ opacity: 0, maxHeight: 0 }));
+  jest.useRealTimers();
 });
