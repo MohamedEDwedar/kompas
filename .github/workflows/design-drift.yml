@@ -2,7 +2,7 @@ name: Design drift
 
 # Runs on every pull request and on pushes to any branch.
 # Fails the check when theme/ or i18n/ are stale, when colour literals or inline text appear in app code,
-# or when routes.json maps an id that is not a prototype screen.
+# when routes.json maps an id that is not a prototype screen, or when any routes.json screen or sheet is not `done`.
 on:
   pull_request:
   push:
@@ -21,6 +21,10 @@ jobs:
       - run: npm test -- --ci
       - name: Drift check
         run: node tools/design-sync/check-drift.mjs
+      # The map is complete: every prototype screen and sheet is implemented. A new prototype screen
+      # lands in routes.json and in the app in the same PR, so anything not `done` fails the build.
+      - name: Every routes.json screen and sheet is done
+        run: node -e "const r=require('./tools/design-sync/tests/routes.json');const p=[...Object.entries(r.screens),...Object.entries(r.sheets)].filter(([,v])=>v.status!=='done').map(([k])=>k);if(p.length){console.error(p.length+' routes.json entries not done: '+p.join(', '));process.exit(1)}"
 
   # Visual regression against the prototype references. Runs after drift so a stale theme/i18n
   # export fails fast before spending time on a browser install and screenshot comparison.
