@@ -31,6 +31,14 @@ for (const grp of ['space', 'radius', 'size']) {
   for (const [k, v] of Object.entries(tokens[grp])) ts += `  '${k}': ${px(v.$value)},\n`;
   ts += `} as const;\n\n`;
 }
+// Motion durations in ms (the prototype's --dur-*; its prefers-reduced-motion block sets every one to 0).
+ts += `export const dur = {
+`;
+for (const [k, v] of Object.entries(tokens.duration ?? {})) ts += `  '${k}': ${parseFloat(v.$value)},
+`;
+ts += `} as const;
+
+`;
 ts += `export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;\n\n`;
 ts += `export const text = {\n`;
 for (const [k, v] of Object.entries(tokens.text)) ts += `  '${k}': { fontSize: ${px(v.$value.fontSize)}, lineHeight: ${px(v.$value.lineHeight)}, fontWeight: '${v.$value.fontWeight}' as const, letterSpacing: ${v.$value.letterSpacing === 'normal' ? 0 : px(v.$value.letterSpacing)} },\n`;
@@ -50,6 +58,7 @@ ts += `} as const;\n`;
 let css = `/* GENERATED from design/tokens.json on ${tokens.generated}. Do not edit. */\n:root, [data-theme="light"] {\n`;
 for (const grp of ['color', 'category']) for (const [k, v] of Object.entries(tokens[grp])) css += `  --${grp === 'color' ? 'color' : 'cat'}-${k}: ${v.$extensions.modes.light};\n`;
 for (const grp of ['space', 'radius', 'size']) for (const [k, v] of Object.entries(tokens[grp])) css += `  --${grp}-${k}: ${v.$value};\n`;
+for (const [k, v] of Object.entries(tokens.duration ?? {})) css += `  --dur-${k}: ${v.$value};\n`;
 css += `}\n[data-theme="dark"] {\n`;
 for (const grp of ['color', 'category']) for (const [k, v] of Object.entries(tokens[grp])) css += `  --${grp === 'color' ? 'color' : 'cat'}-${k}: ${v.$extensions.modes.dark};\n`;
 css += `}\n`;

@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { View, Text } from 'react-native';
 import { TransactionRow, type TxRowModel } from '../TransactionRow';
 import { ListRow } from '../ListRow';
@@ -143,6 +143,26 @@ test('Switch toggles and shows label/sub', async () => {
   expect(getByText('Meldingen').parent?.parent?.props.accessibilityState).toEqual({ checked: false });
   fireEvent.press(getByText('Meldingen'));
   expect(onChange).toHaveBeenCalledWith(true);
+});
+
+// 1-head.html:285-287: the knob carries --shadow-knob and slides 3 -> 21 (inset-inline-start) over
+// --dur-row (180 ms) while the track fades rule -> brand; reduced motion makes that instant.
+const flat = (st: unknown) => Object.assign({}, ...[st].flat(Infinity as 1));
+test('Switch knob has the knob shadow and eases 3 -> 21 over dur.row', async () => {
+  jest.useFakeTimers();
+  try {
+    const { getByTestId, rerender } = await render(<Switch value={false} onChange={() => {}} label="Meldingen" />);
+    expect(flat(getByTestId('switch-knob').props.style)).toEqual(expect.objectContaining({ start: 3, boxShadow: expect.any(Array) }));
+    await rerender(<Switch value onChange={() => {}} label="Meldingen" />);
+    await act(async () => { jest.advanceTimersByTime(90); });
+    const mid = flat(getByTestId('switch-knob').props.style).start;
+    expect(mid).toBeGreaterThan(3);
+    expect(mid).toBeLessThan(21);
+    await act(async () => { jest.advanceTimersByTime(200); });
+    expect(flat(getByTestId('switch-knob').props.style).start).toBe(21);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 // SenderRow (task-5-brief.md, Screen/SettingsMail's Afzenders list): a 56px `.row`, not the 64px

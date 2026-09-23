@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { MoneyText } from './MoneyText';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
+import { useDur } from '@/lib/motion';
 import { useSession } from '@/state/session';
 import { t, tr } from '@/i18n';
 
@@ -26,7 +27,6 @@ export interface CandidateModel {
   seen: { date: string; cents: number }[];
 }
 
-const DUR_ROW = 180; // theme/tokens.ts exports no durations yet (Sheet.tsx's own SLIDE_MS note) — prototype/parts/1-head.html:42 `--dur-row:180ms`
 // prototype/parts/1-head.html:253 `.confirm{...max-height:260px}` — the resting state's own cap (not a
 // measured "natural" height: real content never gets near it), so `gone` animates this fixed number down
 // to 0 rather than measuring layout on every render.
@@ -49,12 +49,13 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius, shadow } = useTheme();
+  const durRow = useDur('row'); // prototype/parts/1-head.html:44 `--dur-row:180ms`
   const progress = useRef(new Animated.Value(gone ? 1 : 0)).current;
   useEffect(() => {
-    const anim = Animated.timing(progress, { toValue: gone ? 1 : 0, duration: DUR_ROW, useNativeDriver: false });
+    const anim = Animated.timing(progress, { toValue: gone ? 1 : 0, duration: durRow, useNativeDriver: false });
     anim.start();
     return () => anim.stop();
-  }, [gone, progress]);
+  }, [gone, progress, durRow]);
   const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const maxHeight = progress.interpolate({ inputRange: [0, 1], outputRange: [REST_MAX_HEIGHT, 0] });
   return (

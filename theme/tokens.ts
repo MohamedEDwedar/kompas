@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-23T09:58:42.008Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-23T10:46:50.794Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -130,6 +130,12 @@ export const size = {
   'tile': 36,
 } as const;
 
+export const dur = {
+  'sheet': 220,
+  'row': 180,
+  'hero': 300,
+} as const;
+
 export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;
 
 export const text = {
@@ -149,6 +155,7 @@ export const shadow = {
     'button': [{"x":0,"y":6,"blur":16,"spread":0,"color":"rgba(37,87,214,.28)"}],
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(37,87,214,.38)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
+    'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
     'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
   },
   dark: {
@@ -156,6 +163,7 @@ export const shadow = {
     'button': [{"x":0,"y":6,"blur":16,"spread":0,"color":"rgba(58,111,224,.35)"}],
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(58,111,224,.45)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
+    'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
     'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
   },
 } as const;

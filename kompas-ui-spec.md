@@ -121,7 +121,7 @@ No letter-spacing changes except titles and the wordmark (−0.02 em). No all-ca
 ### 2.3 Spacing, shape, elevation
 - 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 28. Sheet padding 24. Card padding 16 (lists 4 / 16).
 - Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 20 · sheets 24 (top corners) · app icon 22 %.
-- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
+- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
 
 ### 2.4 Iconography
 Lucide icons, stroke 1.75; 20 px in rows, 24 px in the tab bar (active tab: 2.0 stroke in a 48 × 30 soft-blue pill). **Tile**: 36 px, radius 10, icon in its category colour on a 14 % tint; leads Plan and Settings rows. **Avatar**: 40 px, radius 13, merchant initials (600, 13 px) in the category colour on a 14 % tint; income avatars are solid green with white initials. Icons never appear without a label except in the tab bar, FAB and header icon buttons.

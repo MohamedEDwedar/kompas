@@ -18,7 +18,7 @@ const vars = (txt) => Object.fromEntries([...txt.matchAll(/--([\w-]+):\s*([^;]+)
 const light = vars(block(':root, .phone[data-app-theme="light"] {'));
 const dark = vars(block('.phone[data-app-theme="dark"] {'));
 const base = vars(block('\n:root {'));
-const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, space: {}, radius: {}, size: {}, text: {}, effect: {} };
+const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, space: {}, radius: {}, size: {}, text: {}, effect: {}, duration: {} };
 for (const [k, v] of Object.entries(light)) {
   if (k === 'color-action' || k.startsWith('shadow-')) continue;
   if (k.startsWith('color-')) tokens.color[k.slice(6)] = { $type: 'color', $value: v, $extensions: { modes: { light: v, dark: dark[k] || v }, css: `var(--${k})` } };
@@ -26,6 +26,7 @@ for (const [k, v] of Object.entries(light)) {
 }
 for (const [k, v] of Object.entries(base)) {
   for (const grp of ['space', 'radius', 'size']) if (k.startsWith(grp + '-')) tokens[grp][k.slice(grp.length + 1)] = { $type: 'dimension', $value: v, $extensions: { css: `var(--${k})` } };
+  if (k.startsWith('dur-')) tokens.duration[k.slice(4)] = { $type: 'duration', $value: v, $extensions: { css: `var(--${k})`, reducedMotion: '0ms' } };
 }
 const weight = { 400: 400, 500: 500, 600: 600, 700: 700 };
 for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/g)) {
@@ -33,7 +34,7 @@ for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/
   tokens.text[m[1]] = { $type: 'typography', $value: { fontFamily: 'IBM Plex Sans', fontFamilyArabic: 'IBM Plex Sans Arabic', fontWeight: weight[m[2]] || +m[2], fontSize: m[3] + 'px', lineHeight: m[4] + 'px', letterSpacing: ls ? (Math.round(+ls * +m[3] * 100) / 100) + 'px' : 'normal' } };
 }
 const parseShadow = s => { const parts = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.map(p => { const color = (p.match(/rgba?\([^)]*\)/) || [])[0]; const n = p.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/); return { offsetX: n[0], offsetY: n[1], blur: n[2] || '0', spread: n[3] || '0px', color }; }); };
-for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
+for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet', 'shadow-knob']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };
 const hero = css.match(/\.hero\{[^}]*box-shadow:([^;}]+)/); if (hero) tokens.effect.hero = { $type: 'shadow', $value: parseShadow(hero[1]) };
 fs.writeFileSync(path.join(out, 'tokens.json'), JSON.stringify(tokens, null, 2) + '\n');
 

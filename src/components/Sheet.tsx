@@ -4,9 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Press } from './primitives/Pressable';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
+import { useDur } from '@/lib/motion';
 import { t } from '@/i18n';
 
-const SLIDE_MS = 220; // dur.sheet fallback: theme/tokens.ts exports no durations yet
 const SLIDE_DISTANCE = Dimensions.get('window').height;
 
 const StickyCtx = createContext<(node: ReactNode) => void>(() => {});
@@ -25,15 +25,16 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
   const { color, radius, space, shadow } = useTheme();
   const insets = useSafeAreaInsets();
   const [sticky, setSticky] = useState<ReactNode>(null);
+  const slideMs = useDur('sheet');
   const progress = useRef(new Animated.Value(instant ? 1 : 0)).current;
   useEffect(() => {
     // instant: the visual-gate capture (`?sheet=` in app/_layout.tsx) opens a sheet with no entrance
     // animation, so the screenshot never lands mid-slide.
     if (instant) return;
-    const anim = Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const anim = Animated.timing(progress, { toValue: 1, duration: slideMs, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     anim.start();
     return () => anim.stop();
-  }, [progress, instant]);
+  }, [progress, instant, slideMs]);
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_DISTANCE, 0] });
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}>

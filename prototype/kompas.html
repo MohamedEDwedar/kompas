@@ -19,6 +19,7 @@
   --shadow-button:0 6px 16px rgba(37,87,214,.28);
   --shadow-fab:0 8px 20px rgba(37,87,214,.38);
   --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
+  --shadow-knob:0 1px 2px rgba(0,0,0,.2);
 }
 .phone[data-app-theme="dark"] {
   --color-paper:#0E1524; --color-sheet:#182238; --color-rule:#273350;
@@ -34,6 +35,7 @@
   --shadow-button:0 6px 16px rgba(58,111,224,.35);
   --shadow-fab:0 8px 20px rgba(58,111,224,.45);
   --shadow-sheet:0 -12px 40px rgba(20,28,51,.18);
+  --shadow-knob:0 1px 2px rgba(0,0,0,.2);
 }
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
@@ -283,7 +285,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .amount-input input{flex:1;border:0;background:none;outline:0;font:600 28px/32px var(--font-family);font-variant-numeric:tabular-nums;color:var(--color-ink);min-width:0}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;width:100%;text-align:start;color:var(--color-ink)}
 .switch{width:44px;height:26px;border-radius:13px;background:var(--color-rule);position:relative;flex:none;transition:background var(--dur-row)}
-.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:var(--shadow-knob)}
 .switch[aria-checked="true"]{background:var(--color-brand)} .switch[aria-checked="true"]::after{inset-inline-start:21px}
 .seg{display:flex;border-radius:var(--radius-button);padding:3px;background:var(--color-paper)}
 .seg button{flex:1;height:36px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
