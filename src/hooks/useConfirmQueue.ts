@@ -14,7 +14,9 @@ function initialsOf(name: string): string {
   return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
-const CADENCE_ID: Record<CandidateRaw['cadence'], string> = { monthly: 'maandelijks', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks' };
+// Lowercase, mid-sentence forms (7-js.html:29-34's CANDIDATES `c` field / candidateCard()'s
+// `${c.c} · ${c.seen}` — task-5-fix2.md fix #4), not the capitalised Segmented-button ids.
+const CADENCE_ID: Record<CandidateRaw['cadence'], string> = { monthly: 'maandelijks-2', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks-2' };
 
 // Shared with usePlan.ts (the hub's own 3-row preview), same reuse convention as useTransactions.ts's
 // mapTxRow shared with useToday.ts.
@@ -28,7 +30,8 @@ export function mapCandidate(raw: CandidateRaw, now: Date, lang: Lang): Candidat
     amountCents: raw.amountCents,
     cadence: raw.cadence,
     cadenceLabel: t(CADENCE_ID[raw.cadence], lang),
-    seenLabel: seenTimes(raw.seenCount, formatDay(raw.lastSeenIso, lang), lang),
+    // Composer arguments are Dutch-source (task-5-fix1.md ruling R3) — seenTimes itself calls tr().
+    seenLabel: seenTimes(raw.seenCount, formatDay(raw.lastSeenIso, 'nl'), lang),
     sure: raw.sure,
     day: raw.day,
     // No per-occurrence history table for candidates yet (Phase 2) — a single "last seen" row is the
@@ -75,7 +78,7 @@ export function useConfirmQueue() {
     queryKey: ['confirmQueue', demo, state, lang],
     queryFn: async (): Promise<ConfirmQueueModel> => {
       const db = getDb();
-      const [candidates, counts] = await Promise.all([listCandidates(db), getHubCounts(db, demo)]);
+      const [candidates, counts] = await Promise.all([listCandidates(db, demo), getHubCounts(db, demo)]);
       return buildConfirmQueue({ candidates, now, lang, filterCounts: counts });
     },
   });

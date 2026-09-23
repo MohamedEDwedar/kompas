@@ -144,7 +144,10 @@ export const fixture: Fixture = {
     { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Woningstichting' },
     { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
     { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
-    { id: 4, label: 'Gemeente Veghel', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
+    // Once confirmed, the Fixed row shows the curated name "Gemeente" (3-scan-plan.html:117), not the
+    // detected candidate's own "Gemeente Veghel" (7-js.html CANDIDATES / repos/candidates.ts) — task-5-
+    // fix2.md fix #1.
+    { id: 4, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
     { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
     { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },
     { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1 },

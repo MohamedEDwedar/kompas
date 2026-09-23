@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listIncomeSeen, listIncomeSources, type IncomeSourceRow } from '@/data/repos/income';
 import { getSetting } from '@/data/repos/settings';
+import { tr } from '@/i18n';
 import { incomeMonthlyOnDay, monthlyOnDay, yearlyInMonth } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
@@ -44,24 +45,28 @@ export interface IncomeInput {
 
 export function buildIncome(i: IncomeInput): IncomeModel {
   const primary = i.incomeSources.find((s) => s.isPrimary);
-  const sources: IncomeSourceModel[] = i.incomeSources.map((s) => ({
-    id: s.id,
-    name: s.label,
-    initials: s.initials ?? initialsOf(s.label),
-    meta: s.cadence === 'monthly' && s.dayOfMonth != null
-      ? monthlyOnDay(s.dayOfMonth, i.lang)
-      : s.month != null
-        // "niet bevestigd" (13e maand, not Vakantiegeld) isn't `!confirmed` — both are confirmed: 0 in
-        // the fixture. The real signal is whether the source has recurred enough to be established:
-        // Vakantiegeld (detectedJson seen: 3) shows plain "jaarlijks, mei"; 13e maand (seen: 1) shows the
-        // suffix. task-5-fix1.md ruling R4.
-        ? yearlyInMonth(NL_MONTHS[s.month - 1], (s.detectedSeen ?? 0) >= 2, i.lang)
-        : '',
-    amountCents: s.amountCents,
-    amountMuted: !s.confirmed,
-    primary: s.isPrimary,
-    confirmed: s.confirmed,
-  }));
+  const sources: IncomeSourceModel[] = i.incomeSources.map((s) => {
+    // "niet bevestigd"/muted amount (13e maand, not Vakantiegeld) isn't `!confirmed` — both are
+    // confirmed: 0 in the fixture. established = confirmed OR seen enough times on its own
+    // (task-5-fix2.md ruling W3) drives both: Vakantiegeld (confirmed:0, seen:3) is established, shows
+    // plain "jaarlijks, mei" and a normal amount; 13e maand (confirmed:0, seen:1) isn't, shows the
+    // suffix and a muted amount.
+    const established = s.confirmed || (s.detectedSeen ?? 0) >= 2;
+    return {
+      id: s.id,
+      name: tr(s.label, i.lang),
+      initials: s.initials ?? initialsOf(s.label),
+      meta: s.cadence === 'monthly' && s.dayOfMonth != null
+        ? monthlyOnDay(s.dayOfMonth, i.lang)
+        : s.month != null
+          ? yearlyInMonth(NL_MONTHS[s.month - 1], established, i.lang)
+          : '',
+      amountCents: s.amountCents,
+      amountMuted: !established,
+      primary: s.isPrimary,
+      confirmed: s.confirmed,
+    };
+  });
   return {
     meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { whole: true }), i.payday, i.lang),
     sources,
