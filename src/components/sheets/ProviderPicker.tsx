@@ -12,13 +12,13 @@ import { useAiSettings, type AiSettingsModel } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
 
-// prototype/parts/5b-extra-sheets.html:132-138 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
-// Categoriseren row. Provider list: kompas-ui-spec.md §4.2a's presets (config/providers.json) win over
-// the prototype's own segmented options (DeepSeek/OpenRouter/Ollama (LAN)/Custom) per the task-6 brief —
-// see the task-6 report for the prototype-update request this difference leaves open. `task` is the
-// task key the sheet was opened for (task-6-brief: `openSheet('provider', { task: 'categorise' })`);
-// undefined (the `?sheet=sh-provider` visual-gate route) falls back to the first task, matching the
-// prototype's only wired call site.
+// prototype/parts/5b-extra-sheets.html:132-141 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
+// Categoriseren row. Provider list (controller ruling P, task-6 fix round 1): the prototype itself was
+// updated to kompas-ui-spec.md §4.2's presets (config/providers.json — "the provider list is rendered
+// from providers.json, so adding a preset is config, not UI") to match the app, so there is no longer a
+// prototype/code difference here. `task` is the task key the sheet was opened for (task-6-brief:
+// `openSheet('provider', { task: 'categorise' })`); undefined (the `?sheet=sh-provider` visual-gate
+// route) falls back to the first task, matching the prototype's only wired call site.
 export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][number]['key'] } = {}) {
   const lang = useSession((s) => s.lang);
   const { closeSheet, openSheet, showToast } = useOverlay();
@@ -27,8 +27,15 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
 
   const [providerIndex, setProviderIndex] = useState(0);
   const [model, setModel] = useState('deepseek-chat');
-  const [apiKey, setApiKey] = useState('sk-••••••••••••••••4f2a');
+  // fix round 1 (security): the field is a REAL secret input now (secureTextEntry) — it starts empty,
+  // never pre-filled with the demo "saved" key, so a typed key is never rendered in clear.
+  const [apiKey, setApiKey] = useState('');
   const provider = providers[providerIndex];
+  // The prototype's static demo shows DeepSeek with an already-saved, pre-masked key
+  // ("sk-••••••••••••••••4f2a", 5b-extra-sheets.html:140); every other preset has no saved key yet, so
+  // its hint is just providers.json's own `key_hint` (fix round 1, item 2 — "the field isn't
+  // DeepSeek-shaped under Google Gemini").
+  const keyPlaceholder = provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : provider.key_hint;
 
   useSheetSticky(
     // prototype/parts/5-sheets.html's `.sticky btn-row` — Sheet.tsx's own wrapper already supplies the
@@ -51,11 +58,19 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
         <Segmented options={providers.map((p) => p.displayName)} value={providerIndex} onChange={setProviderIndex} />
       </FieldShell>
       <Field label={t('model', lang)} value={model} onChange={setModel} ltr />
-      {/* prototype/parts/5b-extra-sheets.html:135 `<input value="sk-••••••••••••••••4f2a">` — a plain
-          (not type="password") input; the value string is already pre-masked. Field's `secure` prop
-          would apply RN's own secureTextEntry on top of that, replacing every character with a bullet
-          and losing the "sk-…4f2a" hint entirely — so this stays a plain ltr text field, not `secure`. */}
-      <Field label={apiKeyFor(provider.displayName, lang)} value={apiKey} onChange={setApiKey} ltr />
+      {/* fix round 1 (security): `secure` is back on — a typed key must never render as plain text.
+          The prototype's static "sk-••••••••••••••••4f2a" (5b-extra-sheets.html:140) becomes this
+          field's `placeholder`, not its `value`, so the hint is visible until the user actually types a
+          real key, at which point secureTextEntry masks it. */}
+      <Field
+        testID="provider-api-key"
+        label={apiKeyFor(provider.displayName, lang)}
+        value={apiKey}
+        onChange={setApiKey}
+        placeholder={keyPlaceholder}
+        ltr
+        secure
+      />
     </>
   );
 }

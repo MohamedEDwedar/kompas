@@ -7,6 +7,7 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
+import { Icon } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
@@ -32,7 +33,17 @@ export function Backup() {
 
         <View style={{ marginTop: 16 }}>
           <List card>
-            <ListRow title={t('map', lang)} value={backup.folder} chevron />
+            {/* fix round 1, item 3: the folder path is a technical string like an IBAN/amount — LtrText,
+                not a plain (bidi-reorderable) value, same treatment as the history rows' sizes below. */}
+            <ListRow
+              title={t('map', lang)}
+              right={
+                <>
+                  <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{backup.folder}</LtrText>
+                  <Icon name="chev-r" size={20} color={color['ink-3']} />
+                </>
+              }
+            />
             <ListRow title={t('wachtwoordzin', lang)} value={backup.passphraseSet ? t('ingesteld', lang) : undefined} chevron />
             <Switch value={includeReceipts} onChange={setIncludeReceipts} label={t('bonnen-meenemen', lang)} />
           </List>
