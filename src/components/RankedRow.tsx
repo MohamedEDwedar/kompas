@@ -9,8 +9,11 @@ import { useTheme, categoryColor, statusColor } from '@/lib/theme';
 
 // prototype/parts/7b-extra-js.html:43,46 `SUBCATS`/`PRODUCTS` row markup (`.row.two` variant with
 // either a share bar or an avatar in the main column, `.t-amount`/`.t-meta` end column, chevron).
-export function RankedRow({ name, avatarInitials, avatarKey, chip, share, sub, amountCents, amountMuted, delta, onPress }: {
+export function RankedRow({ name, nameMuted, avatarInitials, avatarKey, chip, share, sub, amountCents, amountMuted, amountWhole, delta, chevron = true, onPress }: {
   name: string;
+  // prototype/parts/7b-extra-js.html:44 "Zonder bon": `<span class="name ink-2">`, unlike every other
+  // row's plain (ink) name.
+  nameMuted?: boolean;
   avatarInitials?: string;
   avatarKey?: string;
   chip?: { label: string; status?: 'tight' } | null;
@@ -18,7 +21,12 @@ export function RankedRow({ name, avatarInitials, avatarKey, chip, share, sub, a
   sub?: string;
   amountCents: number;
   amountMuted?: boolean;
+  // prototype/parts/7b-extra-js.html:43 SUBCATS uses eur0() (whole euros); :46 PRODUCTS uses eur() (cents).
+  amountWhole?: boolean;
   delta?: { text: string; tone: 'tight' | 'fine' | 'ink-2' };
+  // prototype/parts/7b-extra-js.html:44 "Zonder bon": a static (non-button) row with the same share-bar
+  // shape as the others but no chevron — the only variant that needs one, so this defaults to true.
+  chevron?: boolean;
   onPress?: () => void;
 }) {
   const { color, size } = useTheme();
@@ -28,7 +36,7 @@ export function RankedRow({ name, avatarInitials, avatarKey, chip, share, sub, a
       {avatarInitials && <Avatar initials={avatarInitials} categoryKey={avatarKey} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{name}</Txt>
+          <Txt weight="500" numberOfLines={1} color={nameMuted ? color['ink-2'] : undefined} textStyle={{ flexShrink: 1 }}>{name}</Txt>
           {chip && <Chip label={chip.label} variant={chip.status ? 'status' : 'default'} status={chip.status} sm />}
         </View>
         {share ? (
@@ -43,10 +51,10 @@ export function RankedRow({ name, avatarInitials, avatarKey, chip, share, sub, a
         ) : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <MoneyText cents={amountCents} size="m" color={amountMuted ? color['ink-2'] : undefined} />
+        <MoneyText cents={amountCents} size="m" whole={amountWhole} color={amountMuted ? color['ink-2'] : undefined} />
         {delta && <Txt style="small" color={deltaColor} textStyle={{ fontSize: 13, lineHeight: 18 }}>{delta.text}</Txt>}
       </View>
-      <Icon name="chev-r" size={20} color={color['ink-3']} />
+      {chevron && <Icon name="chev-r" size={20} color={color['ink-3']} />}
     </View>
   );
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;

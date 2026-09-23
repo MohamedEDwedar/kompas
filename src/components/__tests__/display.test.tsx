@@ -25,6 +25,27 @@ test('table renders head, cells and an optional ruler row', async () => {
   expect(getByTestId('table-ruler-0')).toBeTruthy();
 });
 
+// controller ruling AB: Cell.weight replaces bold; PlanProposal's own Totaal (weight 500) and Compare's
+// (weight 600) disagree, a real prototype inconsistency (3-scan-plan.html:196 vs 7b-extra-js.html:52) —
+// this asserts the component renders whichever explicit weight a caller passes, plus the pre-existing
+// "edit" tone default (600) when no weight is given.
+test('table cell weight: explicit 500/600 override the tone-based default', async () => {
+  const { getByText } = await render(
+    <Table
+      head={['Categorie', 'Bedrag']}
+      rows={[
+        [{ text: 'Totaal 500', weight: '500' }, { text: '€ 1' }],
+        [{ text: 'Totaal 600', weight: '600' }, { text: '€ 2' }],
+        [{ text: 'Plain' }, { text: '€ 3', tone: 'edit' }],
+      ]}
+    />,
+  );
+  expect(getByText('Totaal 500').props.style.fontFamily).toContain('Medium');
+  expect(getByText('Totaal 600').props.style.fontFamily).toContain('SemiBold');
+  expect(getByText('Plain').props.style.fontFamily).toContain('Regular');
+  expect(getByText('€ 3').props.style.fontFamily).toContain('SemiBold'); // tone "edit" still defaults to 600
+});
+
 test('table skips the ruler row when null', async () => {
   const { queryByTestId } = await render(
     <Table head={['Categorie']} rows={[[{ text: 'Kleding' }], [{ text: 'Wonen' }]]} rulers={[null, <></>]} />,

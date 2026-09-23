@@ -27,8 +27,10 @@ export function PlanProposal() {
     { text: r.proposed, tone: 'edit' },
     { text: r.delta.text, tone: r.delta.tone },
   ]);
+  // prototype/parts/3-scan-plan.html:196 — weight 500, not Compare's 600 (controller ruling AB notes
+  // this prototype inconsistency).
   rows.push([
-    { text: t('totaal', lang), bold: true },
+    { text: t('totaal', lang), weight: '500' },
     { text: model.totalCurrent },
     { text: model.totalProposed, tone: 'edit' },
     { text: model.totalDelta },

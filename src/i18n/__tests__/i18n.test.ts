@@ -164,6 +164,18 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
+  ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],
+  ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'en'), '€ 69 without receipt · scan or link receipts to see everything'],
+  ['coverage 83 (demo)', () => compose.coverage(83, 'en'), 'coverage 83 %'],
+  ['coverage 70 (alt)', () => compose.coverage(70, 'en'), 'coverage 70 %'],
+  ['coverage 90 (alt)', () => compose.coverage(90, 'en'), 'coverage 90 %'],
+  ['shareOfParentVisits (demo)', () => compose.shareOfParentVisits(13, 'boodschappen', 9, 'en'), '13 % of groceries · 9 visits'],
+  ['vsPreviousPeriod (demo)', () => compose.vsPreviousPeriod('+ € 6,10', 'en'), '+ € 6,10 vs last period'],
+  ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'en'), 'median 6 periods € 37'],
+  ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'en'), '6× bought'],
+  ['boughtTimes 1', () => compose.boughtTimes(1, 'en'), '1× bought'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -284,6 +296,18 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
+  // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
+  ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],
+  ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), 'من € 480 · على المسار'],
+  ['withoutReceiptNote (demo)', () => compose.withoutReceiptNote('€ 69', 'ar'), '€ 69 بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء'],
+  ['coverage 83 (demo)', () => compose.coverage(83, 'ar'), 'تغطية 83 %'],
+  ['coverage 70 (alt)', () => compose.coverage(70, 'ar'), 'تغطية 70 %'],
+  ['coverage 90 (alt)', () => compose.coverage(90, 'ar'), 'تغطية 90 %'],
+  ['shareOfParentVisits (demo)', () => compose.shareOfParentVisits(13, 'boodschappen', 9, 'ar'), '13 % من البقالة · 9 زيارات'],
+  ['vsPreviousPeriod (demo)', () => compose.vsPreviousPeriod('+ € 6,10', 'ar'), '+ € 6,10 مقارنة بالفترة السابقة'],
+  ['median6Periods (demo)', () => compose.median6Periods('€ 37', 'ar'), 'وسيط 6 فترات € 37'],
+  ['boughtTimes 6 (demo)', () => compose.boughtTimes(6, 'ar'), '6× مشتراة'],
+  ['boughtTimes 1', () => compose.boughtTimes(1, 'ar'), '1× مشتراة'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

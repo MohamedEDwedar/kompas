@@ -1,16 +1,23 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { useTheme, statusColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
-export type Cell = { text: string; tone?: 'ink' | 'ink-2' | 'tight' | 'fine' | 'edit'; sub?: string; bold?: boolean };
+// weight replaces the earlier `bold?: boolean` (task-11 controller ruling AB): the prototype's own two
+// Totaal rows disagree on weight — PlanProposal's is 500 (3-scan-plan.html:196 `<b style="font-weight:
+// 500">`), Compare's is 600 (7b-extra-js.html:52 `<b style="font-weight:600">`) — a real prototype
+// inconsistency, noted for the PR rather than "fixed" one way. Only the label cell is bold in either
+// prototype row; the amount/delta cells next to it are plain weight, so callers set `weight` on that one
+// cell, not the whole row.
+export type Cell = { text: string; tone?: 'ink' | 'ink-2' | 'tight' | 'fine' | 'edit'; sub?: string; weight?: '500' | '600' };
 
 // prototype/parts/1-head.html:395-401 `.tbl`/`.tbl th`/`.tbl td`/`.tbl td.edit`/`.tbl tr.ruler-row td`
 // (budget table, compare table). No HTML table on native: a head row + body rows, first column
-// `flex:1` (start-aligned), other columns `flexShrink:0` end-aligned (task-2 brief). Numeric columns
-// use LtrText — `.phone[dir="rtl"] .tbl td:not(:first-child){direction:ltr;unicode-bidi:isolate}`.
+// `flex:1` (start-aligned), other columns end-aligned (task-2 brief). Numeric columns use LtrText —
+// `.phone[dir="rtl"] .tbl td:not(:first-child){direction:ltr;unicode-bidi:isolate}`.
 //
 // `.tbl{font-size:14px}` / `.tbl th{font-size:12px}` set only font-size, not line-height — unlike
 // `.t-meta`/`.t-small` (14/20, 12/16), which this table does NOT use. The inherited line-height is CSS
@@ -37,27 +44,82 @@ export function Table({ head, rows, rulers }: { head: string[]; rows: Cell[][]; 
     if (tone === 'ink-2') return color['ink-2'];
     return color.ink;
   };
+
+  // controller ruling AC: HTML's own auto table layout sizes every non-first column to the widest cell
+  // in that column across ALL rows (head included), then gives the first column whatever's left. The
+  // earlier `flexShrink:0` approach sized each column independently PER ROW instead, so one row's wider
+  // content (e.g. a bold "+ € 120" Totaal cell) never narrowed the label column in every other row the
+  // way a real table's shared column width does — the exact gap that left Compare's own long Arabic
+  // label ("القهوة والوجبات الخفيفة") one line short of the reference (task-11 report, "ids left
+  // planned"). Measured by watching every real cell's own onLayout (its natural, unconstrained width —
+  // these columns are never `alignItems:'stretch'`, so the Text's box is never forced wider by an
+  // applied column width) and keeping the running max per column index; once a column's width is set,
+  // narrower cells in it report a smaller onLayout width than the recorded max and are ignored, so this
+  // converges after one pass and never oscillates. `undefined` (pre-measurement) falls back to the
+  // previous per-row auto behaviour, same as before this ruling.
+  const columnCount = head.length;
+  const measured = useRef<number[]>(new Array(columnCount).fill(0));
+  const [colWidths, setColWidths] = useState<(number | undefined)[]>(() => new Array(columnCount).fill(undefined));
+  const reportWidth = useCallback((ci: number, e: LayoutChangeEvent) => {
+    const width = Math.ceil(e.nativeEvent.layout.width);
+    if (width <= measured.current[ci]) return;
+    measured.current[ci] = width;
+    setColWidths((prev) => {
+      const next = [...prev];
+      next[ci] = width;
+      return next;
+    });
+  }, []);
+
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4, paddingBottom: 8 }}>
+      {/* prototype/parts/1-head.html:375-378 `.tbl{border-collapse:collapse}` / `.tbl th`/`.tbl td{padding:
+          Npx 0 Mpx}` — zero horizontal padding and no border-spacing, so real adjacent columns touch with
+          no gap at all; a `gap` here (an earlier, never-stress-tested approximation) ate real width that
+          the max-content sync above now needs — Compare's own wide date-range head columns left the label
+          column shorter than its own content once every column got its TRUE synced width, wrapping en/nl
+          rows ("Boodschappen", "Koffie & snacks") that the reference never wraps (task-11 controller
+          ruling AC fix-round-1 finding). */}
+      <View style={{ flexDirection: 'row', paddingTop: 4, paddingBottom: 8 }}>
         {head.map((h, i) => (
-          <View key={i} style={i === 0 ? { flex: 1 } : { flexShrink: 0, alignItems: 'flex-end' }}>
-            <Txt weight="500" color={color['ink-2']} numberOfLines={1} textStyle={{ fontSize: 12, lineHeight: headLineHeight }}>{h}</Txt>
+          <View key={i} style={i === 0 ? { flex: 1 } : { width: colWidths[i], flexShrink: 0, alignItems: 'flex-end' }}>
+            <Txt
+              weight="500"
+              color={color['ink-2']}
+              numberOfLines={1}
+              onLayout={i > 0 ? (e) => reportWidth(i, e) : undefined}
+              textStyle={{ fontSize: 12, lineHeight: headLineHeight }}
+            >
+              {h}
+            </Txt>
           </View>
         ))}
       </View>
       {rows.map((row, ri) => (
         <View key={ri}>
-          <View style={{ flexDirection: 'row', gap: 12, paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
+          <View style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
             {row.map((cell, ci) =>
               ci === 0 ? (
+                // prototype/parts/1-head.html:377 `.tbl td:first-child{text-align:start}` has no
+                // line-clamp — a long label wraps in its flex:1 column (task-11 finding: Compare's own
+                // "Koffie & snacks" -> ar "القهوة والوجبات الخفيفة" wraps to 2 lines, design/reference/
+                // ar/insights-compare.png). No numberOfLines here, unlike the header row above (whose
+                // four short words never wrap in any of the three languages).
                 <View key={ci} style={{ flex: 1 }}>
-                  <Txt weight={cell.bold ? '600' : '400'} color={toneColor(cell.tone)} numberOfLines={1} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
+                  <Txt weight={cell.weight ?? '400'} color={toneColor(cell.tone)} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</Txt>
                   {cell.sub && <Txt style="small" color={color['ink-2']}>{cell.sub}</Txt>}
                 </View>
               ) : (
-                <View key={ci} style={{ flexShrink: 0, alignItems: 'flex-end' }}>
-                  <LtrText weight={cell.bold ? '600' : (cell.tone === 'edit' ? '600' : '400')} color={toneColor(cell.tone)} numberOfLines={1} textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}>{cell.text}</LtrText>
+                <View key={ci} style={{ width: colWidths[ci], flexShrink: 0, alignItems: 'flex-end' }}>
+                  <LtrText
+                    weight={cell.weight ?? (cell.tone === 'edit' ? '600' : '400')}
+                    color={toneColor(cell.tone)}
+                    numberOfLines={1}
+                    onLayout={(e) => reportWidth(ci, e)}
+                    textStyle={{ fontSize: 14, lineHeight: bodyLineHeight }}
+                  >
+                    {cell.text}
+                  </LtrText>
                   {cell.sub && <Txt style="small" color={color['ink-2']}>{cell.sub}</Txt>}
                 </View>
               ),
