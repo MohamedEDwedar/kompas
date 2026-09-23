@@ -34,6 +34,7 @@ export function Receipts() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const rows = useReceiptSources();
+  if (!rows) return null;
 
   return (
     <View testID="screen-settings-receipts" style={{ flex: 1, backgroundColor: color.paper }}>

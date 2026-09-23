@@ -290,7 +290,25 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
     { name: t('e-mail-2', lang), status: t('verbonden', lang), sub: t('bestellingen-van-goedgekeurde-afzenders-4-deze-p', lang), action: { label: t('beheer', lang), kind: 'manage' } },
   ];
 }
-export function useReceiptSources(): ReceiptSourceRow[] { return receiptSourcesModel(useSession((s) => s.lang)); }
+// Real data (closeout B): no store login is stored before Phase 7/9 and no mailbox before 6c, so Lidl Plus
+// and Albert Heijn read "niet ingelogd" (their login flows arrive with those phases), Jumbo keeps the
+// prototype's own not-logged-in row, the photo path counts this period's photo receipts, and e-mail shows
+// what it would read, without a count or a "verbonden" chip.
+export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang): ReceiptSourceRow[] {
+  return [
+    { name: 'Lidl Plus', sub: t('niet-ingelogd', lang) },
+    { name: 'Albert Heijn', sub: t('niet-ingelogd', lang) },
+    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' } },
+    { name: t('foto', lang), status: t('altijd-aan', lang), sub: photoReceipts(snap.photoReceipts, lang) },
+    { name: t('e-mail-2', lang), sub: t('bestellingen-van-goedgekeurde-afzenders', lang), action: { label: t('beheer', lang), kind: 'manage' } },
+  ];
+}
+export function useReceiptSources(): ReceiptSourceRow[] | undefined {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? receiptSourcesModel(lang) : snap && realReceiptSourcesModel(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Mail (prototype/parts/4c-extra-screens.html:159-182, Screen/SettingsMail)
