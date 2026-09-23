@@ -276,6 +276,11 @@ export const restoreBody = (when: string, lang?: Lang) => tr(`Dit vervangt alle 
 // displayName (config/providers.json, not translated); only "DeepSeek" is a literal dictionary entry —
 // any other provider degrades to a partial token pass ("API key (OpenRouter)").
 export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API-sleutel (${provider})`, lang);
+
+// Settings → Diagnose on real data (closeout #57). Both have a patterns.json rule
+// (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
+export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bankverzoeken vandaag: ${used} van ${cap}`, lang);
+export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
 // Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets). No patterns.json
 // rule covers an arbitrary name/amount pair, so wishTitle degrades to a partial token pass outside the
 // demo's own "Sneakers · € 80" (which is also the literal id's own value — see i18n/en.json's null EN

@@ -1,7 +1,17 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Diagnostics } from '../Diagnostics';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { syncRuns } from '@/data/schema';
+import { formatTime } from '@/lib/dates';
+import type { Db } from '@/data/db';
+
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+const renderDiagnostics = () =>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })}><Diagnostics /></QueryClientProvider>);
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -13,15 +23,16 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  useSession.setState({ lang: 'en', demo: false });
+  mockDb = makeTestDb().db;
+  useSession.setState({ lang: 'en', demo: true });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   const AsyncStorage = require('@react-native-async-storage/async-storage');
   await AsyncStorage.clear();
 });
 afterEach(() => jest.useRealTimers());
 
-test('four sync runs in prototype order, requests-today meta, ok/error chips', async () => {
-  const { getByTestId, getByText, getAllByText } = await render(<Diagnostics />);
+test('demo: four sync runs in prototype order, requests-today meta, ok/error chips', async () => {
+  const { getByTestId, getByText, getAllByText } = await renderDiagnostics();
   expect(getByTestId('screen-settings-diagnostics')).toBeTruthy();
   expect(getByText('Bank requests today: 2 of 4')).toBeTruthy();
   // Rows in the prototype's own order: bank, Lidl Plus, Albert Heijn, bank (error).
@@ -32,7 +43,7 @@ test('four sync runs in prototype order, requests-today meta, ok/error chips', a
 });
 
 test('"View log" navigates to the log route; "Export log" shows a toast', async () => {
-  const { getByText } = await render(<Diagnostics />);
+  const { getByText } = await renderDiagnostics();
   await fireEvent.press(getByText('View log'));
   expect(mockPush).toHaveBeenCalledWith('/settings/diagnostics/log');
   await fireEvent.press(getByText('Export log'));
@@ -40,7 +51,7 @@ test('"View log" navigates to the log route; "Export log" shows a toast', async 
 });
 
 test('back header reads "Settings" and calls router.back()', async () => {
-  const { getByText } = await render(<Diagnostics />);
+  const { getByText } = await renderDiagnostics();
   await fireEvent.press(getByText('Settings'));
   expect(mockBack).toHaveBeenCalled();
 });
@@ -48,12 +59,46 @@ test('back header reads "Settings" and calls router.back()', async () => {
 // Native-only persisted demo switch (Task 8): visible under test (jest-expo's default platform is
 // 'ios', not 'web'), toggling flips the session flag, persists to AsyncStorage and replaces to '/'.
 test('demo switch toggles session.demo, persists kompas.demo, and replaces to /', async () => {
+  useSession.setState({ demo: false });
   const AsyncStorage = require('@react-native-async-storage/async-storage');
-  const { getByLabelText } = await render(<Diagnostics />);
+  const { getByLabelText } = await renderDiagnostics();
   const sw = getByLabelText('Demo data');
   await fireEvent.press(sw);
   expect(useSession.getState().demo).toBe(true);
   expect(mockReplace).toHaveBeenCalledWith('/');
   await Promise.resolve();
   expect(await AsyncStorage.getItem('kompas.demo')).toBe('1');
+});
+
+describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
+  beforeEach(() => { jest.useRealTimers(); useSession.setState({ demo: false }); });
+
+  test('an empty database shows the cap at 0 and "Nothing yet" instead of the demo runs', async () => {
+    const { findByText, queryByText } = await renderDiagnostics();
+    expect(await findByText('Bank requests today: 0 of 4')).toBeTruthy();
+    expect(await findByText('Nothing yet')).toBeTruthy();
+    expect(queryByText('Lidl Plus')).toBeNull();
+  });
+
+  test("stored runs render newest first with composed counts; only bank runs from today count", async () => {
+    const now = new Date();
+    const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
+    await mockDb.insert(syncRuns).values([
+      { job: 'bank', startedAt: at(3 * 86_400_000), status: 'ok', inserted: 9, skipped: 0 },
+      { job: 'camt', startedAt: at(60_000), finishedAt: at(50_000), status: 'ok', inserted: 1842, skipped: 0 },
+      { job: 'bank', startedAt: at(1000), status: 'error', inserted: 0, skipped: 0, error: 'timeout after 30s' },
+    ]);
+    const { findByText, getAllByText, getByText } = await renderDiagnostics();
+    expect(await findByText('Bank requests today: 1 of 4')).toBeTruthy();
+    await waitFor(() => expect(getAllByText(/^(Bank|Import)$/).map((n) => n.props.children)).toEqual(['Bank', 'Import', 'Bank']));
+    expect(getByText(`${formatTime(at(60_000))} · 1842 new, 0 duplicates`)).toBeTruthy();
+    expect(getByText(`${formatTime(at(1000))} · timeout after 30s`)).toBeTruthy();
+    expect(getByText('error')).toBeTruthy();
+  });
+
+  test('Arabic composes the same counts through the prototype rules', async () => {
+    useSession.setState({ lang: 'ar' });
+    const { findByText } = await renderDiagnostics();
+    expect(await findByText('طلبات البنك اليوم: 0 من 4')).toBeTruthy();
+  });
 });

@@ -336,13 +336,7 @@ export function useNotificationSettings(): NotificationSettingsModel { return no
 // ---------------------------------------------------------------------------------------------
 // Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)
 // ---------------------------------------------------------------------------------------------
-// ponytail: fixture-backed only, same as every other builder in this file — a real (non-demo) branch
-// would read `syncRuns` (last 20, src/data/schema.ts) via a repos/diagnostics.ts query plus
-// `getSetting<number>(db, 'ai.callCount')` (src/data/repos/settings.ts's existing `getSetting`) for the
-// `composer aiCalls(n)` line, and turn this into a `useQuery`-backed hook the way `useToday` already is
-// (real db always; `demo` only changes what's seeded — see src/hooks/useToday.ts). Task 8 review
-// (fix-round-1): accepted as a documented Phase 1 gap, not built here — add it when a real (non-demo)
-// Diagnostics screen is needed.
+// Demo rows only; src/hooks/useDiagnostics.ts serves a real database from `sync_runs` (closeout #57).
 export interface DiagnosticsModel { requestsToday: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
 export function diagnosticsModel(lang: Lang): DiagnosticsModel {
   return {
@@ -355,13 +349,12 @@ export function diagnosticsModel(lang: Lang): DiagnosticsModel {
     ],
   };
 }
-export function useDiagnostics(): DiagnosticsModel { return diagnosticsModel(useSession((s) => s.lang)); }
 
 // ---------------------------------------------------------------------------------------------
 // Log viewer (prototype/parts/4c-extra-screens.html:228-246, Screen/SettingsLog) — always LTR, never
 // translated (d3-rulings / plan's Global Constraints: "log lines are LtrText").
 // ---------------------------------------------------------------------------------------------
-type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
+export type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
 type LogCategory = 'bank' | 'receipts' | 'ai' | 'mail' | 'alerts' | 'scheduler';
 const LOG_LINES: { text: string; error: boolean; category: LogCategory }[] = [
   { text: '14:02:11 bank.sync abnamro ok inserted=3 skipped=41 359ms', error: false, category: 'bank' },
@@ -378,16 +371,11 @@ const LOG_LINES: { text: string; error: boolean; category: LogCategory }[] = [
 // prototype's filter chips (Alles/Fouten/Bank/Bonnen/AI, line 232) carry no onclick handler — the
 // filtering behaviour itself is this task's own interface (useLogLines(filter)), not ported from the
 // prototype; 'mail'/'alerts'/'scheduler' lines have no matching chip, so they show only under 'all'.
-//
-// ponytail: LOG_LINES is fixed demo content, same gap as diagnosticsModel above — a real branch would
-// read `log.lines()` (src/lib/log.ts's in-memory ring buffer; Phase 1 also adds the rolling file per
-// phone spec §4.1) and apply the same level/prefix filter (bank./receipts./ai.) instead of `category`.
-// Task 8 review (fix-round-1): accepted as a documented Phase 1 gap.
+// Demo lines only; src/hooks/useDiagnostics.ts reads the real log outside demo (closeout #57).
 export function logLines(filter: LogFilter): { text: string; error: boolean }[] {
   const rows = filter === 'all' ? LOG_LINES : filter === 'errors' ? LOG_LINES.filter((l) => l.error) : LOG_LINES.filter((l) => l.category === filter);
   return rows.map(({ text, error }) => ({ text, error }));
 }
-export function useLogLines(filter: LogFilter): { text: string; error: boolean }[] { return logLines(filter); }
 
 // ---------------------------------------------------------------------------------------------
 // About (prototype/parts/4c-extra-screens.html:212-225, Screen/SettingsAbout) — version/server are

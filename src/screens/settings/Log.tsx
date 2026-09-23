@@ -9,10 +9,10 @@ import { LogViewer } from '@/components/LogViewer';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useLogLines } from '@/hooks/useSettingsDemo';
+import { useLogLines } from '@/hooks/useDiagnostics';
+import type { LogFilter } from '@/hooks/useSettingsDemo';
 import { t, tr } from '@/i18n';
 
-type LogFilter = 'all' | 'errors' | 'bank' | 'receipts' | 'ai';
 const FILTERS: { key: LogFilter; label: (lang: 'en' | 'nl' | 'ar') => string }[] = [
   { key: 'all', label: (l) => t('alles', l) },
   { key: 'errors', label: (l) => t('fouten', l) },
@@ -40,7 +40,11 @@ export function Log() {
             <Chip key={f.key} label={f.label(lang)} variant="filter" pressed={filter === f.key} onPress={() => setFilter(f.key)} />
           ))}
         </View>
-        <LogViewer lines={lines} />
+        {lines.length ? (
+          <LogViewer lines={lines} />
+        ) : (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nog-niets', lang)}</Txt>
+        )}
         <Button
           label={t('exporteer-logboek', lang)}
           variant="secondary"

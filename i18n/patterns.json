@@ -200,6 +200,11 @@
     "ar": "من البقالة"
   },
   {
+    "source": "/^Bankverzoeken vandaag: (\\d+) van (\\d+)$/",
+    "en": "Bank requests today: $1 of $2",
+    "ar": "طلبات البنك اليوم: $1 من $2"
+  },
+  {
     "source": "/\\bgisteren\\b/g",
     "en": "yesterday",
     "ar": "أمس"
@@ -468,5 +473,10 @@
     "source": "/\\bbijgewerkt (\\d{1,2}:\\d{1,2})/g",
     "en": "updated $1",
     "ar": "حُدّث $1"
+  },
+  {
+    "source": "/^(\\d{1,2}:\\d{2}) · (\\d+) nieuw, (\\d+) dubbel$/",
+    "en": "$1 · $2 new, $3 duplicates",
+    "ar": "$1 · $2 جديدة، $3 مكررة"
   }
 ]

@@ -2,6 +2,7 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { Log } from '../Log';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { log } from '@/lib/log';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
@@ -10,7 +11,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  useSession.setState({ lang: 'en' });
+  useSession.setState({ lang: 'en', demo: true });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -41,4 +42,21 @@ test('back header reads "Diagnostics"; "Export log" shows a toast', async () => 
   expect(mockBack).toHaveBeenCalled();
   await fireEvent.press(getByText('Export log'));
   expect(useOverlay.getState().toast?.text).toBe('Log exported');
+});
+
+test('outside demo the viewer reads the real log (newest first), filters by level and scope, no demo lines', async () => {
+  useSession.setState({ demo: false });
+  log.info('bank.sync', 'abnamro ok inserted=2');
+  log.error('ai.extract', 'timeout after 30s');
+  const { getByText, queryByText } = await render(<Log />);
+  expect(getByText(/^\d\d:\d\d:\d\d ai\.extract timeout after 30s$/)).toBeTruthy();
+  expect(getByText(/^\d\d:\d\d:\d\d bank\.sync abnamro ok inserted=2$/)).toBeTruthy();
+  expect(queryByText(/receipts\.lidl/)).toBeNull();
+  await fireEvent.press(getByText('Errors'));
+  expect(queryByText(/bank\.sync/)).toBeNull();
+  await fireEvent.press(getByText('Bank'));
+  expect(getByText(/bank\.sync abnamro ok/)).toBeTruthy();
+  expect(queryByText(/ai\.extract/)).toBeNull();
+  await fireEvent.press(getByText('AI'));
+  expect(getByText(/ai\.extract/)).toBeTruthy();
 });

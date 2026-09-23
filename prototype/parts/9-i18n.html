@@ -51,6 +51,7 @@ const RULES = [
   [/^(\d+) bon te controleren$/, '$1 receipt to check'],
   [/^([3-9]|10) bonnen te controleren$/, '$1 receipts to check'], [/^(\d+) bonnen te controleren$/, '$1 receipts to check'],
   [/(\d+) bezoeken\b/g, '$1 visits'], [/(\d+) bestellingen\b/g, '$1 orders'], [/(\d+) bonnen\b/g, '$1 receipts'], [/van boodschappen/g, 'of groceries'],
+  [/^Bankverzoeken vandaag: (\d+) van (\d+)$/, 'Bank requests today: $1 of $2'],
   [/\bgisteren\b/g, 'yesterday'], [/\bvandaag\b/g, 'today'],
   [/\b(\d{1,2}) (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/g, (m,d,mo)=>`${d} ${MONTHS[mo]}`],
   [/\b(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec) '(\d\d)\b/g, (m,mo,y)=>`${MONTHS[mo]} '${y}`],

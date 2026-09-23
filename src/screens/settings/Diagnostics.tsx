@@ -11,7 +11,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useDiagnostics } from '@/hooks/useSettingsDemo';
+import { useDiagnostics } from '@/hooks/useDiagnostics';
 import { t } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
@@ -20,9 +20,9 @@ export function Diagnostics() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const set = useSession((s) => s.set);
-  const { color, space } = useTheme();
+  const { color, space, size } = useTheme();
   const { showToast } = useOverlay();
-  const { requestsToday, runs } = useDiagnostics();
+  const model = useDiagnostics();
 
   async function onToggleDemo(value: boolean) {
     set({ demo: value });
@@ -35,10 +35,16 @@ export function Diagnostics() {
       <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('diagnose', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{requestsToday}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{model?.requestsToday ?? ''}</Txt>
         <SectionHeader title={t('synchronisaties', lang)} />
         <List card>
-          {runs.map((r, i) => (
+          {/* A real database with no sync run yet shows "Nog niets", the prototype's own nothing-yet value. */}
+          {model && model.runs.length === 0 && (
+            <View style={{ minHeight: size.row, justifyContent: 'center' }}>
+              <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+            </View>
+          )}
+          {(model?.runs ?? []).map((r, i) => (
             <ListRow
               key={i}
               title={r.job}
