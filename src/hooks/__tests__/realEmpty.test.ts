@@ -10,6 +10,7 @@ import { usePlan } from '../usePlan';
 import { useChat } from '../useChat';
 import { useInbox } from '../useInbox';
 import { useTransactions } from '../useTransactions';
+import { useWhatIf } from '../useWhatIf';
 
 // #25: every tab picks its empty/first-run state from the data of a real (non-demo) database, not only
 // from the demo's ?state= overlay. No seedDemo here: just the app's own migrations.
@@ -93,4 +94,10 @@ test('outside demo an alert never takes the demo copy table\'s sentence, link or
   await mockDb.insert(alerts).values({ kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{}', severity: 'info', createdAt: '2026-09-10T10:00:00.000Z' });
   const [row] = await dataOf(useInbox);
   expect(row).toMatchObject({ title: 'commitment_detected', body: '', link: null, toast: null });
+});
+
+test('What-if on an empty database starts from the owner\'s own (zero) limits, with no demo toggles', async () => {
+  const m = await dataOf(() => useWhatIf());
+  expect(m.sliders.map((s) => s.valueCents)).toEqual([0, 0, 0, 0]);
+  expect(m.toggles).toEqual([]);
 });
