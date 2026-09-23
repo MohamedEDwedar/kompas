@@ -351,6 +351,9 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(fixedModel.summary).toBe(
     fixedSummary(formatCents(due.dueCents + due.paidCents, { whole: true }), formatCents(due.paidCents, { whole: true }), formatCents(due.dueCents, { whole: true }), 'nl'),
   );
+  // Final review M4: in nl the composed summary equals the demo literal, so the assertion above can't see a
+  // removed demo gate. A perturbed input must change it.
+  expect(buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due: { ...due, dueCents: due.dueCents + 100 } }).summary).not.toBe(fixedModel.summary);
 
   // buildBudgets: total is composed from the real budgets' limitCents and cycle dates.
   const budgetRows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
@@ -394,6 +397,9 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
   const monthsFull = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { whole: true }), 'nl'));
+  // Final review M4: the same blind spot as buildFixed above. A perturbed annual amount must change the meta.
+  const perturbed = provisions.map((p) => (p === vakantie ? { ...p, annualAmountCents: p.annualAmountCents + 10000 } : p));
+  expect(buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions: perturbed, calendarEvents }).rows[0].meta).not.toBe(provisionsModel.rows[0].meta);
 
   // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
   // still composes from the real paidThisCycle (fix #6).
