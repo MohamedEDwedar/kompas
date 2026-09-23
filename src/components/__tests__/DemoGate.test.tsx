@@ -93,15 +93,12 @@ test('once the persisted flag resolves to demo=true, children stay hidden until 
 // loadPersistedDemo's `finally` sets demoKnown, so the real dataset renders with no demo seed.
 test('a throwing AsyncStorage read still lets DemoGate render the real dataset', async () => {
   useSession.setState({ demoKnown: false });
-  const read = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('storage unavailable'));
-  try {
-    const { findByText, queryByText } = await renderGate();
-    expect(queryByText(/^fetch/)).toBeNull();
-    await act(async () => { await loadPersistedDemo(); });
-    await findByText('fetch 1');
-    expect(mockSeeds).toHaveLength(0);
-    expect(useSession.getState().demo).toBe(false);
-  } finally {
-    read.mockRestore();
-  }
+  // One queued rejection on the async-storage mock's own jest.fn (no spyOn/mockRestore, which would wipe it).
+  (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage unavailable'));
+  const { findByText, queryByText } = await renderGate();
+  expect(queryByText(/^fetch/)).toBeNull();
+  await act(async () => { await loadPersistedDemo(); });
+  await findByText('fetch 1');
+  expect(mockSeeds).toHaveLength(0);
+  expect(useSession.getState().demo).toBe(false);
 });

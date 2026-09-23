@@ -60,7 +60,7 @@ test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts'
   const dialog = useOverlay.getState().dialog;
   expect(dialog?.id).toBe('mail-disconnect');
   const props = dialog?.props as { actions: { label: string; onPress: () => void }[] };
-  act(() => props.actions[1].onPress()); // "Disconnect"
+  await act(async () => props.actions[1].onPress()); // "Disconnect"
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Mailbox disconnected');
 });
