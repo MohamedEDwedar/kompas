@@ -52,7 +52,7 @@ export function ScanCamera() {
   const { showToast } = useOverlay();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  useScan(); // requests the native permission when a real camera is about to mount; no-op on web/demo
+  useScan(); // reads whether a real camera would mount and the current permission; never requests it (final review #9)
 
   const guideLeft = (width - GUIDE_W) / 2;
   const guideTop = height * 0.48 - GUIDE_H / 2;
