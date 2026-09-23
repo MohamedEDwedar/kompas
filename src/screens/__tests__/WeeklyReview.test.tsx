@@ -76,3 +76,13 @@ test('shows the composed range and the composed "spent of limit" amount', async 
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+test('with no week to review (outside demo) it shows "Nothing yet" and a way back to Today', async () => {
+  useSession.setState({ state: null, lang: 'en' });
+  mockUseReview.mockReturnValue(null);
+  const { getByTestId, getByText } = await render(<WeeklyReview />);
+  expect(getByTestId('screen-review-empty')).toBeTruthy();
+  expect(getByText('Nothing yet')).toBeTruthy();
+  await fireEvent.press(getByText('To Today'));
+  expect(mockPush).toHaveBeenCalledWith('/');
+});

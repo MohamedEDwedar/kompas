@@ -19,9 +19,12 @@ export interface ReviewModel {
 
 // Weekly review has no backing store yet (Phase 6b computes the real numbers from the closed cycle);
 // this is the demo's own fixed week, 7-13 Sep 2026 (prototype/parts/4-insights-settings.html Screen/WeeklyReview),
-// same "fixture-derived hook" convention as useChat (src/hooks/useChat.ts).
-export function useReview(): ReviewModel {
+// same "fixture-derived hook" convention as useChat (src/hooks/useChat.ts). Outside demo there is no
+// closed week to review yet, so it returns null (WeeklyReview shows "Nog niets").
+export function useReview(): ReviewModel | null {
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  if (!demo) return null;
 
   const spentCents = 21800;
   const limitCents = 25300;

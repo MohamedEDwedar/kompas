@@ -11,6 +11,7 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReview } from '@/hooks/useReview';
+import { NotFound } from '@/components/NotFound';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { useFocusRing } from '@/components/primitives/focusRing';
@@ -53,6 +54,10 @@ export function WeeklyReview() {
   const showToast = useActionToast();
   const review = useReview();
   const [note, setNote] = useState('');
+
+  if (!review) {
+    return <NotFound testID="screen-review-empty" back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} icon="insight" text={t('nog-niets', lang)} action={{ label: t('naar-vandaag', lang), onPress: () => router.push('/') }} />;
+  }
 
   return (
     <View testID="screen-review" style={{ flex: 1, backgroundColor: color.paper }}>
