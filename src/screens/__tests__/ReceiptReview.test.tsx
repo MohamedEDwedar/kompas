@@ -7,7 +7,8 @@ import type { ReceiptDetail } from '@/data/repos/receipts';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 
@@ -99,4 +100,13 @@ test('Back goes back', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Back'));
   expect(mockBack).toHaveBeenCalled();
+});
+
+test('an unknown receipt shows the not-found state; its button goes to Transactions', async () => {
+  useSession.setState({ lang: 'en', demo: true, state: null });
+  mockUseReceipt.mockReturnValue({ data: null });
+  const { getByText } = await render(<ReceiptReview id="999" />);
+  expect(getByText('This receipt was not found.')).toBeTruthy();
+  await fireEvent.press(getByText('To transactions'));
+  expect(mockReplace).toHaveBeenCalledWith('/transactions');
 });

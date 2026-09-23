@@ -8,7 +8,8 @@ import { useSession } from '@/state/session';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
@@ -90,4 +91,21 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
   expect(queryByText('Link receipt')).toBeNull();
   await fireEvent.press(getByText('Dismiss this purchase'));
   expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
+});
+
+// An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).
+test('an unknown transaction shows the not-found state; its button goes to Transactions', async () => {
+  const { getByText } = await renderScreen(null);
+  expect(getByText('This transaction was not found.')).toBeTruthy();
+  expect(getByText('Transactions')).toBeTruthy(); // the back header
+  await fireEvent.press(getByText('To transactions'));
+  expect(mockReplace).toHaveBeenCalledWith('/transactions');
+});
+
+test('nothing renders while the transaction is still loading', async () => {
+  mockUseTransaction.mockReturnValue({ data: undefined });
+  mockUseReceipt.mockReturnValue({ data: undefined });
+  mockUseMerchantCount.mockReturnValue({ data: undefined });
+  const { toJSON } = await render(<TransactionDetail id="101" />);
+  expect(toJSON()).toBeNull();
 });

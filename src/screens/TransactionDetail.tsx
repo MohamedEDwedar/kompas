@@ -17,6 +17,7 @@ import { PurchasePlan } from '@/components/PurchasePlan';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
 import { Press } from '@/components/primitives/Pressable';
+import { EmptyState } from '@/components/EmptyState';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -44,7 +45,17 @@ export function TransactionDetail({ id }: { id: string }) {
 
   const back = useMemo(() => ({ label: t('transacties', lang), onPress: () => router.back() }), [lang, router]);
 
-  if (!tx) return null;
+  if (tx === undefined) return null; // still loading
+  // An unknown id (a stale link, a deleted row): the header stays so there is always a way back, and the
+  // body says what happened with one button — the same not-found state as PlanFixedDetail.
+  if (tx === null) {
+    return (
+      <View testID="screen-tx-detail" style={{ flex: 1, backgroundColor: color.paper }}>
+        <ScreenHeader back={back} />
+        <EmptyState icon="tx" text={t('deze-transactie-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />
+      </View>
+    );
+  }
 
   const isPending = tx.pending;
   const isCommitment = !!tx.commitmentLabel;
