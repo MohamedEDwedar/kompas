@@ -24,7 +24,8 @@ jobs:
       # The map is complete: every prototype screen and sheet is implemented. A new prototype screen
       # lands in routes.json and in the app in the same PR, so anything not `done` fails the build.
       - name: Every routes.json screen and sheet is done
-        run: node -e "const r=require('./tools/design-sync/tests/routes.json');const p=[...Object.entries(r.screens),...Object.entries(r.sheets)].filter(([,v])=>v.status!=='done').map(([k])=>k);if(p.length){console.error(p.length+' routes.json entries not done: '+p.join(', '));process.exit(1)}"
+        run: |
+          node -e "const r=require('./tools/design-sync/tests/routes.json');const p=[...Object.entries(r.screens),...Object.entries(r.sheets)].filter(([,v])=>v.status!=='done').map(([k])=>k);if(p.length){console.error(p.length+' routes.json entries not done: '+p.join(', '));process.exit(1)}"
 
   # Visual regression against the prototype references. Runs after drift so a stale theme/i18n
   # export fails fast before spending time on a browser install and screenshot comparison.
