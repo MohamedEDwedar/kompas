@@ -124,6 +124,10 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'en'), 'Receipt saved, linked to Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'en'), '7 – 13 Sep'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'en'), '€ 218 of € 253'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'en'), 'Groceries → expected Coffee & snacks'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'en'), 'Other → expected Transport'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'en'), 'This replaces all data on this phone with the backup from yesterday 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -205,6 +209,10 @@ test.each([
   ['receiptSavedLinked (demo)', () => compose.receiptSavedLinked('Lidl', 3418, 'ar'), 'حُفظ الإيصال، مرتبط بـ Lidl € 34,18'],
   ['weekRange (demo)', () => compose.weekRange('7', '13 sep', 'ar'), '7 – 13 سبتمبر'],
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
+  ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'ar'), 'البقالة → المتوقع القهوة والوجبات الخفيفة'],
+  ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'ar'), 'أخرى → المتوقع المواصلات'],
+  ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس 14:00.'],
+  ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

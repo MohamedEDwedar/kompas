@@ -1,2 +1,1 @@
-import { ScreenStub } from '@/components/ScreenStub';
-export default function Screen() { return <ScreenStub id="settings-backup" />; }
+export { Backup as default } from '@/screens/settings/Backup';

@@ -11,6 +11,8 @@ import { IncomeEdit } from '../IncomeEdit';
 import { CategoryPicker } from '../CategoryPicker';
 import { LinkReceipt } from '../LinkReceipt';
 import { ItemEdit } from '../ItemEdit';
+import { ProviderPicker } from '../ProviderPicker';
+import { AiTest } from '../AiTest';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -205,4 +207,48 @@ test('LinkReceipt lists the unlinked receipts and links one on press', async () 
   await fireEvent.press(getByText('Jumbo, 8 items'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
+});
+
+test('ProviderPicker defaults to Categorise/DeepSeek and saves + toasts', async () => {
+  const { getByText, getByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByText('Categorise')).toBeTruthy();
+  expect(getByText('Provider')).toBeTruthy();
+  expect(getByDisplayValue('deepseek-chat')).toBeTruthy();
+  expect(getByText('API key (DeepSeek)')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
+});
+
+test('ProviderPicker Test closes and hands off to AiTest', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Test'));
+  expect(useOverlay.getState().sheet?.id).toBe('ai-test');
+});
+
+test('ProviderPicker falls back to the first task when opened with no props (visual gate)', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker />);
+  expect(getByText('Categorise')).toBeTruthy();
+});
+
+test('ProviderPicker switching provider updates the API-key field label', async () => {
+  const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.press(getByText('Google Gemini'));
+  expect(getByText('API key (Google Gemini)')).toBeTruthy();
+});
+
+test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {
+  const { getByText } = await renderSheet(<AiTest />);
+  expect(getByText('Test: categorise')).toBeTruthy();
+  expect(getByText('DeepSeek · deepseek-chat · 50 transactions from the test set')).toBeTruthy();
+  expect(getByText('94 %')).toBeTruthy();
+  expect(getByText('good')).toBeTruthy();
+  expect(getByText('47 of 50 correct · 1,8 s average · € 0,002 per 100')).toBeTruthy();
+  expect(getByText('Misclassified')).toBeTruthy();
+  expect(getByText('Bakkerij Van Dijk')).toBeTruthy();
+  expect(getByText('Groceries → expected Coffee & snacks')).toBeTruthy();
+  expect(getByText('Q-Park')).toBeTruthy();
+  expect(getByText('Other → expected Transport')).toBeTruthy();
+  await fireEvent.press(getByText('Close'));
+  expect(useOverlay.getState().sheet).toBeNull();
 });

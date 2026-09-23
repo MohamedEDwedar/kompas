@@ -200,3 +200,19 @@ export const weekRange = (startDay: string, endLabel: string, lang?: Lang) => tr
 // strings (formatCents). i18n/patterns.json has a real (non-"(function)") rule for this exact shape
 // (`^(€ [\d.,]+) van (€ [\d.,]+)$`), so this fully translates for any pair, not just the demo's.
 export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit}`, lang);
+
+// Task 6 (Settings: AI/Import/Backup). Sheet/AiTest's misclassified rows ("Boodschappen → verwacht
+// Koffie & snacks"): got/expected are the raw Dutch category labels. All three of the demo's own pairs
+// are literal dictionary entries (i18n/patterns.json has no generic "X → verwacht Y" rule), so any other
+// pair degrades to a partial token pass, same tradeoff as linkedTo/receiptSavedLinked above.
+export const expectedCategory = (got: string, expected: string, lang?: Lang) => tr(`${got} → verwacht ${expected}`, lang);
+
+// Dialog/dlg-restore's body ("Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren
+// 14:00."). `when` is the raw Dutch backup-label source (like accountsCount's dayLabel); only the demo's
+// own "gisteren 14:00" is a literal dictionary entry.
+export const restoreBody = (when: string, lang?: Lang) => tr(`Dit vervangt alle gegevens op deze telefoon met de back-up van ${when}.`, lang);
+
+// Sheet/ProviderPicker's API-key field label ("API-sleutel (DeepSeek)"). `provider` is the provider's
+// displayName (config/providers.json, not translated); only "DeepSeek" is a literal dictionary entry —
+// any other provider degrades to a partial token pass ("API key (OpenRouter)").
+export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API-sleutel (${provider})`, lang);
