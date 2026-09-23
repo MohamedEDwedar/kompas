@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { ListRow } from '@/components/ListRow';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
-import { EmptyState } from '@/components/EmptyState';
+import { NotFound } from '@/components/NotFound';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -41,12 +41,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return (
-      <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
-        <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
-        <EmptyState icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />
-      </View>
-    );
+    return <NotFound testID="screen-receipt-detail" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   const visible = receipt.items.slice(0, VISIBLE_ROWS);

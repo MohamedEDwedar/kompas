@@ -8,7 +8,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { Chip } from '@/components/Chip';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
+import { NotFound } from '@/components/NotFound';
 import { KvRow } from '@/components/KvRow';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
@@ -34,14 +34,13 @@ export function PlanFixedDetail({ id }: { id: number }) {
   // a way back, and the body says what happened with one button, like every other empty state.
   if (model === null) {
     return (
-      <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
-        <ScreenHeader back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }} />
-        <EmptyState
-          icon="bank"
-          text={t('deze-vaste-last-is-niet-gevonden', lang)}
-          action={{ label: t('naar-vaste-lasten', lang), onPress: () => router.replace('/plan/fixed') }}
-        />
-      </View>
+      <NotFound
+        testID="screen-plan-fixed-detail"
+        back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }}
+        icon="bank"
+        text={t('deze-vaste-last-is-niet-gevonden', lang)}
+        action={{ label: t('naar-vaste-lasten', lang), onPress: () => router.replace('/plan/fixed') }}
+      />
     );
   }
 

@@ -7,7 +7,7 @@ import { MoneyText } from '@/components/MoneyText';
 import { Button } from '@/components/Button';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
-import { EmptyState } from '@/components/EmptyState';
+import { NotFound } from '@/components/NotFound';
 import { Icon, ICON_SM } from '@/components/Icon';
 import { KIND_WORD, KIND_COLOR } from './ReceiptDetail';
 import { useTheme } from '@/lib/theme';
@@ -35,12 +35,7 @@ export function ReceiptReview({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return (
-      <View testID="screen-scan-review" style={{ flex: 1, backgroundColor: color.paper }}>
-        <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
-        <EmptyState icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />
-      </View>
-    );
+    return <NotFound testID="screen-scan-review" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   const sumCents = receipt.items.reduce((s, i) => s + i.priceCents, 0);
