@@ -8,10 +8,10 @@
 import Constants from 'expo-constants';
 import { t, tr } from '@/i18n';
 import {
-  accountsCount, activeCount, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
+  accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
 } from '@/i18n/compose';
-import { useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
+import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
@@ -368,24 +368,47 @@ const PROVIDERS = providersJson as Provider[];
 const providerName = (id: string) => PROVIDERS.find((p) => p.id === id)?.displayName ?? id;
 
 export interface AiSettingsModel {
-  tasks: { key: 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat'; label: string; value: string }[];
+  tasks: { key: AiTask; label: string; value: string }[];
+  keyLabel: string;
   keyMasked: string;
+  // Shown in the key field when no key is readable (real mode: "Nog niets").
+  keyPlaceholder?: string;
   providers: Provider[];
 }
+const AI_TASK_LABEL: Record<AiTask, string> = { categorise: 'categoriseren', receiptVision: 'bonnen-lezen', itemKinds: 'artikelen-indelen', explain: 'uitleg', chat: 'chat' };
 export function aiSettingsModel(lang: Lang): AiSettingsModel {
+  const values: Record<AiTask, string> = { categorise: 'DeepSeek · deepseek-chat', receiptVision: 'OpenRouter · gemini-flash', itemKinds: 'DeepSeek', explain: 'DeepSeek', chat: 'Ollama (LAN)' };
   return {
-    tasks: [
-      { key: 'categorise', label: t('categoriseren', lang), value: 'DeepSeek · deepseek-chat' },
-      { key: 'receiptVision', label: t('bonnen-lezen', lang), value: 'OpenRouter · gemini-flash' },
-      { key: 'itemKinds', label: t('artikelen-indelen', lang), value: 'DeepSeek' },
-      { key: 'explain', label: t('uitleg', lang), value: 'DeepSeek' },
-      { key: 'chat', label: t('chat', lang), value: 'Ollama (LAN)' },
-    ],
+    tasks: AI_TASKS.map((key) => ({ key, label: t(AI_TASK_LABEL[key], lang), value: values[key] })),
+    keyLabel: t('deepseek-api-sleutel', lang),
     keyMasked: 'sk-••••••••••••••••4f2a',
     providers: PROVIDERS,
   };
 }
-export function useAiSettings(): AiSettingsModel { return aiSettingsModel(useSession((s) => s.lang)); }
+// Real data (closeout B): each task shows the provider and model stored under `ai.<task>` / `ai.default`
+// (Phase 1 Task 5's keys), else "Nog niets". The key itself lives in SecureStore from Phase 1, so no key
+// is readable yet: the field is empty with "Nog niets", labelled for the chosen provider (DeepSeek, the
+// default preset per owner decision #5, until one is chosen). `snap` undefined = still loading.
+export function realAiSettingsModel(snap: SettingsSnapshot | undefined, lang: Lang): AiSettingsModel {
+  const nothing = t('nog-niets', lang);
+  const providerId = snap?.ai.categorise?.providerId ?? 'deepseek';
+  return {
+    tasks: AI_TASKS.map((key) => {
+      const cfg = snap?.ai[key];
+      return { key, label: t(AI_TASK_LABEL[key], lang), value: !snap ? '' : cfg ? `${providerName(cfg.providerId)} · ${cfg.model}` : nothing };
+    }),
+    keyLabel: providerId === 'deepseek' ? t('deepseek-api-sleutel', lang) : apiKeyFor(providerName(providerId), lang),
+    keyMasked: '',
+    keyPlaceholder: nothing,
+    providers: PROVIDERS,
+  };
+}
+export function useAiSettings(): AiSettingsModel {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const snap = useSettingsSnapshot();
+  return demo ? aiSettingsModel(lang) : realAiSettingsModel(snap, lang);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Backup (prototype/parts/4-insights-settings.html:234-253, Screen/SettingsBackup)

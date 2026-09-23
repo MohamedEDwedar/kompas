@@ -344,6 +344,7 @@ test('ProviderPicker switching provider updates the API-key field label', async 
 // secureTextEntry on, the demo's pre-masked string only ever a placeholder — so a typed key is never
 // rendered as plain text.
 test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows the masked demo key only as a placeholder', async () => {
+  useSession.setState({ demo: true });
   const { getByTestId, queryByDisplayValue } = await renderSheet(<ProviderPicker task="categorise" />);
   const input = getByTestId('provider-api-key-input');
   expect(input.props.secureTextEntry).toBe(true);
@@ -354,6 +355,12 @@ test('ProviderPicker API-key field is secureTextEntry, starts empty, and shows t
   // secureTextEntry masks the rendering, not React state — the assertion that matters is the flag
   // itself (above) plus that the typed text never surfaces anywhere else as a plain Text node.
   expect(input.props.secureTextEntry).toBe(true);
+});
+
+// Closeout B: outside demo no key is saved yet, so DeepSeek shows its own hint, not the demo's masked key.
+test('ProviderPicker outside demo shows the DeepSeek key hint, not the demo key', async () => {
+  const { getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByTestId('provider-api-key-input').props.placeholder).toBe('sk-…');
 });
 
 test("ProviderPicker's API-key placeholder follows the selected provider's key_hint, not DeepSeek's", async () => {

@@ -1,10 +1,17 @@
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { Ai } from '../settings/Ai';
 import { Import } from '../settings/Import';
 import { Backup } from '../settings/Backup';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { withQueryClient } from '@/test-utils/query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { settings } from '@/data/schema';
+import type { Db } from '@/data/db';
+
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 
 // Ai/Import/Backup are all fixture-backed (useSettingsDemo.ts reads src/data/demo/fixture.ts directly,
 // no db) — same reasoning as src/screens/__tests__/Chat.test.tsx, no data-hook mocks needed.
@@ -23,7 +30,7 @@ afterEach(() => jest.useRealTimers());
 
 describe('Ai', () => {
   test('renders the privacy paragraph, all five task rows and the masked key field', async () => {
-    const { getByTestId, getByText } = await render(<Ai />);
+    const { getByTestId, getByText } = await render(withQueryClient(<Ai />));
     expect(getByTestId('screen-settings-ai')).toBeTruthy();
     expect(getByText('AI')).toBeTruthy();
     expect(getByText(/Kompas only sends shop names/)).toBeTruthy();
@@ -39,7 +46,7 @@ describe('Ai', () => {
   });
 
   test('only the first (Categorise) row opens ProviderPicker; the others have no handler', async () => {
-    const { getByText } = await render(<Ai />);
+    const { getByText } = await render(withQueryClient(<Ai />));
     await fireEvent.press(getByText('Categorise'));
     expect(useOverlay.getState().sheet).toEqual({ id: 'provider', props: { task: 'categorise' } });
     await act(async () => { useOverlay.setState({ sheet: null }); });
@@ -48,13 +55,13 @@ describe('Ai', () => {
   });
 
   test('Test opens the AiTest sheet', async () => {
-    const { getByText } = await render(<Ai />);
+    const { getByText } = await render(withQueryClient(<Ai />));
     await fireEvent.press(getByText('Test'));
     expect(useOverlay.getState().sheet?.id).toBe('ai-test');
   });
 
   test('back returns to the hub', async () => {
-    const { getByText } = await render(<Ai />);
+    const { getByText } = await render(withQueryClient(<Ai />));
     await fireEvent.press(getByText('Settings'));
     expect(mockBack).toHaveBeenCalled();
   });
@@ -62,14 +69,14 @@ describe('Ai', () => {
 
 describe('Import', () => {
   test('idle: choose-file button, no result yet', async () => {
-    const { getByTestId, getByText, queryByText } = await render(<Import />);
+    const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Import />));
     expect(getByTestId('screen-settings-import')).toBeTruthy();
     expect(getByText('Choose CAMT file')).toBeTruthy();
     expect(queryByText('Reading file…')).toBeNull();
   });
 
   test('runs the demo import sequence in order on fake timers, then navigates to Today', async () => {
-    const { getByText, queryByText } = await render(<Import />);
+    const { getByText, queryByText } = await render(withQueryClient(<Import />));
     await fireEvent.press(getByText('Choose CAMT file'));
     expect(getByText('Reading file…')).toBeTruthy();
 
@@ -89,7 +96,7 @@ describe('Import', () => {
 
 describe('Backup', () => {
   test('renders folder, passphrase, receipts switch and the backup history', async () => {
-    const { getByTestId, getByText } = await render(<Backup />);
+    const { getByTestId, getByText } = await render(withQueryClient(<Backup />));
     expect(getByTestId('screen-settings-backup')).toBeTruthy();
     expect(getByText('Folder')).toBeTruthy();
     expect(getByText('Downloads/Kompas')).toBeTruthy();
@@ -106,18 +113,18 @@ describe('Backup', () => {
   // LtrText and stays left-to-right even in Arabic. A plain Txt/ListRow value would fail this.
   test('the folder path renders LTR', async () => {
     useSession.setState({ lang: 'ar' });
-    const { getByText } = await render(<Backup />);
+    const { getByText } = await render(withQueryClient(<Backup />));
     expect(StyleSheet.flatten(getByText('Downloads/Kompas').props.style)).toEqual(expect.objectContaining({ writingDirection: 'ltr' }));
   });
 
   test('Back up now toasts', async () => {
-    const { getByText } = await render(<Backup />);
+    const { getByText } = await render(withQueryClient(<Backup />));
     await fireEvent.press(getByText('Back up now'));
     expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB');
   });
 
   test('Restore opens the confirm dialog; confirming closes it and toasts', async () => {
-    const { getByText } = await render(<Backup />);
+    const { getByText } = await render(withQueryClient(<Backup />));
     await fireEvent.press(getByText('Restore'));
     const dialog = useOverlay.getState().dialog;
     expect(dialog?.id).toBe('restore');
@@ -132,11 +139,35 @@ describe('Backup', () => {
   });
 
   test('Restore dialog Cancel just closes', async () => {
-    const { getByText } = await render(<Backup />);
+    const { getByText } = await render(withQueryClient(<Backup />));
     await fireEvent.press(getByText('Restore'));
     const props = useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] };
     await act(async () => { props.actions[0].onPress(); });
     expect(useOverlay.getState().dialog).toBeNull();
     expect(useOverlay.getState().toast).toBeNull();
+  });
+});
+
+// Closeout B: the AI screen on a real (non-demo) database.
+describe('Ai outside demo', () => {
+  beforeEach(() => { jest.useRealTimers(); mockDb = makeTestDb().db; useSession.setState({ demo: false }); });
+
+  test('nothing configured: every task and the key read "Nothing yet", no demo providers or key', async () => {
+    const { getAllByText, queryByText, getByText } = await render(withQueryClient(<Ai />));
+    await waitFor(() => expect(getAllByText('Nothing yet')).toHaveLength(6)); // five tasks and the key field
+    expect(getByText('DeepSeek API key')).toBeTruthy(); // the default preset (owner decision #5)
+    for (const demoValue of ['DeepSeek · deepseek-chat', 'OpenRouter · gemini-flash', 'Ollama (LAN)', 'sk-••••••••••••••••4f2a']) expect(queryByText(demoValue)).toBeNull();
+  });
+
+  test('stored task configs show provider and model; vision is not filled from ai.default', async () => {
+    await mockDb.insert(settings).values([
+      { key: 'ai.default', value: JSON.stringify({ providerId: 'gemini', model: 'gemini-2.5-flash' }), updatedAt: 'x' },
+      { key: 'ai.chat', value: JSON.stringify({ providerId: 'openai', model: 'gpt-4o-mini' }), updatedAt: 'x' },
+    ]);
+    const { findAllByText, getByText, getAllByText } = await render(withQueryClient(<Ai />));
+    expect(await findAllByText('Google Gemini · gemini-2.5-flash')).toHaveLength(3); // categorise, items, explain
+    expect(getByText('OpenAI (GPT) · gpt-4o-mini')).toBeTruthy();
+    expect(getAllByText('Nothing yet')).toHaveLength(2); // read receipts, and the key field
+    expect(getByText('API key (Google Gemini)')).toBeTruthy();
   });
 });

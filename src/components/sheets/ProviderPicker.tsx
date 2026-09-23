@@ -8,7 +8,7 @@ import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useAiSettings, type AiSettingsModel } from '@/hooks/useSettingsDemo';
+import { aiSettingsModel, type AiSettingsModel } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
 
@@ -25,7 +25,8 @@ import { apiKeyFor } from '@/i18n/compose';
 export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][number]['key'] } = {}) {
   const lang = useSession((s) => s.lang);
   const { closeSheet, openSheet, showToast } = useOverlay();
-  const { tasks, providers } = useAiSettings();
+  // Only the task labels and the provider presets (config/providers.json) are read here — neither is demo data.
+  const { tasks, providers } = aiSettingsModel(lang);
   const activeTask = tasks.find((tk) => tk.key === task) ?? tasks[0];
 
   const [providerIndex, setProviderIndex] = useState(0);
@@ -38,7 +39,10 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   // ("sk-••••••••••••••••4f2a", 5b-extra-sheets.html:140); every other preset has no saved key yet, so
   // its hint is just providers.json's own `key_hint` (fix round 1, item 2 — "the field isn't
   // DeepSeek-shaped under Google Gemini").
-  const keyPlaceholder = provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : provider.key_hint;
+  // Outside demo no key is saved anywhere yet (SecureStore arrives with Phase 1), so every preset shows its
+  // own hint (closeout B).
+  const demo = useSession((s) => s.demo);
+  const keyPlaceholder = demo && provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : provider.key_hint;
 
   useSheetSticky(
     // prototype/parts/5-sheets.html's `.sticky btn-row` — Sheet.tsx's own wrapper already supplies the
