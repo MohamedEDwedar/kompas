@@ -4,10 +4,11 @@ import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansA
 import { I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { usePathname } from 'expo-router';
 import { useEffect, type PropsWithChildren } from 'react';
-import { useSession } from '@/state/session';
+import { useSession, isScanCameraState } from '@/state/session';
 import { dirOf } from '@/i18n';
-import { useTheme } from '@/lib/theme';
+import { useTheme, DIM_35 } from '@/lib/theme';
 import { log } from '@/lib/log';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 0 } } });
@@ -45,11 +46,32 @@ export function AppProviders({ children }: PropsWithChildren) {
  * gap under) whichever bottom-pinned surface is on screen — TabBar, Sheet, Toast and
  * ScanCamera's controls each read insets.bottom themselves and grow into it so their own
  * background/position accounts for it, rather than Shell reserving space no one draws into.
+ *
+ * scan-camera (task-12f) is the one screen that must be full-bleed dark under the status bar instead
+ * of padded paper. A ScanCamera-local fix — extending its own background up into this reserved strip —
+ * doesn't work on native: react-native-screens clips each tab's scene view to its own bounds (confirmed
+ * on-device, pixel-sampled). Shell owns the padding, so Shell has to paint that strip itself, and
+ * `paddingTop` stays as-is rather than being skipped: zeroing it once dragged the screen's own Close (X)
+ * button up into the status-bar/punch-hole touch-exclusion zone on this Pixel 7 profile and it stopped
+ * taking taps (confirmed on-device — the hardware back button still worked, isolating it to that
+ * button's position, not app logic). Recolouring `backgroundColor` alone gives the same full-bleed look
+ * with zero layout shift. `color.camera` alone isn't enough either: ScanCamera's own top region sits
+ * under its DIM_35 overlay (35% black, '@/lib/theme'), so the strip composites the same DIM_35 over
+ * `color.camera` rather than showing the raw, undimmed token — otherwise the seam between Shell's strip
+ * and the screen below it is visible (confirmed on-device, pixel-sampled: raw camera read (11,15,23),
+ * the reference and the screen's own dimmed region both read close to (7,9,15)). Driving this off the
+ * route+session (`isScanCameraState`, '@/state/session' — the same check app/(tabs)/scan/index.tsx uses
+ * to pick a screen) rather than anything ScanCamera mounts or unmounts also sidesteps expo-router's Tabs
+ * never unmounting a blurred tab screen — Shell re-renders on every navigation regardless of what stays
+ * mounted underneath.
  */
-function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
+export function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
   const { color } = useTheme();
   const theme = useSession((s) => s.theme);
+  const scanState = useSession((s) => s.state);
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const cameraFullBleed = pathname === '/scan' && isScanCameraState(scanState);
   // The space above the header is the device's safe-area inset, not padding we chose: on this Pixel 7
   // profile it is 51.8dp because the punch-hole camera sits above the 24dp status bar. Android reports
   // StatusBar.currentHeight as the same value, so there is nothing narrower to use — measured, not
@@ -59,12 +81,16 @@ function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' }>) {
     // `start`/`marginStart`/`paddingStart` below resolved as LTR in Arabic, since RN-web localises them from
     // its locale context, not from CSS `direction` (found via PaceRuler's tick, final review #5). Native
     // reads I18nManager instead.
-    <View {...(Platform.OS === 'web' && { dir })} style={{ flex: 1, paddingTop: insets.top, backgroundColor: color.paper, direction: dir }}>
+    <View testID="shell" {...(Platform.OS === 'web' && { dir })} style={{ flex: 1, paddingTop: insets.top, backgroundColor: cameraFullBleed ? color.camera : color.paper, direction: dir }}>
+      {cameraFullBleed && (
+        <View testID="shell-camera-dim" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: DIM_35 }} />
+      )}
       {/* The OS draws the status bar's own clock and icons, and defaults to light ones — invisible on
           Kompas's light paper. `style` names the CONTENT colour, so it is the inverse of the theme:
-          dark glyphs on the light theme, light glyphs on the dark one. Renders nothing on web, so the
-          visual gate is untouched. */}
-      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+          dark glyphs on the light theme, light glyphs on the dark one — except on scan-camera, which is
+          always dark regardless of theme (the reference has no light variant) so its glyphs are always
+          light. Renders nothing on web, so the visual gate is untouched. */}
+      <StatusBar style={cameraFullBleed ? 'light' : theme === 'dark' ? 'light' : 'dark'} />
       {children}
     </View>
   );
