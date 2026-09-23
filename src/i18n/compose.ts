@@ -238,6 +238,9 @@ export const paidOn = (dayLabel: string, lang?: Lang) => tr(`betaald ${dayLabel}
 export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} op de ${day}e`, lang);
 export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per maand, ${n} ${plural(n, 'post', 'posten')}`, lang);
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per maand opzij`, lang);
+// Task 8 (PlanWhatIf toggles): "€ 29 per maand" / "€ 12 per maand" — same demo-literal tradeoff as the
+// composers above (exact dictionary ids eur-29-per-maand / eur-12-per-maand, from GYM_CENTS/NETFLIX_CENTS).
+export const perMonth = (amount: string, lang?: Lang) => tr(`${amount} per maand`, lang);
 export const bufferPct = (pct: number, lang?: Lang) => tr(`Buffer ${pct} %`, lang);
 export const parkedAmount = (amount: string, lang?: Lang) => tr(`${amount} geparkeerd`, lang);
 // kindLabel is a Dutch-source category/contract-kind word (e.g. t('energie', 'nl') = "Energie").

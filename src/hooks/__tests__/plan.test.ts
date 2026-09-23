@@ -305,8 +305,8 @@ test('what-if sliders/toggles default to the prototype reference figures', () =>
   const m = buildWhatIf({ now: DEMO_NOW, lang: 'nl', base });
   expect(m.sliders.map((s) => s.valueCents)).toEqual([9000, 15000, 6000, 25000]);
   expect(m.toggles).toEqual([
-    { key: 'gym', label: 'Zonder sportschool', cents: 2900, off: false },
-    { key: 'netflix', label: 'Zonder Netflix', cents: 1200, off: false },
+    { key: 'gym', label: 'Zonder sportschool', sub: '€ 29 per maand', cents: 2900, off: false },
+    { key: 'netflix', label: 'Zonder Netflix', sub: '€ 12 per maand', cents: 1200, off: false },
   ]);
   // R3 fix #2.
   const en = buildWhatIf({ now: DEMO_NOW, lang: 'en', base });
