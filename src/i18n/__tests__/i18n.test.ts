@@ -127,6 +127,13 @@ test.each([
   ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'en'), '3 × € 34,33 · next 5 Oct'],
   ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'en'), '4 × € 12,50 · next 12 Nov'],
   ['klarnaPlan nl', () => compose.klarnaPlan(4, 1250, '12 nov', 'nl'), '4 × € 12,50 · volgende 12 nov'],
+  ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · € 80'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'en'), 'Parked on 6 Sep'],
+  ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'en'), '7 more days, until 20 Sep'],
+  ['addSender (demo)', () => compose.addSender('bol.com', 'en'), 'Add sender? bol.com'],
+  ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'en'), 'Savings account NL•• 5678'],
+  ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'en'), '€ 103,00 · 5 Oct'],
+  ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'en'), '€ 103,00 · 5 Sep'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -210,6 +217,13 @@ test.each([
   ['ofAmount', () => compose.ofAmount('€ 218', '€ 253', 'ar'), '€ 218 من € 253'],
   ['klarnaPlan (demo)', () => compose.klarnaPlan(3, 3433, '5 okt', 'ar'), '3 × € 34,33 · التالي 5 أكتوبر'],
   ['klarnaPlan (alt)', () => compose.klarnaPlan(4, 1250, '12 nov', 'ar'), '4 × € 12,50 · التالي 12 نوفمبر'],
+  ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), 'حذاء رياضي · € 80'],
+  ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'ar'), 'أُوقف في 6 سبتمبر'],
+  ['moreDaysUntil (demo)', () => compose.moreDaysUntil(7, '20 sep', 'ar'), '7 أيام أخرى، حتى 20 سبتمبر'],
+  ['addSender (demo)', () => compose.addSender('bol.com', 'ar'), 'إضافة المرسل؟ bol.com'],
+  ['savingsAccount (demo)', () => compose.savingsAccount('NL•• 5678', 'ar'), 'حساب التوفير NL•• 5678'],
+  ['amountOn next (demo)', () => compose.amountOn('€ 103,00', '5 okt', 'ar'), '€ 103,00 · 5 أكتوبر'],
+  ['amountOn last (demo)', () => compose.amountOn('€ 103,00', '5 sep', 'ar'), '€ 103,00 · 5 سبتمبر'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
