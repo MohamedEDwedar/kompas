@@ -192,7 +192,7 @@ test('wishlist items and status, in the prototype order (prototype/parts/3-scan-
 });
 test('confirm queue title, filters and rows, in the prototype CANDIDATES order', () => {
   const v = fixtureViews(fixture);
-  const m = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'nl', filterCounts: v.counts });
+  const m = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'nl', filterCounts: v.counts });
   expect(m.title).toBe('Te bevestigen');
   expect(m.filters).toEqual([{ key: 'fixed', label: 'Vaste lasten', n: 12 }, { key: 'income', label: 'Inkomen', n: 2 }]);
   expect(m.confirmAllLabel).toBe('Bevestig alles met hoge zekerheid (9)');
@@ -204,16 +204,22 @@ test('confirm queue title, filters and rows, in the prototype CANDIDATES order',
     ['Waterschap', 'jaarlijks'],
   ]);
   expect(m.empty).toBe(false);
+  // Task 6: PlanConfirm's `?filter=mail` senders, in fixture order.
+  expect(m.senders.map((s) => [s.name, s.avatarKey, s.initials, s.ordersRead])).toEqual([
+    ['bol.com', 'kleding', 'BC', 6],
+    ['Thuisbezorgd', 'uiteten', 'TB', 3],
+  ]);
   // R3 fix #2 — R7 fix #4's lowercase ids (maandelijks-2/jaarlijks-2/per-kwartaal-2).
-  const en = buildConfirmQueue({ candidates: v.candidates, now: DEMO_NOW, lang: 'en', filterCounts: v.counts });
+  const en = buildConfirmQueue({ candidates: v.candidates, senders: v.senders, now: DEMO_NOW, lang: 'en', filterCounts: v.counts });
   expect(en.title).toBe('To confirm');
   expect(en.filters).toEqual([{ key: 'fixed', label: 'Fixed costs', n: 12 }, { key: 'income', label: 'Income', n: 2 }]);
   expect(en.rows.map((r) => r.cadenceLabel)).toEqual(['monthly', 'monthly', 'quarterly', 'monthly', 'yearly']);
 });
 test('confirm queue is empty outside demo mode (task-5-fix2.md ruling W4)', () => {
-  const m = buildConfirmQueue({ candidates: [], now: DEMO_NOW, lang: 'nl', filterCounts: { fixed: 0, income: 0 } });
+  const m = buildConfirmQueue({ candidates: [], senders: [], now: DEMO_NOW, lang: 'nl', filterCounts: { fixed: 0, income: 0 } });
   expect(m.empty).toBe(true);
   expect(m.rows).toEqual([]);
+  expect(m.senders).toEqual([]);
 });
 test('what-if sliders/toggles default to the prototype reference figures', () => {
   const base = { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, fixedBudgetsCents: 27000, days: 31, gymCents: 2900, netflixCents: 1200 };

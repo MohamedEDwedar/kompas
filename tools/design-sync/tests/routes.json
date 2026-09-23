@@ -123,19 +123,19 @@
     },
     "plan": {
       "route": "/plan",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Plan hub"
     },
     "plan-confirm": {
       "route": "/plan/confirm",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "To confirm"
     },
     "plan-confirm-mail": {
       "route": "/plan/confirm?filter=mail",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "To confirm — mail senders"
     },
@@ -207,7 +207,7 @@
     },
     "plan-empty": {
       "route": "/plan?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Plan — empty"
     },

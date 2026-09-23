@@ -1,0 +1,119 @@
+import { render, fireEvent } from '@testing-library/react-native';
+import { Plan } from '../Plan';
+import { usePlan, type PlanHubModel } from '@/hooks/usePlan';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import type { CandidateModel } from '@/components/ConfirmCard';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/hooks/usePlan', () => ({ ...jest.requireActual('@/hooks/usePlan'), usePlan: jest.fn() }));
+jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+const mockUsePlan = usePlan as unknown as jest.Mock;
+
+function candidate(overrides: Partial<CandidateModel> = {}): CandidateModel {
+  return {
+    id: 1, name: 'Disney+', initials: 'D', categoryKey: 'abonnementen', categoryLabel: 'Subscriptions',
+    amountCents: 899, cadence: 'monthly', cadenceLabel: 'monthly', seenLabel: 'seen 3×, last 11 Sep',
+    sure: true, day: 11, seen: [{ date: '2026-09-11', cents: 899 }],
+    ...overrides,
+  };
+}
+
+// Rows in the prototype's own order (3-scan-plan.html Screen/Plan 79-104).
+function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
+  return {
+    counts: { fixed: 12, income: 2, senders: 2 },
+    preview: [
+      candidate({ id: 1, name: 'Disney+' }),
+      candidate({ id: 2, name: 'Odido', categoryLabel: 'Subscriptions', seenLabel: 'seen 7×, last 15 Aug' }),
+      candidate({ id: 3, name: 'Gemeente Veghel', categoryLabel: 'Housing', sure: false, seenLabel: 'seen 2×, last 1 Jul' }),
+    ],
+    rows: [
+      { key: 'income', label: 'Income', icon: 'cash', colorKey: 'inkomen', value: '€ 3.300 on the 24th', route: '/plan/income' },
+      { key: 'fixed', label: 'Fixed costs', icon: 'bank', colorKey: 'wonen', value: '€ 1.830 per month, 14 items', route: '/plan/fixed' },
+      { key: 'provisions', label: 'Pots & calendar', icon: 'plan', colorKey: 'potjes', value: '€ 165 per month set aside', route: '/plan/provisions' },
+      { key: 'goals', label: 'Savings goals', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/goals' },
+      { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
+      { key: 'wishlist', label: 'Wishlist', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 329 parked', route: '/plan/wishlist' },
+      { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
+      { key: 'contracts', label: 'Contracts', icon: 'file', colorKey: 'contracten', value: 'Energy ends 1 Mar', route: '/plan/contracts' },
+    ],
+    empty: false,
+    ...overrides,
+  };
+}
+
+function renderScreen(model: PlanHubModel | undefined, state: string | null = null) {
+  useSession.setState({ state, lang: 'en' });
+  mockUsePlan.mockReturnValue({ data: model });
+  return render(<Plan />);
+}
+
+afterEach(() => {
+  useSession.setState({ state: null, lang: 'en' });
+  useOverlay.setState({ toast: null, sheet: null });
+  mockPush.mockClear();
+});
+
+test('renders the hub: title, count chips, preview cards and the plan list', async () => {
+  const { getByTestId, getByText } = await renderScreen(baseModel());
+  expect(getByTestId('screen-plan')).toBeTruthy();
+  expect(getByText('12 fixed costs')).toBeTruthy();
+  expect(getByText('2 income')).toBeTruthy();
+  expect(getByText('2 senders')).toBeTruthy();
+  expect(getByText('Disney+')).toBeTruthy();
+  expect(getByText('View all 14')).toBeTruthy();
+  expect(getByText('€ 3.300 on the 24th')).toBeTruthy();
+});
+
+test('renders the "Je plan" rows in the prototype order', async () => {
+  const { getAllByText } = await renderScreen(baseModel());
+  const titles = ['Income', 'Fixed costs', 'Pots & calendar', 'Savings goals', 'Budgets', 'Wishlist', 'Outstanding', 'Contracts'];
+  const found = getAllByText(new RegExp(`^(${titles.join('|')})$`)).map((el) => el.children[0]);
+  expect(found).toEqual(titles);
+});
+
+test('the count chips and "View all" link route to /plan/confirm, the senders chip to ?filter=mail', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  await fireEvent.press(getByText('View all 14'));
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/confirm');
+  await fireEvent.press(getByText('12 fixed costs'));
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/confirm');
+  await fireEvent.press(getByText('2 senders'));
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/confirm?filter=mail');
+});
+
+test('a plan row routes to its own screen', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  await fireEvent.press(getByText('Budgets'));
+  expect(mockPush).toHaveBeenCalledWith('/plan/budgets');
+});
+
+test('confirming a preview card toasts "Confirmed" and dismissing toasts "Dismissed"', async () => {
+  const { getAllByText } = await renderScreen(baseModel());
+  await fireEvent.press(getAllByText('Confirm')[0]);
+  expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+  await fireEvent.press(getAllByText('Dismiss')[0]);
+  expect(useOverlay.getState().toast?.text).toBe('Dismissed');
+});
+
+test('tapping a preview card name opens the candidate sheet', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  await fireEvent.press(getByText('Disney+'));
+  expect(useOverlay.getState().sheet?.id).toBe('candidate');
+  expect(useOverlay.getState().sheet?.props).toMatchObject({ name: 'Disney+' });
+});
+
+test('state=empty shows the empty state, no "View all" link, and the first 5 rows reading "Nothing yet" with no route', async () => {
+  const { getByTestId, getByText, getAllByText, queryByText } = await renderScreen(baseModel({ empty: true }), 'empty');
+  expect(getByTestId('screen-plan-empty')).toBeTruthy();
+  expect(getByText('After importing, I will find your fixed costs here.')).toBeTruthy();
+  expect(queryByText('View all 14')).toBeNull();
+  expect(getByText('Budgets')).toBeTruthy();
+  expect(queryByText('Contracts')).toBeNull(); // only the first 5 rows show in the empty state
+  expect(getAllByText('Nothing yet')).toHaveLength(5);
+  expect(queryByText('€ 3.300 on the 24th')).toBeNull(); // real values are replaced by "Nothing yet"
+  await fireEvent.press(getByText('Budgets'));
+  expect(mockPush).not.toHaveBeenCalled(); // empty rows aren't pressable (no chevron/route in the prototype)
+});

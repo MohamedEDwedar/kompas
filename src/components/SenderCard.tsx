@@ -27,7 +27,10 @@ export function SenderCard({ name, initials, avatarKey, meta, onAdd, onBlock }: 
         <Avatar initials={initials} categoryKey={avatarKey} />
         <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{addSender(name, lang)}</Txt>
       </View>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52 }}>{tr(meta, lang)}</Txt>
+      {/* prototype/parts/1-head.html:257 `.confirm .meta` sets no line-height of its own (unlike
+          `.t-meta`'s explicit 20px), so it inherits `.phone`'s 24px — same task-6 fix as ConfirmCard.tsx's
+          own meta line, needed here too since this card's own longer Dutch meta line wraps to 2 lines. */}
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>{tr(meta, lang)}</Txt>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, alignItems: 'center' }}>
         <Button label={t('toevoegen', lang)} variant="primary" small onPress={onAdd} />
         <Button label={t('blokkeren', lang)} variant="text" small onPress={onBlock} />

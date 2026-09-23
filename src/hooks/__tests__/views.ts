@@ -1,6 +1,7 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { CANDIDATES, type CandidateRaw } from '@/data/demo/candidates';
+import { SENDERS } from '@/data/demo/senders';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 import { HUB_COUNTS } from '@/data/demo/plan';
@@ -228,6 +229,7 @@ export function fixtureViews(f: Fixture) {
     lastSyncAt,
     commitments,
     candidates: CANDIDATES as CandidateRaw[],
+    senders: SENDERS,
     goals,
     provisions,
     calendarEvents,

@@ -153,6 +153,10 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -262,6 +266,10 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '€ 145 شهريًا · مهلة إلغاء 30 يومًا'],
+  // Stage D2 Task 6 (Plan hub / To confirm / To confirm — senders).
+  ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
+  ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
+  ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
