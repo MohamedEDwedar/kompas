@@ -29,7 +29,7 @@ export function IncomeEdit() {
   // data when there is any, the name and the "gevonden" line are the demo's own.
   const demo = useSession((s) => s.demo);
   const [name, setName] = useState(demo ? t('salaris-werkgever-b-v', lang) : '');
-  const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents ?? (demo ? 330000 : null));
+  const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
   const [frequency, setFrequency] = useState(0);
   const payday = model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');

@@ -219,8 +219,10 @@ test('outside demo Check starts empty with no category and no verdict', async ()
 });
 
 test('outside demo IncomeEdit has no demo name or "found" line, and takes the real payday', async () => {
-  mockUseToday.mockReturnValue({ data: { ...model(), payday: null, explain: null } });
+  // explain.incomeCents 0 = no income seen this cycle: the amount starts empty, not € 0,00 (review M7).
+  mockUseToday.mockReturnValue({ data: { ...model(), payday: null, explain: { ...model().explain!, incomeCents: 0 } } });
   const { getByLabelText, queryByText } = await renderSheet(<IncomeEdit />);
+  expect(getByLabelText('Amount').props.value ?? '').toBe('');
   expect(getByLabelText('Name').props.value).toBe('');
   expect(getByLabelText('Day').props.value).toBe('');
   expect(queryByText(/Found 6×/)).toBeNull();
