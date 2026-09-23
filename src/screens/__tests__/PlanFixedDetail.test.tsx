@@ -65,8 +65,6 @@ test('renders identity, amount card, chart caption, contract row and history, in
   expect(historyDates).toEqual(['24 Aug', '24 Jul', '24 Jun']);
 });
 
-// Kept ahead of the tests that open sheets/dialogs: RNTL v14's async render() after a store mutation in a
-// prior test intermittently returns an empty tree (see the dialog test below).
 test('an unknown commitment (null model) keeps the back header and shows a not-found state with one button', async () => {
   const { getByTestId, getByText, queryByText } = await renderScreen(null);
   expect(getByTestId('screen-plan-fixed-detail')).toBeTruthy();
@@ -102,16 +100,14 @@ test('No longer active opens the inactive dialog; Cancel closes it with no toast
   ]);
 
   // Cancel: closes with no toast.
-  act(() => props.actions[0].onPress());
+  await act(async () => props.actions[0].onPress());
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast).toBeNull();
 
-  // Re-opening and confirming: closes and toasts. (A single test/render, not a second renderScreen —
-  // RNTL v14's async render() after a mid-test store mutation in a PRIOR test intermittently returns an
-  // empty tree; see PlanIncome/PlanProvisions' own split-into-fresh-renders tests for the same reason.)
+  // Re-opening and confirming: closes and toasts.
   await fireEvent.press(getByText('No longer active'));
   const props2 = useOverlay.getState().dialog?.props as DialogProps;
-  act(() => props2.actions[1].onPress());
+  await act(async () => props2.actions[1].onPress());
   expect(useOverlay.getState().dialog).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Rent set to inactive');
 });
