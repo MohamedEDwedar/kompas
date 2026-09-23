@@ -4,11 +4,12 @@ import { getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import type { LeakInput } from '@/engine/leaks';
+import { buildLeaks, type LeaksModel } from './useLeaks';
+import { buildHealth, type HealthCardModel } from './useHealth';
 import { tr } from '@/i18n';
 import { receiptCount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { cycleFor } from '@/engine/cycle';
+import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
@@ -26,16 +27,19 @@ export interface InsightsBarPair {
 export interface InsightsModel {
   variableCents: number;
   deltaCents: number;
+  cycle: { start: string; end: string };
   barPairs: InsightsBarPair[];
   donut: { slices: typeof demoAnalytics.donut; centerTop: string; centerBottom: string };
-  online: typeof demoAnalytics.online;
-  leaks: LeakInput[];
-  health: typeof demoAnalytics.health;
+  online: { cents: number; pct: number; breakdown: string };
+  leaks: LeaksModel['rows'];
+  health: HealthCardModel[];
 }
 
 export interface InsightsInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
+  cycle: Pick<Cycle, 'start' | 'end'>;
   budgets: BudgetWithSpend[];
   analytics: typeof demoAnalytics;
   receiptsN: number;
@@ -60,18 +64,27 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     };
   });
 
+  // The overview's 3-row leak preview (renderInsights()'s `LEAKS.slice(0,3).map(leakRow)`) always shows
+  // the *same* rows as the full Leaks screen's own top of its list — reuses buildLeaks (name/meta
+  // translation, demo-vs-ranked ordering) instead of re-deriving that here, then takes the first three.
+  const leaks = buildLeaks({ now: i.now, lang: i.lang, leaks: i.analytics.leaks, colors: i.analytics.leaksColors, demo: i.demo }).rows.slice(0, 3);
+  // Health cards are identical to InsightsHealth's own (buildHealth translates label/meaning and keeps
+  // tone/glyph separate) — reused rather than duplicating that translation here.
+  const health = buildHealth({ now: i.now, lang: i.lang, cards: i.analytics.health });
+
   return {
     variableCents: i.analytics.variableHeadlineCents,
     deltaCents: i.analytics.variableHeadlineCents - i.analytics.variablePrevHeadlineCents,
+    cycle: { start: i.cycle.start, end: i.cycle.end },
     barPairs,
     donut: {
       slices: i.analytics.donut,
       centerTop: formatCents(groceries?.spentCents ?? 0, { whole: true }),
       centerBottom: receiptCount(i.receiptsN, i.lang),
     },
-    online: i.analytics.online,
-    leaks: i.analytics.leaks.slice(0, 3),
-    health: i.analytics.health,
+    online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: tr(i.analytics.online.breakdown, i.lang) },
+    leaks,
+    health,
   };
 }
 
@@ -92,7 +105,7 @@ export function useInsights() {
         getLeaks(db, cycle),
         getReceiptCount(db, cycle, demo),
       ]);
-      return buildInsights({ now, lang, budgets, analytics: { ...demoAnalytics, donut: donutSlices, leaks }, receiptsN });
+      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...demoAnalytics, donut: donutSlices, leaks }, receiptsN });
     },
   });
 }

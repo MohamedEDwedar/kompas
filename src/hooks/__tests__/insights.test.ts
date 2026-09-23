@@ -12,14 +12,25 @@ import { demoAnalytics } from '@/data/demo/analytics';
 import { DEMO_NOW } from '@/lib/clock';
 import { fixtureViews } from './views';
 
-const input = { ...fixtureViews(fixture), analytics: demoAnalytics, now: DEMO_NOW, lang: 'nl' as const, receiptsN: 7 };
+const input = { ...fixtureViews(fixture), analytics: demoAnalytics, now: DEMO_NOW, lang: 'nl' as const, demo: true, cycle: { start: '2026-08-24', end: '2026-09-23' }, receiptsN: 7 };
 test('overview headline and bar pairs', () => {
   const m = buildInsights(input);
   expect(m.variableCents).toBe(64200);
   expect(m.deltaCents).toBe(12000);
+  expect(m.cycle).toEqual({ start: '2026-08-24', end: '2026-09-23' });
   expect(m.barPairs[1]).toEqual(expect.objectContaining({ label: 'Uit eten', over: true }));
   expect(m.donut.centerTop).toBe('€ 312');
-  expect(m.leaks).toHaveLength(3);
+  // Reused from buildLeaks (task-10): same names/order as the full Leaks screen, just the first 3.
+  expect(m.leaks.map((l) => l.name)).toEqual(['Coffee Company', 'Thuisbezorgd', 'Snacks & drank op bonnen']);
+  expect(m.leaks.map((l) => l.colorKey)).toEqual(['koffie', 'bezorgd', 'uiteten']);
+  // Reused from buildHealth (task-10): tone/glyph still disagree for Discretionair.
+  expect(m.health.map((h) => [h.label, h.tone, h.glyph])).toEqual([
+    ['Spaarquote', 'up', 'up'],
+    ['Buffer', 'up', 'up'],
+    ['Vaste lasten', 'flat', 'flat'],
+    ['Discretionair', 'up', 'down'],
+  ]);
+  expect(m.online).toEqual({ cents: 20900, pct: 33, breakdown: 'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44' });
 });
 test('compare table against previous period', () => {
   const m = buildCompare(input, 'previous');
@@ -74,8 +85,9 @@ test('movers up/down, in the prototype order', () => {
   expect(m.down.map((r) => r.name)).toEqual(['Vervoer · OV', 'Vlees & vis', 'Bezorgd']);
 });
 test('category detail (Boodschappen) carries the 12-cycle series and store list', () => {
-  const m = buildCategory({ now: DEMO_NOW, lang: 'nl', budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
-  expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620 }));
+  const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 21, days: 31 }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
+  expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620, axisStartNl: "okt '25", axisEndNl: "sep '26" }));
+  expect(m!.cycle).toEqual({ elapsed: 21, days: 31 });
   expect(m!.series).toHaveLength(12);
   expect(m!.stores.map((s) => s.name)).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
 });

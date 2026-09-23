@@ -213,13 +213,13 @@
     },
     "insights": {
       "route": "/insights",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Overview"
     },
     "insights-category": {
       "route": "/insights/category/boodschappen",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Category"
     },
@@ -255,13 +255,13 @@
     },
     "insights-leaks": {
       "route": "/insights/leaks",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Leaks"
     },
     "insights-health": {
       "route": "/insights/health",
-      "status": "planned",
+      "status": "done",
       "group": "Inzicht",
       "label": "Health"
     },

@@ -153,6 +153,10 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'en'), 'yearly, December · not confirmed'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'en'), 'ends 1 Mar'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'en'), '€ 145 per month · 30 days notice'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'en'), 'this period, day 21 of 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'en'), '33 % of variable'],
 ])('en: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });
@@ -262,6 +266,10 @@ test.each([
   ['yearlyInMonth unconfirmed (demo)', () => compose.yearlyInMonth('december', false, 'ar'), 'سنويًا، ديسمبر · غير مؤكد'],
   ['endsOn (demo)', () => compose.endsOn('1 mrt', 'ar'), 'ينتهي 1 مارس'],
   ['perMonthNote (demo)', () => compose.perMonthNote('€ 145', 'opzegtermijn 30 dagen', 'ar'), '€ 145 شهريًا · مهلة إلغاء 30 يومًا'],
+  // Stage D2 Task 10 (Insights overview/category/leaks/health).
+  ['cycleRange (demo)', () => compose.cycleRange('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر'],
+  ['thisPeriodDays (demo)', () => compose.thisPeriodDays(21, 31, 'ar'), 'هذه الفترة، اليوم 21 من 31'],
+  ['pctOfVariable (demo)', () => compose.pctOfVariable(33, 'ar'), '33 % من المتغير'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
 });

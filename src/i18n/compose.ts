@@ -283,3 +283,17 @@ export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lan
 // the buffer to fill first).
 export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`van ${targetAmount} · ${pct} %`, lang);
 export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · na buffer`, lang);
+
+// Stage D2 Task 10 (Insights overview/category/leaks/health).
+// CycleSelector's "24 aug – 23 sep" (4-insights-settings.html:5) — same "start – end" shape as
+// weekRange, kept as its own named composer since the two callers mean different things (a cycle vs a
+// single week) even though tr() treats them identically (no dedicated regex rule; both fall through to
+// tokenPass's generic day/month translation).
+export const cycleRange = (startLabel: string, endLabel: string, lang?: Lang) => tr(`${startLabel} – ${endLabel}`, lang);
+// InsightsCategory's kv meta ("deze periode, 21 van 31 dagen", 4-insights-settings.html:40) — has its
+// own literal dictionary entry for the demo's 21/31, so this composer's tr() call hits that exact
+// string; any other elapsed/total falls through to tokenPass (day/month words only, no plural rule).
+export const thisPeriodDays = (elapsed: number, total: number, lang?: Lang) => tr(`deze periode, ${elapsed} van ${total} dagen`, lang);
+// Insights overview's OnlineShare pct line ("33 % van variabel", 4-insights-settings.html:19) — has its
+// own literal dictionary entry for the demo's 33.
+export const pctOfVariable = (pct: number, lang?: Lang) => tr(`${pct} % van variabel`, lang);
