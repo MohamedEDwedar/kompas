@@ -16,8 +16,12 @@ import { useActionToast } from '@/hooks/useActionToast';
 // (DAYS_FMT in i18n/compose.ts), so daysOfAllowance(3.5) would print "3,50", not the prototype's literal
 // "3,5" — a one-off copy inconsistency between this static sheet and Check's live-computed verdict
 // (deviation noted in the task report, ruling 0).
-export function WishDecide() {
+//
+// Outside demo the Sneakers title, its "geparkeerd op 6 sep" line and the three verdict lines are the
+// demo's own: the sheet titles the pressed wish (PlanWishlist passes label/amount) and shows no verdict.
+export function WishDecide({ label, amountCents }: { label?: string; amountCents?: number }) {
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { closeSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
@@ -35,16 +39,22 @@ export function WishDecide() {
 
   return (
     <>
-      <Txt style="title">{wishTitle('Sneakers', 8000, lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn('6 sep', lang)}</Txt>
-      <Verdict
-        word="fits"
-        lines={[
-          t('dit-is-3-5-dag-van-je-dagbudget', lang),
-          t('kleding-staat-dan-op-eur-176-van-eur-150', lang),
-          t('daarna-eur-16-per-dag-tot-salaris', lang),
-        ]}
-      />
+      {demo ? (
+        <>
+          <Txt style="title">{wishTitle('Sneakers', 8000, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn('6 sep', lang)}</Txt>
+          <Verdict
+            word="fits"
+            lines={[
+              t('dit-is-3-5-dag-van-je-dagbudget', lang),
+              t('kleding-staat-dan-op-eur-176-van-eur-150', lang),
+              t('daarna-eur-16-per-dag-tot-salaris', lang),
+            ]}
+          />
+        </>
+      ) : (
+        <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wensenlijst', lang)}</Txt>
+      )}
     </>
   );
 }

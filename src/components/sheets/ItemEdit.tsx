@@ -25,7 +25,9 @@ type SubcategoryKey = (typeof SUBCATEGORIES)[number];
 // seed values regardless of which real receipt row opened this sheet — only `name`/`priceCents` come
 // from the pressed row (ReceiptReview passes them; the bare `/?sheet=sh-item-edit` visual-gate route
 // opens with no props at all, landing on the same defaults the prototype itself shows).
-export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 649, product = 'kipfilet', aliasCount = 2, subcategoryKey = 'vlees-vis' }: {
+// Outside demo none of those seed values apply: the row's own name/price or empty fields, no alias chip,
+// no subcategory picked and no "3 eerdere artikelen" line.
+export function ItemEdit({ name: initialName, priceCents: initialPriceCents, product, aliasCount, subcategoryKey }: {
   name?: string;
   priceCents?: number;
   product?: string;
@@ -38,10 +40,12 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
   const { closeSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
-  const [name, setName] = useState(initialName ?? t('kipfilet-600g', lang));
-  const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents);
-  const [productText, setProductText] = useState(product);
-  const [sub, setSub] = useState<SubcategoryKey>(subcategoryKey);
+  const demo = useSession((s) => s.demo);
+  const [name, setName] = useState(initialName ?? (demo ? t('kipfilet-600g', lang) : ''));
+  const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents ?? (demo ? 649 : null));
+  const [productText, setProductText] = useState(product ?? (demo ? 'kipfilet' : ''));
+  const [sub, setSub] = useState<SubcategoryKey | null>(subcategoryKey ?? (demo ? 'vlees-vis' : null));
+  const shownAliases = aliasCount ?? (demo ? 2 : null);
 
   useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('artikel-opgeslagen', lang)); }} />);
 
@@ -62,7 +66,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
             {...focusProps}
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
-          <Chip label={aliases(aliasCount, lang)} sm />
+          {shownAliases != null && <Chip label={aliases(shownAliases, lang)} sm />}
         </View>
       </FieldShell>
       <FieldShell label={t('subcategorie', lang)}>
@@ -72,9 +76,11 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents = 64
           ))}
         </View>
       </FieldShell>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-        {t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang)}
-      </Txt>
+      {demo && (
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
+          {t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang)}
+        </Txt>
+      )}
     </>
   );
 }

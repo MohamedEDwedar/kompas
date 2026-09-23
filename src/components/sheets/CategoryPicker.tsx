@@ -25,13 +25,20 @@ import { useActionToast } from '@/hooks/useActionToast';
 // docs/DECISIONS.md): Check's "Categorie (optioneel)" field opens it. It lists the variable categories after
 // a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is recategorised), and
 // hands the picked key (null for "—") back instead of saving and toasting.
-export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boodschappen', applyCount = 14, onSelect }: {
+// Opened with no props (the visual gate's bare route, CandidateEdit's "Wijzig") it starts on the
+// prototype's Albert Heijn / Boodschappen / 14 in demo; outside demo nothing is preselected and the
+// "apply to earlier" switch shows only for a real merchant.
+export function CategoryPicker({ merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect }: {
   merchant?: string;
   selectedKey?: string | null;
   applyCount?: number;
   onSelect?: (key: string | null) => void;
 }) {
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const merchant = merchantProp ?? (demo ? 'Albert Heijn' : null);
+  const selectedKey = selectedKeyProp === undefined ? (demo ? 'boodschappen' : null) : selectedKeyProp;
+  const applyCount = applyCountProp ?? (demo ? 14 : 0);
   const { color } = useTheme();
   const { closeSheet, hideToast } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
@@ -41,7 +48,7 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
   const [applyAll, setApplyAll] = useState(true);
 
   useSheetSticky(
-    onSelect ? null : <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
+    onSelect || merchant == null ? null : <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
   );
 
   const groups = useMemo(() => {
@@ -58,7 +65,7 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
   function pick(key: string | null, label: string) {
     if (onSelect) return onSelect(key);
     closeSheet();
-    showToast(categorySaved(label, applyAll ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
+    showToast(categorySaved(label, applyAll && merchant != null ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
   }
 
   return (
@@ -108,7 +115,8 @@ export function CategoryPicker({ merchant = 'Albert Heijn', selectedKey = 'boods
 // sh-category-pick: the pick mode as its own sheet id, so the visual gate (`?sheet=sh-category-pick`) and Check
 // open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
 // own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
-export function CategoryPick({ selectedKey = 'kleding', onSelect }: { selectedKey?: string | null; onSelect?: (key: string | null) => void }) {
+export function CategoryPick({ selectedKey, onSelect }: { selectedKey?: string | null; onSelect?: (key: string | null) => void }) {
   const { openSheet } = useOverlay();
-  return <CategoryPicker selectedKey={selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
+  const demo = useSession((s) => s.demo);
+  return <CategoryPicker selectedKey={selectedKey === undefined ? (demo ? 'kleding' : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
 }

@@ -27,8 +27,10 @@ export function ProvisionEdit() {
   const { closeSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
-  const [name, setName] = useState(t('apk-onderhoud', lang));
-  const [yearlyCents, setYearlyCents] = useState<number | null>(40000);
+  // Outside demo the sheet opens empty rather than on the demo's "APK + onderhoud € 400".
+  const demo = useSession((s) => s.demo);
+  const [name, setName] = useState(demo ? t('apk-onderhoud', lang) : '');
+  const [yearlyCents, setYearlyCents] = useState<number | null>(demo ? 40000 : null);
   const [month, setMonth] = useState(0);
   const [kind, setKind] = useState(0);
   const monthlyCents = yearlyCents != null ? Math.round(yearlyCents / 12) : 0;

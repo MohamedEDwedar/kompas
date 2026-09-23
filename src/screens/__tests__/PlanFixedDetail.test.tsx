@@ -40,6 +40,7 @@ const MODEL: FixedDetailModel = {
     { date: '24 Jun', amountCents: 110000 },
   ],
   contract: { label: 'Rental contract', sub: 'indefinite · 1 month notice' },
+  candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [] },
 };
 
 function renderScreen(model: FixedDetailModel | null | undefined) {
@@ -80,6 +81,8 @@ test('Edit opens the candidate sheet; the contract row navigates to Contracts', 
   const { getByText } = await renderScreen(MODEL);
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
+  // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
+  expect(useOverlay.getState().sheet?.props).toEqual(MODEL.candidate);
   await fireEvent.press(getByText('Rental contract'));
   expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
 });

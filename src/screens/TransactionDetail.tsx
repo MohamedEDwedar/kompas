@@ -164,7 +164,7 @@ export function TransactionDetail({ id }: { id: string }) {
                 <RowChevron />
               </Press>
             ) : (
-              <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt')} />
+              <Button label={t('koppel-bon', lang)} variant="secondary" onPress={() => openSheet('link-receipt', tx.valueDate ? { aroundDateNl: formatDay(tx.valueDate, 'nl') } : undefined)} />
             )}
           </>
         )}

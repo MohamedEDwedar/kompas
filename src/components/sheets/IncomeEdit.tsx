@@ -25,10 +25,14 @@ export function IncomeEdit() {
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: model } = useToday();
-  const [name, setName] = useState(t('salaris-werkgever-b-v', lang));
-  const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents ?? 330000);
+  // Outside demo nothing is prefilled from the demo income: the amount and day come from the real
+  // data when there is any, the name and the "gevonden" line are the demo's own.
+  const demo = useSession((s) => s.demo);
+  const [name, setName] = useState(demo ? t('salaris-werkgever-b-v', lang) : '');
+  const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents ?? (demo ? 330000 : null));
   const [frequency, setFrequency] = useState(0);
-  const [day, setDay] = useState(dayOrdinal(model?.payday ?? 24, lang));
+  const payday = model?.payday ?? (demo ? 24 : null);
+  const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
   const [mainIncome, setMainIncome] = useState(true);
 
   useSheetSticky(<Button label={t('bevestigen', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('bevestigd', lang)); }} />);
@@ -36,7 +40,7 @@ export function IncomeEdit() {
   return (
     <>
       <Txt style="title">{t('inkomen', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('gevonden-6-laatste-24-aug', lang)}</Txt>
+      {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('gevonden-6-laatste-24-aug', lang)}</Txt>}
       <TextField label={t('naam', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>

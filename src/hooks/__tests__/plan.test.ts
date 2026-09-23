@@ -110,6 +110,12 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(ar.rows.map((r) => r.meta)).toEqual(['يوليو · ⁦€ 1.200⁩ في السنة', 'يناير · ⁦€ 385⁩ في السنة', 'أبريل · ⁦€ 400⁩ في السنة', 'مايو · دخل']);
   expect(ar.rows.map((r) => r.coveredLabel)).toEqual(['مغطّى', 'مغطّى', 'غير مغطّى', null]);
 });
+test('outside demo the fixed-cost edit sheet gets this commitment, with no demo history', () => {
+  const v = fixtureViews(fixture);
+  const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments: v.commitments, series: [], paidThisCycle: null }, 1)!;
+  expect(m.candidate).toEqual({ name: 'Huur', amountCents: m.amountCents, cadence: 'monthly', day: 24, categoryLabel: expect.any(String), categoryKey: m.categoryKey, seen: [] });
+});
+
 test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', () => {
   const v = fixtureViews(fixture);
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);

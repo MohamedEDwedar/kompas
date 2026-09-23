@@ -39,6 +39,8 @@ export interface FixedDetailModel {
   seriesCaption: string;
   history: FixedDetailHistoryRow[];
   contract: FixedDetailContract | null;
+  // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
+  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
 }
 
 export interface FixedDetailInput {
@@ -89,6 +91,10 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-maanden-eur-1-100-eur-1-150-sinds-juli-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
+    candidate: {
+      name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
+      seen: history.map((h) => ({ date: formatDay(h.iso, 'nl'), cents: h.amountCents })),
+    },
   };
 }
 

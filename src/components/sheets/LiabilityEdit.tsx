@@ -20,18 +20,22 @@ export function LiabilityEdit() {
   const { closeSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
-  const [outstandingCents, setOutstandingCents] = useState<number | null>(41200);
-  const [instalmentCents, setInstalmentCents] = useState<number | null>(10300);
-  const [day, setDay] = useState(dayOrdinal(5, lang));
+  // Outside demo the sheet opens empty: Klarna, its first-payment line and its sources are the demo's.
+  const demo = useSession((s) => s.demo);
+  const [outstandingCents, setOutstandingCents] = useState<number | null>(demo ? 41200 : null);
+  const [instalmentCents, setInstalmentCents] = useState<number | null>(demo ? 10300 : null);
+  const [day, setDay] = useState(demo ? dayOrdinal(5, lang) : '');
 
   useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('opgeslagen', lang)); }} />);
 
   return (
     <>
-      <Txt style="title">{t('klarna', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-        {t('eerste-betaling-gezien-op-5-aug-wat-staat-er-nog', lang)}
-      </Txt>
+      <Txt style="title">{demo ? t('klarna', lang) : t('openstaand', lang)}</Txt>
+      {demo && (
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
+          {t('eerste-betaling-gezien-op-5-aug-wat-staat-er-nog', lang)}
+        </Txt>
+      )}
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('openstaand-saldo', lang)}</Txt>
         <AmountInput valueCents={outstandingCents} onChange={setOutstandingCents} />
@@ -41,10 +45,12 @@ export function LiabilityEdit() {
         <AmountInput valueCents={instalmentCents} onChange={setInstalmentCents} />
       </View>
       <TextField label={t('dag-van-de-maand', lang)} value={day} onChangeText={setDay} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, marginTop: 8 }}>
-        <Txt>{t('bronnen', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{t('bank-e-mail', lang)}</Txt>
-      </View>
+      {demo && (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, marginTop: 8 }}>
+          <Txt>{t('bronnen', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('bank-e-mail', lang)}</Txt>
+        </View>
+      )}
     </>
   );
 }

@@ -16,6 +16,11 @@ import { ItemEdit } from '../ItemEdit';
 import { QuietHours } from '../QuietHours';
 import { ProviderPicker } from '../ProviderPicker';
 import { AiTest } from '../AiTest';
+import { ContractEdit } from '../ContractEdit';
+import { GoalEdit } from '../GoalEdit';
+import { LiabilityEdit } from '../LiabilityEdit';
+import { ProvisionEdit } from '../ProvisionEdit';
+import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
@@ -138,6 +143,7 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
 // The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);
 // picking reopens Check with the choice and the amount as typed.
 test("Check's category field opens the category picker; picking reopens Check with it", async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByLabelText } = await renderSheet(<Check />);
   await fireEvent.changeText(getByLabelText('Amount'), '120');
   await fireEvent.press(getByLabelText('Category (optional)'));
@@ -151,6 +157,7 @@ test("Check's category field opens the category picker; picking reopens Check wi
 // Review I-2: dismissing the picker (its scrim) must not throw away Check and the typed amount — it returns
 // to Check unchanged, like cancelling a select. Driven through OverlayHost, which owns the scrim's onClose.
 test('dismissing the category picker returns to Check with the typed amount and category kept', async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByLabelText, getByTestId, getByDisplayValue } = await render(withSafeArea(<OverlayHost />));
   await act(async () => useOverlay.getState().openSheet('check', undefined, true));
   await fireEvent.changeText(getByLabelText('Amount'), '120');
@@ -201,6 +208,77 @@ test('Cash defaults to Groceries selected and toasts on Save', async () => {
   await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Cash recorded');
+});
+
+// Closeout C: outside demo the sheets open empty, with none of the prototype's demo values or lines.
+test('outside demo Check starts empty with no category and no verdict', async () => {
+  const { getByLabelText, queryByText } = await renderSheet(<Check />);
+  expect(getByLabelText('Amount').props.value ?? '').toBe('');
+  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
+  expect(queryByText('Tight.')).toBeNull();
+});
+
+test('outside demo IncomeEdit has no demo name or "found" line, and takes the real payday', async () => {
+  mockUseToday.mockReturnValue({ data: { ...model(), payday: null, explain: null } });
+  const { getByLabelText, queryByText } = await renderSheet(<IncomeEdit />);
+  expect(getByLabelText('Name').props.value).toBe('');
+  expect(getByLabelText('Day').props.value).toBe('');
+  expect(queryByText(/Found 6×/)).toBeNull();
+});
+
+test('outside demo CategoryPicker opened bare preselects nothing and has no Albert Heijn switch', async () => {
+  const { queryAllByTestId, queryByText } = await renderSheet(<CategoryPicker />);
+  expect(queryAllByTestId('icon-check')).toHaveLength(0);
+  expect(queryByText(/Albert Heijn/)).toBeNull();
+});
+
+test('outside demo LinkReceipt without a transaction date shows no demo "around 24 Aug" line', async () => {
+  const { queryByText } = await renderSheet(<LinkReceipt />);
+  expect(queryByText(/24 Aug/)).toBeNull();
+});
+
+test('outside demo ItemEdit opened bare has empty fields, no alias chip and no "3 earlier items" line', async () => {
+  const { getByLabelText, queryByText } = await renderSheet(<ItemEdit />);
+  expect(getByLabelText('Name on the receipt').props.value).toBe('');
+  expect(getByLabelText('Product').props.value).toBe('');
+  expect(queryByText(/aliases/)).toBeNull();
+  expect(queryByText(/3 earlier/)).toBeNull();
+});
+
+test('outside demo ContractEdit opens empty, with no Eneco contract', async () => {
+  const { getByText, queryByText } = await renderSheet(<ContractEdit />);
+  expect(getByText('Contract')).toBeTruthy();
+  expect(queryByText(/Eneco/)).toBeNull();
+});
+
+test('outside demo GoalEdit offers no demo savings account and no demo date', async () => {
+  const { queryByText, queryByDisplayValue } = await renderSheet(<GoalEdit />);
+  expect(queryByText(/5678/)).toBeNull();
+  expect(queryByDisplayValue('June 2027')).toBeNull();
+});
+
+test('outside demo LiabilityEdit has no Klarna title or first-payment line', async () => {
+  const { queryByText } = await renderSheet(<LiabilityEdit />);
+  expect(queryByText('Klarna')).toBeNull();
+  expect(queryByText(/First payment seen/)).toBeNull();
+});
+
+test('outside demo ProvisionEdit is not prefilled with the MOT provision', async () => {
+  const { queryByText, queryByDisplayValue } = await renderSheet(<ProvisionEdit />);
+  expect(queryByText('MOT & maintenance')).toBeNull();
+  expect(queryByDisplayValue('MOT & maintenance')).toBeNull();
+});
+
+test('outside demo WishDecide titles the pressed wish and shows no demo verdict', async () => {
+  const { getByText, queryByText } = await renderSheet(<WishDecide label="Koptelefoon" amountCents={12000} />);
+  expect(getByText(/€ 120/)).toBeTruthy();
+  expect(queryByText(/Sneakers/)).toBeNull();
+  expect(queryByText("That's 3.5 days of your daily budget.")).toBeNull();
+});
+
+test('in demo the plan edit sheets keep the prototype values', async () => {
+  useSession.setState({ demo: true });
+  expect((await renderSheet(<ContractEdit />)).getByText('Energy · Eneco')).toBeTruthy();
 });
 
 // Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.
@@ -270,6 +348,7 @@ test('CategoryPicker with onSelect is a plain picker: "—" plus the variable ca
 });
 
 test('sh-category-pick on its own (the visual gate route) starts on Kleding; a pick reopens Check with it', async () => {
+  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
   const { getByText, getAllByTestId } = await renderSheet(<CategoryPick />);
   expect(getAllByTestId('icon-check')).toHaveLength(1);
   let row = getByText('Clothing').parent;
