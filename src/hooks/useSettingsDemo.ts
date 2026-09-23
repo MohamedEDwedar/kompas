@@ -10,6 +10,7 @@ import { t, tr } from '@/i18n';
 import {
   accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
+  backupWhen,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
@@ -444,13 +445,14 @@ const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ','
 export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang): BackupModel {
   const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
   const nothing = t('nog-niets', lang);
-  const lastNl = lastAt ? `${relativeDay(amsterdamDay(new Date(lastAt)), now, 'nl')} ${formatTime(lastAt)}` : null;
+  const day = lastAt ? relativeDay(amsterdamDay(new Date(lastAt)), now, 'nl') : null;
+  const lastNl = lastAt && day ? backupWhen(day, formatTime(lastAt), 'nl') : null;
   return {
     folder: folderUri ? decodeURIComponent(folderUri).split(/[/:]/).filter(Boolean).pop() ?? folderUri : nothing,
     folderSet: !!folderUri,
     passphrase: passphraseSet ? t('ingesteld', lang) : nothing,
     includeReceipts: includeImages,
-    history: lastNl ? [{ label: tr(lastNl, lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [],
+    history: lastAt && day ? [{ label: backupWhen(day, formatTime(lastAt), lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [],
     restoreFromNl: lastNl,
   };
 }

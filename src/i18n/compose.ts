@@ -466,6 +466,9 @@ export const languageTheme = (shown: Lang, mode: keyof typeof THEME_NL, lang?: L
 export const quietHoursValue = (from: string, to: string, lang?: Lang) => tr(`stil ${from}–${to}`, lang);
 // dayNl is relativeDay(iso, now, 'nl') ("vandaag", "gisteren", "12 sep"); time is formatTime()'s "HH:MM".
 export const lastBackup = (dayNl: string, time: string, lang?: Lang) => tr(`laatste: ${dayNl} ${time}`, lang);
+// Back-up's history row and restore source ("gisteren 14:00", "1 mrt 09:15"); with 'nl' it is the Dutch
+// source restoreBody() takes.
+export const backupWhen = (dayNl: string, time: string, lang?: Lang) => tr(`${dayNl} ${time}`, lang);
 // Settings → Banken's summary line ("2 koppelingen · 3 rekeningen"): each half has its own rule.
 export const connectionsSummary = (connections: number, accounts: number, lang?: Lang) =>
   `${connectionsCount(connections, lang)} · ${accountsCount(accounts, undefined, lang)}`;
