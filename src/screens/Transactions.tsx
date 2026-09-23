@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
 import { SearchField } from '@/components/SearchField';
@@ -33,6 +33,14 @@ export function groupByDay(rows: TxRowModel[]): DayGroup[] {
   return groups;
 }
 
+// The list's two filters. "Te controleren" keeps exactly the rows flagged `needs_review` — the same flag
+// the "?" chip shows and listTransactions({ needsReview }) filters on — which is what Weekly review's
+// "N transacties zonder categorie" cleanup link opens (/transactions?review=1, closeout #41).
+export function filterRows(rows: TxRowModel[], query: string, reviewOnly: boolean): TxRowModel[] {
+  const q = query.trim().toLowerCase();
+  return rows.filter((r) => (!reviewOnly || r.needsReview) && (!q || r.searchHaystack.includes(q)));
+}
+
 export function Transactions() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -40,14 +48,14 @@ export function Transactions() {
   const { color, space } = useTheme();
   const { data: rows } = useTransactions();
   const [query, setQuery] = useState('');
-  const [reviewOnly, setReviewOnly] = useState(false);
+  const { review } = useLocalSearchParams<{ review?: string }>();
+  const [reviewOnly, setReviewOnly] = useState(review === '1');
+  // The tab stays mounted, so a later push of /transactions?review=1 must switch the filter on too.
+  useEffect(() => { if (review === '1') setReviewOnly(true); }, [review]);
 
   const reviewCount = useMemo(() => (rows ?? []).filter((r) => r.needsReview).length, [rows]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (rows ?? []).filter((r) => (!reviewOnly || r.needsReview) && (!q || r.searchHaystack.includes(q)));
-  }, [rows, query, reviewOnly]);
+  const filtered = useMemo(() => filterRows(rows ?? [], query, reviewOnly), [rows, query, reviewOnly]);
 
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
 
