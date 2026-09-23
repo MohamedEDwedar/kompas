@@ -1,1 +1,0 @@
-ALTER TABLE `income_sources` ADD `initials` text;

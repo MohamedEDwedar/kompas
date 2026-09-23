@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b89a6fd7-0540-4771-af73-bfd41e534ff5",
+  "id": "a225bfac-6927-45e2-84bb-804011dfdd8f",
   "prevId": "02eb8e28-ecee-499f-9c13-0cafd76db497",
   "tables": {
     "accounts": {
@@ -382,6 +382,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
+        },
+        "show_in_provisions": {
+          "name": "show_in_provisions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
         }
       },
       "indexes": {},
@@ -633,6 +641,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": 1
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
@@ -1071,6 +1086,13 @@
         },
         "detected_json": {
           "name": "detected_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "initials": {
+          "name": "initials",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
