@@ -78,7 +78,7 @@ Owner feedback on v2: the header idea works but is too tall; data visualisation 
 
 New string: "€ 37 per dag" (EN "€ 37 per day", AR "€ 37 في اليوم"). Token changed: `space/section` 32.
 
-## 1d. Fourth pass (v4) — a new identity
+## 1d. Fourth pass (v4) — a new identity (palette part reverted, see 1e)
 
 Owner feedback on v3: "still polishing; I need a full redesign and a new identity." v4 changes the visual language of the whole app through the tokens (all 62 screens, both themes, three languages):
 
@@ -95,6 +95,10 @@ Owner feedback on v3: "still polishing; I need a full redesign and a new identit
 What did not change: the three colour jobs, the status colours' meaning, the voice, the demo dataset, the v3 structure (sky, CompassRing, CategoryTile, DayBars, Breakdown, chat charts).
 
 Pipeline: `extract.mjs` now emits a `font` token group (`sans`, `display`, `sans-ar`, `display-ar`) and every text token carries its family and role; `gen-theme.mjs` writes them to `theme/tokens.ts` (`font.display`, `font.displayArabic`) and `theme/tokens.css`; `capture.mjs` checks Manrope and Fraunces before shooting. The app still bundles IBM Plex through `@expo-google-fonts/ibm-plex-sans`; the implementation PR swaps it for Fraunces + Manrope (+ Noto Arabic) and reads `font.display` for the display styles.
+
+## 1e. v4b — the blue stays
+
+Owner ruling: keep the blue. The colour tokens of v4 (cream paper, plum brand, amber glow, re-tuned categories) are reverted to the original palette in both themes; everything else from v4 stays — Fraunces for figures, titles, wordmark and verdict word; Manrope for UI; Noto Arabic faces; pill chips; radius 14 / 20 / 28; avatar 14; the `font` token group and per-style families in the pipeline.
 
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
