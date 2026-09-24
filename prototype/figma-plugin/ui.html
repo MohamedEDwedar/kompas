@@ -39,7 +39,7 @@
 }
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
-  --space-screen:20px; --space-sheet:24px; --space-section:28px;
+  --space-screen:20px; --space-sheet:24px; --space-section:32px;
   --size-row:56px; --size-row-2:64px; --size-button:48px; --size-chip:28px; --size-fab:56px; --size-icon:20px; --size-icon-tab:24px; --size-avatar:40px; --size-tile:36px;
   --radius-button:12px; --radius-chip:8px; --radius-sheet:24px; --radius-input:12px; --radius-card:16px; --radius-hero:24px; --radius-tile:10px;
   --font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --font-family-ar:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;
@@ -197,6 +197,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .screen.sky.negative .sky-bg::before{background:radial-gradient(closest-side,rgba(255,255,255,.5),transparent 70%)}
 .screen.sky .scroll > *{position:relative}
 .screen.sky .scroll > .sky-bg{position:absolute}
+.screen.sky .header .t-title{display:none}
+.screen.sky .brandbar + .header{padding-top:2px;padding-bottom:0}
+.sky-bg{box-shadow:0 12px 32px rgba(20,28,51,.18)}
 .screen.sky .banner{margin-top:8px}
 .phone[data-sky="on"] .statusbar{background:var(--color-hero-1);color:#fff}
 .phone[data-sky="negative"] .statusbar{background:var(--color-hero-negative-1);color:#fff}
@@ -204,8 +207,13 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .hero.flat::before,.hero.flat::after{display:none}
 .hero.flat .grid{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hero.flat .grid .min{min-width:0}
-.hero.flat .t-hero{font-size:58px;line-height:62px;white-space:nowrap}
-.hero.flat.negative .t-hero{font-size:50px}
+.hero.flat .t-hero{font-size:52px;line-height:56px;white-space:nowrap}
+.hero.flat.negative .t-hero{font-size:46px}
+.hero.flat .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero.flat .head .pill{height:24px;font-size:11px;padding:0 9px}
+.hero.flat .num{margin-top:4px}
+.hero.flat .meta{margin-top:2px;font-size:14px;line-height:20px}
+.hero.flat .ringcol{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 11px/14px var(--font-family);color:rgba(255,255,255,.82);white-space:nowrap;flex:none}
 .hero.flat .t-hero .cents{font-size:30px}
 .hero.flat .hero-foot{align-items:center;margin-top:14px;font-size:13px;line-height:18px}
 .hero.flat .hero-foot .pill{height:28px;font-size:13px}
@@ -237,6 +245,14 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .daybars i.today{background:var(--color-brand)}
 .daybars i.zero{height:3px!important;background:var(--color-rule)}
 .daybars i.rest{height:3px;background:var(--color-rule)}
+.db-wrap{position:relative}
+.db-line{position:absolute;left:0;right:0;border-top:2px dashed var(--color-brand);opacity:.75;pointer-events:none}
+.db-line span{position:absolute;inset-inline-end:0;top:-20px;font:500 11px/14px var(--font-family);color:var(--color-brand);background:var(--color-brand-soft);padding:1px 7px;border-radius:8px}
+.daybars i.hi{background:var(--color-tight)}
+.mini-track{height:6px;border-radius:3px;background:color-mix(in srgb,var(--c,var(--color-brand)) 14%,transparent);margin-top:10px;width:100%;overflow:hidden;display:flex;gap:2px}
+.mini-track i{display:block;height:100%;background:var(--c,var(--color-brand));border-radius:3px}
+.mini-track i.dim{background:color-mix(in srgb,var(--c,var(--color-brand)) 45%,transparent)}
+.fig .side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 .daybars-foot{position:relative;display:flex;justify-content:space-between;font:400 12px/16px var(--font-family);color:var(--color-ink-2);margin-top:6px;border-top:1px solid var(--color-rule);padding-top:6px}
 .daybars-foot .now{position:absolute;inset-inline-start:var(--x);transform:translateX(-50%);color:var(--color-brand);font-weight:500}
 .phone[dir="rtl"] .daybars-foot .now{transform:translateX(50%)}
@@ -673,10 +689,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div id="today-banners"></div>
           <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
-              <span id="hero-ring" data-component="CompassRing"></span>
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
+              <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>dag 21 van 31</span></div>
             </div>
-            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="quick" data-component="QuickAction">
             <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
@@ -684,9 +699,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button>
           </div>
           <div class="figs" data-component="FigureTile">
-            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></button>
-            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
-            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="m">Klarna</div></button>
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><div class="side"><span id="bal-spark" data-component="Sparkline"></span><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 van € 1.830</span> <span>betaald</span></div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
           </div>
           <div id="today-spend" style="margin-top:10px"></div>
 
@@ -1353,10 +1368,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="banner" data-component="Banner"><div class="txt">Salaris ontvangen. Zet € 250 apart voor Buffer.<small>Periodieke overboeking op de 25e</small></div><button class="btn text" onclick="toast('Opent ABN AMRO')">Open ABN AMRO</button><button class="btn text" style="color:var(--color-ink-2)" onclick="toast('Gedaan')">Gedaan</button></div>
           <button class="hero flat" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div><div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div></div>
-              <span id="hero-ring-payday" data-component="CompassRing"></span>
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div><div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div></div>
+              <div class="ringcol"><span id="hero-ring-payday" data-component="CompassRing"></span><span>dag 1 van 31</span></div>
             </div>
-            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 1 van 31</span> · <span>salaris 24 okt</span></span></div>
           </button>
           <button class="card" style="width:100%;text-align:start;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:16px" onclick="go('review')" data-component="ReviewCard"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div style="flex:1"><div style="font-weight:500">Weekoverzicht klaar</div><div class="t-meta ink-2">2 minuten · 4 transacties om in te delen</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
@@ -1380,10 +1394,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="banner tight" data-component="Banner"><div class="txt">Bank niet bereikbaar. Je gegevens zijn van 3 dagen geleden.<small>Probeer later opnieuw</small></div><button class="btn text" onclick="go('settings-diagnostics')">Diagnose</button></div>
           <button class="hero flat negative" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">Je zit € 84 onder nul deze periode</div></div>
-              <span id="hero-ring-negative" data-component="CompassRing"></span>
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">Je zit € 84 onder nul deze periode</div></div>
+              <div class="ringcol"><span id="hero-ring-negative" data-component="CompassRing"></span><span>dag 21 van 31</span></div>
             </div>
-            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="figs" data-component="FigureTile">
             <div class="fig"><div class="k">Saldo</div><div class="n t-figure">€ 1.296,40</div><div class="m">3 dagen geleden</div></div>
@@ -2387,13 +2400,14 @@ function catTile(b){
 }
 /* DayBars: variable spend per day of the cycle (demo: sums to the € 642,70 of §11.2); remaining days are stubs. */
 const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
-function daybars(vals, days){
-  const mx = Math.max(...vals);
-  return `<div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
+function daybars(vals, days, allowance){
+  const mx = Math.max(...vals, allowance ? allowance*1.15 : 0);
+  const line = allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per dag</span></div>` : '';
+  return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
 }
 function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Uitgaven deze periode</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per dag gemiddeld</span></div>`; }
-function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days)}</div>`; }
-function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days)}${stackBar(spendItems())}</div>`; }
+function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}</div>`; }
+function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}${stackBar(spendItems())}</div>`; }
 function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; return items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
@@ -2413,6 +2427,7 @@ function spark(pts, w=80, h=28, c, full=false){
 function renderToday(){
   $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 96, 9, { light:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
   $('#today-spend').innerHTML = spendCard();
+  $('#bal-spark').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 96, 30, 'var(--color-brand)');
   $('#today-cats').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
   /* slice(0,1): the most recent day. Was slice(0,2) when that same day was split across two groups. */
   $('#today-tx').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
@@ -2838,6 +2853,7 @@ setLang(['en','nl','ar'].includes(urlLang) ? urlLang : ['nl','ar'].includes(save
 <script>
 /* ===== Strings for the screens added from the build spec (F31–F35) and the spec states ===== */
 Object.assign(EN, {
+'€ 37 per dag':'€ 37 per day',
 'opgezocht: periodeoverzicht':'looked up: period overview',
 'Uitgaven deze periode':'Spending this period','€ 31 per dag gemiddeld':'€ 31 per day on average','dagen':'days','per winkel':'per shop','Per bon':'Per receipt','Vergelijk met vorige periode':'Compare with last period','Verdeling':'Breakdown','Trend':'Trend',
 'nog 11 dagen':'11 days left','via e-mail':'via e-mail','snacks & drank · 3 bonnen · 23 % van je boodschappen':'snacks & drink · 3 receipts · 23 % of your groceries','Bekijk boodschappen':'View groceries','Verstuur':'Send',
@@ -2908,6 +2924,7 @@ RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · vo
   [/^([3-9]|10) actief$/, '$1 active'], [/^(\d+) actief$/, '$1 active']);
 
 Object.assign(AR, {
+'€ 37 per dag':'€ 37 في اليوم',
 'opgezocht: periodeoverzicht':'تم البحث: ملخص الفترة',
 'Uitgaven deze periode':'الإنفاق هذه الفترة','€ 31 per dag gemiddeld':'€ 31 في اليوم في المتوسط','dagen':'أيام','per winkel':'لكل متجر','Per bon':'لكل إيصال','Vergelijk met vorige periode':'قارن مع الفترة السابقة','Verdeling':'التوزيع','Trend':'الاتجاه',
 'nog 11 dagen':'متبقٍ 11 يومًا','via e-mail':'عبر البريد الإلكتروني','snacks & drank · 3 bonnen · 23 % van je boodschappen':'وجبات خفيفة ومشروبات · 3 إيصالات · 23 % من بقالتك','Bekijk boodschappen':'عرض البقالة','Verstuur':'إرسال',

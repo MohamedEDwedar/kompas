@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-24T19:43:35.245Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-24T19:54:58.903Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -105,7 +105,7 @@ export const space = {
   '8': 32,
   'screen': 20,
   'sheet': 24,
-  'section': 28,
+  'section': 32,
 } as const;
 
 export const radius = {

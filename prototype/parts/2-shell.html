@@ -74,10 +74,9 @@
           <div id="today-banners"></div>
           <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
-              <span id="hero-ring" data-component="CompassRing"></span>
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
+              <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>dag 21 van 31</span></div>
             </div>
-            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="quick" data-component="QuickAction">
             <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
@@ -85,9 +84,9 @@
             <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button>
           </div>
           <div class="figs" data-component="FigureTile">
-            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></button>
-            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
-            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="m">Klarna</div></button>
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><div class="side"><span id="bal-spark" data-component="Sparkline"></span><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 van € 1.830</span> <span>betaald</span></div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
           </div>
           <div id="today-spend" style="margin-top:10px"></div>
 

@@ -67,6 +67,17 @@ States: payday (ring at day 1, banner on the sky), negative (red sky, red rings 
 
 New strings (NL → EN/AR): "Uitgaven deze periode", "€ 31 per dag gemiddeld", "dagen", "per winkel", "Per bon", "Vergelijk met vorige periode", "Verdeling", "Trend", "opgezocht: periodeoverzicht".
 
+## 1c. Third pass (v3) — shorter header, denser data
+
+Owner feedback on v2: the header idea works but is too tall; data visualisation and separation still need more.
+
+- **Sky height −35 %** (≈ 330 → ≈ 200 px before the first card): the "Vandaag" title is dropped on sky screens (the tab bar and brand bar already say where you are), the sync line sits directly under the brand bar, the hero figure is 52 px, the "Hoe is dit berekend?" pill moves beside the label, and "dag 21 van 31" becomes the caption under the ring. The curved sky edge gets a soft shadow so the content layer reads as a separate plane.
+- **DayBars gains the allowance line**: a dashed brand line at € 37 per day with a label; days above the allowance are drawn in `tight`. The same chart heads Transactions.
+- **Balance tile** carries a 7-day balance sparkline; **Fixed costs** shows a paid-so-far track ("€ 680 van € 1.830 betaald") above the next commitment and its status chip; **Openstaand** shows the two Klarna purchases as a two-segment track with their names and amounts.
+- **Separation**: `space/section` 28 → 32 (matches §4 SectionHeader), so zones (figures · this period · budgets · to confirm · latest) breathe.
+
+New string: "€ 37 per dag" (EN "€ 37 per day", AR "€ 37 في اليوم"). Token changed: `space/section` 32.
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).

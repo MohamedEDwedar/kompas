@@ -1,4 +1,4 @@
-/* GENERATED from design/tokens.json on 2026-09-24T19:43:35.245Z. Do not edit. */
+/* GENERATED from design/tokens.json on 2026-09-24T19:54:58.903Z. Do not edit. */
 :root, [data-theme="light"] {
   --color-paper: #F2F4FA;
   --color-sheet: #FFFFFF;
@@ -49,7 +49,7 @@
   --space-8: 32px;
   --space-screen: 20px;
   --space-sheet: 24px;
-  --space-section: 28px;
+  --space-section: 32px;
   --radius-button: 12px;
   --radius-chip: 8px;
   --radius-sheet: 24px;

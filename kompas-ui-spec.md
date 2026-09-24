@@ -124,7 +124,7 @@ Contrast: all text tokens ≥ 4.5:1 on their surface; status and category colour
 No letter-spacing changes except the hero (−0.02 em), `amount-xl` (−0.01 em), titles and the wordmark (−0.02 em). No all-caps.
 
 ### 2.3 Spacing, shape, elevation
-- 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 28. Sheet padding 24. Card padding 16 (lists 4 / 16).
+- 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 32. Sheet padding 24. Card padding 16 (lists 4 / 16).
 - Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 24 · sheets 24 (top corners) · pills (filter chips, cycle selector, search field, suggestion chips, composer) fully round · app icon 22 %.
 - Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 18 40 hero-1 30 %` + `0 2 6 hero-1 16 %`. Header icon buttons carry a `rule` hairline instead of a shadow. Dark mode uses black-based shadows (except `shadow/sheet`).
 
@@ -237,19 +237,19 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **MoneyText** — props: `cents`, `size` (hero | l | m | meta), `sign` (none | plus). Renders `€ 1.234,56` with tabular figures; hero variant renders cents at 26 px on the same baseline. Never wraps.
 
-**Sky** — the header surface of Today and its states: the screen background is `hero-1`; inside the scroll a `sky-bg` layer (gradient `hero-1 → hero-2` at 160°, two glows, radius 0 0 32 32) ends 44 px under the hero, so the first card overlaps its curved edge. Brand bar and title turn white, icon buttons become glass (white 14 % fill, white 22 % border). Negative state: `hero-negative-1 → over`.
+**Sky** — the header surface of Today and its states: no screen title (the brand bar and the active tab name the screen), the SyncStatus line directly under the brand bar; the screen background is `hero-1`; inside the scroll a `sky-bg` layer (gradient `hero-1 → hero-2` at 160°, two glows, radius 0 0 32 32) ends 44 px under the hero, so the first card overlaps its curved edge. Brand bar and title turn white, icon buttons become glass (white 14 % fill, white 22 % border). Negative state: `hero-negative-1 → over`.
 
 **CompassRing** — SVG progress ring, stroke 6–9 px, round caps, track = colour at 16 %; optional **pace tick** (2.5 px line across the ring at the elapsed fraction — the north tick of the logo). Sizes: 96 px on the sky (white, "11 / dagen" inside), 56 px in CategoryTile ("65 %" inside).
 
 **CategoryTile** — Card, two per row: ring (fill = spent ÷ limit in the category colour; `tight` / `over` colour when the status says so; tick at elapsed) with the status chip beside it, category name (15 px 500), "**€ 312** van € 480" (18 px 600). Over: ring in `over` and the chip reads "+ € 6". Tap → Insights category.
 
-**DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, zero days and remaining days as 3-px stubs); axis with cycle start, "vandaag" under today's bar, cycle end.
+**DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, days above the daily allowance in `tight`, zero days and remaining days as 3-px stubs); a dashed `brand` **allowance line** with a `brand-soft` label ("€ 37 per dag"); axis with cycle start, "vandaag" under today's bar, cycle end.
 
 **Breakdown** — Card on Insights: "Verdeling" + the delta sentence in `ink-2`; a 172 px donut of every variable category (stroke 6.5, round caps) with the total in the centre; a ranked legend: dot · name · share bar · amount · %.
 
 **MiniBars** — inside a chat answer figure: up to five rows of name · bar (category colour) · amount, scaled to the largest.
 
-**HeroNumber** — **flat** variant on the sky (no card, 58 px figure, label above, meta below, CompassRing at the trailing side, foot row with the "Hoe is dit berekend?" pill and "dag 21 van 31 · salaris 24 sep"). Card variant (WhatIfResult, design-system page): gradient card (`hero-1 → hero-2`, radius 24, a `hero-glow` glow top-trailing and a `brand-deep` glow bottom-leading) with a head row (label left, a glass pill "Hoe is dit berekend?" right — the pill is the visible affordance, the whole card opens the sheet), MoneyText(hero), `meta` line (15 px), an 8-px **cycle bar** (white fill + 16-px dot at elapsed fraction) and a foot row in 12/16 500 at 82 % white (cycle start · "dag 21 van 31" · payday) ("€ 37 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
+**HeroNumber** — **flat** variant on the sky (no card, 52 px figure; head row = label + the "Hoe is dit berekend?" pill; meta below; CompassRing at the trailing side with "dag 21 van 31" as its caption). Card variant (WhatIfResult, design-system page): gradient card (`hero-1 → hero-2`, radius 24, a `hero-glow` glow top-trailing and a `brand-deep` glow bottom-leading) with a head row (label left, a glass pill "Hoe is dit berekend?" right — the pill is the visible affordance, the whole card opens the sheet), MoneyText(hero), `meta` line (15 px), an 8-px **cycle bar** (white fill + 16-px dot at elapsed fraction) and a foot row in 12/16 500 at 82 % white (cycle start · "dag 21 van 31" · payday) ("€ 37 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
 
 **PaceRuler** — the signature component. Rulers always sit on a Card with hairlines between them. A 10-px track tinted with the category colour, an 8-px round category dot before the label, a solid category-colour fill (tight → `tight`, over → `over` at 100 % on an `over-bg` track) from 0 to `spent/limit`, and a 2‑px `ink` tick at `elapsed` (fraction of cycle passed). Right‑aligned MoneyText `spent` of `limit` in `meta`. Variants: with label (category name left) · compact (no label, used in rows). States: fine · tight · over (fill turns solid status colour when over; fill extends to 100% and a small "+ € 32" appears after the limit).
 
@@ -273,7 +273,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **QuickAction** — one Card holding three equal segments separated by hairlines; each segment is a 40-px brand-tinted icon tile over a 13 px label: "Check", "Wens", "Contant". Icons are brand blue only — never a category colour.
 
-**FigureTile** — Card with kicker (`kicker`, `ink-2`), figure (`figure`) and one meta line (13 px, `ink-2`, may hold a status chip). Variants: **wide** (full width, the meta and a trailing brand link such as "2 rekeningen ›" on one row) · half (two per row). Today uses wide for Saldo, then Vaste lasten and Openstaand side by side.
+**FigureTile** — Card with kicker (`kicker`, `ink-2`), figure (`figure`), an optional 6-px **mini track** (single fill, or segments for parts of a whole) or Sparkline, and one or two meta lines (13 px, `ink-2`, may hold a status chip). Today: Saldo (7-day balance sparkline, "2 rekeningen ›"), Vaste lasten (paid-so-far track in `cat/wonen`, "€ 680 van € 1.830 betaald", "Huur, 24 sep" + status chip), Openstaand (two-segment track in `cat/openstaand`, "Klarna · Zalando € 103 · Coolblue € 309"). Variants: **wide** (full width, the meta and a trailing brand link such as "2 rekeningen ›" on one row) · half (two per row). Today uses wide for Saldo, then Vaste lasten and Openstaand side by side.
 
 **PeriodBar** — Card on Transactions: kicker "Variabel deze periode" left, the period total (`figure`) right, then a **StackBar**.
 

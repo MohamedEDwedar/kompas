@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-24T19:43:35.245Z",
+  "generated": "2026-09-24T19:54:58.903Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 887,
+  "count": 888,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2159,6 +2159,11 @@
       "nl": "discretionair",
       "en": "discretionary",
       "ar": "الإنفاق الحر"
+    },
+    "eur-37-per-dag": {
+      "nl": "€ 37 per dag",
+      "en": "€ 37 per day",
+      "ar": "€ 37 في اليوم"
     },
     "opgezocht-periodeoverzicht": {
       "nl": "opgezocht: periodeoverzicht",
