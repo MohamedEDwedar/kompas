@@ -34,7 +34,7 @@ Defaults implied by the answers, so no plan has to ask again: language follows t
 
 | # | Question | Decision | Binds |
 |---|---|---|---|
-| 20 | Visual upgrade of the four key screens | **Prototype and UI spec updated first** (`kompas-ui-spec.md` §1.3, §2.2–2.3, §4, §5.2/5.3/5.18/5.19a/5.23, §12 item 12; findings in `docs/design-audit-2026-09-24.md`). Tokens regenerated (`text/hero` 52/56, `text/amount` 600, `radius/hero` 24; new `amount-xl`, `figure`, `kicker`). **Awaiting owner review**: reference screenshots are not regenerated and no screen code changed yet — `capture-run.mjs` and the component/screen re-implementation follow the review, in one PR per screen family, per AGENTS.md §5. | Next UI PRs |
+| 20 | Visual upgrade of the four key screens | **Prototype and UI spec updated first** (v2 after owner feedback: full-bleed sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, charts inside chat answers) (`kompas-ui-spec.md` §1.3, §2.2–2.3, §4, §5.2/5.3/5.18/5.19a/5.23, §12 item 12; findings in `docs/design-audit-2026-09-24.md`). Tokens regenerated (`text/hero` 52/56, `text/amount` 600, `radius/hero` 24; new `amount-xl`, `figure`, `kicker`). **Awaiting owner review**: reference screenshots are not regenerated and no screen code changed yet — `capture-run.mjs` and the component/screen re-implementation follow the review, in one PR per screen family, per AGENTS.md §5. | Next UI PRs |
 
 ## To be recorded during execution (facts, not decisions)
 

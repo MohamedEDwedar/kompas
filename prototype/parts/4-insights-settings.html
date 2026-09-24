@@ -3,7 +3,12 @@
         <div class="header"><div class="h-left"><div class="t-title">Inzicht</div></div></div>
         <div class="scroll">
           <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Vorige periode"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 aug – 23 sep</span><button class="icon-btn" aria-label="Volgende periode"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="card" style="margin-top:14px;padding:16px 16px 14px" data-component="Headline"><div class="t-kicker ink-2">Variabel deze periode</div><div class="t-amount-xl" style="margin-top:2px">€ 642</div><div class="t-meta ink-2" style="margin-top:2px">+ € 120 ten opzichte van vorige periode</div><div id="insights-stack"></div></div>
+          <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
+            <div class="kv" style="align-items:center"><span class="t-section">Verdeling</span><span class="t-meta ink-2">+ € 120 ten opzichte van vorige periode</span></div>
+            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>Deze periode</small></div></div><div class="legend2" id="insights-legend"></div></div>
+          </div>
+          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Vergelijk</a></div>
+          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>okt '25</span><span>sep '26</span></div></div>
 
           <div class="section-header"><span class="t-section">Gepland vs werkelijk</span><a href="#" onclick="go('insights-category');return false">Alles</a></div>
           <div id="barpairs" data-component="BarPair"></div>
@@ -122,12 +127,21 @@
           <div class="t-title" style="margin-top:4px">Chat</div>
           <div class="t-meta ink-2" style="margin-top:2px">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</div>
           <div class="chat" data-component="ChatBubble">
+            <div class="bubble me">Waar ging mijn geld heen deze periode?</div>
+            <div class="bubble ai"><span class="mark-slot"></span><div class="body">
+              <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variabel deze periode</span> · <span>+ € 120 ten opzichte van vorige periode</span></div><div id="chat-stack"></div></div>
+              <p>Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één aankoop bij bol.com). Boodschappen bleven op je mediaan.</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: periodeoverzicht</div>
+              <div class="followups"><button onclick="go('insights-movers')">Stijgers en dalers</button><button onclick="toast('Vraag verstuurd')">Vergelijk met vorige periode</button></div>
+            </div></div>
             <div class="bubble me">Hoeveel gaf ik uit aan snacks?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drank · 3 bonnen · 23 % van je boodschappen</div></div>
+              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drank · 3 bonnen · 23 % van je boodschappen</div>
+                <div class="mini-bars" data-component="MiniBars"><div style="--c:var(--cat-boodschappen)"><span class="nm">Lidl</span><span class="b"><i style="width:100%"></i></span><span class="v">€ 38</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Albert Heijn</span><span class="b"><i style="width:58%"></i></span><span class="v">€ 22</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Jumbo</span><span class="b"><i style="width:29%"></i></span><span class="v">€ 11</span></div></div>
+              </div>
               <p>€ 71 aan snacks en drank op 3 bonnen deze periode, waarvan € 38 bij Lidl. Dat is 23 % van je boodschappen.</p>
               <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: bonnen deze periode</div>
-              <a href="#" class="answer-act" onclick="go('insights-groceries');return false">Bekijk boodschappen<svg class="i chev"><use href="#i-chev-r"/></svg></a>
+              <div class="followups"><button onclick="toast('Vraag verstuurd')">Per bon</button><button onclick="go('insights-groceries')">Bekijk boodschappen</button></div>
             </div></div>
           </div>
         </div>

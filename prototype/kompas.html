@@ -130,7 +130,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .t-meta,.phone[dir="rtl"] .row .main .l2,.phone[dir="rtl"] .row .main .l3,.phone[dir="rtl"] .kv .k{font-size:15px}
 .phone[dir="rtl"] .t-amount,.phone[dir="rtl"] .t-amount-l,.phone[dir="rtl"] .t-hero,.phone[dir="rtl"] .amount-input,.phone[dir="rtl"] .hero-foot span,.phone[dir="rtl"] .statusbar,.phone[dir="rtl"] .alert .time,.phone[dir="rtl"] .day-head .money,.phone[dir="rtl"] .tbl td:not(:first-child),.phone[dir="rtl"] .legend .money,.phone[dir="rtl"] .health .n,.phone[dir="rtl"] .sync,.phone[dir="rtl"] #s-settings-telegram .kv .k,.phone[dir="rtl"] #s-settings-telegram .toggle .t-meta{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .hero .num,.phone[dir="rtl"] .amount-input{text-align:start}
-.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
+.phone[dir="rtl"] .ring .in b,.phone[dir="rtl"] .cat-tile .amt,.phone[dir="rtl"] .legend2 .v,.phone[dir="rtl"] .legend2 .p,.phone[dir="rtl"] .mini-bars .v,.phone[dir="rtl"] .donut-center,.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
 .phone[dir="rtl"] .ruler .tick{transform:translateX(100%)}
@@ -180,6 +180,91 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .hero.negative{background:linear-gradient(135deg,var(--color-hero-negative-1),var(--color-over))}
 .hero .num.ink-3{color:rgba(255,255,255,.5)}
 .hero .link{color:#fff;text-decoration:underline}
+
+/* Sky: full-bleed gradient header on Today (brand bar, title and hero share one surface; cards float up over its curved edge) */
+.screen.sky{background:var(--color-hero-1)}
+.screen.sky.negative{background:var(--color-hero-negative-1)}
+.screen.sky .wordmark,.screen.sky .t-title{color:#fff}
+.screen.sky .sync{color:rgba(255,255,255,.85)}
+.screen.sky .icon-btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff}
+.screen.sky .icon-btn .count{border-color:var(--color-hero-1)}
+.screen.sky .mark-sm{box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.screen.sky .scroll{position:relative;background:var(--color-paper)}
+.sky-bg{position:absolute;left:0;right:0;top:0;height:var(--sky-h,236px);background:linear-gradient(160deg,var(--color-hero-1) 0%,var(--color-hero-2) 100%);border-radius:0 0 32px 32px;overflow:hidden;pointer-events:none}
+.sky-bg::before{content:"";position:absolute;inset-inline-end:-80px;top:-120px;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,var(--color-hero-glow),transparent 70%);opacity:.55}
+.sky-bg::after{content:"";position:absolute;inset-inline-start:-100px;bottom:-160px;width:320px;height:320px;border-radius:50%;background:radial-gradient(closest-side,var(--color-brand-deep),transparent 70%);opacity:.6}
+.screen.sky.negative .sky-bg{background:linear-gradient(160deg,var(--color-hero-negative-1) 0%,var(--color-over) 100%)}
+.screen.sky.negative .sky-bg::before{background:radial-gradient(closest-side,rgba(255,255,255,.5),transparent 70%)}
+.screen.sky .scroll > *{position:relative}
+.screen.sky .scroll > .sky-bg{position:absolute}
+.screen.sky .banner{margin-top:8px}
+.phone[data-sky="on"] .statusbar{background:var(--color-hero-1);color:#fff}
+.phone[data-sky="negative"] .statusbar{background:var(--color-hero-negative-1);color:#fff}
+.hero.flat{background:none;box-shadow:none;border-radius:0;padding:2px 0 0;margin-top:0;overflow:visible}
+.hero.flat::before,.hero.flat::after{display:none}
+.hero.flat .grid{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hero.flat .grid .min{min-width:0}
+.hero.flat .t-hero{font-size:58px;line-height:62px;white-space:nowrap}
+.hero.flat.negative .t-hero{font-size:50px}
+.hero.flat .t-hero .cents{font-size:30px}
+.hero.flat .hero-foot{align-items:center;margin-top:14px;font-size:13px;line-height:18px}
+.hero.flat .hero-foot .pill{height:28px;font-size:13px}
+
+/* CompassRing: progress ring with an optional pace tick (the north tick of the logo) */
+.ring{position:relative;flex:none}
+.ring svg{width:100%;height:100%;display:block}
+.ring .tr{fill:none;stroke:color-mix(in srgb,var(--c) 16%,transparent)}
+.ring .fl{fill:none;stroke:var(--c)}
+.ring .tk{stroke:var(--color-ink);stroke-width:2.5;stroke-linecap:round}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
+.ring .in b{font:600 26px/28px var(--font-family)}
+.ring .in small{font:500 11px/14px var(--font-family);opacity:.85}
+.ring.light .tr{stroke:rgba(255,255,255,.22)} .ring.light .fl{stroke:#fff} .ring.light .tk{stroke:var(--color-hero-glow)} .ring.light .in{color:#fff}
+
+/* CategoryTile: budget tile with a compass ring (spent fraction, tick at elapsed fraction) */
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat-tile{background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;color:var(--color-ink);min-width:0}
+.cat-tile .top{display:flex;justify-content:space-between;align-items:flex-start;width:100%;gap:8px}
+.cat-tile .ring{width:56px;height:56px}
+.cat-tile .ring .in{font:600 12px/14px var(--font-family)}
+.cat-tile .name{font:500 15px/20px var(--font-family);margin-top:2px}
+.cat-tile .amt{font:600 18px/24px var(--font-family);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat-tile .amt span{color:var(--color-ink-2);font-weight:400;font-size:13px}
+
+/* DayBars: one bar per day of the cycle, today solid, remaining days as stubs */
+.daybars{display:flex;align-items:flex-end;gap:3px;height:72px;margin-top:14px}
+.daybars i{flex:1;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--color-brand) 42%,transparent);min-height:3px}
+.daybars i.today{background:var(--color-brand)}
+.daybars i.zero{height:3px!important;background:var(--color-rule)}
+.daybars i.rest{height:3px;background:var(--color-rule)}
+.daybars-foot{position:relative;display:flex;justify-content:space-between;font:400 12px/16px var(--font-family);color:var(--color-ink-2);margin-top:6px;border-top:1px solid var(--color-rule);padding-top:6px}
+.daybars-foot .now{position:absolute;inset-inline-start:var(--x);transform:translateX(-50%);color:var(--color-brand);font-weight:500}
+.phone[dir="rtl"] .daybars-foot .now{transform:translateX(50%)}
+
+/* Large donut with a two-column legend (Insights breakdown) */
+.donut-lg{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:12px}
+.donut-lg .donut-box,.donut-lg .donut{width:172px;height:172px}
+.donut-lg .donut-center{font:600 28px/32px var(--font-family)}
+.donut-lg .donut-center small{font:400 13px/16px var(--font-family)}
+.legend2{display:grid;grid-template-columns:1fr;gap:9px;width:100%;font-size:14px}
+.legend2 div{display:flex;align-items:center;gap:10px;min-width:0}
+.legend2 i.dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.legend2 .nm{width:112px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend2 .sb{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 14%,transparent);overflow:hidden}
+.legend2 .sb i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:3px}
+.legend2 .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend2 .p{color:var(--color-ink-2);font-size:12px;width:34px;text-align:end;font-variant-numeric:tabular-nums}
+
+/* MiniBars + follow-ups inside a chat answer */
+.mini-bars{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mini-bars div{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;font-size:14px}
+.mini-bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-bars .b{height:10px;border-radius:5px;background:color-mix(in srgb,var(--c) 16%,transparent);position:relative}
+.mini-bars .b i{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:5px;background:var(--c)}
+.mini-bars .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.followups{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.followups button{height:32px;padding:0 12px;border-radius:16px;background:var(--color-brand-soft);color:var(--color-brand);font:500 13px/18px var(--font-family)}
+.answer-fig .stack{margin-top:10px}
 
 /* QuickAction */
 .quick{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;background:var(--color-sheet);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:6px}
@@ -574,7 +659,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <div class="statusbar"><span>14:02</span><span>13 sep</span></div>
 
       <!-- ================= TODAY (data) ================= -->
-      <section class="screen" id="s-today" data-tab="today" data-component="Screen/Today">
+      <section class="screen sky" id="s-today" data-tab="today" data-component="Screen/Today">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync" id="sync" data-component="SyncStatus">bijgewerkt 14:02</div></div>
           <div class="h-icons">
@@ -583,14 +668,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll" id="today-scroll">
+        <div class="scroll" id="today-scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div id="today-banners"></div>
-          <button class="hero" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
-            <div class="head"><div class="label">Vrij te besteden</div><span class="pill">Hoe is dit berekend?</span></div>
-            <div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div>
-            <div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div>
-            <div class="hero-bar"><i style="width:67.7%"></i><b style="inset-inline-start:67.7%"></b></div>
-            <div class="hero-foot"><span>24 aug</span><span>dag 21 van 31</span><span>salaris 24 sep</span></div>
+          <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
+              <span id="hero-ring" data-component="CompassRing"></span>
+            </div>
+            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="quick" data-component="QuickAction">
             <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
@@ -602,9 +688,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
             <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="m">Klarna</div></button>
           </div>
+          <div id="today-spend" style="margin-top:10px"></div>
 
           <div class="section-header"><span class="t-section">Budgetten <small>nog 11 dagen</small></span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div class="card" id="today-rulers" style="padding:2px 16px"></div>
+          <div class="cat-grid" id="today-cats"></div>
 
           <div class="section-header"><span class="t-section">Te bevestigen</span></div>
           <div class="list card" data-component="ListRow">
@@ -929,7 +1016,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header"><div class="h-left"><div class="t-title">Inzicht</div></div></div>
         <div class="scroll">
           <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Vorige periode"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 aug – 23 sep</span><button class="icon-btn" aria-label="Volgende periode"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
-          <div class="card" style="margin-top:14px;padding:16px 16px 14px" data-component="Headline"><div class="t-kicker ink-2">Variabel deze periode</div><div class="t-amount-xl" style="margin-top:2px">€ 642</div><div class="t-meta ink-2" style="margin-top:2px">+ € 120 ten opzichte van vorige periode</div><div id="insights-stack"></div></div>
+          <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
+            <div class="kv" style="align-items:center"><span class="t-section">Verdeling</span><span class="t-meta ink-2">+ € 120 ten opzichte van vorige periode</span></div>
+            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>Deze periode</small></div></div><div class="legend2" id="insights-legend"></div></div>
+          </div>
+          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Vergelijk</a></div>
+          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>okt '25</span><span>sep '26</span></div></div>
 
           <div class="section-header"><span class="t-section">Gepland vs werkelijk</span><a href="#" onclick="go('insights-category');return false">Alles</a></div>
           <div id="barpairs" data-component="BarPair"></div>
@@ -1048,12 +1140,21 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="t-title" style="margin-top:4px">Chat</div>
           <div class="t-meta ink-2" style="margin-top:2px">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</div>
           <div class="chat" data-component="ChatBubble">
+            <div class="bubble me">Waar ging mijn geld heen deze periode?</div>
+            <div class="bubble ai"><span class="mark-slot"></span><div class="body">
+              <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variabel deze periode</span> · <span>+ € 120 ten opzichte van vorige periode</span></div><div id="chat-stack"></div></div>
+              <p>Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één aankoop bij bol.com). Boodschappen bleven op je mediaan.</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: periodeoverzicht</div>
+              <div class="followups"><button onclick="go('insights-movers')">Stijgers en dalers</button><button onclick="toast('Vraag verstuurd')">Vergelijk met vorige periode</button></div>
+            </div></div>
             <div class="bubble me">Hoeveel gaf ik uit aan snacks?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drank · 3 bonnen · 23 % van je boodschappen</div></div>
+              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drank · 3 bonnen · 23 % van je boodschappen</div>
+                <div class="mini-bars" data-component="MiniBars"><div style="--c:var(--cat-boodschappen)"><span class="nm">Lidl</span><span class="b"><i style="width:100%"></i></span><span class="v">€ 38</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Albert Heijn</span><span class="b"><i style="width:58%"></i></span><span class="v">€ 22</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Jumbo</span><span class="b"><i style="width:29%"></i></span><span class="v">€ 11</span></div></div>
+              </div>
               <p>€ 71 aan snacks en drank op 3 bonnen deze periode, waarvan € 38 bij Lidl. Dat is 23 % van je boodschappen.</p>
               <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: bonnen deze periode</div>
-              <a href="#" class="answer-act" onclick="go('insights-groceries');return false">Bekijk boodschappen<svg class="i chev"><use href="#i-chev-r"/></svg></a>
+              <div class="followups"><button onclick="toast('Vraag verstuurd')">Per bon</button><button onclick="go('insights-groceries')">Bekijk boodschappen</button></div>
             </div></div>
           </div>
         </div>
@@ -1238,7 +1339,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
       </section>
       <!-- ================= TODAY: payday + Sunday ================= -->
-      <section class="screen" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
+      <section class="screen sky" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
           <div class="h-icons">
@@ -1247,24 +1348,24 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Salaris ontvangen. Zet € 250 apart voor Buffer.<small>Periodieke overboeking op de 25e</small></div><button class="btn text" onclick="toast('Opent ABN AMRO')">Open ABN AMRO</button><button class="btn text" style="color:var(--color-ink-2)" onclick="toast('Gedaan')">Gedaan</button></div>
-          <button class="hero" onclick="openSheet('sh-explain')">
-            <div class="head"><div class="label">Vrij te besteden</div><span class="pill">Hoe is dit berekend?</span></div>
-            <div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div>
-            <div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div>
-            <div class="hero-bar"><i style="width:3%"></i><b style="inset-inline-start:3%"></b></div>
-            <div class="hero-foot"><span>24 sep</span><span>dag 1 van 31</span><span>salaris 24 okt</span></div>
+          <button class="hero flat" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div><div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div></div>
+              <span id="hero-ring-payday" data-component="CompassRing"></span>
+            </div>
+            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 1 van 31</span> · <span>salaris 24 okt</span></span></div>
           </button>
-          <div class="section-header"><span class="t-section">Weekoverzicht</span></div>
-          <button class="card" style="width:100%;text-align:start;padding:14px 16px;display:flex;gap:12px;align-items:center" onclick="go('review')" data-component="ReviewCard"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div style="flex:1"><div style="font-weight:500">Weekoverzicht klaar</div><div class="t-meta ink-2">2 minuten · 4 transacties om in te delen</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <button class="card" style="width:100%;text-align:start;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:16px" onclick="go('review')" data-component="ReviewCard"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div style="flex:1"><div style="font-weight:500">Weekoverzicht klaar</div><div class="t-meta ink-2">2 minuten · 4 transacties om in te delen</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div class="card" id="today-rulers-payday" style="padding:2px 16px"></div>
+          <div class="cat-grid" id="today-cats-payday"></div>
         </div>
       </section>
 
       <!-- ================= TODAY: negative / income missing / stale ================= -->
-      <section class="screen" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
+      <section class="screen sky negative" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
           <div class="h-icons">
@@ -1273,27 +1374,28 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner over" data-component="Banner"><div class="txt">Salaris nog niet ontvangen<small>verwacht 24 sep</small></div><button class="btn text" onclick="openSheet('sh-income')">Bekijk</button></div>
           <div class="banner tight" data-component="Banner"><div class="txt">Bank niet bereikbaar. Je gegevens zijn van 3 dagen geleden.<small>Probeer later opnieuw</small></div><button class="btn text" onclick="go('settings-diagnostics')">Diagnose</button></div>
-          <button class="hero negative" onclick="openSheet('sh-explain')">
-            <div class="head"><div class="label">Vrij te besteden</div><span class="pill">Hoe is dit berekend?</span></div>
-            <div class="num t-hero">− € 84,<span class="cents">10</span></div>
-            <div class="meta">Je zit € 84 onder nul deze periode</div>
-            <div class="hero-bar"><i style="width:100%"></i><b style="inset-inline-start:67.7%"></b></div>
-            <div class="hero-foot"><span>24 aug</span><span>dag 21 van 31</span><span>salaris 24 sep</span></div>
+          <button class="hero flat negative" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">Je zit € 84 onder nul deze periode</div></div>
+              <span id="hero-ring-negative" data-component="CompassRing"></span>
+            </div>
+            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="figs" data-component="FigureTile">
             <div class="fig"><div class="k">Saldo</div><div class="n t-figure">€ 1.296,40</div><div class="m">3 dagen geleden</div></div>
             <button class="fig" onclick="go('plan-fixed-detail')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip over sm">€ 210 tekort</span></div></button>
           </div>
           <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div class="card" id="today-rulers-negative" style="padding:2px 16px"></div>
+          <div class="cat-grid" id="today-cats-negative"></div>
         </div>
       </section>
 
       <!-- ================= TODAY: no payday ================= -->
-      <section class="screen" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
+      <section class="screen sky" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
           <div class="h-icons">
@@ -1302,9 +1404,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:168px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
-          <div class="hero">
+          <div class="hero flat">
             <div class="label">Vrij te besteden</div>
             <div class="num t-hero ink-3">—</div>
             <button class="link body" onclick="openSheet('sh-income')" style="color:#fff;text-decoration:underline;background:none;border:0;padding:0">Stel je salarisdag in</button>
@@ -2270,9 +2373,28 @@ function stackBar(items){
   return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
 }
 const spendItems = () => BUDGETS.map(b=>[b.name,b.spent,catVar(b.name)]);
-function periodBar(){
-  return `<div class="card period" data-component="PeriodBar"><div class="top"><span class="t-kicker ink-2">Variabel deze periode</span><span class="t-figure">${eur(BUDGETS.reduce((a,b)=>a+b.spent,0))}</span></div>${stackBar(spendItems())}</div>`;
+/* CompassRing: progress ring; opts.tick (0-1) draws the pace tick, opts.light for the sky, opts.inner for centre content. */
+function ring(pct, c, size, stroke, opts={}){
+  const r = (size-stroke)/2, C = 2*Math.PI*r, cx = size/2; let tick = '';
+  if (opts.tick != null){ const a = (opts.tick*360-90)*Math.PI/180, r1 = r-stroke*.9, r2 = r+stroke*.9; tick = `<line class="tk" x1="${(cx+r1*Math.cos(a)).toFixed(1)}" y1="${(cx+r1*Math.sin(a)).toFixed(1)}" x2="${(cx+r2*Math.cos(a)).toFixed(1)}" y2="${(cx+r2*Math.sin(a)).toFixed(1)}"/>`; }
+  return `<div class="ring${opts.light?' light':''}" style="width:${size}px;height:${size}px;--c:${c}" aria-hidden="true"><svg viewBox="0 0 ${size} ${size}"><circle class="tr" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}"/><circle class="fl" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,pct)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${cx} ${cx})"/>${tick}</svg><div class="in">${opts.inner||''}</div></div>`;
 }
+/* CategoryTile: budget tile — ring = spent/limit in the category colour (status colour when tight/over), tick = elapsed fraction of the cycle. */
+function catTile(b){
+  const st = statusOf(b), pct = b.spent/b.limit, c = st==='over' ? 'var(--color-over)' : st==='tight' ? 'var(--color-tight)' : catVar(b.name);
+  const label = { fine:'op schema', tight:'voor op schema', over:'over' }[st];
+  return `<button class="cat-tile" data-component="CategoryTile" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} van ${b.limit} euro, ${label}"><div class="top">${ring(pct, c, 56, 6, { tick: CYCLE.elapsed/CYCLE.days, inner:`${Math.round(pct*100)} %` })}<span class="chip ${st} sm">${st==='over' ? '+ '+eur0(b.spent-b.limit) : label}</span></div><div class="name">${b.name}</div><div class="amt">${eur0(b.spent)} <span>van ${eur0(b.limit)}</span></div></button>`;
+}
+/* DayBars: variable spend per day of the cycle (demo: sums to the € 642,70 of §11.2); remaining days are stubs. */
+const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
+function daybars(vals, days){
+  const mx = Math.max(...vals);
+  return `<div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
+}
+function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Uitgaven deze periode</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per dag gemiddeld</span></div>`; }
+function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days)}</div>`; }
+function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days)}${stackBar(spendItems())}</div>`; }
+function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; return items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
 // style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
@@ -2289,7 +2411,9 @@ function spark(pts, w=80, h=28, c, full=false){
 
 /* ===== Render ===== */
 function renderToday(){
-  $('#today-rulers').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4]].map(b=>ruler(b)).join('');
+  $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 96, 9, { light:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
+  $('#today-spend').innerHTML = spendCard();
+  $('#today-cats').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
   /* slice(0,1): the most recent day. Was slice(0,2) when that same day was split across two groups. */
   $('#today-tx').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 }
@@ -2335,7 +2459,12 @@ function renderBudgets(){
 }
 function renderInsights(){
   $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
-  $('#insights-stack').innerHTML = stackBar(spendItems());
+  $('#insights-donut').innerHTML = donutSvg(spendItems());
+  const vtot = spendItems().reduce((a,i)=>a+i[1],0);
+  $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
+  const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
+  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>mediaan € 594</span></div>`;
+  $('#chat-stack').innerHTML = stackBar(spendItems());
   const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
   $('#donut').innerHTML = kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
@@ -2421,12 +2550,16 @@ function go(id, push=true){
     $('#tabbar').style.display = sec.classList.contains('no-tabs') ? 'none' : '';
     $$('#tabbar [data-tab]').forEach(b=>{ if (b.dataset.tab===sec.dataset.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     sec.querySelector('.scroll')?.scrollTo(0,0);
+    $('#phone').dataset.sky = sec.classList.contains('sky') ? (sec.classList.contains('negative') ? 'negative' : 'on') : '';
+    skyFit(sec);
   }
   current = id;
   $$('#nav button').forEach(b=>{ if (b.dataset.go===id) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
   $('#stage-note').innerHTML = NOTES[id] ? NOTES[id] : '';
   try { location.hash = id; } catch(e){}
 }
+/* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
+function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (sb && hero) sb.style.height = (hero.offsetTop + hero.offsetHeight + 44) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
 function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
@@ -2502,8 +2635,10 @@ function provCalc(inp){ const v = parseFloat((inp.value||'0').replace('.','').re
 $$('.mark-slot').forEach(sl => { sl.outerHTML = MARK; });
 
 /* renderers */
-$('#today-rulers-payday').innerHTML = [ {...BUDGETS[0], spent:0}, {...BUDGETS[1], spent:0}, {...BUDGETS[4], spent:0} ].map(b=>ruler(b)).join('').replace(/data-status="\w+"/g,'data-status="fine"');
-$('#today-rulers-negative').innerHTML = [ {...BUDGETS[0], spent:400}, {...BUDGETS[1], spent:131}, {...BUDGETS[5], spent:199} ].map(b=>ruler(b)).join('');
+$('#today-cats-payday').innerHTML = [ {...BUDGETS[0], spent:0}, {...BUDGETS[1], spent:0}, {...BUDGETS[4], spent:0}, {...BUDGETS[5], spent:0} ].map(catTile).join('');
+$('#hero-ring-payday').innerHTML = ring(1/31, '#fff', 96, 9, { light:true, inner:'<b>31</b><small>dagen</small>' });
+$('#hero-ring-negative').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 96, 9, { light:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
+$('#today-cats-negative').innerHTML = [ {...BUDGETS[0], spent:400}, {...BUDGETS[1], spent:131}, {...BUDGETS[5], spent:199}, {...BUDGETS[4], spent:41} ].map(catTile).join('');
 $('#today-tx-nopayday').innerHTML = TX.slice(0,2).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 $('#fixed-spark').innerHTML = spark([1100,1100,1100,1100,1100,1100,1100,1150,1150,1150,1150,1150], 340, 60, 'var(--cat-wonen)', true);
 $('#product-spark').innerHTML = spark([9.8,10.4,11.4,10.9,12.1,11.6,12.8,12.2,13.4,11.1,13.9,14.2], 340, 60, 'var(--cat-boodschappen)', true);
@@ -2703,6 +2838,8 @@ setLang(['en','nl','ar'].includes(urlLang) ? urlLang : ['nl','ar'].includes(save
 <script>
 /* ===== Strings for the screens added from the build spec (F31–F35) and the spec states ===== */
 Object.assign(EN, {
+'opgezocht: periodeoverzicht':'looked up: period overview',
+'Uitgaven deze periode':'Spending this period','€ 31 per dag gemiddeld':'€ 31 per day on average','dagen':'days','per winkel':'per shop','Per bon':'Per receipt','Vergelijk met vorige periode':'Compare with last period','Verdeling':'Breakdown','Trend':'Trend',
 'nog 11 dagen':'11 days left','via e-mail':'via e-mail','snacks & drank · 3 bonnen · 23 % van je boodschappen':'snacks & drink · 3 receipts · 23 % of your groceries','Bekijk boodschappen':'View groceries','Verstuur':'Send',
 '*@klarna.com · 9 berichten':'*@klarna.com · 9 messages','+ € 3,10 vs vorige periode · stijgend':'+ € 3,10 vs last period · rising','+ € 6,10 vs vorige periode':'+ € 6,10 vs last period','1 rekening · geen koppeling':'1 account · no connection','1 rekening · vernieuw toestemming':'1 account · renew consent','1,1 kg · € 2,37':'1,1 kg · € 2,37','12 actief':'12 active','12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)':'12 months · € 1.100 → € 1.150 since July (+ 4,5 %)','12 vaste lasten':'12 fixed costs','13 % van boodschappen · 9 bezoeken':'13 % of groceries · 9 visits','13e maand':'13th month','2 afzenders':'2 senders','2 afzenders gevonden':'2 senders found','2 aliassen':'2 aliases','2 inkomen':'2 income','2 koppelingen · 1 verloopt':'2 connections · 1 expiring','2 koppelingen · 3 rekeningen':'2 connections · 3 accounts','2 minuten · 4 transacties om in te delen':'2 minutes · 4 transactions to categorise','2 minuten. 4 transacties om in te delen.':'2 minutes. 4 transactions to categorise.','2 rekeningen · tot 12 mrt · bijgewerkt 14:02':'2 accounts · until 12 Mar · updated 14:02','23 aug · foto':'23 Aug · photo','24 aug – 23 sep tegenover de vorige periode':'24 Aug – 23 Sep against the previous period','24 aug · Betaalrekening NL•• •••• 1234':'24 Aug · Current account NL•• •••• 1234','26 aug · Lidl Plus':'26 Aug · Lidl Plus','3 dagen geleden':'3 days ago','3 × € 34,33 · volgende 5 okt':'3 × € 34,33 · next 5 Oct','33 % van variabel':'33 % of variable','47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100':'47 of 50 correct · 1,8 s average · € 0,002 per 100','5 contracten · 1 loopt binnenkort af':'5 contracts · 1 ends soon','6× deze periode · meestal zaterdag':'6× this period · usually Saturday','9 keer, mediaan € 4,20. Grootste lek.':'9 times, median € 4,20. Biggest leak.',
 'Aanbieder':'Provider','Aankoop toevoegen':'Add purchase','Aankopen':'Purchases','ABN AMRO betaal':'ABN AMRO current','ABN AMRO spaar':'ABN AMRO savings','actief':'active','Actief · 12':'Active · 12','admin':'admin','Afzender toevoegen? bol.com':'Add sender? bol.com','Afzender toevoegen? Thuisbezorgd':'Add sender? Thuisbezorgd','Afzenders':'Senders','al gekoppeld':'already connected','Alleen berichten van goedgekeurde afzenders worden gelezen. Adressen, telefoonnummers en IBAN\'s worden verwijderd voordat tekst naar de AI-aanbieder gaat. Bij verbreken worden alle berichtverwijzingen gewist.':'Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.','alleen lezen · laatste sync 13:58 · 4 nieuwe':'read-only · last sync 13:58 · 4 new','Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.':'Read-only. Kompas never sends, moves or deletes mail.','Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.':'Only subject and sender were read. On confirming, Kompas reads this sender\'s orders.','Alleen rekeningen met "Meetellen in budget" tellen mee.':'Only accounts with "Count in budget" are included.','alleen server':'server only','altijd aan':'always on','Andere (IMAP)':'Other (IMAP)','Andere aanbieders':'Other providers','Anders':'Other','anders':'other','API-sleutel':'API key','API-sleutel (DeepSeek)':'API key (DeepSeek)','APK & onderhoud over 24 dagen, niet gedekt':'MOT & maintenance in 24 days, not covered','april':'April','Artikel bewerken':'Edit item','Automatisch berekend; pas aan als je wilt':'Calculated automatically; adjust if you like','Autoverzekering · ANWB':'Car insurance · ANWB',
@@ -2771,6 +2908,8 @@ RULES.push([/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · vo
   [/^([3-9]|10) actief$/, '$1 active'], [/^(\d+) actief$/, '$1 active']);
 
 Object.assign(AR, {
+'opgezocht: periodeoverzicht':'تم البحث: ملخص الفترة',
+'Uitgaven deze periode':'الإنفاق هذه الفترة','€ 31 per dag gemiddeld':'€ 31 في اليوم في المتوسط','dagen':'أيام','per winkel':'لكل متجر','Per bon':'لكل إيصال','Vergelijk met vorige periode':'قارن مع الفترة السابقة','Verdeling':'التوزيع','Trend':'الاتجاه',
 'nog 11 dagen':'متبقٍ 11 يومًا','via e-mail':'عبر البريد الإلكتروني','snacks & drank · 3 bonnen · 23 % van je boodschappen':'وجبات خفيفة ومشروبات · 3 إيصالات · 23 % من بقالتك','Bekijk boodschappen':'عرض البقالة','Verstuur':'إرسال',
 '*@klarna.com · 9 berichten':'*@klarna.com · 9 رسائل','+ € 3,10 vs vorige periode · stijgend':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs vorige periode':'+ € 6,10 مقارنة بالفترة السابقة','1 rekening · geen koppeling':'حساب واحد · بلا ربط','1 rekening · vernieuw toestemming':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 actief':'12 نشطًا','12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 vaste lasten':'12 تكلفة ثابتة','13 % van boodschappen · 9 bezoeken':'13 % من البقالة · 9 زيارات','13e maand':'الشهر الثالث عشر','2 afzenders':'مرسلان','2 afzenders gevonden':'وُجد مرسلان','2 aliassen':'اسمان بديلان','2 inkomen':'2 دخل','2 koppelingen · 1 verloopt':'ربطان · واحد ينتهي','2 koppelingen · 3 rekeningen':'ربطان · 3 حسابات','2 minuten · 4 transacties om in te delen':'دقيقتان · 4 معاملات للتصنيف','2 minuten. 4 transacties om in te delen.':'دقيقتان. 4 معاملات للتصنيف.','2 rekeningen · tot 12 mrt · bijgewerkt 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 aug · foto':'23 أغسطس · صورة','24 aug – 23 sep tegenover de vorige periode':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 aug · Betaalrekening NL•• •••• 1234':'24 أغسطس · الحساب الجاري NL•• •••• 1234','26 aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 dagen geleden':'قبل 3 أيام','3 × € 34,33 · volgende 5 okt':'3 × € 34,33 · التالي 5 أكتوبر','33 % van variabel':'33 % من المتغير','47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracten · 1 loopt binnenkort af':'5 عقود · واحد ينتهي قريبًا','6× deze periode · meestal zaterdag':'6× هذه الفترة · غالبًا السبت','9 keer, mediaan € 4,20. Grootste lek.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
 'Aanbieder':'المزوّد','Aankoop toevoegen':'إضافة عملية شراء','Aankopen':'المشتريات','ABN AMRO betaal':'ABN AMRO جاري','ABN AMRO spaar':'ABN AMRO توفير','actief':'نشط','Actief · 12':'نشط · 12','admin':'إداري','Afzender toevoegen? bol.com':'إضافة المرسل؟ bol.com','Afzender toevoegen? Thuisbezorgd':'إضافة المرسل؟ Thuisbezorgd','Afzenders':'المرسلون','al gekoppeld':'مرتبط بالفعل','Alleen berichten van goedgekeurde afzenders worden gelezen. Adressen, telefoonnummers en IBAN\'s worden verwijderd voordat tekst naar de AI-aanbieder gaat. Bij verbreken worden alle berichtverwijzingen gewist.':'تُقرأ فقط الرسائل من المرسلين المعتمدين. تُحذف العناوين وأرقام الهواتف وأرقام IBAN قبل إرسال النص إلى مزوّد الذكاء الاصطناعي. عند قطع الاتصال تُمسح كل مراجع الرسائل.','alleen lezen · laatste sync 13:58 · 4 nieuwe':'قراءة فقط · آخر مزامنة 13:58 · 4 جديدة','Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.':'قراءة فقط. كومباس لا يرسل أو ينقل أو يحذف البريد أبدًا.','Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.':'قُرئ الموضوع والمرسل فقط. عند التأكيد يقرأ كومباس طلبات هذا المرسل.','Alleen rekeningen met "Meetellen in budget" tellen mee.':'تُحتسب فقط الحسابات المفعّل فيها "احتساب في الميزانية".','alleen server':'الخادم فقط','altijd aan':'مفعّل دائمًا','Andere (IMAP)':'أخرى (IMAP)','Andere aanbieders':'مزوّدون آخرون','Anders':'أخرى','anders':'أخرى','API-sleutel':'مفتاح API','API-sleutel (DeepSeek)':'مفتاح API (DeepSeek)','APK & onderhoud over 24 dagen, niet gedekt':'الفحص الفني والصيانة بعد 24 يومًا، غير مغطّى','april':'أبريل','Artikel bewerken':'تعديل الصنف','Automatisch berekend; pas aan als je wilt':'محسوب تلقائيًا؛ عدّله إن شئت','Autoverzekering · ANWB':'تأمين السيارة · ANWB',

@@ -60,7 +60,7 @@
       <div class="statusbar"><span>14:02</span><span>13 sep</span></div>
 
       <!-- ================= TODAY (data) ================= -->
-      <section class="screen" id="s-today" data-tab="today" data-component="Screen/Today">
+      <section class="screen sky" id="s-today" data-tab="today" data-component="Screen/Today">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync" id="sync" data-component="SyncStatus">bijgewerkt 14:02</div></div>
           <div class="h-icons">
@@ -69,14 +69,15 @@
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll" id="today-scroll">
+        <div class="scroll" id="today-scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div id="today-banners"></div>
-          <button class="hero" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
-            <div class="head"><div class="label">Vrij te besteden</div><span class="pill">Hoe is dit berekend?</span></div>
-            <div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div>
-            <div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div>
-            <div class="hero-bar"><i style="width:67.7%"></i><b style="inset-inline-start:67.7%"></b></div>
-            <div class="hero-foot"><span>24 aug</span><span>dag 21 van 31</span><span>salaris 24 sep</span></div>
+          <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="label">Vrij te besteden</div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
+              <span id="hero-ring" data-component="CompassRing"></span>
+            </div>
+            <div class="hero-foot"><span class="pill">Hoe is dit berekend?</span><span><span>dag 21 van 31</span> · <span>salaris 24 sep</span></span></div>
           </button>
           <div class="quick" data-component="QuickAction">
             <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
@@ -88,9 +89,10 @@
             <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
             <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="m">Klarna</div></button>
           </div>
+          <div id="today-spend" style="margin-top:10px"></div>
 
           <div class="section-header"><span class="t-section">Budgetten <small>nog 11 dagen</small></span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div class="card" id="today-rulers" style="padding:2px 16px"></div>
+          <div class="cat-grid" id="today-cats"></div>
 
           <div class="section-header"><span class="t-section">Te bevestigen</span></div>
           <div class="list card" data-component="ListRow">

@@ -110,9 +110,28 @@ function stackBar(items){
   return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
 }
 const spendItems = () => BUDGETS.map(b=>[b.name,b.spent,catVar(b.name)]);
-function periodBar(){
-  return `<div class="card period" data-component="PeriodBar"><div class="top"><span class="t-kicker ink-2">Variabel deze periode</span><span class="t-figure">${eur(BUDGETS.reduce((a,b)=>a+b.spent,0))}</span></div>${stackBar(spendItems())}</div>`;
+/* CompassRing: progress ring; opts.tick (0-1) draws the pace tick, opts.light for the sky, opts.inner for centre content. */
+function ring(pct, c, size, stroke, opts={}){
+  const r = (size-stroke)/2, C = 2*Math.PI*r, cx = size/2; let tick = '';
+  if (opts.tick != null){ const a = (opts.tick*360-90)*Math.PI/180, r1 = r-stroke*.9, r2 = r+stroke*.9; tick = `<line class="tk" x1="${(cx+r1*Math.cos(a)).toFixed(1)}" y1="${(cx+r1*Math.sin(a)).toFixed(1)}" x2="${(cx+r2*Math.cos(a)).toFixed(1)}" y2="${(cx+r2*Math.sin(a)).toFixed(1)}"/>`; }
+  return `<div class="ring${opts.light?' light':''}" style="width:${size}px;height:${size}px;--c:${c}" aria-hidden="true"><svg viewBox="0 0 ${size} ${size}"><circle class="tr" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}"/><circle class="fl" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,pct)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${cx} ${cx})"/>${tick}</svg><div class="in">${opts.inner||''}</div></div>`;
 }
+/* CategoryTile: budget tile — ring = spent/limit in the category colour (status colour when tight/over), tick = elapsed fraction of the cycle. */
+function catTile(b){
+  const st = statusOf(b), pct = b.spent/b.limit, c = st==='over' ? 'var(--color-over)' : st==='tight' ? 'var(--color-tight)' : catVar(b.name);
+  const label = { fine:'op schema', tight:'voor op schema', over:'over' }[st];
+  return `<button class="cat-tile" data-component="CategoryTile" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} van ${b.limit} euro, ${label}"><div class="top">${ring(pct, c, 56, 6, { tick: CYCLE.elapsed/CYCLE.days, inner:`${Math.round(pct*100)} %` })}<span class="chip ${st} sm">${st==='over' ? '+ '+eur0(b.spent-b.limit) : label}</span></div><div class="name">${b.name}</div><div class="amt">${eur0(b.spent)} <span>van ${eur0(b.limit)}</span></div></button>`;
+}
+/* DayBars: variable spend per day of the cycle (demo: sums to the € 642,70 of §11.2); remaining days are stubs. */
+const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
+function daybars(vals, days){
+  const mx = Math.max(...vals);
+  return `<div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
+}
+function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Uitgaven deze periode</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per dag gemiddeld</span></div>`; }
+function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days)}</div>`; }
+function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days)}${stackBar(spendItems())}</div>`; }
+function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; return items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
 // style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
@@ -129,7 +148,9 @@ function spark(pts, w=80, h=28, c, full=false){
 
 /* ===== Render ===== */
 function renderToday(){
-  $('#today-rulers').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4]].map(b=>ruler(b)).join('');
+  $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 96, 9, { light:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
+  $('#today-spend').innerHTML = spendCard();
+  $('#today-cats').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
   /* slice(0,1): the most recent day. Was slice(0,2) when that same day was split across two groups. */
   $('#today-tx').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 }
@@ -175,7 +196,12 @@ function renderBudgets(){
 }
 function renderInsights(){
   $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
-  $('#insights-stack').innerHTML = stackBar(spendItems());
+  $('#insights-donut').innerHTML = donutSvg(spendItems());
+  const vtot = spendItems().reduce((a,i)=>a+i[1],0);
+  $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
+  const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
+  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>mediaan € 594</span></div>`;
+  $('#chat-stack').innerHTML = stackBar(spendItems());
   const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
   $('#donut').innerHTML = kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
@@ -261,12 +287,16 @@ function go(id, push=true){
     $('#tabbar').style.display = sec.classList.contains('no-tabs') ? 'none' : '';
     $$('#tabbar [data-tab]').forEach(b=>{ if (b.dataset.tab===sec.dataset.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     sec.querySelector('.scroll')?.scrollTo(0,0);
+    $('#phone').dataset.sky = sec.classList.contains('sky') ? (sec.classList.contains('negative') ? 'negative' : 'on') : '';
+    skyFit(sec);
   }
   current = id;
   $$('#nav button').forEach(b=>{ if (b.dataset.go===id) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
   $('#stage-note').innerHTML = NOTES[id] ? NOTES[id] : '';
   try { location.hash = id; } catch(e){}
 }
+/* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
+function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (sb && hero) sb.style.height = (hero.offsetTop + hero.offsetHeight + 44) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
 function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }

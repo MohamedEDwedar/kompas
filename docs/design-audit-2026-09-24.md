@@ -50,6 +50,23 @@ Before/after board: `docs/design-audit/before-after-key-screens.png`. Per screen
 | C5 | Empty state was a sentence and four link-cards. | Medium | Intro block with the mark and the sentence, then the four prompts as rows with chat tiles. |
 | C6 | The spec says the assistant is "plain on paper"; the prototype used a white card. | Low | Prose is plain on paper; only the figure block is a card. |
 
+## 1b. Second pass (v2) — structural changes after owner feedback ("not noticeable enough")
+
+The first pass kept the card grammar and polished it. The owner asked for a visibly different, more visual and clearer app. v2 changes the structure of the four screens:
+
+| Screen | v2 change | Why |
+|---|---|---|
+| Today | **Sky header**: the brand bar, title and hero share one full-bleed gradient surface with a curved bottom edge; cards float up over it. The hero is set flat on the sky (58 px figure) next to a 96 px **CompassRing** showing the cycle (fill = days elapsed, "11 days" in the centre). | The one number the app exists for now owns the top third of the screen; the ring turns "day 21 of 31" into a shape. |
+| Today | **DayBars**: a per-day spending chart of the cycle (today solid, remaining days as stubs) with the period total and the per-day average. | Answers "how has this period gone" at a glance; the same component heads Transactions. |
+| Today | **CategoryTile** grid replaces the pace-ruler list: each budget is a tile with a 56 px ring (fill = spent ÷ limit in the category colour, status colour when tight/over) that carries the **pace tick** at the elapsed fraction — the pace ruler's tick, now on a dial. | Four budgets visible at once, each readable in a glance; the signature tick survives. Pace rulers remain on Plan → Budgets. |
+| Transactions | PeriodBar now holds the DayBars chart above the category stack. | The breakdown screen opens with a breakdown. |
+| Insights | Headline becomes a **Breakdown** card: a 172 px donut of all seven categories with the period total in the centre and a ranked legend (dot, name, share bar, amount, %). A **Trend** card (12 cycles, median line) follows. | Proportion first, trend second, then planned-vs-actual. |
+| Chat | Answers embed their data: the "where did my money go" answer carries the category stack and legend; the snacks answer carries **MiniBars** per shop. Each answer ends with follow-up pills. | A data conversation, not a text one. |
+
+States: payday (ring at day 1, banner on the sky), negative (red sky, red rings where over) and first run (no-payday) keep the same structure. The sky height follows the hero (`skyFit`), so banners above the hero stay inside it.
+
+New strings (NL → EN/AR): "Uitgaven deze periode", "€ 31 per dag gemiddeld", "dagen", "per winkel", "Per bon", "Vergelijk met vorige periode", "Verdeling", "Trend", "opgezocht: periodeoverzicht".
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).
@@ -58,7 +75,7 @@ Before/after board: `docs/design-audit/before-after-key-screens.png`. Per screen
 - New strings (NL key → EN / AR): "nog 11 dagen", "via e-mail", "snacks & drank · 3 bonnen · 23 % van je boodschappen", "Bekijk boodschappen", "Verstuur".
 
 ## 3. Components changed or added (prototype `data-component` names)
-`HeroNumber` (head row + pill, glow layers, bar 8 px) · `QuickAction` (one segmented card) · **`FigureTile`** (new) · `PaceRuler` (10 px track, round dot; rulers live on a card) · `IconButton` (hairline) · `TransactionRow` (one category chip + one status chip, third line for provenance/plan; `review` chip) · **`PeriodBar`** and **`StackBar`** (new) · `CycleSelector` (pill) · `BarPair` (full-width) · `CycleBars` (labelled median, neutral Nibud) · `Donut` (on a card) · `ChatBubble` (mark + figure card + provenance + action) · suggestion pills and `composer`/`send`.
+`HeroNumber` (flat on the sky next to the CompassRing; card variant keeps the head row + pill and glow layers) · **`Sky`** (full-bleed header surface) · **`CompassRing`**, **`CategoryTile`**, **`DayBars`**, **`Breakdown`** donut + ranked legend, **`MiniBars`** (all new) · `QuickAction` (one segmented card) · **`FigureTile`** (new) · `PaceRuler` (10 px track, round dot; rulers live on a card) · `IconButton` (hairline) · `TransactionRow` (one category chip + one status chip, third line for provenance/plan; `review` chip) · **`PeriodBar`** and **`StackBar`** (new) · `CycleSelector` (pill) · `BarPair` (full-width) · `CycleBars` (labelled median, neutral Nibud) · `Donut` (on a card) · `ChatBubble` (mark + figure card + provenance + action) · suggestion pills and `composer`/`send`.
 
 ## 4. Checks
 - Contrast: hero label 84 % white on `hero-2` ≥ 4.5:1; foot labels 82 % white at 12/16 500; `ink-2` on `sheet`/`paper` unchanged (≥ 5:1).

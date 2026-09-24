@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-24T19:31:26.684Z",
+  "generated": "2026-09-24T19:43:35.245Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 878,
+  "count": 887,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2160,6 +2160,51 @@
       "en": "discretionary",
       "ar": "الإنفاق الحر"
     },
+    "opgezocht-periodeoverzicht": {
+      "nl": "opgezocht: periodeoverzicht",
+      "en": "looked up: period overview",
+      "ar": "تم البحث: ملخص الفترة"
+    },
+    "uitgaven-deze-periode": {
+      "nl": "Uitgaven deze periode",
+      "en": "Spending this period",
+      "ar": "الإنفاق هذه الفترة"
+    },
+    "eur-31-per-dag-gemiddeld": {
+      "nl": "€ 31 per dag gemiddeld",
+      "en": "€ 31 per day on average",
+      "ar": "€ 31 في اليوم في المتوسط"
+    },
+    "dagen": {
+      "nl": "dagen",
+      "en": "days",
+      "ar": "أيام"
+    },
+    "per-winkel": {
+      "nl": "per winkel",
+      "en": "per shop",
+      "ar": "لكل متجر"
+    },
+    "per-bon": {
+      "nl": "Per bon",
+      "en": "Per receipt",
+      "ar": "لكل إيصال"
+    },
+    "vergelijk-met-vorige-periode": {
+      "nl": "Vergelijk met vorige periode",
+      "en": "Compare with last period",
+      "ar": "قارن مع الفترة السابقة"
+    },
+    "verdeling": {
+      "nl": "Verdeling",
+      "en": "Breakdown",
+      "ar": "التوزيع"
+    },
+    "trend": {
+      "nl": "Trend",
+      "en": "Trend",
+      "ar": "الاتجاه"
+    },
     "nog-11-dagen": {
       "nl": "nog 11 dagen",
       "en": "11 days left",
@@ -3465,7 +3510,7 @@
       "en": "Per period, 12 periods",
       "ar": "لكل فترة، 12 فترة"
     },
-    "per-winkel": {
+    "per-winkel-2": {
       "nl": "Per winkel",
       "en": "Per store",
       "ar": "لكل متجر"
