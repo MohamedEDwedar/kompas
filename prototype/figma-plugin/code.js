@@ -22,8 +22,12 @@ async function ensureFonts() {
 function pickFamily(css) {
   const first = (css || '').split(',')[0].replace(/["']/g, '').trim();
   if (fontIndex[first]) return first;
-  if (/Arabic/i.test(first) && fontIndex['IBM Plex Sans Arabic']) return 'IBM Plex Sans Arabic';
-  if (fontIndex['IBM Plex Sans']) return 'IBM Plex Sans';
+  // Identity refresh (24 Sep 2026): Fraunces (display) + Manrope (UI), Noto Naskh / Noto Sans Arabic. Older files may still hold IBM Plex.
+  const chain = /Naskh/i.test(first) ? ['Noto Naskh Arabic', 'Noto Sans Arabic', 'IBM Plex Sans Arabic']
+    : /Arabic/i.test(first) ? ['Noto Sans Arabic', 'IBM Plex Sans Arabic']
+    : /Fraunces|Georgia|serif/i.test(css || '') && !/sans-serif/i.test((css || '').split(',')[0]) ? ['Fraunces', 'Georgia', 'Manrope']
+    : ['Manrope', 'IBM Plex Sans'];
+  for (const f of chain) if (fontIndex[f]) return f;
   return FALLBACK;
 }
 function pickStyle(family, style) {
@@ -32,6 +36,9 @@ function pickStyle(family, style) {
   const norm = s => s.replace(/\s+/g, '').toLowerCase();
   for (const s of styles) if (norm(s) === norm(style)) return s;
   if (style === 'SemiBold') { for (const s of styles) if (norm(s) === 'semibold' || norm(s) === 'demibold') return s; }
+  // Fraunces ships optical-size instances ("9pt SemiBold" … "144pt SemiBold"); take the largest optical size that ends with the wanted weight.
+  const ends = [...styles].filter(s => norm(s).endsWith(norm(style)) && !/italic/i.test(s)).sort((a, b) => (parseInt(b) || 0) - (parseInt(a) || 0));
+  if (ends.length) return ends[0];
   return styles.has('Regular') ? 'Regular' : [...styles][0];
 }
 async function font(cssFamily, style) {
@@ -152,11 +159,11 @@ async function buildTokens(tk) {
   // text styles
   const styles = figma.getLocalTextStyles();
   for (const [name, t] of Object.entries(tk.text)) {
-    const fn = await font('IBM Plex Sans', t.style);
+    const fn = await font(t.family || 'Manrope', t.style);
     let s = styles.find(x => x.name === name) || figma.createTextStyle(); s.name = name; s.fontName = fn; s.fontSize = t.size; s.lineHeight = { value: t.lh, unit: 'PIXELS' }; if (t.ls && t.ls !== 'normal') s.letterSpacing = { value: parseFloat(t.ls), unit: 'PIXELS' };
     s.description = `Kompas text style ${name}`;
   }
-  if (fontIndex['IBM Plex Sans Arabic']) for (const [name, t] of Object.entries(tk.text)) { const fn = await font('IBM Plex Sans Arabic', t.style); let s = styles.find(x => x.name === 'ar/' + name) || figma.createTextStyle(); s.name = 'ar/' + name; s.fontName = fn; s.fontSize = t.size + (t.size <= 16 ? 1 : 0); s.lineHeight = { value: Math.round(t.lh * 1.1), unit: 'PIXELS' }; }
+  if (fontIndex['Noto Sans Arabic'] || fontIndex['IBM Plex Sans Arabic']) for (const [name, t] of Object.entries(tk.text)) { const fn = await font(t.familyAr || 'Noto Sans Arabic', t.style); let s = styles.find(x => x.name === 'ar/' + name) || figma.createTextStyle(); s.name = 'ar/' + name; s.fontName = fn; s.fontSize = t.size + (t.size <= 16 ? 1 : 0); s.lineHeight = { value: Math.round(t.lh * 1.1), unit: 'PIXELS' }; }
   const effs = figma.getLocalEffectStyles();
   for (const [name, list] of Object.entries(tk.effect)) { let s = effs.find(x => x.name === name) || figma.createEffectStyle(); s.name = name; s.effects = effects(list); }
   log(`tokens: ${count} variables, ${Object.keys(tk.text).length} text styles, ${Object.keys(tk.effect).length} effect styles`);

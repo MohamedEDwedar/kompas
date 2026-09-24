@@ -17,8 +17,8 @@ The Figma MCP server on a Starter plan allows 20 tool calls a month, which is fa
 
 What gets created
 - Variables: collections **Color** and **Category** (Light/Dark modes; on a Starter plan, which allows one mode per collection, dark values land in **Color Dark** / **Category Dark**), **Spacing**, **Radius**, **Size**. Every variable carries WEB code syntax `var(--…)` and scopes.
-- Text styles `hero … small` in IBM Plex Sans, plus `ar/…` in IBM Plex Sans Arabic. Effect styles `shadow/card`, `shadow/button`, `shadow/fab`, `shadow/hero`.
-- Components: 53 captures grouped into variant sets (PaceRuler by Status, Chip by Kind, Button by Kind, Banner by Kind, AlertRow by Severity, TransactionRow by State, HeroNumber by State) and single components for the rest.
+- Text styles `hero, amount-xl, amount-l, figure, kicker, title, section, body, amount, meta, small` — display styles (hero, amount-xl, amount-l, figure, title) in **Fraunces**, the rest in **Manrope** — plus `ar/…` in Noto Naskh Arabic (display) / Noto Sans Arabic. Effect styles `shadow/card`, `shadow/button`, `shadow/fab`, `shadow/hero`.
+- Components: captures grouped into variant sets (new since 24 Sep 2026: FigureTile, PeriodBar, CompassRing, CategoryTile, DayBars) (PaceRuler by Status, Chip by Kind, Button by Kind, Banner by Kind, AlertRow by Severity, TransactionRow by State, HeroNumber by State) and single components for the rest.
 - Screens: one 412 × 915 frame per screen, editable layers (rectangles with variable-bound fills, text in the real fonts, icons as vectors).
 
 ## Rebuild the plugin UI after editing the prototype
@@ -30,4 +30,4 @@ This regenerates `kompas.html` and `figma-plugin/ui.html`.
 ## Known limits
 - Layers are absolutely positioned (no auto-layout); the hero's soft glow is dropped.
 - Screens are captured at the visible height (915 px); content below the fold is not included.
-- Fonts must exist in Figma: IBM Plex Sans and IBM Plex Sans Arabic are Google Fonts and load automatically; Inter is the fallback.
+- Fonts must exist in Figma: Fraunces, Manrope, Noto Naskh Arabic and Noto Sans Arabic are Google Fonts and load automatically (Fraunces exposes optical-size instances; the plugin picks the largest one for the wanted weight). Older files that still hold IBM Plex keep working; Inter is the last fallback.

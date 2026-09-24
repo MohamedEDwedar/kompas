@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-23T10:46:50.794Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-24T21:19:20.652Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -54,44 +54,44 @@ export const color = {
 
 export const category = {
   light: {
-    'boodschappen': '#1F9D6A',
-    'uiteten': '#E8772E',
-    'bezorgd': '#E0455E',
-    'koffie': '#B5722A',
-    'vervoer': '#2F80ED',
-    'kleding': '#8E4BD6',
-    'overig': '#6B7A99',
+    'boodschappen': '#1E3A8A',
+    'uiteten': '#2557D6',
+    'bezorgd': '#0284C7',
+    'koffie': '#4F46E5',
+    'vervoer': '#0E7490',
+    'kleding': '#3B82F6',
+    'overig': '#64748B',
     'inkomen': '#1E9A63',
-    'wonen': '#0E8C8C',
-    'abonnementen': '#5B5BD6',
-    'verzekeringen': '#2A9DB5',
+    'wonen': '#1E40AF',
+    'abonnementen': '#4338CA',
+    'verzekeringen': '#0369A1',
     'openstaand': '#DA3B34',
-    'sparen': '#7C3AED',
-    'vers': '#14A085',
-    'huishouden': '#6B7A99',
-    'potjes': '#D98A00',
+    'sparen': '#2563EB',
+    'vers': '#0891B2',
+    'huishouden': '#64748B',
+    'potjes': '#075985',
     'contracten': '#5A6479',
-    'boodschappen-deep': '#157A52',
+    'boodschappen-deep': '#172B66',
   },
   dark: {
-    'boodschappen': '#4CCB8E',
-    'uiteten': '#F59A5C',
-    'bezorgd': '#F27083',
-    'koffie': '#D9A066',
-    'vervoer': '#6AA6FF',
-    'kleding': '#B689F0',
-    'overig': '#93A0BC',
+    'boodschappen': '#A5B8FF',
+    'uiteten': '#7FA6FF',
+    'bezorgd': '#38BDF8',
+    'koffie': '#A5A7FA',
+    'vervoer': '#67E8F9',
+    'kleding': '#60A5FA',
+    'overig': '#94A3B8',
     'inkomen': '#4CCB8E',
-    'wonen': '#3FC2C2',
-    'abonnementen': '#8E8EF5',
-    'verzekeringen': '#5BC4DC',
+    'wonen': '#7F9CF5',
+    'abonnementen': '#8B94F7',
+    'verzekeringen': '#7DD3FC',
     'openstaand': '#F26B62',
-    'sparen': '#A78BFA',
-    'vers': '#3FCFB0',
-    'huishouden': '#93A0BC',
-    'potjes': '#F0B24A',
+    'sparen': '#93C5FD',
+    'vers': '#22D3EE',
+    'huishouden': '#94A3B8',
+    'potjes': '#38A3E0',
     'contracten': '#9AA6BE',
-    'boodschappen-deep': '#157A52',
+    'boodschappen-deep': '#3A6FE0',
   },
 } as const;
 
@@ -105,17 +105,17 @@ export const space = {
   '8': 32,
   'screen': 20,
   'sheet': 24,
-  'section': 28,
+  'section': 32,
 } as const;
 
 export const radius = {
-  'button': 12,
-  'chip': 8,
-  'sheet': 24,
-  'input': 12,
-  'card': 16,
-  'hero': 20,
-  'tile': 10,
+  'button': 14,
+  'chip': 14,
+  'sheet': 28,
+  'input': 14,
+  'card': 20,
+  'hero': 28,
+  'tile': 12,
 } as const;
 
 export const size = {
@@ -136,15 +136,18 @@ export const dur = {
   'hero': 300,
 } as const;
 
-export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;
+export const font = { family: 'Manrope', familyArabic: 'Noto Sans Arabic', display: 'Fraunces', displayArabic: 'Noto Naskh Arabic' } as const;
 
 export const text = {
-  'hero': { fontSize: 44, lineHeight: 48, fontWeight: '600' as const, letterSpacing: -0.44 },
+  'hero': { fontSize: 52, lineHeight: 56, fontWeight: '600' as const, letterSpacing: -1.04 },
   'amount-l': { fontSize: 28, lineHeight: 32, fontWeight: '600' as const, letterSpacing: 0 },
-  'title': { fontSize: 22, lineHeight: 28, fontWeight: '600' as const, letterSpacing: -0.22 },
+  'amount-xl': { fontSize: 38, lineHeight: 42, fontWeight: '600' as const, letterSpacing: -0.38 },
+  'figure': { fontSize: 24, lineHeight: 28, fontWeight: '600' as const, letterSpacing: 0 },
+  'kicker': { fontSize: 13, lineHeight: 18, fontWeight: '500' as const, letterSpacing: 0 },
+  'title': { fontSize: 26, lineHeight: 32, fontWeight: '600' as const, letterSpacing: -0.26 },
   'section': { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: 0 },
   'body': { fontSize: 16, lineHeight: 24, fontWeight: '400' as const, letterSpacing: 0 },
-  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '500' as const, letterSpacing: 0 },
+  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '600' as const, letterSpacing: 0 },
   'meta': { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0 },
   'small': { fontSize: 12, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
 } as const;
@@ -156,7 +159,7 @@ export const shadow = {
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(37,87,214,.38)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
-    'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
+    'hero': [{"x":0,"y":18,"blur":40,"spread":0,"color":"rgba(30,63,152,.30)"},{"x":0,"y":2,"blur":6,"spread":0,"color":"rgba(30,63,152,.16)"}],
   },
   dark: {
     'card': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.3)"},{"x":0,"y":8,"blur":24,"spread":0,"color":"rgba(0,0,0,.35)"}],
@@ -164,6 +167,6 @@ export const shadow = {
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(58,111,224,.45)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
-    'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
+    'hero': [{"x":0,"y":18,"blur":40,"spread":0,"color":"rgba(30,63,152,.30)"},{"x":0,"y":2,"blur":6,"spread":0,"color":"rgba(30,63,152,.16)"}],
   },
 } as const;

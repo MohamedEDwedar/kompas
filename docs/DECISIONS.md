@@ -30,6 +30,12 @@ Questions 1–14 are `kompas-phone-spec.md` §20; 15–19 were raised by the imp
 
 Defaults implied by the answers, so no plan has to ask again: language follows the device with English default; theme light; notifications on with quiet hours 22:00–07:00; demo mode off on the phone.
 
+## 2026-09-24 — light-mode redesign of Today, Transactions, Insights, Chat (proposed)
+
+| # | Question | Decision | Binds |
+|---|---|---|---|
+| 20 | Visual upgrade of the four key screens | **Prototype and UI spec updated first** (v2 after owner feedback: full-bleed sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, charts inside chat answers; v3: shorter sky, allowance line, tracks; **v4: new identity through type and shape — Fraunces + Manrope, pill chips, new radii; the owner ruled that the blue palette stays (a plum/cream palette was tried and reverted) and, later the same day, that categories use **blues only** (status, income and outstanding keep their colours) — spec §1.3, §2.2–2.3, §12 item 13, `docs/brand-guidelines.md` §4**) (`kompas-ui-spec.md` §1.3, §2.2–2.3, §4, §5.2/5.3/5.18/5.19a/5.23, §12 item 12; findings in `docs/design-audit-2026-09-24.md`). Tokens regenerated (`text/hero` 52/56, `text/amount` 600, `radius/hero` 24; new `amount-xl`, `figure`, `kicker`). **Awaiting owner review**: reference screenshots are not regenerated and no screen code changed yet — `capture-run.mjs` and the component/screen re-implementation follow the review, in one PR per screen family, per AGENTS.md §5. | Next UI PRs |
+
 ## To be recorded during execution (facts, not decisions)
 
 - Stage 0: Expo SDK version installed; web-SQLite spike outcome; schema additions (`transactions.displayName`, `categories.key`, `accounts.inBudget`); pending-purchase placement until Phase 6c; APK signing keystore location (outside the repo).

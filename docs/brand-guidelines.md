@@ -17,6 +17,9 @@ Source of truth for the Kompas identity. The prototype (`prototype/kompas.html`)
 - Clear space = ring diameter. Minimum size: mark 16 px, lockup 96 px.
 - Never mirror or rotate the needle; never recolour in category/status colours; no shadow on the mark itself.
 
+### 2.1 The dial in the product (24 Sep 2026)
+The mark is not only the app icon. Inside the app the same dial recurs: the hero ring on Today is a dial with a bezel, a north tick in the glow colour and a needle at today; every pace tick (budget rings, pace rulers, the day chart) is the logo's diamond needle; the active tab carries a small north index; a faint compass rose sits behind the hero. Use these marks as structure, never as decoration on their own, and never let a mark be the only carrier of a value.
+
 ## 3. Colour
 
 | Name | Hex (light) | Hex (dark) | Use |
@@ -32,16 +35,18 @@ Source of truth for the Kompas identity. The prototype (`prototype/kompas.html`)
 | Ahead of pace | #D98A00 | #F0B24A | status tight |
 | Over | #DA3B34 | #F26B62 | status over |
 
-Category hues (light / dark): Groceries #1F9D6A / #4CCB8E · Eating out #E8772E / #F59A5C · Delivery #E0455E / #F27083 · Coffee & snacks #B5722A / #D9A066 · Transport #2F80ED / #6AA6FF · Clothing #8E4BD6 / #B689F0 · Housing/fixed #0E8C8C / #3FC2C2 · Subscriptions #5B5BD6 / #8E8EF5 · Insurance #2A9DB5 / #5BC4DC · Savings #7C3AED / #A78BFA · Provisions #D98A00 / #F0B24A · Other #6B7A99 / #93A0BC.
+Category hues are **blues only** (24 Sep 2026), light / dark: Groceries #1E3A8A / #A5B8FF · Eating out #2557D6 / #7FA6FF · Delivery #0284C7 / #38BDF8 · Coffee & snacks #4F46E5 / #A5A7FA · Transport #0E7490 / #67E8F9 · Clothing #3B82F6 / #60A5FA · Other #64748B / #94A3B8 · Housing #1E40AF / #7F9CF5 · Subscriptions #4338CA / #8B94F7 · Insurance #0369A1 / #7DD3FC · Savings #2563EB / #93C5FD · Provisions #075985 / #38A3E0. Income stays green, outstanding stays red; status green / amber / red is the only judgement colour.
 
 Tints = 12–14 % of the base colour on the surface.
 
 ## 4. Typography
 
-- Latin: **IBM Plex Sans** 400 / 500 / 600 / 700. Arabic: **IBM Plex Sans Arabic**, same weights.
+- Figures, screen titles, the wordmark and the verdict word: **Fraunces** 500 / 600 / 700 (optical size automatic). Everything else: **Manrope** 400 / 500 / 600 / 700.
+- Arabic: **Noto Naskh Arabic** for titles and the wordmark, **Noto Sans Arabic** for UI; figures stay in Fraunces (Western digits).
 - Tabular lining figures everywhere. Western digits in all languages; Dutch number format (€ 1.234,56).
 - Arabic sizes +1–2 px against the Latin role; line-height 1.6 for Arabic paragraphs.
 - Sentence case; no all-caps.
+- Before 24 Sep 2026: IBM Plex Sans / IBM Plex Sans Arabic (see git history).
 
 ## 5. Languages
 

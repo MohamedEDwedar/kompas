@@ -33,10 +33,14 @@ Calm, factual, on the owner's side. It never nags, never celebrates, never shame
 Kompas is a compass, and the interface should feel like one: a bright, confident heading on a calm ground. The owner rejected the earlier "paper passbook" restraint as too plain; the direction since 13 September 2026 is **colourful and eye-catching, still easy to use**:
 
 - **Brand blue** carries the identity: the safe-to-spend hero is a gradient card with a glow, primary actions and the Scan button use the same gradient, the active tab sits in a soft-blue pill.
-- **Every spending category owns a hue** (see §2.1). The same hue appears on the category chip, the merchant avatar in lists, the pace-ruler fill, the planned-vs-actual bars and the grocery donut, so the owner learns a colour once and reads it everywhere.
+- **Every spending category owns a shade of blue** (see §2.1; blue-only since 24 Sep 2026). The same hue appears on the category chip, the merchant avatar in lists, the pace-ruler fill, the planned-vs-actual bars and the grocery donut, so the owner learns a colour once and reads it everywhere.
 - **Status stays green / amber / red** (fine / tight / over) with tinted backgrounds on chips, verdicts and banners. Status is the only colour that carries judgement.
 - **Depth is soft.** Figures, lists, confirm cards and banners sit on white cards with one soft shadow; the hero, FAB and primary buttons carry a brand-tinted shadow. Sheets use a scrim plus a top shadow.
 - **Icons in tinted tiles** lead every Plan and Settings row; merchant initials in tinted avatars lead every transaction row.
+
+**Refinement of 24 Sep 2026 (light-mode pass on Today, Transactions, Insights, Chat; see `docs/design-audit-2026-09-24.md`):** figures lead every card — a 13 px kicker above, a 22–52 px tabular figure, one line of meta below. Lists and rulers always sit on cards; the paper only carries section headings. Actions are brand blue only (quick actions lost their category tints). Reference lines and comparisons never borrow a status colour. Chat answers are structured: figure, sentence, provenance, one action. **v2 (same day, after owner review):** Today opens on a full-bleed **sky** — brand bar, title and hero on one gradient surface with a curved bottom edge, cards floating over it; the hero sits next to a **CompassRing** (the cycle as a dial); budgets are **CategoryTiles** whose rings carry the pace tick; a **DayBars** chart shows the cycle day by day on Today and Transactions; Insights opens with a full-category **Breakdown** donut; chat answers embed their own charts.
+
+**Identity refresh, 24 Sep 2026 (proposed, pending owner approval):** the owner asked for a new identity, not a polish. The owner keeps **Kompas Blue** and, since the same day, wants **only blues**: category hues are a ladder of blues (§2.1), status colours are the only other accents. The identity moves through type and shape: **Fraunces** for every figure, title, the wordmark and the verdict word, **Manrope** for UI (Noto Naskh / Noto Sans Arabic for Arabic words); chips are pills, cards radius 20, sky and sheets 28. The colour rules (brand · category · status) and the voice are unchanged.
 
 The one memorable element is unchanged: the **safe-to-spend hero number** with the cents at reduced size, now on the gradient card above a **cycle bar** (day 21 of 31 between the two paydays), and the **pace ruler** under every budget: a category-coloured fill against a tinted track, with an ink tick at "where you are in the cycle". The north tick of the logo is that same tick.
 
@@ -83,45 +87,50 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 
 | Category token | Light | Dark |
 |---|---|---|
-| `cat/boodschappen` (Groceries) | `#1F9D6A` | `#4CCB8E` |
-| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#157A52` | `#157A52` |
-| `cat/uiteten` (Eating out) | `#E8772E` | `#F59A5C` |
-| `cat/bezorgd` (Delivery) | `#E0455E` | `#F27083` |
-| `cat/koffie` (Coffee & snacks) | `#B5722A` | `#D9A066` |
-| `cat/vervoer` (Transport) | `#2F80ED` | `#6AA6FF` |
-| `cat/kleding` (Clothing) | `#8E4BD6` | `#B689F0` |
-| `cat/overig` (Other) | `#6B7A99` | `#93A0BC` |
+| `cat/boodschappen` (Groceries) | `#1E3A8A` | `#A5B8FF` |
+| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#172B66` | `#3A6FE0` |
+| `cat/uiteten` (Eating out) | `#2557D6` | `#7FA6FF` |
+| `cat/bezorgd` (Delivery) | `#0284C7` | `#38BDF8` |
+| `cat/koffie` (Coffee & snacks) | `#4F46E5` | `#A5A7FA` |
+| `cat/vervoer` (Transport) | `#0E7490` | `#67E8F9` |
+| `cat/kleding` (Clothing) | `#3B82F6` | `#60A5FA` |
+| `cat/overig` (Other) | `#64748B` | `#94A3B8` |
 | `cat/inkomen` (Income) | `#1E9A63` | `#4CCB8E` |
-| `cat/wonen` (Housing, fixed) | `#0E8C8C` | `#3FC2C2` |
-| `cat/abonnementen` (Subscriptions) | `#5B5BD6` | `#8E8EF5` |
-| `cat/verzekeringen` (Insurance) | `#2A9DB5` | `#5BC4DC` |
+| `cat/wonen` (Housing, fixed) | `#1E40AF` | `#7F9CF5` |
+| `cat/abonnementen` (Subscriptions) | `#4338CA` | `#8B94F7` |
+| `cat/verzekeringen` (Insurance) | `#0369A1` | `#7DD3FC` |
 | `cat/openstaand` (Outstanding, BNPL) | `#DA3B34` | `#F26B62` |
-| `cat/sparen` (Savings goals) | `#7C3AED` | `#A78BFA` |
-| `cat/potjes` (Provisions) | `#D98A00` | `#F0B24A` |
-| `cat/vers` (fresh, receipt kind) | `#14A085` | `#3FCFB0` |
+| `cat/sparen` (Savings goals) | `#2563EB` | `#93C5FD` |
+| `cat/potjes` (Provisions) | `#075985` | `#38A3E0` |
+| `cat/vers` (fresh, receipt kind) | `#0891B2` | `#22D3EE` |
+
+**Blue-only categories (24 Sep 2026, owner ruling):** every spending category is a shade in the blue family (navy → Kompas blue → sky → indigo → petrol → bright blue → slate); status (green / amber / red), income (green) and outstanding (red) are the only non-blue accents. Chip and avatar text is the category colour mixed 70 % with `ink` so labels stay ≥ 4.5:1 on their 12–14 % tint even for the lighter blues.
 
 Contrast: all text tokens ≥ 4.5:1 on their surface; status and category colours ≥ 3:1 as fills and ≥ 4.5:1 as text on their tint.
 
 ### 2.2 Typography
-**IBM Plex Sans** (400 / 500 / 600 / 700) for Latin; **IBM Plex Sans Arabic** (same weights) for Arabic. Tabular lining figures everywhere. Arabic runs one size step larger at the same role (body 16 → 17, meta 14 → 15), line-height 1.6 for paragraphs.
+**Two faces since 24 Sep 2026 (identity refresh, proposed):** **Fraunces** (500 / 600 / 700, optical size auto) for figures, screen titles, the wordmark and the verdict word — the editorial voice; **Manrope** (400 / 500 / 600 / 700) for everything else. Arabic: **Noto Naskh Arabic** for titles and the wordmark, **Noto Sans Arabic** for UI; figures stay in Fraunces (Western digits). Tabular lining figures everywhere (Fraunces and Manrope both carry `tnum`). Arabic runs one size step larger at the same role (body 16 → 17, meta 14 → 15), line-height 1.6 for paragraphs.
 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
-| `hero` | 44 / 48 | 600 | safe-to-spend; cents 26 / 500, same baseline |
-| `amount-l` | 28 / 32 | 600 | screen totals, sheet headline amounts |
-| `title` | 22 / 28 | 600 | screen titles, wordmark in the brand bar (18) |
+| `hero` | 52 / 56 | 600 | **Fraunces.** safe-to-spend; cents 28 / 500, same baseline; letter-spacing −0.02 em |
+| `amount-xl` | 38 / 42 | 600 | **Fraunces.** Insights headline figures (variable this period, category total) |
+| `amount-l` | 28 / 32 | 600 | **Fraunces.** screen totals, sheet headline amounts, the figure in a chat answer |
+| `figure` | 24 / 28 | 600 | **Fraunces.** FigureTile and PeriodBar figures |
+| `kicker` | 13 / 18 | 500 | the label above a figure ("Saldo", "Variabel deze periode") |
+| `title` | 26 / 32 | 600 | **Fraunces.** screen titles, wordmark in the brand bar (21) |
 | `section` | 16 / 22 | 600 | section headings (sentence case) |
 | `body` | 16 / 24 | 400 | rows, paragraphs (row names 500) |
-| `amount` | 16 / 24 | 500 | amounts in rows |
+| `amount` | 16 / 24 | 600 | amounts in rows |
 | `meta` | 14 / 20 | 400 | secondary lines, dates, labels |
 | `small` | 12 / 16 | 500 | chip text, axis labels |
 
-No letter-spacing changes except titles and the wordmark (−0.02 em). No all-caps.
+No letter-spacing changes except the hero (−0.02 em), `amount-xl` (−0.01 em), titles and the wordmark (−0.02 em). No all-caps.
 
 ### 2.3 Spacing, shape, elevation
-- 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 28. Sheet padding 24. Card padding 16 (lists 4 / 16).
-- Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 20 · sheets 24 (top corners) · app icon 22 %.
-- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 12 28 hero-1 32 %`. Dark mode uses black-based shadows (except `shadow/sheet`).
+- 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 32. Sheet padding 24. Card padding 16 (lists 4 / 16).
+- Radius: buttons and inputs 14 · chips 14 (pills) · tiles 12 · avatars 14 · cards 20 · hero 28 · sheets 28 (top corners) · pills (filter chips, cycle selector, search field, suggestion chips, composer) fully round · app icon 22 %.
+- Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 18 40 hero-1 30 %` + `0 2 6 hero-1 16 %`. Header icon buttons carry a `rule` hairline instead of a shadow. Dark mode uses black-based shadows (except `shadow/sheet`).
 
 ### 2.4 Iconography
 Lucide icons, stroke 1.75; 20 px in rows, 24 px in the tab bar (active tab: 2.0 stroke in a 48 × 30 soft-blue pill). **Tile**: 36 px, radius 10, icon in its category colour on a 14 % tint; leads Plan and Settings rows. **Avatar**: 40 px, radius 13, merchant initials (600, 13 px) in the category colour on a 14 % tint; income avatars are solid green with white initials. Icons never appear without a label except in the tab bar, FAB and header icon buttons.
@@ -232,21 +241,33 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **MoneyText** — props: `cents`, `size` (hero | l | m | meta), `sign` (none | plus). Renders `€ 1.234,56` with tabular figures; hero variant renders cents at 26 px on the same baseline. Never wraps.
 
-**HeroNumber** — gradient card (`hero-1 → hero-2`, radius 20, glow) with label, MoneyText(hero), `meta` line, a **cycle bar** (white fill + dot at elapsed fraction) and a foot row (cycle start · "dag 21 van 31" · payday) ("€ 37 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
+**Sky** — the header surface of Today and its states: no screen title (the brand bar and the active tab name the screen), the SyncStatus line directly under the brand bar; a **compass rose** watermark (two rings, 60 ticks, cardinal ticks with north in `hero-glow`, the needle; white 14 %) top-trailing behind the hero; the screen background is `hero-1`; inside the scroll a `sky-bg` layer (gradient `hero-1 → hero-2` at 160°, two glows, radius 0 0 32 32) ends 44 px under the hero, so the first card overlaps its curved edge. Brand bar and title turn white, icon buttons become glass (white 14 % fill, white 22 % border). Negative state: `hero-negative-1 → over`.
 
-**PaceRuler** — the signature component. An 8-px track tinted with the category colour, a solid category-colour fill (tight → `tight`, over → `over` at 100 % on an `over-bg` track) from 0 to `spent/limit`, and a 2‑px `ink` tick at `elapsed` (fraction of cycle passed). Right‑aligned MoneyText `spent` of `limit` in `meta`. Variants: with label (category name left) · compact (no label, used in rows). States: fine · tight · over (fill turns solid status colour when over; fill extends to 100% and a small "+ € 32" appears after the limit).
+**CompassRing** — SVG progress ring, stroke 6–9 px, round caps, track = colour at 16 %; optional **pace needle** (the logo's diamond, long axis radial, centred on the ring at the elapsed fraction, `ink`). **Dial** variant (hero, 104 px, white on the sky): a 36-tick bezel outside the ring (every ninth tick longer, white 28–45 %), a 3-px **north tick** in `hero-glow` at the top, and a `hero-glow` **needle** on the arc at today; "11 / dagen" inside. CategoryTile: 56 px, pace needle in `ink`, "65 %" inside.
 
-**TransactionRow** — 56/64 px. Left: merchant display name (`body`), second line `meta`: date, category chip (small), and — only when more than one account is connected — the account short name ("ABN", "bunq") in `meta`. Klarna purchases from mail render with a "Klarna" chip in the second line and the plan on its own third line ("3 × € 34,33, volgende 5 okt"). **Pending purchase** variant (from e‑mail, no bank match yet): merchant from the e‑mail, amount, second line "in afwachting, e‑mail 12 sep" with an "e‑mail" chip and an "in afwachting" (`tight`) chip; the name and amount stay in `ink` like any other row (the chips carry the state, as the prototype renders it). Once matched it becomes a normal row whose merchant name is the real shop (not "Mollie Payments"). Refunded purchases show a "terugbetaald" chip and are struck through. Right: MoneyText(amount). Optional receipt icon (20 px) when a receipt is linked; optional "?" chip when `needs_review`. States: default · needs review · matched to commitment (shows commitment label instead of category) · income (+ sign).
+**CategoryTile** — Card, two per row: ring (fill = spent ÷ limit in the category colour; `tight` / `over` colour when the status says so; tick at elapsed) with the status chip beside it, category name (15 px 500), "**€ 312** van € 480" (18 px 600). Over: ring in `over` and the chip reads "+ € 6". Tap → Insights category.
+
+**DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, days above the daily allowance in `tight`, zero days and remaining days as 3-px stubs); a dashed `brand` **allowance line** with a `brand-soft` label ("€ 37 per dag"); a small `brand` needle above today's bar; axis with cycle start, "vandaag" under today's bar, cycle end.
+
+**Breakdown** — Card on Insights: "Verdeling" + the delta sentence in `ink-2`; a 172 px donut of every variable category (stroke 6.5, round caps, a faint 48-tick bezel outside it) with the total in the centre; a ranked legend: dot · name · share bar · amount · %.
+
+**MiniBars** — inside a chat answer figure: up to five rows of name · bar (category colour) · amount, scaled to the largest.
+
+**HeroNumber** — **flat** variant on the sky (no card, 52 px figure; head row = label + the "Hoe is dit berekend?" pill; meta below; CompassRing at the trailing side with "dag 21 van 31" as its caption). Card variant (WhatIfResult, design-system page): gradient card (`hero-1 → hero-2`, radius 24, a `hero-glow` glow top-trailing and a `brand-deep` glow bottom-leading) with a head row (label left, a glass pill "Hoe is dit berekend?" right — the pill is the visible affordance, the whole card opens the sheet), MoneyText(hero), `meta` line (15 px), an 8-px **cycle bar** (white fill + 16-px dot at elapsed fraction) and a foot row in 12/16 500 at 82 % white (cycle start · "dag 21 van 31" · payday) ("€ 37 per dag, nog 11 dagen tot salaris"). States: normal · no‑payday (shows "Stel je salarisdag in" as an action link instead of the meta line) · negative (number in `over`, meta becomes "Je zit € 84 onder nul deze periode").
+
+**PaceRuler** — the signature component. Rulers always sit on a Card with hairlines between them. A 10-px track tinted with the category colour, an 8-px round category dot before the label, a solid category-colour fill (tight → `tight`, over → `over` at 100 % on an `over-bg` track) from 0 to `spent/limit`, and the `ink` **pace needle** (the logo's diamond, 9 × 18) at `elapsed` (fraction of cycle passed). Right‑aligned MoneyText `spent` of `limit` in `meta`. Variants: with label (category name left) · compact (no label, used in rows). States: fine · tight · over (fill turns solid status colour when over; fill extends to 100% and a small "+ € 32" appears after the limit).
+
+**TransactionRow** — 56/64 px, always inside a Card (day groups on Transactions are one card per day). Left: merchant display name (`body`), second line `meta`: date, **one** category chip (small), the "Klarna" chip for BNPL purchases, and at most **one** status chip; — only when more than one account is connected — the account short name ("ABN", "bunq") in `meta`. Provenance and plans go on a quiet third line in `meta`: "via e‑mail · 3 × € 34,33 · volgende 5 okt". **Pending purchase** variant (from e‑mail, no bank match yet): merchant from the e‑mail, amount, second line with the category chip and an "in afwachting" (`tight`) chip, third line "via e‑mail"; the name and amount stay in `ink` like any other row (the chips carry the state, as the prototype renders it). Once matched it becomes a normal row whose merchant name is the real shop (not "Mollie Payments"). Refunded purchases show a "terugbetaald" chip and are struck through. Right: MoneyText(amount). Optional receipt icon (16 px, `ink-3`) when a receipt is linked; optional "?" chip (`review` variant: dashed `ink-3` hairline, no fill) when `needs_review`. States: default · needs review · matched to commitment (shows commitment label instead of category) · income (+ sign).
 
 **ReceiptItemRow** — 48 px. Left: item name (`body`), `meta` qty if > 1. Middle: kind chip (small; staple / vers / snack / drank / alcohol / kant‑en‑klaar / huishouden / verzorging / non‑food). Right: MoneyText. Discount lines render in `ink‑2` with "korting".
 
-**Chip** — 28 px, radius 8, `small` 500. Variants: category (category colour on its 12 % tint) · status (status text on `status‑bg`) · kind (same as category) · count (e.g. "3 te bevestigen").
+**Chip** — 28 px, radius 8, `small` 500. Variants: category (category colour on its 12 % tint) · status (status text on `status‑bg`) · kind (same as category) · count (e.g. "3 te bevestigen") · review ("?", dashed hairline) · **filter** (36 px pill, `sheet` fill, `rule` border; pressed: `brand-soft` fill, `brand` text).
 
 **ConfirmCard** — used in the Plan "To confirm" queue and the Inbox for candidates. Content: what was detected (merchant, cadence, amount, "gezien 7×, laatste 3 sep"), suggested category chip, two actions: **Bevestigen** (primary) and **Negeren**; tap opens the edit sheet. Supports swipe right = confirm, left = dismiss; on swipe the card collapses.
 
 **AlertRow** — Inbox item. Left: 8‑px dot in severity colour (info = `ink‑3`, warn = `tight`, critical = `over`). Title (`body`), one‑line detail (`meta`), time. Tap navigates; long‑press shows "Markeer als gelezen".
 
-**SectionHeader** — `section` text, optional trailing action link ("Alles" / "Bewerken"). No divider above; 32‑px space above.
+**SectionHeader** — `section` text, optional 13 px `ink-2` note after it ("nog 11 dagen"), optional trailing action link ("Alles" / "Bewerken"). No divider above; 28‑px space above.
 
 **ListRow** — generic settings/plan row: label, optional value right (`meta`), chevron. 56 px.
 
@@ -254,7 +275,15 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **PrimaryButton / SecondaryButton / TextButton** — 48 px; primary `action` fill with white text; secondary `sheet` fill with `rule` border; text button `action` text. Labels are verbs: "Bevestigen", "Opslaan", "Koppel bank", "Scan bon".
 
-**QuickAction** — 40‑px pill with icon + label, used on Today: "Check", "Wens", "Contant". `sheet` fill, `rule` border.
+**QuickAction** — one Card holding three equal segments separated by hairlines; each segment is a 40-px brand-tinted icon tile over a 13 px label: "Check", "Wens", "Contant". Icons are brand blue only — never a category colour.
+
+**FigureTile** — Card with kicker (`kicker`, `ink-2`), figure (`figure`), an optional 6-px **mini track** (single fill, or segments for parts of a whole) or Sparkline, and one or two meta lines (13 px, `ink-2`, may hold a status chip). Today: Saldo (7-day balance sparkline, "2 rekeningen ›"), Vaste lasten (paid-so-far track in `cat/wonen`, "€ 680 van € 1.830 betaald", "Huur, 24 sep" + status chip), Openstaand (two-segment track in `cat/openstaand`, "Klarna · Zalando € 103 · Coolblue € 309"). Variants: **wide** (full width, the meta and a trailing brand link such as "2 rekeningen ›" on one row) · half (two per row). Today uses wide for Saldo, then Vaste lasten and Openstaand side by side.
+
+**PeriodBar** — Card on Transactions: kicker "Variabel deze periode" left, the period total (`figure`) right, then a **StackBar**.
+
+**StackBar** — a 10-px bar split proportionally per category (2-px gaps, category colours) with a legend of the three biggest ("Boodschappen **€ 312**"). Used under the Transactions PeriodBar and the Insights headline.
+
+**CycleSelector** — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and the cycle label ("24 aug – 23 sep", 14 px 500) between them.
 
 **AmountInput** — large numeric input (`amount‑l`), `€` prefix, comma decimal keypad, cents optional. Used in Check, Wish, Cash, and all edit sheets.
 
@@ -262,9 +291,11 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **Sparkline** — 6 or 12 points, 1.5‑px `ink‑2` line, no axes, optional last‑point dot. Used in Insights and Leaks.
 
-**BarPair** — planned vs actual per category: two thin horizontal bars (planned in `rule`, actual in `ink`), category label left, amounts right.
+**BarPair** — planned vs actual per category, full width: row 1 is the category dot + label left and "**€ 312** van € 480" right (plus the "+ € 6" `over` chip when over); row 2 is a 10-px planned track (category colour at 16 %) with the actual fill on top (category colour; `over` when it passes the planned length). Hairlines between pairs; the list sits on a Card.
 
-**Donut** — grocery kinds; 6 segments max in `ink` shades (no status colours), legend as ReceiptItemRow‑style list beneath.
+**Donut** — grocery kinds; 128 px, 6 segments max in kind colours (no status colours), legend beside it, the whole block on a Card with the per-item store average as a hairlined footer.
+
+**ChatBubble** — user: gradient bubble (`brand → brand-deep`, radius 20, 6 px on the trailing bottom corner, 15 px text, `shadow/button`), right-aligned, max 84 %. Assistant: the 28-px Kompas mark leading a plain column on `paper` — an **answer figure** Card (MoneyText(l) + one 13 px meta line) when the answer carries a number, the prose (`body`), a provenance line (12 px `ink-3`, search icon, "opgezocht: bonnen deze periode") and at most one action link ("Bekijk boodschappen ›"). Suggested prompts are 36-px `brand-soft` pills in a horizontal row above the composer; on the empty screen they are Card rows with a chat tile. Composer: 48-px pill input + 44-px round gradient send button (`aria-label` "Verstuur").
 
 **SyncStatus** — header element: "bijgewerkt 14:02" (`meta`); while syncing shows a 16‑px spinner and "bijwerken…"; on error shows "niet bijgewerkt" in `over` with tap → Diagnostics. **[phone‑only]** also shows "bank: 2 van 4 vandaag" in Diagnostics, not here.
 
@@ -325,12 +356,13 @@ The hero meta line is **safe‑to‑spend ÷ days left, floored to whole euros**
 └────────────────────────────────────────────┘
 ```
 States: no payday (hero replaced by action link) · negative safe‑to‑spend (hero in `over`, meta explains) · syncing (SyncStatus spinner, content stays) · stale (SyncStatus "niet bijgewerkt sinds 3 dagen" in `tight`) · payday (a Banner: "Salaris ontvangen. Zet € 250 apart voor Buffer." with `Open ABN AMRO` and `Gedaan`) · Sunday (Weekly review card above budgets: "Weekoverzicht klaar, 2 minuten" → 5.15) · income missing (Banner in `over`: "Salaris nog niet ontvangen (verwacht 24 sep)").
+Layout since 24 Sep 2026 (v2): Sky with BrandBar, title + SyncStatus, banners, the flat HeroNumber + CompassRing · QuickAction card overlapping the sky edge · FigureTiles: Saldo (wide, "2 rekeningen ›"), then Vaste lasten nog te betalen (with "Huur, 24 sep" + status chip) and Openstaand (Klarna) side by side · DayBars card · "Budgetten · nog 11 dagen" as a 2 × 2 CategoryTile grid (Boodschappen, Uit eten, Vervoer, Kleding) · "Te bevestigen" as two ListRows (bank tile "3 vaste lasten", receipt tile "2 bonnen") · "Laatste transacties" card.
 Balance row: with one account shows the IBAN's last 4; with several, "N rekeningen ›" opens a sheet listing each included account (bank logo, name, masked IBAN, balance, as‑of) and a link "Rekeningen beheren" → Settings → Banken.
 Interactions: pull‑to‑refresh → forced sync (if bank cap reached, toast "Banklimiet bereikt, morgen weer"); tap hero → explanation sheet ("Hoe is dit berekend?" listing income − fixed − provisions − savings − spent, each tappable); tap a PaceRuler → Insights category; tap next commitment → commitment detail; QuickActions open sheets (5.12–5.14).
 
 ### 5.3 Transactions (Transacties)
 Purpose: browse and correct.
-Layout: search field (merchant/description) · filter chips row (Deze periode ▾, Rekening ▾ [only when > 1 account], Categorie ▾, Te controleren, In afwachting) · the list is the unified timeline: bank transactions plus pending purchases from e‑mail/manual (shown at their purchase date) · list grouped by date with day headers (`meta`, "gisteren", "12 sep") · day subtotal right‑aligned in `meta`. Infinite scroll.
+Layout: search field (pill, merchant/description) · filter chips row (pills: Deze periode ▾, Rekening ▾ [only when > 1 account], Categorie ▾, Te controleren, In afwachting) · **PeriodBar** (DayBars head and chart, then the StackBar with the three biggest categories) · the list is the unified timeline: bank transactions plus pending purchases from e‑mail/manual (shown at their purchase date) · list grouped by date with day headers (`meta`, "gisteren", "12 sep") · day subtotal right‑aligned in `meta` · each day group on its own Card. Infinite scroll.
 States: empty (EmptyState "Nog geen transacties" + `Importeer CAMT`) · filtered‑empty ("Niets gevonden voor 'coffee'") · needs‑review filter shows count in the chip.
 Interactions: tap → 5.4. Long‑press → quick category change sheet.
 
@@ -446,7 +478,7 @@ Sliders per discretionary category (current → proposed), toggles per commitmen
 Share of variable spend that came from online orders (from e‑mail), top webshops this cycle, refunds received, and pending purchases not yet seen on the bank ("€ 61 in afwachting").
 
 ### 5.18 Insights (Inzicht) — overview
-Cycle selector (‹ 24 aug – 23 sep ›) · headline: variable spend this cycle vs previous (`+ € 120` in plain ink, no colour) · **Gepland vs werkelijk** (BarPairs per category) · **Boodschappen** (Donut by subcategory + top 3 products this period + "Lidl vs AH vs Jumbo" line if F27; tap → explorer 5.19) · **Lekken** (top 5 with sparklines) · **Gezondheid** (four figures with arrows). Each section has an "Alles" link to its sub‑screen.
+CycleSelector pill (‹ 24 aug – 23 sep ›) · **Breakdown** card (donut of all categories, "+ € 120 ten opzichte van vorige periode" in plain `ink-2` — never a status colour — and the ranked legend) · **Trend** card (12 cycles of variable spend, median line, "Vergelijk" → Compare) · **Gepland vs werkelijk** (full-width BarPairs per category on a card) · **Boodschappen** (Donut by subcategory + top 3 products this period + "Lidl vs AH vs Jumbo" line if F27; tap → explorer 5.19) · **Lekken** (top 5 with sparklines) · **Gezondheid** (four figures with arrows). Each section has an "Alles" link to its sub‑screen.
 
 ### 5.19 Insights — Category explorer (three levels)
 Purpose: "where did the money go, and what's the pattern" — one screen pattern reused at every level.
@@ -475,7 +507,7 @@ Header action "Uitleg" → narration sheet: ≤ 8 sentences from the analytics (
 The same explorer serves Eating out (Restaurant / Café / Fast food / Delivery → merchants) and Transport (Fuel / OV / Parking → merchants). Categories without subcategories go straight to merchants.
 
 ### 5.19a Insights — Category chart
-12‑cycle bar chart, median line, Nibud reference line (dashed, labelled). Reached from the explorer header ("Grafiek").
+12‑cycle bar chart on a Card: past cycles in `brand` at 24 %, the current cycle in the category colour; the median as a solid `brand` line with a `brand-soft` label ("mediaan € 540"), the Nibud reference as a dashed `ink-3` line with a neutral `sheet` label ("Nibud € 420") — reference lines never use status colours. Month labels under the axis, the caption sentence under them. Shop rows carry a category avatar, a share bar and the share ("5 bezoeken · 54 %"). Reached from the explorer header ("Grafiek").
 
 ### 5.20 Insights — Leaks
 List: merchant/kind, visits, total, median ticket, sparkline. One sentence at the top: "Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode."
@@ -487,7 +519,7 @@ Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je i
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
 
 ### 5.23 Chat
-Thread; user bubbles `sheet`, assistant plain on `paper`; tool‑call chips inline ("opgezocht: periodeoverzicht"); suggested prompts on empty: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Input with send; streaming text.
+Title "Chat" with the one-line promise under it ("Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets."). Thread of ChatBubbles: user in the brand gradient, assistant plain on `paper` led by the Kompas mark, with an answer-figure card when the answer has a number (the figure plus its chart: StackBar + legend for "waar ging mijn geld heen", MiniBars per shop for "snacks"), the prose, a provenance line ("opgezocht: periodeoverzicht" / "opgezocht: bonnen deze periode") and follow-up pills (at most two: "Stijgers en dalers", "Vergelijk met vorige periode"; "Per bon", "Bekijk boodschappen"). Suggested prompts are pills above the composer; on the empty screen an intro block (mark + promise) and the prompts as rows: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Composer: pill input + round gradient send button; streaming text.
 
 ### 5.24 Settings hub
 ListRows: Banken (`ABN AMRO, bunq` / `niet verbonden` / `1 verloopt over 3 dagen` in `tight`) · Bonnen (`Lidl, AH, e‑mail` — names of active sources) · AI (`DeepSeek`) · Importeren · Back‑up (**[phone‑only]**, `laatste: vandaag 14:02`) · Meldingen · Taal & thema · Diagnose · Over.
@@ -769,6 +801,10 @@ Someone who has never seen the app can, in under a minute each: say how much the
 9. Pre-purchase check follows phone spec §11.5 (17 Sep 2026): € 80 in Kleding is `tight`, not `fine`.
 10. Tokens `camera` and `hero-negative-1` added (17 Sep 2026); the prototype's `.camera` and `.hero.negative` rules carry no colour literals any more.
 11. Demo salary € 3.300 from 24 Aug 2026 (18 Sep 2026, ruling A).
+12. Light-mode redesign of Today, Transactions, Insights and Chat (24 Sep 2026, proposed — pending owner review): hero 52/56 on radius 24 with the "Hoe is dit berekend?" pill; FigureTile, PeriodBar, StackBar and the pill CycleSelector added; BarPair full width; TransactionRow limited to one category chip + one status chip; comparisons and reference lines never in status colours; chat answers structured (figure, sentence, provenance, action). v2 the same day: Sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, MiniBars in chat; v3: shorter sky, allowance line, tracks and sparkline in tiles. Tokens changed: `text/hero`, `text/amount` (600), `radius/hero`; added `amount-xl`, `figure`, `kicker`. Findings and before/after in `docs/design-audit-2026-09-24.md`.
+13. Identity refresh (24 Sep 2026, proposed — pending owner approval): Fraunces + Manrope (Noto Naskh / Noto Sans Arabic), pill chips, radius 14/20/28 (§1.3, §2.2–2.3). A plum/cream palette was tried the same day and rejected by the owner: **the blue palette stays** (§2.1 unchanged).
+14. Compass identity in the screens (24 Sep 2026, proposed): rose watermark on the sky, dial bezel + north tick + needle on the hero ring, the logo's diamond as the pace needle on rings and rulers and above today on DayBars, a bezel on the Breakdown donut, a north index above the active tab (§4 Sky, CompassRing, PaceRuler, DayBars, Breakdown; TabBar).
+15. Blue-only categories (24 Sep 2026, owner ruling): category tokens become shades of blue; status, income and outstanding keep their colours; chip/avatar text mixes the category colour 70 % with ink for contrast (§1.3, §2.1). New token group `font` (`sans`, `display`, `sans-ar`, `display-ar`); text tokens carry their family and role. The app still loads IBM Plex — swapping the font packages is part of the implementation PR.
 
 ### 12.1 Conflict with the build spec
-`kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use IBM Plex Sans / IBM Plex Sans Arabic.
+`kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use the font tokens (`font.display` Fraunces, `font.sans` Manrope, Arabic Noto Naskh / Noto Sans Arabic since the 24 Sep 2026 identity refresh; IBM Plex before it).

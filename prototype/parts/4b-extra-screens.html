@@ -1,5 +1,5 @@
       <!-- ================= TODAY: payday + Sunday ================= -->
-      <section class="screen" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
+      <section class="screen sky" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
           <div class="h-icons">
@@ -8,24 +8,23 @@
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Salaris ontvangen. Zet € 250 apart voor Buffer.<small>Periodieke overboeking op de 25e</small></div><button class="btn text" onclick="toast('Opent ABN AMRO')">Open ABN AMRO</button><button class="btn text" style="color:var(--color-ink-2)" onclick="toast('Gedaan')">Gedaan</button></div>
-          <button class="hero" onclick="openSheet('sh-explain')">
-            <div class="label">Vrij te besteden</div>
-            <div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div>
-            <div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div>
-            <div class="hero-bar"><i style="width:3%"></i><b style="inset-inline-start:3%"></b></div>
-            <div class="hero-foot"><span>24 sep</span><span>dag 1 van 31</span><span>salaris 24 okt</span></div>
+          <button class="hero flat" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero" id="hero-num-payday">€ 1.005,<span class="cents">00</span></div><div class="meta">€ 32 per dag, nog 31 dagen tot salaris</div></div>
+              <div class="ringcol"><span id="hero-ring-payday" data-component="CompassRing"></span><span>dag 1 van 31</span></div>
+            </div>
           </button>
-          <div class="section-header"><span class="t-section">Weekoverzicht</span></div>
-          <button class="card" style="width:100%;text-align:start;padding:14px 16px;display:flex;gap:12px;align-items:center" onclick="go('review')" data-component="ReviewCard"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div style="flex:1"><div style="font-weight:500">Weekoverzicht klaar</div><div class="t-meta ink-2">2 minuten · 4 transacties om in te delen</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          <button class="card" style="width:100%;text-align:start;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:16px" onclick="go('review')" data-component="ReviewCard"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-check"/></svg></span><div style="flex:1"><div style="font-weight:500">Weekoverzicht klaar</div><div class="t-meta ink-2">2 minuten · 4 transacties om in te delen</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div id="today-rulers-payday"></div>
+          <div class="cat-grid" id="today-cats-payday"></div>
         </div>
       </section>
 
       <!-- ================= TODAY: negative / income missing / stale ================= -->
-      <section class="screen" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
+      <section class="screen sky negative" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
           <div class="h-icons">
@@ -34,28 +33,27 @@
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:214px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner over" data-component="Banner"><div class="txt">Salaris nog niet ontvangen<small>verwacht 24 sep</small></div><button class="btn text" onclick="openSheet('sh-income')">Bekijk</button></div>
           <div class="banner tight" data-component="Banner"><div class="txt">Bank niet bereikbaar. Je gegevens zijn van 3 dagen geleden.<small>Probeer later opnieuw</small></div><button class="btn text" onclick="go('settings-diagnostics')">Diagnose</button></div>
-          <button class="hero negative" onclick="openSheet('sh-explain')">
-            <div class="label">Vrij te besteden</div>
-            <div class="num t-hero">− € 84,<span class="cents">10</span></div>
-            <div class="meta">Je zit € 84 onder nul deze periode</div>
-            <div class="hero-bar"><i style="width:100%"></i><b style="inset-inline-start:67.7%"></b></div>
-            <div class="hero-foot"><span>24 aug</span><span>dag 21 van 31</span><span>salaris 24 sep</span></div>
+          <button class="hero flat negative" onclick="openSheet('sh-explain')">
+            <div class="grid">
+              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero">− € 84,<span class="cents">10</span></div><div class="meta">Je zit € 84 onder nul deze periode</div></div>
+              <div class="ringcol"><span id="hero-ring-negative" data-component="CompassRing"></span><span>dag 21 van 31</span></div>
+            </div>
           </button>
-          <div class="figures card">
-            <div class="kv"><span class="k"><b>Saldo</b> 3 dagen geleden</span><span class="t-amount">€ 1.296,40</span></div>
-            <div class="kv"><span class="k"><b>Vaste lasten</b> nog te betalen</span><span class="t-amount">€ 1.150,00</span></div>
-            <button class="kv" onclick="go('plan-fixed-detail')" style="width:100%;text-align:start"><span class="k">Huur, 24 sep</span><span class="chip over sm">€ 210 tekort</span></button>
+          <div class="figs" data-component="FigureTile">
+            <div class="fig"><div class="k">Saldo</div><div class="n t-figure">€ 1.296,40</div><div class="m">3 dagen geleden</div></div>
+            <button class="fig" onclick="go('plan-fixed-detail')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip over sm">€ 210 tekort</span></div></button>
           </div>
           <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div id="today-rulers-negative"></div>
+          <div class="cat-grid" id="today-cats-negative"></div>
         </div>
       </section>
 
       <!-- ================= TODAY: no payday ================= -->
-      <section class="screen" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
+      <section class="screen sky" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
           <div class="h-icons">
@@ -64,16 +62,17 @@
             <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
-        <div class="scroll">
+        <div class="scroll" style="--sky-h:168px">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
-          <div class="hero">
+          <div class="hero flat">
             <div class="label">Vrij te besteden</div>
             <div class="num t-hero ink-3">—</div>
             <button class="link body" onclick="openSheet('sh-income')" style="color:#fff;text-decoration:underline;background:none;border:0;padding:0">Stel je salarisdag in</button>
           </div>
-          <div class="figures card">
-            <div class="kv"><span class="k"><b>Saldo</b> gisteren</span><span class="t-amount">€ 1.812,40</span></div>
-            <div class="kv"><span class="k"><b>Vaste lasten</b> gevonden</span><span class="t-amount">€ 1.830,00</span></div>
+          <div class="figs" data-component="FigureTile">
+            <div class="fig"><div class="k">Saldo</div><div class="n t-figure">€ 1.812,40</div><div class="m">gisteren</div></div>
+            <div class="fig"><div class="k">Vaste lasten <span>gevonden</span></div><div class="n t-figure">€ 1.830,00</div></div>
           </div>
           <div class="section-header"><span class="t-section">Laatste transacties</span><a href="#" onclick="go('transactions');return false">Alles</a></div>
           <div class="list card" id="today-tx-nopayday"></div>
@@ -84,7 +83,7 @@
       <section class="screen" id="s-transactions-empty" data-tab="transactions" data-component="Screen/Transactions-Empty">
         <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
-          <label class="input"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label>
+          <label class="input search"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label>
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Nog geen transacties</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
         </div>
       </section>

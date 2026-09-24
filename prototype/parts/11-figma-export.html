@@ -105,13 +105,14 @@ function tokensPayload(){
   const prev = ph.dataset.appTheme; read('light'); read('dark'); ph.dataset.appTheme = prev;
   const cs = getComputedStyle(document.documentElement);
   for (const rule of ownRules()){ if (!rule.style) continue; for (const p of rule.style){ if (p.startsWith('--space-')) out.space[p.slice(2)] = px(cs.getPropertyValue(p)); if (p.startsWith('--radius-')) out.radius[p.slice(2)] = px(cs.getPropertyValue(p)); if (p.startsWith('--size-')) out.size[p.slice(2)] = px(cs.getPropertyValue(p)); } }
-  for (const cls of ['t-hero','t-amount-l','t-title','t-section','t-body','t-amount','t-meta','t-small']){ const el = document.createElement('span'); el.className = cls; el.textContent='x'; ph.appendChild(el); const c = getComputedStyle(el); out.text[cls.slice(2)] = { size: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight), style: fontStyle(c.fontWeight), ls: c.letterSpacing }; el.remove(); }
+  const DISPLAY = new Set(['t-hero','t-amount-xl','t-amount-l','t-figure','t-title']); const rootCs = getComputedStyle(document.documentElement); const famAr = (d) => rootCs.getPropertyValue(d ? '--font-display-ar' : '--font-family-ar').trim();
+  for (const cls of ['t-hero','t-amount-xl','t-amount-l','t-figure','t-kicker','t-title','t-section','t-body','t-amount','t-meta','t-small']){ const el = document.createElement('span'); el.className = cls; el.textContent='x'; ph.appendChild(el); const c = getComputedStyle(el); out.text[cls.slice(2)] = { family: c.fontFamily, familyAr: famAr(DISPLAY.has(cls)), role: DISPLAY.has(cls) ? 'display' : 'sans',  size: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight), style: fontStyle(c.fontWeight), ls: c.letterSpacing }; el.remove(); }
   for (const [name, sel] of [['shadow/card','.card'],['shadow/button','.btn.primary'],['shadow/fab','.fab'],['shadow/hero','.hero']]){ const el = ph.querySelector(sel); if (el) out.effect[name] = shadowsOf(getComputedStyle(el)); }
   return out;
 }
 const COMPONENTS = [ // [name, selector, variant props, prep]
   ['BrandBar', '#s-today .brandbar', {}], ['HeroNumber', '#hero', {State:'normal'}], ['HeroNumber', '#s-today-negative .hero', {State:'negative'}],
-  ['QuickAction', '#s-today .quick', {}], ['Figures', '#s-today .figures', {}],
+  ['QuickAction', '#s-today .quick', {}], ['FigureTile', '#s-today .figs', {}], ['PeriodBar', '#tx-period .period', {}], ['CompassRing', '#hero-ring .ring', {}], ['CategoryTile', '#today-cats .cat-tile', {}], ['DayBars', '#today-spend .card', {}],
   ['PaceRuler', '#today-rulers .ruler:nth-child(1)', {Status:'fine'}], ['PaceRuler', '#today-rulers .ruler:nth-child(2)', {Status:'over'}], ['PaceRuler', '#s-today-negative .ruler:nth-child(1)', {Status:'tight'}],
   ['Chip', '#s-today .chip.count', {Kind:'count'}], ['Chip', '#today-tx .chip.cat', {Kind:'category'}], ['Chip', '#s-today .chip.fine', {Kind:'status-fine'}], ['Chip', '#s-today-negative .chip.over', {Kind:'status-over'}], ['Chip', '#s-transactions #tx-review-filter', {Kind:'filter'}],
   ['TransactionRow', '#today-tx .row:nth-child(1)', {State:'default'}], ['TransactionRow', '#today-tx .row:nth-child(2)', {State:'needs-review'}],

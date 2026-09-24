@@ -92,15 +92,61 @@ function ruler(b, compact){
 }
 function txRow(t){
   const cat = t.cat || MERCHANT_CAT[t.m] || (t.commit ? 'Wonen' : null);
-  let l2 = t.commit ? `vaste last ${t.commit}` : t.cat ? `<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>` : '';
-  if (t.mail) l2 += ' <span class="chip sm">e-mail</span>';
-  if (t.pending) l2 += ' <span class="chip sm">e-mail</span> <span class="chip tight sm">in afwachting</span>';
-  if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>`;
-  if (t.refunded) l2 += ' <span class="chip sm">terugbetaald</span>';
-  const l3 = t.plan ? `<div class="l3">${t.plan}</div>` : '';
+  const bits = [];
+  if (t.d) bits.push(t.d);
+  if (t.commit) bits.push(`vaste last ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
+  if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
+  if (t.pending) bits.push('<span class="chip tight sm">in afwachting</span>');
+  if (t.refunded) bits.push('<span class="chip sm">terugbetaald</span>');
+  /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
+  const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
+  const l3 = l3bits.length ? `<div class="l3">${l3bits.join(' · ')}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
 }
+/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
+function stackBar(items){
+  const top = [...items].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
+}
+const spendItems = () => BUDGETS.map(b=>[b.name,b.spent,catVar(b.name)]);
+/* CompassRing: progress ring; opts.tick (0-1) draws the pace tick, opts.light for the sky, opts.inner for centre content. */
+function ring(pct, c, size, stroke, opts={}){
+  const pad = opts.bezel ? 9 : 0, r = (size-stroke)/2 - pad, C = 2*Math.PI*r, cx = size/2;
+  const pt = (rad, ang) => `${(cx+rad*Math.cos(ang)).toFixed(1)},${(cx+rad*Math.sin(ang)).toFixed(1)}`;
+  const line = (rad1, rad2, ang, cls) => { const [x1,y1] = pt(rad1,ang).split(','), [x2,y2] = pt(rad2,ang).split(','); return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
+  /* the needle: the logo's diamond, its long axis radial, its centre on the ring at `frac` */
+  const needle = (frac, cls, len) => { const ang = (frac*360-90)*Math.PI/180, deg = frac*360; return `<polygon class="${cls}" points="0,${-len} ${(len*.42).toFixed(1)},0 0,${len} ${(-len*.42).toFixed(1)},0" transform="translate(${pt(r,ang)}) rotate(${deg.toFixed(1)})"/>`; };
+  let extra = '';
+  if (opts.bezel){ const o = r + stroke/2 + 2; for (let i = 0; i < 36; i++){ const ang = (i*10-90)*Math.PI/180; extra += line(o, o + (i%9===0 ? 5 : 3), ang, 'bz' + (i%9===0 ? ' l' : '')); } }
+  if (opts.north){ const o = r + stroke/2 + 1.5; extra += line(o, o + 7, -Math.PI/2, 'no'); }
+  if (opts.tick != null) extra += needle(opts.tick, 'tk', stroke*1.1 + 3);
+  if (opts.needle) extra += needle(Math.min(1,pct), 'nd', stroke*.9 + 3);
+  return `<div class="ring${opts.light?' light':''}" style="width:${size}px;height:${size}px;--c:${c}" aria-hidden="true"><svg viewBox="0 0 ${size} ${size}"><circle class="tr" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}"/><circle class="fl" cx="${cx}" cy="${cx}" r="${r}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,pct)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${cx} ${cx})"/>${extra}</svg><div class="in">${opts.inner||''}</div></div>`;
+}
+/* Compass rose watermark for the sky: two rings, 60 minor ticks, four cardinal ticks (north in hero-glow), the needle. */
+function roseSvg(){
+  const cx = 100, R = 92, r = 74; let t = '';
+  for (let i = 0; i < 60; i++){ const a = (i*6-90)*Math.PI/180, card = i%15===0, o1 = card ? R-14 : R-6; t += `<line ${card && i===0 ? 'class="n" ' : ''}x1="${(cx+o1*Math.cos(a)).toFixed(1)}" y1="${(cx+o1*Math.sin(a)).toFixed(1)}" x2="${(cx+R*Math.cos(a)).toFixed(1)}" y2="${(cx+R*Math.sin(a)).toFixed(1)}" stroke-width="${card?3:1.2}"/>`; }
+  return `<svg class="rose" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="${cx}" cy="${cx}" r="${R}" stroke-width="1.5"/><circle cx="${cx}" cy="${cx}" r="${r}" stroke-width="1"/>${t}<path d="M100 40 114 100 100 160 86 100Z" fill="currentColor" stroke="none" opacity=".9"/></svg>`;
+}
+/* CategoryTile: budget tile — ring = spent/limit in the category colour (status colour when tight/over), tick = elapsed fraction of the cycle. */
+function catTile(b){
+  const st = statusOf(b), pct = b.spent/b.limit, c = st==='over' ? 'var(--color-over)' : st==='tight' ? 'var(--color-tight)' : catVar(b.name);
+  const label = { fine:'op schema', tight:'voor op schema', over:'over' }[st];
+  return `<button class="cat-tile" data-component="CategoryTile" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} van ${b.limit} euro, ${label}"><div class="top">${ring(pct, c, 56, 6, { tick: CYCLE.elapsed/CYCLE.days, inner:`${Math.round(pct*100)} %` })}<span class="chip ${st} sm">${st==='over' ? '+ '+eur0(b.spent-b.limit) : label}</span></div><div class="name">${b.name}</div><div class="amt">${eur0(b.spent)} <span>van ${eur0(b.limit)}</span></div></button>`;
+}
+/* DayBars: variable spend per day of the cycle (demo: sums to the € 642,70 of §11.2); remaining days are stubs. */
+const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
+function daybars(vals, days, allowance){
+  const mx = Math.max(...vals, allowance ? allowance*1.15 : 0);
+  const line = (allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per dag</span></div>` : '') + `<i class="db-needle" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%"></i>`;
+  return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
+}
+function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Uitgaven deze periode</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per dag gemiddeld</span></div>`; }
+function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}</div>`; }
+function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}${stackBar(spendItems())}</div>`; }
+function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; let bz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; bz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; } return bz + items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
 // style="width:100%;height:...px"')` on this function's own output — which appends a SECOND style
@@ -117,7 +163,11 @@ function spark(pts, w=80, h=28, c, full=false){
 
 /* ===== Render ===== */
 function renderToday(){
-  $('#today-rulers').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4]].map(b=>ruler(b)).join('');
+  $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
+  $$('.sky-bg').forEach(e => { e.innerHTML = roseSvg(); });
+  $('#today-spend').innerHTML = spendCard();
+  $('#bal-spark').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 96, 30, 'var(--color-brand)');
+  $('#today-cats').innerHTML = [BUDGETS[0],BUDGETS[1],BUDGETS[4],BUDGETS[5]].map(catTile).join('');
   /* slice(0,1): the most recent day. Was slice(0,2) when that same day was split across two groups. */
   $('#today-tx').innerHTML = TX.slice(0,1).flatMap(g=>g.rows.map(r=>txRow({...r, d:g.d}))).join('');
 }
@@ -129,8 +179,9 @@ function renderTx(){
   for (const g of TX){
     const rows = g.rows.filter(r => (!reviewOnly || r.review) && (!q || r.m.toLowerCase().includes(q)));
     if (!rows.length) continue;
-    html += `<div class="day-head"><span>${g.d}</span><span class="money">${g.sub?eur(g.sub):''}</span></div><div class="list">${rows.map(txRow).join('')}</div>`;
+    html += `<div class="day-head"><span>${g.d}</span><span class="money">${g.sub?eur(g.sub):''}</span></div><div class="list card">${rows.map(txRow).join('')}</div>`;
   }
+  $('#tx-period').innerHTML = html ? periodBar() : '';
   $('#tx-list').innerHTML = html || `<div class="empty" data-component="EmptyState">${svgUse('i-search')}<div>Niets gevonden voor '${q}'</div><button class="btn secondary" onclick="$('#tx-search').value='';renderTx()">Wis zoekopdracht</button></div>`;
 }
 function candidateCard(c, i){
@@ -161,10 +212,17 @@ function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map(b=>`<tr><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 function renderInsights(){
-  $('#barpairs').innerHTML = '<div class="card" style="padding:6px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}</span></div>`; }).join('') + '</div>';
+  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
+  $('#insights-donut').innerHTML = donutSvg(spendItems());
+  const vtot = spendItems().reduce((a,i)=>a+i[1],0);
+  $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
+  const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
+  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>mediaan € 594</span></div>`;
+  $('#chat-stack').innerHTML = stackBar(spendItems());
   const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
-  $('#donut').innerHTML = kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
+  let gbz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; gbz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; }
+  $('#donut').innerHTML = gbz + kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
   $('#donut-legend').innerHTML = kinds.map(k=>`<div><span><i style="background:${k[2]}"></i>${k[0]}</span><span class="money">${eur0(k[1])}</span></div>`).join('');
   const LEAKC = ['var(--cat-koffie)','var(--cat-bezorgd)','var(--cat-uiteten)','var(--cat-kleding)','var(--cat-vervoer)'];
   const leakRow = (l,i) => `<div class="row two"><span class="avatar" style="--c:${LEAKC[i%LEAKC.length]}">${initials(l.n)}</span><div class="main"><div class="l1"><span class="name">${l.n}</span></div><div class="l2">${l.meta}</div></div>${spark(l.pts,80,28,LEAKC[i%LEAKC.length])}<span class="t-amount">${eur0(l.t)}</span></div>`;
@@ -172,7 +230,7 @@ function renderInsights(){
   $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
-  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
+  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>mediaan € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
   const HC = ['var(--cat-inkomen)','var(--cat-sparen)','var(--cat-wonen)','var(--cat-uiteten)'];
   $('#health-blocks').innerHTML = HEALTH.map((h,i)=>`<div class="review-sec" data-component="HealthBlock" style="border-inline-start:4px solid ${HC[i]}"><div class="kv"><span class="t-amount-l">${h.n}<span class="arrow ${h.arrow==='→'?'flat':'up'}">${h.arrow}</span></span>${spark(h.pts,120,36,HC[i])}</div><div class="t-body" style="font-weight:500">${h.t}</div><p class="t-meta">${h.m}</p></div>`).join('');
 }
@@ -180,9 +238,9 @@ function renderDS(){
   const colors = [['color/paper','#F2F4FA','#0E1524','app background'],['color/sheet','#FFFFFF','#182238','cards, sheets, inputs'],['color/rule','#E3E7F0','#273350','hairlines'],['color/ink','#141C33','#EEF2F9','primary text'],['color/ink-2','#5A6479','#9AA6BE','secondary text'],['color/ink-3','#9AA3B8','#66738E','placeholders'],
     ['color/brand','#2557D6','#7FA6FF','primary actions, links, active tab'],['color/brand-deep','#173C9C','#3A6FE0','gradient end'],['color/brand-soft','#E6EDFF','#213258','tinted backgrounds'],['color/hero-1','#1E3F98','#1C3A8E','hero gradient start'],['color/hero-2','#3A6FE0','#3564D2','hero gradient end'],['color/hero-glow','#7FB0F0','#9CC3FF','hero highlight'],
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
-    ['cat/boodschappen','#1F9D6A','#4CCB8E','groceries'],['cat/uiteten','#E8772E','#F59A5C','eating out'],['cat/bezorgd','#E0455E','#F27083','delivery'],['cat/koffie','#B5722A','#D9A066','coffee & snacks'],['cat/vervoer','#2F80ED','#6AA6FF','transport'],['cat/kleding','#8E4BD6','#B689F0','clothing'],['cat/overig','#6B7A99','#93A0BC','other'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#0E8C8C','#3FC2C2','housing / fixed'],['cat/abonnementen','#5B5BD6','#8E8EF5','subscriptions'],['cat/verzekeringen','#2A9DB5','#5BC4DC','insurance'],['cat/sparen','#7C3AED','#A78BFA','savings goals'],['cat/potjes','#D98A00','#F0B24A','provisions'],['cat/vers','#14A085','#3FCFB0','fresh (receipt kind)']];
+    ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span>${c[3]}</span></div></div>`).join('');
-  const types = [['hero','44 / 48 · 500','t-hero','€ 412,<span class="cents">30</span>'],['amount-l','28 / 32 · 500','t-amount-l','€ 1.812,40'],['title','20 / 26 · 600','t-title','Vandaag'],['section','16 / 22 · 600','t-section','Budgetten'],['body','16 / 24 · 400','t-body','Albert Heijn, gisteren'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 te bevestigen']];
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variabel deze periode'],['title','26 / 32 · 600 · Fraunces','t-title','Vandaag'],['section','16 / 22 · 600','t-section','Budgetten'],['body','16 / 24 · 400','t-body','Albert Heijn, gisteren'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 te bevestigen']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -247,12 +305,16 @@ function go(id, push=true){
     $('#tabbar').style.display = sec.classList.contains('no-tabs') ? 'none' : '';
     $$('#tabbar [data-tab]').forEach(b=>{ if (b.dataset.tab===sec.dataset.tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     sec.querySelector('.scroll')?.scrollTo(0,0);
+    $('#phone').dataset.sky = sec.classList.contains('sky') ? (sec.classList.contains('negative') ? 'negative' : 'on') : '';
+    skyFit(sec);
   }
   current = id;
   $$('#nav button').forEach(b=>{ if (b.dataset.go===id) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
   $('#stage-note').innerHTML = NOTES[id] ? NOTES[id] : '';
   try { location.hash = id; } catch(e){}
 }
+/* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
+function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
 function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }

@@ -98,15 +98,15 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Chat</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</p>
-          <div class="suggest">
-            <button onclick="go('chat')">Waar ging mijn geld heen deze periode?</button>
-            <button onclick="go('chat')">Wat als ik de sportschool opzeg?</button>
-            <button onclick="go('chat')">Hoeveel gaf ik uit aan snacks?</button>
-            <button onclick="go('chat')">Waar gaf ik in boodschappen het meest aan uit, en hoe vergelijkt dat?</button>
+          <div class="chat-intro"><span class="mark-slot"></span><p class="t-body" style="margin:0;max-width:32ch">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</p></div>
+          <div class="suggest stack">
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Waar ging mijn geld heen deze periode?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Wat als ik de sportschool opzeg?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Hoeveel gaf ik uit aan snacks?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Waar gaf ik in boodschappen het meest aan uit, en hoe vergelijkt dat?</button>
           </div>
         </div>
-        <div style="padding:8px 20px 16px;flex:none"><label class="input"><input placeholder="Stel een vraag"><svg class="i c-action"><use href="#i-send"/></svg></label></div>
+        <div class="composer"><label class="input"><input placeholder="Stel een vraag"></label><button class="send" aria-label="Verstuur" onclick="go('chat')"><svg class="i"><use href="#i-send"/></svg></button></div>
       </section>
 
       <!-- ================= SETTINGS: server ================= -->
