@@ -105,7 +105,7 @@
       </section>
 
       <!-- ================= TODAY (first run) ================= -->
-      <section class="screen" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
+      <section class="screen sky" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">nog niet bijgewerkt</div></div>
           <div class="h-icons">
@@ -115,11 +115,12 @@
           </div>
         </div>
         <div class="scroll">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Importeer je banktransacties<small>Stap 1 van 4</small></div><button class="btn text" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Bevestig je vaste lasten<small>14 gevonden</small></div><button class="btn text" onclick="go('plan-confirm')">Bekijken</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Koppel je bank voor automatische updates<small>Optioneel</small></div><button class="btn text" onclick="go('settings-bank')">Koppel</button><button class="btn text ink-2" style="color:var(--color-ink-2)">Later</button></div>
-          <div class="hero">
+          <div class="hero flat">
             <div class="label">Vrij te besteden</div>
             <div class="num t-hero ink-3">—</div>
             <div class="meta">Importeer eerst je transacties</div>

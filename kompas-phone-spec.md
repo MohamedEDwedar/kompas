@@ -1173,7 +1173,7 @@ Android is the primary target, but the app must be **built iOS‑safe from Phase
 8. **Open the bank app** (payday action): Android package launch; iOS via the bank's URL scheme if known, else the App Store link. Abstracted in `platform/openBankApp`.
 9. **Background fetch (F30, optional)**: if enabled, iOS uses `BGAppRefreshTask` with no timing guarantees — it must remain best‑effort and never load‑bearing (already the rule).
 10. **Sharing a product page into the Check sheet** (§15.1 phone / §21.1 server): Android share target; iOS requires a Share Extension — out of scope for v1; on iOS the Check sheet is opened from Today only.
-11. **Typography**: IBM Plex Sans is bundled via `expo-font` on both platforms (don't rely on system fonts for tabular figures).
+11. **Typography**: the UI faces are bundled via `expo-font` on both platforms (don't rely on system fonts for tabular figures). Since the 24 Sep 2026 identity refresh these are Fraunces (display) + Manrope (UI) + Noto Sans / Noto Naskh Arabic, read from `theme/tokens.ts` `font`; IBM Plex Sans before that.
 12. **Design**: the centre Scan FAB stays; on iOS it renders as a raised centre tab item (iOS tab bars can't overflow). All other screens are identical.
 
 ### 28.2 Build and distribution

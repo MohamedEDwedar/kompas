@@ -737,7 +737,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       </section>
 
       <!-- ================= TODAY (first run) ================= -->
-      <section class="screen" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
+      <section class="screen sky" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
         <div class="header">
           <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">nog niet bijgewerkt</div></div>
           <div class="h-icons">
@@ -747,11 +747,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           </div>
         </div>
         <div class="scroll">
+          <div class="sky-bg" aria-hidden="true"></div>
           <div class="banner" data-component="Banner"><div class="txt">Importeer je banktransacties<small>Stap 1 van 4</small></div><button class="btn text" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Bevestig je vaste lasten<small>14 gevonden</small></div><button class="btn text" onclick="go('plan-confirm')">Bekijken</button></div>
           <div class="banner" data-component="Banner"><div class="txt">Koppel je bank voor automatische updates<small>Optioneel</small></div><button class="btn text" onclick="go('settings-bank')">Koppel</button><button class="btn text ink-2" style="color:var(--color-ink-2)">Later</button></div>
-          <div class="hero">
+          <div class="hero flat">
             <div class="label">Vrij te besteden</div>
             <div class="num t-hero ink-3">—</div>
             <div class="meta">Importeer eerst je transacties</div>
@@ -2514,7 +2515,8 @@ function renderInsights(){
   $('#chat-stack').innerHTML = stackBar(spendItems());
   const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
-  $('#donut').innerHTML = kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
+  let gbz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; gbz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; }
+  $('#donut').innerHTML = gbz + kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
   $('#donut-legend').innerHTML = kinds.map(k=>`<div><span><i style="background:${k[2]}"></i>${k[0]}</span><span class="money">${eur0(k[1])}</span></div>`).join('');
   const LEAKC = ['var(--cat-koffie)','var(--cat-bezorgd)','var(--cat-uiteten)','var(--cat-kleding)','var(--cat-vervoer)'];
   const leakRow = (l,i) => `<div class="row two"><span class="avatar" style="--c:${LEAKC[i%LEAKC.length]}">${initials(l.n)}</span><div class="main"><div class="l1"><span class="name">${l.n}</span></div><div class="l2">${l.meta}</div></div>${spark(l.pts,80,28,LEAKC[i%LEAKC.length])}<span class="t-amount">${eur0(l.t)}</span></div>`;
@@ -2606,7 +2608,7 @@ function go(id, push=true){
   try { location.hash = id; } catch(e){}
 }
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
-function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (sb && hero) sb.style.height = (hero.offsetTop + hero.offsetHeight + 44) + 'px'; }
+function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
 function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }

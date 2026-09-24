@@ -117,6 +117,14 @@ All marks are decorative (`aria-hidden`); nothing conveys information by the mar
 
 Owner ruling: keep only the light and dark blues. Category tokens become a ladder inside the blue family (navy `#1E3A8A`, Kompas blue `#2557D6`, sky `#0284C7`, indigo `#4F46E5`, petrol `#0E7490`, bright blue `#3B82F6`, slate `#64748B`; dark-mode counterparts lighter). Status (green / amber / red), income (green) and outstanding (red) stay, because they carry meaning. To keep labels readable on the lighter blues, chip and avatar text is the category colour mixed 70 % with ink. Everything else (structure, type, shape, compass marks) is unchanged.
 
+## 1h. Applied to every screen, the Figma export and the references
+
+- **All 62 screens, 20 sheets and 7 dialogs** were swept in English light mode (contact sheets in the session). The identity reaches every screen through the tokens; the first-run Today (`today-setup`) was the one straggler and now uses the sky and the flat hero like the other Today states. The groceries donut got the same bezel as the breakdown donut.
+- **Figma plugin** (`prototype/figma-plugin/`): the exporter now sends all eleven text styles with their family per style (display styles in Fraunces, the rest in Manrope) and the Arabic families; `code.js` resolves Fraunces / Manrope / Noto Naskh Arabic / Noto Sans Arabic with sensible fallbacks and picks the largest optical-size instance of Fraunces for the wanted weight; the component list includes FigureTile, PeriodBar, CompassRing, CategoryTile and DayBars. `build.py` rebuilt `figma-plugin/ui.html`. **The push itself must be run by a person in the Figma desktop app** (Plugins → Development → Kompas Push); it cannot be run from this environment.
+- **References regenerated**: `design/reference/{en,nl,ar}/<id>.png`, the EN sheets and dialogs, and `en-dark/` — 218 files at 412 × 915, captured with the repo's `capture.mjs` (Manrope and Fraunces verified loaded). From this commit the visual tests measure the app against the new design; every screen will fail until the code catches up, which is the intended signal (AGENTS.md §5 step 5: the code follows the prototype, never the other way round).
+
+Implementation order suggested for the code: font packages (Fraunces, Manrope, Noto Sans / Naskh Arabic) and `font.display` in `MoneyText`/titles → `Chip` pills and radii → `CompassRing`, `CategoryTile`, `DayBars`, `FigureTile`, `PeriodBar`/`StackBar`, `Sky` → Today and its states → Transactions → Insights → Chat → the rest inherit tokens.
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).
