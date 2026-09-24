@@ -39,7 +39,8 @@ for (const [k, v] of Object.entries(tokens.duration ?? {})) ts += `  '${k}': ${p
 ts += `} as const;
 
 `;
-ts += `export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;\n\n`;
+const F = tokens.font || {};
+ts += `export const font = { family: '${F.sans?.$value || 'IBM Plex Sans'}', familyArabic: '${F['sans-ar']?.$value || 'IBM Plex Sans Arabic'}', display: '${F.display?.$value || F.sans?.$value || 'IBM Plex Sans'}', displayArabic: '${F['display-ar']?.$value || F['sans-ar']?.$value || 'IBM Plex Sans Arabic'}' } as const;\n\n`;
 ts += `export const text = {\n`;
 for (const [k, v] of Object.entries(tokens.text)) ts += `  '${k}': { fontSize: ${px(v.$value.fontSize)}, lineHeight: ${px(v.$value.lineHeight)}, fontWeight: '${v.$value.fontWeight}' as const, letterSpacing: ${v.$value.letterSpacing === 'normal' ? 0 : px(v.$value.letterSpacing)} },\n`;
 ts += `} as const;\n\n`;
@@ -62,7 +63,7 @@ for (const [k, v] of Object.entries(tokens.duration ?? {})) css += `  --dur-${k}
 css += `}\n[data-theme="dark"] {\n`;
 for (const grp of ['color', 'category']) for (const [k, v] of Object.entries(tokens[grp])) css += `  --${grp === 'color' ? 'color' : 'cat'}-${k}: ${v.$extensions.modes.dark};\n`;
 css += `}\n`;
-for (const [k, v] of Object.entries(tokens.text)) css += `.t-${k} { font: ${v.$value.fontWeight} ${v.$value.fontSize}/${v.$value.lineHeight} "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif; letter-spacing: ${v.$value.letterSpacing}; font-variant-numeric: tabular-nums lining-nums; }\n`;
+for (const [k, v] of Object.entries(tokens.text)) css += `.t-${k} { font: ${v.$value.fontWeight} ${v.$value.fontSize}/${v.$value.lineHeight} "${v.$value.fontFamily}", "${v.$value.fontFamilyArabic}", ${v.$value.role === 'display' ? 'serif' : 'sans-serif'}; letter-spacing: ${v.$value.letterSpacing}; font-variant-numeric: tabular-nums lining-nums; }\n`;
 
 const files = { 'tokens.ts': ts, 'tokens.css': css };
 let stale = false;

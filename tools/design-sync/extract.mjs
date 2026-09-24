@@ -18,7 +18,10 @@ const vars = (txt) => Object.fromEntries([...txt.matchAll(/--([\w-]+):\s*([^;]+)
 const light = vars(block(':root, .phone[data-app-theme="light"] {'));
 const dark = vars(block('.phone[data-app-theme="dark"] {'));
 const base = vars(block('\n:root {'));
-const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, space: {}, radius: {}, size: {}, text: {}, effect: {}, duration: {} };
+const tokens = { $schema: 'https://tr.designtokens.org/format/', generated, source: 'prototype/parts/1-head.html', color: {}, category: {}, font: {}, space: {}, radius: {}, size: {}, text: {}, effect: {}, duration: {} };
+// Font families come from the :root font tokens; a text style that names var(--font-display) is a display style.
+const fam = v => ((v || '').match(/"([^"]+)"/) || [])[1] || (v || '').split(',')[0].trim();
+for (const [k, key] of [['sans', 'font-family'], ['display', 'font-display'], ['sans-ar', 'font-family-ar'], ['display-ar', 'font-display-ar']]) if (base[key]) tokens.font[k] = { $type: 'fontFamily', $value: fam(base[key]), $extensions: { stack: base[key], css: `var(--${key})` } };
 for (const [k, v] of Object.entries(light)) {
   if (k === 'color-action' || k.startsWith('shadow-')) continue;
   if (k.startsWith('color-')) tokens.color[k.slice(6)] = { $type: 'color', $value: v, $extensions: { modes: { light: v, dark: dark[k] || v }, css: `var(--${k})` } };
@@ -31,7 +34,8 @@ for (const [k, v] of Object.entries(base)) {
 const weight = { 400: 400, 500: 500, 600: 600, 700: 700 };
 for (const m of css.matchAll(/\.t-([\w-]+)\{font:(\d+) (\d+)px\/(\d+)px[^}]*?\}/g)) {
   const rule = m[0]; const ls = (rule.match(/letter-spacing:(-?[\d.]+)em/) || [])[1];
-  tokens.text[m[1]] = { $type: 'typography', $value: { fontFamily: 'IBM Plex Sans', fontFamilyArabic: 'IBM Plex Sans Arabic', fontWeight: weight[m[2]] || +m[2], fontSize: m[3] + 'px', lineHeight: m[4] + 'px', letterSpacing: ls ? (Math.round(+ls * +m[3] * 100) / 100) + 'px' : 'normal' } };
+  const display = /var\(--font-display\)/.test(rule);
+  tokens.text[m[1]] = { $type: 'typography', $value: { fontFamily: fam(base[display ? 'font-display' : 'font-family']), fontFamilyArabic: fam(base[display ? 'font-display-ar' : 'font-family-ar']), role: display ? 'display' : 'sans', fontWeight: weight[m[2]] || +m[2], fontSize: m[3] + 'px', lineHeight: m[4] + 'px', letterSpacing: ls ? (Math.round(+ls * +m[3] * 100) / 100) + 'px' : 'normal' } };
 }
 const parseShadow = s => { const parts = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.map(p => { const color = (p.match(/rgba?\([^)]*\)/) || [])[0]; const n = p.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/); return { offsetX: n[0], offsetY: n[1], blur: n[2] || '0', spread: n[3] || '0px', color }; }); };
 for (const k of ['shadow-card', 'shadow-button', 'shadow-fab', 'shadow-sheet', 'shadow-knob']) if (light[k]) tokens.effect[k.slice(7)] = { $type: 'shadow', $value: parseShadow(light[k]), $extensions: { dark: dark[k] ? parseShadow(dark[k]) : undefined } };

@@ -40,6 +40,8 @@ Kompas is a compass, and the interface should feel like one: a bright, confident
 
 **Refinement of 24 Sep 2026 (light-mode pass on Today, Transactions, Insights, Chat; see `docs/design-audit-2026-09-24.md`):** figures lead every card — a 13 px kicker above, a 22–52 px tabular figure, one line of meta below. Lists and rulers always sit on cards; the paper only carries section headings. Actions are brand blue only (quick actions lost their category tints). Reference lines and comparisons never borrow a status colour. Chat answers are structured: figure, sentence, provenance, one action. **v2 (same day, after owner review):** Today opens on a full-bleed **sky** — brand bar, title and hero on one gradient surface with a curved bottom edge, cards floating over it; the hero sits next to a **CompassRing** (the cycle as a dial); budgets are **CategoryTiles** whose rings carry the pace tick; a **DayBars** chart shows the cycle day by day on Today and Transactions; Insights opens with a full-category **Breakdown** donut; chat answers embed their own charts.
 
+**Identity refresh, 24 Sep 2026 (proposed, pending owner approval):** the owner asked for a new identity, not a polish. The blue-on-cool-grey bank look is replaced by an editorial one: **warm cream paper** (`#F6F3EC`) with white cards; **plum** as the brand (`#4B2E83`, deep `#2B1A52`) with an **amber glow** (`#F2A65A`) on the sky, the mark's north tick and highlights; **Fraunces** for every figure, title and the wordmark, **Manrope** for UI. Category hues were re-picked to sit on cream (clothing moves from purple to magenta because purple is now the brand; savings become bronze); status colours stay green / amber / red. Shapes soften: chips are pills, cards radius 20, sky and sheets 28, shadows tinted with the new ink. The colour rules (brand · category · status) and the voice are unchanged.
+
 The one memorable element is unchanged: the **safe-to-spend hero number** with the cents at reduced size, now on the gradient card above a **cycle bar** (day 21 of 31 between the two paydays), and the **pace ruler** under every budget: a category-coloured fill against a tinted track, with an ink tick at "where you are in the cycle". The north tick of the logo is that same tick.
 
 ### 1.4 Principles
@@ -65,56 +67,56 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `color/paper` | `#F2F4FA` | `#0E1524` | app background |
-| `color/sheet` | `#FFFFFF` | `#182238` | cards, sheets, inputs, tab bar |
-| `color/rule` | `#E3E7F0` | `#273350` | hairlines |
-| `color/ink` | `#141C33` | `#EEF2F9` | primary text |
-| `color/ink-2` | `#5A6479` | `#9AA6BE` | secondary text |
-| `color/ink-3` | `#9AA3B8` | `#66738E` | placeholders, disabled |
-| `color/brand` | `#2557D6` | `#7FA6FF` | actions, links, active tab, focus ring |
-| `color/brand-deep` | `#173C9C` | `#3A6FE0` | gradient end, pressed |
-| `color/brand-soft` | `#E6EDFF` | `#213258` | tinted backgrounds, secondary button |
-| `color/hero-1` → `hero-2` | `#1E3F98` → `#3A6FE0` | `#1C3A8E` → `#3564D2` | hero card, FAB, app icon (135°) |
-| `color/hero-glow` | `#7FB0F0` | `#9CC3FF` | hero highlight, logo north tick |
-| `color/hero-negative-1` | `#8E1F1A` | `#8E1F1A` | gradient start of the negative hero (→ `color/over`) |
-| `color/fine` / `fine-bg` | `#1E9A63` / `#E3F6EC` | `#4CCB8E` / `#153A2C` | status: on track |
-| `color/tight` / `tight-bg` | `#D98A00` / `#FFF3DC` | `#F0B24A` / `#3E2E10` | status: ahead of pace, limit reached |
-| `color/over` / `over-bg` | `#DA3B34` / `#FDE7E5` | `#F26B62` / `#442023` | status: over limit, at risk |
+| `color/paper` | `#F6F3EC` | `#120F1E` | app background |
+| `color/sheet` | `#FFFFFF` | `#1B1630` | cards, sheets, inputs, tab bar |
+| `color/rule` | `#E7E1D5` | `#2C2547` | hairlines |
+| `color/ink` | `#1B1730` | `#F3EFF9` | primary text |
+| `color/ink-2` | `#5F5A73` | `#A79FBF` | secondary text |
+| `color/ink-3` | `#9A95A9` | `#6F6889` | placeholders, disabled |
+| `color/brand` | `#4B2E83` | `#B79CF0` | actions, links, active tab, focus ring |
+| `color/brand-deep` | `#2B1A52` | `#6C4BCF` | gradient end, pressed |
+| `color/brand-soft` | `#EEE8F8` | `#2A2050` | tinted backgrounds, secondary button |
+| `color/hero-1` → `hero-2` | `#2A1A4E` → `#5B3AA6` | `#221540` → `#4A2F8F` | hero card, FAB, app icon (135°) |
+| `color/hero-glow` | `#F2A65A` | `#F2A65A` | hero highlight, logo north tick |
+| `color/hero-negative-1` | `#7A1E2B` | `#7A1E2B` | gradient start of the negative hero (→ `color/over`) |
+| `color/fine` / `fine-bg` | `#1E8E5A` / `#E2F4EA` | `#4CCB8E` / `#153A2C` | status: on track |
+| `color/tight` / `tight-bg` | `#D28A12` / `#FCF0DA` | `#F0B24A` / `#3E2E10` | status: ahead of pace, limit reached |
+| `color/over` / `over-bg` | `#D0382E` / `#FBE5E2` | `#F26B62` / `#442023` | status: over limit, at risk |
 | `color/camera` | `#0B0F17` | `#0B0F17` | camera viewfinder background (same in both themes) |
-| `color/scrim` | ink 45 % | black 60 % | behind sheets |
+| `color/scrim` | ink 50 % | black 60 % | behind sheets |
 
 | Category token | Light | Dark |
 |---|---|---|
-| `cat/boodschappen` (Groceries) | `#1F9D6A` | `#4CCB8E` |
-| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#157A52` | `#157A52` |
-| `cat/uiteten` (Eating out) | `#E8772E` | `#F59A5C` |
-| `cat/bezorgd` (Delivery) | `#E0455E` | `#F27083` |
-| `cat/koffie` (Coffee & snacks) | `#B5722A` | `#D9A066` |
-| `cat/vervoer` (Transport) | `#2F80ED` | `#6AA6FF` |
-| `cat/kleding` (Clothing) | `#8E4BD6` | `#B689F0` |
-| `cat/overig` (Other) | `#6B7A99` | `#93A0BC` |
-| `cat/inkomen` (Income) | `#1E9A63` | `#4CCB8E` |
-| `cat/wonen` (Housing, fixed) | `#0E8C8C` | `#3FC2C2` |
-| `cat/abonnementen` (Subscriptions) | `#5B5BD6` | `#8E8EF5` |
-| `cat/verzekeringen` (Insurance) | `#2A9DB5` | `#5BC4DC` |
-| `cat/openstaand` (Outstanding, BNPL) | `#DA3B34` | `#F26B62` |
-| `cat/sparen` (Savings goals) | `#7C3AED` | `#A78BFA` |
+| `cat/boodschappen` (Groceries) | `#1F8A5B` | `#4CCB8E` |
+| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#156B45` | `#156B45` |
+| `cat/uiteten` (Eating out) | `#D9663A` | `#F59A5C` |
+| `cat/bezorgd` (Delivery) | `#C8385C` | `#F27083` |
+| `cat/koffie` (Coffee & snacks) | `#A5672A` | `#D9A066` |
+| `cat/vervoer` (Transport) | `#2F6FDE` | `#6AA6FF` |
+| `cat/kleding` (Clothing) | `#B83280` | `#E879C7` |
+| `cat/overig` (Other) | `#6C7386` | `#93A0BC` |
+| `cat/inkomen` (Income) | `#1E8E5A` | `#4CCB8E` |
+| `cat/wonen` (Housing, fixed) | `#0E7C86` | `#3FC2C2` |
+| `cat/abonnementen` (Subscriptions) | `#4C5FD5` | `#8E9AF5` |
+| `cat/verzekeringen` (Insurance) | `#1E9BB8` | `#5BC4DC` |
+| `cat/openstaand` (Outstanding, BNPL) | `#D0382E` | `#F26B62` |
+| `cat/sparen` (Savings goals) | `#9A7B1E` | `#D4B24C` |
 | `cat/potjes` (Provisions) | `#D98A00` | `#F0B24A` |
 | `cat/vers` (fresh, receipt kind) | `#14A085` | `#3FCFB0` |
 
 Contrast: all text tokens ≥ 4.5:1 on their surface; status and category colours ≥ 3:1 as fills and ≥ 4.5:1 as text on their tint.
 
 ### 2.2 Typography
-**IBM Plex Sans** (400 / 500 / 600 / 700) for Latin; **IBM Plex Sans Arabic** (same weights) for Arabic. Tabular lining figures everywhere. Arabic runs one size step larger at the same role (body 16 → 17, meta 14 → 15), line-height 1.6 for paragraphs.
+**Two faces since 24 Sep 2026 (identity refresh, proposed):** **Fraunces** (500 / 600 / 700, optical size auto) for figures, screen titles, the wordmark and the verdict word — the editorial voice; **Manrope** (400 / 500 / 600 / 700) for everything else. Arabic: **Noto Naskh Arabic** for titles and the wordmark, **Noto Sans Arabic** for UI; figures stay in Fraunces (Western digits). Tabular lining figures everywhere (Fraunces and Manrope both carry `tnum`). Arabic runs one size step larger at the same role (body 16 → 17, meta 14 → 15), line-height 1.6 for paragraphs.
 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
-| `hero` | 52 / 56 | 600 | safe-to-spend; cents 28 / 500, same baseline; letter-spacing −0.02 em |
-| `amount-xl` | 36 / 40 | 600 | Insights headline figures (variable this period, category total) |
-| `amount-l` | 28 / 32 | 600 | screen totals, sheet headline amounts, the figure in a chat answer |
-| `figure` | 22 / 28 | 600 | FigureTile and PeriodBar figures |
+| `hero` | 52 / 56 | 600 | **Fraunces.** safe-to-spend; cents 28 / 500, same baseline; letter-spacing −0.02 em |
+| `amount-xl` | 38 / 42 | 600 | **Fraunces.** Insights headline figures (variable this period, category total) |
+| `amount-l` | 28 / 32 | 600 | **Fraunces.** screen totals, sheet headline amounts, the figure in a chat answer |
+| `figure` | 24 / 28 | 600 | **Fraunces.** FigureTile and PeriodBar figures |
 | `kicker` | 13 / 18 | 500 | the label above a figure ("Saldo", "Variabel deze periode") |
-| `title` | 22 / 28 | 600 | screen titles, wordmark in the brand bar (18) |
+| `title` | 26 / 32 | 600 | **Fraunces.** screen titles, wordmark in the brand bar (21) |
 | `section` | 16 / 22 | 600 | section headings (sentence case) |
 | `body` | 16 / 24 | 400 | rows, paragraphs (row names 500) |
 | `amount` | 16 / 24 | 600 | amounts in rows |
@@ -125,7 +127,7 @@ No letter-spacing changes except the hero (−0.02 em), `amount-xl` (−0.01 em)
 
 ### 2.3 Spacing, shape, elevation
 - 4-pt grid. Screen padding 20. Row height 56 (two-line rows 64). Section gap 32. Sheet padding 24. Card padding 16 (lists 4 / 16).
-- Radius: buttons and inputs 12 · chips 8 · tiles 10 · avatars 13 · cards 16 · hero 24 · sheets 24 (top corners) · pills (filter chips, cycle selector, search field, suggestion chips, composer) fully round · app icon 22 %.
+- Radius: buttons and inputs 14 · chips 14 (pills) · tiles 12 · avatars 14 · cards 20 · hero 28 · sheets 28 (top corners) · pills (filter chips, cycle selector, search field, suggestion chips, composer) fully round · app icon 22 %.
 - Elevation: `shadow/card` `0 1 2 ink 5 % + 0 8 24 ink 7 %` on cards, banners, confirm cards, icon buttons; `shadow/button` brand 28 % under primary buttons; `shadow/fab` brand 38 %; `shadow/sheet` `0 -12 40 ink 18 %` above bottom sheets (the same in both themes); `shadow/knob` `0 1 2 black 20 %` under the switch knob (the same in both themes); hero `0 18 40 hero-1 30 %` + `0 2 6 hero-1 16 %`. Header icon buttons carry a `rule` hairline instead of a shadow. Dark mode uses black-based shadows (except `shadow/sheet`).
 
 ### 2.4 Iconography
@@ -797,7 +799,8 @@ Someone who has never seen the app can, in under a minute each: say how much the
 9. Pre-purchase check follows phone spec §11.5 (17 Sep 2026): € 80 in Kleding is `tight`, not `fine`.
 10. Tokens `camera` and `hero-negative-1` added (17 Sep 2026); the prototype's `.camera` and `.hero.negative` rules carry no colour literals any more.
 11. Demo salary € 3.300 from 24 Aug 2026 (18 Sep 2026, ruling A).
-12. Light-mode redesign of Today, Transactions, Insights and Chat (24 Sep 2026, proposed — pending owner review): hero 52/56 on radius 24 with the "Hoe is dit berekend?" pill; FigureTile, PeriodBar, StackBar and the pill CycleSelector added; BarPair full width; TransactionRow limited to one category chip + one status chip; comparisons and reference lines never in status colours; chat answers structured (figure, sentence, provenance, action). v2 the same day: Sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, MiniBars in chat. Tokens changed: `text/hero`, `text/amount` (600), `radius/hero`; added `amount-xl`, `figure`, `kicker`. Findings and before/after in `docs/design-audit-2026-09-24.md`.
+12. Light-mode redesign of Today, Transactions, Insights and Chat (24 Sep 2026, proposed — pending owner review): hero 52/56 on radius 24 with the "Hoe is dit berekend?" pill; FigureTile, PeriodBar, StackBar and the pill CycleSelector added; BarPair full width; TransactionRow limited to one category chip + one status chip; comparisons and reference lines never in status colours; chat answers structured (figure, sentence, provenance, action). v2 the same day: Sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, MiniBars in chat; v3: shorter sky, allowance line, tracks and sparkline in tiles. Tokens changed: `text/hero`, `text/amount` (600), `radius/hero`; added `amount-xl`, `figure`, `kicker`. Findings and before/after in `docs/design-audit-2026-09-24.md`.
+13. Identity refresh (24 Sep 2026, proposed — pending owner approval): cream paper, plum brand, amber glow, Fraunces + Manrope (Noto Naskh / Noto Sans Arabic), pill chips, radius 14/20/28, category hues re-picked (§1.3, §2.1–2.3). New token group `font` (`sans`, `display`, `sans-ar`, `display-ar`); text tokens carry their family and role. The app still loads IBM Plex — swapping the font packages is part of the implementation PR.
 
 ### 12.1 Conflict with the build spec
-`kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use IBM Plex Sans / IBM Plex Sans Arabic.
+`kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use the font tokens (`font.display` Fraunces, `font.sans` Manrope, Arabic Noto Naskh / Noto Sans Arabic since the 24 Sep 2026 identity refresh; IBM Plex before it).

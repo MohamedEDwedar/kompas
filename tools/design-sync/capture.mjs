@@ -9,8 +9,8 @@ export default async (page) => {
   await page.goto(`http://127.0.0.1:${process.env.KOMPAS_CAPTURE_PORT || 8765}/kompas.html?lang=en&v=` + Date.now() + '#today');
   await page.waitForFunction(() => typeof SCREENS !== 'undefined');
   await page.evaluate(() => document.fonts.ready);
-  if (!await page.evaluate(() => document.fonts.check('16px "IBM Plex Sans"')))
-    throw new Error('IBM Plex Sans did not load - refusing to capture references in a fallback font');
+  if (!await page.evaluate(() => document.fonts.check('16px "Manrope"') && document.fonts.check('600 16px "Fraunces"')))
+    throw new Error('Manrope / Fraunces did not load - refusing to capture references in a fallback font');
   await page.evaluate(() => setAppTheme('light'));
   // References show the app only: the prototype's device chrome (1px frame, rounded corners, fake status bar) is not part of it.
   await page.addStyleTag({ content: '#phone{border:0!important;border-radius:0!important;box-shadow:none!important}#phone .statusbar{display:none!important}' });

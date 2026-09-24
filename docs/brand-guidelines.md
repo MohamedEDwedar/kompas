@@ -19,29 +19,33 @@ Source of truth for the Kompas identity. The prototype (`prototype/kompas.html`)
 
 ## 3. Colour
 
+Identity refresh of 24 Sep 2026 (proposed, pending owner approval). The previous blue palette is kept in git history and in `kompas-ui-spec.md` before that date.
+
 | Name | Hex (light) | Hex (dark) | Use |
 |---|---|---|---|
-| Kompas Blue | #2557D6 | #7FA6FF | actions, links, active tab |
-| Deep Blue | #173C9C | #3A6FE0 | gradient end, pressed |
-| Heading gradient | #1E3F98 → #3A6FE0 | #1C3A8E → #3564D2 | hero card, FAB, app icon |
-| Glow | #7FB0F0 | #9CC3FF | north tick, highlights |
-| Soft Blue | #E6EDFF | #213258 | tinted backgrounds |
-| Ink | #141C33 | #EEF2F9 | text |
-| Paper | #F2F4FA | #0E1524 | app background |
-| On track | #1E9A63 | #4CCB8E | status fine |
-| Ahead of pace | #D98A00 | #F0B24A | status tight |
-| Over | #DA3B34 | #F26B62 | status over |
+| Kompas Plum | #4B2E83 | #B79CF0 | actions, links, active tab |
+| Deep Plum | #2B1A52 | #6C4BCF | gradient end, pressed |
+| Sky gradient | #2A1A4E → #5B3AA6 | #221540 → #4A2F8F | Today header, FAB, app icon |
+| Amber glow | #F2A65A | #F2A65A | north tick, sky glow, highlights |
+| Soft Plum | #EEE8F8 | #2A2050 | tinted backgrounds, pills |
+| Ink | #1B1730 | #F3EFF9 | text |
+| Cream | #F6F3EC | #120F1E | app background |
+| On track | #1E8E5A | #4CCB8E | status fine |
+| Ahead of pace | #D28A12 | #F0B24A | status tight |
+| Over | #D0382E | #F26B62 | status over |
 
-Category hues (light / dark): Groceries #1F9D6A / #4CCB8E · Eating out #E8772E / #F59A5C · Delivery #E0455E / #F27083 · Coffee & snacks #B5722A / #D9A066 · Transport #2F80ED / #6AA6FF · Clothing #8E4BD6 / #B689F0 · Housing/fixed #0E8C8C / #3FC2C2 · Subscriptions #5B5BD6 / #8E8EF5 · Insurance #2A9DB5 / #5BC4DC · Savings #7C3AED / #A78BFA · Provisions #D98A00 / #F0B24A · Other #6B7A99 / #93A0BC.
+Category hues (light / dark): Groceries #1F8A5B / #4CCB8E · Eating out #D9663A / #F59A5C · Delivery #C8385C / #F27083 · Coffee & snacks #A5672A / #D9A066 · Transport #2F6FDE / #6AA6FF · Clothing #B83280 / #E879C7 · Other #6C7386 / #93A0BC · Housing #0E7C86 / #3FC2C2 · Subscriptions #4C5FD5 / #8E9AF5 · Insurance #1E9BB8 / #5BC4DC · Savings #9A7B1E / #D4B24C · Provisions #D98A00 / #F0B24A.
 
-Tints = 12–14 % of the base colour on the surface.
+Tints = 12–14 % of the base colour on the surface. Three colour jobs, unchanged: brand, category, status.
 
 ## 4. Typography
 
-- Latin: **IBM Plex Sans** 400 / 500 / 600 / 700. Arabic: **IBM Plex Sans Arabic**, same weights.
+- Figures, screen titles, the wordmark and the verdict word: **Fraunces** 500 / 600 / 700 (optical size automatic). Everything else: **Manrope** 400 / 500 / 600 / 700.
+- Arabic: **Noto Naskh Arabic** for titles and the wordmark, **Noto Sans Arabic** for UI; figures stay in Fraunces (Western digits).
 - Tabular lining figures everywhere. Western digits in all languages; Dutch number format (€ 1.234,56).
 - Arabic sizes +1–2 px against the Latin role; line-height 1.6 for Arabic paragraphs.
 - Sentence case; no all-caps.
+- Before 24 Sep 2026: IBM Plex Sans / IBM Plex Sans Arabic (see git history).
 
 ## 5. Languages
 

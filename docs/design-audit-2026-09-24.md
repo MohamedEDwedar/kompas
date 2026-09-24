@@ -78,6 +78,24 @@ Owner feedback on v2: the header idea works but is too tall; data visualisation 
 
 New string: "€ 37 per dag" (EN "€ 37 per day", AR "€ 37 في اليوم"). Token changed: `space/section` 32.
 
+## 1d. Fourth pass (v4) — a new identity
+
+Owner feedback on v3: "still polishing; I need a full redesign and a new identity." v4 changes the visual language of the whole app through the tokens (all 62 screens, both themes, three languages):
+
+| Layer | Before | After |
+|---|---|---|
+| Paper | cool grey `#F2F4FA` | warm cream `#F6F3EC`; dark `#120F1E` |
+| Brand | bank blue `#2557D6` | plum `#4B2E83` / deep `#2B1A52`; dark `#B79CF0` |
+| Sky / hero | blue gradient, blue glow | plum gradient `#2A1A4E → #5B3AA6` with an **amber glow** `#F2A65A` (also the mark's north tick) |
+| Type | IBM Plex Sans everywhere | **Fraunces** for figures, titles, wordmark, verdict; **Manrope** for UI; Noto Naskh / Noto Sans Arabic |
+| Shape | radius 12 / 8 / 16 / 24 | 14 / 14 (pill chips) / 20 / 28; avatar 14 |
+| Shadows | ink-blue tinted | tinted with the new ink `#1B1730` and plum |
+| Categories | clothing purple, savings violet | clothing magenta `#B83280`, savings bronze `#9A7B1E`, the rest re-tuned for cream |
+
+What did not change: the three colour jobs, the status colours' meaning, the voice, the demo dataset, the v3 structure (sky, CompassRing, CategoryTile, DayBars, Breakdown, chat charts).
+
+Pipeline: `extract.mjs` now emits a `font` token group (`sans`, `display`, `sans-ar`, `display-ar`) and every text token carries its family and role; `gen-theme.mjs` writes them to `theme/tokens.ts` (`font.display`, `font.displayArabic`) and `theme/tokens.css`; `capture.mjs` checks Manrope and Fraunces before shooting. The app still bundles IBM Plex through `@expo-google-fonts/ibm-plex-sans`; the implementation PR swaps it for Fraunces + Manrope (+ Noto Arabic) and reads `font.display` for the display styles.
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).
