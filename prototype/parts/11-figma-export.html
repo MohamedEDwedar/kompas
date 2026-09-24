@@ -111,7 +111,7 @@ function tokensPayload(){
 }
 const COMPONENTS = [ // [name, selector, variant props, prep]
   ['BrandBar', '#s-today .brandbar', {}], ['HeroNumber', '#hero', {State:'normal'}], ['HeroNumber', '#s-today-negative .hero', {State:'negative'}],
-  ['QuickAction', '#s-today .quick', {}], ['Figures', '#s-today .figures', {}],
+  ['QuickAction', '#s-today .quick', {}], ['FigureTile', '#s-today .figs', {}], ['PeriodBar', '#tx-period .period', {}],
   ['PaceRuler', '#today-rulers .ruler:nth-child(1)', {Status:'fine'}], ['PaceRuler', '#today-rulers .ruler:nth-child(2)', {Status:'over'}], ['PaceRuler', '#s-today-negative .ruler:nth-child(1)', {Status:'tight'}],
   ['Chip', '#s-today .chip.count', {Kind:'count'}], ['Chip', '#today-tx .chip.cat', {Kind:'category'}], ['Chip', '#s-today .chip.fine', {Kind:'status-fine'}], ['Chip', '#s-today-negative .chip.over', {Kind:'status-over'}], ['Chip', '#s-transactions #tx-review-filter', {Kind:'filter'}],
   ['TransactionRow', '#today-tx .row:nth-child(1)', {State:'default'}], ['TransactionRow', '#today-tx .row:nth-child(2)', {State:'needs-review'}],

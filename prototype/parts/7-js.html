@@ -92,14 +92,26 @@ function ruler(b, compact){
 }
 function txRow(t){
   const cat = t.cat || MERCHANT_CAT[t.m] || (t.commit ? 'Wonen' : null);
-  let l2 = t.commit ? `vaste last ${t.commit}` : t.cat ? `<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>` : '';
-  if (t.mail) l2 += ' <span class="chip sm">e-mail</span>';
-  if (t.pending) l2 += ' <span class="chip sm">e-mail</span> <span class="chip tight sm">in afwachting</span>';
-  if (t.plan) l2 += ` <span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>`;
-  if (t.refunded) l2 += ' <span class="chip sm">terugbetaald</span>';
-  const l3 = t.plan ? `<div class="l3">${t.plan}</div>` : '';
+  const bits = [];
+  if (t.d) bits.push(t.d);
+  if (t.commit) bits.push(`vaste last ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
+  if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
+  if (t.pending) bits.push('<span class="chip tight sm">in afwachting</span>');
+  if (t.refunded) bits.push('<span class="chip sm">terugbetaald</span>');
+  /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
+  const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
+  const l3 = l3bits.length ? `<div class="l3">${l3bits.join(' · ')}</div>` : '';
   const av = t.income ? `<span class="avatar income">${initials(t.m)}</span>` : `<span class="avatar" style="--c:${cat?catVar(cat):'var(--color-ink-3)'}">${initials(t.m)}</span>`;
-  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-2"'):''}${t.review?'<span class="chip sm">?</span>':''}</div><div class="l2">${t.d||''}${l2?' '+l2:''}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+  return `<button class="row two${t.refunded?' refunded':''}" data-component="TransactionRow" onclick="go('${t.pending?'tx-detail-pending':t.commit?'tx-detail-commit':'tx-detail'}')">${av}<div class="main"><div class="l1"><span class="name">${t.m}</span>${t.receipt?svgUse('i-receipt').replace('class="i"','class="i ink-3" style="width:16px;height:16px"'):''}${t.review?'<span class="chip sm review">?</span>':''}</div><div class="l2">${bits.join(' ')}</div>${l3}</div><span class="t-amount">${eur(t.amt, t.income)}</span></button>`;
+}
+/* StackBar: one proportional bar per category, plus a legend of the biggest three. Used by PeriodBar (Transactions) and the Insights headline. */
+function stackBar(items){
+  const top = [...items].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return `<div class="stack" aria-hidden="true">${items.map(i=>`<i style="--c:${i[2]};flex:${i[1]}"></i>`).join('')}</div><div class="stack-legend">${top.map(i=>`<span><i style="--c:${i[2]}"></i>${i[0]} <b>${eur0(i[1])}</b></span>`).join('')}</div>`;
+}
+const spendItems = () => BUDGETS.map(b=>[b.name,b.spent,catVar(b.name)]);
+function periodBar(){
+  return `<div class="card period" data-component="PeriodBar"><div class="top"><span class="t-kicker ink-2">Variabel deze periode</span><span class="t-figure">${eur(BUDGETS.reduce((a,b)=>a+b.spent,0))}</span></div>${stackBar(spendItems())}</div>`;
 }
 // `full` (task-11 controller ruling AD): a caller that wants the svg to stretch to its container
 // (fixed/product detail cards) used to get there with `.replace('class="spark"', 'class="spark"
@@ -129,8 +141,9 @@ function renderTx(){
   for (const g of TX){
     const rows = g.rows.filter(r => (!reviewOnly || r.review) && (!q || r.m.toLowerCase().includes(q)));
     if (!rows.length) continue;
-    html += `<div class="day-head"><span>${g.d}</span><span class="money">${g.sub?eur(g.sub):''}</span></div><div class="list">${rows.map(txRow).join('')}</div>`;
+    html += `<div class="day-head"><span>${g.d}</span><span class="money">${g.sub?eur(g.sub):''}</span></div><div class="list card">${rows.map(txRow).join('')}</div>`;
   }
+  $('#tx-period').innerHTML = html ? periodBar() : '';
   $('#tx-list').innerHTML = html || `<div class="empty" data-component="EmptyState">${svgUse('i-search')}<div>Niets gevonden voor '${q}'</div><button class="btn secondary" onclick="$('#tx-search').value='';renderTx()">Wis zoekopdracht</button></div>`;
 }
 function candidateCard(c, i){
@@ -161,7 +174,8 @@ function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map(b=>`<tr><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 function renderInsights(){
-  $('#barpairs').innerHTML = '<div class="card" style="padding:6px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}</span></div>`; }).join('') + '</div>';
+  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
+  $('#insights-stack').innerHTML = stackBar(spendItems());
   const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
   $('#donut').innerHTML = kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
@@ -172,7 +186,7 @@ function renderInsights(){
   $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
-  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
+  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>mediaan € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
   const HC = ['var(--cat-inkomen)','var(--cat-sparen)','var(--cat-wonen)','var(--cat-uiteten)'];
   $('#health-blocks').innerHTML = HEALTH.map((h,i)=>`<div class="review-sec" data-component="HealthBlock" style="border-inline-start:4px solid ${HC[i]}"><div class="kv"><span class="t-amount-l">${h.n}<span class="arrow ${h.arrow==='→'?'flat':'up'}">${h.arrow}</span></span>${spark(h.pts,120,36,HC[i])}</div><div class="t-body" style="font-weight:500">${h.t}</div><p class="t-meta">${h.m}</p></div>`).join('');
 }
@@ -182,7 +196,7 @@ function renderDS(){
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1F9D6A','#4CCB8E','groceries'],['cat/uiteten','#E8772E','#F59A5C','eating out'],['cat/bezorgd','#E0455E','#F27083','delivery'],['cat/koffie','#B5722A','#D9A066','coffee & snacks'],['cat/vervoer','#2F80ED','#6AA6FF','transport'],['cat/kleding','#8E4BD6','#B689F0','clothing'],['cat/overig','#6B7A99','#93A0BC','other'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#0E8C8C','#3FC2C2','housing / fixed'],['cat/abonnementen','#5B5BD6','#8E8EF5','subscriptions'],['cat/verzekeringen','#2A9DB5','#5BC4DC','insurance'],['cat/sparen','#7C3AED','#A78BFA','savings goals'],['cat/potjes','#D98A00','#F0B24A','provisions'],['cat/vers','#14A085','#3FCFB0','fresh (receipt kind)']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span>${c[3]}</span></div></div>`).join('');
-  const types = [['hero','44 / 48 · 500','t-hero','€ 412,<span class="cents">30</span>'],['amount-l','28 / 32 · 500','t-amount-l','€ 1.812,40'],['title','20 / 26 · 600','t-title','Vandaag'],['section','16 / 22 · 600','t-section','Budgetten'],['body','16 / 24 · 400','t-body','Albert Heijn, gisteren'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 te bevestigen']];
+  const types = [['hero','52 / 56 · 600','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','36 / 40 · 600','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600','t-amount-l','€ 1.812,40'],['figure','22 / 28 · 600','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variabel deze periode'],['title','20 / 26 · 600','t-title','Vandaag'],['section','16 / 22 · 600','t-section','Budgetten'],['body','16 / 24 · 400','t-body','Albert Heijn, gisteren'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 te bevestigen']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');

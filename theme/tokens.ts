@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-23T10:46:50.794Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-24T19:31:26.684Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {
@@ -114,7 +114,7 @@ export const radius = {
   'sheet': 24,
   'input': 12,
   'card': 16,
-  'hero': 20,
+  'hero': 24,
   'tile': 10,
 } as const;
 
@@ -139,12 +139,15 @@ export const dur = {
 export const font = { family: 'IBM Plex Sans', familyArabic: 'IBM Plex Sans Arabic' } as const;
 
 export const text = {
-  'hero': { fontSize: 44, lineHeight: 48, fontWeight: '600' as const, letterSpacing: -0.44 },
+  'hero': { fontSize: 52, lineHeight: 56, fontWeight: '600' as const, letterSpacing: -1.04 },
   'amount-l': { fontSize: 28, lineHeight: 32, fontWeight: '600' as const, letterSpacing: 0 },
+  'amount-xl': { fontSize: 36, lineHeight: 40, fontWeight: '600' as const, letterSpacing: -0.36 },
+  'figure': { fontSize: 22, lineHeight: 28, fontWeight: '600' as const, letterSpacing: 0 },
+  'kicker': { fontSize: 13, lineHeight: 18, fontWeight: '500' as const, letterSpacing: 0 },
   'title': { fontSize: 22, lineHeight: 28, fontWeight: '600' as const, letterSpacing: -0.22 },
   'section': { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: 0 },
   'body': { fontSize: 16, lineHeight: 24, fontWeight: '400' as const, letterSpacing: 0 },
-  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '500' as const, letterSpacing: 0 },
+  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '600' as const, letterSpacing: 0 },
   'meta': { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0 },
   'small': { fontSize: 12, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
 } as const;
@@ -156,7 +159,7 @@ export const shadow = {
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(37,87,214,.38)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
-    'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
+    'hero': [{"x":0,"y":18,"blur":40,"spread":0,"color":"rgba(30,63,152,.30)"},{"x":0,"y":2,"blur":6,"spread":0,"color":"rgba(30,63,152,.16)"}],
   },
   dark: {
     'card': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.3)"},{"x":0,"y":8,"blur":24,"spread":0,"color":"rgba(0,0,0,.35)"}],
@@ -164,6 +167,6 @@ export const shadow = {
     'fab': [{"x":0,"y":8,"blur":20,"spread":0,"color":"rgba(58,111,224,.45)"}],
     'sheet': [{"x":0,"y":-12,"blur":40,"spread":0,"color":"rgba(20,28,51,.18)"}],
     'knob': [{"x":0,"y":1,"blur":2,"spread":0,"color":"rgba(0,0,0,.2)"}],
-    'hero': [{"x":0,"y":12,"blur":28,"spread":0,"color":"rgba(30,63,152,.32)"}],
+    'hero': [{"x":0,"y":18,"blur":40,"spread":0,"color":"rgba(30,63,152,.30)"},{"x":0,"y":2,"blur":6,"spread":0,"color":"rgba(30,63,152,.16)"}],
   },
 } as const;

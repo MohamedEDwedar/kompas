@@ -72,31 +72,30 @@
         <div class="scroll" id="today-scroll">
           <div id="today-banners"></div>
           <button class="hero" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
-            <div class="label">Vrij te besteden</div>
+            <div class="head"><div class="label">Vrij te besteden</div><span class="pill">Hoe is dit berekend?</span></div>
             <div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div>
             <div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div>
             <div class="hero-bar"><i style="width:67.7%"></i><b style="inset-inline-start:67.7%"></b></div>
             <div class="hero-foot"><span>24 aug</span><span>dag 21 van 31</span><span>salaris 24 sep</span></div>
           </button>
           <div class="quick" data-component="QuickAction">
-            <button onclick="openSheet('sh-check')"><span class="qa-icon" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
-            <button onclick="openSheet('sh-wish')"><span class="qa-icon" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button>
-            <button onclick="openSheet('sh-cash')"><span class="qa-icon" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button>
+            <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
+            <button onclick="openSheet('sh-wish')"><span class="qa-icon"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button>
+            <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button>
           </div>
-          <div class="figures card">
-            <button class="kv" onclick="openSheet('sh-accounts')" style="width:100%;text-align:start"><span class="k"><b>Saldo</b> gisteren · 2 rekeningen</span><span class="t-amount">€ 2.052,55</span></button>
-            <div class="kv"><span class="k"><b>Vaste lasten</b> nog te betalen</span><span class="t-amount">€ 1.150,00</span></div>
-            <button class="kv" onclick="go('plan-fixed')" style="width:100%;text-align:left"><span class="k">Huur, 24 sep</span><span class="chip fine sm">op schema</span></button>
-            <div class="kv"><span class="k"><b>Openstaand</b> Klarna</span><span class="t-amount">€ 412,00</span></div>
+          <div class="figs" data-component="FigureTile">
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="m">Klarna</div></button>
           </div>
 
-          <div class="section-header"><span class="t-section">Budgetten</span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
-          <div id="today-rulers"></div>
+          <div class="section-header"><span class="t-section">Budgetten <small>nog 11 dagen</small></span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
+          <div class="card" id="today-rulers" style="padding:2px 16px"></div>
 
           <div class="section-header"><span class="t-section">Te bevestigen</span></div>
-          <div class="chips">
-            <button class="chip count" onclick="go('plan-confirm')"><svg class="i" style="width:16px;height:16px"><use href="#i-bank"/></svg>3 vaste lasten</button>
-            <button class="chip count" onclick="go('scan-review')"><svg class="i" style="width:16px;height:16px"><use href="#i-receipt"/></svg>2 bonnen</button>
+          <div class="list card" data-component="ListRow">
+            <button class="row" onclick="go('plan-confirm')"><span class="tile"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">3 vaste lasten</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('scan-review')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">2 bonnen</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
 
           <div class="section-header"><span class="t-section">Laatste transacties</span><a href="#" onclick="go('transactions');return false">Alles</a></div>
@@ -133,13 +132,14 @@
       <section class="screen" id="s-transactions" data-tab="transactions" data-component="Screen/Transactions">
         <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
-          <label class="input" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Zoek winkel of omschrijving" oninput="renderTx()"></label>
+          <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Zoek winkel of omschrijving" oninput="renderTx()"></label>
           <div class="chips scroll-x" style="margin-top:12px">
             <button class="chip filter">Deze periode <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
             <button class="chip filter">Categorie <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
             <button class="chip filter">Rekening <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
             <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">Te controleren · 4</button>
           </div>
+          <div id="tx-period"></div>
           <div id="tx-list"></div>
         </div>
       </section>

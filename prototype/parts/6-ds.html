@@ -22,7 +22,7 @@
 
       <h3>Spacing, shape, elevation · collections "Spacing" and "Radius"</h3>
       <div class="spacing-bars" id="spacing"></div>
-      <p style="margin-top:12px">Radius: buttons and inputs 12 · chips 8 · cards 16 · hero 20 · sheets 24 (top corners). Elevation: one soft card shadow for cards, banners and confirm cards; a brand-tinted shadow under primary buttons, the FAB and the hero. Sheets use a scrim plus a top shadow.</p>
+      <p style="margin-top:12px">Radius: buttons and inputs 12 · chips 8 · cards 16 · hero 24 · sheets 24 (top corners). Elevation: one soft card shadow for cards, banners and confirm cards; a brand-tinted shadow under primary buttons, the FAB and the hero. Sheets use a scrim plus a top shadow.</p>
 
       <h3>Icons · Lucide, stroke 1.75, 20 px in rows, 24 px in the tab bar</h3>
       <div class="comp" style="display:flex;gap:16px;flex-wrap:wrap" id="iconset"></div>
@@ -70,7 +70,7 @@
         <tr><th>Layer</th><th>Figma</th><th>Source in this prototype</th></tr>
         <tr><td>Colour tokens</td><td>Collection <code>Color</code>, modes Light / Dark, variables <code>color/paper … color/over-bg</code>, code syntax <code>var(--color-…)</code></td><td><code>:root</code> and <code>.phone[data-app-theme=dark]</code> blocks</td></tr>
         <tr><td>Spacing / radius / size</td><td>Collections <code>Spacing</code>, <code>Radius</code>, <code>Size</code> (1 mode)</td><td><code>--space-*</code>, <code>--radius-*</code>, <code>--size-*</code></td></tr>
-        <tr><td>Text styles</td><td><code>hero, amount-l, title, section, body, amount, meta, small</code></td><td><code>.t-*</code> classes</td></tr>
+        <tr><td>Text styles</td><td><code>hero, amount-xl, amount-l, figure, kicker, title, section, body, amount, meta, small</code></td><td><code>.t-*</code> classes</td></tr>
         <tr><td>Components</td><td>One page per component, variants as listed in §4 of the spec</td><td>elements tagged <code>data-component</code></td></tr>
         <tr><td>Screens</td><td>412 × 915 frames, one per <code>Screen/*</code>, plus sheets as <code>Sheet/*</code></td><td>each <code>section.screen</code></td></tr>
       </table></div>

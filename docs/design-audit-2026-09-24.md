@@ -1,0 +1,74 @@
+# Design audit and light-mode redesign — Today, Transactions, Insights, Chat (24 Sep 2026)
+
+Scope: the three screen families the owner asked to be re-engineered — the dashboard (`today` and its states), the transaction breakdown (`transactions`, `insights`, `insights-category`) and the AI chat (`chat`, `chat-empty`). Light mode first; Dutch, Arabic (RTL) and dark mode were checked on every changed screen.
+
+Constraints kept on purpose: IBM Plex Sans, the existing colour tokens, colour with three jobs only (brand, category, status), sentence case, no second accent hue, calm voice, the demo dataset of UI spec §11.2. Everything below is a prototype change (`prototype/parts/*`) with the generated `design/`, `theme/` and `i18n/` files regenerated; the reference screenshots and the React Native screens are the next step (see "What follows").
+
+Before/after board: `docs/design-audit/before-after-key-screens.png`. Per screen: `docs/design-audit/before-<id>.png` and `after-<id>.png`.
+
+## 1. Audit — what held the current screens back
+
+### Today (dashboard)
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| T1 | The hero number (44 px) is the "one memorable element" but sits at the same visual weight as the surrounding cards; the cycle bar's 12 px labels at 75 % white fall below 4.5:1 on the gradient. | High | Hero 52/56 with cents 28, two-layer glow, thicker cycle bar, foot labels 12/16 at 82 % white and weight 500. |
+| T2 | "How is this calculated?" was a hidden tap on the whole card; nothing announced it. | High | A glass pill on the hero head row carries the label; the whole card still opens the sheet. |
+| T3 | Quick actions used three separate shadowed cards with purple (Clothing) and green (Income) icon tiles — category colours on actions breaks the three-jobs rule. | High | One card, three segments separated by hairlines, all icons in brand blue. |
+| T4 | Key figures were a four-row settings list with mixed 14/16 px in one line; Balance, Fixed costs, Rent and Outstanding read as equals. | High | `FigureTile` grid: a wide Balance tile (22 px figure, "2 accounts ›" link), then Fixed costs and Outstanding side by side with their meta and status chip. |
+| T5 | Budgets (the signature pace rulers) were the only content not on a card, so they read as filler between cards. | Medium | Rulers on a card with hairlines; track 10 px, round category dot, tick extended. Section header gains "11 days left". |
+| T6 | "To confirm" was two count chips without an affordance. | Medium | Two list rows with tiles and chevrons, consistent with Plan and Settings rows. |
+| T7 | Three shadowed header icon buttons competed with the brand bar. | Low | Icon buttons become hairline-bordered (`IconButton`), radius 13. |
+
+### Transactions (breakdown)
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| X1 | A breakdown screen with no breakdown: the list started immediately, the period total lived on another tab. | High | `PeriodBar` card: "Variable this period € 642,70", a proportional `StackBar` of the seven categories and the three biggest as a legend. |
+| X2 | Rows stacked up to four chips (category, e-mail, pending, Klarna) plus a third line; the bol.com row was a wall of chips. | High | One category chip and at most one status chip per row; provenance ("via e-mail") and the instalment plan move to a quiet third line. |
+| X3 | Day groups sat on the paper background with hairlines only, unlike every other list in the app. | Medium | Each day group is a card under its day header. |
+| X4 | Amounts at weight 500 did not lead the row. | Medium | `amount` text style becomes 600 (tabular figures unchanged). |
+| X5 | Filter chips were square-cornered rectangles, the same shape as category tags. | Low | Filter chips are 36 px pills; tags keep radius 8. The search field is a 24 px pill without a border. |
+| X6 | The needs-review "?" chip looked like a category tag. | Low | Dashed hairline "review" chip variant. |
+
+### Insights (breakdown)
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| I1 | "+ € 120" was rendered as a red `over` chip — a status colour carrying a comparison, against §1.3 and §5.18 ("plain ink, no colour"). | High | Plain `ink-2` text under the 36 px figure. |
+| I2 | The headline card had no visual of the split. | High | The same `StackBar` as Transactions under the headline. |
+| I3 | Planned-vs-actual used a 110 px label column; "Coffee & snacks" wrapped, bars were 8 px and 4 px, over-limit rows looked like the others. | High | Full-width `BarPair`: label and amounts on one line, a 10 px planned track with the actual fill under it, "+ € 6" over chip. |
+| I4 | Cycle selector: two 40 px shadowed square buttons flanking a 14 px date. | Medium | One 44 px pill with two 32 px round buttons inside. |
+| I5 | The groceries donut and its legend floated on the paper. | Medium | On a card, donut 128 px, legend 7 px rhythm, the per-item average as a footer. |
+| I6 | Category chart: the Nibud reference line used the amber `tight` status colour and label; the median line had no label. | High | Median: solid brand line with a brand-soft label; Nibud: dashed `ink-3` line with a neutral label. Past cycles at brand 24 %, the current cycle in the category colour. Chart on a card with its caption. |
+| I7 | Shops list had no sense of share. | Low | Avatars plus a share bar and percentage per shop. |
+
+### Chat (AI insights)
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| C1 | The answer was one sentence in a white bubble; the figure the user asked for was buried in prose, and the tool-call chip read as a label. | High | Structured answer: a figure card (28 px "€ 71" + one-line meta), the prose, a provenance line with a search icon ("looked up: receipts this period") and one action link ("View groceries ›"). |
+| C2 | Suggested prompts were three large white cards in the middle of an empty thread, at the same weight as the answer. | High | Prompts become brand-soft pills in a horizontal row above the composer; the thread stays calm. |
+| C3 | The composer was a plain field with a small icon. | Medium | 48 px pill input and a 44 px gradient send button with an accessible label. |
+| C4 | The assistant had no identity; user and assistant bubbles differed only in colour. | Medium | The Kompas mark leads every answer; the user bubble keeps the gradient with a 6 px tail. |
+| C5 | Empty state was a sentence and four link-cards. | Medium | Intro block with the mark and the sentence, then the four prompts as rows with chat tiles. |
+| C6 | The spec says the assistant is "plain on paper"; the prototype used a white card. | Low | Prose is plain on paper; only the figure block is a card. |
+
+## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
+- `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
+- New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).
+- `text/amount` weight 500 → **600**.
+- `radius/hero` 20 → **24**. Hero shadow: `0 18 40 hero-1 30 %` + `0 2 6 hero-1 16 %`.
+- New strings (NL key → EN / AR): "nog 11 dagen", "via e-mail", "snacks & drank · 3 bonnen · 23 % van je boodschappen", "Bekijk boodschappen", "Verstuur".
+
+## 3. Components changed or added (prototype `data-component` names)
+`HeroNumber` (head row + pill, glow layers, bar 8 px) · `QuickAction` (one segmented card) · **`FigureTile`** (new) · `PaceRuler` (10 px track, round dot; rulers live on a card) · `IconButton` (hairline) · `TransactionRow` (one category chip + one status chip, third line for provenance/plan; `review` chip) · **`PeriodBar`** and **`StackBar`** (new) · `CycleSelector` (pill) · `BarPair` (full-width) · `CycleBars` (labelled median, neutral Nibud) · `Donut` (on a card) · `ChatBubble` (mark + figure card + provenance + action) · suggestion pills and `composer`/`send`.
+
+## 4. Checks
+- Contrast: hero label 84 % white on `hero-2` ≥ 4.5:1; foot labels 82 % white at 12/16 500; `ink-2` on `sheet`/`paper` unchanged (≥ 5:1).
+- Colour jobs: no category colour on an action, no status colour on a comparison or a reference line.
+- Touch targets: every new button ≥ 44 px (send 44, quick actions 60, figure tiles ≥ 84, suggestion pills 36 px tall inside a 48 px row — the only one under 44; acceptable for a secondary control, flagged for the code implementation to extend the hit area).
+- RTL: figures, stack legend and cycle label are LTR isolates; bubbles use logical radii; the answer mark mirrors.
+- Dark mode: all new surfaces use tokens; verified on Today, Transactions, Insights and Chat.
+- Drift: `node tools/design-sync/check-drift.mjs` passes (theme and i18n regenerated from the prototype).
+
+## 5. What follows (not done here)
+1. Owner review of the prototype (`python prototype/build.py`, open `prototype/kompas.html`), then re-push the Figma frames.
+2. Regenerate the reference screenshots (`node tools/design-sync/capture-run.mjs`). Until the screens below are re-implemented, their visual tests will fail against the new references — that is the intended signal.
+3. Implement in code, one component at a time, then the screens: `HeroNumber`, `IconButton`, `PaceRuler`, `TransactionRow`, `Chip` (review variant), new `FigureTile`, `PeriodBar`, `StackBar`, `CycleSelector`, `BarPair`, `HealthFigure` unchanged, `ChatBubble` + composer; screens `today` (+ payday, negative, no-payday), `transactions`, `insights`, `insights-category`, `chat`, `chat-empty`. `BasketCompare` (insights-groceries) inherits the new `BarPair` layout.
