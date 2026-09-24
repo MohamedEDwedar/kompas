@@ -134,7 +134,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[dir="rtl"] .ring .in b,.phone[dir="rtl"] .cat-tile .amt,.phone[dir="rtl"] .legend2 .v,.phone[dir="rtl"] .legend2 .p,.phone[dir="rtl"] .mini-bars .v,.phone[dir="rtl"] .donut-center,.phone[dir="rtl"] .t-figure,.phone[dir="rtl"] .t-amount-xl,.phone[dir="rtl"] .stack-legend b,.phone[dir="rtl"] .period .t-figure,.phone[dir="rtl"] .cycle .lbl{direction:ltr;unicode-bidi:isolate}
 .phone[dir="rtl"] .t-hero{display:inline-block}
 .phone[dir="rtl"] .hero .hero-bar b{transform:translateX(50%)}
-.phone[dir="rtl"] .ruler .tick{transform:translateX(100%)}
+.phone[dir="rtl"] .ruler .tick{transform:translateX(50%)}
 .phone[dir="rtl"] .chev,.phone[dir="rtl"] .back svg,.phone[dir="rtl"] .icon-btn svg[data-dir],.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1)}
 .phone[dir="rtl"] .sync{justify-content:flex-end;flex-direction:row-reverse}
 .comp[dir="rtl"]{font-family:var(--font-family-ar)}
@@ -219,16 +219,31 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .hero.flat .hero-foot{align-items:center;margin-top:14px;font-size:13px;line-height:18px}
 .hero.flat .hero-foot .pill{height:28px;font-size:13px}
 
+/* Compass identity: rose watermark on the sky, bezel + north tick + needle on rings, needle-shaped ticks, north index on the active tab */
+.sky-bg .rose{position:absolute;inset-inline-end:-56px;top:-36px;width:250px;height:250px;opacity:.14;color:#fff;pointer-events:none}
+.sky-bg .rose .n{color:var(--color-hero-glow);opacity:1}
+.ring .bz{stroke:currentColor;opacity:.28;stroke-width:1;stroke-linecap:round}
+.ring .bz.l{opacity:.45;stroke-width:1.25}
+.ring .no{stroke:var(--color-hero-glow);stroke-width:3;stroke-linecap:round}
+.ring .nd{fill:var(--color-hero-glow);stroke:none}
+.ring .tk{fill:var(--color-ink);stroke:none}
+.ring.light{color:#fff}
+.cat-tile .ring{color:var(--color-ink-3)}
+.db-needle{position:absolute;top:-6px;inset-inline-start:var(--x);width:9px;height:13px;transform:translateX(-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:var(--color-brand)}
+.phone[dir="rtl"] .db-needle{transform:translateX(50%)}
+.donut .bz{fill:none;stroke:var(--color-ink-3);stroke-width:.45;opacity:.55}
+.tabbar button{position:relative}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:0 0 3px 3px;background:var(--color-brand)}
+
 /* CompassRing: progress ring with an optional pace tick (the north tick of the logo) */
 .ring{position:relative;flex:none}
 .ring svg{width:100%;height:100%;display:block}
 .ring .tr{fill:none;stroke:color-mix(in srgb,var(--c) 16%,transparent)}
 .ring .fl{fill:none;stroke:var(--c)}
-.ring .tk{stroke:var(--color-ink);stroke-width:2.5;stroke-linecap:round}
 .ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
 .ring .in b{font:600 28px/30px var(--font-display)}
 .ring .in small{font:500 11px/14px var(--font-family);opacity:.85}
-.ring.light .tr{stroke:rgba(255,255,255,.22)} .ring.light .fl{stroke:#fff} .ring.light .tk{stroke:var(--color-hero-glow)} .ring.light .in{color:#fff}
+.ring.light .tr{stroke:rgba(255,255,255,.22)} .ring.light .fl{stroke:#fff} .ring.light .in{color:#fff}
 
 /* CategoryTile: budget tile with a compass ring (spent fraction, tick at elapsed fraction) */
 .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -315,7 +330,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .ruler[data-status="tight"] .fill{background:var(--color-tight)}
 .ruler[data-status="over"] .fill{background:var(--color-over);width:100%!important}
 .ruler[data-status="over"] .track{background:var(--color-over-bg)}
-.ruler .tick{position:absolute;top:-5px;bottom:-5px;width:2px;border-radius:1px;background:var(--color-ink)}
+.ruler .tick{position:absolute;top:-4px;width:9px;height:18px;transform:translateX(-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:var(--color-ink)}
 .over-amt{color:var(--color-over);font-size:13px;font-weight:600;margin-inline-start:6px;background:var(--color-over-bg);padding:1px 6px;border-radius:6px}
 .ruler.compact .top .label{display:none}
 .ruler .top .money{color:var(--color-ink);font-weight:500}

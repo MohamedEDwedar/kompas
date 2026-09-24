@@ -100,6 +100,19 @@ Pipeline: `extract.mjs` now emits a `font` token group (`sans`, `display`, `sans
 
 Owner ruling: keep the blue. The colour tokens of v4 (cream paper, plum brand, amber glow, re-tuned categories) are reverted to the original palette in both themes; everything else from v4 stays — Fraunces for figures, titles, wordmark and verdict word; Manrope for UI; Noto Arabic faces; pill chips; radius 14 / 20 / 28; avatar 14; the `font` token group and per-style families in the pipeline.
 
+## 1f. v6 — the compass in the screens
+
+Owner: "add some Kompas identity in the screens." The brand is a compass ("the heading"), so v6 makes the dial literal wherever the app already draws a ring, a tick or a marker:
+
+- **Compass rose** watermark on the sky (two rings, 60 minor ticks, four cardinal ticks with north in `hero-glow`, the needle), 14 % white, top-trailing behind the hero.
+- **Hero CompassRing becomes a dial:** a 36-tick bezel around the ring (every ninth tick longer), a bright **north tick** in `hero-glow`, and a **needle** (the logo's diamond) sitting on the arc at today. 104 px.
+- **Needle-shaped ticks:** the pace tick on CategoryTile rings and on every PaceRuler is now the logo's diamond instead of a 2-px line, so "where you should be" is always marked by the same shape as the mark.
+- **DayBars:** a small brand needle above today's bar.
+- **Breakdown donut:** a faint 48-tick bezel around it.
+- **Tab bar:** a 3-px brand **north index** at the top edge above the active tab.
+
+All marks are decorative (`aria-hidden`); nothing conveys information by the mark alone.
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).

@@ -17,6 +17,9 @@ Source of truth for the Kompas identity. The prototype (`prototype/kompas.html`)
 - Clear space = ring diameter. Minimum size: mark 16 px, lockup 96 px.
 - Never mirror or rotate the needle; never recolour in category/status colours; no shadow on the mark itself.
 
+### 2.1 The dial in the product (24 Sep 2026)
+The mark is not only the app icon. Inside the app the same dial recurs: the hero ring on Today is a dial with a bezel, a north tick in the glow colour and a needle at today; every pace tick (budget rings, pace rulers, the day chart) is the logo's diamond needle; the active tab carries a small north index; a faint compass rose sits behind the hero. Use these marks as structure, never as decoration on their own, and never let a mark be the only carrier of a value.
+
 ## 3. Colour
 
 | Name | Hex (light) | Hex (dark) | Use |
