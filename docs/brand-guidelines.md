@@ -35,7 +35,7 @@ The mark is not only the app icon. Inside the app the same dial recurs: the hero
 | Ahead of pace | #D98A00 | #F0B24A | status tight |
 | Over | #DA3B34 | #F26B62 | status over |
 
-Category hues (light / dark): Groceries #1F9D6A / #4CCB8E · Eating out #E8772E / #F59A5C · Delivery #E0455E / #F27083 · Coffee & snacks #B5722A / #D9A066 · Transport #2F80ED / #6AA6FF · Clothing #8E4BD6 / #B689F0 · Housing/fixed #0E8C8C / #3FC2C2 · Subscriptions #5B5BD6 / #8E8EF5 · Insurance #2A9DB5 / #5BC4DC · Savings #7C3AED / #A78BFA · Provisions #D98A00 / #F0B24A · Other #6B7A99 / #93A0BC.
+Category hues are **blues only** (24 Sep 2026), light / dark: Groceries #1E3A8A / #A5B8FF · Eating out #2557D6 / #7FA6FF · Delivery #0284C7 / #38BDF8 · Coffee & snacks #4F46E5 / #A5A7FA · Transport #0E7490 / #67E8F9 · Clothing #3B82F6 / #60A5FA · Other #64748B / #94A3B8 · Housing #1E40AF / #7F9CF5 · Subscriptions #4338CA / #8B94F7 · Insurance #0369A1 / #7DD3FC · Savings #2563EB / #93C5FD · Provisions #075985 / #38A3E0. Income stays green, outstanding stays red; status green / amber / red is the only judgement colour.
 
 Tints = 12–14 % of the base colour on the surface.
 

@@ -33,14 +33,14 @@ Calm, factual, on the owner's side. It never nags, never celebrates, never shame
 Kompas is a compass, and the interface should feel like one: a bright, confident heading on a calm ground. The owner rejected the earlier "paper passbook" restraint as too plain; the direction since 13 September 2026 is **colourful and eye-catching, still easy to use**:
 
 - **Brand blue** carries the identity: the safe-to-spend hero is a gradient card with a glow, primary actions and the Scan button use the same gradient, the active tab sits in a soft-blue pill.
-- **Every spending category owns a hue** (see §2.1). The same hue appears on the category chip, the merchant avatar in lists, the pace-ruler fill, the planned-vs-actual bars and the grocery donut, so the owner learns a colour once and reads it everywhere.
+- **Every spending category owns a shade of blue** (see §2.1; blue-only since 24 Sep 2026). The same hue appears on the category chip, the merchant avatar in lists, the pace-ruler fill, the planned-vs-actual bars and the grocery donut, so the owner learns a colour once and reads it everywhere.
 - **Status stays green / amber / red** (fine / tight / over) with tinted backgrounds on chips, verdicts and banners. Status is the only colour that carries judgement.
 - **Depth is soft.** Figures, lists, confirm cards and banners sit on white cards with one soft shadow; the hero, FAB and primary buttons carry a brand-tinted shadow. Sheets use a scrim plus a top shadow.
 - **Icons in tinted tiles** lead every Plan and Settings row; merchant initials in tinted avatars lead every transaction row.
 
 **Refinement of 24 Sep 2026 (light-mode pass on Today, Transactions, Insights, Chat; see `docs/design-audit-2026-09-24.md`):** figures lead every card — a 13 px kicker above, a 22–52 px tabular figure, one line of meta below. Lists and rulers always sit on cards; the paper only carries section headings. Actions are brand blue only (quick actions lost their category tints). Reference lines and comparisons never borrow a status colour. Chat answers are structured: figure, sentence, provenance, one action. **v2 (same day, after owner review):** Today opens on a full-bleed **sky** — brand bar, title and hero on one gradient surface with a curved bottom edge, cards floating over it; the hero sits next to a **CompassRing** (the cycle as a dial); budgets are **CategoryTiles** whose rings carry the pace tick; a **DayBars** chart shows the cycle day by day on Today and Transactions; Insights opens with a full-category **Breakdown** donut; chat answers embed their own charts.
 
-**Identity refresh, 24 Sep 2026 (proposed, pending owner approval):** the owner asked for a new identity, not a polish. The owner keeps **Kompas Blue** (the palette of §2.1 is unchanged); the identity moves through type and shape instead: **Fraunces** for every figure, title, the wordmark and the verdict word, **Manrope** for UI (Noto Naskh / Noto Sans Arabic for Arabic words); chips are pills, cards radius 20, sky and sheets 28. The colour rules (brand · category · status) and the voice are unchanged.
+**Identity refresh, 24 Sep 2026 (proposed, pending owner approval):** the owner asked for a new identity, not a polish. The owner keeps **Kompas Blue** and, since the same day, wants **only blues**: category hues are a ladder of blues (§2.1), status colours are the only other accents. The identity moves through type and shape: **Fraunces** for every figure, title, the wordmark and the verdict word, **Manrope** for UI (Noto Naskh / Noto Sans Arabic for Arabic words); chips are pills, cards radius 20, sky and sheets 28. The colour rules (brand · category · status) and the voice are unchanged.
 
 The one memorable element is unchanged: the **safe-to-spend hero number** with the cents at reduced size, now on the gradient card above a **cycle bar** (day 21 of 31 between the two paydays), and the **pace ruler** under every budget: a category-coloured fill against a tinted track, with an ink tick at "where you are in the cycle". The north tick of the logo is that same tick.
 
@@ -87,22 +87,24 @@ Collections **Color** (modes Light / Dark) and **Category** (modes Light / Dark)
 
 | Category token | Light | Dark |
 |---|---|---|
-| `cat/boodschappen` (Groceries) | `#1F9D6A` | `#4CCB8E` |
-| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#157A52` | `#157A52` |
-| `cat/uiteten` (Eating out) | `#E8772E` | `#F59A5C` |
-| `cat/bezorgd` (Delivery) | `#E0455E` | `#F27083` |
-| `cat/koffie` (Coffee & snacks) | `#B5722A` | `#D9A066` |
-| `cat/vervoer` (Transport) | `#2F80ED` | `#6AA6FF` |
-| `cat/kleding` (Clothing) | `#8E4BD6` | `#B689F0` |
-| `cat/overig` (Other) | `#6B7A99` | `#93A0BC` |
+| `cat/boodschappen` (Groceries) | `#1E3A8A` | `#A5B8FF` |
+| `cat/boodschappen-deep` (end of the current-period bar gradient on the category chart) | `#172B66` | `#3A6FE0` |
+| `cat/uiteten` (Eating out) | `#2557D6` | `#7FA6FF` |
+| `cat/bezorgd` (Delivery) | `#0284C7` | `#38BDF8` |
+| `cat/koffie` (Coffee & snacks) | `#4F46E5` | `#A5A7FA` |
+| `cat/vervoer` (Transport) | `#0E7490` | `#67E8F9` |
+| `cat/kleding` (Clothing) | `#3B82F6` | `#60A5FA` |
+| `cat/overig` (Other) | `#64748B` | `#94A3B8` |
 | `cat/inkomen` (Income) | `#1E9A63` | `#4CCB8E` |
-| `cat/wonen` (Housing, fixed) | `#0E8C8C` | `#3FC2C2` |
-| `cat/abonnementen` (Subscriptions) | `#5B5BD6` | `#8E8EF5` |
-| `cat/verzekeringen` (Insurance) | `#2A9DB5` | `#5BC4DC` |
+| `cat/wonen` (Housing, fixed) | `#1E40AF` | `#7F9CF5` |
+| `cat/abonnementen` (Subscriptions) | `#4338CA` | `#8B94F7` |
+| `cat/verzekeringen` (Insurance) | `#0369A1` | `#7DD3FC` |
 | `cat/openstaand` (Outstanding, BNPL) | `#DA3B34` | `#F26B62` |
-| `cat/sparen` (Savings goals) | `#7C3AED` | `#A78BFA` |
-| `cat/potjes` (Provisions) | `#D98A00` | `#F0B24A` |
-| `cat/vers` (fresh, receipt kind) | `#14A085` | `#3FCFB0` |
+| `cat/sparen` (Savings goals) | `#2563EB` | `#93C5FD` |
+| `cat/potjes` (Provisions) | `#075985` | `#38A3E0` |
+| `cat/vers` (fresh, receipt kind) | `#0891B2` | `#22D3EE` |
+
+**Blue-only categories (24 Sep 2026, owner ruling):** every spending category is a shade in the blue family (navy → Kompas blue → sky → indigo → petrol → bright blue → slate); status (green / amber / red), income (green) and outstanding (red) are the only non-blue accents. Chip and avatar text is the category colour mixed 70 % with `ink` so labels stay ≥ 4.5:1 on their 12–14 % tint even for the lighter blues.
 
 Contrast: all text tokens ≥ 4.5:1 on their surface; status and category colours ≥ 3:1 as fills and ≥ 4.5:1 as text on their tint.
 
@@ -801,7 +803,8 @@ Someone who has never seen the app can, in under a minute each: say how much the
 11. Demo salary € 3.300 from 24 Aug 2026 (18 Sep 2026, ruling A).
 12. Light-mode redesign of Today, Transactions, Insights and Chat (24 Sep 2026, proposed — pending owner review): hero 52/56 on radius 24 with the "Hoe is dit berekend?" pill; FigureTile, PeriodBar, StackBar and the pill CycleSelector added; BarPair full width; TransactionRow limited to one category chip + one status chip; comparisons and reference lines never in status colours; chat answers structured (figure, sentence, provenance, action). v2 the same day: Sky header, CompassRing, CategoryTile grid, DayBars, Breakdown donut, MiniBars in chat; v3: shorter sky, allowance line, tracks and sparkline in tiles. Tokens changed: `text/hero`, `text/amount` (600), `radius/hero`; added `amount-xl`, `figure`, `kicker`. Findings and before/after in `docs/design-audit-2026-09-24.md`.
 13. Identity refresh (24 Sep 2026, proposed — pending owner approval): Fraunces + Manrope (Noto Naskh / Noto Sans Arabic), pill chips, radius 14/20/28 (§1.3, §2.2–2.3). A plum/cream palette was tried the same day and rejected by the owner: **the blue palette stays** (§2.1 unchanged).
-14. Compass identity in the screens (24 Sep 2026, proposed): rose watermark on the sky, dial bezel + north tick + needle on the hero ring, the logo's diamond as the pace needle on rings and rulers and above today on DayBars, a bezel on the Breakdown donut, a north index above the active tab (§4 Sky, CompassRing, PaceRuler, DayBars, Breakdown; TabBar). New token group `font` (`sans`, `display`, `sans-ar`, `display-ar`); text tokens carry their family and role. The app still loads IBM Plex — swapping the font packages is part of the implementation PR.
+14. Compass identity in the screens (24 Sep 2026, proposed): rose watermark on the sky, dial bezel + north tick + needle on the hero ring, the logo's diamond as the pace needle on rings and rulers and above today on DayBars, a bezel on the Breakdown donut, a north index above the active tab (§4 Sky, CompassRing, PaceRuler, DayBars, Breakdown; TabBar).
+15. Blue-only categories (24 Sep 2026, owner ruling): category tokens become shades of blue; status, income and outstanding keep their colours; chip/avatar text mixes the category colour 70 % with ink for contrast (§1.3, §2.1). New token group `font` (`sans`, `display`, `sans-ar`, `display-ar`); text tokens carry their family and role. The app still loads IBM Plex — swapping the font packages is part of the implementation PR.
 
 ### 12.1 Conflict with the build spec
 `kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use the font tokens (`font.display` Fraunces, `font.sans` Manrope, Arabic Noto Naskh / Noto Sans Arabic since the 24 Sep 2026 identity refresh; IBM Plex before it).

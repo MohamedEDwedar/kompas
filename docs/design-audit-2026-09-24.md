@@ -113,6 +113,10 @@ Owner: "add some Kompas identity in the screens." The brand is a compass ("the h
 
 All marks are decorative (`aria-hidden`); nothing conveys information by the mark alone.
 
+## 1g. v7 — blue only
+
+Owner ruling: keep only the light and dark blues. Category tokens become a ladder inside the blue family (navy `#1E3A8A`, Kompas blue `#2557D6`, sky `#0284C7`, indigo `#4F46E5`, petrol `#0E7490`, bright blue `#3B82F6`, slate `#64748B`; dark-mode counterparts lighter). Status (green / amber / red), income (green) and outstanding (red) stay, because they carry meaning. To keep labels readable on the lighter blues, chip and avatar text is the category colour mixed 70 % with ink. Everything else (structure, type, shape, compass marks) is unchanged.
+
 ## 2. Token and text-style changes (generated into `theme/` and `i18n/`)
 - `text/hero` 44/48 → **52/56**, weight 600, letter-spacing −0.02 em; cents 28/500.
 - New text styles: `amount-xl` 36/40 600 (Insights headlines), `figure` 22/28 600 (FigureTile, PeriodBar), `kicker` 13/18 500 (labels above figures).
