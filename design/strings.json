@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-24T21:19:20.652Z",
+  "generated": "2026-09-26T23:31:59.869Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 888,
+  "count": 887,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2185,11 +2185,6 @@
       "en": "days",
       "ar": "أيام"
     },
-    "per-winkel": {
-      "nl": "per winkel",
-      "en": "per shop",
-      "ar": "لكل متجر"
-    },
     "per-bon": {
       "nl": "Per bon",
       "en": "Per receipt",
@@ -3515,7 +3510,7 @@
       "en": "Per period, 12 periods",
       "ar": "لكل فترة، 12 فترة"
     },
-    "per-winkel-2": {
+    "per-winkel": {
       "nl": "Per winkel",
       "en": "Per store",
       "ar": "لكل متجر"
