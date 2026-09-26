@@ -36,6 +36,13 @@ export const EMPTY_ANALYTICS: typeof demoAnalytics = {
   online: { cents: 0, pct: 0, breakdown: '' },
   fixedSeries: [],
   productSeries: [],
+  // Outside demo Today's DayBars come from the cycle's transactions (engine/daily.ts); there is no
+  // balance history or per-cycle variable history yet, so the sparkline and Trend card stay hidden.
+  daily: [],
+  balance7: [],
+  variable12: [],
+  variableMedian: 0,
+  variableMax: 0,
 };
 
 export function analyticsFor(demo: boolean): typeof demoAnalytics {
