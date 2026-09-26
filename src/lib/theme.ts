@@ -22,7 +22,14 @@ export function tint(hex: string, alpha: number): string {
 // strip above scan-camera (AppProviders.tsx) composites this same overlay over `color.camera` so the
 // strip reads as the screen's own dimmed top region, not the raw camera token.
 export const DIM_35 = 'rgba(0,0,0,0.35)'; // eslint-disable-line design
-export function fontFamily(lang: Lang, weight: '400' | '500' | '600' | '700'): string {
-  const base = lang === 'ar' ? 'IBMPlexSansArabic' : 'IBMPlexSans';
-  return `${base}_${weight}${{ '400': 'Regular', '500': 'Medium', '600': 'SemiBold', '700': 'Bold' }[weight]}`;
+// kompas-ui-spec.md §2.2 (identity refresh, 24 Sep 2026): display styles in font.display, the rest in
+// font.family; Arabic words in font.displayArabic / font.familyArabic. Figures (numeric display text) keep
+// font.display in every language — digits are Western and never mirror. The @expo-google-fonts asset
+// names are the family with its spaces removed plus `_<weight><Style>` ("Noto Sans Arabic" →
+// "NotoSansArabic_400Regular"), which is how AppProviders registers them.
+export type FontRole = 'display' | 'sans';
+export function fontFamily(lang: Lang, weight: '400' | '500' | '600' | '700', role: FontRole = 'sans', numeric = false): string {
+  const ar = lang === 'ar';
+  const family = role === 'display' ? (ar && !numeric ? font.displayArabic : font.display) : ar ? font.familyArabic : font.family;
+  return `${family.replace(/\s+/g, '')}_${weight}${{ '400': 'Regular', '500': 'Medium', '600': 'SemiBold', '700': 'Bold' }[weight]}`;
 }

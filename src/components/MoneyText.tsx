@@ -14,7 +14,7 @@ export function MoneyText({ cents, size = 'm', sign = 'auto', whole, color, stri
     return (
       <View testID={testID} style={{ flexDirection: 'row', alignItems: 'baseline', direction: 'ltr' }}>
         <LtrText style="hero" color={color ?? c['on-brand']} testID={testID && `${testID}-euros`}>{neg + euros}</LtrText>
-        <LtrText style="hero" color={color ?? c['on-brand']} testID={testID && `${testID}-cents`} textStyle={{ fontSize: 26, fontFamily: fontFamily(lang, '500') }}>{cc}</LtrText>
+        <LtrText style="hero" color={color ?? c['on-brand']} testID={testID && `${testID}-cents`} textStyle={{ fontSize: 28, fontFamily: fontFamily(lang, '500', 'display', true) }}>{cc}</LtrText>
       </View>
     );
   }

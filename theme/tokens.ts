@@ -139,17 +139,17 @@ export const dur = {
 export const font = { family: 'Manrope', familyArabic: 'Noto Sans Arabic', display: 'Fraunces', displayArabic: 'Noto Naskh Arabic' } as const;
 
 export const text = {
-  'hero': { fontSize: 52, lineHeight: 56, fontWeight: '600' as const, letterSpacing: -1.04 },
-  'amount-l': { fontSize: 28, lineHeight: 32, fontWeight: '600' as const, letterSpacing: 0 },
-  'amount-xl': { fontSize: 38, lineHeight: 42, fontWeight: '600' as const, letterSpacing: -0.38 },
-  'figure': { fontSize: 24, lineHeight: 28, fontWeight: '600' as const, letterSpacing: 0 },
-  'kicker': { fontSize: 13, lineHeight: 18, fontWeight: '500' as const, letterSpacing: 0 },
-  'title': { fontSize: 26, lineHeight: 32, fontWeight: '600' as const, letterSpacing: -0.26 },
-  'section': { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: 0 },
-  'body': { fontSize: 16, lineHeight: 24, fontWeight: '400' as const, letterSpacing: 0 },
-  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '600' as const, letterSpacing: 0 },
-  'meta': { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0 },
-  'small': { fontSize: 12, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
+  'hero': { fontSize: 52, lineHeight: 56, fontWeight: '600' as const, letterSpacing: -1.04, role: 'display' as const },
+  'amount-l': { fontSize: 28, lineHeight: 32, fontWeight: '600' as const, letterSpacing: 0, role: 'display' as const },
+  'amount-xl': { fontSize: 38, lineHeight: 42, fontWeight: '600' as const, letterSpacing: -0.38, role: 'display' as const },
+  'figure': { fontSize: 24, lineHeight: 28, fontWeight: '600' as const, letterSpacing: 0, role: 'display' as const },
+  'kicker': { fontSize: 13, lineHeight: 18, fontWeight: '500' as const, letterSpacing: 0, role: 'sans' as const },
+  'title': { fontSize: 26, lineHeight: 32, fontWeight: '600' as const, letterSpacing: -0.26, role: 'display' as const },
+  'section': { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: 0, role: 'sans' as const },
+  'body': { fontSize: 16, lineHeight: 24, fontWeight: '400' as const, letterSpacing: 0, role: 'sans' as const },
+  'amount': { fontSize: 16, lineHeight: 24, fontWeight: '600' as const, letterSpacing: 0, role: 'sans' as const },
+  'meta': { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, letterSpacing: 0, role: 'sans' as const },
+  'small': { fontSize: 12, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0, role: 'sans' as const },
 } as const;
 
 export const shadow = {

@@ -34,3 +34,20 @@ test('non-Arabic text is left as it is', async () => {
   const { getByTestId } = await render(<Txt testID="e">{'+ € 6'}</Txt>);
   expect(getByTestId('e').props.children).toBe('+ € 6');
 });
+
+// Identity refresh (kompas-ui-spec.md §2.2, 24 Sep 2026): display styles set in Fraunces, UI in Manrope;
+// Arabic words in Noto Naskh (display) / Noto Sans Arabic (UI); figures stay Fraunces in every language.
+test('display styles use Fraunces and UI styles use Manrope', async () => {
+  const { getByTestId } = await render(<><Txt testID="h" style="hero">1</Txt><Txt testID="b">b</Txt><Txt testID="t" style="title">T</Txt></>);
+  expect(getByTestId('h').props.style.fontFamily).toBe('Fraunces_600SemiBold');
+  expect(getByTestId('b').props.style.fontFamily).toBe('Manrope_400Regular');
+  expect(getByTestId('t').props.style.fontFamily).toBe('Fraunces_600SemiBold');
+});
+
+test('in Arabic words use Noto Naskh / Noto Sans Arabic while numeric display text stays Fraunces', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByTestId } = await render(<><Txt testID="t" style="title">T</Txt><Txt testID="m" style="meta">m</Txt><LtrText testID="f" style="figure">€ 1</LtrText></>);
+  expect(getByTestId('t').props.style.fontFamily).toBe('NotoNaskhArabic_600SemiBold');
+  expect(getByTestId('m').props.style.fontFamily).toBe('NotoSansArabic_400Regular');
+  expect(getByTestId('f').props.style.fontFamily).toBe('Fraunces_600SemiBold');
+});
