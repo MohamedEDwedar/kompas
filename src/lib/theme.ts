@@ -12,6 +12,13 @@ export function statusColor(status: 'fine' | 'tight' | 'over', theme: ThemeName 
   const c = color[theme] as Record<string, string>;
   return { fg: c[status], bg: c[`${status}-bg`] };
 }
+// color-mix(in srgb, a w, b) for two #RRGGBB tokens — the prototype's chip/avatar labels mix the category
+// colour 70 % with ink so lighter category blues stay readable on their tint (kompas-ui-spec.md §2.1).
+export function mix(a: string, b: string, w: number): string {
+  const p = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [x, y] = [p(a), p(b)];
+  return '#' + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, '0')).join('');
+}
 export function tint(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; // eslint-disable-line design

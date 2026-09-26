@@ -48,8 +48,8 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           {/* prototype/parts/1-head.html `.row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}` */}
           <Txt weight="500" color={color.ink} numberOfLines={1} textStyle={{ flexShrink: 1, ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.name}</Txt>
           {/* txRow() (7-js.html:101) uses a plain `svg.i` here: the 20px size-icon default. */}
-          {tx.hasReceipt && <Icon name="receipt" color={color['ink-2']} />}
-          {tx.needsReview && <Chip label="?" sm />}
+          {tx.hasReceipt && <Icon name="receipt" size={16} color={color['ink-3']} />}
+          {tx.needsReview && <Chip label="?" variant="review" />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{...flex-wrap:wrap;column-gap:8px;row-gap:2px}`
             (task-12e fix round 1): chips keep their own size and wrap onto a new line only when the row
@@ -65,22 +65,18 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           ) : tx.categoryLabel && tx.categoryKey ? (
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
-          {tx.pending ? (
-            <>
-              <Chip label={t('e-mail')} sm />
-              <Chip label={t('in-afwachting')} variant="status" status="tight" sm />
-            </>
-          ) : tx.mail ? (
-            <Chip label={t('e-mail')} sm />
-          ) : null}
           {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey="openstaand" sm />}
+          {tx.pending && <Chip label={t('in-afwachting')} variant="status" status="tight" sm />}
           {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
           {tx.refunded && <Chip label={t('terugbetaald')} sm />}
         </View>
-        {/* prototype/parts/1-head.html `.row .main .l3` (task-12e): the plan text gets its own line
-            under the chips instead of trailing them in the nowrap `l2` row — Yoga has no min-content
-            floor, so a shrinking trailing Text there collapsed to near-0 width on native (task-12e brief). */}
-        {tx.klarnaPlan && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{tx.klarnaPlan}</Txt>}
+        {/* kompas-ui-spec.md §4 TransactionRow (24 Sep 2026): provenance ("via e-mail") and the instalment
+            plan share a quiet third line instead of piling chips into l2. */}
+        {(tx.mail || tx.pending || tx.klarnaPlan) && (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>
+            {[tx.mail || tx.pending ? t('via-e-mail') : null, tx.klarnaPlan].filter(Boolean).join(' · ')}
+          </Txt>
+        )}
       </View>
       <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} strike={tx.refunded} />
     </Press>

@@ -32,7 +32,8 @@ const MARK = { 24: 15, 30: 19, 72: 44 } as const;
 // the three sizes the prototype uses it — 24 (sub-screen `.brand-mini`), 30 (`.brandbar` tab-root
 // mark) and 72 (AboutLockup). BrandMini/BrandBar render this directly (controller ruling: one Dial
 // mark everywhere) rather than duplicating the tile.
-export function Brand({ size = 30, shadow = true }: { size?: 24 | 30 | 72; shadow?: boolean }) {
+// `ring`: on the Today sky the tile trades its drop shadow for a 1.5 px white 55 % ring (`.screen.sky .mark-sm`).
+export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 30 | 72; shadow?: boolean; ring?: boolean }) {
   const { color, shadow: sh } = useTheme();
   const on = palette.light['on-brand'];
   // prototype/parts/1-head.html:108 `.mark-sm`'s box-shadow (30px tile): 0 4px 10px at 28% of
@@ -40,7 +41,8 @@ export function Brand({ size = 30, shadow = true }: { size?: 24 | 30 | 72; shado
   // shadow didn't match this one"), so it's built the same way here rather than reused from `sh`.
   // 24px never gets a shadow (`.brand-mini .mark-sm{box-shadow:none}`).
   const shadowStyle =
-    shadow && size === 72 ? boxShadow(sh.hero)
+    ring ? boxShadow([{ x: 0, y: 0, blur: 0, spread: 1.5, color: tint(on, 0.55) }])
+    : shadow && size === 72 ? boxShadow(sh.hero)
     : shadow && size === 30 ? boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }])
     : undefined;
   return (

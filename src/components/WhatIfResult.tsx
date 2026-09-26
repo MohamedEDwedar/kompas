@@ -24,7 +24,7 @@ export function WhatIfResult({ periodCents, dayCents, saveCents }: { periodCents
       colors={[color['hero-1'], color['hero-2']]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={{ marginTop: 12, padding: 20, paddingBottom: 18, borderRadius: radius.hero, overflow: 'hidden', ...boxShadow(shadow.hero) }}
+      style={{ marginTop: 12, paddingVertical: 20, paddingHorizontal: 22, borderRadius: radius.hero, overflow: 'hidden', ...boxShadow(shadow.hero) }}
     >
       <Svg width={220} height={220} style={{ position: 'absolute', top: -70, end: -60 }} pointerEvents="none">
         <Defs>

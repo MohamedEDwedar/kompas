@@ -17,11 +17,14 @@ test('ruler tick sits at the elapsed fraction from the inline start', async () =
   expect(style.transform).toBeUndefined();
 });
 
-test('in Arabic the tick shifts one tick-width toward the end, like the prototype translateX(100%)', async () => {
+// 24 Sep 2026: the tick is the 9-px diamond needle, centred by a half-width negative marginStart, which RN
+// applies on the inline start in both directions (the prototype's translateX(∓50%)).
+test('in Arabic the needle is centred on the elapsed fraction the same way as in LTR', async () => {
   useSession.setState({ lang: 'ar' });
   try {
     const { getByTestId } = await render(<PaceRuler categoryKey="boodschappen" label="Boodschappen" spentCents={31200} limitCents={48000} status="fine" elapsed={0.677} />);
-    expect(getByTestId('ruler-tick').props.style).toEqual(expect.objectContaining({ start: '67.7%', transform: [{ translateX: 2 }] }));
+    expect(getByTestId('ruler-tick').props.style).toEqual(expect.objectContaining({ start: '67.7%', marginStart: -4.5 }));
+    expect(getByTestId('ruler-tick').props.style.transform).toBeUndefined();
   } finally {
     // The tree is still mounted, so restoring the language re-renders it: inside act, or React warns.
     await act(async () => { useSession.setState({ lang: 'en' }); });

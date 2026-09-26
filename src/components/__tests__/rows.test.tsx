@@ -1,3 +1,4 @@
+import { mix } from '@/lib/theme';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { Animated, View, Text, StyleSheet } from 'react-native';
 import { color } from '@theme';
@@ -38,11 +39,13 @@ test('needsReview shows a "?" chip', async () => {
   expect(getByText('?')).toBeTruthy();
 });
 
-test('mail shows an e-mail chip; pending shows e-mail + pending chips', async () => {
-  const { getByText } = await render(<TransactionRow tx={{ ...base, mail: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  expect(getByText('e-mail')).toBeTruthy();
+// kompas-ui-spec.md §4 TransactionRow (24 Sep 2026): provenance moves off the chip row to a quiet third line.
+test('mail shows "via e-mail" on the third line; pending adds the pending chip', async () => {
+  const { getByText, queryByText } = await render(<TransactionRow tx={{ ...base, mail: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
+  expect(getByText('via e-mail')).toBeTruthy();
+  expect(queryByText('e-mail')).toBeNull();
   const { getByText: getPending } = await render(<TransactionRow tx={{ ...base, pending: true, categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
-  expect(getPending('e-mail')).toBeTruthy();
+  expect(getPending('via e-mail')).toBeTruthy();
   expect(getPending('pending')).toBeTruthy();
 });
 
@@ -63,10 +66,10 @@ test('a pending row keeps ink name and amount, like any other row', async () => 
 });
 
 // txRow(): the receipt glyph is a plain 20px `svg.i`; an uncategorised row's avatar uses ink-3.
-test('receipt icon is 20px; a row with no category gets the ink-3 avatar', async () => {
+test('receipt icon is 16px; a row with no category gets the ink-3 avatar', async () => {
   const { getByTestId, getByText } = await render(<TransactionRow tx={{ ...base, categoryKey: null, categoryLabel: null }} onPress={() => {}} />);
-  expect(getByTestId('icon-receipt').props.width).toBe(20);
-  expect(StyleSheet.flatten(getByText('AH').props.style).color).toBe(color.light['ink-3']);
+  expect(getByTestId('icon-receipt').props.width).toBe(16);
+  expect(StyleSheet.flatten(getByText('AH').props.style).color).toBe(mix(color.light['ink-3'], color.light.ink, 0.7));
 });
 
 // `.list > * + *{border-top}` drawn on the row's own box (List's ListSeparatorContext), so its min-height
@@ -88,7 +91,7 @@ test('pending row with a plan renders the plan text on its own line, not inside 
   const { getByText } = await render(<TransactionRow tx={{ ...base, pending: true, klarnaPlan: 'termijn 1 van 3 · Zalando', categoryLabel: null, categoryKey: null }} onPress={() => {}} />);
   const chip = getByText('Klarna');
   const pendingChip = getByText('pending');
-  const plan = getByText('termijn 1 van 3 · Zalando');
+  const plan = getByText('via e-mail · termijn 1 van 3 · Zalando');
   expect(plan.parent).not.toBe(chip.parent);
   expect(plan.parent).not.toBe(pendingChip.parent);
 });
@@ -146,19 +149,21 @@ test('ReviewCard shows title, sub and a chevron', async () => {
 
 test('QuickAction renders every item and fires its own onPress', async () => {
   const onPress = jest.fn();
-  const { getByText } = await render(<QuickAction items={[{ icon: 'scale', label: 'Check', color: '#2557D6', onPress } /* eslint-disable-line design */]} />);
+  const { getByText } = await render(<QuickAction items={[{ icon: 'scale', label: 'Check', onPress }]} />);
   fireEvent.press(getByText('Check'));
   expect(onPress).toHaveBeenCalled();
 });
 
-// 1-head.html:175 `.quick{grid-template-columns:repeat(3,1fr)}`: a fourth item starts a new row and stays
-// one column wide (flexBasis/flexGrow wrapping used to stretch it across the whole row).
-test('QuickAction lays items out as a three-column grid', async () => {
-  const item = (label: string) => ({ icon: 'scale' as const, label, color: '#2557D6', onPress: () => {} }); // eslint-disable-line design
-  const { getAllByTestId } = await render(<QuickAction items={['A', 'B', 'C', 'D'].map(item)} />);
-  const rows = getAllByTestId('quick-row');
-  expect(rows).toHaveLength(2);
-  expect(rows.map((r) => r.children.length)).toEqual([3, 3]);
+// kompas-ui-spec.md §4 QuickAction (24 Sep 2026): one card, equal segments, a start hairline before every
+// segment but the first.
+test('QuickAction lays items out as segments of one card split by hairlines', async () => {
+  const item = (label: string) => ({ icon: 'scale' as const, label, onPress: () => {} });
+  const { getAllByTestId, getByText } = await render(<QuickAction items={['A', 'B', 'C'].map(item)} />);
+  expect(getAllByTestId('quick-row')).toHaveLength(1);
+  type Obj = Record<string, unknown>;
+  const segs = getAllByTestId('quick-item').map((s) => StyleSheet.flatten(s.props.style) as Obj);
+  expect(segs.map((s) => s.borderStartWidth)).toEqual([undefined, 1, 1]);
+  expect(getByText('A')).toBeTruthy();
 });
 
 test('SearchField renders value and calls onChange', async () => {
@@ -173,7 +178,9 @@ test('SearchField shows the brand focus ring while its input has focus', async (
   const { getByDisplayValue, getByTestId } = await render(<SearchField value="ah" placeholder="Zoek" onChange={() => {}} />);
   const row = () => Object.assign({}, ...[getByTestId('search-field').props.style].flat());
   const rest = row().borderColor;
-  expect(row().boxShadow).toBeUndefined();
+  // `.input.search` (24 Sep 2026) rests on the card shadow; focus replaces it with the ring.
+  const card = row().boxShadow;
+  expect(card).toHaveLength(2);
   // `.input input{outline:0}`: the input itself never draws the browser's focus outline.
   expect(StyleSheet.flatten(getByDisplayValue('ah').props.style)).toEqual(expect.objectContaining({ outlineStyle: 'solid', outlineWidth: 0 }));
   await fireEvent(getByDisplayValue('ah'), 'focus');
@@ -181,7 +188,7 @@ test('SearchField shows the brand focus ring while its input has focus', async (
   expect(row().boxShadow).toEqual([expect.objectContaining({ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 3 })]);
   await fireEvent(getByDisplayValue('ah'), 'blur');
   expect(row().borderColor).toBe(rest);
-  expect(row().boxShadow).toBeUndefined();
+  expect(row().boxShadow).toEqual(card);
 });
 
 test('Segmented marks the selected option and calls onChange with its index', async () => {

@@ -70,9 +70,10 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
 
         <SectionHeader title={t('per-winkel', lang)} />
         <Card>
-          {m.stores.map((s) => (
+          {m.stores.map((s, i) => (
             <BarPair
               key={s.name}
+              divider={i > 0}
               label={s.name}
               color={categoryColor(s.colorKey)}
               actualFraction={s.fraction}

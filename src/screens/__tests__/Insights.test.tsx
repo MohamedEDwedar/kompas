@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Insights } from '../Insights';
 import { useInsights, type InsightsModel } from '@/hooks/useInsights';
@@ -98,7 +99,8 @@ test('health figure renders the four cards in the model order', async () => {
 test('in Arabic the delta chip and donut centre keep their amounts in reading order', async () => {
   useSession.setState({ lang: 'ar' });
   mockUseInsights.mockReturnValue({ data: baseModel() });
-  const { getByText } = await render(<Insights />);
+  const { getByText, getAllByText } = await render(<Insights />);
   expect(getByText('⁦+ € 120⁩')).toBeTruthy();
-  expect(getByText('⁦€ 312⁩')).toBeTruthy();
+  // The donut centre is a display-face figure (LtrText, direction ltr) since 24 Sep 2026: no isolate needed.
+  for (const el of getAllByText('€ 312')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
 });

@@ -1,39 +1,38 @@
 import { View } from 'react-native';
 import type { ReactNode } from 'react';
 import { Txt } from '../primitives/Txt';
-import { tint, statusColor } from '@/lib/theme';
+import { useTheme, tint, statusColor } from '@/lib/theme';
 
-// prototype/parts/1-head.html:334-341 .barpair — grid 110px label / 1fr bars / auto amount.
-// `label` and `amount` are already-localized (amount is a caller-composed ReactNode, e.g. a bold
-// MoneyText + " van " + MoneyText run, matching .amt/.amt b) — this component only positions and
-// colours the bars, same "presentational only" contract as Sparkline/Donut/CycleBars above.
-export function BarPair({ label, color, plannedFraction, actualFraction, over, amount }: { label: string; color: string; plannedFraction?: number; actualFraction: number; over?: boolean; amount: ReactNode }) {
+// prototype/parts/1-head.html `.barpair` (full width since 24 Sep 2026, kompas-ui-spec.md §4 BarPair):
+// row 1 is the round category dot + label (15/20 500) and the caller's amount run on the right, plus the
+// "+ € n" over chip; row 2 is a 10 px track — the planned bar (category at 16 %) with the actual bar on
+// top (category colour, `over` when it passes the plan). `divider` draws the rule between pairs.
+export function BarPair({ label, color, plannedFraction, actualFraction, over, overLabel, amount, divider }: { label: string; color: string; plannedFraction?: number; actualFraction: number; over?: boolean; overLabel?: string; amount: ReactNode; divider?: boolean }) {
+  const { color: c } = useTheme();
   const actualColor = over ? statusColor('over').fg : color;
   const clamp = (f: number) => Math.max(0, Math.min(100, f * 100));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-      <View style={{ width: 110, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} />
-        {/* prototype/parts/1-head.html:335 `.barpair .lbl{font-size:14px;font-weight:500}` sets no
-            line-height (or white-space/line-clamp — task-10: a label too long for the 110px column
-            wraps, e.g. English "Coffee & snacks") of its own, so it inherits `.phone`'s ambient 24px
-            body line-height rather than "meta"'s 20px — same trap as Transactions.tsx's day-head
-            (task-9 fix-round-4). Without the override each row measured 4px short, compounding down
-            the whole list (design/reference/en/insights.png). Also pin fontSize:14 — `.lbl` is its own
-            class, not `.t-meta` (1-head.html:123's RTL font-size:15px list doesn't cover it), so
-            Txt's automatic Arabic "meta" bump would widen it past 110px and wrap Arabic labels one
-            line too many (design/reference/ar/insights.png: "القهوة والوجبات" fits on one line). */}
-        <Txt style="meta" weight="500" textStyle={{ lineHeight: 24, fontSize: 14 }}>{label}</Txt>
+    <View style={[{ paddingVertical: 11, gap: 8 }, divider && { borderTopWidth: 1, borderTopColor: c.rule }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+          <Txt weight="500" textStyle={{ fontSize: 15, lineHeight: 20 }} numberOfLines={1}>{label}</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {amount}
+          {over && overLabel ? (
+            <View testID="barpair-over" style={{ marginStart: 6, backgroundColor: statusColor('over').bg, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
+              <Txt style="small" weight="600" color={statusColor('over').fg} textStyle={{ fontSize: 13, lineHeight: 18 }}>{overLabel}</Txt>
+            </View>
+          ) : null}
+        </View>
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ height: 10 }}>
         {plannedFraction !== undefined && (
-          // .barpair .bar.planned (1-head.html:339) only overrides background/height on top of
-          // .bar (1-head.html:338), so it inherits .bar's border-radius:4px, not a smaller radius.
-          <View testID="barpair-planned" style={{ height: 4, borderRadius: 4, backgroundColor: tint(color, 0.18), width: `${clamp(plannedFraction)}%` }} />
+          <View testID="barpair-planned" style={{ position: 'absolute', start: 0, top: 0, height: 10, borderRadius: 5, backgroundColor: tint(color, 0.16), width: `${clamp(plannedFraction)}%` }} />
         )}
-        <View testID="barpair-actual" style={{ height: 8, borderRadius: 4, backgroundColor: actualColor, width: `${clamp(actualFraction)}%` }} />
+        <View testID="barpair-actual" style={{ position: 'absolute', start: 0, top: 0, height: 10, borderRadius: 5, backgroundColor: actualColor, width: `${clamp(actualFraction)}%` }} />
       </View>
-      <View style={{ alignItems: 'flex-end' }}>{amount}</View>
     </View>
   );
 }

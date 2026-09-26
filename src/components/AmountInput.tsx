@@ -38,7 +38,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
     // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English
     // (€ first, left-anchored, no mirroring), the same treatment MoneyText/LtrText give every amount.
     <View testID={testID} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16, direction: 'ltr' }, ring]}>
-      <LtrText weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</LtrText>
+      <LtrText style="amount-l" weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</LtrText>
       <TextInput
         value={text}
         onChangeText={(v) => {
@@ -52,7 +52,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={t('bedrag', lang)}
         testID={testID && `${testID}-input`}
-        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600'), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
+        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600', 'display', true), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
       />
     </View>
   );

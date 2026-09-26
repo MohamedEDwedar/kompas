@@ -155,9 +155,9 @@ export function Today() {
         {isData && (
           <QuickAction
             items={[
-              { icon: 'scale', label: t('check', lang), color: color.brand, onPress: () => openSheet('check') },
-              { icon: 'bookmark', label: t('wens', lang), color: categoryColor('kleding'), onPress: () => openSheet('wish') },
-              { icon: 'cash', label: t('contant', lang), color: categoryColor('inkomen'), onPress: () => openSheet('cash') },
+              { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
+              { icon: 'bookmark', label: t('wens', lang), onPress: () => openSheet('wish') },
+              { icon: 'cash', label: t('contant', lang), onPress: () => openSheet('cash') },
             ]}
           />
         )}
