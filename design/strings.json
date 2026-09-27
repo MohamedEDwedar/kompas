@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T10:00:12.013Z",
+  "generated": "2026-09-27T10:55:58.659Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 975,
+  "count": 983,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -3878,7 +3878,7 @@
     "verzekering": {
       "nl": "Verzekering",
       "en": "Insurance",
-      "ar": "التأمين"
+      "ar": "تأمين"
     },
     "via-e-mail-herkend": {
       "nl": "via e-mail herkend",
@@ -4805,6 +4805,46 @@
       "en": "Taxes & municipality",
       "ar": "الضرائب والبلدية"
     },
+    "geen-vaste-last-controleer-de-categorie": {
+      "nl": "Geen vaste last. Controleer de categorie.",
+      "en": "Not a fixed cost. Check the category.",
+      "ar": "ليست تكلفة ثابتة. تحقّق من الفئة."
+    },
+    "controleer-de-artikelen-en-het-totaal": {
+      "nl": "Controleer de artikelen en het totaal.",
+      "en": "Check the items and the total.",
+      "ar": "تحقّق من الأصناف والمجموع."
+    },
+    "drie-keer-mislukt-log-opnieuw-in-of-scan-de-bon": {
+      "nl": "Drie keer mislukt. Log opnieuw in of scan de bon.",
+      "en": "Failed three times. Log in again or scan the receipt.",
+      "ar": "فشل ثلاث مرات. سجّل الدخول مجددًا أو امسح الإيصال."
+    },
+    "bankkoppeling-verlopen": {
+      "nl": "Bankkoppeling verlopen",
+      "en": "Bank connection expired",
+      "ar": "انتهى ربط البنك"
+    },
+    "je-saldo-na-vaste-lasten-dekt-deze-termijn-niet": {
+      "nl": "Je saldo na vaste lasten dekt deze termijn niet.",
+      "en": "Your balance after fixed costs does not cover this instalment.",
+      "ar": "رصيدك بعد التكاليف الثابتة لا يغطي هذا القسط."
+    },
+    "energiecontract": {
+      "nl": "Energiecontract",
+      "en": "Energy contract",
+      "ar": "عقد الطاقة"
+    },
+    "telefoonabonnement": {
+      "nl": "Telefoonabonnement",
+      "en": "Phone plan",
+      "ar": "اشتراك الهاتف"
+    },
+    "internetabonnement": {
+      "nl": "Internetabonnement",
+      "en": "Internet plan",
+      "ar": "اشتراك الإنترنت"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -5131,6 +5171,151 @@
       "source": "/^(\\d+) keer, mediaan (€ [\\d.,]+)\\.$/",
       "en": "$1 times, median $2.",
       "ar": "$1 مرة، الوسيط $2."
+    },
+    {
+      "source": "/^(.+) (€ [\\d.,]+) op ((?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)|\\d{1,2} [a-z]{3})$/",
+      "en": "$1 $2 on $3",
+      "ar": "$1 $2 في $3"
+    },
+    {
+      "source": "/^(.+) komt in de knel$/",
+      "en": "$1 is at risk",
+      "ar": "$1 في خطر"
+    },
+    {
+      "source": "/^Zet (€ [\\d.,]+) apart voor (.+)\\.$/",
+      "en": "Set aside $1 for $2.",
+      "ar": "ضع $1 جانبًا لـ $2."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) naar (.+) verwacht na (\\d{1,2} [a-z]{3})\\.$/",
+      "en": "$1 to $2 expected after $3.",
+      "ar": "$1 إلى $2 متوقع بعد $3."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) verwacht op de (1|21|31)e\\.$/",
+      "en": "$1 expected on the $2st.",
+      "ar": "$1 متوقع في يوم $2."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) verwacht op de (2|22)e\\.$/",
+      "en": "$1 expected on the $2nd.",
+      "ar": "$1 متوقع في يوم $2."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) verwacht op de (3|23)e\\.$/",
+      "en": "$1 expected on the $2rd.",
+      "ar": "$1 متوقع في يوم $2."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) verwacht op de (\\d{1,2})e\\.$/",
+      "en": "$1 expected on the $2th.",
+      "ar": "$1 متوقع في يوم $2."
+    },
+    {
+      "source": "/^(.+) loopt voor op schema$/",
+      "en": "$1 is ahead of pace",
+      "ar": "$1 متقدّم على الوتيرة"
+    },
+    {
+      "source": "/^(.+) boven budget$/",
+      "en": "$1 over budget",
+      "ar": "$1 تجاوز الميزانية"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) van (€ [\\d.,]+) uitgegeven\\.$/",
+      "en": "$1 of $2 spent.",
+      "ar": "أُنفق $1 من $2."
+    },
+    {
+      "source": "/^Nieuwe vaste last gevonden: (.+)$/",
+      "en": "New fixed cost found: $1",
+      "ar": "تكلفة ثابتة جديدة: $1"
+    },
+    {
+      "source": "/^(.+) (€ [\\d.,]+) niet gezien$/",
+      "en": "$1 $2 not seen",
+      "ar": "$1 $2 لم يُرَ"
+    },
+    {
+      "source": "/^Verwacht op (\\d{1,2} [a-z]{3})\\.$/",
+      "en": "Expected on $1.",
+      "ar": "متوقع في $1."
+    },
+    {
+      "source": "/^Meer dan twee keer je mediaan hier \\((€ [\\d.,]+)\\)\\.$/",
+      "en": "More than twice your median here ($1).",
+      "ar": "أكثر من ضعف الوسيط لديك هنا ($1)."
+    },
+    {
+      "source": "/^Grote uitgave: (.+)$/",
+      "en": "Large expense: $1",
+      "ar": "مصروف كبير: $1"
+    },
+    {
+      "source": "/^Past nu binnen je dagbudget \\((€ [\\d.,]+)\\)\\.$/",
+      "en": "Fits your daily budget now ($1).",
+      "ar": "يناسب ميزانيتك اليومية الآن ($1)."
+    },
+    {
+      "source": "/^Past nu niet binnen je dagbudget \\((€ [\\d.,]+)\\)\\.$/",
+      "en": "Does not fit your daily budget now ($1).",
+      "ar": "لا يناسب ميزانيتك اليومية الآن ($1)."
+    },
+    {
+      "source": "/^(.+) loopt af op (\\d{1,2} [a-z]{3})$/",
+      "en": "$1 ends on $2",
+      "ar": "$1 ينتهي في $2"
+    },
+    {
+      "source": "/^(.+) over ([3-9]|10) dagen, niet gedekt$/",
+      "en": "$1 in $2 days, not covered",
+      "ar": "$1 بعد $2 أيام، غير مغطّى"
+    },
+    {
+      "source": "/^(.+) over (\\d+) dagen, niet gedekt$/",
+      "en": "$1 in $2 days, not covered",
+      "ar": "$1 بعد $2 يومًا، غير مغطّى"
+    },
+    {
+      "source": "/^Bon van (.+) te controleren$/",
+      "en": "Receipt from $1 to check",
+      "ar": "إيصال من $1 للمراجعة"
+    },
+    {
+      "source": "/^(.+) haalt geen bonnen op$/",
+      "en": "$1 is not fetching receipts",
+      "ar": "$1 لا يجلب الإيصالات"
+    },
+    {
+      "source": "/^Periode (.+) – (.+) afgesloten$/",
+      "en": "Period $1 – $2 closed",
+      "ar": "أُغلقت الفترة $1 – $2"
+    },
+    {
+      "source": "/^Inkomen (€ [\\d.,]+), uitgegeven (€ [\\d.,]+), gespaard (€ [\\d.,]+)\\.$/",
+      "en": "Income $1, spent $2, saved $3.",
+      "ar": "الدخل $1، الإنفاق $2، الادخار $3."
+    },
+    {
+      "source": "/^Kompas is ([3-9]|10) dagen niet bijgewerkt$/",
+      "en": "Kompas has not updated for $1 days",
+      "ar": "لم يُحدَّث كومباس منذ $1 أيام"
+    },
+    {
+      "source": "/^Kompas is (\\d+) dagen niet bijgewerkt$/",
+      "en": "Kompas has not updated for $1 days",
+      "ar": "لم يُحدَّث كومباس منذ $1 يومًا"
+    },
+    {
+      "source": "/^Nog ([3-9]|10) dagen tot salaris\\.$/",
+      "en": "$1 days to payday.",
+      "ar": "متبقٍ $1 أيام حتى الراتب."
+    },
+    {
+      "source": "/^Nog (\\d+) dagen tot salaris\\.$/",
+      "en": "$1 days to payday.",
+      "ar": "متبقٍ $1 يومًا حتى الراتب."
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",

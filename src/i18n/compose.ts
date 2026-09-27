@@ -528,3 +528,47 @@ export const nibudAndMedian = (nibud: string, median: string, lang?: Lang) => tr
 // name is translated apart (the receipt-kinds leak has a Dutch name) and put in the rule's place.
 export const leakAlertTitle = (name: string, amount: string, lang?: Lang) => tr(`NAME: ${amount} deze periode`, lang).replace('NAME', tr(name, lang));
 export const leakAlertBody = (count: number, median: string, lang?: Lang) => tr(`${count} keer, mediaan ${median}. Grootste lek.`, lang);
+
+// ---- Phase 6a: alert and notification copy (kompas-ui-spec.md §10, §5.48; phone spec §12.3 tone rules) ----------
+// Names the owner or a bank chose (a fixed cost, a merchant, a category label) are translated apart and put in
+// the rule's place (NAME), so a Dutch category label reads in the app's language too.
+const named = (sentence: string, name: string, lang?: Lang) => tr(sentence, lang).replace('NAME', tr(name, lang));
+const WEEKDAY_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'] as const;
+export const weekdayOf = (iso: string, lang?: Lang) => tr(WEEKDAY_NL[new Date(`${iso}T12:00:00Z`).getUTCDay()], lang);
+export const allowanceToday = (euros: string, lang?: Lang) => tr(`${euros} vandaag`, lang);
+export const daysToPayday = (days: number, fixedCovered: boolean, lang?: Lang) =>
+  tr(fixedCovered ? `Nog ${days} dagen tot salaris. Vaste lasten zijn gedekt.` : `Nog ${days} dagen tot salaris.`, lang);
+export const commitmentOn = (label: string, amount: string, weekdayNl: string, lang?: Lang) => named(`NAME ${amount} op ${weekdayNl}`, label, lang).replace(weekdayNl, tr(weekdayNl, lang));
+export const balanceAfterFixed = (amount: string, lang?: Lang) => tr(`Saldo na overige vaste lasten: ${amount}.`, lang);
+export const commitmentAtRisk = (label: string, lang?: Lang) => named('NAME komt in de knel', label, lang);
+export const shortOn = (weekdayNl: string, amount: string, lang?: Lang) => tr(`Op ${weekdayNl} kom je ${amount} tekort. Open Kompas voor opties.`, lang).replace(weekdayNl, tr(weekdayNl, lang));
+export const setAsideFor = (amount: string, goal: string, lang?: Lang) => named(`Zet ${amount} apart voor NAME.`, goal, lang);
+export const savingsExpectedAfter = (amount: string, goal: string, dayNl: string, lang?: Lang) => named(`${amount} naar NAME verwacht na ${dayNl}.`, goal, lang);
+export const incomeExpectedOn = (amount: string, day: number, lang?: Lang) => tr(`${amount} verwacht op de ${day}e.`, lang);
+export const aheadOfPace = (label: string, lang?: Lang) => named('NAME loopt voor op schema', label, lang);
+export const overBudget = (label: string, lang?: Lang) => named('NAME boven budget', label, lang);
+export const spentOf = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit} uitgegeven.`, lang);
+export const newFixedCost = (label: string, amount: string, lang?: Lang) => named(`Nieuwe vaste last gevonden: NAME ${amount}`, label, lang);
+export const seenTimesLast = (times: number, dayNl: string, lang?: Lang) => tr(`Gezien ${times}×, laatste ${dayNl}. Bevestig in Plan.`, lang);
+export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} niet gezien`, label, lang);
+export const expectedOnDay = (dayNl: string, lang?: Lang) => tr(`Verwacht op ${dayNl}.`, lang);
+export const amountAt = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount}`, label, lang);
+export const twiceYourMedian = (median: string, lang?: Lang) => tr(`Meer dan twee keer je mediaan hier (${median}).`, lang);
+export const largeExpense = (label: string, amount: string, lang?: Lang) => named(`Grote uitgave: NAME ${amount}`, label, lang);
+export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — beslis nu`, label, lang);
+export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Past nu binnen je dagbudget (${euros}).` : `Past nu niet binnen je dagbudget (${euros}).`, lang);
+export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minuten. ${todo} transacties om in te delen.`, lang);
+const CONTRACT_KIND_NL: Record<string, string> = { energie: 'Energiecontract', zorg: 'Zorgverzekering', telefoon: 'Telefoonabonnement', internet: 'Internetabonnement', verzekering: 'Verzekering' };
+export const contractEndsOn = (kind: string, label: string, dayNl: string, lang?: Lang) => named(`NAME loopt af op ${dayNl}`, CONTRACT_KIND_NL[kind] ?? label, lang);
+export const noticeUntilCompare = (dayNl: string, lang?: Lang) => tr(`Opzegtermijn tot ${dayNl}. Vergelijk aanbieders.`, lang);
+export const liabilityOn = (label: string, amount: string, dayNl: string, lang?: Lang) => named(`NAME ${amount} op ${dayNl}`, label, lang);
+export const balanceShortForInstalment = (lang?: Lang) => tr('Je saldo na vaste lasten dekt deze termijn niet.', lang);
+export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME over ${days} dagen, niet gedekt`, label, lang);
+export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} verwacht.`, lang);
+export const bankExpiresIn = (days: number, lang?: Lang) => tr(`Bankkoppeling verloopt over ${days} dagen`, lang);
+export const receiptToCheck = (merchant: string, lang?: Lang) => named('Bon van NAME te controleren', merchant, lang);
+export const sourceFailing = (source: string, lang?: Lang) => named('NAME haalt geen bonnen op', source, lang);
+export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Periode ${from} – ${to} afgesloten`, lang);
+export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Inkomen ${income}, uitgegeven ${spent}, gespaard ${saved}.`, lang);
+export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas is ${days} dagen niet bijgewerkt`, lang);
+

@@ -958,5 +958,13 @@
   "voor-op-schema": "ahead of pace",
   "kinderopvang": "Childcare",
   "lening": "Loan",
-  "belastingen-gemeente": "Taxes & municipality"
+  "belastingen-gemeente": "Taxes & municipality",
+  "geen-vaste-last-controleer-de-categorie": "Not a fixed cost. Check the category.",
+  "controleer-de-artikelen-en-het-totaal": "Check the items and the total.",
+  "drie-keer-mislukt-log-opnieuw-in-of-scan-de-bon": "Failed three times. Log in again or scan the receipt.",
+  "bankkoppeling-verlopen": "Bank connection expired",
+  "je-saldo-na-vaste-lasten-dekt-deze-termijn-niet": "Your balance after fixed costs does not cover this instalment.",
+  "energiecontract": "Energy contract",
+  "telefoonabonnement": "Phone plan",
+  "internetabonnement": "Internet plan"
 }
