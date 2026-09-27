@@ -87,3 +87,23 @@ test('login without a credentials form fails clearly', async () => {
 test('Jumbo is in the registry after Albert Heijn', () => {
   expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
 });
+
+// Deferred item 1: more than 20 orders since the last sync — page until an order is older than `since`.
+test('listOrders pages by offset until it passes `since` or runs out, at most 10 pages', async () => {
+  const order = (n: number, day: string) => ({ id: `o${n}`, status: 'PICKED_UP', delivery: { date: Date.parse(`${day}T12:00:00+02:00`) }, prices: { total: { amount: 100 + n } } });
+  // 45 orders, newest first, one a day from 2026-09-10 back.
+  const all = Array.from({ length: 45 }, (_, i) => order(i, new Date(Date.UTC(2026, 8, 10 - i)).toISOString().slice(0, 10)));
+  const { f, calls } = fakeFetch((url) => {
+    const offset = Number(/offset=(\d+)/.exec(url)![1]);
+    return { status: 200, body: { orders: { data: all.slice(offset, offset + 20) } } };
+  });
+  const out = await listOrders('tok', new Date('2026-08-01T00:00:00Z'), f);
+  expect(out).toHaveLength(41); // 10 Sep back to 1 Aug
+  expect(calls.map((c) => /offset=(\d+)/.exec(c.url)![1])).toEqual(['0', '20', '40']);
+  const recent = fakeFetch((url) => ({ status: 200, body: { orders: { data: all.slice(Number(/offset=(\d+)/.exec(url)![1]), Number(/offset=(\d+)/.exec(url)![1]) + 20) } } }));
+  expect(await listOrders('tok', new Date('2026-09-05T00:00:00Z'), recent.f)).toHaveLength(6);
+  expect(recent.calls).toHaveLength(1); // the first page already reached an older order
+  const endless = fakeFetch(() => ({ status: 200, body: { orders: { data: Array.from({ length: 20 }, (_, i) => order(i, '2026-09-10')) } } }));
+  await listOrders('tok', new Date('2020-01-01'), endless.f);
+  expect(endless.calls).toHaveLength(10);
+});
