@@ -1,0 +1,88 @@
+{
+ "_source": "Shape per python-appie 0.2.2 (MIT) receipts.py queries and tests; ids, items and amounts made up. Re-record from the owner's account (docs/stores.md). The BONUS line as a product with a negative amount is an assumption (the query has no discount field): check on the first real receipt.",
+ "data": {
+  "posReceiptDetails": {
+   "id": "ah-fixture-1",
+   "memberId": "member-fixture",
+   "products": [
+    {
+     "id": 1,
+     "quantity": 2,
+     "name": "AH HALFVOLLE MELK",
+     "price": {
+      "amount": 1.19
+     },
+     "amount": {
+      "amount": 2.38
+     }
+    },
+    {
+     "id": 2,
+     "quantity": 1,
+     "name": "AH VOLKORENBROOD",
+     "price": {
+      "amount": 1.89
+     },
+     "amount": {
+      "amount": 1.89
+     }
+    },
+    {
+     "id": 3,
+     "quantity": 1,
+     "name": "G'OUDEN SCHIJFJES",
+     "price": {
+      "amount": 4.99
+     },
+     "amount": {
+      "amount": 4.99
+     }
+    },
+    {
+     "id": 4,
+     "quantity": 1,
+     "name": "BONUS G'OUDEN SCHIJFJES",
+     "price": {
+      "amount": null
+     },
+     "amount": {
+      "amount": -1.25
+     }
+    },
+    {
+     "id": 5,
+     "quantity": 1,
+     "name": "AH BANANEN",
+     "price": {
+      "amount": 1.49
+     },
+     "amount": {
+      "amount": 1.49
+     }
+    },
+    {
+     "id": 6,
+     "quantity": 1,
+     "name": "STATIEGELD",
+     "price": {
+      "amount": 0.15
+     },
+     "amount": {
+      "amount": 0.15
+     }
+    },
+    {
+     "id": 7,
+     "quantity": 1,
+     "name": "AH CHIPS NATUREL",
+     "price": {
+      "amount": 1.82
+     },
+     "amount": {
+      "amount": 1.82
+     }
+    }
+   ]
+  }
+ }
+}
