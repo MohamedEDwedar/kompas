@@ -1,5 +1,5 @@
 import { rules, runRules, at } from '../rules';
-import { base } from './fixtures';
+import { base } from '@/test-utils/alertContext';
 
 test('daily_allowance: 7 mornings at 07:30 with the projected allowance', () => {
   const d = rules.daily_allowance(base({ perDayEuros: 23, safeCents: 41230 }));

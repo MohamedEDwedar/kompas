@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T10:55:58.659Z",
+  "generated": "2026-09-27T11:00:01.693Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 983,
@@ -3878,7 +3878,7 @@
     "verzekering": {
       "nl": "Verzekering",
       "en": "Insurance",
-      "ar": "تأمين"
+      "ar": "التأمين"
     },
     "via-e-mail-herkend": {
       "nl": "via e-mail herkend",

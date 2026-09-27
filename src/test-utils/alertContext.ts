@@ -1,4 +1,4 @@
-import type { AlertContext } from '../types';
+import type { AlertContext } from '@/services/alerts/types';
 
 // An empty-ish context for Sunday 13 Sep 2026: payday 24, cycle 24 Aug – 23 Sep (day 21 of 31), € 23 a day.
 export function base(o: Partial<AlertContext> = {}): AlertContext {

@@ -4,7 +4,7 @@ import { seedTaxonomyAndRules } from '@/data/seed';
 import { alerts, categories } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { setSetting } from '@/data/repos/settings';
-import { evaluateAlerts, leakSummary } from '../evaluateAlerts';
+import { evaluateAlerts } from '../evaluateAlerts';
 
 // Phone spec §12.2 `leak_summary`: mid-cycle, when the top leak is over € 75 — info, inbox only, once a cycle.
 async function setup(visitCents: number) {
@@ -18,17 +18,22 @@ async function setup(visitCents: number) {
   return db;
 }
 
+const leakRows = async (db: Awaited<ReturnType<typeof setup>>) => db.select().from(alerts).where(eq(alerts.kind, 'leak_summary'));
+
 test('before mid-cycle nothing; from mid-cycle the top leak over € 75 is one alert for the cycle', async () => {
   const db = await setup(900); // 9 × € 9 = € 81
-  expect(await leakSummary(db, new Date('2026-09-02T10:00:00+02:00'))).toEqual([]); // day 10 of 31
-  const at = new Date('2026-09-12T10:00:00+02:00'); // day 20 of 31
-  expect(await leakSummary(db, at)).toEqual([{ kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', severity: 'info', payload: { name: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900 } }]);
-  expect(await evaluateAlerts(db, at)).toBeGreaterThanOrEqual(1);
+  await evaluateAlerts(db, new Date('2026-09-02T10:00:00+02:00')); // day 10 of 31
+  expect(await leakRows(db)).toEqual([]);
+  await evaluateAlerts(db, new Date('2026-09-12T10:00:00+02:00')); // day 20 of 31
+  const [a] = await leakRows(db);
+  expect([a.dedupeKey, a.severity]).toEqual(['leak_summary:2026-08-24', 'info']);
+  expect(JSON.parse(a.payloadJson)).toEqual({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/insights/leaks' });
   await evaluateAlerts(db, new Date('2026-09-13T10:00:00+02:00'));
-  expect(await db.select().from(alerts).where(eq(alerts.kind, 'leak_summary'))).toHaveLength(1);
+  expect(await leakRows(db)).toHaveLength(1);
 });
 
 test('a top leak of € 75 or less raises nothing', async () => {
   const db = await setup(800); // 9 × € 8 = € 72
-  expect(await leakSummary(db, new Date('2026-09-12T10:00:00+02:00'))).toEqual([]);
+  await evaluateAlerts(db, new Date('2026-09-12T10:00:00+02:00'));
+  expect(await leakRows(db)).toEqual([]);
 });

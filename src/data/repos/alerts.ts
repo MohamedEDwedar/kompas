@@ -1,4 +1,4 @@
-import { count, desc, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -33,3 +33,59 @@ export async function countUnreadAlerts(db: Db): Promise<number> {
   const [row] = await db.select({ n: count() }).from(alerts).where(isNull(alerts.acknowledgedAt));
   return row?.n ?? 0;
 }
+
+// ---- Phase 6a: evaluation, acknowledgement and scheduling ------------------------------------------------------
+// Local copies of the alert types keep repos free of service imports (repos import nothing above data/).
+type Severity = 'info' | 'warn' | 'critical';
+type Payload = Record<string, string | number | boolean | null>;
+export interface AlertInsert { kind: string; dedupeKey: string; severity: Severity; payload: Payload; scheduleAt: string | null; route: string | null }
+
+/** Every dedupe key ever stored, open or acknowledged: a condition that persists raises its alert once. */
+export async function seenDedupeKeys(db: Db): Promise<Set<string>> {
+  return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts)).map((r) => r.k));
+}
+export async function openDedupeKeys(db: Db): Promise<Set<string>> {
+  return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts).where(isNull(alerts.acknowledgedAt))).map((r) => r.k));
+}
+/** payload_json holds the payload plus the route; scheduled_for the local wall-clock time, if any. */
+export async function insertAlerts(db: Db, drafts: AlertInsert[], now: Date): Promise<number[]> {
+  const ids: number[] = [];
+  for (const d of drafts) {
+    const [row] = await db.insert(alerts).values({ kind: d.kind, dedupeKey: d.dedupeKey, severity: d.severity, payloadJson: JSON.stringify({ ...d.payload, route: d.route }), scheduledFor: d.scheduleAt, createdAt: now.toISOString() }).returning({ id: alerts.id });
+    ids.push(row.id);
+  }
+  return ids;
+}
+export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
+}
+export async function acknowledgeAll(db: Db, now: Date): Promise<void> {
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(isNull(alerts.acknowledgedAt));
+}
+/** Daily-allowance rows are notifications for their morning: once the day has passed they leave the inbox. */
+export async function acknowledgePastAllowances(db: Db, today: string, now: Date): Promise<void> {
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.kind, 'daily_allowance'), isNull(alerts.acknowledgedAt), like(alerts.dedupeKey, 'daily_allowance:%'), lt(alerts.dedupeKey, `daily_allowance:${today}`)));
+}
+export const unreadCount = countUnreadAlerts;
+
+export interface ScheduledCandidate { id: number; kind: string; severity: Severity; scheduleAt: string; route: string | null; payload: Payload }
+/** Open alerts with a schedule at or after `now` (device-local wall clock, like scheduled_for). */
+export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledCandidate[]> {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const local = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+  const rows = await db.select().from(alerts).where(and(isNull(alerts.acknowledgedAt), isNotNull(alerts.scheduledFor), gte(alerts.scheduledFor, local)));
+  return rows.map((r) => {
+    const { route, ...payload } = JSON.parse(r.payloadJson) as Payload & { route?: string | null };
+    return { id: r.id, kind: r.kind, severity: (r.severity as Severity) ?? 'info', scheduleAt: r.scheduledFor!, route: route ?? null, payload };
+  });
+}
+export async function setNotificationIds(db: Db, pairs: { id: number; notificationId: string | null }[]): Promise<void> {
+  for (const p of pairs) await db.update(alerts).set({ notificationId: p.notificationId }).where(eq(alerts.id, p.id));
+}
+export async function clearNotificationIds(db: Db): Promise<void> {
+  await db.update(alerts).set({ notificationId: null }).where(isNotNull(alerts.notificationId));
+}
+export async function alertsByIds(db: Db, ids: number[]) {
+  return ids.length ? db.select().from(alerts).where(inArray(alerts.id, ids)) : [];
+}
+

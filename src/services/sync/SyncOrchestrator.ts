@@ -75,7 +75,7 @@ export function createOrchestrator(deps: SyncDeps) {
       if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now()));
       if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now()));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
-      await run('alerts', () => evaluateAlerts(db, deps.now()));
+      await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       await run('backup', () => deps.steps.maybeBackup(db, deps.now()));
       deps.invalidate();
