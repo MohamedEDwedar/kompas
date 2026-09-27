@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kompas",
     "slug": "kompas",
-    "scheme": "kompas",
+    "scheme": ["kompas", "nl.kompas.app"],
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

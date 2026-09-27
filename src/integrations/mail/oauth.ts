@@ -25,6 +25,17 @@ export const maskAddress = (address: string) => address.replace(/^(.)([^@]*)@/, 
 /** The owner has not created the OAuth client yet: config/mail.json has no client id. */
 export const mailConfigured = (p: ProviderId) => !!cfg[p].clientId;
 
+/**
+ * Where the consent page returns. Google's Android OAuth clients take only a redirect whose scheme is the app's
+ * package name, in the one-slash form ("nl.kompas.app:/auth/mail-callback"); Microsoft takes the app's own
+ * "kompas" scheme. app.json registers both, and both paths land on app/auth/mail-callback.tsx.
+ */
+export function redirectFor(provider: ProviderId): { native?: string; scheme: string; path: string } {
+  const scheme = cfg[provider].redirectScheme;
+  const path = 'auth/mail-callback';
+  return provider === 'gmail_api' ? { native: `${scheme}:/${path}`, scheme, path } : { scheme, path };
+}
+
 const authSession = () => require('expo-auth-session') as typeof import('expo-auth-session');
 
 /** Opens the provider's consent page; on success stores the mailbox and its tokens. Null when cancelled. */
@@ -32,7 +43,7 @@ export function useConnectMailbox(provider: ProviderId) {
   return useCallback(async (): Promise<{ accountId: number } | null> => {
     const c = cfg[provider];
     const { AuthRequest, ResponseType, makeRedirectUri, exchangeCodeAsync } = authSession();
-    const redirectUri = makeRedirectUri({ scheme: cfg.redirectScheme, path: 'auth/mail-callback' });
+    const redirectUri = makeRedirectUri(redirectFor(provider));
     const request = new AuthRequest({
       clientId: c.clientId, scopes: c.scopes, redirectUri, responseType: ResponseType.Code, usePKCE: true,
       extraParams: provider === 'gmail_api' ? { access_type: 'offline', prompt: 'consent' } : {},

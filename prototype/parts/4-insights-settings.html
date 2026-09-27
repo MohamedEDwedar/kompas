@@ -316,6 +316,9 @@
           <div class="t-meta ink-2">Bankverzoeken vandaag: 2 van 4</div>
           <!-- Phase 1 Task 11: the AI calls this month (llm_calls) under the bank line; hidden in this demo state. -->
           <div class="t-meta ink-2" hidden>AI-aanroepen deze maand: 12 · 3.400 tokens</div>
+          <!-- Deferred items 2 and 4: the AI calls per task and the last sync's duration, real data only; hidden in the demo. -->
+          <div class="t-meta ink-2" hidden>Per taak: Categoriseren 8 · Chat 3 · Uitleg 1</div>
+          <div class="t-meta ink-2" hidden>Laatste sync: 2,8 s</div>
           <div class="section-header"><span class="t-section">Synchronisaties</span></div>
           <div class="list card">
             <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">14:02 · 3 nieuw, 0 dubbel</div></div><span class="chip fine sm">ok</span></div>
@@ -326,6 +329,9 @@
           <!-- Phase 9 (F30): opt-in background sync on real data — best effort, nothing relies on it; hidden in the demo. -->
           <div class="list card" hidden style="margin-top:16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Achtergrond bijwerken<br><span class="t-meta ink-2">Probeert elke paar uur bij te werken; de app rekent er niet op.</span></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
           <div class="t-meta ink-2" hidden style="margin-top:8px">Laatste achtergrondrun: nog niet</div>
+          <!-- Deferred item 5: Android only, once background updating is on — opens the system list where Kompas can be left out of battery optimisation; hidden in the demo. -->
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Android stelt achtergrondwerk soms uit om de batterij te sparen.</div>
+          <button class="btn text" hidden style="margin-top:4px;width:100%">Batterijoptimalisatie uitzetten</button>
           <div class="t-meta ink-2" hidden style="margin-top:8px">Niet beschikbaar op dit toestel</div>
           <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">Bekijk logboek</button>
           <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Logboek geëxporteerd')">Exporteer logboek</button>

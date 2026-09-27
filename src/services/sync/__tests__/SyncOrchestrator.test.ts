@@ -63,3 +63,18 @@ test('manual forces past the 3 h gap; the daily cap still stops it and says cap'
   expect(s.steps.find((x) => x.name === 'bank')?.status).toBe('cap');
   expect(await getSetting(db, 'lastSyncAt')).not.toBe(now.toISOString());
 });
+
+// Deferred item 4 (phone spec §19: a typical run under 5 s): a slower run leaves a warning in the log.
+test('a run over 5 s logs a warning with its duration; a quick one does not', async () => {
+  const { log } = require('@/lib/log') as typeof import('@/lib/log');
+  const warn = jest.spyOn(log, 'warn').mockImplementation(() => {});
+  const { db } = makeTestDb();
+  let t = Date.parse('2026-09-13T10:00:00Z');
+  const slow = { ...deps(db, []), now: () => new Date((t += 2000)) }; // every step "takes" two seconds
+  await createOrchestrator(slow).runSync('open');
+  expect(warn).toHaveBeenCalledWith('sync slow', expect.objectContaining({ ms: expect.any(Number) }));
+  warn.mockClear();
+  await createOrchestrator(deps(db, [])).runSync('open');
+  expect(warn).not.toHaveBeenCalledWith('sync slow', expect.anything());
+  warn.mockRestore();
+});

@@ -319,6 +319,15 @@ export const evalSummary = (correct: number, total: number, avgMs: number, costP
 export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
 // Diagnose's AI line ("AI-aanroepen deze maand: 12 · 3.400 tokens"); the token count takes a thousands dot.
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI-aanroepen deze maand: ${calls} · ${thousands(tokens)} tokens`, lang);
+// Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the two mail tasks count as
+// one "E-mail". A task without calls is left out; no calls at all → null (no line).
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract'], 'e-mail-2']];
+export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
+  const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
+  return parts.length ? `${t('per-taak', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;
+}
+// Deferred item 4: the last sync's duration, one decimal (Dutch comma in every language, as the other figures).
+export const lastSyncDuration = (ms: number, lang?: Lang) => tr(`Laatste sync: ${(Math.round(ms / 100) / 10).toFixed(1).replace('.', ',')} s`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
 
 // Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant
@@ -483,6 +492,8 @@ export const withoutReceiptNote = (amount: string, lang?: Lang) => tr(`${amount}
 // demo's own three coverage values (83/70/90) each have a literal dictionary id, so this fully
 // translates for the demo and degrades to a partial token pass otherwise.
 export const coverage = (pct: number, lang?: Lang) => tr(`dekking ${pct} %`, lang);
+// Deferred item 6: "Mandje vergelijken"'s intro with the real number of staples (the prototype's 30 in the demo).
+export const basketIntro = (n: number, lang?: Lang) => tr(n === 1 ? 'Je 1 vaste boodschap tegen de laatste prijs per winkel.' : `Je ${n} vaste boodschappen tegen de laatste prijs per winkel.`, lang);
 
 // InsightsSubcategory's headline meta ("13 % van boodschappen · 9 bezoeken"). parentLabel is Dutch-source
 // (the parent category's own name). i18n/patterns.json has no generic rule for this shape, but the demo's
