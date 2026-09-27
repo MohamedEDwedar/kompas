@@ -564,5 +564,5 @@ test('AiTest drops its status chip onto the score baseline', async () => {
   useSession.setState({ demo: true });
   const { getByTestId } = await renderSheet(<AiTest />);
   const chipBox = getByTestId('ai-score').children[1] as unknown as { props: { style: object } };
-  expect(StyleSheet.flatten(chipBox.props.style).marginTop).toBe(11);
+  expect((StyleSheet.flatten(chipBox.props.style) as { marginTop?: number }).marginTop).toBe(11);
 });
