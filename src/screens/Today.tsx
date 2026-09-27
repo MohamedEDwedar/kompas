@@ -49,6 +49,7 @@ const SKY_PAD = { default: 44, beforeSection: 12 } as const;
 const SKY_FALLBACK = 214;
 
 const whole = (cents: number) => formatCents(cents, { whole: true });
+const pairs = <T,>(xs: T[]): T[][] => xs.reduce<T[][]>((acc, x, i) => (i % 2 ? acc[acc.length - 1].push(x) : acc.push([x]), acc), []);
 
 export function Today() {
   const router = useRouter();
@@ -194,18 +195,24 @@ export function Today() {
           {isSetup ? (
             <EmptyState icon="plan" text={t('na-het-importeren-stel-ik-budgetten-voor', lang)} />
           ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {model.rulers.map((r) => (
-                <View key={r.categoryKey} style={{ width: '48.5%', flexGrow: 1, flexBasis: '40%' }}>
-                  <CategoryTile
-                    categoryKey={r.categoryKey}
-                    label={r.label}
-                    spentCents={r.spentCents}
-                    limitCents={r.limitCents}
-                    status={r.status}
-                    elapsed={cycle ? cycle.elapsed / cycle.days : 0}
-                    onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
-                  />
+            // `.cat-grid`: two equal columns, 10 px apart; an odd last tile keeps its half (a spacer fills the rest).
+            <View style={{ gap: 10 }}>
+              {pairs(model.rulers).map((pair) => (
+                <View key={pair[0].categoryKey} testID="category-row" style={{ flexDirection: 'row', gap: 10 }}>
+                  {pair.map((r) => (
+                    <View key={r.categoryKey} style={{ flex: 1 }}>
+                      <CategoryTile
+                        categoryKey={r.categoryKey}
+                        label={r.label}
+                        spentCents={r.spentCents}
+                        limitCents={r.limitCents}
+                        status={r.status}
+                        elapsed={cycle ? cycle.elapsed / cycle.days : 0}
+                        onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
+                      />
+                    </View>
+                  ))}
+                  {pair.length === 1 && <View style={{ flex: 1 }} />}
                 </View>
               ))}
             </View>

@@ -153,3 +153,11 @@ test('the sky ends 44 px under the hero, 12 px when the Budgets header follows o
   await fireEvent(setup.getByTestId('hero-slot'), 'layout', layout);
   expect(StyleSheet.flatten(setup.getByTestId('sky', H).props.style).height).toBe(416);
 });
+
+// `.cat-grid{grid-template-columns:1fr 1fr}`: an odd last tile keeps half the width, it never stretches.
+test('category tiles pair up in rows; an odd last tile keeps half the width', async () => {
+  const { getAllByTestId } = await renderState(null, baseModel());
+  const rows = getAllByTestId('category-row');
+  expect(rows).toHaveLength(2);
+  expect(rows[1].children).toHaveLength(2); // the third tile and a spacer
+});
