@@ -1,0 +1,65 @@
+import fs from 'node:fs';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedDemo } from '@/data/demo/seed';
+import { syncRuns } from '@/data/schema';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import type { EbClient } from '@/integrations/bank/enableBanking';
+import { createOrchestrator, type SyncDeps } from '../SyncOrchestrator';
+
+const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
+const now = new Date('2026-09-13T12:00:00+02:00');
+const client: EbClient = {
+  application: async () => fx('application'), aspsps: async () => [], auth: async () => fx('auth'), session: async () => fx('sessions'), deleteSession: async () => {},
+  transactions: async (_u, _f, key) => (key ? fx('accounts-transactions-p2') : fx('accounts-transactions-p1')),
+  balances: async () => fx('balances').balances,
+};
+
+function deps(db: SyncDeps['db'], calls: string[], o: { bank?: EbClient | null; fail?: string } = {}): SyncDeps {
+  const step = (n: string) => async () => { calls.push(n); if (o.fail === n) throw new Error('boom'); return undefined as never; };
+  return {
+    db, now: () => now, bankClient: async () => o.bank ?? null, invalidate: () => calls.push('invalidate'),
+    steps: { rolloverCyclesIfNeeded: step('rollover'), postProcess: async (_db, ids) => { calls.push(`postProcess:${ids.length}`); if (o.fail === 'postProcess') throw new Error('boom'); }, maybeBackup: step('backup') },
+  };
+}
+
+test('without a bank: runs the steps in order, isolates a failing one, records the run', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const s = await createOrchestrator(deps(db, calls, { fail: 'rollover' })).runSync('open');
+  expect(calls).toEqual(['rollover', 'postProcess:0', 'backup', 'invalidate']);
+  expect(s.steps.map((x) => [x.name, x.status])).toEqual([['rollover', 'error'], ['bank', 'skipped'], ['postProcess', 'ok'], ['alerts', 'ok'], ['backup', 'ok']]);
+  expect((await db.select().from(syncRuns)).map((r) => [r.job, r.status])).toEqual([['sync', 'error']]);
+  expect(await getSetting(db, 'lastSyncAt')).toBeNull(); // a failed step: the run did not succeed
+});
+
+test('with a bank: new rows reach post-processing, one sync_runs row per account, lastSyncAt set', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const calls: string[] = [];
+  const s = await createOrchestrator(deps(db, calls, { bank: client })).runSync('manual');
+  expect(s.steps.find((x) => x.name === 'bank')).toMatchObject({ status: 'ok', inserted: 9 });
+  expect(calls).toContain('postProcess:9');
+  const jobs = (await db.select().from(syncRuns)).map((r) => r.job).filter((j) => j !== 'bank' && j !== 'receipts.lidl' && j !== 'receipts.ah');
+  expect(jobs).toEqual(expect.arrayContaining(['sync', 'bank:NL00ABNA0000001234', 'bank:NL00ABNA0000005678', 'bank:NL00BUNQ0000009012']));
+  expect(await getSetting(db, 'lastSyncAt')).toBe(now.toISOString());
+});
+
+test('a second call while running returns at once with no steps', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const o = createOrchestrator(deps(db, calls));
+  const p1 = o.runSync('open');
+  expect(o.isRunning()).toBe(true);
+  expect(await o.runSync('foreground')).toMatchObject({ steps: [] });
+  await p1;
+  expect(o.isRunning()).toBe(false);
+});
+
+test('manual forces past the 3 h gap; the daily cap still stops it and says cap', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  for (const [c, a] of [[1, 1], [1, 2], [2, 3]]) await setSetting(db, `bank.calls.${c}.${a}`, { '2026-09-13': 4 });
+  const s = await createOrchestrator(deps(db, [], { bank: client })).runSync('manual');
+  expect(s.steps.find((x) => x.name === 'bank')?.status).toBe('cap');
+  expect(await getSetting(db, 'lastSyncAt')).not.toBe(now.toISOString());
+});

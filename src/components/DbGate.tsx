@@ -6,20 +6,10 @@ import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
 import { seedTaxonomyAndRules } from '@/data/seed';
-import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
-import { getClock } from '@/lib/clock';
+import { runAppSync, setSyncInvalidate } from '@/services/sync/appSync';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
-
-// One rollover at a time (cold start and foreground can overlap).
-let rolling: Promise<{ closed: number } | null> | null = null;
-function runRollover(): Promise<{ closed: number } | null> {
-  rolling ??= rolloverCyclesIfNeeded(getDb(), getClock()())
-    .catch((e) => { log.error('rollover', String(e)); return null; })
-    .finally(() => { rolling = null; });
-  return rolling;
-}
 
 export function DbGate({ children }: PropsWithChildren) {
   const { demo, state, demoKnown } = useSession();
@@ -62,16 +52,18 @@ export function DbGate({ children }: PropsWithChildren) {
   // Phase 1: a real database gets the seed taxonomy and merchant rules (idempotent, missing keys only). It
   // runs in the background — the rows are reference data, nothing is lost by rendering first — and the
   // cached queries refetch once it lands so category lists pick the new rows up.
-  // Phase 3: then cycle rollover (link fixed costs and incomes, close past cycles, keep the current row),
-  // again when the app comes back to the foreground. Never blocks rendering.
+  // Phase 5: then a sync (phone spec §7: cycle rollover, the banks, post-processing, alerts, backup), again
+  // whenever the app comes back to the foreground. The orchestrator refuses a second run while one is going.
+  // Never blocks rendering.
   useEffect(() => {
     if (!demoKnown || demo || !ready) return;
-    const roll = () => runRollover().then((r) => { if (r?.closed) client.invalidateQueries(); });
+    setSyncInvalidate(() => { void client.invalidateQueries(); });
+    const sync = (trigger: 'open' | 'foreground') => runAppSync(trigger).catch((e) => log.error('sync', String(e)));
     seedTaxonomyAndRules(getDb())
       .then((n) => { if (n.categories || n.rules) client.invalidateQueries(); })
       .catch((e) => log.error('seedTaxonomy', String(e)))
-      .then(roll);
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void roll(); });
+      .then(() => sync('open'));
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void sync('foreground'); });
     return () => sub.remove();
   }, [demo, demoKnown, ready, client]);
 

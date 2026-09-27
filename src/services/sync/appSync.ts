@@ -1,0 +1,45 @@
+import { create } from 'zustand';
+import { getDb } from '@/data/db';
+import { getClock } from '@/lib/clock';
+import { bankClientFromStore } from '@/integrations/bank/credentials';
+import { maybeBackup } from '@/services/backup/BackupService';
+import { postProcessNew } from './postProcess';
+import { rolloverCyclesIfNeeded } from './rollover';
+import { createOrchestrator, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
+
+// The app's one orchestrator (phone spec §7) over the real database: opened by DbGate on start and on
+// return to the foreground, by Today's pull-to-refresh with 'manual'. Outside demo only.
+export const useSyncState = create<{ running: boolean; last: SyncSummary | null }>(() => ({ running: false, last: null }));
+
+let invalidate: () => void = () => {};
+/** The query client's refresh, handed in by DbGate (the orchestrator itself knows no React). */
+export function setSyncInvalidate(fn: () => void) {
+  invalidate = fn;
+}
+
+// Made on the first run: the database opens after the app starts (DbGate).
+let orchestrator: ReturnType<typeof createOrchestrator> | null = null;
+const make = () => createOrchestrator({
+  db: getDb(),
+  now: () => getClock()(),
+  bankClient: () => bankClientFromStore({ fetch: (...a) => fetch(...a), now: () => getClock()() }),
+  steps: {
+    rolloverCyclesIfNeeded,
+    postProcess: (db, ids) => postProcessNew(db, ids),
+    maybeBackup,
+  },
+  invalidate: () => invalidate(),
+});
+
+export async function runAppSync(trigger: SyncTrigger): Promise<SyncSummary> {
+  orchestrator ??= make();
+  if (orchestrator.isRunning()) return orchestrator.runSync(trigger); // returns at once, empty
+  useSyncState.setState({ running: true });
+  try {
+    const s = await orchestrator.runSync(trigger);
+    useSyncState.setState({ last: s });
+    return s;
+  } finally {
+    useSyncState.setState({ running: false });
+  }
+}
