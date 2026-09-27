@@ -13,8 +13,8 @@ function model(): WishlistModel {
   return {
     meta: '€ 329 geparkeerd',
     items: [
-      { id: 1, label: 'Sneakers', amountCents: 8000, status: { text: 'beslis nu', tone: 'tight' } },
-      { id: 2, label: 'Koptelefoon', amountCents: 24900, status: { text: 'beslis over 14 dagen', tone: 'ink-2' } },
+      { id: 1, label: 'Sneakers', amountCents: 8000, status: { text: 'beslis nu', tone: 'tight' }, decide: { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-08-30T10:00:00.000Z' } },
+      { id: 2, label: 'Koptelefoon', amountCents: 24900, status: { text: 'beslis over 14 dagen', tone: 'ink-2' }, decide: { wishId: 2, label: 'Koptelefoon', amountCents: 24900, categoryKey: null, createdAt: '2026-09-13T08:00:00.000Z' } },
     ],
   };
 }
@@ -46,5 +46,5 @@ test('renders the title, meta and rows in the prototype order (prototype/parts/3
 test('pressing a row opens the decide sheet', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Sneakers'));
-  expect(useOverlay.getState().sheet).toEqual({ id: 'decide', props: { label: 'Sneakers', amountCents: expect.any(Number) }, instant: undefined });
+  expect(useOverlay.getState().sheet).toEqual({ id: 'decide', props: { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-08-30T10:00:00.000Z' }, instant: undefined });
 });

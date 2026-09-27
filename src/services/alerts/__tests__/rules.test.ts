@@ -53,7 +53,7 @@ test('unusual_transaction (> 2× median and > € 50) and large_transaction (> �
   expect(rules.large_transaction(ctx).map((d) => d.dedupeKey)).toEqual(['large_transaction:2']);
 });
 test('wish_decide at decide_after 18:00', () => {
-  expect(rules.wish_decide(base({ wishes: [{ id: 1, label: 'Sneakers', amountCents: 8000, decideAfter: '2026-09-19', fits: true }] }))[0]).toMatchObject({ scheduleAt: '2026-09-19T18:00:00', route: '/plan/wishlist' });
+  expect(rules.wish_decide(base({ wishes: [{ id: 1, label: 'Sneakers', amountCents: 8000, decideAfter: '2026-09-19', fits: true }] }))[0]).toMatchObject({ scheduleAt: '2026-09-19T18:00:00', route: '/plan/wishlist', dedupeKey: 'wish_decide:1:2026-09-19' }); // Phase 6b: keyed by date, so "Nog 7 dagen" reminds again
 });
 test('weekly_review next Sunday 18:00', () => {
   expect(rules.weekly_review(base({}))[0]).toMatchObject({ dedupeKey: 'weekly_review:2026-09-13', scheduleAt: '2026-09-13T18:00:00', route: '/review' }); // 13 Sep 2026 is a Sunday

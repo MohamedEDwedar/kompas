@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, cashLog, categories, commitments, incomeSources, transactions } from '../schema';
+import { accounts, cashLog, categories, commitments, incomeSources, transactions, wishlist } from '../schema';
 import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
@@ -43,6 +43,9 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(inCycle(cycle), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
   const [cash] = await db.select({ v: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) }).from(cashLog).where(and(gte(cashLog.spentAt, cycle.start), lte(cashLog.spentAt, `${cycle.end}T23:59:59`)));
+  // Phase 6b (§15.5): a wish marked "Gekocht" this cycle whose debit has not arrived yet is spent already.
+  const [boughtWishes] = await db.select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) }).from(wishlist)
+    .where(and(eq(wishlist.status, 'bought'), isNull(wishlist.transactionId), gte(wishlist.decidedAt, cycle.start), lte(wishlist.decidedAt, `${cycle.end}T23:59:59`)));
   const [balance] = await db.select({ v: sql<number | null>`sum(${accounts.balanceCents})` }).from(accounts).where(and(eq(accounts.inBudget, 1), isNotNull(accounts.balanceCents)));
   const plan = await planTotals(db);
   return {
@@ -55,7 +58,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     savingsTargetCents: plan.savingsMonthlyCents,
     variableSpentCents: Math.max(0, variable?.v ?? 0),
     cashCents: cash?.v ?? 0,
-    pendingPurchasesCents: 0, // pay-later purchases arrive with Phase 6c
+    pendingPurchasesCents: boughtWishes?.v ?? 0, // + pay-later purchases with Phase 6c
     liabilitiesCents: plan.liabilitiesOutstandingCents,
     balanceNowCents: balance?.v == null ? null : Number(balance.v),
   };

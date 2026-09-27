@@ -186,6 +186,7 @@ export function fixtureViews(f: Fixture) {
     categoryKey: w.categoryId != null ? categoriesById.get(w.categoryId)?.key ?? null : null,
     decideAfter: w.decideAfter,
     status: w.status,
+    createdAt: w.createdAt,
   }));
 
   const liabilities = (f.liabilities ?? []).map((l) => ({

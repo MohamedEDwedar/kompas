@@ -10,10 +10,8 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
-import { purchaseCheck } from '@/engine/purchaseCheck';
+import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, tr } from '@/i18n';
-import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
@@ -50,7 +48,7 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey }); }} /></View>
       <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
@@ -61,27 +59,7 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
   const category = categories.find((c) => c.categoryKey === catKey);
   const catLabel = category?.label ?? allCategories?.find((c) => c.key === catKey)?.label;
 
-  const verdict = useMemo(() => {
-    if (!model?.cycle || !model.explain || amountCents == null) return null;
-    const amount = amountCents;
-    const result = purchaseCheck({
-      amountCents: amount,
-      safeCents: model.explain.freeCents,
-      perDayCents: model.explain.perDayCents,
-      left: model.cycle.left,
-      category: category ? { spentCents: category.spentCents, limitCents: category.limitCents, label: category.label } : undefined,
-    });
-    const lines = [daysOfAllowance(result.daysOfAllowance, lang)];
-    if (category && result.categoryAfterCents != null) {
-      lines.push(categoryAfter(category.label, formatCents(result.categoryAfterCents, { whole: true }), formatCents(category.limitCents, { whole: true }), lang));
-    }
-    lines.push(
-      result.word === 'notNow'
-        ? thenBelowZero(formatCents(amount - model.explain.freeCents, { whole: true }), lang)
-        : thenPerDay(formatCents(Math.round(result.perDayAfterCents), { whole: true }), lang),
-    );
-    return { word: result.word, lines };
-  }, [model, amountCents, category, lang]);
+  const verdict = useMemo(() => checkVerdict(model, amountCents, catKey, lang), [model, amountCents, catKey, lang]);
 
   if (!model) return null;
 

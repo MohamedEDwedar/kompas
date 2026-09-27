@@ -46,7 +46,7 @@ export function PlanWishlist() {
         <View style={{ marginTop: 20 }}>
           <List card>
             {model.items.map((item) => (
-              <WishlistRow key={item.id} item={item} onPress={() => openSheet('decide', { label: item.label, amountCents: item.amountCents })} />
+              <WishlistRow key={item.id} item={item} onPress={() => openSheet('decide', { ...item.decide, label: item.label })} />
             ))}
           </List>
         </View>

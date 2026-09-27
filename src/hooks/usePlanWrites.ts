@@ -2,6 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { deactivateContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
+import { addWish, decideWish } from '@/data/repos/wishlist';
+import { categories, wishlist } from '@/data/schema';
+import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
@@ -28,17 +31,32 @@ export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db,
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents));
 export const useSaveNibudProfile = () => usePlanWrite((db, v: NibudProfile) => saveNibudProfile(db, v));
 
-// Phase 6a Task 10 (F24): a contract change moves its two reminders, so the rules run again and the schedule follows.
-async function afterContractChange(db: Db) {
+// A change that moves a reminder (a contract's dates, a wish's decide day) runs the rules again; the schedule follows.
+async function afterAlertInputChange(db: Db) {
   await evaluateAlerts(db, new Date());
   requestReschedule(getDb);
 }
 export const useSaveContract = () => usePlanWrite(async (db, v: ContractInput) => {
   const id = await upsertContract(db, v);
-  await afterContractChange(db);
+  await afterAlertInputChange(db);
   return id;
 });
 export const useDeactivateContract = () => usePlanWrite(async (db, id: number) => {
   await deactivateContract(db, id);
-  await afterContractChange(db);
+  await afterAlertInputChange(db);
+});
+
+// Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
+export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
+  const [cat] = v.categoryKey ? await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey)) : [];
+  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId: cat?.id ?? null, url: v.url }, new Date());
+  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
+  await afterAlertInputChange(db);
+  return { id, decideAfter: row.decideAfter };
+});
+/** Returns the new decide day for 'wait'. */
+export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
+  const next = await decideWish(db, v.id, v.outcome, new Date());
+  await afterAlertInputChange(db);
+  return next;
 });

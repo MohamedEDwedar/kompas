@@ -334,6 +334,10 @@ export const wishTitle = (name: string, cents: number, lang?: Lang) => tr(`${nam
 export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd op ${dayLabel}`, lang);
 // WishDecide's "Nog 7 dagen" toast ("Nog 7 dagen, tot 20 sep"): literal for the demo's own 7/"20 sep" pair.
 export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`Nog ${n} dagen, tot ${dayLabel}`, lang);
+// Phase 6b wishlist (§15.5): the Wish sheet's toast and WishDecide's Gekocht toast (the category name is translated
+// on its own, the named() placeholder technique).
+export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd tot ${dayLabel}`, lang);
+export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, genoteerd als NAME', lang).replace('NAME', tr(categoryLabel, lang));
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
