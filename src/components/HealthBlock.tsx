@@ -13,15 +13,17 @@ export function HealthBlock({ value, glyph, tone, title, meaning, points, color:
   const { color, radius, shadow } = useTheme();
   return (
     <View style={[{ marginTop: 16, backgroundColor: color.sheet, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16, borderStartWidth: 4, borderStartColor: c }, boxShadow(shadow.card)]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {/* `.kv{align-items:baseline}` as measured in the prototype: a 34 px row with the spark at the top, the
+          amount 2 px down and the arrow 8 px under the amount's top. */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
+        <View testID="health-value" style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 2 }}>
           {/* `.phone[dir="rtl"] .t-amount-l{direction:ltr;unicode-bidi:isolate}` — the figure never mirrors. */}
           <LtrText style="amount-l">{value}</LtrText>
-          <Arrow dir={glyph} tone={tone} />
+          <View style={{ marginTop: 8 }}><Arrow dir={glyph} tone={tone} /></View>
         </View>
-        <Sparkline points={points} width={120} height={36} color={c} />
+        <Sparkline points={points} width={120} height={36} box={{ width: 80, height: 28 }} color={c} />
       </View>
-      <Txt weight="500" textStyle={{ marginTop: 2 }}>{title}</Txt>
+      <Txt weight="500">{title}</Txt>
       <Txt style="meta" color={color['ink-2']}>{meaning}</Txt>
     </View>
   );

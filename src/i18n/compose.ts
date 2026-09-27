@@ -43,7 +43,8 @@ export const todayLower = (lang?: Lang) => tr('vandaag', lang);
 export const paceWord = (status: 'fine' | 'tight', lang?: Lang) => tr(status === 'fine' ? 'op schema' : 'voor op schema', lang);
 // Breakdown's delta sentence ("+ € 120 ten opzichte van vorige periode"); `amount` is already signed.
 export const deltaVsLastPeriod = (amount: string, lang?: Lang) => `${tr(amount, lang)} ${tr('ten opzichte van vorige periode', lang)}`;
-export const paidOf = (paid: string, total: string, lang?: Lang) => `${tr(`${paid} van ${total}`, lang)} ${tr('betaald', lang)}`;
+// The two wrap items of `.fig .m`: "€ 680 van € 1.830" and "betaald".
+export const paidOf = (paid: string, total: string, lang?: Lang): [string, string] => [tr(`${paid} van ${total}`, lang), tr('betaald', lang)];
 export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
 export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);
 // dayLabel is the Dutch day label from formatDay()/relativeDay() (src/lib/dates.ts), e.g. "24 sep" —

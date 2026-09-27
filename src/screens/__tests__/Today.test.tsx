@@ -161,3 +161,11 @@ test('category tiles pair up in rows; an odd last tile keeps half the width', as
   expect(rows).toHaveLength(2);
   expect(rows[1].children).toHaveLength(2); // the third tile and a spacer
 });
+
+// `.fig .m` holds two spans, the amounts and the word "betaald": two wrap items 6 px apart, so a
+// narrow tile wraps between them (nl, Windows visual gate) instead of inside one run of text.
+test('the fixed-costs paid line is two separate items', async () => {
+  const { getByText } = await renderState(null, baseModel());
+  expect(getByText('€ 680 of € 1.830')).toBeTruthy();
+  expect(getByText('paid')).toBeTruthy();
+});

@@ -303,3 +303,12 @@ test('table text uses the new fonts\' normal line heights', async () => {
   expect(lh(ar.getAllByText(/.+/)[0])).toBe(25);
   useSession.setState({ lang: 'en' });
 });
+
+// `.spark{width:80px;height:28px}`: the prototype draws spark(pts,120,36) into an 80 × 28 box, and the `.kv`
+// row is 34 px (the amount 2 px down, the arrow 8 px under it) with the title straight after.
+test('HealthBlock scales its 120 × 36 sparkline into 80 × 28 and lays the value row out at 34 px', async () => {
+  const { getByTestId } = await render(<HealthBlock value="6 %" glyph="up" tone="up" title="Spaarquote" meaning="m" points={[1, 2, 3]} color={color.light.brand} />);
+  const box = StyleSheet.flatten(getByTestId('sparkline').props.style) as { width?: number; height?: number };
+  expect([box.width, box.height]).toEqual([80, 28]);
+  expect((StyleSheet.flatten(getByTestId('health-value').props.style) as { marginTop?: number }).marginTop).toBe(2);
+});

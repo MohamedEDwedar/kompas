@@ -84,3 +84,13 @@ test('pattern keys are ink-2 with ink values, and store prices are 14 px', async
   expect(style('6× this period · usually Saturday').color).toBe(color.light.ink);
   expect(style('€ 1,99').fontSize).toBe(14);
 });
+
+// Windows visual gate (insights-product): `.kv{align-items:baseline}` puts the sm chips 10 px (title row) and
+// 11 px (amount row) below their row tops, and the correction link is a 48 px `.btn.text` with centred text.
+test('header chips sit on their text baselines; the correction link is a 48 px button', async () => {
+  const { getByTestId } = await renderScreen();
+  const off = (id: string) => (StyleSheet.flatten((getByTestId(id).props as { style: object }).style) as { marginTop?: number }).marginTop;
+  expect(off('product-sub-chip')).toBe(10);
+  expect(off('product-delta-chip')).toBe(11);
+  expect((StyleSheet.flatten(getByTestId('product-correct').props.style) as { minHeight?: number }).minHeight).toBe(48);
+});

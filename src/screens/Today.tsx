@@ -290,7 +290,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('nog-te-betalen', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
           <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
-          <FigureMeta>{paidOf(whole(paidCents), whole(model.fixed.foundCents), lang)}</FigureMeta>
+          <FigureMeta>{paidOf(whole(paidCents), whole(model.fixed.foundCents), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
         <FigureTile kicker={t('openstaand', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
