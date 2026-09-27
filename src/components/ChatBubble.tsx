@@ -40,20 +40,24 @@ export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answe
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
       <View style={{ marginTop: 2 }}><Brand size={28} shadow={false} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Card padded={false} testID="answer-fig" style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 2, borderRadius: radius.card }}>
-          <View style={{ alignItems: 'flex-start' }}>
-            <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { whole: true })}</LtrText>
-          </View>
-          <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{a.meta}</Txt>
-          {a.chart.kind === 'stack'
-            ? <StackBar items={p.stackItems} marginTop={10} />
-            : <MiniBars rows={a.chart.rows.map((r) => ({ label: r.label, cents: r.cents, color: categoryColor(r.colorKey) }))} />}
-        </Card>
-        <Txt textStyle={{ marginTop: 10 }}>{a.text}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+        {a.figureCents != null && (
+          <Card padded={false} testID="answer-fig" style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 2, borderRadius: radius.card }}>
+            <View style={{ alignItems: 'flex-start' }}>
+              <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { whole: true })}</LtrText>
+            </View>
+            <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{a.meta}</Txt>
+            {a.chart?.kind === 'stack'
+              ? <StackBar items={p.stackItems} marginTop={10} />
+              : a.chart && <MiniBars rows={a.chart.rows.map((r) => ({ label: r.label, cents: r.cents, color: categoryColor(r.colorKey) }))} />}
+          </Card>
+        )}
+        {/* Screen/Chat-Live: a model answer starts with its prose (2 px, level with the mark); a question in
+            progress shows "Kompas zoekt het op…" in ink-3. */}
+        <Txt testID={a.pending ? 'answer-pending' : undefined} color={a.pending ? color['ink-3'] : undefined} textStyle={{ marginTop: a.figureCents != null ? 10 : 2 }}>{a.text}</Txt>
+        {a.source !== '' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
           <Icon name="search" size={14} color={color['ink-3']} />
           <Txt weight="500" color={color['ink-3']} textStyle={{ fontSize: 12, lineHeight: 16 }}>{a.source}</Txt>
-        </View>
+        </View>}
         {a.followups.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             {a.followups.map((f) => (

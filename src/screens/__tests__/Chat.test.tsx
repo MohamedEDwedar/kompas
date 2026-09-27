@@ -26,9 +26,10 @@ const THREAD = [
 const SUGGESTIONS_3 = ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'];
 const SUGGESTIONS_4 = [...SUGGESTIONS_3.slice(0, 2), 'How much did I spend on snacks?', 'What did I spend most on in groceries, and how does that compare?'];
 
-function renderScreen(chat: ReturnType<typeof useChat>, state: string | null = null) {
+const mockSend = jest.fn(async (_q: string) => true);
+function renderScreen(chat: Pick<ReturnType<typeof useChat>, 'thread' | 'suggestions'> & Partial<ReturnType<typeof useChat>>, state: string | null = null) {
   useSession.setState({ state, lang: 'en' });
-  mockUseChat.mockReturnValue(chat);
+  mockUseChat.mockReturnValue({ send: mockSend, pending: false, ...chat });
   return render(withSafeArea(<Chat />, { top: 24 }));
 }
 
@@ -37,6 +38,7 @@ afterEach(() => {
   useSession.setState({ state: null, lang: 'en' });
   useOverlay.setState({ toast: null });
   mockPush.mockClear();
+  mockSend.mockClear();
   jest.useRealTimers();
 });
 
@@ -126,3 +128,39 @@ test('the empty state stacks its suggestions under the Kompas mark; the send but
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+// Phase 8 (Screen/Chat-Live): outside demo the composer and the suggestions ask the model.
+test('outside demo the composer sends the question and clears; a failed send gives it back', async () => {
+  const { getByPlaceholderText, getByLabelText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 });
+  const input = getByPlaceholderText('Ask a question');
+  await fireEvent.changeText(input, 'How much on snacks?');
+  await act(async () => { await fireEvent.press(getByLabelText('Send')); });
+  expect(mockSend).toHaveBeenCalledWith('How much on snacks?');
+  expect(input.props.value).toBe('');
+  mockSend.mockResolvedValueOnce(false);
+  await fireEvent.changeText(input, 'again');
+  await act(async () => { await fireEvent.press(getByLabelText('Send')); });
+  expect(input.props.value).toBe('again');
+  mockSend.mockClear();
+  await fireEvent.changeText(input, '   ');
+  await act(async () => { await fireEvent.press(getByLabelText('Send')); });
+  expect(mockSend).not.toHaveBeenCalled();
+});
+
+test('outside demo a suggestion is sent as the question', async () => {
+  const { getByText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 });
+  await act(async () => { await fireEvent.press(getByText('How much did I spend on snacks?')); });
+  expect(mockSend).toHaveBeenCalledWith('How much did I spend on snacks?');
+});
+
+test('a model answer has no figure card; a question in progress shows the pending line and its source', async () => {
+  const thread = [
+    { me: 'Snacks last period?', ai: { text: 'You spent € 41,20 on snacks.', source: 'looked up: receipts this period', followups: [] } },
+    { me: 'Add headphones', ai: { text: 'Kompas is looking it up…', source: 'looked up: wishlist', followups: [], pending: true } },
+  ];
+  const { queryByTestId, getByText, getByTestId } = await renderScreen({ thread, suggestions: SUGGESTIONS_3, pending: true });
+  expect(queryByTestId('answer-fig')).toBeNull();
+  expect(getByText('You spent € 41,20 on snacks.')).toBeTruthy();
+  expect(getByTestId('answer-pending')).toBeTruthy();
+  expect(getByText('looked up: wishlist')).toBeTruthy();
+});

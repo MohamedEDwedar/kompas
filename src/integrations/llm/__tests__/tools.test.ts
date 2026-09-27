@@ -32,3 +32,12 @@ test('runTool refuses results that fail minimisation, and a tool that throws', a
   expect(await runTool('leak', '{}', ctx)).toEqual({ ok: false, error: expect.stringMatching(/forbidden/) });
   expect(await runTool('boom', '{}', ctx)).toEqual({ ok: false, error: expect.stringMatching(/db/) });
 });
+
+// Phase 8 Task 5: the tools use the cycle Today shows — snapped to the salary's real date when one is known.
+test('cycleAt follows the salary dates when the context has them', () => {
+  const { cycleAt: at } = require('../tools') as typeof import('../tools');
+  const base = { db: null as never, now: new Date('2026-09-13T12:00:00Z'), payday: 24, lang: 'nl' as const };
+  expect(at(base, 0).start).toBe('2026-08-24');
+  expect(at({ ...base, salaryDates: ['2026-08-21'] }, 0).start).toBe('2026-08-21');
+  expect(at({ ...base, payday: null }, 0).start).toBe('2026-09-01');
+});

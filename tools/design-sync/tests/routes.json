@@ -61,6 +61,12 @@
       "group": "Vandaag",
       "label": "Chat — empty"
     },
+    "chat-live": {
+      "route": "/chat",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Chat — live (model answer, pending question; needs a configured AI provider)"
+    },
     "transactions": {
       "route": "/transactions",
       "status": "done",

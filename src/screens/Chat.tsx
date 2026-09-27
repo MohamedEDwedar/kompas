@@ -37,12 +37,23 @@ export function Chat() {
   const { ring, inputStyle, focusProps } = useFocusRing();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
-  const { thread, suggestions } = useChat();
+  const { thread, suggestions, send } = useChat();
+  const demo = useSession((s) => s.demo);
   const [value, setValue] = useState('');
 
   const isEmpty = thread === null;
 
-  function pressSuggestion(_text: string) {
+  // Phase 8 (Screen/Chat-Live): outside demo a question goes to the model; one that could not be answered
+  // (no provider, provider down — the hook toasts why) comes back into the composer.
+  async function ask(text: string) {
+    const q = text.trim();
+    if (!q) return;
+    setValue('');
+    if (!(await send(q))) setValue(q);
+  }
+
+  function pressSuggestion(text: string) {
+    if (!demo && state !== 'empty') return void ask(text);
     // Chat-Empty's suggestions just open the (non-empty) thread (`onclick="go('chat')"`); Chat's own
     // suggestions toast, same as SuggestList everywhere else (task-11-brief.md Step 2).
     // session.state only changes when the URL carries ?state=, so clear it before the push or the
@@ -83,8 +94,8 @@ export function Chat() {
             <>
               <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}</Txt>
               <View style={{ gap: 18, paddingTop: 14 }}>
-                {thread.map((x) => (
-                  <View key={x.me} style={{ gap: 18 }}>
+                {thread.map((x, i) => (
+                  <View key={i} style={{ gap: 18 }}>
                     <ChatBubble from="me" text={x.me} />
                     <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(f.route as Href) : showToast(t('vraag-verstuurd', lang)))} />
                   </View>
@@ -102,12 +113,14 @@ export function Chat() {
             {...focusProps}
             value={value}
             onChangeText={setValue}
+            onSubmitEditing={!demo && state !== 'empty' ? () => ask(value) : undefined}
+            returnKeyType="send"
             placeholder={t('stel-een-vraag', lang)}
             placeholderTextColor={color['ink-3']}
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
+        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
           <LinearGradient colors={[color.brand, color['brand-deep']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, boxShadow(shadow.button)]}>
             <Icon name="send" size={20} strokeWidth={2} color={palette.light['on-brand']} />
           </LinearGradient>

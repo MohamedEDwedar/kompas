@@ -86,11 +86,11 @@ test('Plan on an empty database is Screen/Plan-Empty; one stored income source e
 });
 
 test('Chat outside demo is the empty state (no demo thread leaks); demo keeps the thread', async () => {
-  const real = (await renderHook(() => useChat())).result.current;
+  const real = (await run(() => ({ data: useChat() }))).result.current.data!;
   expect(real.thread).toBeNull();
   expect(real.suggestions).toHaveLength(4);
   await act(() => useSession.setState({ demo: true }));
-  expect((await renderHook(() => useChat())).result.current.thread).not.toBeNull();
+  expect((await run(() => ({ data: useChat() }))).result.current.data!.thread).not.toBeNull();
 });
 
 test('Inbox and Transactions on an empty database return no rows (their screens show the empty state)', async () => {

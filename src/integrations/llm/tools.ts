@@ -7,7 +7,8 @@ import { addDays } from '@/lib/dateMath';
 // Phase 8 (phone spec §13, build spec §27.7): the tools chat may call. Each one validates its arguments with zod,
 // reads through repos/engine only (numbers never come from the model), and every result passes the minimisation
 // guard (§4.2) before it leaves the device, with `as_of` and the cycle it describes.
-export interface ToolCtx { db: Db; now: Date; payday: number; lang: Lang }
+/** `salaryDates` snaps the cycle to the salary's real dates, as Today does (listSalaryDates). */
+export interface ToolCtx { db: Db; now: Date; payday: number | null; lang: Lang; salaryDates?: string[] }
 export interface ToolDef<I extends ZodTypeAny, O> { name: string; description: string; input: I; write?: boolean; run(args: z.infer<I>, ctx: ToolCtx): Promise<O> }
 export interface ToolSpec { name: string; description: string; parameters: Record<string, unknown> }
 
@@ -47,8 +48,8 @@ export function assertMinimised(v: unknown, path = '$'): void {
 
 /** Offset 0 = the current cycle, -1 = the one before. */
 export function cycleAt(ctx: ToolCtx, offset: number): Cycle {
-  let c = cycleFor(ctx.payday, ctx.now);
-  for (let i = 0; i > offset; i--) c = cycleFor(ctx.payday, new Date(`${addDays(c.start, -1)}T12:00:00Z`));
+  let c = cycleFor(ctx.payday, ctx.now, ctx.salaryDates);
+  for (let i = 0; i > offset; i--) c = cycleFor(ctx.payday, new Date(`${addDays(c.start, -1)}T12:00:00Z`), ctx.salaryDates);
   return c;
 }
 export function envelope<T extends object>(ctx: ToolCtx, cycleOffset: number, data: T): T & { as_of: string; cycle: { start: string; end: string } } {

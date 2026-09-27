@@ -94,3 +94,10 @@ test('the source line joins the tools looked up, in all three languages', () => 
   expect(lookedUp(['get_grocery_breakdown', 'get_leaks'], 'ar')).toBe('تم البحث: إيصالات هذه الفترة، التسريبات');
   expect(lookedUp([], 'nl')).toBe('');
 });
+
+test('a question that never got an answer (provider down) is not replayed to the model', async () => {
+  await expect(runChat(db, 'mislukte vraag', { ctx, onEvent: () => {}, llm: async () => { throw new Error('network: down'); } })).rejects.toThrow();
+  const llm = scripted([{ content: 'antwoord' }]);
+  await runChat(db, 'nieuwe vraag', { ctx, onEvent: () => {}, llm });
+  expect(llm.seen[0][0].map((m) => m.content)).toEqual([systemPrompt('nl'), 'nieuwe vraag']);
+});

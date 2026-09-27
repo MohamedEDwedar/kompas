@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { appendMessage, currentThreadId, listMessages } from '@/data/repos/chat';
+import { appendMessage, currentThreadId, listMessages, type ChatMessageRow } from '@/data/repos/chat';
 import { t, tr } from '@/i18n';
 import { log } from '@/lib/log';
 import type { Lang } from '@/state/session';
@@ -33,9 +33,9 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   const { ctx, onEvent } = opts;
   const llm = opts.llm ?? chatLlm(db);
   const threadId = await currentThreadId(db, ctx.now);
+  const earlier = answeredTurns(await listMessages(db, threadId));
   await appendMessage(db, { threadId, role: 'user', content: question }, ctx.now);
-  const history = (await listMessages(db, threadId)).filter((m) => m.role === 'user' || m.role === 'assistant').slice(-HISTORY);
-  const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(ctx.lang) }, ...history.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }))];
+  const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(ctx.lang) }, ...earlier.slice(-HISTORY), { role: 'user', content: question }];
   const tools = toolSpecs().map((s) => ({ type: 'function', function: s }));
   for (let round = 0; round < (opts.maxRounds ?? MAX_ROUNDS); round++) {
     const res = await llm(messages, tools);
@@ -57,6 +57,16 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   log.warn('chat: too many tool rounds');
   onEvent({ type: 'error', message: tr('Te veel stappen nodig. Stel de vraag kleiner.', ctx.lang) });
   return '';
+}
+
+/** Earlier questions with their answers; a question the provider never answered is left out. */
+function answeredTurns(rows: ChatMessageRow[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  rows.forEach((m, i) => {
+    if (m.role === 'assistant') out.push({ role: 'assistant', content: m.content });
+    else if (m.role === 'user' && rows.slice(i + 1).find((n) => n.role === 'user' || n.role === 'assistant')?.role === 'assistant') out.push({ role: 'user', content: m.content });
+  });
+  return out;
 }
 
 async function runCall(call: ToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent) => void): Promise<string> {

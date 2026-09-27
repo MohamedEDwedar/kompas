@@ -1,8 +1,12 @@
-import { renderHook } from '@testing-library/react-native';
+import { createElement, type ReactNode } from 'react';
+import { renderHook as render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useChat } from '../useChat';
 import { useSession } from '@/state/session';
 
 afterEach(() => useSession.setState({ lang: 'en', state: null, demo: false }));
+// Phase 8: outside demo the hook reads today's saved thread, so it needs a query client.
+const renderHook = <T,>(hook: () => T) => render(hook, { wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: new QueryClient() }, children) });
 
 // Redesign (prototype chat.html, 24 Sep 2026): two exchanges, each answer led by a figure card with a chart,
 // then the text, where it was looked up, and follow-up pills.

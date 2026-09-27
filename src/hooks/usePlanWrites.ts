@@ -37,7 +37,7 @@ export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number
 export const useSaveNibudProfile = () => usePlanWrite((db, v: NibudProfile) => saveNibudProfile(db, v));
 
 // A change that moves a reminder (a contract's dates, a wish's decide day) runs the rules again; the schedule follows.
-async function afterAlertInputChange(db: Db) {
+export async function afterAlertInputChange(db: Db) {
   await evaluateAlerts(db, new Date());
   requestReschedule(getDb);
 }

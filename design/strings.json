@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T16:07:39.847Z",
+  "generated": "2026-09-27T16:12:19.760Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1041,
+  "count": 1052,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2254,6 +2254,61 @@
       "nl": "Te veel stappen nodig. Stel de vraag kleiner.",
       "en": "Too many steps needed. Ask a smaller question.",
       "ar": "تحتاج خطوات كثيرة. اطرح سؤالًا أصغر."
+    },
+    "hoeveel-gaf-ik-vorige-periode-uit-aan-snacks": {
+      "nl": "Hoeveel gaf ik vorige periode uit aan snacks?",
+      "en": "How much did I spend on snacks last period?",
+      "ar": "كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟"
+    },
+    "vorige-periode-gaf-je-eur-41-20-uit-aan-snacks-o": {
+      "nl": "Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.",
+      "en": "Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.",
+      "ar": "في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات."
+    },
+    "zet-een-koptelefoon-van-eur-249-op-mijn-wensenli": {
+      "nl": "Zet een koptelefoon van € 249 op mijn wensenlijst",
+      "en": "Put headphones of € 249 on my wishlist",
+      "ar": "ضع سماعات بقيمة € 249 في قائمة أمنياتي"
+    },
+    "kompas-zoekt-het-op": {
+      "nl": "Kompas zoekt het op…",
+      "en": "Kompas is looking it up…",
+      "ar": "كومباس يبحث…"
+    },
+    "opgezocht-wensenlijst": {
+      "nl": "opgezocht: wensenlijst",
+      "en": "looked up: wishlist",
+      "ar": "تم البحث: قائمة الأمنيات"
+    },
+    "op-je-wensenlijst-zetten": {
+      "nl": "Op je wensenlijst zetten?",
+      "en": "Add to your wishlist?",
+      "ar": "إضافة إلى قائمة أمنياتك؟"
+    },
+    "koptelefoon-eur-249-00-chat-verandert-alleen-iet": {
+      "nl": "Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.",
+      "en": "Headphones · € 249,00. Chat only changes something if you allow it.",
+      "ar": "سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك."
+    },
+    "chat-verandert-alleen-iets-als-jij-het-toestaat": {
+      "nl": "Chat verandert alleen iets als jij het toestaat.",
+      "en": "Chat only changes something if you allow it.",
+      "ar": "لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك."
+    },
+    "toestaan": {
+      "nl": "Toestaan",
+      "en": "Allow",
+      "ar": "سماح"
+    },
+    "contant-noteren": {
+      "nl": "Contant noteren?",
+      "en": "Log cash?",
+      "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "melding-als-gelezen-markeren": {
+      "nl": "Melding als gelezen markeren?",
+      "en": "Mark the alert as read?",
+      "ar": "وضع علامة مقروء على التنبيه؟"
     },
     "categorie-n-toegewezen": {
       "nl": "Categorieën toegewezen",
