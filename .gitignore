@@ -47,3 +47,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Phase 7: raw store responses the owner records stay local (docs/stores.md); only anonymised copies are committed.
+tests/fixtures/stores/**/raw-*.json
