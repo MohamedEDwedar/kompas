@@ -32,6 +32,9 @@ export const variableMedian = 594;
 export const variableMax = 700;
 
 // prototype/parts/7-js.html renderInsights() `vals`/`mx` (InsightsCategory's 12-cycle bars).
+// Chat's second demo answer (prototype chat.html): snacks & drink on receipts this period, per store.
+export const snacks = { cents: 7100, stores: [{ label: 'Lidl', cents: 3800 }, { label: 'Albert Heijn', cents: 2200 }, { label: 'Jumbo', cents: 1100 }] };
+
 export const groceries12 = [452, 489, 510, 533, 498, 571, 544, 520, 602, 556, 538, 312];
 export const groceriesMax = 620;
 
@@ -192,6 +195,7 @@ export const productSeries = [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.
 export const demoAnalytics = {
   donut,
   groceries12,
+  snacks,
   groceriesMax,
   stores,
   subcats,

@@ -9,9 +9,20 @@ import { useOverlay } from '@/state/overlay';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useChat', () => ({ useChat: jest.fn() }));
+// The stack chart reads the period's budget spend from the Today model.
+jest.mock('@/hooks/useToday', () => ({ useToday: () => ({ data: { categories: [{ categoryKey: 'boodschappen', label: 'Boodschappen', spentCents: 31200, limitCents: 48000 }, { categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000 }] } }) }));
 const mockUseChat = useChat as unknown as jest.Mock;
 
-const THREAD = { me: 'How much did I spend on snacks?', aiChip: 'looked up: receipts this period', aiText: '€ 71 on snacks' };
+const THREAD = [
+  {
+    me: 'Where did my money go this period?',
+    ai: { figureCents: 64200, meta: 'Variable this period', chart: { kind: 'stack' as const }, text: 'Your variable spending was € 642', source: 'looked up: period overview', followups: [{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }] },
+  },
+  {
+    me: 'How much did I spend on snacks?',
+    ai: { figureCents: 7100, meta: 'snacks & drink', chart: { kind: 'mini' as const, rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] }, text: '€ 71 on snacks', source: 'looked up: receipts this period', followups: [] },
+  },
+];
 const SUGGESTIONS_3 = ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'];
 const SUGGESTIONS_4 = [...SUGGESTIONS_3.slice(0, 2), 'How much did I spend on snacks?', 'What did I spend most on in groceries, and how does that compare?'];
 
@@ -32,15 +43,16 @@ afterEach(() => {
 test('renders the thread bubbles, then the suggestions below, in order', async () => {
   const { getByTestId, getAllByText } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
   expect(getByTestId('screen-chat')).toBeTruthy();
-  const wanted = [THREAD.me, THREAD.aiText, ...SUGGESTIONS_3];
+  const wanted = [THREAD[0].me, THREAD[0].ai.text, THREAD[1].me, THREAD[1].ai.text, ...SUGGESTIONS_3];
   const found = getAllByText(new RegExp(`^(${wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(wanted);
 });
 
 test('pressing a suggestion toasts (does not navigate) when a thread is already open', async () => {
   useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
-  const { getByText } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
-  await fireEvent.press(getByText(SUGGESTIONS_3[0]));
+  const { getAllByTestId } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
+  // The first question is also the first suggestion (as in the prototype): press the pill itself.
+  await fireEvent.press(getAllByTestId('suggest-pill')[0]);
   expect(mockPush).not.toHaveBeenCalled();
   expect(useOverlay.getState().toast?.text).toBe('Question sent');
 });
@@ -51,7 +63,7 @@ test('state=empty shows the intro paragraph, no thread, and its own 4 suggestion
   expect(getByText(/Kompas only looks/)).toBeTruthy();
   // THREAD.me's own text is coincidentally also one of the empty state's suggestions (by design — see
   // Chat-Empty's suggestion list), so the chip is the reliable signal that no thread bubble rendered.
-  expect(queryByText(THREAD.aiChip)).toBeNull();
+  expect(queryByText(THREAD[1].ai.source)).toBeNull();
   expect(getByText(SUGGESTIONS_4[3])).toBeTruthy();
 });
 
@@ -89,6 +101,27 @@ test.each(['ios', 'android'] as const)('%s: the screen pads its bottom by the ke
     spy.mockRestore();
     platform.restore();
   }
+});
+
+// Redesign (prototype chat.html, 24 Sep 2026): an answer is a figure card (amount, meta, chart), the text,
+// its source and follow-up pills; a follow-up with a route opens it, the others toast like suggestions.
+test('an answer shows its figure, chart, source and follow-ups', async () => {
+  useSession.setState({ demo: true });
+  const { getByText, getByTestId, getAllByTestId } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
+  expect(getByText('€ 642')).toBeTruthy();
+  expect(getAllByTestId('stack-legend-label').map((e) => e.props.children)).toEqual(['Groceries', 'Eating out']);
+  expect(getByTestId('mini-bars')).toBeTruthy();
+  expect(getByText('looked up: period overview')).toBeTruthy();
+  await fireEvent.press(getByText('Movers up and down'));
+  expect(mockPush).toHaveBeenCalledWith('/insights/movers');
+  await fireEvent.press(getByText('Compare with last period'));
+  expect(useOverlay.getState().toast?.text).toBe('Question sent');
+});
+
+test('the empty state stacks its suggestions under the Kompas mark; the send button is labelled', async () => {
+  const { getAllByTestId, getByLabelText } = await renderScreen({ thread: null, suggestions: SUGGESTIONS_4 }, 'empty');
+  expect(getAllByTestId('suggest-row')).toHaveLength(4);
+  expect(getByLabelText('Send')).toBeTruthy();
 });
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.

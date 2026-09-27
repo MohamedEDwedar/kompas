@@ -16,6 +16,7 @@ import { RECEIPT_COUNT } from '../demo/insights';
 export const EMPTY_ANALYTICS: typeof demoAnalytics = {
   donut: [],
   groceries12: [],
+  snacks: { cents: 0, stores: [] },
   groceriesMax: 0,
   stores: [],
   subcats: [],

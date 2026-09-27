@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -8,11 +9,16 @@ import { SuggestList } from '@/components/SuggestList';
 import { Icon } from '@/components/Icon';
 import { useFocusRing } from '@/components/primitives/focusRing';
 import { Txt } from '@/components/primitives/Txt';
-import { useTheme, fontFamily } from '@/lib/theme';
+import { Brand } from '@/components/Brand';
+import { Press } from '@/components/primitives/Pressable';
+import { useTheme, fontFamily, categoryColor } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
+import { color as palette } from '@theme';
+import { useToday } from '@/hooks/useToday';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useChat } from '@/hooks/useChat';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4-insights-settings.html Screen/Chat + 4c-extra-screens.html Screen/Chat-Empty. Both
@@ -23,7 +29,10 @@ export function Chat() {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const setSession = useSession((s) => s.set);
-  const { color, space, radius } = useTheme();
+  const { color, space, shadow } = useTheme();
+  // The stack chart in an answer is the period's budget spend (the Today model, like PeriodBar).
+  const { data: today } = useToday();
+  const stackItems = (today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: tr(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }));
   const insets = useSafeAreaInsets();
   const { ring, inputStyle, focusProps } = useFocusRing();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
@@ -33,7 +42,7 @@ export function Chat() {
 
   const isEmpty = thread === null;
 
-  function pressSuggestion() {
+  function pressSuggestion(_text: string) {
     // Chat-Empty's suggestions just open the (non-empty) thread (`onclick="go('chat')"`); Chat's own
     // suggestions toast, same as SuggestList everywhere else (task-11-brief.md Step 2).
     // session.state only changes when the URL carries ?state=, so clear it before the push or the
@@ -61,21 +70,34 @@ export function Chat() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('chat', lang)}</Txt>
         {isEmpty ? (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-            {t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}
-          </Txt>
+          <>
+            {/* `.chat-intro`: the 48 px mark over the intro line (max 32ch), then the stacked suggestions. */}
+            <View style={{ alignItems: 'flex-start', gap: 12, paddingTop: 20, paddingBottom: 4 }}>
+              <Brand size={48} />
+              <Txt style="body" textStyle={{ maxWidth: 300 }}>{t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}</Txt>
+            </View>
+            <SuggestList stack items={suggestions} onPress={pressSuggestion} />
+          </>
         ) : (
           thread && (
-            <View style={{ gap: 12, paddingTop: 8 }}>
-              <ChatBubble from="me" text={thread.me} />
-              <ChatBubble from="ai" text={thread.aiText} chip={thread.aiChip} />
-            </View>
+            <>
+              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}</Txt>
+              <View style={{ gap: 18, paddingTop: 14 }}>
+                {thread.map((x) => (
+                  <View key={x.me} style={{ gap: 18 }}>
+                    <ChatBubble from="me" text={x.me} />
+                    <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(f.route as Href) : showToast(t('vraag-verstuurd', lang)))} />
+                  </View>
+                ))}
+              </View>
+            </>
           )
         )}
-        <SuggestList items={suggestions} onPress={pressSuggestion} />
       </ScrollView>
-      <View style={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 16 }}>
-        <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, ring]}>
+      {!isEmpty && <SuggestList items={suggestions} onPress={pressSuggestion} />}
+      {/* `.composer`: padding 6 20 14 — a 48 px pill input and the 44 px round gradient send button. */}
+      <View style={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[{ flex: 1, height: 48, borderRadius: 24, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' }, ring]}>
           <TextInput
             {...focusProps}
             value={value}
@@ -84,8 +106,12 @@ export function Chat() {
             placeholderTextColor={color['ink-3']}
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
-          <Icon name="send" color={color.brand} />
         </View>
+        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
+          <LinearGradient colors={[color.brand, color['brand-deep']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, boxShadow(shadow.button)]}>
+            <Icon name="send" size={20} strokeWidth={2} color={palette.light['on-brand']} />
+          </LinearGradient>
+        </Press>
       </View>
     </KeyboardAvoidingView>
   );

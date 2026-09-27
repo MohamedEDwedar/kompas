@@ -25,15 +25,16 @@ export function DialMark({ markSize, on, northStroke }: { markSize: number; on: 
   );
 }
 
-const RADIUS = { 24: 8, 30: 10, 72: 20 } as const;
-const MARK = { 24: 15, 30: 19, 72: 44 } as const;
+// 28 is the chat answer's mark (`.bubble.ai .mark-sm`, no shadow), 48 the empty chat's intro mark.
+const RADIUS = { 24: 8, 28: 9, 30: 10, 48: 14, 72: 20 } as const;
+const MARK = { 24: 15, 28: 17, 30: 19, 48: 28, 72: 44 } as const;
 
 // Settings' general-purpose brand tile (task-1-brief.md's Brand): the gradient tile + Dial mark at
 // the three sizes the prototype uses it — 24 (sub-screen `.brand-mini`), 30 (`.brandbar` tab-root
 // mark) and 72 (AboutLockup). BrandMini/BrandBar render this directly (controller ruling: one Dial
 // mark everywhere) rather than duplicating the tile.
 // `ring`: on the Today sky the tile trades its drop shadow for a 1.5 px white 55 % ring (`.screen.sky .mark-sm`).
-export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 30 | 72; shadow?: boolean; ring?: boolean }) {
+export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 28 | 30 | 48 | 72; shadow?: boolean; ring?: boolean }) {
   const { color, shadow: sh } = useTheme();
   const on = palette.light['on-brand'];
   // prototype/parts/1-head.html:108 `.mark-sm`'s box-shadow (30px tile): 0 4px 10px at 28% of
@@ -43,7 +44,7 @@ export function Brand({ size = 30, shadow = true, ring }: { size?: 24 | 30 | 72;
   const shadowStyle =
     ring ? boxShadow([{ x: 0, y: 0, blur: 0, spread: 1.5, color: tint(on, 0.55) }])
     : shadow && size === 72 ? boxShadow(sh.hero)
-    : shadow && size === 30 ? boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }])
+    : shadow && (size === 30 || size === 48) ? boxShadow([{ x: 0, y: 4, blur: 10, spread: 0, color: tint(color['hero-1'], 0.28) }])
     : undefined;
   return (
     <LinearGradient

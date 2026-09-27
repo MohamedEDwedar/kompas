@@ -4,14 +4,23 @@ import { useSession } from '@/state/session';
 
 afterEach(() => useSession.setState({ lang: 'en', state: null, demo: false }));
 
-test('a demo session has the demo thread and 3 suggestions', async () => {
+// Redesign (prototype chat.html, 24 Sep 2026): two exchanges, each answer led by a figure card with a chart,
+// then the text, where it was looked up, and follow-up pills.
+test('a demo session has the two demo exchanges and 3 suggestions', async () => {
   useSession.setState({ lang: 'en', state: null, demo: true });
   const { result } = await renderHook(() => useChat());
-  expect(result.current.thread).toEqual({
-    me: 'How much did I spend on snacks?',
-    aiChip: 'looked up: receipts this period',
-    aiText: '€ 71 on snacks and drink across 3 receipts this period, of which € 38 at Lidl. That is 23 % of your groceries.',
-  });
+  const [money, snacks] = result.current.thread!;
+  expect(money.me).toBe('Where did my money go this period?');
+  expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64200, meta: 'Variable this period · + € 120 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
+  expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }]);
+  expect(snacks.me).toBe('How much did I spend on snacks?');
+  expect(snacks.ai).toEqual(expect.objectContaining({
+    figureCents: 7100,
+    text: '€ 71 on snacks and drink across 3 receipts this period, of which € 38 at Lidl. That is 23 % of your groceries.',
+    source: 'looked up: receipts this period',
+    chart: { kind: 'mini', rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Albert Heijn', cents: 2200, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] },
+  }));
+  expect(snacks.ai.followups).toEqual([{ label: 'Per receipt' }, { label: 'View groceries', route: '/insights/groceries' }]);
   expect(result.current.suggestions).toHaveLength(3);
 });
 
