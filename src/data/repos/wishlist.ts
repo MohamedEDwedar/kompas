@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
 import { amsterdamDay } from '@/lib/dates';
 import { getSetting } from './settings';
@@ -55,4 +55,11 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
 
 export async function linkWishTransaction(db: Db, id: number, transactionId: number, now: Date): Promise<void> {
   await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString() }).where(eq(wishlist.id, id));
+}
+
+/** Phase 8 (chat): the same wish parked less than a minute ago, so a repeated tool call adds it once. */
+export async function recentWishId(db: Db, label: string, amountCents: number, now: Date): Promise<number | null> {
+  const since = new Date(now.getTime() - 60_000).toISOString();
+  const [row] = await db.select({ id: wishlist.id }).from(wishlist).where(and(eq(wishlist.label, label), eq(wishlist.amountCents, amountCents), gte(wishlist.createdAt, since), lte(wishlist.createdAt, now.toISOString()))).limit(1);
+  return row?.id ?? null;
 }

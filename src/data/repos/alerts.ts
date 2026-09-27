@@ -71,6 +71,9 @@ export async function raiseAlert(db: Db, d: AlertInsert, now: Date): Promise<boo
 export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
 }
+export async function alertExists(db: Db, id: number): Promise<boolean> {
+  return (await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.id, id)).limit(1)).length > 0;
+}
 export async function acknowledgeAll(db: Db, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(isNull(alerts.acknowledgedAt));
 }
