@@ -56,3 +56,28 @@ test('a new Albert Heijn debit is linked to the receipt waiting for it', async (
   const [rc] = await db.select().from(receipts);
   expect([rc.transactionId, rc.matchConfidence]).toEqual([inserted[0], 1]);
 });
+
+test('a rule with a subcategory passes it to the transaction (Shell → Brandstof)', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   SHELL,PAS1   NR:X, 12.09.26/14:31', -6000, 's1', acc)]);
+  await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  const { transactions } = require('@/data/schema');
+  const { subcategoryByName } = require('@/data/repos/products');
+  const [tx] = await db.select().from(transactions);
+  expect(tx.subcategoryId).toBe(await subcategoryByName(db, 'vervoer', 'Brandstof'));
+});
+
+test('receipt items the LLM could not classify before are retried after a sync', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const { receipts, receiptItems } = require('@/data/schema');
+  const [rc] = await db.insert(receipts).values({ source: 'photo', merchant: 'AH', purchasedAt: '2026-09-01', totalCents: 219, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+  await db.insert(receiptItems).values({ receiptId: rc.id, name: 'Doritos nacho', lineTotalCents: 219 });
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   SHELL,PAS1   NR:X, 12.09.26/14:31', -6000, 'p1', acc)]);
+  const answer = [{ name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.9 }];
+  await postProcessNew(db, inserted, { fetchImpl: (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(answer) } }] }) })) as any });
+  const [item] = await db.select().from(receiptItems);
+  expect(item.canonicalName).toBe('tortilla chips');
+});

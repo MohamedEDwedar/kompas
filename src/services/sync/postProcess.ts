@@ -9,13 +9,15 @@ import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { detectRecurringCandidates } from './steps/detectRecurring';
 import { rematchReceipts } from './steps/rematchReceipts';
+import { classifyPending } from '@/integrations/receipts/classify';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
 
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
-// (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row. Never throws for an unreachable or unconfigured LLM — those
+// (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
+// could not classify before. Never throws for an unreachable or unconfigured LLM — those
 // rows simply stay uncategorised for the next run, and `skippedLlm` says why.
 export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number }> {
   const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0 };
@@ -44,7 +46,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     const rule = rules.get(o.key);
     if (!rule) { left.push(o.key); continue; }
     await setCategory(db, o.id, rule.categoryId, 'rule');
-    await db.update(transactions).set({ displayName: rule.displayName }).where(eq(transactions.id, o.id));
+    await db.update(transactions).set({ displayName: rule.displayName, subcategoryId: rule.subcategoryId }).where(eq(transactions.id, o.id));
     out.ruled++;
   }
 
@@ -74,6 +76,11 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     out.receiptsLinked = (await rematchReceipts(db, getClock()())).linked;
   } catch (e) {
     log.error('rematchReceipts failed', String(e));
+  }
+  try {
+    await classifyPending(db, opts);
+  } catch (e) {
+    log.error('classifyPending failed', String(e));
   }
   return out;
 }

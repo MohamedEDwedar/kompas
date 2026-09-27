@@ -177,17 +177,20 @@
   {
     "merchantKey": "name:SHELL",
     "displayName": "Shell",
-    "categoryKey": "vervoer"
+    "categoryKey": "vervoer",
+    "subcategory": "Brandstof"
   },
   {
     "merchantKey": "name:TINQ",
     "displayName": "TinQ",
-    "categoryKey": "vervoer"
+    "categoryKey": "vervoer",
+    "subcategory": "Brandstof"
   },
   {
     "merchantKey": "name:BP",
     "displayName": "BP",
-    "categoryKey": "vervoer"
+    "categoryKey": "vervoer",
+    "subcategory": "Brandstof"
   },
   {
     "merchantKey": "name:TANGO",
@@ -197,12 +200,14 @@
   {
     "merchantKey": "name:ESSO",
     "displayName": "Esso",
-    "categoryKey": "vervoer"
+    "categoryKey": "vervoer",
+    "subcategory": "Brandstof"
   },
   {
     "merchantKey": "name:TOTALENERGIES",
     "displayName": "TotalEnergies",
-    "categoryKey": "vervoer"
+    "categoryKey": "vervoer",
+    "subcategory": "Brandstof"
   },
   {
     "merchantKey": "name:Q8",
