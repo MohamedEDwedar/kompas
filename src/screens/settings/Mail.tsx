@@ -67,6 +67,8 @@ function MetaRow({ text }: { text: string }) {
   );
 }
 
+type ConnectFn = ReturnType<typeof useConnectMailbox>;
+
 export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -83,7 +85,7 @@ export function Mail() {
   const mailbox = mail.mailboxes[0];
 
   // Phase 6c Task 3: outside demo the dialogs connect and disconnect for real (read-only OAuth, §25.2).
-  const connectWith = (provider: 'gmail_api' | 'graph', run: () => Promise<{ accountId: number } | null>, done: string) => async () => {
+  const connectWith = (provider: 'gmail_api' | 'graph', run: ConnectFn, done: string) => async () => {
     if (!mailConfigured(provider)) return showToast(t('e-mail-koppelen-is-nog-niet-ingesteld', lang));
     try {
       if (await run()) { showToast(t(done, lang)); void client.invalidateQueries(); }
