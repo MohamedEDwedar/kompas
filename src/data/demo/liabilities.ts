@@ -22,12 +22,15 @@ export interface LiabilityPurchaseRaw {
   // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
   // task-9-brief.md Step 2); Zalando and the unmatched Klarna row have nowhere to go yet.
   route: string | null;
+  // The "(aankoop onbekend)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
+  // the demo), its name, and the first payment the bank showed (UI spec §5.40, §12 item 21).
+  assign?: { liabilityId: number | null; label: string; amountCents: number; date: string } | null;
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
   { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/purchases/demo-bol-103' },
   { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', plan: null, chip: 'e-mail', route: null },
-  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', plan: null, chip: 'unknown', route: null },
+  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
 ];
 
 // Today's Openstaand tile (kompas-ui-spec.md §11.2 Liabilities): Klarna € 412 = Zalando € 103 + Coolblue

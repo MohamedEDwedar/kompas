@@ -7,6 +7,10 @@ import { getDb, type Db } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } from '@/data/repos/banks';
 import { countReceiptsSince } from '@/data/repos/receipts';
+import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
+import { listMailAccounts } from '@/data/repos/mail';
+import { purchases } from '@/data/schema';
+import { and, count, eq, gte, lte } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
@@ -24,6 +28,20 @@ export interface SettingsSnapshot {
   photoReceipts: number;
   ai: Record<AiTask, AiTaskConfig | null>;
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null };
+  // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
+  receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
+}
+export interface StoreSourceState { status: 'ok' | 'error'; lastSync: string | null; receipts: number }
+
+async function storeState(db: Db, id: 'lidl' | 'ah' | 'jumbo', cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
+  const row = await getSourceRow(db, id);
+  if (!row || row.status === 'not_logged_in') return null;
+  return { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) };
+}
+async function mailState(db: Db, cycle: { start: string; end: string }) {
+  const connected = (await listMailAccounts(db)).some((a) => a.status === 'connected');
+  const [r] = await db.select({ n: count() }).from(purchases).where(and(eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
+  return { connected, orders: r?.n ?? 0 };
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
@@ -62,6 +80,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       lastAt: lastAt as string | null,
       lastBytes: lastBytes as number | null,
     },
+    receiptSources: { lidl: await storeState(db, 'lidl', cycle), ah: await storeState(db, 'ah', cycle), jumbo: await storeState(db, 'jumbo', cycle), mail: await mailState(db, cycle) },
   };
 }
 

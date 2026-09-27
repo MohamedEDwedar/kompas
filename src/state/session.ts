@@ -9,8 +9,10 @@ export type ThemeName = 'light' | 'dark';
 // to Appearance.getColorScheme() whenever the OS changes (AppProviders' listener) or on the Language
 // screen the moment it's picked, since the OS-change listener only fires on FUTURE changes.
 export type ThemeMode = 'light' | 'dark' | 'system';
+// Settings → Taal & thema: in Arabic the owner may choose Arabic-Indic digits for every displayed number.
+export type Digits = 'latn' | 'arab';
 export interface Session {
-  lang: Lang; theme: ThemeName; themeMode: ThemeMode; demo: boolean; state: string | null;
+  lang: Lang; theme: ThemeName; themeMode: ThemeMode; digits: Digits; demo: boolean; state: string | null;
   // True once the native persisted `demo` flag has been read (or, on web, immediately — nothing is
   // persisted there and ?demo=1 always wins). Fix-round-1 (review of 2b0cd7a): DbGate must not render
   // anything, real or demo, until this is true, or a device relaunch with a persisted demo=true briefly
@@ -21,7 +23,7 @@ export interface Session {
 const LANGS: Lang[] = ['en', 'nl', 'ar'];
 
 export const useSession = create<Session>((set) => ({
-  lang: 'en', theme: 'light', themeMode: 'light', demo: false, state: null, demoKnown: Platform.OS === 'web',
+  lang: 'en', theme: 'light', themeMode: 'light', digits: 'latn', demo: false, state: null, demoKnown: Platform.OS === 'web',
   set: (patch) => set(patch),
 }));
 

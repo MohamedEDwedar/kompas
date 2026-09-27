@@ -6,6 +6,8 @@ import { useSession } from '@/state/session';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useInsights', () => ({ useInsights: jest.fn() }));
+let mockNarration: { text: string; chip: string } | null = null;
+jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 // TabScreen's own bell/chat cluster hook — mocked the same way Today.test.tsx does, not what this
 // screen's own tests assert on.
 jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));

@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Db } from '@/data/db';
+import { applyBudgetLimits, setMonthlySavings } from '@/data/repos/planWrite';
 import { getDb } from '@/data/db';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
@@ -132,4 +134,18 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
       });
     },
   });
+}
+
+/**
+ * Phase 8 Task 10: "Maak dit mijn plan" — the three slider limits and the monthly savings become the plan. A fixed
+ * cost switched off stays: it keeps being charged until the owner cancels it, so the plan cannot drop it.
+ */
+export async function saveWhatIf(db: Db, v: { uitetenCents: number; kledingCents: number; bezorgdCents: number; saveCents: number }): Promise<void> {
+  await applyBudgetLimits(db, [{ key: 'uiteten', limitCents: v.uitetenCents }, { key: 'kleding', limitCents: v.kledingCents }, { key: 'bezorgd', limitCents: v.bezorgdCents }]);
+  await setMonthlySavings(db, v.saveCents);
+}
+
+export function useSaveWhatIf() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (v: Parameters<typeof saveWhatIf>[1]) => saveWhatIf(getDb(), v), onSuccess: () => client.invalidateQueries() });
 }

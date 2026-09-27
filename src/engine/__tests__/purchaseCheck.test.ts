@@ -43,3 +43,11 @@ test('a negative amount clamps to 0 (fits, 0 days, no change to category spend)'
   expect(r.daysOfAllowance).toBe(0);
   expect(r.categoryAfterCents).toBe(9600);
 });
+
+// Phase 6b Task 1 (§11.5): the third tight condition, pinned.
+test('tight when the per-day amount after the purchase drops below half of today\'s', () => {
+  // (41230 − 30000) / 11 = 1021 < 3748 / 2
+  expect(purchaseCheck({ amountCents: 30000, safeCents: 41230, perDayCents: 3748, left: 11 }).word).toBe('tight');
+  // (41230 − 15000) / 11 = 2385 ≥ 1874
+  expect(purchaseCheck({ amountCents: 15000, safeCents: 41230, perDayCents: 3748, left: 11 }).word).toBe('fits');
+});

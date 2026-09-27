@@ -8,7 +8,12 @@ import { closeCycleRow, ensureCurrentCycle, listClosedCycles, openCyclesEndingBe
 import { median6, type CycleCategoryTotals } from '@/engine/analytics';
 import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
-import { closeCycle } from '@/engine/cycleClose';
+import { closeCycle, type CycleSummary } from '@/engine/cycleClose';
+import { healthFor } from '@/engine/health';
+import { median } from '@/engine/itemAnalytics';
+import { DISCRETIONARY } from '@/engine/plan';
+import { listGoals } from '@/data/repos/goals';
+import { writeHealth } from '@/data/repos/health';
 import { toIso } from '@/lib/dateMath';
 import { seedReferenceBudgets, type HouseholdType } from '@/data/seed/nibud';
 
@@ -40,6 +45,7 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
     const q = cycleQuantities(await loadCycleInputs(db, cycle));
     const summary = closeCycle(q, cycle, await categoryActuals(db, cycle), await savingsMoved(db, cycle));
     await closeCycleRow(db, id, summary, q.incomeReceivedCents);
+    await writeHealth(db, id, await healthOf(db, summary), now.toISOString());
     closed++;
   }
   if (closed) await writeBudgetMedians(db);
@@ -57,4 +63,20 @@ async function writeBudgetMedians(db: Db): Promise<void> {
     .map((c) => ({ start: c.start, end: c.end, byKey: Object.fromEntries(c.summary!.variable.byCategory.map((b) => [b.key, b.spentCents])) }));
   const rows = await db.select({ id: budgets.id, key: categories.key }).from(budgets).innerJoin(categories, eq(budgets.categoryId, categories.id));
   for (const r of rows) await db.update(budgets).set({ medianCents: median6(history, r.key) }).where(eq(budgets.id, r.id));
+}
+
+// §11.8 for a cycle just closed: savings moved and discretionary spend from its summary, the Buffer's balance
+// (all goals without one), and the median variable spend of the last six closed cycles.
+async function healthOf(db: Db, summary: CycleSummary) {
+  const goals = await listGoals(db);
+  const buffer = goals.find((g) => g.isBuffer);
+  const variable = (await listClosedCycles(db, 6)).flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : []));
+  return healthFor({
+    incomeReceivedCents: summary.income.receivedCents,
+    savingsTransfersCents: summary.savings.movedCents,
+    savingsBalanceCents: buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0),
+    fixedDueCents: summary.fixed.dueCents,
+    medianVariableCents: median(variable),
+    discretionaryCents: summary.variable.byCategory.filter((c) => DISCRETIONARY.has(c.key)).reduce((a, c) => a + c.spentCents, 0),
+  });
 }

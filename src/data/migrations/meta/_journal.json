@@ -71,6 +71,55 @@
       "when": 1790493218386,
       "tag": "0009_chilly_hawkeye",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1790503308346,
+      "tag": "0010_omniscient_mandroid",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1790516823696,
+      "tag": "0011_mighty_mindworm",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790518360784,
+      "tag": "0012_perfect_brother_voodoo",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1790519029475,
+      "tag": "0013_stale_retro_girl",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1790519970688,
+      "tag": "0014_windy_tempest",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1790525299962,
+      "tag": "0015_brown_black_crow",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1790529030797,
+      "tag": "0016_charming_baron_zemo",
+      "breakpoints": true
     }
   ]
 }

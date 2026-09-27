@@ -30,6 +30,8 @@ export interface MailSenderRaw {
   initials?: string;
   categoryKey?: string;
   subId?: string;
+  // A real sender (Phase 6c): its address pattern, shown as it is.
+  sub?: string;
 }
 const hidden = (name: string): MailSenderRaw => ({ name, status: 'active' });
 export const MAIL_SENDERS: MailSenderRaw[] = [

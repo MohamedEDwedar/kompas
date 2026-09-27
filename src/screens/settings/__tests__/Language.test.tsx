@@ -19,7 +19,7 @@ jest.setTimeout(15000); // font loading + fake timers push this file close to je
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
-  useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light' });
+  useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light', digits: 'latn' });
   useOverlay.setState({ toast: null });
   mockBack.mockClear();
   mockSetSetting.mockClear();
@@ -33,13 +33,23 @@ function renderScreen() {
   return render(<Language />);
 }
 
-// Language.tsx's own options run through tr(), so at lang=en the "Nederlands" option is labelled
-// "Dutch" (design/reference/en/settings-language.png — a dict id 'nederlands' really does translate it,
-// unlike "العربية"/"English" at nl/ar which have no such id and stay literal). tr() no-ops entirely
-// when the CURRENT lang is 'nl' (i18n/index.ts), so at nl the button reads "Nederlands" again.
+// Settings → Taal & thema (27 Sep 2026, kompas-ui-spec.md §5.40): each language is written in itself, with its
+// name in the current language under it (not under the one in use); themes are previews; digits only in Arabic.
+test('languages show their own name, the one in use ticked, the others named in the current language', async () => {
+  const { getByText, getByTestId, queryByText } = await renderScreen();
+  expect(getByText('Nederlands')).toBeTruthy();
+  expect(getByText('English')).toBeTruthy();
+  expect(getByText('العربية')).toBeTruthy();
+  expect(getByText('Dutch')).toBeTruthy();
+  expect(getByText('Arabic')).toBeTruthy();
+  expect(getByTestId('lang-en').props.accessibilityState).toEqual({ selected: true });
+  expect(getByTestId('lang-nl').props.accessibilityState).toEqual({ selected: false });
+  expect(queryByText('Digits')).toBeNull(); // Arabic only
+});
+
 test('picking a language sets session.lang and persists it', async () => {
   const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Dutch'));
+  await fireEvent.press(getByText('Nederlands'));
   expect(useSession.getState().lang).toBe('nl');
   expect(mockSetSetting).toHaveBeenCalledWith('fake-db', 'lang', 'nl');
 });
@@ -52,7 +62,7 @@ test('switching to Arabic flips native RTL and reloads (same-direction switch do
   Object.defineProperty(Platform, 'OS', { get: () => 'ios' });
   const forceRTL = jest.spyOn(I18nManager, 'forceRTL');
   const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('Dutch')); // en -> nl, both ltr: no reload
+  await fireEvent.press(getByText('Nederlands')); // en -> nl, both ltr: no reload
   expect(mockReload).not.toHaveBeenCalled();
   expect(forceRTL).not.toHaveBeenCalled();
   await fireEvent.press(getByText('العربية')); // nl -> ar: ltr -> rtl
@@ -62,17 +72,21 @@ test('switching to Arabic flips native RTL and reloads (same-direction switch do
   Object.defineProperty(Platform, 'OS', { get: () => originalOS });
 });
 
-test('picking a theme sets themeMode and the resolved theme, and persists it', async () => {
-  const { getByText } = await renderScreen();
+test('picking a theme preview sets themeMode and the resolved theme, and persists it', async () => {
+  const { getByText, getByTestId } = await renderScreen();
+  expect(getByTestId('theme-light').props.accessibilityState).toEqual({ selected: true });
   await fireEvent.press(getByText('Dark'));
   expect(useSession.getState().themeMode).toBe('dark');
   expect(useSession.getState().theme).toBe('dark');
   expect(mockSetSetting).toHaveBeenCalledWith('fake-db', 'themeMode', 'dark');
 });
 
-test('the Arabic-Indic digits option is inert: no state change, only a toast', async () => {
-  const { getByText } = await renderScreen();
-  await fireEvent.press(getByText('٠ ١ ٢ ٣'));
-  expect(useOverlay.getState().toast?.text).toBe('Amounts and dates always use Dutch notation: € 1.234,56 and 12 Sep.');
-  expect(mockSetSetting).not.toHaveBeenCalled();
+test('in Arabic the digits can be chosen: Arabic-Indic is stored and used', async () => {
+  useSession.setState({ lang: 'ar', digits: 'latn' });
+  const { getByText, getByTestId } = await render(<Language />);
+  expect(getByText('الأرقام')).toBeTruthy();
+  expect(getByTestId('digits-latn').props.accessibilityState).toEqual({ selected: true });
+  await fireEvent.press(getByTestId('digits-arab'));
+  expect(useSession.getState().digits).toBe('arab');
+  expect(mockSetSetting).toHaveBeenCalledWith('fake-db', 'digits', 'arab');
 });

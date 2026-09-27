@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { File } from 'expo-file-system';
 import { getDb, type Db } from '@/data/db';
-import { addItem, confirmReceipt, deleteReceipt, insertManualReceipt, linkReceipt, updateItem } from '@/data/repos/receipts';
+import { addItem, confirmReceipt, deleteReceipt, insertManualReceipt, linkReceipt, setReceiptStore, updateItem } from '@/data/repos/receipts';
 import { correctItem } from '@/integrations/receipts/classify';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { subcategoryByName } from '@/data/repos/products';
@@ -17,6 +17,7 @@ function useReceiptWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
 export const useConfirmReceipt = () => useReceiptWrite((db, id: number) => confirmReceipt(db, id));
 export const useAddItem = () => useReceiptWrite((db, receiptId: number) => addItem(db, receiptId));
 export const useLinkReceipt = () => useReceiptWrite((db, v: { receiptId: number; transactionId: number }) => linkReceipt(db, v.receiptId, v.transactionId, 1));
+export const useSaveReceiptStore = () => useReceiptWrite((db, v: { receiptId: number; merchant: string; store: string | null }) => setReceiptStore(db, v.receiptId, v));
 export const useManualReceipt = () => useReceiptWrite((db, v: { imagePath: string | null; purchasedAt: string }) => insertManualReceipt(db, v.imagePath, v.purchasedAt));
 
 /** Name/price first; a changed product or subcategory becomes a manual alias applied to every same-named item. */

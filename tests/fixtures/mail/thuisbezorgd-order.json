@@ -1,0 +1,48 @@
+{
+ "_source": "handwritten from typical NL messages; LLM reply recorded by hand (no key in the build env)",
+ "class": "purchase",
+ "message": {
+  "id": "thuisbezorgd-order",
+  "from": "no-reply@thuisbezorgd.nl",
+  "subject": "Bestelbevestiging #88213",
+  "receivedAt": "2026-09-09T18:02:00Z",
+  "text": "",
+  "html": "<p>Je bestelling bij Pizzeria Da Mario is bevestigd.</p><table><tr><td>1x Pizza Margherita</td><td>&euro; 12,50</td></tr><tr><td>1x Tiramisu</td><td>&euro; 6,50</td></tr><tr><td>Bezorgkosten</td><td>&euro; 2,50</td></tr><tr><td>Servicekosten</td><td>&euro; 0,99</td></tr><tr><td>Totaal</td><td>&euro; 24,50</td></tr></table><p>Betaald met iDEAL.</p><p>Bestelnummer 88213</p>",
+  "attachments": []
+ },
+ "expected": {
+  "kind": "purchase",
+  "merchant": "Thuisbezorgd",
+  "order_id": "88213",
+  "purchased_at": "2026-09-09",
+  "total_cents": 2450,
+  "currency": "EUR",
+  "payment_method": "ideal",
+  "items": [
+   {
+    "name": "Pizza Margherita",
+    "qty": 1,
+    "line_total_cents": 1250
+   },
+   {
+    "name": "Tiramisu",
+    "qty": 1,
+    "line_total_cents": 650
+   },
+   {
+    "name": "Bezorgkosten",
+    "qty": 1,
+    "line_total_cents": 250
+   },
+   {
+    "name": "Servicekosten",
+    "qty": 1,
+    "line_total_cents": 99
+   }
+  ],
+  "bnpl": null,
+  "subscription": null,
+  "refund_of_order_id": null,
+  "confidence": 0.95
+ }
+}

@@ -7,13 +7,12 @@ import { AmountInput, textToCents } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
+import { useTheme } from '@/lib/theme';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
-import { purchaseCheck } from '@/engine/purchaseCheck';
+import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, tr } from '@/i18n';
-import { daysOfAllowance, categoryAfter, thenPerDay, thenBelowZero } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
@@ -29,9 +28,11 @@ import { useActionToast } from '@/hooks/useActionToast';
 // sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
 // starts on the prototype's defaults, "80" and Kleding — in demo only: outside demo it starts empty and
 // shows no verdict until an amount is typed.
-export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey?: string | null; amountText?: string }) {
+// Phase 6b Task 3: `label` is a product title shared into Kompas; it shows under the title and names the wish.
+export function Check({ categoryKey, amountText: amountTextProp, label }: { categoryKey?: string | null; amountText?: string; label?: string }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
+  const { color } = useTheme();
   const amountText = amountTextProp ?? (demo ? '80' : '');
   const { closeSheet, openSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
@@ -50,7 +51,7 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
       <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
@@ -61,33 +62,15 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
   const category = categories.find((c) => c.categoryKey === catKey);
   const catLabel = category?.label ?? allCategories?.find((c) => c.key === catKey)?.label;
 
-  const verdict = useMemo(() => {
-    if (!model?.cycle || !model.explain || amountCents == null) return null;
-    const amount = amountCents;
-    const result = purchaseCheck({
-      amountCents: amount,
-      safeCents: model.explain.freeCents,
-      perDayCents: model.explain.perDayCents,
-      left: model.cycle.left,
-      category: category ? { spentCents: category.spentCents, limitCents: category.limitCents, label: category.label } : undefined,
-    });
-    const lines = [daysOfAllowance(result.daysOfAllowance, lang)];
-    if (category && result.categoryAfterCents != null) {
-      lines.push(categoryAfter(category.label, formatCents(result.categoryAfterCents, { whole: true }), formatCents(category.limitCents, { whole: true }), lang));
-    }
-    lines.push(
-      result.word === 'notNow'
-        ? thenBelowZero(formatCents(amount - model.explain.freeCents, { whole: true }), lang)
-        : thenPerDay(formatCents(Math.round(result.perDayAfterCents), { whole: true }), lang),
-    );
-    return { word: result.word, lines };
-  }, [model, amountCents, category, lang]);
+  const verdict = useMemo(() => checkVerdict(model, amountCents, catKey, lang), [model, amountCents, catKey, lang]);
 
   if (!model) return null;
 
   return (
     <>
       <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
+      {/* A shared product title is the owner's own data, shown as it came. */}
+      {!!label && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{label}</Txt>}
       <View style={{ marginTop: 16 }}>
         <AmountInput valueCents={amountCents} onChange={(cents, typed) => { setAmountCents(cents); setText(typed); }} initialText={amountText} />
       </View>
@@ -96,9 +79,9 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
         valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,
-          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
+          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label }, true),
           // Dismissing the picker (scrim) is a cancelled select: back to Check, unchanged, amount as typed.
-          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text }, true),
+          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text, label }, true),
         }, true)}
       />
       {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}

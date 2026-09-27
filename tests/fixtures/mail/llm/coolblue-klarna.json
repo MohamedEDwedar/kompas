@@ -1,0 +1,22 @@
+{
+ "kind": "bnpl",
+ "merchant": "Coolblue",
+ "order_id": "90417722",
+ "purchased_at": "2026-08-29",
+ "total_cents": 30900,
+ "currency": "EUR",
+ "payment_method": "klarna",
+ "items": [],
+ "bnpl": {
+  "plan": "pay_later_30",
+  "instalments": [
+   {
+    "due": "2026-09-28",
+    "amount_cents": 30900
+   }
+  ]
+ },
+ "subscription": null,
+ "refund_of_order_id": null,
+ "confidence": 0.95
+}

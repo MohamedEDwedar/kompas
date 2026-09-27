@@ -1,0 +1,46 @@
+import type { Db } from '@/data/db';
+import { getDb } from '@/data/db';
+import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { buildAuthUrl, parseRedirect } from '../oauth';
+import type { ReceiptSource, ReceiptSummary } from '../source';
+import { createTokenKeeper, type SecretStore } from '../storeAuth';
+import { AH_CLIENT_ID, AH_LOGIN_URL, AH_REDIRECT, exchangeCode, getPosReceipt, listPosReceipts, refreshTokens } from './client';
+import { normaliseAh } from './normalise';
+
+// Phase 7 (phone spec §9.3): Albert Heijn (Bonuskaart receipts) as a receipt source. The AH login sends no
+// PKCE (python-appie's authorize URL has none); the Bonuskaart must be linked to the account and scanned.
+export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db }
+const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
+
+export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
+  const keeper = createTokenKeeper({ sourceId: 'ah', secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
+  // The detail has no date or total: they come from the list the sync just read.
+  const seen = new Map<string, ReceiptSummary>();
+  const list = async (since: Date) => {
+    const rows = await keeper.withAccess((tok) => listPosReceipts(tok, since, deps.fetch));
+    const out = rows.map((r) => ({ externalId: String(r.id), purchasedAt: r.dateTime.slice(0, 10), totalCents: Math.round(r.totalAmount.amount * 100) }));
+    for (const s of out) seen.set(s.externalId, s);
+    return out;
+  };
+  return {
+    id: 'ah', displayName: 'Albert Heijn', auth: 'webview_oauth', merchantAliases: ['albert heijn', 'ah', 'ah to go', 'albert heijn to go'],
+    async login(ctx) {
+      const startUrl = buildAuthUrl(AH_LOGIN_URL, { client_id: AH_CLIENT_ID, redirect_uri: AH_REDIRECT, response_type: 'code' });
+      const redirect = await ctx.openWebView({ startUrl, redirectPrefix: AH_REDIRECT, title: 'Albert Heijn' });
+      const { code, error } = parseRedirect(redirect, AH_REDIRECT) ?? {};
+      if (error || !code) throw new Error(`ah login: ${error ?? 'no code'}`);
+      await keeper.save(await exchangeCode(code, deps.fetch));
+    },
+    logout: () => keeper.forget(),
+    health: (db) => keeper.health(db),
+    listReceipts: list,
+    async getReceipt(id) {
+      if (!seen.has(id)) await list(new Date(Date.now() - 90 * 86_400_000));
+      const s = seen.get(id);
+      const detail = await keeper.withAccess((tok) => getPosReceipt(tok, id, deps.fetch));
+      return normaliseAh(detail, { externalId: id, purchasedAt: s?.purchasedAt ?? new Date().toISOString().slice(0, 10), totalCents: s?.totalCents ?? null });
+    },
+  };
+}
+
+export const ahSource = createAhSource();

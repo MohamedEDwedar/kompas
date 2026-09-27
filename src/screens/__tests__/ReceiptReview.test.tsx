@@ -147,3 +147,11 @@ test('a receipt typed in by hand has no merchant yet: the header says Receipt', 
   const { getByText } = await renderReal({ merchant: '', store: null, items: [], totalCents: 0, transactionId: null });
   expect(getByText('Receipt')).toBeTruthy();
 });
+
+// §5.35 / §12 item 17: the store title opens Sheet/ReceiptStore for that receipt.
+test('outside demo the store title opens the store sheet for this receipt; a hand-typed one starts empty', async () => {
+  const { getByText } = await renderReal({ merchant: '', store: null, items: [], totalCents: 0, transactionId: null });
+  await fireEvent.press(getByText('Receipt'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'receipt-store', props: expect.objectContaining({ merchant: '', store: null }) }));
+  expect((useOverlay.getState().sheet!.props as { receiptId: number }).receiptId).toEqual(expect.any(Number));
+});

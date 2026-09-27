@@ -1,0 +1,352 @@
+import { z } from 'zod';
+import { cycleQuantities, paceStatus } from '@/engine/budget';
+import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
+import { occurrenceFrom } from '@/engine/occurrence';
+import { proposePlan, simulatePlan } from '@/engine/plan';
+import { purchaseCheck } from '@/engine/purchaseCheck';
+import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { listBudgetsWithSpend } from '@/data/repos/budgets';
+import { listCandidates } from '@/data/repos/candidates';
+import { listCommitmentDetails } from '@/data/repos/commitments';
+import { listContracts } from '@/data/repos/contracts';
+import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
+import { listGoals } from '@/data/repos/goals';
+import { listHealth } from '@/data/repos/health';
+import { cycleLeaks } from '@/data/repos/leaks';
+import { listLiabilities } from '@/data/repos/liabilities';
+import { listCalendarEvents, listProvisions } from '@/data/repos/provisions';
+import { itemKindTotals, listReceiptItems } from '@/data/repos/receipts';
+import { listCategories, listTransactions } from '@/data/repos/transactions';
+import { addDays } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dates';
+import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
+
+// Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
+// repo → engine → snake_case `_cents` fields → envelope; a repo row never passes through unchanged, so no raw
+// bank field can reach the model.
+const offset = z.number().int().min(-12).max(0).default(0);
+const day = z.iso.date();
+const KINDS = ['staple', 'fresh', 'snack', 'drink', 'alcohol', 'ready_meal', 'household', 'personal_care', 'nonfood', 'other'] as const;
+const LEVELS = ['category', 'subcategory', 'product'] as const;
+
+async function categoryId(ctx: ToolCtx, key: string): Promise<number> {
+  const c = (await listCategories(ctx.db)).find((x) => x.key === key);
+  if (!c) throw new Error(`unknown category ${key}; use a category key such as boodschappen`);
+  return c.id;
+}
+/** The 13-cycle analytics window around the current cycle; offset -n is index `current - n`. */
+async function analytics(ctx: ToolCtx): Promise<AnalyticsInput> {
+  return loadAnalyticsInput(ctx.db, cycleAt(ctx, 0));
+}
+const planInputs = (ctx: ToolCtx) => loadPlanInputs(ctx.db, cycleAt(ctx, 0), cycleAt(ctx, -1));
+const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
+const treeOut = (n: TreeNode, depth: number): object => ({
+  key: n.key, label: n.label, total_cents: n.totalCents, share_of_parent: Math.round(n.shareOfParent * 1000) / 1000, count: n.count,
+  ...(n.noReceipt && { no_receipt: true }), ...(depth > 1 && n.children && { children: n.children.map((c) => treeOut(c, depth - 1)) }),
+});
+
+defineTool({
+  name: 'get_cycle_summary',
+  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
+  input: z.object({ cycle_offset: offset }).strip(),
+  run: async ({ cycle_offset }, ctx) => {
+    const c = cycleAt(ctx, cycle_offset);
+    const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
+    const budgets = await listBudgetsWithSpend(ctx.db, c.start, c.end);
+    return envelope(ctx, cycle_offset, {
+      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, fixed_paid_cents: q.fixedPaidCents,
+      fixed_remaining_cents: q.fixedRemainingCents, provisions_cents: q.provisionsMonthlyCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
+      liabilities_cents: q.liabilitiesCents, safe_cents: q.safeCents, per_day_cents: q.perDayCents, days_left: q.daysLeft,
+      pace: budgets.map((b) => ({ category: b.key, spent_cents: b.spentCents, limit_cents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, c) })),
+    });
+  },
+});
+
+defineTool({
+  name: 'query_transactions',
+  description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail.',
+  input: z.object({ from: day, to: day, category: z.string().optional(), merchant: z.string().max(60).optional(), min_cents: z.number().int().min(0).optional(), max_cents: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50).default(50) }).strip(),
+  run: async (a, ctx) => {
+    const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, nameSearch: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
+    return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: r.displayName, category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })) });
+  },
+});
+
+defineTool({
+  name: 'get_category_history',
+  description: 'Spend in one category key per pay cycle, oldest first, for the last `cycles` cycles (1–12, the current one included). Integer cents, positive = spent.',
+  input: z.object({ category: z.string(), cycles: z.number().int().min(1).max(12).default(6) }).strip(),
+  run: async ({ category, cycles }, ctx) => {
+    await categoryId(ctx, category);
+    const i = await analytics(ctx);
+    const idxs = i.cycles.filter((c) => c.idx > i.current - cycles);
+    return envelope(ctx, 0, { category, series: idxs.map((c) => ({ cycle_start: c.start, total_cents: totalsBy(i, 'category', null, c.idx)[category] ?? 0 })) });
+  },
+});
+
+defineTool({
+  name: 'get_receipt_items',
+  description: 'Lines on receipts in a date range (yyyy-MM-dd, inclusive), newest first, optionally one shop name or item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, personal_care, nonfood, other). price_cents is the line total in integer cents. Max 100 rows.',
+  input: z.object({ from: day, to: day, merchant: z.string().max(60).optional(), item_kind: z.enum(KINDS).optional(), limit: z.number().int().min(1).max(100).default(100) }).strip(),
+  run: async (a, ctx) => {
+    const items = await listReceiptItems(ctx.db, { from: a.from, to: a.to, merchant: a.merchant, kind: a.item_kind, limit: a.limit });
+    return envelope(ctx, 0, { items: items.map((x) => ({ date: x.date, merchant: x.merchant, name: x.name, kind: x.kind, price_cents: x.priceCents })) });
+  },
+});
+
+defineTool({
+  name: 'get_grocery_breakdown',
+  description: 'Receipt totals by item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, …) per pay cycle, newest first, for the last `cycles` cycles (1–6). Integer cents. with_receipt_pct is the share of grocery spend that has a receipt, 0–100.',
+  input: z.object({ cycles: z.number().int().min(1).max(6).default(3) }).strip(),
+  run: async ({ cycles }, ctx) => {
+    const i = await analytics(ctx);
+    const out = [];
+    for (let n = 0; n < cycles; n++) {
+      const c = cycleAt(ctx, -n);
+      const cov = receiptCoverage(i, i.current - n, 'boodschappen');
+      out.push({ cycle_start: c.start, by_kind: (await itemKindTotals(ctx.db, c.start, c.end)).map((k) => ({ kind: k.kind, total_cents: k.totalCents })), with_receipt_pct: Math.round(cov.share * 100) });
+    }
+    return envelope(ctx, 0, { cycles: out });
+  },
+});
+
+defineTool({
+  name: 'get_commitments',
+  description: 'The confirmed fixed costs: label, amount (integer cents), frequency monthly|quarterly|yearly, due day of the month, category key.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => {
+    const rows = (await listCommitmentDetails(ctx.db)).filter((c) => c.confirmed);
+    return envelope(ctx, 0, { commitments: rows.map((c) => ({ label: c.label, amount_cents: c.amountCents, frequency: c.cadence, due_day: c.dueDay, category: c.categoryKey })) });
+  },
+});
+
+defineTool({
+  name: 'get_upcoming',
+  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs, provisions (yearly bills) and financial-calendar costs. amount_cents is integer cents to pay. balance_after_cents is the current balance minus all of them (null without a known balance).',
+  input: z.object({ days: z.number().int().min(1).max(60).default(14) }).strip(),
+  run: async ({ days }, ctx) => {
+    const today = amsterdamDay(ctx.now);
+    const until = addDays(today, days);
+    const c = cycleAt(ctx, 0);
+    const inputs = await loadCycleInputs(ctx.db, c);
+    const paid = new Set(inputs.paidCommitmentIds);
+    const items: { date: string; label: string; amount_cents: number; kind: 'commitment' | 'provision' | 'calendar' }[] = [];
+    for (const k of inputs.commitments) {
+      for (let d = occurrenceFrom(k, today, 1); d && d <= until; d = occurrenceFrom(k, addDays(d, 1), 1)) {
+        if (!(paid.has(k.id) && d <= c.end)) items.push({ date: d, label: k.label, amount_cents: k.amountCents, kind: 'commitment' });
+      }
+    }
+    for (const p of await listProvisions(ctx.db)) if (p.nextDue && p.nextDue >= today && p.nextDue <= until && p.kind === 'kosten') items.push({ date: p.nextDue, label: p.label, amount_cents: p.annualAmountCents, kind: 'provision' });
+    for (const e of await listCalendarEvents(ctx.db)) {
+      if (e.kind !== 'cost' || e.showInProvisions || !e.typicalAmountCents || e.day == null) continue;
+      for (const y of [Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1]) {
+        const d = `${y}-${String(e.month).padStart(2, '0')}-${String(e.day).padStart(2, '0')}`;
+        if (d >= today && d <= until) items.push({ date: d, label: e.label, amount_cents: e.typicalAmountCents, kind: 'calendar' });
+      }
+    }
+    items.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    const total = items.reduce((s, x) => s + x.amount_cents, 0);
+    return envelope(ctx, 0, { items, balance_after_cents: inputs.balanceNowCents == null ? null : inputs.balanceNowCents - total });
+  },
+});
+
+defineTool({
+  name: 'get_goals',
+  description: 'Savings goals: label, target, saved so far and monthly contribution (integer cents), and whether it is the Buffer (the emergency fund, always first).',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
+});
+
+defineTool({
+  name: 'get_recurring_candidates',
+  description: 'Recurring payments and incomes detected on the bank but not yet confirmed by the owner: merchant, amount (integer cents), frequency, how often seen, last date seen (yyyy-MM-dd).',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => envelope(ctx, 0, { candidates: (await listCandidates(ctx.db, false)).map((c) => ({ merchant: c.name, kind: c.kind ?? 'commitment', amount_cents: c.amountCents, frequency: c.cadence, seen: c.seenCount, last: c.lastSeenIso.slice(0, 10) })) }),
+});
+
+defineTool({
+  name: 'check_purchase',
+  description: 'Would a purchase of amount_cents (integer cents) fit this cycle? Read-only. word is fits|tight|notNow; days_of_allowance is the purchase in days of the daily allowance; per_day_after_cents is the daily allowance after buying; with a category key also that category\'s spend after buying against its limit.',
+  input: z.object({ amount_cents: z.number().int().positive(), category: z.string().optional(), label: z.string().max(80).optional() }).strip(),
+  run: async (a, ctx) => {
+    const c = cycleAt(ctx, 0);
+    const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
+    const b = a.category ? (await listBudgetsWithSpend(ctx.db, c.start, c.end)).find((x) => x.key === a.category) : undefined;
+    if (a.category && !b) await categoryId(ctx, a.category);
+    const r = purchaseCheck({ amountCents: a.amount_cents, safeCents: q.safeCents, perDayCents: q.perDayCents, left: q.daysLeft, category: b && { spentCents: b.spentCents, limitCents: b.limitCents, label: b.label } });
+    return envelope(ctx, 0, {
+      word: r.word, amount_cents: a.amount_cents, days_of_allowance: Math.round(r.daysOfAllowance * 10) / 10, safe_after_cents: q.safeCents - a.amount_cents, per_day_after_cents: Math.round(r.perDayAfterCents),
+      ...(b && { category: b.key, category_after_cents: r.categoryAfterCents, category_limit_cents: b.limitCents }),
+    });
+  },
+});
+
+defineTool({
+  name: 'get_reference_budgets',
+  description: 'Per budgeted category: the Nibud reference for the household (a benchmark, not advice), the owner\'s limit, the six-cycle median and this cycle\'s spend. Integer cents; reference/median null when unknown.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => {
+    const c = cycleAt(ctx, 0);
+    return envelope(ctx, 0, { rows: (await listBudgetsWithSpend(ctx.db, c.start, c.end)).map((b) => ({ category: b.key, reference_cents: b.referenceCents, limit_cents: b.limitCents, median_cents: b.medianCents, spent_cents: b.spentCents })) });
+  },
+});
+
+defineTool({
+  name: 'get_leaks',
+  description: 'The biggest small, frequent spends of a pay cycle (cycle_offset 0 = current): frequent small merchants, habit categories, and snacks & drinks on receipts. Top 5 by total, integer cents.',
+  input: z.object({ cycle_offset: offset }).strip(),
+  run: async ({ cycle_offset }, ctx) => envelope(ctx, cycle_offset, {
+    leaks: (await cycleLeaks(ctx.db, cycleAt(ctx, cycle_offset))).map((l) => ({ label: l.label, kind: l.kind, total_cents: l.totalCents, ...('count' in l.meta ? { count: l.meta.count, median_cents: l.meta.medianCents } : { receipts: l.meta.receipts, share_of_groceries_pct: l.meta.shareOfGroceriesBps / 100 }) })),
+  }),
+});
+
+defineTool({
+  name: 'get_liabilities',
+  description: 'Debts such as Klarna, Riverty, in3 or a loan: what is still owed, the instalment and the next due date. Integer cents; dates yyyy-MM-dd.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => envelope(ctx, 0, { liabilities: (await listLiabilities(ctx.db, ctx.now)).map((l) => ({ label: l.label, owed_cents: l.currentBalanceCents, opening_cents: l.openingBalanceCents, instalment_cents: l.instalmentCents, due_day: l.dueDay, next_due: l.nextDue && { date: l.nextDue.date, amount_cents: l.nextDue.cents } })) }),
+});
+
+defineTool({
+  name: 'get_contracts',
+  description: 'Contracts (energy, health insurance, phone, internet, insurances): provider, monthly amount in integer cents when linked to a fixed cost, end date and notice period in days.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => envelope(ctx, 0, { contracts: (await listContracts(ctx.db)).map((c) => ({ label: c.label, kind: c.kind, provider: c.provider, amount_cents: c.amountCents, end_date: c.endDate, notice_days: c.noticeDays })) }),
+});
+
+defineTool({
+  name: 'get_calendar',
+  description: 'The financial calendar for the next `months` months (1–12): yearly bills, taxes and extra incomes like vakantiegeld, with typical amounts in integer cents (null when unknown). kind is cost|income|admin.',
+  input: z.object({ months: z.number().int().min(1).max(12).default(3) }).strip(),
+  run: async ({ months }, ctx) => {
+    const m0 = Number(amsterdamDay(ctx.now).slice(5, 7));
+    const ahead = Array.from({ length: months }, (_, n) => ((m0 - 1 + n) % 12) + 1);
+    const events = (await listCalendarEvents(ctx.db)).filter((e) => ahead.includes(e.month)).sort((a, b) => ahead.indexOf(a.month) - ahead.indexOf(b.month) || (a.day ?? 0) - (b.day ?? 0));
+    return envelope(ctx, 0, { events: events.map((e) => ({ label: e.label, month: e.month, day: e.day, kind: e.kind, amount_cents: e.typicalAmountCents })) });
+  },
+});
+
+defineTool({
+  name: 'get_spend_tree',
+  description: 'Where the money went in a pay cycle (cycle_offset 0 = current): category → subcategory → product, with totals in integer cents and share_of_parent 0–1. depth 1–3 limits the levels. Categories sum to the bank total; "zonder bon" is spend without a receipt.',
+  input: z.object({ cycle_offset: offset, depth: z.number().int().min(1).max(3).default(2) }).strip(),
+  run: async ({ cycle_offset, depth }, ctx) => {
+    const i = await analytics(ctx);
+    return envelope(ctx, cycle_offset, { tree: spendTree(i, i.current + cycle_offset).map((n) => treeOut(n, depth)) });
+  },
+});
+
+defineTool({
+  name: 'get_ranked',
+  description: 'The biggest spends at one level (category, subcategory or product; parent narrows to one category or subcategory key) in a pay cycle, largest first, with the previous cycle, six-cycle median and trend. Integer cents. Max 50 rows.',
+  input: z.object({ level: z.enum(LEVELS).default('category'), parent: z.string().optional(), cycle_offset: offset, limit: z.number().int().min(1).max(50).default(10) }).strip(),
+  run: async (a, ctx) => {
+    const i = await analytics(ctx);
+    return envelope(ctx, a.cycle_offset, { rows: ranked(i, a.level, a.parent ?? null, i.current + a.cycle_offset, a.limit).map(rankedOut) });
+  },
+});
+
+defineTool({
+  name: 'compare_cycles',
+  description: 'Spend per key in two pay cycles side by side (offset_a, offset_b; 0 = current, -1 = previous) at one level (category, subcategory or product; parent narrows it). delta_cents = a − b, integer cents.',
+  input: z.object({ offset_a: offset, offset_b: z.number().int().min(-12).max(0).default(-1), level: z.enum(LEVELS).default('category'), parent: z.string().optional() }).strip(),
+  run: async (a, ctx) => {
+    const i = await analytics(ctx);
+    const a0 = cycleAt(ctx, a.offset_a);
+    const b0 = cycleAt(ctx, a.offset_b);
+    return envelope(ctx, a.offset_a, {
+      a: { start: a0.start, end: a0.end }, b: { start: b0.start, end: b0.end },
+      rows: compare(i, i.current + a.offset_a, i.current + a.offset_b, a.level, a.parent ?? null).filter((r) => r.aCents || r.bCents).map((r) => ({ key: r.key, label: r.label, a_cents: r.aCents, b_cents: r.bCents, delta_cents: r.deltaCents })),
+    });
+  },
+});
+
+defineTool({
+  name: 'get_movers',
+  description: 'Subcategories and products whose spend rose or fell most against the previous pay cycle (cycle_offset 0 = current), ten each way. Integer cents.',
+  input: z.object({ cycle_offset: offset }).strip(),
+  run: async ({ cycle_offset }, ctx) => {
+    const i = await analytics(ctx);
+    const m = movers(i, i.current + cycle_offset);
+    return envelope(ctx, cycle_offset, { up: m.up.map(rankedOut), down: m.down.map(rankedOut) });
+  },
+});
+
+defineTool({
+  name: 'get_patterns',
+  description: 'How one product or subcategory (key from get_ranked) is bought over the last six pay cycles: buys per cycle, typical weekday (0 = Sunday), median per buy, unit price now and six cycles ago (integer cents), and the split per shop.',
+  input: z.object({ level: z.enum(['product', 'subcategory']).default('subcategory'), key: z.string() }).strip(),
+  run: async ({ level, key }, ctx) => {
+    const i = await analytics(ctx);
+    const p = patterns(i, level, key, i.current);
+    return envelope(ctx, 0, {
+      key, buys_per_cycle: p.buysPerCycle, typical_weekday: p.typicalWeekday ?? null, per_buy: { quantity: p.perBuy.quantity, unit: p.perBuy.unit, cents: p.perBuy.cents },
+      unit_price_now_cents: p.unitPriceNowCents, unit_price_6_ago_cents: p.unitPrice6AgoCents, price_drift_pct: p.priceDriftPct,
+      store_split: p.storeSplit.map((s) => ({ store: s.store, total_cents: s.totalCents, unit_price_cents: s.unitPriceCents })), same_month_last_year_cents: p.sameMonthLastYearCents,
+    });
+  },
+});
+
+defineTool({
+  name: 'get_receipt_coverage',
+  description: 'How much of a pay cycle\'s spend per category (cycle_offset 0 = current) has a receipt: covered and total in integer cents, share 0–1. Item-level answers are only as complete as this coverage.',
+  input: z.object({ cycle_offset: offset }).strip(),
+  run: async ({ cycle_offset }, ctx) => {
+    const i = await analytics(ctx);
+    const idx = i.current + cycle_offset;
+    const keys = Object.keys(totalsBy(i, 'category', null, idx)).sort();
+    return envelope(ctx, cycle_offset, {
+      from_cycle: i.cycles[dataStart(i)]?.start ?? null,
+      rows: keys.map((k) => { const r = receiptCoverage(i, idx, k); return { category: k, covered_cents: r.coveredCents, total_cents: r.totalCents, share: Math.round(r.share * 1000) / 1000 }; }),
+    });
+  },
+});
+
+defineTool({
+  name: 'simulate_plan',
+  description: 'What-if for the current pay cycle, without saving anything: change budget limits by delta_cents per category key (negative = spend less), drop fixed costs by label, optionally another monthly savings amount. Returns free money and per day before and after, in integer cents; gap_cents > 0 means the plan does not fit the income.',
+  input: z.object({
+    changes: z.array(z.object({ category: z.string(), delta_cents: z.number().int() }).strip()).max(20).default([]),
+    commitment_removals: z.array(z.string()).max(20).default([]),
+    savings_cents: z.number().int().min(0).optional(),
+  }).strip(),
+  run: async (a, ctx) => {
+    const i = await planInputs(ctx);
+    for (const ch of a.changes) if (!i.categories.some((c) => c.key === ch.category)) throw new Error(`unknown budget category ${ch.category}; use a key from get_reference_budgets`);
+    const ids = a.commitment_removals.map((label) => {
+      const c = i.commitments.find((x) => x.label.toLowerCase() === label.trim().toLowerCase());
+      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that is due this cycle`);
+      return c.id;
+    });
+    const before = simulatePlan(i, [], []);
+    const after = simulatePlan(i, a.changes.map((c) => ({ key: c.category, deltaCents: c.delta_cents })), ids, a.savings_cents);
+    return envelope(ctx, 0, {
+      free_cents: after.freeCents, per_day_cents: after.perDayCents, savings_cents: after.savingsCents, gap_cents: after.gapCents,
+      before: { free_cents: before.freeCents, per_day_cents: before.perDayCents },
+      limits: after.rows.map((r) => ({ category: r.key, limit_cents: r.limitCents })),
+    });
+  },
+});
+
+defineTool({
+  name: 'get_plan_proposal',
+  description: 'The plan generator\'s budget proposal for the current pay cycle: per category the current limit and the proposed one (integer cents) with the reason (baseline = six-cycle median, discretionary_cut, grocery_cut, floor = Nibud floor reached, protected). gap_cents is how far the medians overshoot the income after fixed costs, provisions and savings. Nothing is applied.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => {
+    const p = proposePlan(await planInputs(ctx));
+    return envelope(ctx, 0, {
+      gap_cents: p.gapCents, remaining_gap_cents: p.explanation.remainingGapCents, buffer_on_track: p.explanation.bufferOnTrack,
+      rows: p.rows.map((r) => ({ category: r.key, current_cents: r.currentCents, proposed_cents: r.proposedCents, delta_cents: r.deltaCents, reason: r.reason })),
+      totals: { current_cents: p.totals.currentCents, proposed_cents: p.totals.proposedCents, delta_cents: p.totals.deltaCents },
+    });
+  },
+});
+
+defineTool({
+  name: 'get_health_score',
+  description: 'Financial health per closed pay cycle, oldest first, for the last `cycles` cycles (1–12): savings rate (% of income moved to savings), buffer (months of fixed costs plus median variable spend the Buffer covers), fixed-cost share and discretionary share of income (%). Four separate numbers, no overall score.',
+  input: z.object({ cycles: z.number().int().min(1).max(12).default(6) }).strip(),
+  run: async ({ cycles }, ctx) => envelope(ctx, 0, {
+    rows: (await listHealth(ctx.db, cycles)).map((r) => ({ cycle_start: r.cycleStart, savings_rate_pct: r.savingsRateBps / 100, buffer_months: r.bufferMonthsX100 / 100, fixed_ratio_pct: r.fixedRatioBps / 100, discretionary_ratio_pct: r.discretionaryRatioBps / 100 })),
+  }),
+});

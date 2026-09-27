@@ -311,16 +311,38 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 Each screen: purpose · layout (top → bottom) · states · interactions · copy. Header pattern everywhere: title left (`title`), SyncStatus beneath it on Today only, icons right.
 
-### 5.1 First run — Setup checklist (lives on Today as a stacked Banner group)
-Purpose: get from empty to useful without a wizard.
-Steps shown as banners in order; each disappears when done:
-1. "Importeer je banktransacties" → Settings → Import. (`Kies CAMT‑bestand`)
-2. "Stel je salarisdag in" → Plan → Income edit sheet prefilled with the detected salary.
-3. "Bevestig je vaste lasten (14 gevonden)" → Plan → To confirm.
-4. "Koppel je bank voor automatische updates" → Settings → Bank. (skippable: "Later")
-5. "Voeg je AI‑sleutel toe" → Settings → AI. (needed for categorisation and receipts; skippable: "Later" — rules still work)
-6. "Stel een back‑up in" **[phone‑only]** → Settings → Backup. (not skippable after 7 days: banner turns `tight`)
-Below the banners Today renders with whatever data exists (empty hero shows "—" and "Importeer eerst je transacties").
+### 5.1 First run — Setup checklist (Today before the first import)
+Purpose: get from empty to useful without a wizard, in the redesign's language (owner request 27 Sep 2026: the
+stacked banners and the empty "—" hero read as an older design). Frame `today-setup`, component `SetupChecklist`.
+```
+┌────────────────────────────────────────────┐
+│ Kompas                           🔔  💬  ⚙ │  sky header, as Today
+│ nog niet bijgewerkt                          │
+│ Aan de slag                        ╭───╮     │  SetupHero: label, "Welkom bij Kompas" (title,
+│ Welkom bij Kompas                  │ 1 │     │  Fraunces), "Nog N stappen"; CompassRing counts
+│ Nog 3 stappen                      ╰van 4    │  the steps done (fraction done/4)
+│ ┌────────────────────────────────────────┐ │
+│ │ Kompas instellen              1 van 4   │ │  card; mini-track = done/4
+│ │ ◉ Transacties importeren                │ │  next step: brand ring dot, sub line,
+│ │   CAMT.053 of MT940 van je bank         │ │  the one primary button
+│ │   [        Kies CAMT‑bestand        ]   │ │
+│ │ ✓ Salarisdag instellen           24e    │ │  done: brand tick, ink‑2 title, its value
+│ │ ○ Back‑up instellen                  ›  │ │  open: ink‑3 ring, chevron, whole row taps
+│ │   Na 7 dagen verplicht                  │ │
+│ │ ○ Bank koppelen                      ›  │ │
+│ │   Optioneel · automatische updates      │ │
+│ └────────────────────────────────────────┘ │
+│  Na het importeren zie je hier je vrije     │  one quiet line; no empty hero, no empty Budgets
+│  ruimte en budgetten.                       │
+└────────────────────────────────────────────┘
+```
+Steps, in order: 1 import → Settings → Import; 2 payday → Sheet/IncomeEdit (done when the payday is set; value
+= the day, "24e"; sub before that = the detected salary when there is one); 3 backup **[phone‑only]** → Settings →
+Backup (done when a folder and passphrase are set; value "Aan"); 4 bank (optional) → Settings → Bank (done when a
+connection exists; value = the bank's name). The next step is the first open one; it alone carries the primary
+button. After the first import Today switches to the data layout (§5.2); unfinished steps return there as the
+existing banners (confirm fixed costs, bank with "Later", backup — `tight` after 7 days). The AI key is not a step:
+rules work without it and Settings → AI says so.
 
 ### 5.2 Today (Vandaag)
 Purpose: answer "how much can I spend today" and surface what needs attention.
@@ -409,14 +431,14 @@ States: everything empty → each row shows "Nog niets" and the To confirm block
 
 ### 5.10 Plan — To confirm (queue)
 Full list of ConfirmCards, newest first. Header count "14 te bevestigen". Filter chips: Vaste lasten / Inkomen. Bulk action "Bevestig alles met hoge zekerheid" (candidates with amount CV < 5%). Empty: "Alles bevestigd. Nieuwe posten verschijnen hier vanzelf."
-Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarlijks), due day, category, "Dit is mijn hoofdinkomen" toggle for credits, evidence list (last 5 occurrences).
+Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarlijks), due day, category, "Dit is mijn hoofdinkomen" toggle for credits, evidence list (last 5 occurrences). The category's `Wijzig` opens the category sheet in pick mode (Sheet/CategoryPicker-Pick) with the fixed-cost categories under "Vaste lasten" and no "—"; picking, or dismissing, returns to the candidate with its edits kept (27 Sep 2026, §12 item 17).
 
 ### 5.11 Plan — sections
-- **Inkomen**: rows per source (label, amount, day). Primary marked "salarisdag". Yearly extras (Vakantiegeld mei, 13e maand dec) shown with month. Edit sheet as above.
+- **Inkomen**: rows per source (label, amount, day). Primary marked "salarisdag". Yearly extras (Vakantiegeld mei, 13e maand dec) shown with month. Edit sheet as above; with Frequentie `Jaarlijks` it shows a **Maand** field of twelve pill chips (jan … dec) under Frequentie, hidden for the other frequencies (§12 item 17).
 - **Vaste lasten**: rows grouped by category; each: label, amount, cadence + due day, status this cycle (`betaald 3 sep` / `verwacht 24 sep` / `2 periodes niet gezien` in `tight`). Detail: history sparkline of amounts, linked contract, "Niet meer actief".
-- **Potjes & kalender**: 12‑month strip (Jan–Dec) with dots for events (cost/income/admin); list beneath: event, month, typical amount, provision status chip (`gedekt` / `niet gedekt`). Provision edit: annual amount → monthly set‑aside auto (editable).
+- **Potjes & kalender**: 12‑month strip (Jan–Dec) with dots for events (cost/income/admin); list beneath: event, month, typical amount, provision status chip (`gedekt` / `niet gedekt`). Provision edit: annual amount → monthly set‑aside auto (editable); its **Soort** (kosten / inkomen / admin) is stored with the potje (§12 item 17).
 - **Spaardoelen**: Buffer first (progress bar in `ink`, target, monthly contribution, "op koers / achter"); other goals marked "na buffer". Goal edit: label, target, monthly, deadline, linked savings account or manual balance. A one‑time hint block: "Zet een periodieke overboeking in de ABN AMRO app op de 25e: € 250 naar je spaarrekening. Kompas controleert of het gelukt is."
-- **Budgetten**: table rows per variable category — three figures right‑aligned: `Nibud € 420` (`meta`), `Jouw mediaan € 540`, `Limiet € 480` (editable); PaceRuler beneath each for the current cycle. Header actions: `Voorstel maken` (→ 5.16) · `Wat als…` (→ 5.17).
+- **Budgetten**: table rows per variable category — three figures right‑aligned: `Nibud € 420` (`meta`), `Jouw mediaan € 540`, `Limiet € 480` (editable); PaceRuler beneath each for the current cycle. Header actions: `Voorstel maken` (→ 5.16) · `Wat als…` (→ 5.17). Under the header meta a link line `Nibud: alleen, € 2.000–2.750` opens **Sheet/NibudProfile** (title "Nibud-profiel", meta "Bepaalt de Nibud-kolom bij Budgetten.", Segmented `Soort huishouden` Alleen / Samen / Gezin, pill chips `Netto inkomen per maand` tot € 2.000 / € 2.000–2.750 / € 2.750–3.500 / meer dan € 3.500, the source line, `Opslaan`; decision #7). Tapping a row opens **Sheet/BudgetEdit**: the category as title, meta `Nibud € 420 · jouw mediaan € 540` (`—` where Nibud has no amount), AmountInput `Limiet per periode`, `Opslaan` (§12 item 17).
 - **Wensenlijst**: rows: label, amount, "beslis over 4 dagen" / "beslis nu" (`tight`); total parked. Decide sheet: fresh check result (5.12) + `Gekocht` / `Laten gaan` / `Nog 7 dagen`.
 - **Te bevestigen** also lists proposed e‑mail senders (ConfirmCard variant: sender, example subject, `Toevoegen` / `Negeren`).
 - **Openstaand**: rows per provider (Klarna, Riverty, ICS…): balance, next instalment + date, and a small line showing which data paths are active ("bank ✓ · e‑mail –" rendered as two chips, not a middle‑dot string). Tap → provider detail: purchases list (merchant, amount, plan, remaining), payments list, `Koppel e‑mail` (→ Settings → Bonnen → Mail), `Saldo corrigeren`. Add: `Klarna‑aankoop toevoegen` (merchant, amount, plan type: 30 dagen / 3 termijnen / financiering, first due date). A provider that appears in the bank's PSD2 list shows `Koppel via bank` instead.
@@ -471,6 +493,8 @@ Sections in order, each one glance: **Deze week** (variable spend vs weekly shar
 ### 5.16 Plan — Proposal
 Explanation paragraph (LLM prose from the plan generator) · table: category, huidig, voorstel, verschil; discretionary cuts highlighted in `tight` text; grocery line shows "waarvan snacks/drank € 71" · per‑row edit · `Toepassen` / `Niet nu`. Never applies automatically.
 
+**Real data (Phase 8).** The rows come from the plan generator (phone spec §11.7): baselines are the six-cycle medians, cuts come from the discretionary categories first, then groceries' snack share. The paragraph is the model's wording of the generator's explanation, checked so it quotes only amounts from the proposal; without a model (or when the check fails) it is the app's own two or three sentences — "Je medianen liggen € 46 boven wat er na vaste lasten, potjes en sparen overblijft. Dit voorstel verlaagt 5 categorieën met samen € 49." and, when a gap remains, "Er blijft € 32 tekort; kijk ook naar je vaste lasten.". `Toepassen` writes the proposed limits; nothing applies on its own.
+
 ### 5.17 Plan — What‑if
 Sliders per discretionary category (current → proposed), toggles per commitment ("zonder sportschool"), goal contribution slider; live result block at the top: safe‑to‑spend per period and per day, savings per month. `Maak dit mijn plan` writes budgets.
 
@@ -517,9 +541,12 @@ Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je i
 
 ### 5.22 Inbox
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
+Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → Insights → Lekken.
 
 ### 5.23 Chat
 Title "Chat" with the one-line promise under it ("Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets."). Thread of ChatBubbles: user in the brand gradient, assistant plain on `paper` led by the Kompas mark, with an answer-figure card when the answer has a number (the figure plus its chart: StackBar + legend for "waar ging mijn geld heen", MiniBars per shop for "snacks"), the prose, a provenance line ("opgezocht: periodeoverzicht" / "opgezocht: bonnen deze periode") and follow-up pills (at most two: "Stijgers en dalers", "Vergelijk met vorige periode"; "Per bon", "Bekijk boodschappen"). Suggested prompts are pills above the composer; on the empty screen an intro block (mark + promise) and the prompts as rows: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Composer: pill input + round gradient send button; streaming text.
+
+**Chat — live (Phase 8, `Screen/Chat-Live`).** With an AI provider set up, a question goes to the model, which looks the numbers up with read-only tools on the phone. An answer from the model is prose (`body`) and the provenance line, without a figure card (the figure card stays for answers the app composes itself). The provenance line names each tool once, joined: "opgezocht: periodeoverzicht, stijgers, patronen". While a question is in progress its row shows "Kompas zoekt het op…" in `ink-3` and the provenance so far; the composer and the suggestions stay usable. Tapping a suggestion sends it. If the provider is not set up or not reachable, a toast says so ("Stel eerst een aanbieder en API-sleutel in." / "Aanbieder niet bereikbaar.") and the question stays in the composer. Chat changes something only with the owner's OK: a wish, a cash note or marking an alert read opens `Dialog/chat-confirm` first — title "Op je wensenlijst zetten?" / "Contant noteren?" / "Melding als gelezen markeren?", the body names what would be saved ("Koptelefoon · € 249,00") followed by "Chat verandert alleen iets als jij het toestaat.", the safe choice first ("Annuleren", secondary, focused) and "Toestaan" (primary). Declining writes nothing and the answer says so. The thread is kept per day on the phone.
 
 ### 5.24 Settings hub
 ListRows: Banken (`ABN AMRO, bunq` / `niet verbonden` / `1 verloopt over 3 dagen` in `tight`) · Bonnen (`Lidl, AH, e‑mail` — names of active sources) · AI (`DeepSeek`) · Importeren · Back‑up (**[phone‑only]**, `laatste: vandaag 14:02`) · Meldingen · Taal & thema · Diagnose · Over.
@@ -613,6 +640,7 @@ Filter chips add **Rekening ▾**. Rows: a purchase seen in e-mail before the ba
 - **Not found** (`TransactionDetail-NotFound`, id `tx-detail-notfound`): the id no longer resolves (stale link, deleted row). The back header stays, and the body is one EmptyState: `tx` icon, "Deze transactie is niet gevonden.", `Naar transacties`. Receipt detail, receipt review and fixed-cost detail (5.39) use the same state with their own icon, sentence and target ("Deze bon is niet gevonden." / "Deze vaste last is niet gevonden.", `Naar vaste lasten`).
 
 ### 5.35 Scan — additions
+Receipt review: the store title ("Lidl, Veghel") is a button with a chevron that opens **Sheet/ReceiptStore** (title "Winkel", Field `Naam`, Field `Plaats`, `Opslaan`); a hand-typed receipt starts as "Bon" until named (§12 item 17).
 Camera shows the pill "Nog een foto (lange bon)". Failure frame (`ScanFailed`): step list with the failed step in `over`, message, `Opnieuw` / `Handmatig invoeren`. Item edit sheet (5.43) adds product and subcategory (F35).
 
 ### 5.36 Plan — hub additions and empty state
@@ -628,7 +656,7 @@ Rows per source with avatar: Salaris (chip `salarisdag`), Vakantiegeld (jaarlijk
 Avatar + name + "Woningstichting · maandelijks, 24e"; card: amount, this cycle (`verwacht 24 sep`), category; **Verloop** card with a 12-month area sparkline and the change sentence ("€ 1.100 → € 1.150 sinds juli (+ 4,5 %)"); linked contract row; "Gezien" list; `Niet meer actief` → Dialog.
 
 ### 5.40 Plan — Openstaand (liabilities, F23/F33/F34)
-Header "€ 412 bij 1 aanbieder · volgende termijn 5 okt". LiabilityCard for Klarna. **Aankopen** list: purchases with `e-mail` chip and plan line, "Betaal later · vervalt 28 sep", and the unknown case "Klarna (aankoop onbekend)" with a `?` chip and "gezien op bank 5 aug · wijs een winkel toe". **Andere aanbieders**: Riverty / in3 "herkend via e-mail zodra gekoppeld" with `Koppel e-mail`; ICS creditcard "maandoverzicht importeren". Sheets: Liability edit (asks "Eerste betaling gezien op 5 aug. Wat staat er nog open?"), Purchase add ("Klarna-aankoop": winkel, bedrag, plan, categorie; note "Telt nu volledig mee als uitgave, niet als eerste termijn.").
+Header "€ 412 bij 1 aanbieder · volgende termijn 5 okt". LiabilityCard for Klarna. **Aankopen** list: purchases with `e-mail` chip and plan line, "Betaal later · vervalt 28 sep", and the unknown case "Klarna (aankoop onbekend)" with a `?` chip and "gezien op bank 5 aug · wijs een winkel toe". **Andere aanbieders**: Riverty / in3 "herkend via e-mail zodra gekoppeld" with `Koppel e-mail`; ICS creditcard "maandoverzicht importeren". Sheets: Liability edit (asks "Eerste betaling gezien op 5 aug. Wat staat er nog open?"), Purchase add ("Klarna-aankoop": winkel, bedrag, plan, categorie; note "Telt nu volledig mee als uitgave, niet als eerste termijn."). Tapping the unknown row opens **Sheet/PurchaseAssign** ("Winkel toewijzen"; meta "Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?"; Field `Winkel`, AmountInput `Bedrag van de aankoop` prefilled with the payment, Segmented plan, category chips; note "Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo."; `Opslaan` → toast "Winkel toegewezen") — the purchase joins the list and the unknown row goes (§12 item 21).
 
 ### 5.41 Plan — Contracten
 Rows with tiles: kind · provider, chip `loopt af 1 mrt` (tight), "€ 145 per maand · opzegtermijn 30 dagen"; Zorgverzekering row "overstappen 12 nov – 31 dec"; Ziggo "maandelijks opzegbaar". `Contract toevoegen`. Contract sheet: kind chips, provider, end date, notice days, linked fixed cost, "Melding 14 dagen vóór de opzegdeadline (30 jan) en op de dag zelf."
@@ -667,7 +695,7 @@ Intro "Elke bron levert dezelfde bon. Een nieuwe winkel verschijnt hier zodra hi
 Intro (read-only, approved senders only, messages never stored). **Mailboxen**: rows (Gmail · masked address · `verbonden` · "alleen lezen · laatste sync 13:58 · 4 nieuwe" · `Verbreek` → Dialog); `Toevoegen` → Dialog with Gmail / Outlook / Andere (IMAP, server only). **Afzenders**: filter chips Actief · Voorgesteld (→ 5.37) · Geblokkeerd; SenderRows with avatar, address pattern, count, status chip. **Privacy** card with the redaction and wipe rules.
 
 ### 5.53 Settings — Telegram, Language & theme, About, Log viewer
-**Telegram**: intro with the commands, bot card (`verbonden`, chat id, last message), token field, toggles "Meldingen via Telegram" / "Opdrachten toestaan", `Stuur testbericht`. **Taal & thema**: segmented English / Nederlands / العربية; Licht / Donker / Systeem; digits 0 1 2 3 / ٠ ١ ٢ ٣; note that amounts and dates always use Dutch notation. **Over**: stacked lockup, tagline, promise card, version, server, Licenties, Privacy. **Logboek**: filter chips, monospace LogViewer (always LTR), `Exporteer logboek`. Notifications adds the Quiet-hours sheet and shows all nine designs from §10. Backup `Herstellen` → Dialog. Diagnostics adds `Bekijk logboek`.
+**Telegram**: intro with the commands, bot card (`verbonden`, chat id, last message), token field, toggles "Meldingen via Telegram" / "Opdrachten toestaan", `Stuur testbericht`. **Taal & thema** (redesigned 27 Sep 2026, owner: the segmented controls were unclear): section `Taal` — a card list, each language written in itself (Nederlands, English, العربية; never translated), its name in the current language under it except on the one in use, a brand tick on the chosen row; section `Thema` — three previews side by side (Licht, Donker, Systeem = half light / half dark), each drawing that theme's own sky, paper and cards, selected with a brand border and radio; section `Cijfers` — **only in Arabic**: two rows `0 1 2 3` / `٠ ١ ٢ ٣` with a sample amount, and the choice is real: with Arabic‑Indic digits every number shown turns ٠–٩ (typed input accepts both); note that amounts and dates always use Dutch notation. Checked in NL/EN/AR × light/dark. **Over**: stacked lockup, tagline, promise card, version, server, Licenties, Privacy. **Logboek**: filter chips, monospace LogViewer (always LTR), `Exporteer logboek`. Notifications adds the Quiet-hours sheet and shows all nine designs from §10. Backup `Herstellen` → Dialog. Diagnostics adds `Bekijk logboek`.
 
 ---
 
@@ -808,6 +836,17 @@ Someone who has never seen the app can, in under a minute each: say how much the
 15. Blue-only categories (24 Sep 2026, owner ruling): category tokens become shades of blue; status, income and outstanding keep their colours; chip/avatar text mixes the category colour 70 % with ink for contrast (§1.3, §2.1). New token group `font` (`sans`, `display`, `sans-ar`, `display-ar`); text tokens carry their family and role. The app still loads IBM Plex — swapping the font packages is part of the implementation PR.
 
 16. Backup passphrase sheet (27 Sep 2026, proposed — pending owner review): §5.29 named "passphrase set/change" but no sheet existed. Sheet/Passphrase follows the Quiet hours / Income sheets (title, meta line, Field ×2, Switch, sticky primary button) with no new tokens or components; its enter mode reuses the same sheet with one field (§5.29). First‑run banner 6 (§5.1) is `info` with "Later" for the first 7 days after the first import, then `tight` with "Na 7 dagen verplicht" and no "Later".
+
+17. Follow-ups the owner asked to build (27 Sep 2026, owner request — the owner asked for the UI to be created or updated): the candidate's category is picked in the category sheet's pick mode with the fixed-cost categories (§5.10); a yearly income has a Maand chip field (§5.11); a potje's Soort is stored (§5.11); Budgetten gets the Nibud profile line and Sheet/NibudProfile (decision #7) and a limit editor, Sheet/BudgetEdit (§5.11); receipt review's store title opens Sheet/ReceiptStore (§5.35); the leak alert copy (§5.22); "voor op schema" has EN "ahead of pace" and AR "متقدّم". No new tokens or components: every sheet reuses Field, AmountInput, Segmented, pill chips and the sticky primary button.
+
+18. Inbox copy for the alert kinds §10 and the prototype do not show (27 Sep 2026, proposed — pending owner review, Phase 6a): `pace_warn` "Kleding loopt voor op schema" / "€ 120 van € 150 uitgegeven."; `over_budget` "Uit eten boven budget"; `income_missing` "Salaris nog niet ontvangen" / "€ 3.300 verwacht op de 24e."; `commitment_missing` "Ziggo € 52 niet gezien" / "Verwacht op 10 sep."; `unusual_transaction` "Albert Heijn € 120" / "Meer dan twee keer je mediaan hier (€ 45)."; `large_transaction` "Grote uitgave: Garage € 300" / "Geen vaste last. Controleer de categorie."; `liability_due` body "Je saldo na vaste lasten dekt deze termijn niet." (the rule fires only when it does not fit); `calendar_upcoming` body "€ 400 verwacht."; `receipt_needs_review` body "Controleer de artikelen en het totaal."; `receipt_source_failing` "Lidl Plus haalt geen bonnen op" / "Drie keer mislukt. Log opnieuw in of scan de bon."; `cycle_summary` "Periode 24 jul – 23 aug afgesloten" / "Inkomen € 2.450, uitgegeven € 2.300, gespaard € 150."; expired bank "Bankkoppeling verlopen". Tone per phone spec §12.3; EN/AR through the prototype rules.
+
+19. Phase 6a additions not on the prototype (27 Sep 2026, proposed — pending owner review): Settings → Diagnose gets a Meldingen section outside demo (Toestemming toegestaan / geweigerd / nog niet gevraagd, Gepland N, the next five scheduled notifications); Sheet/ContractEdit for a stored contract gets a secondary Verwijderen button and inline errors "Vul een aanbieder in." / "Vul een datum in als 1-3-2027."; a real contract row reads "<soort> · <aanbieder>" with its second line composed from its dates (the five shapes of §5 PlanContracts, without the amount when no fixed cost is linked).
+
+20. Phase 6b on real data, not on the prototype (27 Sep 2026, proposed — pending owner review): Sheet/Check shows a shared product title as a meta line under its title; Sheet/Wish takes that title as its name and shows "Beslis over 14 dagen" from € 250; Sheet/WishDecide outside demo shows "Geparkeerd op <dag>" and a fresh verdict; Sheet/Cash lists the five cash categories whether or not they are budgeted; Weekoverzicht hides "Waar ging het geld heen?" until Phase 8 writes it and shows "Niets op te ruimen." when there is nothing; Today's payday banner uses the demo's copy with the real amount and standing-order day.
+
+21. Sheet/PurchaseAssign (27 Sep 2026, owner request — "add the missing screen"): naming the shop of a bank-only BNPL payment on Plan → Openstaand (§5.40). Built from PurchaseAdd's parts (Field, AmountInput, Segmented, pill chips, sticky primary button); no new tokens or components. The purchase is dated on the first payment seen; while the provider's balance was never entered, it becomes the purchase minus the payments already seen.
+22. Screen/Chat-Live and Dialog/chat-confirm (27 Sep 2026, Phase 8): the chat's real states — a model answer without a figure card, a question in progress, and the confirmation every chat write waits for. Built from ChatBubble, the provenance line and Dialog; no new tokens or components. Its visual route stays `planned`: the live states need a configured provider, so the demo keeps the fixture thread.
 
 ### 12.1 Conflict with the build spec
 `kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use the font tokens (`font.display` Fraunces, `font.sans` Manrope, Arabic Noto Naskh / Noto Sans Arabic since the 24 Sep 2026 identity refresh; IBM Plex before it).

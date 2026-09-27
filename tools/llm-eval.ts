@@ -1,9 +1,16 @@
 // Accuracy of the LLM prompts for one provider/model, outside the app (build spec §27.6, §27.8).
-// Usage: npx tsx tools/llm-eval.ts --task categorise|receipt|items|all --provider deepseek --key $KEY --model deepseek-chat [--base-url URL]
+// Usage: npx tsx tools/llm-eval.ts --task categorise|receipt|items|chat|narration|all --provider deepseek --key $KEY --model deepseek-chat [--base-url URL] [--corrupt]
 //   categorise  "18/20 correct · 1.8 s" and the misses (the same prompt and scoring as Settings → AI's Test)
 //   receipt     every tests/fixtures/receipts/NN-*/image.jpg against its expected.json: total, item count ±1,
 //               ladder status, and "N of M totals match, K auto-linkable" (needs a vision model)
 //   items       tests/fixtures/llm/items-eval.json through the item prompt: subcategory + product accuracy
+//   chat        tests/fixtures/llm/chat/eval.json through the app's tool loop on the demo database:
+//               "tool chosen correctly n/10, amount cited n/10" (Phase 8)
+//   narration   "Waar ging het geld heen?" for the last three demo cycles: "validated n/3"; --corrupt feeds an
+//               invented amount and expects 0/3 (the check must reject it)
+// chat and narration need the app's SQLite migrations, which only load under jest, so they run the opt-in suite
+// src/integrations/llm/__tests__/chat.eval.test.ts with the provider in the environment.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import providers from '../config/providers.json';
@@ -91,13 +98,28 @@ async function receipts(call: Call) {
   console.log(`receipt: ${totals} of ${dirs.length} totals match, ${linkable} auto-linkable`);
 }
 
+function inJest(which: 'chat' | 'narration') {
+  const providerId = arg('provider') ?? 'deepseek';
+  const baseUrl = arg('base-url') ?? providers.find((p) => p.id === providerId)?.base_url;
+  const key = arg('key') ?? process.env.LLM_KEY;
+  const model = arg('model');
+  if (!key || !model || !baseUrl) throw new Error('need --key (or LLM_KEY), --model, and --base-url for a custom provider');
+  const env = { ...process.env, KOMPAS_LLM_EVAL: '1', LLM_PROVIDER: providerId, LLM_BASE_URL: baseUrl, LLM_KEY: key, LLM_MODEL: model, LLM_CORRUPT: process.argv.includes('--corrupt') ? '1' : '0' };
+  const r = spawnSync('npx', ['jest', 'src/integrations/llm/__tests__/chat.eval.test.ts', '-t', which === 'chat' ? 'chat:' : 'narration:', '--runInBand'], { env, stdio: 'inherit', shell: process.platform === 'win32' });
+  if (r.status !== 0) throw new Error(`${which} eval failed`);
+}
+
 async function main() {
   const task = arg('task') ?? 'categorise';
   const tasks: Record<string, (c: Call) => Promise<void>> = { categorise, items, receipt: receipts };
-  const run = task === 'all' ? Object.keys(tasks) : [task];
-  if (run.some((t) => !tasks[t])) throw new Error(`--task must be categorise, receipt, items or all (got ${task})`);
+  const jestTasks = ['chat', 'narration'] as const;
+  const run = task === 'all' ? [...Object.keys(tasks), ...jestTasks] : [task];
+  if (run.some((t) => !tasks[t] && !(jestTasks as readonly string[]).includes(t))) throw new Error(`--task must be categorise, receipt, items, chat, narration or all (got ${task})`);
   const call = caller();
-  for (const t of run) await tasks[t](call);
+  for (const t of run) {
+    if (tasks[t]) await tasks[t](call);
+    else inJest(t as (typeof jestTasks)[number]);
+  }
 }
 
 main().catch((e) => {

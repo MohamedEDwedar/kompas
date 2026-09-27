@@ -297,6 +297,8 @@ export const expectedCategory = (got: string, expected: string, lang?: Lang) => 
 // 14:00."). `when` is the raw Dutch backup-label source (like accountsCount's dayLabel); only the demo's
 // own "gisteren 14:00" is a literal dictionary entry.
 export const restoreBody = (when: string, lang?: Lang) => tr(`Dit vervangt alle gegevens op deze telefoon met de back-up van ${when}.`, lang);
+// The same dialog for a backup file whose name carries no date (renamed by the owner): it names the file.
+export const restoreBodyFile = (fileName: string, lang?: Lang) => tr(`Dit vervangt alle gegevens op deze telefoon met het back-upbestand ${fileName}.`, lang);
 
 // Sheet/ProviderPicker's API-key field label ("API-sleutel (DeepSeek)"). `provider` is the provider's
 // displayName (config/providers.json, not translated); only "DeepSeek" is a literal dictionary entry —
@@ -332,12 +334,24 @@ export const wishTitle = (name: string, cents: number, lang?: Lang) => tr(`${nam
 export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd op ${dayLabel}`, lang);
 // WishDecide's "Nog 7 dagen" toast ("Nog 7 dagen, tot 20 sep"): literal for the demo's own 7/"20 sep" pair.
 export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`Nog ${n} dagen, tot ${dayLabel}`, lang);
+// Phase 6b wishlist (§15.5): the Wish sheet's toast and WishDecide's Gekocht toast (the category name is translated
+// on its own, the named() placeholder technique).
+// Phase 6b payday banner (§15.2): "Salaris ontvangen. Zet € 250 apart voor Buffer." / "Periodieke overboeking op de 25e".
+export const salaryReceivedSetAside = (amount: string, goal: string, lang?: Lang) => tr(`Salaris ontvangen. Zet ${amount} apart voor ${goal}.`, lang);
+export const standingOrderOn = (day: number, lang?: Lang) => tr(`Periodieke overboeking op de ${day}e`, lang);
+// Phase 6b weekly review (§15.6): "Top 3: Albert Heijn € 67, …" and an upcoming row "Odido, 15 sep".
+export const topMerchants = (rows: { name: string; amount: string }[], lang?: Lang) => tr(`Top 3: ${rows.map((r) => `${r.name} ${r.amount}`).join(', ')}`, lang);
+export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => tr(`${label}, ${dayLabel}`, lang);
+// First-run checklist (kompas-ui-spec.md §5.1): "Nog 3 stappen" and "1 van 4".
+export const stepsToGo = (n: number, lang?: Lang) => tr(`Nog ${n} ${plural(n, 'stap', 'stappen')}`, lang);
+export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} van ${total}`, lang);
+export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd tot ${dayLabel}`, lang);
+export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, genoteerd als NAME', lang).replace('NAME', tr(categoryLabel, lang));
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
-// SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): literal for the demo's own two order
-// counts (bol.com 6, Thuisbezorgd 3); any other n degrades to a partial token pass.
-export const senderAdded = (n: number, lang?: Lang) => tr(`Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
+// SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): any count (10-extra-i18n.html rule), one singular.
+export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Afzender toegevoegd, 1 bestelling gelezen' : `Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
 // LiabilityCard's "Volgende termijn"/"Laatste betaling" values ("€ 103,00 · 5 okt"): amount is an
@@ -374,6 +388,15 @@ export const endsOn = (dayLabel: string, lang?: Lang) => tr(`loopt af ${dayLabel
 // "opzegtermijn 30 dagen" / "overstappen 12 nov – 31 dec" / "maandelijks opzegbaar" / "loopt af 1 jun" —
 // each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4).
 export const perMonthNote = (amount: string, noteNl: string, lang?: Lang) => tr(`${amount} per maand · ${noteNl}`, lang);
+// Phase 6a Task 10 (F24): a real contract's second line, composed from its own dates (the five shapes above).
+// The amount prefix is left off when no fixed cost is linked. Day labels are Dutch-source (formatDay 'nl').
+const contractLine = (amount: string | null, noteNl: string, lang?: Lang) => tr(amount ? `${amount} per maand · ${noteNl}` : noteNl, lang);
+export const contractNotice = (amount: string | null, days: number, lang?: Lang) => contractLine(amount, `opzegtermijn ${days} dagen`, lang);
+export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `overstappen ${from} – ${to}`, lang);
+export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `loopt af ${day}, opzegtermijn ${days} dagen` : `loopt af ${day}`, lang);
+export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'maandelijks opzegbaar', lang);
+// Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
+export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Melding 14 dagen vóór de opzegdeadline (${deadlineDay}) en op de dag zelf.`, lang);
 
 // PlanIncome's primary-source subtitle ("maandelijks, 24e", prototype/parts/4b-extra-screens.html:173).
 // A dictionary literal for the demo's own day (added via the design-change path, task-5-fix1.md ruling
@@ -513,3 +536,81 @@ export const connectionsSummary = (connections: number, accounts: number, lang?:
 export const leaksIntro = (amount: string, lang?: Lang) => tr(`Kleine, vaak terugkerende uitgaven. Samen ${amount} deze periode.`, lang);
 // InsightsCategory's chart legend over the real median and Nibud reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Doorgetrokken lijn: jouw mediaan ${median} · gestippeld: Nibud ${reference}`, lang);
+
+// Plan → Budgetten's Nibud line ("Nibud: alleen, € 2.000–2.750", §5.11). The band is its own dictionary entry
+// ("tot € 2.000", "meer dan € 3.500"), so it is translated apart and put in the rule's place.
+const HOUSEHOLD_NL = { single: 'alleen', couple: 'samen', 'family-2': 'gezin' } as const;
+export const INCOME_BAND_NL = { 'tot-2000': 'tot € 2.000', '2000-2750': '€ 2.000–2.750', '2750-3500': '€ 2.750–3.500', 'meer-3500': 'meer dan € 3.500' } as const;
+export const nibudProfileLine = (household: keyof typeof HOUSEHOLD_NL, band: keyof typeof INCOME_BAND_NL, lang?: Lang) =>
+  tr(`Nibud: ${HOUSEHOLD_NL[household]}, BAND`, lang).replace('BAND', tr(INCOME_BAND_NL[band], lang));
+// Sheet/BudgetEdit's meta ("Nibud € 420 · jouw mediaan € 540"); "—" where either is unknown.
+export const nibudAndMedian = (nibud: string, median: string, lang?: Lang) => tr(`Nibud ${nibud} · jouw mediaan ${median}`, lang);
+// The mid-cycle leak alert (§5.22, phone spec §12.2 leak_summary): the prototype inbox's own two lines. The leak's
+// name is translated apart (the receipt-kinds leak has a Dutch name) and put in the rule's place.
+export const leakAlertTitle = (name: string, amount: string, lang?: Lang) => tr(`NAME: ${amount} deze periode`, lang).replace('NAME', tr(name, lang));
+export const leakAlertBody = (count: number, median: string, lang?: Lang) => tr(`${count} keer, mediaan ${median}. Grootste lek.`, lang);
+
+// ---- Phase 6a: alert and notification copy (kompas-ui-spec.md §10, §5.48; phone spec §12.3 tone rules) ----------
+// Names the owner or a bank chose (a fixed cost, a merchant, a category label) are translated apart and put in
+// the rule's place (NAME), so a Dutch category label reads in the app's language too.
+const named = (sentence: string, name: string, lang?: Lang) => tr(sentence, lang).replace('NAME', tr(name, lang));
+const WEEKDAY_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'] as const;
+export const weekdayOf = (iso: string, lang?: Lang) => tr(WEEKDAY_NL[new Date(`${iso}T12:00:00Z`).getUTCDay()], lang);
+export const allowanceToday = (euros: string, lang?: Lang) => tr(`${euros} vandaag`, lang);
+export const daysToPayday = (days: number, fixedCovered: boolean, lang?: Lang) =>
+  tr(fixedCovered ? `Nog ${days} dagen tot salaris. Vaste lasten zijn gedekt.` : `Nog ${days} dagen tot salaris.`, lang);
+export const commitmentOn = (label: string, amount: string, weekdayNl: string, lang?: Lang) => named(`NAME ${amount} op ${weekdayNl}`, label, lang).replace(weekdayNl, tr(weekdayNl, lang));
+export const balanceAfterFixed = (amount: string, lang?: Lang) => tr(`Saldo na overige vaste lasten: ${amount}.`, lang);
+export const commitmentAtRisk = (label: string, lang?: Lang) => named('NAME komt in de knel', label, lang);
+export const shortOn = (weekdayNl: string, amount: string, lang?: Lang) => tr(`Op ${weekdayNl} kom je ${amount} tekort. Open Kompas voor opties.`, lang).replace(weekdayNl, tr(weekdayNl, lang));
+export const setAsideFor = (amount: string, goal: string, lang?: Lang) => named(`Zet ${amount} apart voor NAME.`, goal, lang);
+export const savingsExpectedAfter = (amount: string, goal: string, dayNl: string, lang?: Lang) => named(`${amount} naar NAME verwacht na ${dayNl}.`, goal, lang);
+export const incomeExpectedOn = (amount: string, day: number, lang?: Lang) => tr(`${amount} verwacht op de ${day}e.`, lang);
+export const aheadOfPace = (label: string, lang?: Lang) => named('NAME loopt voor op schema', label, lang);
+export const overBudget = (label: string, lang?: Lang) => named('NAME boven budget', label, lang);
+export const spentOf = (spent: string, limit: string, lang?: Lang) => tr(`${spent} van ${limit} uitgegeven.`, lang);
+export const newFixedCost = (label: string, amount: string, lang?: Lang) => named(`Nieuwe vaste last gevonden: NAME ${amount}`, label, lang);
+export const seenTimesLast = (times: number, dayNl: string, lang?: Lang) => tr(`Gezien ${times}×, laatste ${dayNl}. Bevestig in Plan.`, lang);
+export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} niet gezien`, label, lang);
+export const expectedOnDay = (dayNl: string, lang?: Lang) => tr(`Verwacht op ${dayNl}.`, lang);
+export const amountAt = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount}`, label, lang);
+export const twiceYourMedian = (median: string, lang?: Lang) => tr(`Meer dan twee keer je mediaan hier (${median}).`, lang);
+export const largeExpense = (label: string, amount: string, lang?: Lang) => named(`Grote uitgave: NAME ${amount}`, label, lang);
+export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — beslis nu`, label, lang);
+export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Past nu binnen je dagbudget (${euros}).` : `Past nu niet binnen je dagbudget (${euros}).`, lang);
+export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minuten. ${todo} transacties om in te delen.`, lang);
+const CONTRACT_KIND_NL: Record<string, string> = { energie: 'Energiecontract', zorg: 'Zorgverzekering', telefoon: 'Telefoonabonnement', internet: 'Internetabonnement', verzekering: 'Verzekering' };
+export const contractEndsOn = (kind: string, label: string, dayNl: string, lang?: Lang) => named(`NAME loopt af op ${dayNl}`, CONTRACT_KIND_NL[kind] ?? label, lang);
+export const noticeUntilCompare = (dayNl: string, lang?: Lang) => tr(`Opzegtermijn tot ${dayNl}. Vergelijk aanbieders.`, lang);
+export const liabilityOn = (label: string, amount: string, dayNl: string, lang?: Lang) => named(`NAME ${amount} op ${dayNl}`, label, lang);
+export const balanceShortForInstalment = (lang?: Lang) => tr('Je saldo na vaste lasten dekt deze termijn niet.', lang);
+export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME over ${days} dagen, niet gedekt`, label, lang);
+export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} verwacht.`, lang);
+export const bankExpiresIn = (days: number, lang?: Lang) => tr(`Bankkoppeling verloopt over ${days} dagen`, lang);
+export const receiptToCheck = (merchant: string, lang?: Lang) => named('Bon van NAME te controleren', merchant, lang);
+export const sourceFailing = (source: string, lang?: Lang) => named('NAME haalt geen bonnen op', source, lang);
+export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Periode ${from} – ${to} afgesloten`, lang);
+export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Inkomen ${income}, uitgegeven ${spent}, gespaard ${saved}.`, lang);
+export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas is ${days} dagen niet bijgewerkt`, lang);
+
+
+// Phase 6c inbox rows (4-insights-settings.html "Eerder"): any shop and amount through the anchored rules in
+// 9-i18n.html/8-ar.html; amounts already formatted (formatCents).
+export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} niet gezien op je bankrekening`, lang);
+export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => tr(`${label}: ${from} → ${to}`, lang);
+export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
+/** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
+export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
+
+// Phase 7: the store login screen's header ("Log in bij Jumbo; daarna keer je vanzelf terug.") for any store.
+export const loginAt = (store: string, lang?: Lang) => named('Log in bij NAME; daarna keer je vanzelf terug.', store, lang);
+
+// Phase 7 Settings → Bonnen: a store's last sync ("13:58" today, else "5 sep"; "—" before the first) and its
+// receipts this period; mail's orders this period; the toast after a store login.
+export const lastSyncReceipts = (whenNl: string, n: number, lang?: Lang) => tr(`laatste sync ${whenNl} · ${n} ${plural(n, 'bon', 'bonnen')}`, lang);
+export const mailOrders = (n: number, lang?: Lang) => tr(`bestellingen van goedgekeurde afzenders · ${n} deze periode`, lang);
+export const storeConnected = (store: string, lang?: Lang) => named('NAME gekoppeld', store, lang);
+
+// Sheet/PurchaseAssign's meta ("Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?"): any
+// provider, amount (formatted) and Dutch day label.
+export const paymentSeenFor = (provider: string, amount: string, dayNl: string, lang?: Lang) => tr(`${provider}-betaling van ${amount} gezien op ${dayNl}. Bij welke aankoop hoort die?`, lang);

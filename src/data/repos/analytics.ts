@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { leakInputs } from './leaks';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
@@ -10,6 +11,8 @@ import { getSetting } from './settings';
 import type { LeakInput } from '@/engine/leaks';
 import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
+import { basketCompare } from '@/engine/basket';
+import { listPricedLines, storeLabel } from './products';
 
 // ponytail: the spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before
 // Phase 4 — in demo mode every function here returns a slice of the demo analytics module regardless of
@@ -115,7 +118,17 @@ const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number
 
 export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
   if (demo) return analyticsFor(demo).subcats;
+  return groceriesTreeOf(await loadAnalyticsInput(db, cycle));
+}
+
+/** Insights → Boodschappen: the tree and the "zonder bon" remainder from one load of the analytics input. */
+export async function getGroceries(db: Db, cycle: Cycle, demo: boolean): Promise<{ subcats: typeof demoAnalytics.subcats; withoutReceipt: { cents: number; pct: number } }> {
+  if (demo) return { subcats: analyticsFor(demo).subcats, withoutReceipt: analyticsFor(demo).withoutReceipt };
   const i = await loadAnalyticsInput(db, cycle);
+  return { subcats: groceriesTreeOf(i), withoutReceipt: withoutReceiptOf(i) };
+}
+
+function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
   const g = spendTree(i).find((n) => n.key === 'boodschappen');
   const r = ranked(i, 'subcategory', 'boodschappen', i.current);
   return (g?.children ?? []).filter((c) => !c.noReceipt).map((c) => {
@@ -125,9 +138,20 @@ export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Pro
 }
 
 /** The groceries level-2 remainder ("Zonder bon"): bank spend no linked receipt explains. */
+/** Phase 9 (F27) Insights → Boodschappen "Mandje vergelijken": the staples basket per chain over 12 months. */
+export async function getBasket(db: Db, now: Date, demo: boolean): Promise<typeof demoAnalytics.basket> {
+  if (demo) return analyticsFor(demo).basket;
+  const lines = await listPricedLines(db, addDays(now.toISOString().slice(0, 10), -400));
+  return basketCompare(lines, now).map((r) => ({ store: storeLabel(r.store), coverage: Math.round(r.coverage * 100), cents: r.totalCents }));
+}
+
 export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean): Promise<{ cents: number; pct: number }> {
   if (demo) return analyticsFor(demo).withoutReceipt;
-  const g = spendTree(await loadAnalyticsInput(db, cycle)).find((n) => n.key === 'boodschappen');
+  return withoutReceiptOf(await loadAnalyticsInput(db, cycle));
+}
+
+function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
+  const g = spendTree(i).find((n) => n.key === 'boodschappen');
   const rest = g?.children?.find((c) => c.noReceipt);
   return rest ? { cents: rest.totalCents, pct: Math.round(rest.shareOfParent * 100) } : { cents: 0, pct: 0 };
 }
@@ -233,8 +257,9 @@ export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'ye
   return out;
 }
 
-export async function getLeaks(_db: Db, _cycle: Cycle, demo: boolean): Promise<LeakInput[]> {
-  return analyticsFor(demo).leaks;
+export async function getLeaks(db: Db, cycle: Cycle, demo: boolean): Promise<LeakInput[]> {
+  if (demo) return analyticsFor(demo).leaks;
+  return leakInputs(db, (await getSetting<number>(db, 'payday')) ?? null, cycle);
 }
 
 export async function getHealthSeries(_db: Db, demo: boolean): Promise<typeof demoAnalytics.health> {

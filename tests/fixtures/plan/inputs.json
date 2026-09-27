@@ -1,0 +1,20 @@
+{
+  "incomeCents": 320000,
+  "fixedDueCents": 183000,
+  "provisionsCents": 16500,
+  "savingsTargetCents": 25000,
+  "days": 31,
+  "commitments": [
+    { "id": 1, "label": "Huur", "amountCents": 115000 },
+    { "id": 7, "label": "Sportschool", "amountCents": 2900 }
+  ],
+  "categories": [
+    { "key": "boodschappen", "limitCents": 48000, "medianCents": 54000, "referenceCents": 42000, "snackShareCents": 7100 },
+    { "key": "uiteten", "limitCents": 9000, "medianCents": 11000, "referenceCents": null },
+    { "key": "bezorgd", "limitCents": 6000, "medianCents": 5800, "referenceCents": null },
+    { "key": "koffie", "limitCents": 4000, "medianCents": 3800, "referenceCents": null },
+    { "key": "vervoer", "limitCents": 12000, "medianCents": 9500, "referenceCents": 11000 },
+    { "key": "kleding", "limitCents": 15000, "medianCents": 12000, "referenceCents": null },
+    { "key": "overig", "limitCents": 8000, "medianCents": 4000, "referenceCents": null }
+  ]
+}

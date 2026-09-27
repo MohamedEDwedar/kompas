@@ -18,10 +18,12 @@ import { useSaveProvision } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 
 // The potje the sheet edits (Plan → Potjes & kalender); absent for a new one.
-export interface ProvisionEditRow { id: number; label: string; annualAmountCents: number; nextDue: string | null }
+export interface ProvisionEditRow { id: number; label: string; annualAmountCents: number; nextDue: string | null; kind?: (typeof KIND_VALUES)[number] }
 
 const MONTH_OPTIONS = ['april', 'oktober', 'anders'] as const;
 const KIND_OPTIONS = ['kosten', 'inkomen', 'admin'] as const;
+// The stored Soort (provisions.kind) in segment order.
+const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const;
 
 // prototype/parts/5b-extra-sheets.html:42-53 Sheet/ProvisionEdit. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent) — the "Per maand opzij" card recomputes live from the yearly amount, same as
@@ -40,7 +42,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
   const dueMonth = edit?.nextDue ? Number(edit.nextDue.slice(5, 7)) : null;
   const [month, setMonth] = useState(edit ? (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) : 0);
   const [error, setError] = useState<string | null>(null);
-  const [kind, setKind] = useState(0);
+  const [kind, setKind] = useState(Math.max(0, KIND_VALUES.indexOf(edit?.kind ?? 'kosten')));
   const monthlyCents = yearlyCents != null ? Math.round(yearlyCents / 12) : 0;
 
   // The next first-of-month for april (0) or oktober (1); "anders" keeps the stored date.
@@ -59,7 +61,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
     const nextDue = edit && month === (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) ? edit.nextDue : nextDueFor(month);
     closeSheet();
     try {
-      await save.mutateAsync({ ...(edit && { id: edit.id }), label, annualAmountCents: yearlyCents, nextDue });
+      await save.mutateAsync({ ...(edit && { id: edit.id }), label, annualAmountCents: yearlyCents, nextDue, kind: KIND_VALUES[kind] });
       toast(t('opgeslagen', lang));
     } catch (e) {
       log.error('plan.provision save failed', String(e));

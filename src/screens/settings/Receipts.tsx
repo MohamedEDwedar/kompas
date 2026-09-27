@@ -9,11 +9,18 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useReceiptSources, type ReceiptSourceRow } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
+import { storeConnected } from '@/i18n/compose';
+import { useQueryClient } from '@tanstack/react-query';
+import { useOverlay } from '@/state/overlay';
+import { sourceById } from '@/integrations/receipts/registry';
+import { webviewLogin } from '@/state/webviewLogin';
+import { runAppSync } from '@/services/sync/appSync';
+import { log } from '@/lib/log';
 
 // prototype/parts/4-insights-settings.html:174-188 (Screen/SettingsReceipts). Each row is `.row.two`
 // (ListRow `two`, 64px; D1 ruling: min-height rows keep List's default -1px border trick — no `autoHeight`):
 // a name + optional status chip on l1, a sub line on l2, and an optional text button on the right. Only
-// Jumbo's "Inloggen" and e-mail's "Beheer" have a real destination in the prototype (`go('settings-webview')`
+// Jumbo's "Inloggen" (demo) and e-mail's "Beheer" have a real destination in the prototype (`go('settings-webview')`
 // / `go('settings-mail')`); Lidl/Albert Heijn's "Uitloggen" has no `onclick` at all there, so it stays
 // inert here too rather than inventing a toast copy nothing in i18n defines (ruling 0 — task-5-brief.md
 // says "text buttons toast in demo", but the prototype itself never wires Uitloggen to anything).
@@ -22,7 +29,7 @@ function SourceRow({ row, onAction }: { row: ReceiptSourceRow; onAction?: () => 
     <ListRow
       two
       title={row.name}
-      chip={row.status ? { label: row.status, status: 'fine' } : undefined}
+      chip={row.status ? { label: row.status, status: row.tone ?? 'fine' } : undefined}
       sub={row.sub}
       right={row.action && <Button label={row.action.label} variant="text" onPress={onAction} />}
     />
@@ -34,7 +41,39 @@ export function Receipts() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const rows = useReceiptSources();
+  const demo = useSession((s) => s.demo);
+  const client = useQueryClient();
+  const { showToast } = useOverlay();
   if (!rows) return null;
+
+  // Phase 7: outside demo a store logs in through its page in the WebView, then syncs at once; the prototype's
+  // "Uitloggen" (inert in the demo) logs out. Closing the login page cancels it without a message.
+  const login = async (id: 'lidl' | 'ah' | 'jumbo') => {
+    const src = sourceById(id)!;
+    try {
+      // Lidl and AH open their login page; Jumbo (Phase 9) has none and asks in the same screen's form.
+      await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }), askCredentials: (o) => webviewLogin.startCredentials({ ...o, sourceId: id }) });
+    } catch (e) {
+      if ((e as Error).message !== 'cancelled') {
+        log.error('receipts.login failed', String(e));
+        showToast(t('koppelen-mislukt-probeer-het-opnieuw', lang));
+      }
+      return;
+    }
+    showToast(storeConnected(src.displayName, lang));
+    void client.invalidateQueries();
+    await runAppSync('manual').catch((e) => log.error('receipts.first sync failed', String(e)));
+  };
+  const logout = async (id: 'lidl' | 'ah' | 'jumbo') => {
+    await sourceById(id)!.logout().catch((e) => log.error('receipts.logout failed', String(e)));
+    void client.invalidateQueries();
+  };
+  const actionFor = (row: ReceiptSourceRow) => {
+    const store = row.source === 'lidl' || row.source === 'ah' || row.source === 'jumbo' ? row.source : null;
+    if (row.action?.kind === 'manage') return () => router.push('/settings/mail');
+    if (demo || !store) return row.action?.kind === 'login' ? () => router.push('/settings/receipts/login/jumbo') : undefined;
+    return row.action?.kind === 'login' ? () => { void login(store); } : () => { void logout(store); };
+  };
 
   return (
     <View testID="screen-settings-receipts" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -48,11 +87,7 @@ export function Receipts() {
               <SourceRow
                 key={row.name}
                 row={row}
-                onAction={
-                  row.action?.kind === 'login' ? () => router.push('/settings/receipts/login/jumbo')
-                  : row.action?.kind === 'manage' ? () => router.push('/settings/mail')
-                  : undefined
-                }
+                onAction={actionFor(row)}
               />
             ))}
           </List>

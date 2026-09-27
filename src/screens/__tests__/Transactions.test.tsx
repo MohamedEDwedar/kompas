@@ -1,5 +1,5 @@
-import { render, fireEvent } from '@testing-library/react-native';
-import { Transactions, groupByDay, filterRows } from '../Transactions';
+import { act, render, fireEvent } from '@testing-library/react-native';
+import { sliceGroups, Transactions, groupByDay, filterRows } from '../Transactions';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { accounts, transactions } from '@/data/schema';
 import { listTransactions } from '@/data/repos/transactions';
@@ -171,4 +171,24 @@ test('outside demo the Rekening chip steps through the accounts and filters the 
   await fireEvent.press(getByText('bunq •••• 9012'));
   expect(mockUseTransactions).toHaveBeenLastCalledWith({});
   useSession.setState({ demo: true });
+});
+
+// Phase 9 Task 5 (§19): a long history renders in slices — the first 100 rows, the next 100 when the list
+// nears its end — while search and "Te controleren" still see every row.
+test('sliceGroups keeps whole days up to the row budget, cutting only the last day', () => {
+  const g = (label: string, n: number) => ({ label, subtotalCents: 0, rows: Array.from({ length: n }, (_, i) => row({ id: i, dateLabel: label })) });
+  const out = sliceGroups([g('a', 60), g('b', 60), g('c', 10)], 100);
+  expect(out.map((x) => [x.label, x.rows.length])).toEqual([['a', 60], ['b', 40]]);
+  expect(sliceGroups([g('a', 3)], 100).map((x) => x.rows.length)).toEqual([3]);
+});
+
+test('250 rows: 100 render, scrolling near the end shows 100 more; search still finds a row not yet shown', async () => {
+  const many = Array.from({ length: 250 }, (_, i) => row({ id: i + 1, name: `Shop ${i + 1}`, searchHaystack: `shop ${i + 1}`, dateLabel: `day ${Math.floor(i / 5)}` }));
+  const { getAllByTestId, getByTestId, getByPlaceholderText, getByText } = await renderScreen(many);
+  expect(getAllByTestId(/^tx-row-/)).toHaveLength(100);
+  const scroll = getByTestId('tab-scroll');
+  await act(async () => { fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 9000 }, contentSize: { height: 10000 }, layoutMeasurement: { height: 800 } } }); });
+  expect(getAllByTestId(/^tx-row-/)).toHaveLength(200);
+  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'shop 240');
+  expect(getByText('Shop 240')).toBeTruthy();
 });

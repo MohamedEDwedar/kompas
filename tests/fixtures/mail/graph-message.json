@@ -1,0 +1,17 @@
+{
+ "_source": "docs",
+ "id": "AAMk1",
+ "from": {
+  "emailAddress": {
+   "name": "Coolblue",
+   "address": "no-reply@coolblue.nl"
+  }
+ },
+ "subject": "Bevestiging van je bestelling",
+ "receivedDateTime": "2026-09-10T18:02:00Z",
+ "hasAttachments": false,
+ "body": {
+  "contentType": "html",
+  "content": "<html><body><p>Bedankt voor je bestelling!</p><p>Bestelnummer: 1027443188</p><table><tr><td>Sneakers maat 43</td><td>&euro; 89,95</td></tr><tr><td>Sokken 3-pack</td><td>&euro; 13,05</td></tr></table><p><b>Totaal &euro; 103,00</b></p><p>Betaalwijze: Klarna &ndash; betaal in 3 delen</p></body></html>"
+ }
+}

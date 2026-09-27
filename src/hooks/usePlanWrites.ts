@@ -1,5 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
+import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
+import { deactivateContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
+import { addWish, decideWish } from '@/data/repos/wishlist';
+import { addCashLog } from '@/data/repos/cashLog';
+import { markReviewCompleted } from '@/data/repos/review';
+import { blockSender, confirmSender } from '@/integrations/mail/senders';
+import { readSender } from '@/integrations/mail/sync';
+import { dismissPurchase, getPurchaseByTransaction, settlePurchaseOffBank } from '@/data/repos/purchases';
+import { categories, wishlist } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
+import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
   confirmAllSure, confirmCandidate, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
   type CandidateKind, type CandidatePatch, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
@@ -22,3 +34,60 @@ export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => de
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents));
+export const useSaveNibudProfile = () => usePlanWrite((db, v: NibudProfile) => saveNibudProfile(db, v));
+
+// A change that moves a reminder (a contract's dates, a wish's decide day) runs the rules again; the schedule follows.
+export async function afterAlertInputChange(db: Db) {
+  await evaluateAlerts(db, new Date());
+  requestReschedule(getDb);
+}
+export const useSaveContract = () => usePlanWrite(async (db, v: ContractInput) => {
+  const id = await upsertContract(db, v);
+  await afterAlertInputChange(db);
+  return id;
+});
+export const useDeactivateContract = () => usePlanWrite(async (db, id: number) => {
+  await deactivateContract(db, id);
+  await afterAlertInputChange(db);
+});
+
+// Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
+export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
+  const [cat] = v.categoryKey ? await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey)) : [];
+  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId: cat?.id ?? null, url: v.url }, new Date());
+  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
+  await afterAlertInputChange(db);
+  return { id, decideAfter: row.decideAfter };
+});
+/** Returns the new decide day for 'wait'. */
+export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
+  const next = await decideWish(db, v.id, v.outcome, new Date());
+  await afterAlertInputChange(db);
+  return next;
+});
+
+// Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
+export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {
+  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
+  if (!cat) throw new Error(`unknown category ${v.categoryKey}`);
+  return addCashLog(db, { amountCents: v.amountCents, categoryId: cat.id, note: v.note, source: 'manual' }, new Date());
+});
+
+// Phase 6b (§15.6): "Klaar" on the weekly review — the week is done, the note joins the cycle, the reminder goes.
+export const useCompleteReview = () => usePlanWrite(async (db, note: string | null) => {
+  await markReviewCompleted(db, new Date(), note);
+  requestReschedule(getDb);
+});
+
+// Phase 6c (§25.3): a proposed sender from Plan → Te bevestigen → E-mail is read from now on, or never proposed again.
+export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())));
+export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id));
+
+// Phase 6c (§25.4 step 6): the pending row's two actions, by the row's transaction id.
+async function purchaseOf(db: Db, txId: number) {
+  const p = await getPurchaseByTransaction(db, txId);
+  if (!p) throw new Error(`no purchase for transaction ${txId}`);
+  return p;
+}
+export const useSettlePurchase = () => usePlanWrite(async (db, txId: number) => settlePurchaseOffBank(db, (await purchaseOf(db, txId)).id));
+export const useDismissPurchase = () => usePlanWrite(async (db, txId: number) => dismissPurchase(db, (await purchaseOf(db, txId)).id));

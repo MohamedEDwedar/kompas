@@ -76,7 +76,7 @@ export function PlanLiabilities() {
         <SectionHeader title={t('aankopen', lang)} />
         <List card>
           {model.purchases.map((p, i) => (
-            <PurchaseRow key={i} p={p} onPress={p.route ? () => router.push(p.route as Href) : undefined} />
+            <PurchaseRow key={i} p={p} onPress={p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined} />
           ))}
         </List>
 

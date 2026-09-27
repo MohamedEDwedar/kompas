@@ -40,6 +40,19 @@ export function groupByDay(rows: TxRowModel[]): DayGroup[] {
 // The list's two filters. "Te controleren" keeps exactly the rows flagged `needs_review` — the same flag
 // the "?" chip shows and listTransactions({ needsReview }) filters on — which is what Weekly review's
 // "N transacties zonder categorie" cleanup link opens (/transactions?review=1, closeout #41).
+/** Phase 9 (§19): the first `budget` rows, whole days first; only the last day may be cut. */
+export function sliceGroups(groups: DayGroup[], budget: number): DayGroup[] {
+  const out: DayGroup[] = [];
+  let left = budget;
+  for (const g of groups) {
+    if (left <= 0) break;
+    out.push(g.rows.length <= left ? g : { ...g, rows: g.rows.slice(0, left) });
+    left -= g.rows.length;
+  }
+  return out;
+}
+const SLICE = 100;
+
 export function filterRows(rows: TxRowModel[], query: string, reviewOnly: boolean): TxRowModel[] {
   const q = query.trim().toLowerCase();
   return rows.filter((r) => (!reviewOnly || r.needsReview) && (!q || r.searchHaystack.includes(q)));
@@ -70,7 +83,12 @@ export function Transactions() {
 
   const filtered = useMemo(() => filterRows(rows ?? [], query, reviewOnly), [rows, query, reviewOnly]);
 
-  const groups = useMemo(() => groupByDay(filtered), [filtered]);
+  const allGroups = useMemo(() => groupByDay(filtered), [filtered]);
+  // Phase 9: every row is loaded (search and the review count need them all) but only a slice is drawn.
+  const [shown, setShown] = useState(SLICE);
+  useEffect(() => setShown(SLICE), [query, reviewOnly, accountIdx]);
+  const groups = useMemo(() => sliceGroups(allGroups, shown), [allGroups, shown]);
+  const more = shown < filtered.length ? () => setShown((n) => n + SLICE) : undefined;
 
   function openRow(tx: TxRowModel) {
     router.push(tx.kind === 'purchase' ? `/purchases/${tx.id}` : `/transactions/${tx.id}`);
@@ -80,7 +98,7 @@ export function Transactions() {
   const isEmptyDataset = state === 'empty' || (rows?.length === 0 && !query);
 
   return (
-    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)}>
+    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)} onEndReached={more}>
       <SearchField value={query} onChange={setQuery} placeholder={t('zoek-winkel-of-omschrijving', lang)} />
       {!isEmptyDataset && (
         <ScrollView
@@ -112,7 +130,7 @@ export function Transactions() {
           action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
           paddingTop={96}
         />
-      ) : rows === undefined ? null : groups.length === 0 ? (
+      ) : rows === undefined ? null : allGroups.length === 0 ? (
         <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
       ) : (
         <>

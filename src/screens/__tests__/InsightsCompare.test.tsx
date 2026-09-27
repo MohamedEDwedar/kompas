@@ -6,6 +6,8 @@ import { useSession } from '@/state/session';
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: mockBack }) }));
 jest.mock('@/hooks/useCompare', () => ({ useCompare: jest.fn() }));
+let mockNarration: { text: string; chip: string } | null = null;
+jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 const mockUseCompare = useCompare as unknown as jest.Mock;
 
 const MODEL: CompareModel = {
@@ -56,4 +58,16 @@ test('outside demo the narration is "Nothing yet", never the demo sentence', asy
   const { getByText, queryByText } = await render(<InsightsCompare />);
   expect(queryByText(/Your variable spending was € 642/)).toBeNull();
   expect(getByText('Nothing yet')).toBeTruthy();
+});
+
+// Phase 8 Task 9: outside demo the model's checked narration shows, with the tools it was built from.
+test('outside demo a checked narration shows with its source chip', async () => {
+  mockNarration = { text: 'Je variabele uitgaven waren € 642.', chip: 'looked up: period overview, movers, compare periods' };
+  useSession.setState({ demo: false, lang: 'en' });
+  mockUseCompare.mockReturnValue({ data: MODEL });
+  const { getByText, queryByText } = await render(<InsightsCompare />);
+  expect(getByText('Je variabele uitgaven waren € 642.')).toBeTruthy();
+  expect(getByText('looked up: period overview, movers, compare periods')).toBeTruthy();
+  expect(queryByText('Nothing yet')).toBeNull();
+  mockNarration = null;
 });

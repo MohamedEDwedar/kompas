@@ -6,7 +6,8 @@ import { syncBank, type SyncBankResult } from '@/integrations/bank/syncBank';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { log } from '@/lib/log';
 
-export type SyncTrigger = 'open' | 'foreground' | 'manual';
+// Phase 9: 'background' is the opt-in OS task — throttled like 'open', never forced.
+export type SyncTrigger = 'open' | 'foreground' | 'manual' | 'background';
 export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[] }
 
@@ -16,8 +17,9 @@ export interface SyncDeps {
   bankClient: () => Promise<EbClient | null>;
   steps: {
     rolloverCyclesIfNeeded: (db: Db, now: Date) => Promise<unknown>;
-    syncReceipts?: (db: Db, now: Date) => Promise<unknown>;
-    syncMail?: (db: Db, now: Date) => Promise<unknown>;
+    syncReceipts?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
+    /** `force`: a pull-to-refresh reads the mailboxes even inside their 2 h throttle. */
+    syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
@@ -72,10 +74,10 @@ export function createOrchestrator(deps: SyncDeps) {
           s.inserted = bank.newTransactionIds.length;
         }
       }
-      if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now()));
-      if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now()));
+      if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
+      if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
-      await run('alerts', () => evaluateAlerts(db, deps.now()));
+      await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       await run('backup', () => deps.steps.maybeBackup(db, deps.now()));
       deps.invalidate();

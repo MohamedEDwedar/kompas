@@ -323,6 +323,10 @@
             <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2">13:58 · 0 bonnen</div></div><span class="chip fine sm">ok</span></div>
             <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">08:00 · time-out na 30 s</div></div><span class="chip over sm">fout</span></div>
           </div>
+          <!-- Phase 9 (F30): opt-in background sync on real data — best effort, nothing relies on it; hidden in the demo. -->
+          <div class="list card" hidden style="margin-top:16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Achtergrond bijwerken<br><span class="t-meta ink-2">Probeert elke paar uur bij te werken; de app rekent er niet op.</span></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Laatste achtergrondrun: nog niet</div>
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Niet beschikbaar op dit toestel</div>
           <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">Bekijk logboek</button>
           <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Logboek geëxporteerd')">Exporteer logboek</button>
           <!-- Phase 3 Task 10: on real data, this cycle's engine figures as text for a hand check; hidden in the demo. -->

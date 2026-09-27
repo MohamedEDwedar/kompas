@@ -19,10 +19,14 @@ const mockUseConfirmQueue = useConfirmQueue as unknown as jest.Mock;
 const mockConfirm = jest.fn(async (_v: unknown) => undefined);
 const mockDismiss = jest.fn(async (_v: unknown) => undefined);
 const mockConfirmAll = jest.fn(async () => 3);
+const mockConfirmSender = jest.fn(async (_id: number) => ({ parsed: 0 }));
+const mockBlockSender = jest.fn(async (_id: number) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({
   useConfirmCandidate: () => ({ mutateAsync: mockConfirm }),
   useDismissCandidate: () => ({ mutateAsync: mockDismiss }),
   useConfirmAllSure: () => ({ mutateAsync: mockConfirmAll }),
+  useConfirmSender: () => ({ mutateAsync: mockConfirmSender }),
+  useBlockSender: () => ({ mutateAsync: mockBlockSender }),
 }));
 
 function candidate(overrides: Partial<CandidateModel> = {}): CandidateModel {
@@ -205,6 +209,16 @@ test('adding a sender toasts "Sender added, N orders read", blocking toasts "Sen
   await fireEvent.press(getAllByText('Add')[0]);
   expect(useOverlay.getState().toast?.text).toBe('Sender added, 6 orders read');
   await fireEvent.press(getAllByText('Block')[1]);
+  expect(useOverlay.getState().toast?.text).toBe('Sender blocked');
+});
+
+test('outside demo Add confirms that sender and Block blocks it, each through the store with its toast', async () => {
+  const { getAllByText } = await renderScreen(baseModel(), 'mail');
+  await act(async () => { fireEvent.press(getAllByText('Add')[1]); });
+  expect(mockConfirmSender).toHaveBeenCalledWith(2);
+  expect(useOverlay.getState().toast?.text).toBe('Sender added, 0 orders read');
+  await act(async () => { fireEvent.press(getAllByText('Block')[0]); });
+  expect(mockBlockSender).toHaveBeenCalledWith(1);
   expect(useOverlay.getState().toast?.text).toBe('Sender blocked');
 });
 

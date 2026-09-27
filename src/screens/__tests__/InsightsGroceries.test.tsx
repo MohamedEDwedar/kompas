@@ -76,10 +76,20 @@ test('renders the three basket-compare stores in prototype order (Lidl, Jumbo, A
   expect(found).toEqual(wanted);
 });
 
-test('outside demo the basket section is "Nothing yet", with no "30 staples" intro', async () => {
+test('outside demo without enough prices the basket section is "Nothing yet", with no "30 staples" intro', async () => {
   useSession.setState({ state: null, lang: 'en', demo: false });
-  mockUseGroceries.mockReturnValue({ data: MODEL });
+  mockUseGroceries.mockReturnValue({ data: { ...MODEL, basket: [] } });
   const { getByText, queryByText } = await render(<InsightsGroceries />);
   expect(queryByText(/staple groceries/)).toBeNull();
   expect(getByText('Nothing yet')).toBeTruthy();
+});
+
+// Phase 9 Task 3: outside demo the basket comes from the owner's own receipts (engine/basket.ts).
+test('outside demo the basket shows the stores the owner\'s receipts price', async () => {
+  useSession.setState({ state: null, lang: 'en', demo: false });
+  mockUseGroceries.mockReturnValue({ data: { ...MODEL, basket: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 80, cents: 354 }] } });
+  const { getByText, queryByText } = await render(<InsightsGroceries />);
+  expect(getByText('Lidl')).toBeTruthy();
+  expect(getByText('Albert Heijn')).toBeTruthy();
+  expect(queryByText('Nothing yet')).toBeNull();
 });

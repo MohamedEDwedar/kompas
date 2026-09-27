@@ -1,0 +1,22 @@
+{
+ "_source": "Shape of Lidl Plus tickets v3 detail per ilidl 0.2.0 (MIT) tests/fixtures/receipt_gb_sample.json; items, ids, store and amounts are made up (anonymised) and in Dutch. Re-record from the owner's account (docs/stores.md).",
+ "ticketType": "HTML",
+ "id": "lidl-fixture-1",
+ "barCode": "0000000000000000000000",
+ "couponsUsed": [],
+ "returnedHtmlTickets": [],
+ "isFavorite": false,
+ "date": "2026-09-12T17:42:10",
+ "totalAmount": 14.93,
+ "store": {
+  "id": "NL0000",
+  "name": "Kompasstad",
+  "address": "Voorbeeldstraat 1",
+  "postalCode": "0000 AA",
+  "locality": "Kompasstad",
+  "schedule": ""
+ },
+ "fiscalDataAt": null,
+ "languageCode": "nl",
+ "htmlPrintedReceipt": "<html><head>\r\n<meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"/>\r\n<style type=text/css>.css_bold { font-weight:bold }</style>\r\n</head>\r\n<body>\r\n<pre>\r\n<span class=\"header\" data-till-country=\"NL\" data-receipt-language=\"nl\"><span id=\"header_line_2\">              Lidl Kompasstad              </span>\r\n</span><span class=\"purchase_list\"><span id=\"purchase_list_line_1\" class=\"currency\" data-currency=\"EUR\">EUR</span>\n<span id=\"purchase_list_line_2\" class=\"article\" data-art-id=\"0001001\" data-unit-price=\"1.09\" data-tax-type=\"A\" data-art-description=\"Halfvolle melk\">Halfvolle melk   1.09 A</span>\n<span id=\"purchase_list_line_3\" class=\"article\" data-art-id=\"0082001\" data-art-quantity=\"1.234\" data-unit-price=\"1.49\" data-tax-type=\"A\" data-art-description=\"Bananen\">Bananen   1.84 A</span>\n<span id=\"purchase_list_line_4\" class=\"article\" data-art-id=\"0082001\" data-art-quantity=\"1.234\" data-unit-price=\"1.49\" data-tax-type=\"A\" data-art-description=\"Bananen\">  1,234 kg x 1,49 EUR/kg</span>\n<span id=\"purchase_list_line_5\" class=\"article\" data-art-id=\"0001002\" data-unit-price=\"1.79\" data-tax-type=\"A\" data-art-description=\"Volkoren brood\">Volkoren brood   1.79 A</span>\n<span id=\"purchase_list_line_6\" class=\"article\" data-art-id=\"0001003\" data-unit-price=\"4.49\" data-tax-type=\"A\" data-art-description=\"Kaas jong belegen\">Kaas jong belegen   4.49 A</span>\n<span id=\"purchase_list_line_7\" class=\"css_bold\">Lidl Plus korting</span><span id=\"purchase_list_line_7\">      </span><span id=\"purchase_list_line_7\" class=\"css_bold\">-0.90</span>\n<span id=\"purchase_list_line_8\" class=\"article\" data-art-id=\"0009001\" data-unit-price=\"0.25\" data-tax-type=\"B\" data-art-description=\"Statiegeld\">Statiegeld   0.25 B</span>\n<span id=\"purchase_list_line_9\" class=\"article\" data-art-id=\"0001004\" data-unit-price=\"2.19\" data-tax-type=\"A\" data-art-description=\"Pindakaas\">Pindakaas   2.19 A</span>\n<span id=\"purchase_list_line_10\" class=\"article\" data-art-id=\"0001004\" data-unit-price=\"2.19\" data-tax-type=\"A\" data-art-description=\"Pindakaas\">Pindakaas   2.19 A</span>\n<span id=\"purchase_list_line_11\" class=\"article\" data-art-id=\"0001005\" data-unit-price=\"1.99\" data-tax-type=\"A\" data-art-description=\"Tomaten\">Tomaten   1.99 A</span>\n</span><span class=\"purchase_summary\"><span id=\"purchase_summary_1\">------------------------------------------</span>\n<span id=\"purchase_summary_2\" class=\"css_bold\">TOTAAL</span><span id=\"purchase_summary_2\">        </span><span id=\"purchase_summary_2\" class=\"css_bold\">14.93</span>\n<span id=\"purchase_summary_3\" data-tender-description=\"PIN\">PIN                                 14.93</span>\n</span></pre></body></html>"
+}

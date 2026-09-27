@@ -1,0 +1,27 @@
+// Phase 6c Task 2 (phone spec §25): the read-only mail provider shape both Gmail and Microsoft Graph implement.
+export interface MailHeader { id: string; from: string; subject: string; receivedAt: string } // from = bare address, lower-case
+export interface MailAttachment { name: string; mime: string; data: () => Promise<Uint8Array> }
+export interface MailMessage extends MailHeader { text: string; html: string | null; attachments: MailAttachment[] }
+export interface MailQuery { since: string; from?: string[]; subjectKeywords?: string[]; max?: number }
+export interface MailProvider {
+  id: 'gmail_api' | 'graph';
+  listHeaders(token: string, q: MailQuery): Promise<MailHeader[]>; // paginates internally
+  getMessage(token: string, id: string): Promise<MailMessage>;
+  profile(token: string): Promise<{ address: string }>;
+}
+
+/** 401: the access token expired; the caller refreshes once and retries. */
+export class MailAuthError extends Error { constructor(public provider: MailProvider['id']) { super(`${provider}: unauthorised`); } }
+/** 429: back off until the next sync. */
+export class MailRateLimited extends Error { constructor(public provider: MailProvider['id']) { super(`${provider}: rate limited`); } }
+
+/** "Name <Addr@X.nl>" → "addr@x.nl". */
+export const bareAddress = (from: string) => (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+
+export async function getJson<T>(provider: MailProvider['id'], url: string, token: string): Promise<T> {
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (r.status === 401) throw new MailAuthError(provider);
+  if (r.status === 429) throw new MailRateLimited(provider);
+  if (!r.ok) throw new Error(`${provider} ${r.status}`);
+  return (await r.json()) as T;
+}

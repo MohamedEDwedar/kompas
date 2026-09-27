@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Diagnostics } from '../Diagnostics';
 import { useSession } from '@/state/session';
@@ -10,6 +10,10 @@ import type { Db } from '@/data/db';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+// Phase 9: the background task's OS side; the setting itself goes to the test database.
+let mockAvailable = true;
+const mockSetEnabled = jest.fn(async (db: unknown, on: boolean) => { await require('@/data/repos/settings').setSetting(db, 'backgroundSync', on); });
+jest.mock('@/services/background/task', () => ({ backgroundSyncStatus: async () => ({ registered: false, available: mockAvailable }), setBackgroundSyncEnabled: (db: unknown, on: boolean) => mockSetEnabled(db, on) }));
 const renderDiagnostics = () =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })}><Diagnostics /></QueryClientProvider>);
 
@@ -20,6 +24,11 @@ jest.mock('@/lib/logStore', () => ({ exportLog: () => mockExportLog(), readLogEn
 // Phase 3 Task 10: the cycle figures go to the clipboard (a hand check of safe-to-spend on real data).
 const mockCopy = jest.fn(async (_t: string) => true);
 jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
+
+// Phase 6a Task 11: the OS side of local notifications (src/platform/notifications.ts).
+const mockList = jest.fn(async (): Promise<{ id: string; fireAt: Date | null; kind: string }[]> => []);
+const mockPermission = jest.fn(async () => 'granted' as const);
+jest.mock('@/platform/notifications', () => ({ notifications: { list: () => mockList(), permissionState: () => mockPermission() } }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -172,4 +181,59 @@ test('the demo has no Copy cycle figures button (the prototype\'s data screen)',
   useSession.setState({ demo: true });
   const { queryByText } = await renderDiagnostics();
   expect(queryByText('Copy cycle figures')).toBeNull();
+});
+
+// Phase 6a Task 11: outside demo, the notification permission and the next scheduled notifications.
+test('outside demo: permission, how many are scheduled and the next five by kind and time', async () => {
+  useSession.setState({ demo: false });
+  mockList.mockResolvedValueOnce([
+    { id: 'c', fireAt: new Date('2027-01-30T08:00:00Z'), kind: 'contract_expiring' },
+    { id: 'a', fireAt: new Date('2026-09-28T05:30:00Z'), kind: 'daily_allowance' },
+    ...['b1', 'b2', 'b3', 'b4'].map((id, i) => ({ id, fireAt: new Date(`2026-10-0${i + 1}T05:30:00Z`), kind: 'daily_allowance' })),
+  ]);
+  const { findByText, getByText, getAllByText, queryByText } = await renderDiagnostics();
+  expect(await findByText('Permission')).toBeTruthy();
+  expect(getByText('allowed')).toBeTruthy();
+  expect(getByText('Scheduled')).toBeTruthy();
+  expect(getByText('6')).toBeTruthy();
+  expect(getByText('28 Sep 07:30')).toBeTruthy(); // soonest first, Amsterdam time
+  expect(getAllByText('daily_allowance')).toHaveLength(5);
+  expect(queryByText('contract_expiring')).toBeNull(); // the sixth
+});
+
+test('the demo shows no notification section (not on the prototype reference)', async () => {
+  const { getByTestId, queryByText } = await renderDiagnostics();
+  expect(getByTestId('screen-settings-diagnostics')).toBeTruthy();
+  expect(queryByText('Permission')).toBeNull();
+  expect(mockList).not.toHaveBeenCalled();
+});
+
+// Phase 9 Task 4 (F30): the opt-in background sync, real data only (hidden in the prototype's demo frame).
+test('outside demo: "Update in the background" is off by default; switching it on registers it; the last run line', async () => {
+  jest.useRealTimers();
+  useSession.setState({ demo: false });
+  await require('@/data/repos/settings').setSetting(mockDb, 'lastBackgroundRunAt', '2026-09-12T01:12:00.000Z');
+  const { findByText, getByText, getByRole } = await renderDiagnostics();
+  expect(await findByText('Update in the background')).toBeTruthy();
+  expect(getByText('Tries to update every few hours; the app never relies on it.')).toBeTruthy();
+  expect(getByText('Last background run: 12 Sep 03:12')).toBeTruthy();
+  const sw = getByRole('switch', { name: 'Update in the background' });
+  expect(sw.props.accessibilityState?.checked ?? sw.props['aria-checked']).toBe(false);
+  await act(async () => { fireEvent.press(sw); });
+  expect(mockSetEnabled).toHaveBeenCalledWith(mockDb, true);
+});
+
+test('outside demo on a device without background tasks: says so, no switch', async () => {
+  jest.useRealTimers();
+  mockAvailable = false;
+  useSession.setState({ demo: false });
+  const { findByText, queryByText } = await renderDiagnostics();
+  expect(await findByText('Not available on this device')).toBeTruthy();
+  expect(queryByText('Update in the background')).toBeNull();
+  mockAvailable = true;
+});
+
+test('the demo shows no background-sync row (hidden in the prototype frame)', async () => {
+  const { queryByText } = await renderDiagnostics();
+  expect(queryByText('Update in the background')).toBeNull();
 });

@@ -24,7 +24,6 @@ const SHARE_SCALE = 7;
 export function InsightsGroceries() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
-  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: m } = useGroceries();
 
@@ -81,8 +80,8 @@ export function InsightsGroceries() {
         </List>
 
         <SectionHeader title={t('mandje-vergelijken', lang)} />
-        {/* The basket and its "30 vaste boodschappen" intro are demo data until Phase 4's price history. */}
-        {demo ? (
+        {/* Phase 9: the basket is priced from the owner's receipts (engine/basket.ts); without enough prices, "Nog niets". */}
+        {m.basket.length > 0 ? (
           <BasketCompare
             intro={t('je-30-vaste-boodschappen-tegen-de-laatste-prijs-', lang)}
             rows={m.basket.map((b) => ({ store: b.store, coverageLabel: coverage(b.coverage, lang), cents: b.cents }))}

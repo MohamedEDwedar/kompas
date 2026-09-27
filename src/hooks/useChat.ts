@@ -1,19 +1,33 @@
-import { t } from '@/i18n';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { t, tr } from '@/i18n';
 import { deltaVsLastPeriod } from '@/i18n/compose';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { formatCents } from '@/lib/money';
+import { getDb } from '@/data/db';
+import { listMessages, threadIdFor, type ChatMessageRow } from '@/data/repos/chat';
+import { listSalaryDates } from '@/data/repos/engineInputs';
+import { getSetting } from '@/data/repos/settings';
+import { listCategories } from '@/data/repos/transactions';
+import { lookedUp, runChat, type ChatLlm } from '@/integrations/llm/chat';
+import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { afterAlertInputChange } from './usePlanWrites';
 
 // kompas-ui-spec.md §4 ChatBubble (24 Sep 2026): an answer leads with a figure card — the amount, a meta
 // line and a chart — then the text, where Kompas looked it up, and follow-up pills. A `stack` chart is
 // the period's budget spend, which the screen supplies (the same Today model PeriodBar reads).
+// Phase 8: a model's answer has no figure card (Screen/Chat-Live) — only answers the app composes carry one —
+// and a question still in progress shows "Kompas zoekt het op…" with the tools looked up so far (`pending`).
 export interface ChatAnswer {
-  figureCents: number;
-  meta: string;
-  chart: { kind: 'stack' } | { kind: 'mini'; rows: { label: string; cents: number; colorKey: string }[] };
+  figureCents?: number;
+  meta?: string;
+  chart?: { kind: 'stack' } | { kind: 'mini'; rows: { label: string; cents: number; colorKey: string }[] };
   text: string;
   source: string;
   followups: { label: string; route?: string }[];
+  pending?: boolean;
 }
 
 export interface ChatModel {
@@ -21,19 +35,127 @@ export interface ChatModel {
   // exchange has happened yet, only the intro paragraph + suggestions show.
   thread: { me: string; ai: ChatAnswer }[] | null;
   suggestions: string[];
+  /** Sends a question; false when it could not be answered (a toast said why), so the screen gives it back. */
+  send: (question: string) => Promise<boolean>;
+  pending: boolean;
 }
 
-// Chat has no backing store yet (Phase 6b), so this is fixture-derived demo copy — same convention as
-// useReview (src/hooks/useReview.ts). Kept as a hook (not a constant) since it already reads session
-// state and is the natural seam for a real implementation later.
-export function useChat(): ChatModel {
+/** Today's saved rows as the screen's thread: each answered question with its answer and the tools it used. */
+export function threadFromRows(rows: ChatMessageRow[], lang: Lang): { me: string; ai: ChatAnswer }[] {
+  const out: { me: string; ai: ChatAnswer }[] = [];
+  let q: string | null = null;
+  let tools: string[] = [];
+  for (const r of rows) {
+    if (r.role === 'user') { q = r.content; tools = []; }
+    else if (r.role === 'tool_call' && r.toolName) tools.push(r.toolName);
+    else if (r.role === 'assistant' && q != null) { out.push({ me: q, ai: { text: r.content, source: lookedUp(tools, lang), followups: [] } }); q = null; }
+  }
+  return out;
+}
+
+/** Dialog/chat-confirm's title and body for one write the model asks for. */
+export function confirmCopy(name: string, args: Record<string, unknown>, categoryLabel: string | null, lang: Lang): { title: string; body: string } {
+  const promise = t('chat-verandert-alleen-iets-als-jij-het-toestaat', lang);
+  const cents = (v: unknown) => formatCents(Number(v) || 0);
+  if (name === 'add_to_wishlist') return { title: t('op-je-wensenlijst-zetten', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
+  if (name === 'log_cash') {
+    const parts = [cents(args.amount_cents), categoryLabel ? tr(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
+    return { title: t('contant-noteren', lang), body: `${parts.join(' · ')}. ${promise}` };
+  }
+  return { title: t('melding-als-gelezen-markeren', lang), body: promise };
+}
+
+/** Opens the confirm dialog and settles once: a button, or the dialog closing any other way (declines). */
+function askOwner(name: string, args: Record<string, unknown>, categoryLabel: string | null, lang: Lang): Promise<boolean> {
+  return new Promise((resolve) => {
+    const o = useOverlay.getState();
+    let settled = false;
+    let unsub = () => {};
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      unsub();
+      if (useOverlay.getState().dialog?.props === props) useOverlay.getState().closeDialog();
+      resolve(ok);
+    };
+    const props: Record<string, unknown> = {
+      ...confirmCopy(name, args, categoryLabel, lang),
+      actions: [
+        { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: () => done(false) },
+        { label: t('toestaan', lang), variant: 'primary' as const, onPress: () => done(true) },
+      ],
+    };
+    o.openDialog('chat-confirm', props);
+    unsub = useOverlay.subscribe((s) => { if (s.dialog?.props !== props) done(false); });
+  });
+}
+
+// Demo keeps the fixture thread (same convention as useReview); outside demo the thread is today's saved
+// conversation and `send` runs the on-device tool loop (Phase 8).
+export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const demo = useSession((s) => s.demo);
-  // Outside demo there is no conversation to show yet (no chat store until Phase 8), so a real database
-  // is always Screen/Chat-Empty — the running thread above is demo copy only.
-  const empty = state === 'empty' || !demo;
+  const showToast = useOverlay((s) => s.showToast);
+  const client = useQueryClient();
+  const [live, setLive] = useState<{ question: string; tools: string[] } | null>(null);
+  const day = threadIdFor(new Date());
+  const rows = useQuery({ queryKey: ['chat', day], queryFn: () => listMessages(getDb(), day), enabled: !demo });
 
+  async function send(question: string): Promise<boolean> {
+    if (demo) { showToast(t('vraag-verstuurd', lang)); return true; }
+    setLive({ question, tools: [] });
+    const db = getDb();
+    let wrote = false;
+    try {
+      const [payday, salaryDates, categories] = await Promise.all([getSetting<number>(db, 'payday'), listSalaryDates(db), listCategories(db)]);
+      await runChat(db, question, {
+        ctx: { db, now: new Date(), payday, lang, salaryDates },
+        llm: opts.llm,
+        onEvent: (e) => {
+          if (e.type === 'tool_call') setLive((l) => l && { ...l, tools: [...l.tools, e.name] });
+          else if (e.type === 'confirm') {
+            const a = (e.args ?? {}) as Record<string, unknown>;
+            void askOwner(e.name, a, categories.find((c) => c.key === a.category)?.label ?? null, lang).then(e.resolve);
+          } else if (e.type === 'wrote') wrote = true;
+          else if (e.type === 'error') showToast(e.message);
+        },
+      });
+      return true;
+    } catch (e) {
+      showToast(t(e instanceof LlmError && e.code === 'not-configured' ? 'stel-eerst-een-aanbieder-en-api-sleutel-in' : 'aanbieder-niet-bereikbaar', lang));
+      return false;
+    } finally {
+      if (wrote) {
+        await afterAlertInputChange(db).catch(() => undefined);
+        await client.invalidateQueries();
+      } else await client.invalidateQueries({ queryKey: ['chat'] });
+      setLive(null);
+    }
+  }
+
+  if (demo || state === 'empty') return { ...demoChat(lang, state === 'empty' || !demo), send, pending: false };
+  const thread = threadFromRows(rows.data ?? [], lang);
+  if (live) thread.push({ me: live.question, ai: { text: t('kompas-zoekt-het-op', lang), source: lookedUp(live.tools, lang), followups: [], pending: true } });
+  return { thread: thread.length ? thread : null, suggestions: suggestionsFor(lang, !thread.length), send, pending: live != null };
+}
+
+function suggestionsFor(lang: Lang, empty: boolean): string[] {
+  return empty
+    ? [
+        t('waar-ging-mijn-geld-heen-deze-periode', lang),
+        t('wat-als-ik-de-sportschool-opzeg', lang),
+        t('hoeveel-gaf-ik-uit-aan-snacks', lang),
+        t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit-en', lang),
+      ]
+    : [
+        t('waar-ging-mijn-geld-heen-deze-periode', lang),
+        t('wat-als-ik-de-sportschool-opzeg', lang),
+        t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit', lang),
+      ];
+}
+
+function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'suggestions'> {
   return {
     thread: empty
       ? null
@@ -63,17 +185,6 @@ export function useChat(): ChatModel {
         ],
     // prototype/parts/1-head.html Screen/Chat has 3 suggestions (the running thread already answered
     // the 4th, "Hoeveel gaf ik uit aan snacks?"); Screen/Chat-Empty has all 4 (nothing asked yet).
-    suggestions: empty
-      ? [
-          t('waar-ging-mijn-geld-heen-deze-periode', lang),
-          t('wat-als-ik-de-sportschool-opzeg', lang),
-          t('hoeveel-gaf-ik-uit-aan-snacks', lang),
-          t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit-en', lang),
-        ]
-      : [
-          t('waar-ging-mijn-geld-heen-deze-periode', lang),
-          t('wat-als-ik-de-sportschool-opzeg', lang),
-          t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit', lang),
-        ],
+    suggestions: suggestionsFor(lang, empty),
   };
 }

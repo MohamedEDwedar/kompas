@@ -139,6 +139,7 @@ export function fixtureViews(f: Fixture) {
     monthlySetAsideCents: p.monthlySetAsideCents,
     nextDue: p.nextDue ?? null,
     covered: !!p.covered,
+    kind: p.kind ?? ('kosten' as const),
   }));
 
   const calendarEvents = (f.calendarEvents ?? []).map((e) => ({
@@ -185,6 +186,7 @@ export function fixtureViews(f: Fixture) {
     categoryKey: w.categoryId != null ? categoriesById.get(w.categoryId)?.key ?? null : null,
     decideAfter: w.decideAfter,
     status: w.status,
+    createdAt: w.createdAt,
   }));
 
   const liabilities = (f.liabilities ?? []).map((l) => ({
@@ -198,6 +200,8 @@ export function fixtureViews(f: Fixture) {
     provider: l.provider,
     needsBalance: false,
     lastPayment: null,
+    nextDue: null,
+    paths: { bank: true, mail: true },
   }));
 
   // PlanLiabilities' "Aankopen" list — the same demo literal src/data/repos/liabilities.ts's
@@ -215,6 +219,7 @@ export function fixtureViews(f: Fixture) {
       endDate: c.endDate ?? null,
       noticeDays: c.noticeDays ?? 30, // schema default
       notes: c.notes ?? null,
+      commitmentId: c.commitmentId ?? null,
     };
   });
 

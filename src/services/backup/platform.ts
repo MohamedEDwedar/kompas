@@ -2,13 +2,15 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import * as Updates from 'expo-updates';
 import { DevSettings } from 'react-native';
-import { replaceDb, serializeDb } from '@/data/db';
+import { replaceDb, scrubSerialized, serializeDb } from '@/data/db';
 import type { ArchiveFile } from './archive';
 
 // Everything the backup service needs from the phone, behind one seam so the service itself runs in node
 // tests: the live database, the SAF folder the owner picked, the keystore, the receipt photos and a reload.
 export interface BackupPlatform {
   serializeDb(): Promise<Uint8Array>;
+  /** A copy of a serialized database with `sql` run on it (the live database is not touched). */
+  scrubDb(bytes: Uint8Array, sql: string[]): Promise<Uint8Array>;
   replaceDb(bytes: Uint8Array): Promise<void>;
   pickFolder(): Promise<string | null>;
   listFolder(folderUri: string): { name: string; uri: string; bytes: number; modifiedAt: number | null }[];
@@ -27,6 +29,7 @@ const receiptsDir = () => new Directory(Paths.document, 'receipts');
 
 export const platform: BackupPlatform = {
   serializeDb: () => serializeDb('kompas.db'),
+  scrubDb: (bytes, sql) => scrubSerialized(bytes, sql),
   replaceDb: (bytes) => replaceDb('kompas.db', bytes),
   async pickFolder() {
     try {

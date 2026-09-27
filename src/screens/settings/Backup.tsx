@@ -21,7 +21,8 @@ import { setSetting } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { backupMade, restoreBody } from '@/i18n/compose';
+import { backupMade, restoreBody, restoreBodyFile } from '@/i18n/compose';
+import { fileNameOf } from '@/lib/fileName';
 
 export function Backup() {
   const backup = useBackup(useBackupList());
@@ -64,10 +65,11 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
     }
   }
 
-  const confirmRestore = (whenNl: string, onConfirm: () => void) =>
+  // `from` is the backup's Dutch date label, or the file's own name when the name carries no date.
+  const confirmRestore = (from: { whenNl: string } | { fileName: string }, onConfirm: () => void) =>
     openDialog('restore', {
       title: t('back-up-herstellen', lang),
-      body: restoreBody(whenNl, lang),
+      body: 'whenNl' in from ? restoreBody(from.whenNl, lang) : restoreBodyFile(from.fileName, lang),
       actions: [
         { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },
@@ -79,7 +81,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   async function restore() {
     if (demo) {
       if (!backup.restoreFromNl) return actionToast(t('hersteld', lang));
-      return confirmRestore(backup.restoreFromNl, () => actionToast(t('hersteld', lang)));
+      return confirmRestore({ whenNl: backup.restoreFromNl }, () => actionToast(t('hersteld', lang)));
     }
     let file: Awaited<ReturnType<typeof actions.pickRestoreFile>>;
     try {
@@ -90,7 +92,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
     }
     if (!file) return;
     const { uri, createdAt } = file;
-    confirmRestore(createdAt ? backupLabel(createdAt, now, 'nl') : uri.split('/').pop() ?? uri, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
+    confirmRestore(createdAt ? { whenNl: backupLabel(createdAt, now, 'nl') } : { fileName: fileNameOf(uri) }, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
   }
 
   return (

@@ -1,0 +1,125 @@
+{
+  "_note": "OAuth client ids for read-only mail access (Phase 6c). Client ids are not secrets (PKCE, no client secret). Empty until the owner creates them: Google Cloud console → OAuth client (consent screen in production status, scope gmail.readonly); Microsoft Entra → app registration, public client, personal + work accounts, delegated Mail.Read. Settings → E-mail says so while a client id is empty.",
+  "gmail_api": {
+    "clientId": "",
+    "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+    "tokenEndpoint": "https://oauth2.googleapis.com/token",
+    "revocationEndpoint": "https://oauth2.googleapis.com/revoke",
+    "scopes": [
+      "https://www.googleapis.com/auth/gmail.readonly"
+    ]
+  },
+  "graph": {
+    "clientId": "",
+    "authorizationEndpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "tokenEndpoint": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "scopes": [
+      "Mail.Read",
+      "offline_access",
+      "User.Read"
+    ]
+  },
+  "redirectScheme": "kompas",
+  "seedSenders": [
+    {
+      "addressPattern": "noreply@bol.com",
+      "displayName": "bol.com",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "no-reply@coolblue.nl",
+      "displayName": "Coolblue",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@zalando.nl",
+      "displayName": "Zalando",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@amazon.nl",
+      "displayName": "Amazon",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@klarna.com",
+      "displayName": "Klarna",
+      "kindHint": "bnpl"
+    },
+    {
+      "addressPattern": "*@riverty.com",
+      "displayName": "Riverty",
+      "kindHint": "bnpl"
+    },
+    {
+      "addressPattern": "*@in3.nl",
+      "displayName": "in3",
+      "kindHint": "bnpl"
+    },
+    {
+      "addressPattern": "no-reply@thuisbezorgd.nl",
+      "displayName": "Thuisbezorgd",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@jumbo.com",
+      "displayName": "Jumbo",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@ah.nl",
+      "displayName": "Albert Heijn",
+      "kindHint": "purchase"
+    },
+    {
+      "addressPattern": "*@paypal.com",
+      "displayName": "PayPal",
+      "kindHint": "receipt"
+    },
+    {
+      "addressPattern": "noreply@tikkie.me",
+      "displayName": "Tikkie",
+      "kindHint": "receipt"
+    },
+    {
+      "addressPattern": "info@netflix.com",
+      "displayName": "Netflix",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "no-reply@spotify.com",
+      "displayName": "Spotify",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@odido.nl",
+      "displayName": "Odido",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@ziggo.nl",
+      "displayName": "Ziggo",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@kpn.com",
+      "displayName": "KPN",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@eneco.nl",
+      "displayName": "Eneco",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@vattenfall.nl",
+      "displayName": "Vattenfall",
+      "kindHint": "invoice"
+    },
+    {
+      "addressPattern": "*@essent.nl",
+      "displayName": "Essent",
+      "kindHint": "invoice"
+    }
+  ]
+}

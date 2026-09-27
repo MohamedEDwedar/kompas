@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
@@ -89,8 +89,14 @@ export async function linkReceipt(db: Db, receiptId: number, transactionId: numb
   await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
 }
 
-export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; status: 'parsed' | 'needs_review' }
+export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; status: 'parsed' | 'needs_review' }
 export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
+
+/** Phase 7: a store receipt already stored (UNIQUE(source, external_id)). */
+export async function receiptExists(db: Db, source: NewReceipt['source'], externalId: string): Promise<boolean> {
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, source), eq(receipts.externalId, externalId)));
+  return !!r;
+}
 
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
@@ -119,6 +125,11 @@ export async function addItem(db: Db, receiptId: number): Promise<number> {
 export async function insertManualReceipt(db: Db, imagePath: string | null, purchasedAt: string): Promise<number> {
   const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt, totalCents: 0, imagePath, rawJson: null, status: 'needs_review' }, []);
   return id;
+}
+
+// Sheet/ReceiptStore (§5.35): the store name and town; an empty name leaves the receipt unnamed ("Bon").
+export async function setReceiptStore(db: Db, id: number, v: { merchant: string; store: string | null }): Promise<void> {
+  await db.update(receipts).set({ merchant: v.merchant.trim(), store: v.store?.trim() || null }).where(eq(receipts.id, id));
 }
 
 // A receipt typed in by hand has no printed total (raw_json is null): its total is the sum of its lines.
@@ -156,4 +167,29 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
 export async function listUnlinkedAround(db: Db, date: string, days: number): Promise<UnlinkedReceipt[]> {
   const near = (await listUnlinkedReceipts(db)).filter((r) => r.purchasedAt.slice(0, 10) >= addDays(date, -days) && r.purchasedAt.slice(0, 10) <= addDays(date, days));
   return near;
+}
+
+// Phase 8 (chat, §13.3): receipt lines in a date range, newest first, and the totals per item kind.
+export type ItemKind = NonNullable<typeof receiptItems.$inferSelect.itemKind>;
+const receiptDay = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
+export async function listReceiptItems(db: Db, f: { from: string; to: string; merchant?: string; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
+  const rows = await db
+    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: receiptItems.lineTotalCents })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchant ? like(receipts.merchant, `%${f.merchant}%`) : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
+    .orderBy(desc(receipts.purchasedAt), asc(receiptItems.id))
+    .limit(f.limit);
+  return rows.map((r) => ({ ...r, kind: r.kind ?? 'other' }));
+}
+export async function itemKindTotals(db: Db, from: string, to: string): Promise<{ kind: ItemKind; totalCents: number }[]> {
+  const rows = await db
+    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number) })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(gte(receiptDay, from), lte(receiptDay, to)))
+    .groupBy(receiptItems.itemKind);
+  const byKind = new Map<ItemKind, number>();
+  for (const r of rows) byKind.set(r.kind ?? 'other', (byKind.get(r.kind ?? 'other') ?? 0) + r.totalCents);
+  return [...byKind].map(([kind, totalCents]) => ({ kind, totalCents })).sort((a, b) => b.totalCents - a.totalCents || a.kind.localeCompare(b.kind));
 }

@@ -116,17 +116,36 @@
         </div>
         <div class="scroll">
           <div class="sky-bg" aria-hidden="true"></div>
-          <div class="banner" data-component="Banner"><div class="txt">Importeer je banktransacties<small>Stap 1 van 4</small></div><button class="btn text" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Bevestig je vaste lasten<small>14 gevonden</small></div><button class="btn text" onclick="go('plan-confirm')">Bekijken</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Koppel je bank voor automatische updates<small>Optioneel</small></div><button class="btn text" onclick="go('settings-bank')">Koppel</button><button class="btn text ink-2" style="color:var(--color-ink-2)">Later</button></div>
-          <div class="hero flat">
-            <div class="label">Vrij te besteden</div>
-            <div class="num t-hero ink-3">—</div>
-            <div class="meta">Importeer eerst je transacties</div>
+          <div class="hero flat setup-hero" data-component="SetupHero">
+            <div class="grid">
+              <div class="min"><div class="label">Aan de slag</div><div class="t-title welcome">Welkom bij Kompas</div><div class="meta">Nog 3 stappen</div></div>
+              <div class="ringcol"><span id="setup-ring" data-component="CompassRing"></span></div>
+            </div>
           </div>
-          <div class="section-header"><span class="t-section">Budgetten</span></div>
-          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-plan"/></svg><div>Na het importeren stel ik budgetten voor.</div></div>
+          <div class="setup card" data-component="SetupChecklist">
+            <div class="setup-head"><span class="t-section">Kompas instellen</span><span class="count">1 van 4</span></div>
+            <div class="mini-track"><i style="width:25%"></i></div>
+            <div class="step current" data-component="SetupStep">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Transacties importeren</div><div class="l2">CAMT.053 of MT940 van je bank</div><button class="btn primary" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
+            </div>
+            <button class="step done" data-component="SetupStep" onclick="openSheet('sh-income')">
+              <span class="dot"><svg class="i"><use href="#i-check"/></svg></span>
+              <div class="main"><div class="l1">Salarisdag instellen</div></div>
+              <span class="val">24e</span>
+            </button>
+            <button class="step" data-component="SetupStep" onclick="go('settings-backup')">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Back-up instellen</div><div class="l2">Na 7 dagen verplicht</div></div>
+              <svg class="i chev"><use href="#i-chev-r"/></svg>
+            </button>
+            <button class="step" data-component="SetupStep" onclick="go('settings-bank')">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Bank koppelen</div><div class="l2">Optioneel · automatische updates</div></div>
+              <svg class="i chev"><use href="#i-chev-r"/></svg>
+            </button>
+          </div>
+          <p class="setup-after">Na het importeren zie je hier je vrije ruimte en budgetten.</p>
         </div>
       </section>
 

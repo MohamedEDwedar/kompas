@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listAlerts, type AlertRow } from '@/data/repos/alerts';
+import { listAlerts, localStamp, type AlertRow } from '@/data/repos/alerts';
+import { alertCopy } from '@/services/alerts/copy';
+import type { AlertKind } from '@/services/alerts/types';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
 import { log } from '@/lib/log';
@@ -42,6 +44,42 @@ function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: L
   return { title: t(known.titleId, lang), body: known.bodyId ? t(known.bodyId, lang) : '' };
 }
 
+// Copy for alerts the app raises on real data (Phase 6a Task 3's alertCopy), with the route stored in the payload.
+export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
+  let p: Record<string, string | number | boolean | null>;
+  try {
+    p = JSON.parse(a.payloadJson);
+  } catch {
+    return undefined;
+  }
+  const { route, ...payload } = p;
+  const copy = alertCopy(a.kind as AlertKind, payload, lang);
+  return copy ? { title: copy.title, body: copy.body, link: typeof route === 'string' ? route : null } : undefined;
+}
+
+/** The inbox rows (pure, for the hook and its tests). Outside demo a scheduled alert shows once its time has come. */
+export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: boolean }): InboxAlertModel[] {
+  const due = localStamp(o.now);
+  return rows
+    .filter((a) => o.demo || a.scheduledFor == null || a.scheduledFor <= due)
+    .map((a) => {
+      const copy = o.demo ? ALERT_COPY[a.dedupeKey] : undefined;
+      const real = o.demo ? undefined : realAlertCopy(a, o.lang);
+      const { title, body } = real ?? resolveCopy(copy, a, o.lang);
+      return {
+        id: a.id,
+        kind: a.kind,
+        title,
+        body,
+        tone: a.tone,
+        link: real?.link ?? copy?.link ?? null,
+        toast: copy?.toastId ? t(copy.toastId, o.lang) : null,
+        read: a.readAt != null,
+        time: alertTime(a.scheduledFor && !o.demo ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang),
+      };
+    });
+}
+
 export function useInbox() {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -49,23 +87,6 @@ export function useInbox() {
   const state = useSession((s) => s.state);
   return useQuery({
     queryKey: ['inbox', demo, state, lang],
-    queryFn: async (): Promise<InboxAlertModel[]> => {
-      const rows = await listAlerts(getDb());
-      return rows.map((a) => {
-        const copy = demo ? ALERT_COPY[a.dedupeKey] : undefined;
-        const { title, body } = resolveCopy(copy, a, lang);
-        return {
-          id: a.id,
-          kind: a.kind,
-          title,
-          body,
-          tone: a.tone,
-          link: copy?.link ?? null,
-          toast: copy?.toastId ? t(copy.toastId, lang) : null,
-          read: a.readAt != null,
-          time: alertTime(a.createdAt, now, lang),
-        };
-      });
-    },
+    queryFn: async (): Promise<InboxAlertModel[]> => inboxRows(await listAlerts(getDb()), { now, lang, demo }),
   });
 }

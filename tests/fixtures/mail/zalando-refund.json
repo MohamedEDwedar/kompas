@@ -1,0 +1,27 @@
+{
+ "_source": "handwritten from typical NL messages; LLM reply recorded by hand (no key in the build env)",
+ "class": "refund",
+ "message": {
+  "id": "zalando-refund",
+  "from": "noreply@zalando.nl",
+  "subject": "Je geld is teruggestort",
+  "receivedAt": "2026-09-14T10:30:00Z",
+  "text": "",
+  "html": "<p>We hebben je retour ontvangen.</p><p>Voor bestelling 10105432187654 storten we &euro; 39,95 terug op je rekening NL91ABNA0417164300.</p><blockquote>Eerder bericht</blockquote><p>&gt; Op 2 sep 2026 schreef Zalando:</p><p>&gt; Je retour is aangemeld</p>",
+  "attachments": []
+ },
+ "expected": {
+  "kind": "refund",
+  "merchant": "Zalando",
+  "order_id": null,
+  "purchased_at": "2026-09-14",
+  "total_cents": 3995,
+  "currency": "EUR",
+  "payment_method": "unknown",
+  "items": [],
+  "bnpl": null,
+  "subscription": null,
+  "refund_of_order_id": "10105432187654",
+  "confidence": 0.95
+ }
+}

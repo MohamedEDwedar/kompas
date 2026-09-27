@@ -1,0 +1,4 @@
+[
+  { "content": null, "toolCalls": [{ "id": "call_1", "name": "get_grocery_breakdown", "arguments": "{\"cycles\":2}" }] },
+  { "content": "Je gaf vorige periode € 41,20 uit aan snacks op je bonnen." }
+]

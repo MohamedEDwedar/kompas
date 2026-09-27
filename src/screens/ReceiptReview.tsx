@@ -82,7 +82,15 @@ export function ReceiptReview({ id }: { id: string }) {
       <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
-          <Txt weight="500">{receipt.store ? `${merchant}, ${receipt.store}` : merchant}</Txt>
+          {/* §5.35: the store title is a button with a chevron → Sheet/ReceiptStore (name and town). */}
+          <Press
+            onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })}
+            accessibilityRole="button"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
+          >
+            <Txt weight="500">{receipt.store ? `${merchant}, ${receipt.store}` : merchant}</Txt>
+            <Icon name="chev-d" size={18} color={color['ink-2']} />
+          </Press>
           <Txt style="meta" color={color['ink-2']}>{formatDayWithWeekday(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

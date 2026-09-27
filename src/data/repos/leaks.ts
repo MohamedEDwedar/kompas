@@ -1,8 +1,9 @@
 import { and, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, receiptItems, receipts, transactions } from '../schema';
-import type { Cycle } from '@/engine/cycle';
-import type { KindTotal, MerchantStat } from '@/engine/leaks';
+import { cycleContaining, type Cycle } from '@/engine/cycle';
+import { leaks, leakSeries, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
+import { addDays } from '@/lib/dateMath';
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -40,4 +41,37 @@ export async function receiptKindTotals(db: Db, cycle: Cycle): Promise<KindTotal
     .groupBy(receiptItems.itemKind)
     .orderBy(receiptItems.itemKind);
   return rows.map((r) => ({ kind: r.kind as KindTotal['kind'], totalCents: r.totalCents, receipts: r.receipts }));
+}
+
+/** One cycle's leaks (§11.10): the engine over its merchant stats and receipt kinds, top 5 by total. */
+export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
+  const stats = await merchantStats(db, cycle);
+  const groceriesCents = stats.filter((s) => s.categoryKey === 'boodschappen').reduce((a, s) => a + s.totalCents, 0);
+  return leaks(stats, await receiptKindTotals(db, cycle), groceriesCents);
+}
+
+// The receipt-kinds leak's name (the prototype's own "Snacks & drank op bonnen" row).
+export const RECEIPT_KINDS_LEAK = 'Snacks & drank op bonnen';
+
+/** Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. */
+export async function leakInputs(db: Db, payday: number | null, cycle: Cycle): Promise<LeakInput[]> {
+  const current = await cycleLeaks(db, cycle);
+  if (current.length === 0) return [];
+  const byCycle = [{ cycleStart: cycle.start, leaks: current }];
+  let c = cycle;
+  for (let n = 0; n < 5; n++) {
+    c = cycleContaining(payday, addDays(c.start, -1));
+    byCycle.push({ cycleStart: c.start, leaks: await cycleLeaks(db, c) });
+  }
+  return current.map((l) => {
+    const visits = 'count' in l.meta ? l.meta.count : l.meta.receipts;
+    return {
+      key: l.id,
+      name: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label,
+      visits,
+      medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, visits)),
+      totalCents: l.totalCents,
+      series: leakSeries(byCycle, l.id),
+    };
+  });
 }

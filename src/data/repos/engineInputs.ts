@@ -1,8 +1,11 @@
 import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { pendingPurchaseCents } from './purchases';
 import type { Db } from '../db';
-import { accounts, cashLog, categories, commitments, incomeSources, transactions } from '../schema';
+import { accounts, cashLog, categories, commitments, incomeSources, transactions, wishlist } from '../schema';
 import type { Cycle } from '@/engine/cycle';
-import type { CycleInputs } from '@/engine/budget';
+import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
+import type { PlanInputs } from '@/engine/plan';
+import { receiptKindTotals } from './leaks';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { planTotals } from './plan';
 import { listBudgetsWithSpend } from './budgets';
@@ -43,6 +46,14 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(inCycle(cycle), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
   const [cash] = await db.select({ v: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) }).from(cashLog).where(and(gte(cashLog.spentAt, cycle.start), lte(cashLog.spentAt, `${cycle.end}T23:59:59`)));
+  // §15.14: once the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable
+  // spend — the logs say where the cash went; without logs the withdrawal is the only trace and stays.
+  const [atm] = cash?.v ? await db.select({ v: sql<number>`coalesce(-sum(${transactions.amountCents}), 0)`.mapWith(Number) }).from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(and(inCycle(cycle), eq(categories.key, 'contant'), isNull(transactions.commitmentId))) : [];
+  // Phase 6b (§15.5): a wish marked "Gekocht" this cycle whose debit has not arrived yet is spent already.
+  const [boughtWishes] = await db.select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) }).from(wishlist)
+    .where(and(eq(wishlist.status, 'bought'), isNull(wishlist.transactionId), gte(wishlist.decidedAt, cycle.start), lte(wishlist.decidedAt, `${cycle.end}T23:59:59`)));
   const [balance] = await db.select({ v: sql<number | null>`sum(${accounts.balanceCents})` }).from(accounts).where(and(eq(accounts.inBudget, 1), isNotNull(accounts.balanceCents)));
   const plan = await planTotals(db);
   return {
@@ -53,9 +64,10 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     receivedIncomeCents: received?.v ?? 0,
     provisionsMonthlyCents: plan.provisionsMonthlyCents,
     savingsTargetCents: plan.savingsMonthlyCents,
-    variableSpentCents: Math.max(0, variable?.v ?? 0),
+    variableSpentCents: Math.max(0, (variable?.v ?? 0) - (atm?.v ?? 0)),
     cashCents: cash?.v ?? 0,
-    pendingPurchasesCents: 0, // pay-later purchases arrive with Phase 6c
+    // A wish marked bought (6b) and a purchase an e-mail announced (6c), until their bank debits arrive.
+    pendingPurchasesCents: (boughtWishes?.v ?? 0) + (await pendingPurchaseCents(db, cycle.start, cycle.end)),
     liabilitiesCents: plan.liabilitiesOutstandingCents,
     balanceNowCents: balance?.v == null ? null : Number(balance.v),
   };
@@ -72,4 +84,21 @@ export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
   if (!savings.length) return 0;
   const rows = await db.select({ amountCents: transactions.amountCents, iban: transactions.counterpartyIban }).from(transactions).where(and(inCycle(cycle), lt(transactions.amountCents, 0)));
   return rows.filter((r) => r.iban && savings.includes(r.iban)).reduce((a, r) => a - r.amountCents, 0);
+}
+
+/**
+ * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the §11.2 totals, the fixed costs due in it,
+ * and per budget its limit, six-cycle median and Nibud reference. Groceries carry the snack share (snacks, drinks,
+ * alcohol, ready meals) from the previous, complete cycle's receipts.
+ */
+export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Promise<PlanInputs> {
+  const inputs = await loadCycleInputs(db, cycle);
+  const q = cycleQuantities(inputs);
+  const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+  const snackShareCents = (await receiptKindTotals(db, previous)).reduce((a, k) => a + k.totalCents, 0);
+  return {
+    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedDueCents, provisionsCents: q.provisionsMonthlyCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
+    commitments: inputs.commitments.filter((c) => dueDate(c, cycle) != null).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents })),
+    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === 'boodschappen' && snackShareCents > 0 && { snackShareCents }) })),
+  };
 }

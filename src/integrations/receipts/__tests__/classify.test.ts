@@ -94,3 +94,16 @@ test('a manual correction wins, is re-applied to the same name and is recorded',
   expect((await db.select().from(receiptItems).where(eq(receiptItems.id, extra.id)))[0].canonicalName).toBe('nacho chips');
   expect((await db.select().from(corrections)).map((c) => c.task)).toEqual(['itemKinds']);
 });
+
+// "2 × Bananen 1kg" is 2 kg for its line total, so a price per kilo stays right when a line has a count.
+test('the normalised quantity counts the line: pack size × qty', async () => {
+  const { db, ids } = await setup(['Bananen 1kg', 'Halfvolle melk']);
+  await db.update(receiptItems).set({ qty: 2 }).where(eq(receiptItems.id, ids[0]));
+  await db.update(receiptItems).set({ qty: 3 }).where(eq(receiptItems.id, ids[1]));
+  await classifyItems(db, [
+    { receiptItemId: ids[0], name: 'Bananen 1kg', store: 'Lidl', priceCents: 358 },
+    { receiptItemId: ids[1], name: 'Halfvolle melk', store: 'AH', priceCents: 387 },
+  ], { fetchImpl: reply([{ name_norm: 'halfvolle melk', product_canonical: 'halfvolle melk', subcategory: 'Zuivel & eieren', unit: 'l', quantity: 1.5, confidence: 0.95 }]) });
+  const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
+  expect(rows.map((i) => [i.quantityNorm, i.unitNorm])).toEqual([[2, 'kg'], [4.5, 'l']]);
+});

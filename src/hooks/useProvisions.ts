@@ -79,7 +79,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
       coveredLabel: t(p.covered ? 'gedekt' : 'niet-gedekt', i.lang),
       covered: p.covered,
       income: false,
-      edit: { id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, nextDue: p.nextDue },
+      edit: { id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, nextDue: p.nextDue, kind: p.kind },
     };
   });
   // The "Gebeurtenissen" list's 4th row (Vakantiegeld only — showInProvisions filters out 13e maand).

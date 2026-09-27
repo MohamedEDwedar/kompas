@@ -40,6 +40,16 @@ export async function serializeDb(name: DbName): Promise<Uint8Array> {
   nativeDb(name);
   return raw.get(name)!.serializeAsync();
 }
+/** Runs `sql` on an in-memory copy of a serialized database and returns the copy's bytes. */
+export async function scrubSerialized(bytes: Uint8Array, sql: string[]): Promise<Uint8Array> {
+  const copy = await deserializeDatabaseAsync(bytes);
+  try {
+    await copy.execAsync(sql.join(';\n'));
+    return await copy.serializeAsync();
+  } finally {
+    await copy.closeAsync();
+  }
+}
 export async function replaceDb(name: DbName, bytes: Uint8Array): Promise<void> {
   nativeDb(name);
   const source = await deserializeDatabaseAsync(bytes);
@@ -78,6 +88,9 @@ function migrateOnce(name: DbName): Promise<unknown> {
   }
   return run;
 }
+
+/** Phase 9: a run without the UI (the background task) migrates before it reads, as DbGate does. */
+export const ensureMigrated = (name: DbName): Promise<unknown> => migrateOnce(name);
 
 /**
  * Mirrors the web hook (src/data/db.web.ts): readiness is tracked per database FILE, not once per

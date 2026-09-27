@@ -19,3 +19,8 @@ test('pickRecommended honours pattern order', () => {
   expect(pickRecommended(['gpt-4o', 'gpt-4o-mini'], ['mini', '4o'])).toBe('gpt-4o-mini');
   expect(pickRecommended(['x'], ['chat'])).toBeNull();
 });
+
+test('listModels: a 200 page that is not JSON is unreachable, not a crash', async () => {
+  const portal = (async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } })) as unknown as typeof fetch;
+  await expect(listModels('https://x', 'sk', portal)).rejects.toMatchObject({ code: 'network' });
+});

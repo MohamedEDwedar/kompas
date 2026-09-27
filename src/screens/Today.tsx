@@ -1,4 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import { openBankApp } from '@/lib/bankApp';
+import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
+import { Txt } from '@/components/primitives/Txt';
+import { log } from '@/lib/log';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -49,7 +53,7 @@ import {
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
 // run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
-const SKY_PAD = { default: 44, beforeSection: 12 } as const;
+const SKY_PAD = { default: 44 } as const;
 const SKY_FALLBACK = 214;
 
 const whole = (cents: number) => formatCents(cents, { whole: true });
@@ -92,7 +96,8 @@ export function Today() {
       actions.push({
         label: b.action,
         onPress: () => {
-          if (b.route) router.push(b.route as Href);
+          if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
+          else if (b.route) router.push(b.route as Href);
           else if (b.sheet) openSheet(b.sheet);
           else showToast(b.action!);
         },
@@ -105,7 +110,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
+          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
           : () => showToast(b.mutedAction!),
       });
     }
@@ -133,7 +138,8 @@ export function Today() {
       <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('op-schema', lang) : shortfall(next.shortCents ?? 0, lang)} />
     </FigureMeta>
   );
-  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + (isSetup ? SKY_PAD.beforeSection : SKY_PAD.default);
+  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + SKY_PAD.default;
+  const checklist = isSetup ? model.setupChecklist : null;
 
   return (
     <TabScreen
@@ -151,7 +157,7 @@ export function Today() {
       ))}
 
       <View testID="hero-slot" onLayout={(e) => setHeroBottom(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
-        <HeroNumber
+        {checklist ? <SetupHero model={checklist} /> : <HeroNumber
           flat
           safeCents={model.hero && !isSetup && !isNoPayday ? model.hero.safeCents : null}
           negative={isNegative}
@@ -159,8 +165,16 @@ export function Today() {
           metaLink={isNoPayday ? { label: t('stel-je-salarisdag-in', lang), onPress: () => openSheet('income') } : undefined}
           ring={ring}
           onPress={isSetup || isNoPayday ? undefined : () => openSheet('explain')}
-        />
+        />}
       </View>
+
+      {/* kompas-ui-spec.md §5.1 (27 Sep 2026): the first run is a checklist, not banners over an empty hero. */}
+      {checklist && (
+        <>
+          <SetupChecklist model={checklist} onStep={(st) => (st.route ? router.push(st.route as Href) : st.sheet ? openSheet(st.sheet) : undefined)} />
+          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('na-het-importeren-zie-je-hier-je-vrije-ruimte-en', lang)}</Txt>
+        </>
+      )}
 
       {isData && (
         <QuickAction
@@ -207,13 +221,13 @@ export function Today() {
         />
       )}
 
-      {isPayday && (
+      {model.reviewCard && (
         <View style={{ marginTop: 16 }}>
-          <ReviewCard title={t('weekoverzicht-klaar', lang)} sub={t('2-minuten-4-transacties-om-in-te-delen', lang)} onPress={() => router.push('/review')} />
+          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/review')} />
         </View>
       )}
 
-      {!isNoPayday && (
+      {!isNoPayday && !checklist && (
         <>
           <SectionHeader
             title={t('budgetten', lang)}

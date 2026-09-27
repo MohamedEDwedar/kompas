@@ -13,6 +13,8 @@ export interface WishlistItemModel {
   label: string;
   amountCents: number;
   status: { text: string; tone: 'tight' | 'ink-2' };
+  // Sheet/WishDecide's props (Phase 6b).
+  decide: { wishId: number; label: string; amountCents: number; categoryKey: string | null; createdAt: string };
 }
 
 export interface WishlistModel {
@@ -28,7 +30,8 @@ export interface WishlistInput {
 
 export function buildWishlist(i: WishlistInput): WishlistModel {
   const parkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
-  const items: WishlistItemModel[] = i.wishlist.map((w) => {
+  // Bought and dropped wishes are decided: the list and its total are the parked ones (Phase 6b).
+  const items: WishlistItemModel[] = i.wishlist.filter((w) => w.status === 'parked').map((w) => {
     const daysLeft = daysBetween(toIso(i.now), w.decideAfter);
     const decideNow = daysLeft <= 0;
     return {
@@ -36,6 +39,7 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
       label: tr(w.label, i.lang),
       amountCents: w.amountCents,
       status: decideNow ? { text: t('beslis-nu', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
+      decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, categoryKey: w.categoryKey, createdAt: w.createdAt },
     };
   });
   return { meta: parkedAmount(formatCents(parkedCents, { whole: true }), i.lang), items };

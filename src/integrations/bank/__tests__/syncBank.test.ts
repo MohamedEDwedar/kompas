@@ -107,3 +107,21 @@ test('a connection in error (offline on open) is retried on the next sync, and a
   const [c1] = await db.select().from(bankConnections).where(eq(bankConnections.id, 1));
   expect([c1.status, c1.lastError]).toEqual(['active', null]);
 });
+
+test('an attempt that never reached the bank (offline) does not use up the daily cap; one the bank answered does', async () => {
+  const db = await setup();
+  const offline = fakeClient({ fail: { 'demo-abn-1': new EbError(0, {}) } });
+  for (let n = 0; n < 5; n++) await syncBank(db, { client: offline.client, now: new Date(now.getTime() + n * 60_000), force: true });
+  expect(callsToday((await getSetting(db, 'bank.calls.1.1')) ?? {}, now)).toBe(0);
+  const busy = fakeClient({ fail: { 'demo-abn-1': new EbError(500, {}) } });
+  await syncBank(db, { client: busy.client, now: new Date(now.getTime() + 10 * 60_000), force: true });
+  expect(callsToday((await getSetting(db, 'bank.calls.1.1')) ?? {}, now)).toBe(1);
+});
+
+test('a connection lost after the transactions came in still counts: the bank was accessed', async () => {
+  const db = await setup();
+  const { client } = fakeClient();
+  const dropping: EbClient = { ...client, balances: async () => { throw new EbError(0, {}); } };
+  await syncBank(db, { client: dropping, now, force: true });
+  expect(callsToday((await getSetting(db, 'bank.calls.1.1')) ?? {}, now)).toBe(1);
+});

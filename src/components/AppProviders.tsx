@@ -8,7 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { StatusBar } from 'expo-status-bar';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect, type PropsWithChildren } from 'react';
-import { useSession, isScanCameraState, type Lang, type ThemeMode } from '@/state/session';
+import { useSession, isScanCameraState, type Digits, type Lang, type ThemeMode } from '@/state/session';
 import { useScanFlow, isLiveScanFrame } from '@/state/scanFlow';
 import { dirOf } from '@/i18n';
 import { useTheme, DIM_35 } from '@/lib/theme';
@@ -38,7 +38,7 @@ function usePersistedSettings() {
     let cancelled = false;
     (async () => {
       const db = getDb();
-      const patch: Partial<{ lang: Lang; themeMode: ThemeMode; theme: 'light' | 'dark' }> = {};
+      const patch: Partial<{ lang: Lang; themeMode: ThemeMode; theme: 'light' | 'dark'; digits: Digits }> = {};
       if (!oneParam(params.lang)) {
         const lang = await getSetting<Lang>(db, 'lang');
         if (lang) patch.lang = lang;
@@ -50,6 +50,8 @@ function usePersistedSettings() {
           patch.theme = themeMode === 'system' ? resolveScheme(Appearance.getColorScheme()) : themeMode;
         }
       }
+      const digits = await getSetting<Digits>(db, 'digits');
+      if (digits === 'arab' || digits === 'latn') patch.digits = digits;
       if (!cancelled && Object.keys(patch).length) set(patch);
     })();
     return () => { cancelled = true; };

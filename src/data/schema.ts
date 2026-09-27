@@ -61,6 +61,8 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
   // Phase 3: paid fixed costs per cycle are found by commitment.
   index('transactions_commitment_idx').on(t.commitmentId),
+  // Phase 9 (§19): Transactions filtered to one account (the Rekening chip, the per-account bank sync).
+  index('transactions_account_booking_idx').on(t.accountId, t.bookingDate),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -118,6 +120,8 @@ export const receiptItems = sqliteTable('receipt_items', {
   needsReview: integer('needs_review').notNull().default(0),
 }, (t) => [
   index('receipt_items_receipt_id_idx').on(t.receiptId),
+  // Phase 9 (§19): a product's lines (the product page, price history, the basket).
+  index('receipt_items_product_idx').on(t.productId),
 ]);
 
 export const itemKindCache = sqliteTable('item_kind_cache', {
@@ -192,6 +196,8 @@ export const provisions = sqliteTable('provisions', {
   // prototype's three rows, so this is an explicit column until Phase 3's real coverage engine exists
   // (task-5-fix1.md ruling R4).
   covered: integer('covered').notNull().default(0),
+  // ProvisionEdit's Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.
+  kind: text('kind', { enum: ['kosten', 'inkomen', 'admin'] }).notNull().default('kosten'),
 });
 
 export const budgets = sqliteTable('budgets', {
@@ -319,6 +325,8 @@ export const liabilityPurchases = sqliteTable('liability_purchases', {
   transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
   categoryId: integer('category_id').references(() => categories.id),
   createdAt: text('created_at').notNull(),
+  // Phase 6c: the instalment table ([{ due, amountCents }]) — from the e-mail verbatim, else computed from the plan.
+  scheduleJson: text('schedule_json'),
 });
 
 // One row per instalment debit seen on the bank (idempotent on the transaction).
@@ -377,6 +385,101 @@ export const healthScores = sqliteTable('health_scores', {
   fixedRatioBps: integer('fixed_ratio_bps').notNull(),
   discretionaryRatioBps: integer('discretionary_ratio_bps').notNull(),
   computedAt: text('computed_at').notNull(),
+});
+
+// Phase 6c (phone spec §25.5): a connected mailbox (read-only), the senders Kompas reads, the messages it has
+// seen (headers only; bodies are never stored), and the purchases an e-mail announced before the bank posts.
+export const mailAccounts = sqliteTable('mail_accounts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  provider: text('provider', { enum: ['gmail_api', 'graph'] }).notNull(),
+  address: text('address').notNull(),
+  display: text('display').notNull(),
+  status: text('status', { enum: ['connected', 'expired', 'error'] }).notNull(),
+  lastSync: text('last_sync'),
+  lastError: text('last_error'),
+  secretRef: text('secret_ref').notNull(), // SecureStore key holding the token JSON
+  createdAt: text('created_at').notNull(),
+});
+
+export const mailSenders = sqliteTable('mail_senders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  mailAccountId: integer('mail_account_id'),
+  addressPattern: text('address_pattern').notNull(), // 'noreply@bol.com' | '*@klarna.com'
+  displayName: text('display_name').notNull(),
+  kindHint: text('kind_hint'), // 'purchase' | 'bnpl' | 'invoice' | 'receipt'
+  status: text('status', { enum: ['active', 'proposed', 'blocked'] }).notNull(),
+  seeded: integer('seeded').notNull().default(0),
+  sampleSubject: text('sample_subject'),
+  sampleDate: text('sample_date'),
+  messageCount: integer('message_count').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+});
+
+export const mailMessages = sqliteTable('mail_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  mailAccountId: integer('mail_account_id').notNull(),
+  messageId: text('message_id').notNull(),
+  sender: text('sender').notNull(),
+  subject: text('subject').notNull(),
+  receivedAt: text('received_at').notNull(),
+  classification: text('classification'),
+  processedAt: text('processed_at'),
+  purchaseId: integer('purchase_id'),
+}, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
+
+// Phase 7 (phone spec §24.2): one status row per store receipt source (Lidl Plus, Albert Heijn…).
+export const receiptSources = sqliteTable('receipt_sources', {
+  sourceId: text('source_id').primaryKey(),
+  status: text('status', { enum: ['ok', 'not_logged_in', 'error'] }).notNull().default('not_logged_in'),
+  lastSync: text('last_sync'),
+  lastError: text('last_error'),
+  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+  configJson: text('config_json'),
+  updatedAt: text('updated_at').notNull(),
+});
+
+// Phase 8 (phone spec §13): the chat thread, one per Amsterdam day. tool_call rows hold the arguments, tool_result
+// rows the minimised JSON the model saw; only user and assistant rows are replayed as history.
+export const chatMessages = sqliteTable('chat_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  threadId: text('thread_id').notNull(),
+  role: text('role', { enum: ['user', 'assistant', 'tool_call', 'tool_result'] }).notNull(),
+  content: text('content').notNull(),
+  toolName: text('tool_name'),
+  createdAt: text('created_at').notNull(),
+}, (t) => [index('chat_messages_thread_idx').on(t.threadId)]);
+
+// The pending row the owner sees is a manual transaction (transaction_id) until the bank debit merges into it.
+export const purchases = sqliteTable('purchases', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  source: text('source', { enum: ['mail', 'manual', 'store'] }).notNull(),
+  merchant: text('merchant').notNull(),
+  merchantKey: text('merchant_key').notNull(),
+  orderId: text('order_id'),
+  purchasedAt: text('purchased_at').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  currency: text('currency').notNull().default('EUR'),
+  paymentMethod: text('payment_method').notNull().default('unknown'),
+  categoryId: integer('category_id').references(() => categories.id),
+  status: text('status', { enum: ['pending', 'matched', 'refunded', 'needs_review', 'dismissed'] }).notNull(),
+  transactionId: integer('transaction_id'),
+  receiptId: integer('receipt_id'),
+  liabilityId: integer('liability_id'),
+  messageRef: text('message_ref'),
+  rawJson: text('raw_json'),
+  dedupeHash: text('dedupe_hash').unique(),
+  // The refund date from a refund e-mail; the bank row that matches later is struck through from it.
+  refundedAt: text('refunded_at'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const purchaseItems = sqliteTable('purchase_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  purchaseId: integer('purchase_id').notNull().references(() => purchases.id),
+  name: text('name').notNull(),
+  qty: real('qty').notNull().default(1),
+  lineTotalCents: integer('line_total_cents').notNull(),
+  itemKind: text('item_kind'),
 });
 
 export const cashLog = sqliteTable('cash_log', {
@@ -473,6 +576,13 @@ export const schema = {
   calendarEvents,
   healthScores,
   cashLog,
+  mailAccounts,
+  mailSenders,
+  mailMessages,
+  purchases,
+  purchaseItems,
+  receiptSources,
+  chatMessages,
   settings,
   corrections,
   llmCalls,

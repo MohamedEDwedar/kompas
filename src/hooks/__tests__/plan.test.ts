@@ -223,7 +223,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
 });
 test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanContracts)', () => {
   const v = fixtureViews(fixture);
-  const m = buildContracts({ now: DEMO_NOW, lang: 'nl', contracts: v.contracts, alerts: v.alerts });
+  const m = buildContracts({ now: DEMO_NOW, lang: 'nl', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(m.meta).toBe('5 contracten · 1 loopt binnenkort af');
   expect(m.contracts.map((c) => [c.label, c.kind, c.kindLabel, c.endingChip, c.meta])).toEqual([
     ['Energie · Eneco', 'energie', 'Energie', 'loopt af 1 mrt', '€ 145 per maand · opzegtermijn 30 dagen'],
@@ -234,7 +234,7 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
   ]);
   // R3 fix #2. "Mobiel · Odido" / kind "telefoon" translates to "Phone" (task-5-fix1.md's report wrongly
   // called this a "Phone (en)" test that already existed — task-5-fix2.md fix #2 — this is the real one.
-  const en = buildContracts({ now: DEMO_NOW, lang: 'en', contracts: v.contracts, alerts: v.alerts });
+  const en = buildContracts({ now: DEMO_NOW, lang: 'en', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(en.contracts.map((c) => [c.label, c.kindLabel])).toEqual([
     ['Energy · Eneco', 'Energy'],
     ['Health insurance · CZ', 'Health'],
@@ -243,7 +243,7 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
     ['Car insurance · ANWB', 'Insurance'],
   ]);
   // task-5-fix3.md item 1.
-  const ar = buildContracts({ now: DEMO_NOW, lang: 'ar', contracts: v.contracts, alerts: v.alerts });
+  const ar = buildContracts({ now: DEMO_NOW, lang: 'ar', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(ar.contracts.map((c) => [c.label, c.kindLabel])).toEqual([
     ['الطاقة · Eneco', 'الطاقة'],
     ['التأمين الصحي · CZ', 'الصحة'],
@@ -367,4 +367,17 @@ test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype bu
   // task-5-fix3.md item 1.
   const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', demo: true, budgets: v.budgets, overrides });
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
+});
+
+// Phase 6c Task 7: real liabilities read their next instalment from the purchases' tables and say whether the
+// e-mail path is on.
+test('real liabilities: next instalment from the schedule, sources line from the paths', () => {
+  const row = { id: 1, label: 'Klarna', initials: null, openingBalanceCents: 10300, currentBalanceCents: 6866, instalmentCents: 3434, dueDay: null, provider: 'klarna', needsBalance: false, lastPayment: { cents: 3434, date: '2026-09-05' } };
+  const withMail = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: false, liabilities: [{ ...row, nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: true, mail: true } }], purchases: [] });
+  expect(withMail.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓');
+  expect(withMail.liabilities[0].next).toEqual({ cents: 3433, date: '5 okt' });
+  expect(withMail.meta).toBe('€ 69 bij 1 aanbieder · volgende termijn 5 okt');
+  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: false, liabilities: [{ ...row, nextDue: null, paths: { bank: true, mail: false } }], purchases: [] });
+  expect(en.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail –');
+  expect(en.liabilities[0].next).toBeNull();
 });

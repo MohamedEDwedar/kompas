@@ -11,11 +11,13 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReview } from '@/hooks/useReview';
+import { useNarration } from '@/hooks/useNarration';
 import { NotFound } from '@/components/NotFound';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { useFocusRing } from '@/components/primitives/focusRing';
-import { useActionToast } from '@/hooks/useActionToast';
+import { useCompleteReview } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
 
 // prototype/parts/1-head.html:179-181 `.kv`. Inlined here (not a shared component) the same way
 // ReceiptDetail inlines its own single kv row — Weekly review is the only screen with more than one,
@@ -50,11 +52,14 @@ export function WeeklyReview() {
   const lang = useSession((s) => s.lang);
   const { color, space, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
-  const showToast = useActionToast();
+  const { showToast } = useOverlay();
   const review = useReview();
+  const { data: narration } = useNarration();
+  const demo = useSession((s) => s.demo);
   const [note, setNote] = useState('');
 
+  const complete = useCompleteReview();
+  if (review === undefined) return null; // real week loading
   if (!review) {
     return <NotFound testID="screen-review-empty" back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} icon="insight" text={t('nog-niets', lang)} action={{ label: t('naar-vandaag', lang), onPress: () => router.push('/') }} />;
   }
@@ -74,25 +79,29 @@ export function WeeklyReview() {
               groupByDay; margin is explicitly 0, so no gap is added above it beyond the kv row's own
               min-height (task-11 fix-round-1: an invented marginTop:6 here pushed every section below it
               down by exactly that much). */}
-          <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.top3Label}</Txt>
+          {!!review.top3Label && <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.top3Label}</Txt>}
         </ReviewSection>
 
         <ReviewSection title={t('komende-7-dagen', lang)}>
           {review.upcoming.map((row) => (
             <Kv key={row.label} label={row.label} value={formatCents(row.cents)} />
           ))}
-          <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents)} />
+          {review.balanceAfter && <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents)} />}
         </ReviewSection>
 
-        <ReviewSection title={t('waar-ging-het-geld-heen', lang)}>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration}</Txt>
-        </ReviewSection>
+        {/* Real weeks show the cycle's checked narration (Phase 8); without a model the section waits for one. */}
+        {(review.narration ?? narration?.text) != null && (
+          <ReviewSection title={t('waar-ging-het-geld-heen', lang)}>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration ?? narration?.text}</Txt>
+          </ReviewSection>
+        )}
 
         <ReviewSection title={t('op-te-ruimen', lang)}>
           <View>
             {review.cleanup.map((item) => (
               <CleanupLink key={item.link} label={item.label} onPress={() => router.push(item.link as Href)} />
             ))}
+            {review.cleanup.length === 0 && <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{t('niets-op-te-ruimen', lang)}</Txt>}
           </View>
         </ReviewSection>
 
@@ -113,6 +122,8 @@ export function WeeklyReview() {
           label={t('klaar', lang)}
           style={{ marginTop: 32 }}
           onPress={() => {
+            // Outside demo "Klaar" marks this week done (Today's card and the reminder stop) and keeps the note.
+            if (!demo) void complete.mutateAsync(note.trim() || null).catch((e) => log.error('review.complete failed', String(e)));
             router.push('/');
             showToast(t('weekoverzicht-afgerond', lang));
           }}

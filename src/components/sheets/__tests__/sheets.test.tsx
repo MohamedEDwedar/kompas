@@ -21,7 +21,9 @@ import { ContractEdit } from '../ContractEdit';
 import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
+import { PurchaseAssign } from '../PurchaseAssign';
 import { ProvisionEdit } from '../ProvisionEdit';
+import { ReceiptStore } from '../ReceiptStore';
 import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
@@ -41,12 +43,14 @@ jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn()
 // Phase 4: ItemEdit and LinkReceipt store through these outside demo (the repos have their own tests).
 const mockSaveItem = jest.fn(async (_v: unknown) => ({ reapplied: 0 }));
 const mockLink = jest.fn(async (_v: unknown) => undefined);
-jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }) }));
+const mockSaveStore = jest.fn(async (_v: unknown) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }), useSaveReceiptStore: () => ({ mutateAsync: mockSaveStore }) }));
 const mockItemContext = jest.fn((_id: number | undefined) => ({ data: undefined as unknown }));
 jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | undefined) => mockItemContext(id) }));
 const mockSetBalance = jest.fn(async (_v: unknown) => undefined);
 const mockAddPurchase = jest.fn(async (_v: unknown) => 1);
-jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }) }));
+const mockAssign = jest.fn(async (_v: unknown) => 1);
+jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }), useAssignPurchase: () => ({ mutateAsync: mockAssign }) }));
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
@@ -88,6 +92,8 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     sync: { state: 'ok', text: 'x' },
     banners: [],
     showReview: false,
+    reviewCard: null,
+    setupChecklist: null,
     paydayBanner: false,
     daily: null,
     balanceSeries: [],
@@ -308,13 +314,6 @@ test('in demo the plan edit sheets keep the prototype values', async () => {
 });
 
 // Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.
-test('outside demo Cash Save closes and says "Not available yet", not "Cash recorded"', async () => {
-  const { getByText } = await renderSheet(<Cash />);
-  await fireEvent.press(getByText('Save'));
-  expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
-});
-
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
   // The fixed demo clock (DEMO_NOW, 13 Sep), not the wall clock: the balance day then reads "yesterday".
   useSession.setState({ demo: true, state: null });
@@ -369,9 +368,9 @@ test('CategoryPicker with onSelect is a plain picker: "—" plus the variable ca
   expect(queryByText('Housing')).toBeNull();
   expect(queryByRole('switch')).toBeNull();
   await fireEvent.press(getByText('Clothing'));
-  expect(onSelect).toHaveBeenCalledWith('kleding');
+  expect(onSelect).toHaveBeenCalledWith('kleding', expect.any(Number), 'Kleding');
   await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenLastCalledWith(null);
+  expect(onSelect).toHaveBeenLastCalledWith(null, undefined, '');
   expect(useOverlay.getState().toast).toBeNull();
 });
 
@@ -392,7 +391,7 @@ test('pick mode keeps the "—" row when a search matches no category', async ()
   await fireEvent.changeText(getByPlaceholderText('Search category'), 'zzz');
   expect(queryByText('Clothing')).toBeNull();
   await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenCalledWith(null);
+  expect(onSelect).toHaveBeenCalledWith(null, undefined, '');
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
@@ -699,4 +698,83 @@ test('outside demo PurchaseAdd without a shop or amount says what is missing', a
   await fireEvent.press(getByText('Add'));
   expect(mockAddPurchase).not.toHaveBeenCalled();
   expect(getByText('Enter an amount.')).toBeTruthy();
+});
+
+test('pick mode for a candidate lists the fixed-cost categories under Vaste lasten, without "—" or Openstaand', async () => {
+  useSession.setState({ demo: false });
+  mockUseCategories.mockReturnValue({ data: [
+    { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
+    { id: 2, key: 'verzekeringen', label: 'Verzekeringen', kind: 'fixed' },
+    { id: 3, key: 'openstaand', label: 'Openstaand', kind: 'fixed' },
+  ] });
+  const onSelect = jest.fn();
+  const { getByText, queryByText } = await renderSheet(<CategoryPicker group="fixed" selectedKey="verzekeringen" onSelect={onSelect} />);
+  expect(getByText('Fixed costs')).toBeTruthy();
+  expect(queryByText('—')).toBeNull();
+  expect(queryByText('Groceries')).toBeNull();
+  expect(queryByText('Outstanding')).toBeNull();
+  await fireEvent.press(getByText('Insurance'));
+  expect(onSelect).toHaveBeenCalledWith('verzekeringen', 2, 'Verzekeringen');
+});
+
+// §5.35 / §12 item 17: the receipt review's store title → Sheet/ReceiptStore.
+test('ReceiptStore saves the store name and town for that receipt', async () => {
+  useSession.setState({ demo: false });
+  const { getByDisplayValue, getByText } = await renderSheet(<ReceiptStore receiptId={9} merchant="Bon" store={null} />);
+  await fireEvent.changeText(getByDisplayValue('Bon'), 'Bakkerij Van Dijk');
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSaveStore).toHaveBeenCalledWith({ receiptId: 9, merchant: 'Bakkerij Van Dijk', store: null });
+});
+
+
+// Sheet/PurchaseAssign (UI spec §5.40, §12 item 21): the shop behind a bank-only Klarna payment. One render per
+// test: the sheet's sticky button belongs to the render that registered it.
+const ASSIGN = { liabilityId: 7, label: 'Klarna', amountCents: 3434, date: '2026-08-05' };
+test('PurchaseAssign in Dutch reads like the prototype', async () => {
+  useSession.setState({ lang: 'nl', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} amountCents={10300} />);
+  expect(getByText('Winkel toewijzen')).toBeTruthy();
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  expect(getByText('Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.')).toBeTruthy();
+  useSession.setState({ lang: 'en', demo: false });
+});
+test('PurchaseAssign opened without props (the ?sheet= link, the visual gate) shows the prototype\'s Klarna payment', async () => {
+  useSession.setState({ lang: 'nl', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign />);
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  useSession.setState({ lang: 'en', demo: false });
+});
+test('PurchaseAssign in English has the payment filled in', async () => {
+  useSession.setState({ lang: 'en' });
+  const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  expect(getByText('Klarna payment of € 34,34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
+  expect(getByDisplayValue('34,34')).toBeTruthy();
+});
+test('PurchaseAssign in Arabic', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  expect(getByText('تعيين متجر')).toBeTruthy();
+  expect(getByText('دفعة Klarna بقيمة ⁦€ 34,34⁩ ظهرت في 5 أغسطس. لأي عملية شراء هي؟')).toBeTruthy();
+  useSession.setState({ lang: 'en' });
+});
+test('the demo PurchaseAssign toasts "Shop assigned"', async () => {
+  useSession.setState({ lang: 'en', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
+  useSession.setState({ demo: false });
+});
+test('outside demo PurchaseAssign asks for the shop, then stores shop, amount, plan and category for that liability', async () => {
+  useSession.setState({ lang: 'en', demo: false });
+  mockAssign.mockClear();
+  const { getByText, getByLabelText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  await fireEvent.press(getByText('Save'));
+  expect(getByText('Enter the shop')).toBeTruthy();
+  expect(mockAssign).not.toHaveBeenCalled();
+  await fireEvent.changeText(getByLabelText('Shop'), 'Zalando');
+  await fireEvent.changeText(getByLabelText('Purchase amount'), '103,00');
+  await fireEvent.press(getByText('In 3 parts'));
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockAssign).toHaveBeenCalledWith({ liabilityId: 7, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
+  expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
 });

@@ -349,9 +349,10 @@ export const fixture: Fixture = {
 
     // -- instalment and pending purchase -----------------------------------------------------------
     tx('2026-09-05', -10300, 'Klarna', { categoryId: 9, categorySource: 'rule', descriptionRaw: 'SEPA Incasso · Klarna Bank · termijn 1 van 3 · Zalando' }),
-    // The 25.5 `purchases` table does not exist yet: the bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) lives
-    // here with categoryId null so it stays out of variable_spent and Kleding keeps the prototype's EUR 96.
-    // Phase 6c moves it. Recorded in docs/DECISIONS.md.
+    // The bol.com purchase (EUR 103, 3 x 34,33, next 5 Oct) stays a manual row with categoryId null so it stays
+    // out of variable_spent and Kleding keeps the prototype's EUR 96. Real mail purchases use the `purchases` table
+    // (Phase 6c); moving this demo row there would count it as pending spend and change the reference figures
+    // (docs/DECISIONS.md, Phase 9).
     tx('2026-09-11', -10300, 'bol.com', { id: ORDER.bolcom11Sep, categoryId: null, source: 'manual', dedupeHash: 'demo-bol-103', descriptionRaw: 'E-mail · bol.com · bestelnummer 1027 4431 88 · Klarna, 3 x EUR 34,33' }),
 
     // -- PlanIncome's "Gezien" history (task-5-fix1.md ruling R4: 4 rows) — three prior salary payments

@@ -1,0 +1,109 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { getSourceRow } from '@/data/repos/receiptSources';
+import { lidlConfig, listTickets, parseEuro } from '../lidl/client';
+import { normaliseLidl } from '../lidl/normalise';
+import { createLidlSource } from '../lidl';
+import { NotLoggedIn } from '../source';
+jest.mock('expo-crypto', () => ({
+  getRandomBytes: (n: number) => new Uint8Array(n).fill(7),
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  CryptoEncoding: { BASE64: 'base64' },
+  digestStringAsync: async (_a: string, s: string) => require('node:crypto').createHash('sha256').update(s).digest('base64'),
+}));
+
+// Phase 7 Task 3 (phone spec §9.2): Lidl Plus over its app API, mirrored from Andre0512/lidl-plus and ilidl 0.2.0.
+const fx = (n: string) => require(`../../../../tests/fixtures/stores/lidl/${n}`);
+type Call = { url: string; init: RequestInit };
+function fakeFetch(route: (url: string, init: RequestInit) => { status: number; body: unknown }) {
+  const calls: Call[] = [];
+  const f = (async (url: string, init: RequestInit = {}) => {
+    calls.push({ url, init });
+    const r = route(url, init);
+    return { ok: r.status < 300, status: r.status, json: async () => r.body, text: async () => JSON.stringify(r.body) };
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+const cfg = lidlConfig({ appVersion: '99.99.9' });
+const hdr = (c: Call) => c.init.headers as Record<string, string>;
+
+test('parseEuro reads the amounts the API and the receipt print', () => {
+  expect([parseEuro('12,34'), parseEuro('12.34'), parseEuro(14.93), parseEuro('-0.90'), parseEuro('1.234,50')]).toEqual([1234, 1234, 1493, -90, 123450]);
+});
+
+test('listTickets walks the pages until it passes `since`, with the app headers and the bearer', async () => {
+  const { f, calls } = fakeFetch((url) => ({ status: 200, body: url.includes('pageNumber=2') ? fx('receipts-list-page2.json') : fx('receipts-list.json') }));
+  const out = await listTickets(cfg, 'tok', new Date('2026-08-01'), f);
+  expect(out.map((t) => t.id)).toEqual(['lidl-fixture-1', 'lidl-fixture-2']);
+  expect(calls[0].url).toBe('https://tickets.lidlplus.com/api/v2/NL/tickets?pageNumber=1&onlyFavorite=false');
+  expect(hdr(calls[0])).toMatchObject({ Authorization: 'Bearer tok', 'App-Version': '99.99.9', 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': 'nl' });
+  expect(calls).toHaveLength(2); // page 2 is older than `since`: no page 3
+});
+
+test('normaliseLidl turns the printed receipt into the §9.1 shape', () => {
+  const r = normaliseLidl(fx('receipt-detail.json'));
+  expect(r).toMatchObject({ externalId: 'lidl-fixture-1', merchant: 'Lidl', store: 'Kompasstad', purchased_at: '2026-09-12', currency: 'EUR', total_cents: 1493 });
+  expect(r.items.map((i) => [i.name, i.qty, i.unit ?? null, i.unit_price_cents, i.line_total_cents, i.discount_cents])).toEqual([
+    ['Halfvolle melk', 1, null, null, 109, 0],
+    ['Bananen', 1.234, 'kg', 149, 184, 0],
+    ['Volkoren brood', 1, null, null, 179, 0],
+    ['Kaas jong belegen', 1, null, null, 449, 90],
+    ['Statiegeld', 1, null, null, 25, 0],
+    ['Pindakaas', 1, null, null, 219, 0],
+    ['Pindakaas', 1, null, null, 219, 0],
+    ['Tomaten', 1, null, null, 199, 0],
+  ]);
+  const sum = r.items.reduce((a, i) => a + i.line_total_cents - i.discount_cents, 0);
+  expect(Math.abs(sum - r.total_cents)).toBeLessThanOrEqual(5);
+});
+
+function memSecrets(init: Record<string, string> = {}) {
+  const m = new Map(Object.entries(init));
+  return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m };
+}
+
+test('login: PKCE authorize URL in the WebView, the code is exchanged, the refresh token kept and the source marked ok', async () => {
+  const { db } = makeTestDb();
+  const secrets = memSecrets();
+  const { f, calls } = fakeFetch(() => ({ status: 200, body: fx('token.json') }));
+  const src = createLidlSource({ fetch: f, secrets, db: () => db, appVersion: async () => '99.99.9' });
+  let opened = '';
+  await src.login({ openWebView: async (o) => { opened = o.startUrl; expect(o.redirectPrefix).toBe('com.lidlplus.app://callback'); return 'com.lidlplus.app://callback?code=ABC123'; } });
+  const u = new URL(opened);
+  expect(u.origin + u.pathname).toBe('https://accounts.lidl.com/connect/authorize');
+  expect(Object.fromEntries(u.searchParams)).toMatchObject({ client_id: 'LidlPlusNativeClient', response_type: 'code', scope: 'openid profile offline_access lpprofile lpapis', redirect_uri: 'com.lidlplus.app://callback', code_challenge_method: 'S256', Country: 'NL', language: 'nl-NL' });
+  expect(calls[0].url).toBe('https://accounts.lidl.com/connect/token');
+  expect(hdr(calls[0]).Authorization).toBe(`Basic ${btoa('LidlPlusNativeClient:secret')}`);
+  expect(String(calls[0].init.body)).toContain('grant_type=authorization_code');
+  expect(String(calls[0].init.body)).toContain('code=ABC123');
+  expect(String(calls[0].init.body)).toContain('code_verifier=');
+  expect(secrets.m.get('lidl.refreshToken')).toBe('fixture-refresh-2');
+  expect(await getSourceRow(db, 'lidl')).toMatchObject({ status: 'ok', consecutiveFailures: 0 });
+  expect((await src.health(db)).loggedIn).toBe(true);
+});
+
+test('a 401 triggers one refresh and one retry; a second 401 means logged out', async () => {
+  const { db } = makeTestDb();
+  const secrets = memSecrets({ 'lidl.refreshToken': 'r1' });
+  let tickets = 0;
+  const { f } = fakeFetch((url) => {
+    if (url.endsWith('/connect/token')) return { status: 200, body: fx('token.json') };
+    if (url.includes('pageNumber=2')) return { status: 200, body: fx('receipts-list-page2.json') };
+    tickets++;
+    return tickets === 2 ? { status: 401, body: {} } : { status: 200, body: fx('receipts-list.json') };
+  });
+  const src = createLidlSource({ fetch: f, secrets, db: () => db, appVersion: async () => '99.99.9' });
+  expect((await src.listReceipts(new Date('2026-08-01'))).map((s) => [s.externalId, s.purchasedAt, s.totalCents])).toEqual([['lidl-fixture-1', '2026-09-12', 1493], ['lidl-fixture-2', '2026-09-05', 847]]);
+  expect((await src.listReceipts(new Date('2026-08-01'))).length).toBe(2); // 401 → refresh → retry
+  const dead = createLidlSource({ fetch: fakeFetch((url) => (url.endsWith('/connect/token') ? { status: 200, body: fx('token.json') } : { status: 401, body: {} })).f, secrets, db: () => db, appVersion: async () => '1' });
+  await expect(dead.listReceipts(new Date('2026-08-01'))).rejects.toBeInstanceOf(NotLoggedIn);
+  expect(await getSourceRow(db, 'lidl')).toMatchObject({ status: 'not_logged_in' });
+});
+
+test('logout forgets the token', async () => {
+  const { db } = makeTestDb();
+  const secrets = memSecrets({ 'lidl.refreshToken': 'r1' });
+  const src = createLidlSource({ fetch: fakeFetch(() => ({ status: 200, body: {} })).f, secrets, db: () => db, appVersion: async () => '1' });
+  await src.logout();
+  expect(secrets.m.has('lidl.refreshToken')).toBe(false);
+  expect((await src.health(db)).loggedIn).toBe(false);
+});

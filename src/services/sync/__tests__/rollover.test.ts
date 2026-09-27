@@ -103,3 +103,18 @@ test('an open calendar-month row is dropped once there is a payday, so no cycle 
   const rows = await db.select().from(cycles);
   expect(rows.map((c) => [c.startDate, c.closed])).toEqual([['2026-08-22', 1], ['2026-09-24', 0]]);
 });
+
+// Phase 8 Task 7 (§11.8): each close writes that cycle's four health numbers, once.
+test('closing a cycle writes its health row', async () => {
+  const db = await twoCycles();
+  const { healthScores, goals } = require('@/data/schema');
+  const { listHealth } = require('@/data/repos/health') as typeof import('@/data/repos/health');
+  await db.insert(goals).values({ label: 'Buffer', targetCents: 500000, monthlyContributionCents: 10000, isBuffer: 1, manualBalanceCents: 48400, active: 1, createdAt: 't' });
+  await linkRecurringTransactions(db);
+  await ensureCurrentCycle(db, cycleFor(24, new Date('2026-08-10T12:00:00+02:00'), ['2026-07-24']), 245000);
+  await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'));
+  await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'));
+  expect(await db.select().from(healthScores)).toHaveLength(1);
+  // income 245000, fixed 115000, no transfers to savings, buffer 48400 over (115000 + median variable 0)
+  expect(await listHealth(db, 12)).toEqual([{ cycleStart: '2026-07-24', savingsRateBps: 0, bufferMonthsX100: 42, fixedRatioBps: 4694, discretionaryRatioBps: 0 }]);
+});

@@ -3,11 +3,13 @@ import { getDb } from '@/data/db';
 import { listContracts, type ContractRow } from '@/data/repos/contracts';
 import { listAlerts } from '@/data/repos/alerts';
 import { t, tr } from '@/i18n';
-import { contractsSummary, endsOn, perMonthNote } from '@/i18n/compose';
+import { contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonthNote } from '@/i18n/compose';
+import { contractStatus, healthInsuranceEnd, switchWindow } from '@/engine/contracts';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import type { ContractEditRow } from '@/components/sheets/ContractEdit';
 
 export interface ContractModel {
   id: number;
@@ -20,6 +22,8 @@ export interface ContractModel {
   amountCents: number | null;
   endingChip: string | null;
   meta: string;
+  // Outside demo: what Sheet/ContractEdit edits (Phase 6a Task 10).
+  edit?: ContractEditRow;
 }
 
 export interface ContractsModel {
@@ -30,6 +34,7 @@ export interface ContractsModel {
 export interface ContractsInput {
   now: Date;
   lang: Lang;
+  demo: boolean;
   contracts: ContractRow[];
   alerts: { kind: string; payloadJson: string }[];
 }
@@ -49,8 +54,14 @@ export function contractIdFromAlerts(alerts: ContractsInput['alerts']): number |
 }
 
 export function buildContracts(i: ContractsInput): ContractsModel {
+  const contracts = i.demo ? i.contracts.map((c) => demoContract(c, i)) : i.contracts.map((c) => realContract(c, i));
+  const endingCount = contracts.filter((c) => c.endingChip).length;
+  return { meta: contractsSummary(contracts.length, endingCount, i.lang), contracts };
+}
+
+function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
   const endingContractId = contractIdFromAlerts(i.alerts);
-  const contracts: ContractModel[] = i.contracts.map((c) => ({
+  return {
     id: c.id,
     // Row label is the contract's own compound name (e.g. "Mobiel · Odido"), translated as a whole —
     // it's already a literal dictionary id (task-5-fix1.md ruling R4), not derived from `kind`.
@@ -61,9 +72,32 @@ export function buildContracts(i: ContractsInput): ContractsModel {
     // The Contracts screen's own chip carries no kind prefix (ruling R3); dayLabel is Dutch-source.
     endingChip: c.id === endingContractId && c.endDate ? endsOn(formatDay(c.endDate, 'nl'), i.lang) : null,
     meta: c.amountCents != null && c.notes ? perMonthNote(formatCents(c.amountCents, { whole: true }), c.notes, i.lang) : '',
-  }));
-  const endingCount = contracts.filter((c) => c.endingChip).length;
-  return { meta: contractsSummary(contracts.length, endingCount, i.lang), contracts };
+  };
+}
+
+// Phase 6a Task 10 (F24): a stored contract's row. Health insurance without an end date runs to 31 Dec
+// (§15.10) and shows its switch window; a contract without an end date is monthly; the "loopt af" chip
+// appears from 60 days before the notice deadline, and the second line then only needs the notice.
+function realContract(c: ContractRow, i: ContractsInput): ContractModel {
+  const amount = c.amountCents != null ? formatCents(c.amountCents, { whole: true }) : null;
+  const endDate = c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(i.now) : null);
+  const status = contractStatus({ endDate, noticeDays: c.noticeDays }, i.now);
+  const day = (iso: string) => formatDay(iso, 'nl');
+  const window = switchWindow(c.kind, i.now);
+  const meta = window && !c.endDate ? contractSwitch(amount, day(window.from), day(window.to), i.lang)
+    : !endDate ? contractMonthly(amount, i.lang)
+    : status === 'expiring' && c.noticeDays > 0 ? contractNotice(amount, c.noticeDays, i.lang)
+    : contractEndsNotice(amount, day(endDate), c.noticeDays, i.lang);
+  return {
+    id: c.id,
+    label: `${t(c.kind, i.lang)} · ${c.provider}`,
+    kind: c.kind,
+    kindLabel: t(c.kind, i.lang),
+    amountCents: c.amountCents,
+    endingChip: status === 'expiring' && endDate ? endsOn(day(endDate), i.lang) : null,
+    meta,
+    edit: { id: c.id, kind: c.kind, provider: c.provider, commitmentId: c.commitmentId, endDate: c.endDate, noticeDays: c.noticeDays },
+  };
 }
 
 export function useContracts() {
@@ -76,7 +110,7 @@ export function useContracts() {
     queryFn: async (): Promise<ContractsModel> => {
       const db = getDb();
       const [contracts, alerts] = await Promise.all([listContracts(db), listAlerts(db)]);
-      return buildContracts({ now, lang, contracts, alerts });
+      return buildContracts({ now, lang, demo, contracts, alerts });
     },
   });
 }

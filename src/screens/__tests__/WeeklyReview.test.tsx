@@ -7,7 +7,11 @@ import { useOverlay } from '@/state/overlay';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useReview', () => ({ useReview: jest.fn() }));
+let mockNarration: { text: string; chip: string } | null = null;
+jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 const mockUseReview = useReview as unknown as jest.Mock;
+const mockComplete = jest.fn(async (_note: string | null) => undefined);
+jest.mock('@/hooks/usePlanWrites', () => ({ useCompleteReview: () => ({ mutateAsync: mockComplete }) }));
 
 const REVIEW: ReturnType<typeof useReview> = {
   rangeLabel: '7 – 13 Sep',
@@ -68,6 +72,25 @@ test('Done navigates home and shows the completion toast', async () => {
   expect(useOverlay.getState().toast?.text).toBe('Weekly review done');
 });
 
+// Phase 6b Task 8: outside demo "Done" marks the week done with its note.
+test('outside demo Done stores the week as done with the note, then goes home', async () => {
+  useSession.setState({ demo: false });
+  const { getByText, getByPlaceholderText } = await renderScreen();
+  await fireEvent.changeText(getByPlaceholderText('Optional'), 'Birthday dinner');
+  await fireEvent.press(getByText('Done'));
+  expect(mockComplete).toHaveBeenCalledWith('Birthday dinner');
+  expect(mockPush).toHaveBeenCalledWith('/');
+  expect(useOverlay.getState().toast?.text).toBe('Weekly review done');
+});
+
+test('a real week without narration or anything to tidy up says so', async () => {
+  useSession.setState({ demo: false, state: null, lang: 'en' });
+  mockUseReview.mockReturnValue({ ...REVIEW, narration: null, cleanup: [], balanceAfter: null });
+  const { getByText, queryByText } = await render(<WeeklyReview />);
+  expect(queryByText('Where did the money go?')).toBeNull();
+  expect(getByText('Nothing to tidy up.')).toBeTruthy();
+});
+
 test('shows the composed range and the composed "spent of limit" amount', async () => {
   const { getByText } = await renderScreen();
   expect(getByText('7 – 13 Sep')).toBeTruthy();
@@ -85,4 +108,12 @@ test('with no week to review (outside demo) it shows "Nothing yet" and a way bac
   expect(getByText('Nothing yet')).toBeTruthy();
   await fireEvent.press(getByText('To Today'));
   expect(mockPush).toHaveBeenCalledWith('/');
+});
+
+test('outside demo the week shows the cycle\'s checked narration when there is one', async () => {
+  mockNarration = { text: 'Een rustige periode.', chip: 'looked up: period overview' };
+  mockUseReview.mockReturnValue({ ...REVIEW, narration: null });
+  const { getByText } = await render(<WeeklyReview />);
+  expect(getByText('Een rustige periode.')).toBeTruthy();
+  mockNarration = null;
 });

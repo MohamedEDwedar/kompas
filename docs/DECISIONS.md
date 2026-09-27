@@ -498,3 +498,166 @@ screens that show them are built (the prototype is the source of truth, so the p
   `kompas://bank/callback`; whether the browser hands the redirect back on a cold start is still a device check.
 - **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending** (needs the owner's Enable
   Banking application and a network that reaches enablebanking.com).
+
+## 2026-09-27 — Follow-ups after Phase 5 (owner request: close every open item code can close)
+
+- **Deferred review items, closed.** Restore writes only plain `receipts/<file>` names; an AI or model-list reply
+  that is a 200 without JSON (a captive portal) is "network"; categorising failing after an import's rows are in
+  reports the import done with its counts; a renamed backup's restore dialog names the decoded file in every
+  language; detection adopts a fixed cost entered by hand with the same name instead of proposing it again; two
+  confirmed fixed costs at one merchant each take the debits nearest their amount; a receipt line's normalised
+  quantity is pack size × line count; Insights → Boodschappen loads its input once; a bank sync attempt that
+  never reached the bank does not count toward the daily cap; starting a second bank's consent keeps the first
+  one completable (open consents expire after a day).
+- **Compare stays on transactions (ruling).** Compare reads earlier cycles from the transactions, not from each
+  closed cycle's stored summary: a summary is a snapshot taken at close, so the owner's later category
+  corrections, and history imported from before the first rollover, would be missing from it. Phone spec
+  F35/§26 names no source.
+- **Owner-requested UI (kompas-ui-spec.md §12 item 17).** Prototype first, then code: the candidate's category
+  is picked among the fixed-cost categories and comes back with the edits; a yearly income has a month; a
+  potje's Soort is stored (`provisions.kind`, migration 0010); Budgetten has the Nibud profile line and sheet
+  (decision #7: `householdType` and `nibud.incomeBand`; saving seeds that household's reference rows) and a
+  limit editor; the receipt review's store title opens a store sheet; "voor op schema" has EN/AR.
+- **Leaks on real data.** Insights → Lekken outside demo showed nothing: `getLeaks` returned the empty demo slice
+  and the Phase 3 leak engine was never called on real rows. It now computes this cycle's leaks (§11.10) with
+  each one's last six cycles. The mid-cycle alert `leak_summary` (phone spec §12.2: from mid-cycle, top leak
+  over € 75, once a cycle, inbox only) uses the same computation and the prototype inbox's wording.
+- **Still open.** Nibud amounts for couple/family and the other income bands need the Budgethandboek
+  (nibud.nl is not reachable from the build container; empty stays "—"). Inbox copy for the other real alert
+  kinds (Phase 5's `bank_session_expiring`, `stale_data`) arrives with Phase 6a's alert copy; until then they
+  show their kind. The Figma frames for the new sheets need the owner's Figma session.
+
+## 2026-09-27 — Phase 6a: alerts, local notifications, inbox, contracts
+
+- **One pass per sync.** `evaluateAlerts(db, now)` keeps Phase 5's signature: it builds an `AlertContext`
+  from the repos and the Phase 3 engine, runs the pure rules (one per §12.2 kind, each unit-tested) and stores
+  new drafts. A dedupe key ever stored (open or acknowledged) never fires again.
+- **Fixed costs in alerts** use the next occurrence on or after today; paid = a linked debit within 7 days of
+  an occurrence; missing = the last occurrence 4–31 days ago without one (the payday rent debited the day
+  before stays paid, ruling C).
+- **Notifications.** A pure planner (quiet hours shift to their end, 24 h mute, per-group switches, rolling kinds
+  7 days ahead, at most 56, critical first) and an idempotent scheduler: cancel every Kompas notification,
+  schedule the plan, store each id on its alert row. It runs after every sync and after a settings change, and
+  only outside demo (the demo's alerts never reach the phone). Android channels kompas-info / -warn / -critical.
+- **Inbox.** Real alerts read through `alertCopy` in the app language; a scheduled alert shows from its time on.
+  A press marks it read and opens its screen; a long press mutes for 24 hours (§5.22).
+- **Contracts (F24).** Stored and edited in Sheet/ContractEdit (typed end date, notice days, linked fixed cost,
+  remove); reminders 14 days before the notice deadline and on it; health insurance without an end date runs
+  to 31 Dec with the 12 Nov – 31 Dec switch window. An edit drops the contract's unshown reminders and
+  re-evaluates. The contracts group stays off by default (prototype), so its reminders reach the inbox but
+  not the lock screen until it is switched on in Meldingen.
+- **Diagnostics** shows the notification permission, how many are scheduled and the next five (real data only).
+- **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: permission prompt, a notification firing
+  with the app closed, tap → screen, idempotence on the device, quiet hours and mute, a contract's two entries.
+
+## 2026-09-27 — Phase 6b: behavioural loop
+
+- **Check** (§11.5) was already on real data from D1; `newCommitmentRisk` is not a separate input — safe-to-spend
+  already subtracts every remaining fixed cost, so a purchase that leaves one unfunded reads "Niet nu".
+- **Share target** (Android): text shared from a shop or browser opens the check with its euro amount and title
+  (expo-sharing, SEND text/plain; iOS with Phase 10). The title carries into "Zet op wensenlijst".
+- **Wishlist** (§15.5): 7 days' cooling-off, at least 14 from € 250 (`wishlist.cooloff_days` shortens the 7);
+  "Nog 7 dagen" extends from the later of the decide day and today. A wish marked Gekocht counts as a pending
+  purchase until its debit arrives; a new debit within 2 % sharing a word with the wish closes it at sync.
+  `wish_decide` is keyed by its decide day, and a decision drops the reminder that has not fired.
+- **Cash** (§15.14): counts in its category's budget and in variable spend; in a cycle with cash logs, ATM
+  withdrawals (category contant) leave variable spend so the cash is not counted twice.
+- **Pay-yourself-first** (§15.2): after the salary is booked Today shows "Salaris ontvangen. Zet € X apart voor
+  Buffer." until the amount reaches an own savings account (at most 3 days, then `savings_not_moved`); "Open ABN
+  AMRO" opens the app or its Play Store page (decision #11); "Gedaan" hides it for the cycle.
+- **Weekly review** (§15.6): due on Sunday (Amsterdam day) until "Klaar" for that ISO week; the week's variable
+  spend (with cash) against the budgets' weekly share, top merchants, fixed costs in the next 7 days, and the
+  open housekeeping. "Klaar" keeps the note on the cycle and closes the reminder. The narration waits for Phase 8.
+- **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: share from a browser, a wish reminder at
+  18:00 with the app closed, Sunday 18:00 review, the payday banner and the bank app, cash on Today.
+
+## 2026-09-27 — First run and Taal & thema redesigned (owner review on the phone)
+
+- **First run** is a setup checklist on the sky (§5.1): welcome, CompassRing counting steps done, one card with
+  import (next, with the one button), payday, backup and bank (optional); no empty hero or budgets.
+- **Taal & thema**: languages written in themselves with a tick, themes as previews, and — owner, 27 Sep — the
+  digits choice belongs to Arabic: shown only in Arabic, and real. With Arabic‑Indic digits every number shown turns
+  ٠–٩ (converted where all text is drawn, `Txt`); typed input accepts both. Western stays the default, so amounts and
+  dates keep the Dutch notation otherwise. Chart axis labels drawn in SVG are not converted yet.
+- **Every screen change is checked in NL/EN/AR × light/dark** (owner, 27 Sep) — prototype and app.
+
+## 2026-09-27 — Phase 6c: mail purchases and Klarna
+
+- **Mailboxes** (decisions #13, #14): Gmail and Microsoft 365, read-only, PKCE without a client secret. The
+  Google OAuth client id and the Entra app registration go in `config/mail.json`; until the owner creates them
+  Settings → E-mail says connecting is not set up yet. Tokens stay in SecureStore on this phone.
+- **Senders**: 20 Dutch shops, BNPL providers and billers are read from the start; discovery reads headers only
+  and proposes the rest in Plan → Te bevestigen → E-mail. Toevoegen reads that sender's last 90 days at once.
+- **Pipeline**: rules classify the obvious mails; an unclear one costs one model call on its first 600 redacted
+  characters; extraction gets the stripped text (quoted replies and unsubscribe footers dropped), with addresses,
+  phone numbers, IBANs and BSN-valid numbers masked and only the sender's domain. PDF attachments are not read
+  (no PDF text layer in the app). Bodies are never stored; `purchases.raw_json` holds the extracted fields.
+- **A pending purchase** is a manual row without a category until its bank debit arrives (±5 days, ±1 cent, the
+  shop's name or a payment service such as Mollie or Adyen, whose row then takes the shop's name). It counts in
+  safe-to-spend from the day it is announced, once. After 30 days without a bank row it asks: gift card or cash
+  (it stays counted, in its category) or dismiss.
+- **Refunds** strike the purchase through (also when the debit arrives after the refund); a partial refund of a
+  purchase not yet on the bank lowers what it counts. **Invoices** more than 2 % off a fixed cost update it and say
+  so in the inbox.
+- **Klarna, Riverty, in3**: a purchase paid with one counts as spend when bought and raises that provider's balance
+  with the mail's instalment table (else pay in 3 at 0/30/60 days, pay later at +30); the bank instalments lower
+  it and never count as spend. The next instalment and its reminder come from that table. Assigning a shop to a
+  bank-only "(aankoop onbekend)" row needs a prototype sheet first (open).
+- **Sync**: the mail step runs every 2 h (a pull-to-refresh forces it), before post-processing; each mailbox
+  run is in Diagnostics. An expired token marks the mailbox Verlopen and raises "E-mailkoppeling verlopen".
+- **Backups** leave out the seen messages and the mailboxes (§25.6); purchases and senders travel. A restored
+  phone reconnects its mailbox.
+- **Recorded fixtures**: the provider and LLM fixtures are hand-made from the documented response shapes and
+  typical Dutch mails (no mailbox or AI key reachable from the build environment); re-record on the owner's data.
+- **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: create the Google/Entra app registrations,
+  connect a mailbox, confirm three senders, check a Mollie row merging, a Klarna order, and disconnect.
+
+## 2026-09-27 — Phase 7: Lidl Plus and Albert Heijn receipts
+
+- **Sources** (decision #14): Lidl Plus and Albert Heijn only; Jumbo stays Phase 9; Plus and Aldi stay on the photo
+  path. Every source has one shape (`ReceiptSource`), so their receipts get items, kinds and the bank match like a
+  scanned one — and never change spend (§9.5).
+- **Where the calls come from** (`docs/stores.md`): Lidl from Andre0512/lidl-plus and ilidl 0.2.0, AH from
+  python-appie 0.2.2 (both MIT), read on 27 Sep 2026. AH's client id is `appie-ios` without PKCE (the current
+  app), not the older gist's `appie`. Lidl's receipt detail is the till print as HTML; its article spans become items.
+- **Login** runs in an incognito WebView inside Kompas; the store's app redirect ends it. The refresh token lives
+  in SecureStore, the access token in memory; a 401 refreshes once and retries once, a second means log in again.
+  Leaving the login screen cancels it.
+- **Sync**: every logged-in store at most every 6 h (pull-to-refresh forces it), from 3 days before its last
+  success (90 days the first time); each store receipt is stored once. Three failures in a row, or a refused login,
+  raise one "haalt geen bonnen op" alert per streak; the photo path keeps working. Lidl's app version is the setting
+  `lidl.appVersion` (default 16.45.5) so it can be raised without a new build.
+- **Settings → Bonnen** keeps the prototype's order; a logged-in store shows its last sync and this period's
+  receipts, a failing one the "fout" chip; e-mail shows this period's orders when a mailbox is connected.
+- **Matching**: a store's aliases ("ah", "ah to go") name its bank rows as whole words.
+- **Assumptions to check on the first real receipts**: the NL Lidl print uses the same markup as the recorded
+  UK one (bold label + negative amount for a discount); an AH bonus arrives as a product with a negative amount.
+- **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: log in to Lidl Plus and AH on the phone,
+  check a receipt with items linking to its debit, break Lidl on purpose (`lidl.appVersion` 0.0.0) for the
+  alert, and record real fixtures (`docs/stores.md`).
+
+## 2026-09-27 — Phase 9: Jumbo, basket comparison, background sync
+
+- **Jumbo login is e-mail and password, not a login page.** Its app API (python-jumbo-api 0.9.0, jumbo-wrapper 2.1.0,
+  both MIT) takes the credentials in one POST and answers with an `x-jumbo-token` header. The login screen's
+  existing Jumbo frame becomes a real form outside demo; the password goes to Jumbo once and is never stored, only
+  the token (SecureStore `jumbo.token`). No refresh token: a refused token means logging in again. Completed
+  orders only. Fixtures are made up in the documented shapes until the owner records real ones (docs/stores.md).
+- **Basket comparison on real data.** Staples = the 30 most-bought products of the last 12 months; each store is
+  priced at its latest unit price and the product's typical quantity; stores under 60 % coverage are left out. A
+  photographed receipt counts for its chain. The demo keeps its constants, so the references are unchanged.
+- **expo-background-task instead of expo-background-fetch.** The spec (§17) names expo-background-fetch, which Expo
+  deprecated for expo-background-task. Off by default (Diagnose → Achtergrond bijwerken), at most every 3 h, a
+  minimum the OS may stretch; it only runs the normal sync with its own throttles, and nothing the app shows relies
+  on it. The battery-optimisation shortcut (phone spec line 208) is left out: it needs expo-intent-launcher and
+  only matters if the owner finds the runs too rare.
+- **Deferred items (Phase 9 Task 6), closed.** Camera colour token: `camera` in theme/tokens.ts, used by
+  ScanCamera (done in D1). Negative-hero token and the per-day rule: Stage 0 commit 8773e61; `heroPerDayEuros` no
+  longer exists. Rolling log file: `src/lib/logStore.ts` (Phase 1 Task 11). Call counter: Diagnose shows "AI-aanroepen
+  deze maand" from `llm_calls` (Phase 1), which counts chat and explain calls too. The demo's bol.com pending
+  purchase stays a manual transaction row on purpose (moving it to `purchases` would change the demo figures the
+  references show); real purchases use `purchases` since Phase 6c.
+- **Performance (Phase 9 Task 5).** Two indexes added (account + booking date, receipt item product); a seeded test
+  holds the hot queries under 20 ms on 5 000 rows. Transactions draws 100 rows at a time instead of keyset paging,
+  so search and the review count still see every row. The visible sync-duration line is not added (sync_runs keeps
+  start and finish per run).

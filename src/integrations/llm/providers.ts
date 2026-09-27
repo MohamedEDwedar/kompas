@@ -19,7 +19,7 @@ export async function listModels(baseUrl: string, apiKey: string, fetchImpl: typ
   }
   if (res.status === 401 || res.status === 403) throw new LlmError('auth');
   if (!res.ok) throw new LlmError('network', String(res.status));
-  const j = (await res.json()) as { data?: { id?: unknown }[] };
+  const j = (await res.json().catch((e: unknown) => { throw new LlmError('network', `non-JSON reply: ${String(e).slice(0, 80)}`); })) as { data?: { id?: unknown }[] };
   return (j.data ?? []).map((m) => String(m.id ?? '')).filter(Boolean);
 }
 

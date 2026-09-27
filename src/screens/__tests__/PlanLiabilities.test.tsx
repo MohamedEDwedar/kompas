@@ -19,7 +19,7 @@ function model(): LiabilitiesModel {
     purchases: [
       { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
       { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Betaal later · vervalt 28 sep', chip: 'e-mail', route: null },
-      { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null },
+      { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'gezien op bank 5 aug · wijs een winkel toe', chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
     ],
   };
 }
@@ -75,4 +75,12 @@ test('outside demo Saldo aanpassen opens LiabilityEdit for that liability', asyn
   const { getByText } = await renderScreen(false);
   await fireEvent.press(getByText('Saldo aanpassen'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability', props: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5 } });
+});
+
+
+// UI spec §5.40, §12 item 21: the unknown row opens Sheet/PurchaseAssign with the payment the bank showed.
+test('the "(aankoop onbekend)" row opens the assign-a-shop sheet', async () => {
+  const { getByText } = await render(<PlanLiabilities />);
+  await fireEvent.press(getByText('Klarna (aankoop onbekend)'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'purchase-assign', props: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } });
 });

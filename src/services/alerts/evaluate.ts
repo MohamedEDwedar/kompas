@@ -1,0 +1,20 @@
+import type { Db } from '@/data/db';
+import { acknowledgePastAllowances, insertAlerts, seenDedupeKeys } from '@/data/repos/alerts';
+import { log } from '@/lib/log';
+import { runRules } from './rules';
+import type { AlertContext } from './types';
+
+/**
+ * Phase 6a Task 4: runs every rule and stores each new draft once. A dedupe key seen before (open or
+ * acknowledged) is skipped — the key carries the subject and its date or cycle, so the same subject in a later
+ * period raises a new alert. Past days' allowance rows are acknowledged: they belong to their morning.
+ */
+export async function evaluate(db: Db, ctx: AlertContext): Promise<{ inserted: number }> {
+  const seen = await seenDedupeKeys(db);
+  const drafts = runRules(ctx).filter((d) => !seen.has(d.dedupeKey));
+  const unique = drafts.filter((d, i) => drafts.findIndex((x) => x.dedupeKey === d.dedupeKey) === i);
+  await insertAlerts(db, unique, ctx.now);
+  await acknowledgePastAllowances(db, ctx.today, ctx.now);
+  if (unique.length) log.info('alerts.evaluate', { inserted: unique.length });
+  return { inserted: unique.length };
+}

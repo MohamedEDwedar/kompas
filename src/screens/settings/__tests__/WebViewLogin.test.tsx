@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { WebViewLogin } from '../WebViewLogin';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -9,7 +9,12 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 // import time, which throws under Jest with no native binary — same issue expo-camera has
 // (Scan.test.tsx's own jest.mock). These tests never take the native-WebView branch anyway (demo mode
 // forces the placeholder frame below), so a minimal stand-in is enough.
-jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
+let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean } = {};
+jest.mock('react-native-webview', () => ({ WebView: (p: typeof mockWebView) => { mockWebView = p; return null; } }));
+jest.mock('@/state/webviewLogin', () => {
+  let cur: unknown = null;
+  return { webviewLogin: { current: () => cur, resolve: jest.fn(), resolveCredentials: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
+});
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -42,4 +47,64 @@ test('the close (x) button goes back', async () => {
   const { getByLabelText } = await render(<WebViewLogin source="jumbo" />);
   await fireEvent.press(getByLabelText('Close'));
   expect(mockBack).toHaveBeenCalled();
+});
+
+
+// Phase 7 Task 2: outside demo a store login runs in the real WebView; its redirect ends the login.
+test('a pending Lidl login opens its page incognito; the app redirect resolves it and goes back', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://accounts.lidl.com/connect/authorize?x=1', redirectPrefix: 'com.lidlplus.app://callback', title: 'Lidl Plus', sourceId: 'lidl' });
+  useSession.setState({ demo: false });
+  const { getByText } = await render(<WebViewLogin source="lidl" />);
+  expect(getByText("Sign in at Lidl Plus; you'll return here automatically.")).toBeTruthy();
+  expect(mockWebView.source).toEqual({ uri: 'https://accounts.lidl.com/connect/authorize?x=1' });
+  expect(mockWebView.incognito).toBe(true);
+  expect((mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean)({ url: 'https://accounts.lidl.com/Account/Login' })).toBe(true);
+  expect((mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean)({ url: 'com.lidlplus.app://callback?code=AB' })).toBe(false);
+  expect(webviewLogin.resolve).toHaveBeenCalledWith('com.lidlplus.app://callback?code=AB');
+  expect(mockBack).toHaveBeenCalled();
+});
+
+test('closing a pending login cancels it', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
+  useSession.setState({ demo: false, lang: 'nl' });
+  const { getByLabelText, getByText } = await render(<WebViewLogin source="ah" />);
+  expect(getByText('Log in bij Albert Heijn; daarna keer je vanzelf terug.')).toBeTruthy();
+  await fireEvent.press(getByLabelText('Sluiten'));
+  expect(webviewLogin.reject).toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalled();
+  webviewLogin.__set(null);
+});
+
+test('leaving the screen any other way (system back, web) cancels a pending login too', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.reject.mockClear();
+  webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
+  useSession.setState({ demo: false });
+  const { unmount } = await render(<WebViewLogin source="ah" />);
+  await act(async () => { unmount(); });
+  expect(webviewLogin.reject).toHaveBeenCalledWith(new Error('cancelled'));
+  webviewLogin.__set(null);
+});
+
+// Phase 9: Jumbo has no login page to open — the prototype's own form takes the e-mail and password, which go to
+// Jumbo once and are never stored.
+test('a pending Jumbo login: the frame\'s fields take the e-mail and password, "Sign in" hands them over', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ title: 'Jumbo', sourceId: 'jumbo', credentials: true });
+  useSession.setState({ demo: false });
+  const { getByPlaceholderText, getByText } = await render(<WebViewLogin source="jumbo" />);
+  expect(getByText("Sign in at Jumbo; you'll return here automatically.")).toBeTruthy();
+  const password = getByPlaceholderText('Password');
+  expect(password.props.secureTextEntry).toBe(true);
+  await fireEvent.press(getByText('Sign in'));
+  expect(webviewLogin.resolveCredentials).not.toHaveBeenCalled(); // nothing typed yet
+  await fireEvent.changeText(getByPlaceholderText('Email address'), ' me@example.com ');
+  await fireEvent.changeText(password, 'secret');
+  await fireEvent.press(getByText('Sign in'));
+  expect(webviewLogin.resolveCredentials).toHaveBeenCalledWith({ username: 'me@example.com', password: 'secret' });
+  expect(mockBack).toHaveBeenCalled();
+  expect(useOverlay.getState().toast).toBeNull(); // the source says whether it worked
+  webviewLogin.__set(null);
 });

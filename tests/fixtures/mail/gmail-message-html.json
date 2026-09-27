@@ -1,0 +1,22 @@
+{
+ "_source": "docs",
+ "id": "18f0bb",
+ "internalDate": "1789117920000",
+ "payload": {
+  "mimeType": "text/html",
+  "headers": [
+   {
+    "name": "From",
+    "value": "\"Coolblue\" <no-reply@coolblue.nl>"
+   },
+   {
+    "name": "Subject",
+    "value": "Bevestiging van je bestelling"
+   }
+  ],
+  "body": {
+   "size": 299,
+   "data": "PGh0bWw-PGJvZHk-PHA-QmVkYW5rdCB2b29yIGplIGJlc3RlbGxpbmchPC9wPjxwPkJlc3RlbG51bW1lcjogMTAyNzQ0MzE4ODwvcD48dGFibGU-PHRyPjx0ZD5TbmVha2VycyBtYWF0IDQzPC90ZD48dGQ-JmV1cm87IDg5LDk1PC90ZD48L3RyPjx0cj48dGQ-U29ra2VuIDMtcGFjazwvdGQ-PHRkPiZldXJvOyAxMywwNTwvdGQ-PC90cj48L3RhYmxlPjxwPjxiPlRvdGFhbCAmZXVybzsgMTAzLDAwPC9iPjwvcD48cD5CZXRhYWx3aWp6ZTogS2xhcm5hICZuZGFzaDsgYmV0YWFsIGluIDMgZGVsZW48L3A-PC9ib2R5PjwvaHRtbD4"
+  }
+ }
+}

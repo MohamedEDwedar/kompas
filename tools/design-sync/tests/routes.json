@@ -61,6 +61,12 @@
       "group": "Vandaag",
       "label": "Chat — empty"
     },
+    "chat-live": {
+      "route": "/chat",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "Chat — live (model answer, pending question; needs a configured AI provider)"
+    },
     "transactions": {
       "route": "/transactions",
       "status": "done",
@@ -392,10 +398,14 @@
     "sh-goal": { "route": "/?sheet=sh-goal", "status": "done", "label": "GoalEdit" },
     "sh-liability": { "route": "/?sheet=sh-liability", "status": "done", "label": "LiabilityEdit" },
     "sh-purchase": { "route": "/?sheet=sh-purchase", "status": "done", "label": "PurchaseAdd" },
+    "sh-purchase-assign": { "route": "/?sheet=sh-purchase-assign", "status": "done", "label": "PurchaseAssign" },
     "sh-contract": { "route": "/?sheet=sh-contract", "status": "done", "label": "ContractEdit" },
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
     "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" },
-    "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" }
+    "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" },
+    "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
+    "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
+    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" }
   }
 }

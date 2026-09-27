@@ -1,7 +1,7 @@
 // Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
 // (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
@@ -10,9 +10,12 @@ import { cycleQuantities } from '@/engine/budget';
 import { getDb } from '@/data/db';
 import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
 import { llmCallsSince } from '@/data/repos/llmCalls';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
+import { backgroundSyncStatus, setBackgroundSyncEnabled } from '@/services/background/task';
+import { platformAdapter } from '@/services/notifications/Scheduler';
+import type { NotificationsAdapter } from '@/platform/notificationsTypes';
 import { aiCallsThisMonth, bankRequestsToday, syncResult } from '@/i18n/compose';
-import { amsterdamDay, formatTime } from '@/lib/dates';
+import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
@@ -72,6 +75,53 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
     ...buildDiagnostics(runs, Math.max(0, ...perAccount.values()), lang),
     aiCalls: aiCallsThisMonth(thisMonth.length, thisMonth.reduce((a, c) => a + c.tokens, 0), lang),
   };
+}
+
+// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). The kind is the
+// alert kind as stored (a technical id, like the log lines); the time is the Amsterdam day and hour.
+export interface NotificationDiagnostics { permission: string; scheduled: number; next: { kind: string; at: string }[] }
+const PERMISSION = { granted: 'toegestaan', denied: 'geweigerd', undetermined: 'nog-niet-gevraagd' } as const;
+export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAdapter, 'list' | 'permissionState'>, lang: Lang): Promise<NotificationDiagnostics> {
+  const [list, permission] = await Promise.all([adapter.list(), adapter.permissionState()]);
+  const next = list.filter((n) => n.fireAt).sort((a, b) => a.fireAt!.getTime() - b.fireAt!.getTime()).slice(0, 5);
+  return {
+    permission: t(PERMISSION[permission], lang),
+    scheduled: list.length,
+    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString())}` })),
+  };
+}
+
+export function useNotificationDiagnostics(): NotificationDiagnostics | undefined {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  return useQuery({ queryKey: ['diagnostics-notifications', lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
+}
+
+// Phase 9 (F30): Diagnose → "Achtergrond bijwerken", real data only (hidden in the prototype's demo frame).
+export function backgroundLastRun(iso: string | null, lang: Lang): string {
+  if (!iso) return t('laatste-achtergrondrun-nog-niet', lang);
+  return tr(`Laatste achtergrondrun: ${formatDay(amsterdamDay(new Date(iso)), 'nl')} ${formatTime(iso)}`, lang);
+}
+export interface BackgroundSyncModel { enabled: boolean; available: boolean; lastRun: string }
+export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; setEnabled: (on: boolean) => void } {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const client = useQueryClient();
+  const q = useQuery({
+    queryKey: ['diagnostics-background', lang],
+    enabled: !demo,
+    queryFn: async (): Promise<BackgroundSyncModel> => {
+      const db = getDb();
+      const [enabled, last, status] = await Promise.all([getSetting<boolean>(db, 'backgroundSync'), getSetting<string>(db, 'lastBackgroundRunAt'), backgroundSyncStatus()]);
+      return { enabled: !!enabled, available: status.available, lastRun: backgroundLastRun(last, lang) };
+    },
+  });
+  const m = useMutation({
+    mutationFn: (on: boolean) => setBackgroundSyncEnabled(getDb(), on),
+    onError: (e) => log.error('background toggle failed', String(e)),
+    onSettled: () => client.invalidateQueries({ queryKey: ['diagnostics-background'] }),
+  });
+  return { model: q.data, setEnabled: (on) => m.mutate(on) };
 }
 
 export function useDiagnostics(): DiagnosticsModel | undefined {

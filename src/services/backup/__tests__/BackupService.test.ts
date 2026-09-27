@@ -15,6 +15,7 @@ const mockReload = jest.fn();
 let mockClock = 0;
 const mockPlatform: BackupPlatform = {
   serializeDb: async () => mockDb.bytes!,
+  scrubDb: async (bytes, sql) => { const copy = new Database(Buffer.from(bytes)); copy.exec(sql.join(';\n')); const out = new Uint8Array(copy.serialize()); copy.close(); return out; },
   // Like the real online backup, the live connection ends up holding the backup's settings rows.
   replaceDb: async (b) => {
     mockDb.replaced = b;
@@ -91,6 +92,24 @@ test('export writes an encrypted file, records lastAt/lastBytes, and restore rou
   const restored = new Database(Buffer.from(mockDb.replaced!));
   expect(restored.prepare("SELECT value FROM settings WHERE key = 'probe'").get()).toEqual({ value: '"before"' });
   expect(mockReload).toHaveBeenCalledTimes(1);
+});
+
+// Phase 6c (phone spec §25.6): nothing from mail travels in a backup beyond purchases and senders.
+test('a backup leaves out the seen mail messages and the mailboxes; purchases and senders travel, the live data stays', async () => {
+  const { raw, db } = await ready();
+  raw.exec(`INSERT INTO mail_accounts (provider, address, display, status, secret_ref, created_at) VALUES ('gmail_api', 'jan@gmail.com', 'j•••@gmail.com', 'connected', 'mail.token.1', 't');
+    INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'm1', 'noreply@bol.com', 'Je bestelling', 't');
+    INSERT INTO mail_senders (address_pattern, display_name, status, created_at) VALUES ('noreply@bol.com', 'bol.com', 'active', 't');
+    INSERT INTO purchases (source, merchant, merchant_key, purchased_at, total_cents, currency, payment_method, status, created_at) VALUES ('mail', 'bol.com', 'name:BOL.COM', '2026-09-11', 10300, 'EUR', 'ideal', 'pending', 't');`);
+  mockSecrets.set('mail.token.1', '{"accessToken":"a"}');
+  mockDb.bytes = new Uint8Array(raw.serialize());
+  const r = await exportBackup(db, { includeImages: false, now: NOW });
+  await restoreBackup(db, r.uri, 'correct horse');
+  const restored = new Database(Buffer.from(mockDb.replaced!));
+  const count = (t: string) => (restored.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n;
+  expect([count('mail_messages'), count('mail_accounts'), count('mail_senders'), count('purchases')]).toEqual([0, 0, 1, 1]);
+  expect((raw.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(1); // this phone keeps its own
+  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes)).not.toContain('accessToken');
 });
 
 test('restore with the wrong passphrase touches nothing', async () => {
@@ -200,4 +219,14 @@ describe('automatic backup', () => {
     expect(await maybeBackup(broken.db, NOW)).toBe('failed');
     spy.mockRestore();
   });
+});
+
+test('restore writes only plain receipts/<file> names; a path that climbs out or into a folder is skipped', async () => {
+  const { raw, db } = await ready();
+  const dbBytes = new Uint8Array(raw.serialize());
+  const one = new Uint8Array([7]);
+  const files = [{ path: 'db', bytes: dbBytes }, ...['receipts/ok.jpg', 'receipts/../kompas.db', 'receipts/sub/x.jpg', 'receipts/..', 'receipts/', 'receipts\\..\\y.jpg'].map((path) => ({ path, bytes: one }))];
+  mockFolder.set('t.enc', { bytes: encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
+  await restoreBackup(db, 'mem://t.enc', 'pw');
+  expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg']);
 });

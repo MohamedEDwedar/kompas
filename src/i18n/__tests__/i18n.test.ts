@@ -184,6 +184,9 @@ test.each([
   ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'en'), 'Groceries → expected Coffee & snacks'],
   ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'en'), 'Other → expected Transport'],
   ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'en'), 'This replaces all data on this phone with the backup from yesterday 14:00.'],
+  ['restoreBodyFile (renamed backup)', () => compose.restoreBodyFile('mijn-kompas.enc', 'en'), 'This replaces all data on this phone with the backup file mijn-kompas.enc.'],
+  ['paceWord tight (CategoryTile chip)', () => compose.paceWord('tight', 'en'), 'ahead of pace'],
+  ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'en'), 'Nibud: single, € 2.000–2.750'],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'en'), 'API key (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'en'), 'Sneakers · € 80'],
   ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'en'), 'Parked on 6 Sep'],
@@ -222,6 +225,9 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
+  ['senderAdded any count', () => compose.senderAdded(12, 'en'), 'Sender added, 12 orders read'],
+  ['loginAt', () => compose.loginAt('Lidl Plus', 'en'), "Sign in at Lidl Plus; you'll return here automatically."],
+  ['senderAdded one', () => compose.senderAdded(1, 'en'), 'Sender added, 1 order read'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],
@@ -310,7 +316,7 @@ test.each([
   ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'ar'), 'هذا 2,13 يوم من ميزانيتك اليومية.'],
   ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها ⁦€ 30⁩ في اليوم حتى الراتب.'],
   ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون ⁦€ 88⁩ تحت الصفر هذه الفترة.'],
-  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح ⁦€ 176⁩ من ⁦€ 150.⁩'],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح ⁦€ 176⁩ من ⁦€ 150⁩.'],
   ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
   ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
   ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'ar'), 'Albert Heijn، 14 صنفًا'],
@@ -346,6 +352,9 @@ test.each([
   ['expectedCategory (demo)', () => compose.expectedCategory('Boodschappen', 'Koffie & snacks', 'ar'), 'البقالة → المتوقع القهوة والوجبات الخفيفة'],
   ['expectedCategory (alt)', () => compose.expectedCategory('Overig', 'Vervoer', 'ar'), 'أخرى → المتوقع المواصلات'],
   ['restoreBody (demo)', () => compose.restoreBody('gisteren 14:00', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس 14:00.'],
+  ['restoreBodyFile (renamed backup)', () => compose.restoreBodyFile('mijn-kompas.enc', 'ar'), 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية mijn-kompas.enc.'],
+  ['paceWord tight (CategoryTile chip)', () => compose.paceWord('tight', 'ar'), 'متقدّم'],
+  ['nibudProfileLine', () => compose.nibudProfileLine('single', '2000-2750', 'ar'), 'Nibud: فرد، ⁦€ 2.000⁩–2.750'],
   ['apiKeyFor (demo)', () => compose.apiKeyFor('DeepSeek', 'ar'), 'مفتاح API (DeepSeek)'],
   ['wishTitle (demo)', () => compose.wishTitle('Sneakers', 8000, 'ar'), 'حذاء رياضي · ⁦€ 80⁩'],
   ['parkedOn (demo)', () => compose.parkedOn('6 sep', 'ar'), 'أُوقف في 6 سبتمبر'],
@@ -384,6 +393,9 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
+  ['senderAdded any count', () => compose.senderAdded(12, 'ar'), 'أُضيف المرسل، الطلبات المقروءة: 12'],
+  ['loginAt', () => compose.loginAt('Lidl Plus', 'ar'), 'سجّل الدخول لدى Lidl Plus؛ ستعود تلقائيًا بعدها.'],
+  ['senderAdded one', () => compose.senderAdded(1, 'ar'), 'أُضيف المرسل، قُرئ طلب واحد'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), 'من ⁦€ 480⁩ · على المسار'],
@@ -413,4 +425,12 @@ test.each([
   ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'ar'), '⁦€ 1.020⁩ في الفترة'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
+});
+
+// Phase 8: a full stop or comma after an amount belongs to the sentence, not the LTR isolate — inside it, RTL
+// shows the stop beside the number instead of at the sentence's end.
+test('an amount\'s isolate ends at its last digit', () => {
+  expect(isolateAmounts('بمقدار € 14. يبقى', 'ar')).toBe('بمقدار ⁦€ 14⁩. يبقى');
+  expect(isolateAmounts('من € 1.234,56، ثم', 'ar')).toBe('من ⁦€ 1.234,56⁩، ثم');
+  expect(isolateAmounts('− € 20,', 'ar')).toBe('⁦− € 20⁩,');
 });

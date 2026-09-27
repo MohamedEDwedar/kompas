@@ -3,7 +3,8 @@ import { getDb } from '@/data/db';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { t, tr } from '@/i18n';
-import { perPeriodRange } from '@/i18n/compose';
+import { nibudProfileLine, perPeriodRange } from '@/i18n/compose';
+import { DEFAULT_PROFILE, getNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
@@ -13,6 +14,10 @@ import { useSession, type Lang } from '@/state/session';
 
 export interface BudgetTableRow {
   key: string;
+  // What Sheet/BudgetEdit edits (§5.11): the budget's category and its raw figures.
+  categoryId: number;
+  referenceCents: number | null;
+  medianCents: number | null;
   label: string;
   nibud: string;
   median: string;
@@ -30,6 +35,9 @@ export interface BudgetsModel {
   // tick sits at the same fraction, so it's one model field rather than duplicated per row.
   elapsed: number;
   rows: BudgetTableRow[];
+  // "Nibud: alleen, € 2.000–2.750" → Sheet/NibudProfile (decision #7).
+  nibudLine: string;
+  profile: NibudProfile;
 }
 
 export interface BudgetsInput {
@@ -39,6 +47,7 @@ export interface BudgetsInput {
   payday: number;
   budgets: BudgetWithSpend[];
   cycle: { start: string; end: string };
+  profile?: NibudProfile;
 }
 
 export function buildBudgets(i: BudgetsInput): BudgetsModel {
@@ -57,6 +66,9 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
   const cycle = cycleFor(i.payday, i.now);
   const rows: BudgetTableRow[] = i.budgets.map((b) => ({
     key: b.key,
+    categoryId: b.categoryId,
+    referenceCents: b.referenceCents,
+    medianCents: b.medianCents,
     label: tr(b.label, i.lang),
     nibud: b.referenceCents != null ? formatCents(b.referenceCents, { whole: true }) : '—',
     median: b.medianCents != null ? formatCents(b.medianCents, { whole: true }) : '—',
@@ -65,7 +77,8 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
     limitCents: b.limitCents,
     status: paceStatus(b.spentCents, b.limitCents, cycle),
   }));
-  return { total, elapsed: elapsedFraction(cycle), rows };
+  const profile = i.profile ?? DEFAULT_PROFILE;
+  return { total, elapsed: elapsedFraction(cycle), rows, nibudLine: nibudProfileLine(profile.household, profile.band, i.lang), profile };
 }
 
 export function useBudgets() {
@@ -79,8 +92,8 @@ export function useBudgets() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
-      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end } });
+      const [budgets, profile] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getNibudProfile(db)]);
+      return buildBudgets({ now, lang, demo, payday, budgets, cycle: { start: cycle.start, end: cycle.end }, profile });
     },
   });
 }

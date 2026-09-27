@@ -3,6 +3,21 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import { Mail } from '../Mail';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { withQueryClient } from '@/test-utils/query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { insertMailAccount, upsertSender } from '@/data/repos/mail';
+import type { Db } from '@/data/db';
+
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+const mockDisconnect = jest.fn(async (_db: unknown, _id: number) => undefined);
+const mockConnect = jest.fn(async () => ({ accountId: 1 }));
+let mockConfigured = false;
+jest.mock('@/integrations/mail/oauth', () => ({
+  disconnectMailbox: (db: unknown, id: number) => mockDisconnect(db, id),
+  useConnectMailbox: () => mockConnect,
+  mailConfigured: () => mockConfigured,
+}));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -14,12 +29,16 @@ beforeEach(() => {
   mockPush.mockClear();
   mockBack.mockClear();
   useSession.setState({ lang: 'en', demo: true });
+  mockDb = makeTestDb().db;
+  mockConfigured = false;
+  mockDisconnect.mockClear();
+  mockConnect.mockClear();
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
 afterEach(() => jest.useRealTimers());
 
 test('shows the header, title, the one mailbox and the five senders in prototype order', async () => {
-  const { getByTestId, getByText, getAllByText } = await render(<Mail />);
+  const { getByTestId, getByText, getAllByText } = await render(withQueryClient(<Mail />));
   expect(getByTestId('screen-settings-mail')).toBeTruthy();
   expect(getByText('Settings')).toBeTruthy();
   expect(getByText('E-mail')).toBeTruthy();
@@ -34,7 +53,7 @@ test('shows the header, title, the one mailbox and the five senders in prototype
 });
 
 test('"Proposed" filter chip pushes the mail plan-confirm route', async () => {
-  const { getByText } = await render(<Mail />);
+  const { getByText } = await render(withQueryClient(<Mail />));
   await fireEvent.press(getByText('Proposed · 2'));
   expect(mockPush).toHaveBeenCalledWith('/plan/confirm?filter=mail');
 });
@@ -43,7 +62,7 @@ test('"Proposed" filter chip pushes the mail plan-confirm route', async () => {
 // delete-receipt dialog test), so the dialog's `children` (the Gmail/Outlook/IMAP picker) is rendered
 // on its own here; its row onPress handlers close over the real useOverlay store either way.
 test('"Add" opens the mail dialog; Gmail row closes it and toasts', async () => {
-  const { getByText } = await render(<Mail />);
+  const { getByText } = await render(withQueryClient(<Mail />));
   await fireEvent.press(getByText('Add'));
   const dialog = useOverlay.getState().dialog;
   expect(dialog?.id).toBe('mail');
@@ -55,7 +74,7 @@ test('"Add" opens the mail dialog; Gmail row closes it and toasts', async () => 
 });
 
 test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts', async () => {
-  const { getByText } = await render(<Mail />);
+  const { getByText } = await render(withQueryClient(<Mail />));
   await fireEvent.press(getByText('Disconnect'));
   const dialog = useOverlay.getState().dialog;
   expect(dialog?.id).toBe('mail-disconnect');
@@ -65,26 +84,56 @@ test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts'
   expect(useOverlay.getState().toast?.text).toBe('Mailbox disconnected');
 });
 
-test('outside demo: no demo mailbox or senders, "Nothing yet" and zero counts', async () => {
+test('outside demo: no mailbox or senders yet, "Nothing yet" and zero counts', async () => {
   useSession.setState({ demo: false });
-  const { getAllByText, getByText, queryByText } = await render(<Mail />);
-  expect(queryByText('Gmail · m•••••@gmail.com')).toBeNull();
+  const { findAllByText, getByText, queryByText } = await render(withQueryClient(<Mail />));
+  expect(await findAllByText('Nothing yet')).toHaveLength(2);
   expect(queryByText('bol.com')).toBeNull();
-  expect(getAllByText('Nothing yet')).toHaveLength(2);
   expect(getByText('0 active')).toBeTruthy();
-  expect(getByText('Active · 0')).toBeTruthy();
 });
 
-// Closeout C: outside demo the add-mailbox dialog offers the providers but connects nothing yet (6c),
-// so no row claims a connected mailbox, and no disconnect dialog is reachable without a mailbox.
-test('outside demo the mailbox dialogs show no demo mailbox and claim no connection', async () => {
+// Phase 6c Task 3: the connected mailbox and its senders from the database.
+test('outside demo: the connected mailbox, its last sync and the active senders', async () => {
   useSession.setState({ demo: false });
-  const { getByText, queryByText } = await render(<Mail />);
-  expect(queryByText('Disconnect')).toBeNull();
+  await insertMailAccount(mockDb, { provider: 'gmail_api', address: 'mohamed@gmail.com', display: 'm•••••@gmail.com', status: 'connected', secretRef: 'mail.token.1', lastSync: new Date().toISOString(), createdAt: '' });
+  await upsertSender(mockDb, { addressPattern: 'noreply@bol.com', displayName: 'bol.com', kindHint: 'purchase', status: 'active', seeded: 1 }, '');
+  await upsertSender(mockDb, { addressPattern: '*@klarna.com', displayName: 'Klarna', kindHint: 'bnpl', status: 'active', seeded: 1 }, '');
+  await upsertSender(mockDb, { addressPattern: 'info@thuisbezorgd.nl', displayName: 'Thuisbezorgd', kindHint: null, status: 'proposed', seeded: 0 }, '');
+  const { findByText, getByText } = await render(withQueryClient(<Mail />));
+  expect(await findByText('Gmail · m•••••@gmail.com')).toBeTruthy();
+  expect(getByText(/^read-only · last sync \d\d:\d\d$/)).toBeTruthy();
+  expect(getByText('bol.com')).toBeTruthy();
+  expect(getByText('Klarna')).toBeTruthy();
+  expect(getByText('2 active')).toBeTruthy();
+  expect(getByText('Proposed · 1')).toBeTruthy();
+  await fireEvent.press(getByText('Disconnect'));
+  const dlg = useOverlay.getState().dialog?.props as { actions: { label: string; onPress: () => void }[] };
+  await act(async () => { dlg.actions.find((a) => a.label === 'Disconnect')!.onPress(); });
+  expect(mockDisconnect).toHaveBeenCalledWith(mockDb, 1);
+  expect(useOverlay.getState().toast?.text).toBe('Mailbox disconnected');
+});
+
+test('outside demo, without an OAuth client id, adding a mailbox says it is not set up yet', async () => {
+  useSession.setState({ demo: false });
+  const { findByText, getByText } = await render(withQueryClient(<Mail />));
+  await findByText('0 active');
   await fireEvent.press(getByText('Add'));
-  const props = useOverlay.getState().dialog?.props as { children: ReactElement; body: string };
+  const props = useOverlay.getState().dialog?.props as { children: ReactElement };
   const inDialog = await render(props.children);
-  expect(inDialog.queryByText(/m•••••@gmail\.com/)).toBeNull();
-  await fireEvent.press(inDialog.getByText('Gmail'));
-  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+  await act(async () => { fireEvent.press(inDialog.getByText('Gmail')); });
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('Mail connection is not set up yet.');
+});
+
+test('outside demo, with a client id, Gmail runs the connect flow and says it is connected', async () => {
+  useSession.setState({ demo: false });
+  mockConfigured = true;
+  const { findByText, getByText } = await render(withQueryClient(<Mail />));
+  await findByText('0 active');
+  await fireEvent.press(getByText('Add'));
+  const props = useOverlay.getState().dialog?.props as { children: ReactElement };
+  const inDialog = await render(props.children);
+  await act(async () => { fireEvent.press(inDialog.getByText('Gmail')); });
+  expect(mockConnect).toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('Gmail connected, read-only');
 });

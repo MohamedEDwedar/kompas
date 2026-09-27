@@ -1,0 +1,12 @@
+[
+  { "q": "Hoeveel mag ik nog uitgeven deze periode?", "tools": ["get_cycle_summary"], "cents": [61896] },
+  { "q": "Hoeveel gaf ik deze periode uit aan snacks op mijn bonnen?", "tools": ["get_grocery_breakdown", "get_receipt_items"], "cents": [497] },
+  { "q": "Hoeveel gaf ik deze periode uit aan boodschappen?", "tools": ["get_cycle_summary", "get_reference_budgets", "get_category_history", "query_transactions", "get_spend_tree", "get_ranked"], "cents": [31200] },
+  { "q": "Hoeveel is mijn huur?", "tools": ["get_commitments", "get_upcoming"], "cents": [115000] },
+  { "q": "Hoeveel staat er nog open bij Klarna?", "tools": ["get_liabilities"], "cents": [41200] },
+  { "q": "Past een koptelefoon van € 249 nog deze periode?", "tools": ["check_purchase"], "cents": [24900, 36996, 3363] },
+  { "q": "Hoeveel heb ik al in mijn buffer?", "tools": ["get_goals"], "cents": [96000] },
+  { "q": "Hoeveel houd ik over als ik Netflix opzeg?", "tools": ["simulate_plan"], "cents": [1200] },
+  { "q": "Hoeveel gaf ik deze periode uit aan uit eten?", "tools": ["get_cycle_summary", "get_reference_budgets", "query_transactions", "get_spend_tree", "get_ranked", "get_category_history"], "cents": [9600] },
+  { "q": "Hoeveel betaal ik per maand voor Spotify?", "tools": ["get_commitments"], "cents": [1100] }
+]

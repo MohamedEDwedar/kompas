@@ -1,0 +1,35 @@
+{
+ "_source": "handwritten from typical NL messages; LLM reply recorded by hand (no key in the build env)",
+ "class": "bnpl",
+ "message": {
+  "id": "coolblue-klarna",
+  "from": "no-reply@klarna.com",
+  "subject": "Je aankoop bij Coolblue: betaal binnen 30 dagen",
+  "receivedAt": "2026-08-29T15:40:00Z",
+  "text": "",
+  "html": "<p>Hallo,</p><p>Je hebt op 29 augustus 2026 bij Coolblue gekocht met Klarna Achteraf betalen.</p><table><tr><td>Bedrag</td><td>&euro; 309,00</td></tr><tr><td>Uiterlijk betalen op</td><td>28 september 2026</td></tr><tr><td>Bestelnummer</td><td>90417722</td></tr></table><p>Vragen? Ga naar de Klarna-app.</p>",
+  "attachments": []
+ },
+ "expected": {
+  "kind": "bnpl",
+  "merchant": "Coolblue",
+  "order_id": "90417722",
+  "purchased_at": "2026-08-29",
+  "total_cents": 30900,
+  "currency": "EUR",
+  "payment_method": "klarna",
+  "items": [],
+  "bnpl": {
+   "plan": "pay_later_30",
+   "instalments": [
+    {
+     "due": "2026-09-28",
+     "amount_cents": 30900
+    }
+   ]
+  },
+  "subscription": null,
+  "refund_of_order_id": null,
+  "confidence": 0.95
+ }
+}

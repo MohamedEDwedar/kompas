@@ -118,7 +118,7 @@ const COMPONENTS = [ // [name, selector, variant props, prep]
   ['TransactionRow', '#today-tx .row:nth-child(1)', {State:'default'}], ['TransactionRow', '#today-tx .row:nth-child(2)', {State:'needs-review'}],
   ['ListRow', '#s-plan .list.card .row:nth-child(2)', {}], ['ConfirmCard', '#plan-confirm-preview .confirm:nth-child(1)', {}], ['SenderCard', '#s-plan-confirm-mail .confirm', {}],
   ['AlertRow', '#s-inbox .alert.warn', {Severity:'warn'}], ['AlertRow', '#s-inbox .alert:not(.warn):not(.critical):not(.read)', {Severity:'info'}], ['AlertRow', '#s-inbox .alert.critical', {Severity:'critical'}],
-  ['Banner', '#s-today-setup .banner:nth-child(1)', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
+  ['Banner', '#s-today-payday .banner', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
   ['Button', '#s-scan-review .btn.primary', {Kind:'primary'}], ['Button', '#s-plan-budgets .btn.secondary', {Kind:'secondary'}], ['Button', '#s-tx-detail .btn.text', {Kind:'text'}],
   ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'],
   ['Toggle', '#s-settings-notifications .toggle', {}], ['Segmented', '#sh-income .seg', {}, 'sh-income'], ['Tile', '#s-settings .tile', {}], ['Avatar', '#today-tx .avatar', {}],
@@ -139,7 +139,7 @@ async function pushAll(){
   for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
     if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
       go('today', false); for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-contract','sh-quiet','sh-ai-test','sh-provider','sh-passphrase']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
-      for (const d of ['dlg-inactive','dlg-restore','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
+      for (const d of ['dlg-inactive','dlg-restore','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect','dlg-chat-confirm']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
       closeSheet(); }
   }
   setLang(savedLang); setAppTheme(savedTheme); post({ type:'done' }); FX.log('done');

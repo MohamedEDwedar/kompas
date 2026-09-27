@@ -1,0 +1,99 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { llmCalls } from '@/data/schema';
+import { setTaskConfig } from '@/integrations/llm/settings';
+import { htmlToText, redact, classifyByRules, classify, extract, type MailMessage } from '../index';
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+
+// Phase 6c Task 5 (phone spec §25.4, build spec §27.5): rules first, the LLM only when they cannot tell; the
+// extraction reply is zod-checked. LLM replies are recorded in tests/fixtures/mail/llm.
+const fixture = (n: string) => require(`../../../../tests/fixtures/mail/${n}.json`) as { class: 'purchase'; message: MailMessage; expected: unknown };
+const bol = fixture('bol-order');
+
+/** A fetch that answers each chat call with the next body, and keeps what was sent. */
+function llmWith(...bodies: unknown[]) {
+  const sent: { messages: { role: string; content: string }[] }[] = [];
+  const f = (async (_url: string, init: { body: string }) => {
+    sent.push(JSON.parse(init.body));
+    const body = bodies[Math.min(sent.length - 1, bodies.length - 1)];
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(body) } }] }) };
+  }) as unknown as typeof fetch;
+  return { f, sent };
+}
+
+async function db() {
+  const { db } = makeTestDb();
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  return db;
+}
+
+test('htmlToText drops styles, tracking pixels, quoted replies and unsubscribe footers but keeps totals', () => {
+  const t = htmlToText(bol.message.html!);
+  expect(t).toContain('Totaal € 103,00');
+  expect(t).not.toMatch(/unsubscribe|afmelden/i);
+  expect(t).not.toContain('<');
+  expect(t).not.toContain('color:red');
+  const z = htmlToText(fixture('zalando-refund').message.html!);
+  expect(z).toContain('€ 39,95');
+  expect(z).not.toMatch(/schreef|Eerder bericht|retour is aangemeld/);
+});
+
+test('redact masks addresses, phone numbers, IBANs and BSN-valid 9-digit numbers only', () => {
+  expect(redact('mail me at jan@example.com or 06-12345678, IBAN NL91ABNA0417164300')).toBe('mail me at [email] or [tel], IBAN [iban]');
+  expect(redact('bel +31 20 123 4567 of 030-3103018')).toBe('bel [tel] of [tel]');
+  expect(redact('BSN 111222333, bestelling 123456789 en 1027443188, totaal € 103,00')).toBe('BSN [num], bestelling 123456789 en 1027443188, totaal € 103,00');
+});
+
+test('rules classify the obvious cases without an LLM', () => {
+  expect(classifyByRules({ from: 'noreply@bol.com', subject: 'Je bestelling 1027443188 is bevestigd' })).toBe('purchase');
+  expect(classifyByRules({ from: 'no-reply@thuisbezorgd.nl', subject: 'Bestelbevestiging #88213' })).toBe('purchase');
+  expect(classifyByRules({ from: 'no-reply@klarna.com', subject: 'Betaal in 3 delen: je betaalplan' })).toBe('bnpl');
+  expect(classifyByRules({ from: 'no-reply@klarna.com', subject: 'Nieuw: 20% korting bij partners' })).toBe('marketing');
+  expect(classifyByRules({ from: 'info@netflix.com', subject: 'Je factuur van Netflix', kindHint: 'invoice' })).toBe('invoice');
+  expect(classifyByRules({ from: 'noreply@bol.com', subject: 'Je pakket is onderweg' })).toBe('shipping');
+  expect(classifyByRules({ from: 'noreply@bol.com', subject: 'Je bestelling is verzonden' })).toBe('shipping');
+  expect(classifyByRules({ from: 'noreply@zalando.nl', subject: 'Je geld is teruggestort' })).toBe('refund');
+  expect(classifyByRules({ from: 'noreply@tikkie.me', subject: 'Je Tikkie is betaald' })).toBe('receipt');
+  expect(classifyByRules({ from: 'x@unknown.example', subject: 'Hoi' })).toBeNull();
+});
+
+test('classify asks the model only when the rules cannot tell, with redacted text capped at 600 characters', async () => {
+  const d = await db();
+  const none = llmWith({ class: 'other' });
+  expect(await classify(d, { from: 'noreply@bol.com', subject: 'Je bestelling 1 is bevestigd' }, 'x', { fetchImpl: none.f })).toBe('purchase');
+  expect(none.sent).toHaveLength(0);
+  const one = llmWith({ class: 'receipt' });
+  expect(await classify(d, { from: 'x@shop.example', subject: 'Hoi' }, `Mail jan@example.com ${'a'.repeat(900)}`, { fetchImpl: one.f })).toBe('receipt');
+  const user = JSON.parse(one.sent[0].messages[1].content.split('\n')[0]);
+  expect(user.text).toMatch(/^Mail \[email\] a+$/);
+  expect(user.text.length).toBe(600);
+});
+
+test('extract parses each fixture into the expected structure (recorded LLM)', async () => {
+  const d = await db();
+  for (const name of ['bol-order', 'coolblue-klarna', 'thuisbezorgd-order', 'netflix-invoice-price-change', 'zalando-refund']) {
+    const fx = fixture(name);
+    const { f } = llmWith(require(`../../../../tests/fixtures/mail/llm/${name}.json`));
+    const [e] = await extract(d, fx.message, fx.class, { fetchImpl: f });
+    expect(e).toEqual(fx.expected);
+  }
+});
+
+test('extract sends only redacted text: no address, phone number or IBAN reaches the model', async () => {
+  const d = await db();
+  const { f, sent } = llmWith(require('../../../../tests/fixtures/mail/llm/bol-order.json'));
+  await extract(d, bol.message, 'purchase', { fetchImpl: f });
+  const body = JSON.stringify(sent[0].messages);
+  expect(body).not.toContain('klantenservice@bol.com');
+  expect(body).not.toContain('030-3103018');
+  expect(body).toContain('[email]');
+  expect(body).toContain('Totaal € 103,00');
+});
+
+test('extract retries once on schema failure and then throws', async () => {
+  const d = await db();
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined); // the adapter's expected 'llm invalid output'
+  const { f, sent } = llmWith({ garbage: true }, { garbage: true });
+  await expect(extract(d, bol.message, 'purchase', { fetchImpl: f })).rejects.toThrow(/schema/);
+  expect(sent).toHaveLength(2);
+  expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v1', ok: 0 }));
+});

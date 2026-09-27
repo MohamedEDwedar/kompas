@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getHealthSeries } from '@/data/repos/analytics';
+import { listHealth } from '@/data/repos/health';
+import { healthTrend, type HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
 import { useClock } from '@/lib/clock';
@@ -29,6 +31,28 @@ export function buildHealth(i: HealthInput): HealthCardModel[] {
   return i.cards.map((c) => ({ ...c, value: tr(c.value, i.lang), label: tr(c.label, i.lang), meaning: tr(c.meaning, i.lang) }));
 }
 
+// Phase 8 (§11.8): outside demo the cards come from the stored rows — the latest value, up to twelve cycles of
+// series and the trend. The printed arrow follows the number; the colour says whether that is good: a falling
+// share of fixed or discretionary spend is.
+const METRICS: { pick: (r: HealthRow) => number; scale: number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
+  { pick: (r) => r.savingsRateBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
+  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${v.toFixed(1).replace('.', ',')} mnd`, lowerIsBetter: false },
+  { pick: (r) => r.fixedRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
+  { pick: (r) => r.discretionaryRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
+];
+const flip = { up: 'down', down: 'up', flat: 'flat' } as const;
+
+export function buildHealthCards(rows: (HealthRow & { cycleStart: string })[], lang: Lang): HealthCardModel[] {
+  if (!rows.length) return [];
+  // The labels, meanings and colours are the demo cards' own (prototype insights-health).
+  return METRICS.map((m, i) => {
+    const series = rows.map((r) => m.pick(r) / m.scale);
+    const glyph = healthTrend(series);
+    const d = demoAnalytics.health[i];
+    return { value: tr(m.format(series[series.length - 1]), lang), label: tr(d.label, lang), meaning: tr(d.meaning, lang), tone: m.lowerIsBetter ? flip[glyph] : glyph, glyph, series, colorKey: d.colorKey };
+  });
+}
+
 export function useHealth() {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -37,6 +61,7 @@ export function useHealth() {
   return useQuery({
     queryKey: ['health', demo, state, lang],
     queryFn: async (): Promise<HealthCardModel[]> => {
+      if (!demo) return buildHealthCards(await listHealth(getDb(), 12), lang);
       const cards = await getHealthSeries(getDb(), demo);
       return buildHealth({ now, lang, cards });
     },

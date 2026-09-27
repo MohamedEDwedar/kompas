@@ -1,0 +1,49 @@
+import { gmail, graph, htmlToText, MailAuthError } from '../index';
+
+// Phase 6c Task 2: the two read-only mail providers over fetch. Fixtures follow the documented response shapes
+// ("_source": "docs"); re-record from the owner's mailbox once connected.
+const ok = (body: unknown) => Promise.resolve({ ok: true, status: 200, json: async () => body } as Response);
+const fixture = (n: string) => require(`../../../../tests/fixtures/mail/${n}`);
+afterEach(() => { (global as { fetch?: unknown }).fetch = undefined; });
+
+test('gmail.listHeaders builds a q with after: and from:, then fetches metadata per id', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return url.includes('/messages?') ? ok(fixture('gmail-list.json')) : ok(fixture('gmail-message-full.json')); }) as unknown as typeof fetch;
+  const h = await gmail.listHeaders('tok', { since: '2026-06-15', from: ['noreply@bol.com', '*@klarna.com'] });
+  expect(decodeURIComponent(calls[0])).toContain('q=after:2026/06/15 (from:noreply@bol.com OR from:klarna.com)');
+  expect(calls[1]).toContain('format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date');
+  expect(h[0]).toEqual({ id: '18f0aa', from: 'noreply@bol.com', subject: 'Je bestelling 1027443188', receivedAt: '2026-09-11T09:12:00.000Z' });
+});
+
+test('gmail.getMessage decodes base64url text/plain; an html-only message becomes text', async () => {
+  global.fetch = jest.fn(() => ok(fixture('gmail-message-full.json'))) as unknown as typeof fetch;
+  expect((await gmail.getMessage('tok', '18f0aa')).text).toContain('Totaal € 103,00');
+  global.fetch = jest.fn(() => ok(fixture('gmail-message-html.json'))) as unknown as typeof fetch;
+  const m = await gmail.getMessage('tok', '18f0bb');
+  expect(m.from).toBe('no-reply@coolblue.nl');
+  expect(m.text).toContain('Totaal € 103,00');
+  expect(m.text).toContain('Sneakers maat 43 € 89,95');
+});
+
+test('graph.listHeaders filters on received date and sender, selects the minimal fields', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return ok(fixture('graph-list.json')); }) as unknown as typeof fetch;
+  const h = await graph.listHeaders('tok', { since: '2026-06-15', from: ['no-reply@coolblue.nl', '*@klarna.com'] });
+  expect(decodeURIComponent(calls[0])).toContain("$filter=receivedDateTime ge 2026-06-15T00:00:00Z and (from/emailAddress/address eq 'no-reply@coolblue.nl' or endswith(from/emailAddress/address,'@klarna.com'))");
+  expect(decodeURIComponent(calls[0])).toContain('$select=id,from,subject,receivedDateTime');
+  expect(h).toEqual([{ id: 'AAMk1', from: 'no-reply@coolblue.nl', subject: 'Bevestiging van je bestelling', receivedAt: '2026-09-10T18:02:00Z' }]);
+});
+
+test('graph.getMessage turns an html body into text', async () => {
+  global.fetch = jest.fn(() => ok(fixture('graph-message.json'))) as unknown as typeof fetch;
+  expect((await graph.getMessage('tok', 'AAMk1')).text).toContain('Totaal € 103,00');
+});
+
+test('a 401 is an auth error (the caller refreshes once)', async () => {
+  global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 401, json: async () => ({}) } as Response)) as unknown as typeof fetch;
+  await expect(gmail.profile('tok')).rejects.toBeInstanceOf(MailAuthError);
+});
+
+test('htmlToText keeps table rows on one line and decodes entities', () => {
+  expect(htmlToText('<table><tr><td>A</td><td>&euro; 1,00</td></tr></table><p>B&amp;C</p>')).toBe('A € 1,00\nB&C');
+});

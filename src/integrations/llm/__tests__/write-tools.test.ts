@@ -1,0 +1,56 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedDemo } from '@/data/demo/seed';
+import { alerts, cashLog, wishlist } from '@/data/schema';
+import { DEMO_NOW } from '@/lib/clock';
+import { registry, runTool, type ToolCtx } from '../tools';
+import '../tools/write';
+
+// Phase 8 Task 3 (phone spec §13.3): the only three writes chat may make, each idempotent; the loop asks first.
+const { db } = makeTestDb();
+const ctx: ToolCtx = { db, now: DEMO_NOW, payday: 24, lang: 'nl' };
+beforeAll(() => seedDemo(db, null));
+const later = (s: number): ToolCtx => ({ ...ctx, now: new Date(DEMO_NOW.getTime() + s * 1000) });
+const run = async (name: string, args: object, c = ctx) => {
+  const r = await runTool(name, JSON.stringify(args), c);
+  if (!r.ok) throw new Error(r.error);
+  return JSON.parse(r.json);
+};
+
+test('the three write tools are flagged, and nothing else is', () => {
+  expect([...registry.values()].filter((d) => d.write).map((d) => d.name).sort()).toEqual(['acknowledge_alert', 'add_to_wishlist', 'log_cash']);
+});
+
+test('add_to_wishlist parks the wish and is idempotent within a minute', async () => {
+  const before = (await db.select().from(wishlist)).length;
+  const a = await run('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 });
+  const b = await run('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, later(30));
+  expect(a).toEqual({ done: true, id: expect.any(Number) });
+  expect(b.id).toBe(a.id);
+  expect((await db.select().from(wishlist)).length).toBe(before + 1);
+  const c = await run('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, later(90));
+  expect(c.id).not.toBe(a.id);
+});
+
+test('log_cash notes cash from chat once per day, amount, category and note', async () => {
+  const a = await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' });
+  const b = await run('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, later(3600));
+  expect(b.id).toBe(a.id);
+  const rows = (await db.select().from(cashLog)).filter((r) => r.id === a.id);
+  expect(rows[0]).toEqual(expect.objectContaining({ amountCents: 450, source: 'chat', note: 'markt' }));
+  expect((await run('log_cash', { amount_cents: 450, category: 'koffie' })).id).not.toBe(a.id);
+  expect(await runTool('log_cash', '{"amount_cents":450,"category":"nope"}', ctx)).toEqual({ ok: false, error: expect.stringContaining('unknown category nope') });
+});
+
+test('acknowledge_alert marks it read, again without harm; an unknown id is an error', async () => {
+  const [open] = await db.select().from(alerts);
+  expect(await run('acknowledge_alert', { id: open.id })).toEqual({ done: true, id: open.id });
+  expect(await run('acknowledge_alert', { id: open.id })).toEqual({ done: true, id: open.id });
+  expect((await db.select().from(alerts)).find((a) => a.id === open.id)!.acknowledgedAt).not.toBeNull();
+  expect(await runTool('acknowledge_alert', '{"id":99999}', ctx)).toEqual({ ok: false, error: expect.stringContaining('no alert 99999') });
+});
+
+test('arguments outside the limits are refused before anything is written', async () => {
+  expect((await runTool('add_to_wishlist', '{"label":"","amount_cents":100}', ctx)).ok).toBe(false);
+  expect((await runTool('add_to_wishlist', '{"label":"x","amount_cents":-5}', ctx)).ok).toBe(false);
+  expect((await runTool('log_cash', JSON.stringify({ amount_cents: 100, category: 'koffie', note: 'x'.repeat(121) }), ctx)).ok).toBe(false);
+});

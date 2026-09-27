@@ -1,0 +1,65 @@
+import { StoreAuthError, StoreHttpError, type Tokens } from '../storeAuth';
+
+// Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
+// https://github.com/Andre0512/lidl-plus lidlplus/api.py (main, read 27 Sep 2026) and ilidl 0.2.0
+// (https://github.com/RoryDotGG/iLidl, MIT) client.py/auth.py: the same hosts, client id, scope, redirect and
+// headers, which the Lidl Plus app itself sends. Unofficial (phone spec §16.6): one retry at most, never a loop.
+export interface LidlConfig { country: 'NL'; language: 'nl'; appVersion: string; clientId: string; redirectUri: string; scope: string; authBase: string; ticketsBase: string }
+// ilidl's DEFAULT_APP_VERSION; settings['lidl.appVersion'] overrides it when Lidl starts refusing old apps.
+export const LIDL_APP_VERSION = '16.45.5';
+
+export function lidlConfig(o: { appVersion?: string | null } = {}): LidlConfig {
+  return {
+    country: 'NL', language: 'nl', appVersion: o.appVersion || LIDL_APP_VERSION, clientId: 'LidlPlusNativeClient', redirectUri: 'com.lidlplus.app://callback',
+    scope: 'openid profile offline_access lpprofile lpapis', authBase: 'https://accounts.lidl.com', ticketsBase: 'https://tickets.lidlplus.com/api',
+  };
+}
+
+/** Cents from the API's numbers and the receipt's printed amounts ("12,34", "12.34", "1.234,50", 14.93). */
+export function parseEuro(v: string | number): number {
+  if (typeof v === 'number') return Math.round(v * 100);
+  let s = v.replace(/[€\s]|EUR/g, '');
+  const comma = s.lastIndexOf(','), dot = s.lastIndexOf('.');
+  if (comma > dot) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  return Math.round(Number(s) * 100);
+}
+
+async function tokenCall(cfg: LidlConfig, form: Record<string, string>, f: typeof fetch): Promise<Tokens> {
+  const r = await f(`${cfg.authBase}/connect/token`, {
+    method: 'POST',
+    headers: { Authorization: `Basic ${btoa(`${cfg.clientId}:secret`)}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: Object.entries(form).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&'),
+  });
+  if (r.status === 401) throw new StoreAuthError('lidl');
+  if (!r.ok) throw new StoreHttpError('lidl', r.status);
+  const j = (await r.json()) as { access_token: string; refresh_token?: string; expires_in: number };
+  return { accessToken: j.access_token, refreshToken: j.refresh_token ?? form.refresh_token ?? '', expiresIn: j.expires_in };
+}
+export const exchangeCode = (cfg: LidlConfig, code: string, verifier: string, f: typeof fetch = fetch) =>
+  tokenCall(cfg, { grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri, code_verifier: verifier }, f);
+export const refreshTokens = (cfg: LidlConfig, refreshToken: string, f: typeof fetch = fetch) =>
+  tokenCall(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken }, f);
+
+async function get<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch): Promise<T> {
+  const r = await f(url, { headers: { Authorization: `Bearer ${token}`, 'App-Version': cfg.appVersion, 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': cfg.language } });
+  if (r.status === 401) throw new StoreAuthError('lidl');
+  if (!r.ok) throw new StoreHttpError('lidl', r.status);
+  return (await r.json()) as T;
+}
+
+export interface LidlTicketSummary { id: string; date: string; totalAmount: number | string; storeCode?: string }
+export interface LidlTicket { id: string; date: string; totalAmount: number | string; store?: { name?: string; locality?: string } | null; htmlPrintedReceipt?: string }
+
+/** Newest first; walks the pages until one ends before `since` or the list ends. */
+export async function listTickets(cfg: LidlConfig, token: string, since: Date, f: typeof fetch = fetch): Promise<LidlTicketSummary[]> {
+  const out: LidlTicketSummary[] = [];
+  for (let page = 1; ; page++) {
+    const p = await get<{ size: number; totalCount: number; tickets: LidlTicketSummary[] }>(cfg, token, `${cfg.ticketsBase}/v2/${cfg.country}/tickets?pageNumber=${page}&onlyFavorite=false`, f);
+    const fresh = p.tickets.filter((t) => new Date(t.date) >= since);
+    out.push(...fresh);
+    if (fresh.length < p.tickets.length || !p.tickets.length || page * p.size >= p.totalCount) return out;
+  }
+}
+export const getTicket = (cfg: LidlConfig, token: string, id: string, f: typeof fetch = fetch) =>
+  get<LidlTicket>(cfg, token, `${cfg.ticketsBase}/v3/${cfg.country}/tickets/${encodeURIComponent(id)}`, f);

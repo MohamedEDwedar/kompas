@@ -8,6 +8,12 @@ import { importCamtFiles, type ImportProgress } from '../importCamt';
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
 const mockMaybeBackup = jest.fn(async (_db: unknown, _now: Date) => 'skipped');
 jest.mock('@/services/backup/BackupService', () => ({ maybeBackup: (db: unknown, now: Date) => mockMaybeBackup(db, now) }));
+// Post-processing is the real one unless a test makes it fail.
+const mockPostProcessFail = { on: false };
+jest.mock('@/services/sync/postProcess', () => {
+  const actual = jest.requireActual('@/services/sync/postProcess');
+  return { ...actual, postProcessNew: (...a: unknown[]) => (mockPostProcessFail.on ? Promise.reject(new Error('disk I/O error')) : actual.postProcessNew(...a)) };
+});
 const readText = async (uri: string) => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/camt', uri), 'utf8');
 const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
 
@@ -105,4 +111,24 @@ test('an MT940 statement imports once; a re-import adds nothing; merchants are r
   const rows = await db.select().from(transactions);
   expect(rows.map((r) => r.merchantKey).sort()).toEqual(expect.arrayContaining(['name:ALBERT HEIJN', 'name:LIDL', 'iban:NL00INGB0000012345', 'iban:NL00RABO0000077777']));
   expect((await db.select().from(accounts))[0].balanceCents).toBe(284230);
+});
+
+test('categorising failing after the rows are in reports done with the counts, not a failed import', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  mockMaybeBackup.mockClear();
+  mockPostProcessFail.on = true;
+  try {
+    const seen = await run(db, ['full-month.xml']);
+    expect(seen.at(-1)).toEqual({ stage: 'done', newCount: 31, dupCount: 0, accounts: 2, fixedFound: 0, skippedLlm: 'error' });
+    const [r] = await db.select().from(syncRuns);
+    expect([r.status, r.inserted, r.error]).toEqual(['ok', 31, 'categorise: Error: disk I/O error']);
+    expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
+  } finally {
+    mockPostProcessFail.on = false;
+  }
+  // The rows wait uncategorised; the next import finishes them.
+  const next = await run(db, ['full-month.xml']);
+  expect(next.at(-1)).toEqual(expect.objectContaining({ stage: 'done', newCount: 0 }));
+  expect((await db.select().from(transactions)).find((t) => t.displayName === 'Albert Heijn')?.categorySource).toBe('rule');
 });

@@ -20,12 +20,19 @@ function merchantMatches(receiptName: string, c: MatchCandidate): boolean {
   return sameName(receiptName, key) || (c.displayName != null && sameName(receiptName, normaliseName(c.displayName)));
 }
 
-export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number }, candidates: MatchCandidate[], now: Date): MatchResult {
+// Phase 7: a store's aliases (its receipt source's merchantAliases) name its bank rows too — as whole words, so
+// "AH" matches "AH 1633" but not a name that merely contains the letters.
+function aliasMatches(aliases: string[], c: MatchCandidate): boolean {
+  const names = [c.merchantKey.startsWith('name:') ? c.merchantKey.slice(5) : '', c.displayName ? normaliseName(c.displayName) : ''].filter(Boolean).map((n) => ` ${n} `);
+  return aliases.some((a) => { const w = ` ${normaliseName(a)} `; return w.trim() !== '' && names.some((n) => n.includes(w)); });
+}
+
+export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number; aliases?: string[] }, candidates: MatchCandidate[], now: Date): MatchResult {
   const day = r.purchasedAt?.slice(0, 10) ?? amsterdamDay(now);
   const gap = (c: MatchCandidate) => Math.abs(daysBetween(day, c.bookingDate));
   const pool = candidates.filter((c) => c.receiptId == null && c.amountCents < 0 && Math.abs(-c.amountCents - r.totalCents) <= 1 && gap(c) <= MATCH_WINDOW_DAYS);
   const name = normaliseName(r.merchant);
-  const named = pool.filter((c) => merchantMatches(name, c));
+  const named = pool.filter((c) => merchantMatches(name, c) || aliasMatches(r.aliases ?? [], c));
   if (named.length === 1) return { transactionId: named[0].id, confidence: 1, alternatives: [] };
   if (named.length > 1) {
     // Nearest date first; on a tie the later booking.

@@ -11,6 +11,13 @@ import m0006 from './0006_high_dreadnoughts.sql';
 import m0007 from './0007_remarkable_sersi.sql';
 import m0008 from './0008_fluffy_young_avengers.sql';
 import m0009 from './0009_chilly_hawkeye.sql';
+import m0010 from './0010_omniscient_mandroid.sql';
+import m0011 from './0011_mighty_mindworm.sql';
+import m0012 from './0012_perfect_brother_voodoo.sql';
+import m0013 from './0013_stale_retro_girl.sql';
+import m0014 from './0014_windy_tempest.sql';
+import m0015 from './0015_brown_black_crow.sql';
+import m0016 from './0016_charming_baron_zemo.sql';
 
   export default {
     journal,
@@ -24,7 +31,14 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009
+m0009,
+m0010,
+m0011,
+m0012,
+m0013,
+m0014,
+m0015,
+m0016
     }
   }
   

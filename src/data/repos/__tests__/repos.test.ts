@@ -493,7 +493,10 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     const prev = await getComparison(db, cycle, 'previous', false);
     expect(prev).not.toEqual(analyticsFor(true).prev);
     expect(Object.keys(prev).every((k) => !(k in analyticsFor(true).prev) || prev[k] !== analyticsFor(true).prev[k])).toBe(true);
-    expect(await getLeaks(db, cycle, false)).toEqual([]);
+    // Leaks (§11.10) are computed from the seeded rows themselves — never the demo module's five literal rows.
+    const realLeaks = await getLeaks(db, cycle, false);
+    expect(realLeaks).not.toBe(demoAnalytics.leaks);
+    expect(realLeaks.map((l) => [l.name, l.totalCents, l.metaNl])).toEqual([['Snacks & drank op bonnen', 1794, undefined], ['Coffee Company', 1680, undefined]]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     expect(await getDonut(db, cycle, false)).toEqual([]);
     expect(await getCategorySeries(db, 'boodschappen', false)).toEqual([]);
@@ -513,7 +516,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(m.donut.slices).toEqual([]);
     expect(m.online.cents).toBe(0);
     expect(m.online.breakdown).not.toContain('bol.com');
-    expect(m.leaks).toEqual([]);
+    expect(m.leaks.map((l) => [l.name, l.totalCents])).toEqual([['Snacks & drank op bonnen', 1794], ['Coffee Company', 1680]]);
     expect(m.health).toEqual([]);
   });
 
@@ -553,9 +556,9 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(buildGroceries({ now: DEMO_NOW, lang: 'nl', cycle, budgets: [], analytics: { ...analyticsFor(false), subcats } }).withoutReceipt).toEqual({ cents: 0, pct: 0 });
   });
 
-  test('useLeaks / useHealth / useMovers: empty lists', async () => {
+  test('useLeaks from the rows; useHealth / useMovers: empty lists', async () => {
     const { db } = await setup();
-    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false })).toEqual({ totalCents: 0, rows: [] });
+    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1794 + 1680);
     expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
     const { up, down } = await getMovers(db, cycle, false);
     const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });

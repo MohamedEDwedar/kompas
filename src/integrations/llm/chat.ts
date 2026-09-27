@@ -1,0 +1,112 @@
+import type { Db } from '@/data/db';
+import { appendMessage, currentThreadId, listMessages, type ChatMessageRow } from '@/data/repos/chat';
+import { t, tr } from '@/i18n';
+import { log } from '@/lib/log';
+import type { Lang } from '@/state/session';
+import { complete } from './openaiCompatible';
+import { CHAT_PROMPT_VERSION, systemPrompt } from './prompts/chat';
+import { registry, runTool, toolSpecs, type ToolCtx } from './tools';
+import './tools/read';
+import './tools/write';
+import type { ChatMessage, ToolCall } from './types';
+
+// Phase 8 Task 4 (phone spec §13.3): the on-device tool loop. The model asks for tools, the device runs them
+// against SQLite and sends back only the minimised JSON; at most six rounds; a write waits for the owner.
+export type ChatEvent =
+  | { type: 'tool_call'; name: string; label: string }
+  | { type: 'confirm'; name: string; args: unknown; resolve: (ok: boolean) => void }
+  | { type: 'wrote'; name: string }
+  | { type: 'text'; content: string }
+  | { type: 'error'; message: string };
+export type ChatLlm = (messages: ChatMessage[], tools: unknown[]) => Promise<{ content: string | null; toolCalls?: ToolCall[] }>;
+
+const HISTORY = 20;
+export const MAX_ROUNDS = 6;
+
+/** The default model call: the owner's configured chat provider. */
+export const chatLlm = (db: Db): ChatLlm => async (messages, tools) => {
+  const r = await complete<string>(db, 'chat', messages, { tools, promptVersion: CHAT_PROMPT_VERSION });
+  return { content: r.data, toolCalls: r.toolCalls };
+};
+
+export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm }): Promise<string> {
+  const { ctx, onEvent } = opts;
+  const llm = opts.llm ?? chatLlm(db);
+  const threadId = await currentThreadId(db, ctx.now);
+  const earlier = answeredTurns(await listMessages(db, threadId));
+  await appendMessage(db, { threadId, role: 'user', content: question }, ctx.now);
+  const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(ctx.lang) }, ...earlier.slice(-HISTORY), { role: 'user', content: question }];
+  const tools = toolSpecs().map((s) => ({ type: 'function', function: s }));
+  for (let round = 0; round < (opts.maxRounds ?? MAX_ROUNDS); round++) {
+    const res = await llm(messages, tools);
+    if (!res.toolCalls?.length) {
+      const text = res.content ?? '';
+      await appendMessage(db, { threadId, role: 'assistant', content: text }, ctx.now);
+      onEvent({ type: 'text', content: text });
+      return text;
+    }
+    messages.push({ role: 'assistant', content: res.content ?? '', tool_calls: res.toolCalls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });
+    for (const call of res.toolCalls) {
+      onEvent({ type: 'tool_call', name: call.name, label: toolLabel(call.name, ctx.lang) });
+      await appendMessage(db, { threadId, role: 'tool_call', content: call.arguments, toolName: call.name }, ctx.now);
+      const result = await runCall(call, ctx, onEvent);
+      await appendMessage(db, { threadId, role: 'tool_result', content: result, toolName: call.name }, ctx.now);
+      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+    }
+  }
+  log.warn('chat: too many tool rounds');
+  onEvent({ type: 'error', message: tr('Te veel stappen nodig. Stel de vraag kleiner.', ctx.lang) });
+  return '';
+}
+
+/** Earlier questions with their answers; a question the provider never answered is left out. */
+function answeredTurns(rows: ChatMessageRow[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  rows.forEach((m, i) => {
+    if (m.role === 'assistant') out.push({ role: 'assistant', content: m.content });
+    else if (m.role === 'user' && rows.slice(i + 1).find((n) => n.role === 'user' || n.role === 'assistant')?.role === 'assistant') out.push({ role: 'user', content: m.content });
+  });
+  return out;
+}
+
+async function runCall(call: ToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent) => void): Promise<string> {
+  const def = registry.get(call.name);
+  if (def?.write) {
+    let args: unknown = {};
+    try {
+      args = JSON.parse(call.arguments || '{}');
+    } catch {
+      return JSON.stringify({ ok: false, error: 'invalid arguments: not JSON' });
+    }
+    const ok = await new Promise<boolean>((resolve) => onEvent({ type: 'confirm', name: call.name, args, resolve }));
+    if (!ok) return JSON.stringify({ ok: false, error: 'declined by the owner' });
+  }
+  const r = await runTool(call.name, call.arguments, ctx);
+  if (r.ok && def?.write) onEvent({ type: 'wrote', name: call.name });
+  return r.ok ? r.json : JSON.stringify(r);
+}
+
+// The noun each tool shows in the "opgezocht: …" source line (string ids from the prototype dictionaries).
+const NOUNS: Record<string, string> = {
+  get_cycle_summary: 'periodeoverzicht', query_transactions: 'transacties', get_category_history: 'categoriegeschiedenis', get_receipt_items: 'bonregels',
+  get_grocery_breakdown: 'bonnen-deze-periode', get_commitments: 'vaste-lasten', get_upcoming: 'wat-eraan-komt', get_goals: 'doelen',
+  get_recurring_candidates: 'terugkerende-betalingen', check_purchase: 'aankoopcheck', get_reference_budgets: 'nibud-referentie', get_leaks: 'lekken',
+  get_liabilities: 'openstaand', get_contracts: 'contracten', get_calendar: 'kalender', get_spend_tree: 'uitgavenboom', get_ranked: 'grootste-uitgaven',
+  compare_cycles: 'periodes-vergelijken', get_movers: 'stijgers', get_patterns: 'patronen', get_receipt_coverage: 'bondekking', get_health_score: 'gezondheid',
+  simulate_plan: 'simulatie', get_plan_proposal: 'voorstel', add_to_wishlist: 'wensenlijst', log_cash: 'contant', acknowledge_alert: 'meldingen',
+};
+// Mid-sentence nouns start lower case, except a name (Nibud).
+const KEEP_CASE = new Set(['nibud-referentie']);
+
+export function toolLabel(name: string, lang: Lang): string {
+  const id = NOUNS[name];
+  if (!id) return name;
+  const s = t(id, lang);
+  return KEEP_CASE.has(id) ? s : s.charAt(0).toLocaleLowerCase(lang) + s.slice(1);
+}
+
+/** "opgezocht: periodeoverzicht, stijgers" — each tool once, in the order asked. */
+export function lookedUp(names: string[], lang: Lang): string {
+  const labels = [...new Set(names)].map((n) => toolLabel(n, lang));
+  return labels.length ? `${t('opgezocht', lang)}: ${labels.join(lang === 'ar' ? '، ' : ', ')}` : '';
+}

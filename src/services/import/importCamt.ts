@@ -87,8 +87,11 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount });
     onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: pp.candidates, skippedLlm: pp.skippedLlm });
   } catch (e) {
-    // The rows are in; only categorisation failed. They stay uncategorised for the next import or sync.
-    return fail('malformed', String(e));
+    // The rows are in; only categorisation failed. The import succeeded: its counts stand, and the rows stay
+    // uncategorised until the next import or sync finishes them (listUnfinished).
+    log.warn('import: categorising failed', { error: String(e) });
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
+    onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: 0, skippedLlm: 'error' });
   }
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
   await maybeBackup(db, getClock()());

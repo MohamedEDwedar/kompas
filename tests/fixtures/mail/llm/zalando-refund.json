@@ -1,0 +1,14 @@
+{
+ "kind": "refund",
+ "merchant": "Zalando",
+ "order_id": null,
+ "purchased_at": "2026-09-14",
+ "total_cents": 3995,
+ "currency": "EUR",
+ "payment_method": "unknown",
+ "items": [],
+ "bnpl": null,
+ "subscription": null,
+ "refund_of_order_id": "10105432187654",
+ "confidence": 0.95
+}

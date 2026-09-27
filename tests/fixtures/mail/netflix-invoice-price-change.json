@@ -1,0 +1,30 @@
+{
+ "_source": "handwritten from typical NL messages; LLM reply recorded by hand (no key in the build env)",
+ "class": "invoice",
+ "message": {
+  "id": "netflix-invoice-price-change",
+  "from": "info@account.netflix.com",
+  "subject": "Je factuur van Netflix",
+  "receivedAt": "2026-09-06T04:00:00Z",
+  "text": "",
+  "html": "<p>Bedankt voor je betaling.</p><table><tr><td>Abonnement</td><td>Standaard</td></tr><tr><td>Periode</td><td>6 september 2026 – 5 oktober 2026</td></tr><tr><td>Bedrag</td><td>&euro; 13,99</td></tr><tr><td>Betaalmethode</td><td>Visa •••• 4242</td></tr></table><p>Let op: de prijs van je abonnement is gewijzigd van &euro; 12,99 naar &euro; 13,99.</p>",
+  "attachments": []
+ },
+ "expected": {
+  "kind": "invoice",
+  "merchant": "Netflix",
+  "order_id": null,
+  "purchased_at": "2026-09-06",
+  "total_cents": 1399,
+  "currency": "EUR",
+  "payment_method": "card",
+  "items": [],
+  "bnpl": null,
+  "subscription": {
+   "period_start": "2026-09-06",
+   "period_end": "2026-10-05"
+  },
+  "refund_of_order_id": null,
+  "confidence": 0.95
+ }
+}

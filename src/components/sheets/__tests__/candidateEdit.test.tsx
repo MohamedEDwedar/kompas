@@ -58,3 +58,31 @@ test('editing a confirmed fixed cost saves under "Save" and "Cancel" never forge
   expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'commitment', id: 4 }));
   expect(useOverlay.getState().toast?.text).toBe('Saved');
 });
+
+// §5.10 / §12 item 17: "Wijzig" picks among the fixed-cost categories and comes back with the edits kept.
+test('Wijzig picks a fixed-cost category and returns to the candidate with its edits; Confirm stores it', async () => {
+  const { getByDisplayValue, getByText } = await renderSheet(row);
+  await fireEvent.changeText(getByDisplayValue('Ziggo'), 'Ziggo Internet');
+  await act(async () => { fireEvent.press(getByText('Change')); });
+  const pick = useOverlay.getState().sheet!;
+  expect(pick.id).toBe('category-pick');
+  expect(pick.props).toEqual(expect.objectContaining({ group: 'fixed', selectedKey: 'internet-tv' }));
+  const onSelect = pick.props!.onSelect as (key: string, id: number, label: string) => void;
+  await act(async () => onSelect('verzekeringen', 12, 'Verzekeringen'));
+  const back = useOverlay.getState().sheet!;
+  expect(back.id).toBe('candidate');
+  expect(back.props).toEqual(expect.objectContaining({ kind: 'commitment', id: 4, name: 'Ziggo Internet', categoryKey: 'verzekeringen', categoryLabel: 'Verzekeringen', categoryId: 12 }));
+  const again = await renderSheet(back.props!);
+  expect(again.getByText('Insurance')).toBeTruthy();
+  await act(async () => { fireEvent.press(again.getByText('Confirm')); });
+  expect(mockConfirm).toHaveBeenLastCalledWith({ kind: 'commitment', id: 4, patch: expect.objectContaining({ label: 'Ziggo Internet', categoryId: 12 }) });
+});
+
+test('dismissing the picker returns to the candidate unchanged, edits kept', async () => {
+  const { getByDisplayValue, getByText } = await renderSheet(row);
+  await fireEvent.changeText(getByDisplayValue('Ziggo'), 'Ziggo 2');
+  await act(async () => { fireEvent.press(getByText('Change')); });
+  const onDismiss = useOverlay.getState().sheet!.props!.onDismiss as () => void;
+  await act(async () => onDismiss());
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'candidate', props: expect.objectContaining({ name: 'Ziggo 2', categoryKey: 'internet-tv' }) }));
+});

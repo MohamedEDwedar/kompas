@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T07:39:50.660Z",
+  "generated": "2026-09-27T16:59:37.627Z",
   "size": {
     "width": 412,
     "height": 915
@@ -118,6 +118,17 @@
         "en": "reference/en/chat-empty.png",
         "nl": "reference/nl/chat-empty.png",
         "ar": "reference/ar/chat-empty.png"
+      }
+    },
+    {
+      "id": "chat-live",
+      "label": "Chat — live",
+      "group": "Vandaag",
+      "component": "Screen/Chat-Live",
+      "files": {
+        "en": "reference/en/chat-live.png",
+        "nl": "reference/nl/chat-live.png",
+        "ar": "reference/ar/chat-live.png"
       }
     },
     {
@@ -760,6 +771,21 @@
       "file": "reference/en/sh-provision.png"
     },
     {
+      "id": "sh-budget",
+      "component": "Sheet/BudgetEdit",
+      "file": "reference/en/sh-budget.png"
+    },
+    {
+      "id": "sh-nibud",
+      "component": "Sheet/NibudProfile",
+      "file": "reference/en/sh-nibud.png"
+    },
+    {
+      "id": "sh-receipt-store",
+      "component": "Sheet/ReceiptStore",
+      "file": "reference/en/sh-receipt-store.png"
+    },
+    {
       "id": "sh-goal",
       "component": "Sheet/GoalEdit",
       "file": "reference/en/sh-goal.png"
@@ -773,6 +799,11 @@
       "id": "sh-purchase",
       "component": "Sheet/PurchaseAdd",
       "file": "reference/en/sh-purchase.png"
+    },
+    {
+      "id": "sh-purchase-assign",
+      "component": "Sheet/PurchaseAssign",
+      "file": "reference/en/sh-purchase-assign.png"
     },
     {
       "id": "sh-contract",
@@ -830,6 +861,11 @@
       "id": "dlg-mail",
       "component": "Dialog",
       "file": "reference/en/dlg-mail.png"
+    },
+    {
+      "id": "dlg-chat-confirm",
+      "component": "Dialog",
+      "file": "reference/en/dlg-chat-confirm.png"
     },
     {
       "id": "dlg-mail-disconnect",

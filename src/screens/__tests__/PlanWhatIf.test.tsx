@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { PlanWhatIf } from '../PlanWhatIf';
 import { useWhatIf, type WhatIfModel } from '@/hooks/useWhatIf';
 import { useSession } from '@/state/session';
@@ -7,7 +7,8 @@ import { useOverlay } from '@/state/overlay';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
-jest.mock('@/hooks/useWhatIf', () => ({ useWhatIf: jest.fn() }));
+const mockSave = jest.fn(async (_v: unknown) => undefined);
+jest.mock('@/hooks/useWhatIf', () => ({ useWhatIf: jest.fn(), useSaveWhatIf: () => ({ mutateAsync: mockSave, isPending: false }) }));
 const mockUseWhatIf = useWhatIf as unknown as jest.Mock;
 
 // design/reference/en/plan-whatif.png defaults (Task 4 note).
@@ -69,3 +70,13 @@ test('Make this my plan navigates to Budgets and shows a toast', async () => {
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+// Phase 8 Task 10: outside demo the plan is written — the sliders' limits and the savings — before Budgets opens.
+test('outside demo Make this my plan saves the slider values, then opens Budgets', async () => {
+  useSession.setState({ demo: false });
+  const { getByText } = await renderScreen();
+  await act(async () => { await fireEvent.press(getByText('Make this my plan')); });
+  expect(mockSave).toHaveBeenCalledWith({ uitetenCents: 9000, kledingCents: 15000, bezorgdCents: 6000, saveCents: 25000 });
+  expect(mockPush).toHaveBeenCalledWith('/plan/budgets');
+  expect(useOverlay.getState().toast?.text).toBe('Plan saved');
+});

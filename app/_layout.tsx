@@ -1,9 +1,14 @@
+// Phase 9: defines the opt-in background sync task at startup, so the OS can start it without the UI.
+import '@/services/background/task';
 import { Stack, useGlobalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { loadPersistedDemo, sessionPatch, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
+import { OverlayRouteGuard } from '@/components/OverlayRouteGuard';
 import { DbGate } from '@/components/DbGate';
+import { NotificationTaps } from '@/components/NotificationTaps';
+import { ShareTarget } from '@/components/ShareTarget';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
@@ -20,8 +25,11 @@ export default function RootLayout() {
     <AppProviders>
       <DbGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <NotificationTaps />
+        <ShareTarget />
       </DbGate>
       <OverlayHost />
+      <OverlayRouteGuard />
     </AppProviders>
   );
 }

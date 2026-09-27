@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '../import';
 import { receiptItems, receipts, transactions } from '../../schema';
-import { addItem, confirmReceipt, countSameNameNorm, deleteReceipt, getReceipt, insertReceipt, linkReceipt, listUnlinkedAround, updateItem } from '../receipts';
+import { addItem, confirmReceipt, countSameNameNorm, deleteReceipt, getReceipt, insertManualReceipt, insertReceipt, linkReceipt, listUnlinkedAround, setReceiptStore, updateItem } from '../receipts';
 
 async function setup() {
   const { db } = makeTestDb();
@@ -82,4 +82,13 @@ test('itemEditContext: the item subcategory, its product aliases and the same-na
   await db.update(receiptItems).set({ productId: melk, subcategoryId: zuivel }).where(eq(receiptItems.id, a.itemIds[0]));
   expect(await itemEditContext(db, a.itemIds[0])).toEqual({ subcategory: 'Zuivel & eieren', aliasCount: 2, sameName: 1 });
   expect(await itemEditContext(db, a.itemIds[1])).toEqual({ subcategory: null, aliasCount: 0, sameName: 0 });
+});
+
+test('setReceiptStore names a hand-typed receipt: store name and town, trimmed; empty stays unnamed', async () => {
+  const { db } = makeTestDb();
+  const id = await insertManualReceipt(db, null, '2026-09-12');
+  await setReceiptStore(db, id, { merchant: '  Bakkerij Van Dijk ', store: ' Veghel ' });
+  expect(await getReceipt(db, id)).toEqual(expect.objectContaining({ merchant: 'Bakkerij Van Dijk', store: 'Veghel' }));
+  await setReceiptStore(db, id, { merchant: '', store: '' });
+  expect(await getReceipt(db, id)).toEqual(expect.objectContaining({ merchant: '', store: null }));
 });

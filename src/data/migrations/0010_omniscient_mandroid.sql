@@ -1,0 +1,1 @@
+ALTER TABLE `provisions` ADD `kind` text DEFAULT 'kosten' NOT NULL;

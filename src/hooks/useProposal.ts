@@ -1,11 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getProposalOverrides, listBudgetsWithSpend, type BudgetWithSpend, type ProposalOverrides } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
+import { listSalaryDates, loadPlanInputs } from '@/data/repos/engineInputs';
+import { applyBudgetLimits } from '@/data/repos/planWrite';
+import { proposePlan, type PlanProposal } from '@/engine/plan';
+import { explainPlan, proposalTemplate } from '@/integrations/llm/explainPlan';
 import { propose, type ProposalBudget, type ProposalRow } from '@/engine/proposal';
 import { t, tr } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { cycleFor } from '@/engine/cycle';
+import { cycleContaining, cycleFor } from '@/engine/cycle';
+import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
@@ -26,6 +31,10 @@ export interface ProposalModel {
   totalCurrent: string;
   totalProposed: string;
   totalDelta: string;
+  // Phase 8, outside demo: what "Toepassen" writes, and what the model words into the paragraph.
+  changes?: { key: string; limitCents: number }[];
+  explanation?: PlanProposal['explanation'];
+  labels?: Record<string, string>;
 }
 
 export interface ProposalInput {
@@ -72,6 +81,21 @@ export function buildProposal(i: ProposalInput): ProposalModel {
   };
 }
 
+/** Phase 8 (§11.7): the generator's proposal as the screen's table; the paragraph is the template until the model's arrives. */
+export function buildPlanProposal(p: PlanProposal, labels: Record<string, string>, lang: Lang): ProposalModel {
+  const rows = p.rows.map((r) => toRow({ key: r.key, label: labels[r.key] ?? r.key, currentCents: r.currentCents, proposedCents: r.proposedCents, deltaCents: r.deltaCents }, lang, false));
+  return {
+    narration: proposalTemplate(p.explanation, lang),
+    rows,
+    totalCurrent: formatCents(p.totals.currentCents, { whole: true }),
+    totalProposed: formatCents(p.totals.proposedCents, { whole: true }),
+    totalDelta: formatCents(p.totals.deltaCents, { sign: 'plus', whole: true }),
+    changes: p.rows.filter((r) => r.deltaCents !== 0).map((r) => ({ key: r.key, limitCents: r.proposedCents })),
+    explanation: p.explanation,
+    labels,
+  };
+}
+
 export function useProposal() {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -81,10 +105,37 @@ export function useProposal() {
     queryKey: ['proposal', demo, state, lang],
     queryFn: async (): Promise<ProposalModel> => {
       const db = getDb();
+      if (!demo) {
+        const payday = await getSetting<number>(db, 'payday');
+        const salaryDates = await listSalaryDates(db);
+        const cycle = cycleFor(payday, now, salaryDates);
+        const previous = cycleContaining(payday, addDays(cycle.start, -1), salaryDates);
+        const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+        return buildPlanProposal(proposePlan(await loadPlanInputs(db, cycle, previous)), Object.fromEntries(budgets.map((b) => [b.key, b.label])), lang);
+      }
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
       const [budgets, overrides] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getProposalOverrides(db, demo)]);
       return buildProposal({ now, lang, demo, budgets, overrides });
     },
   });
+}
+
+/** The model's wording of the proposal (template when there is no model or it quotes a number wrongly). */
+export function useProposalProse(model: ProposalModel | undefined) {
+  const lang = useSession((s) => s.lang);
+  const e = model?.explanation;
+  return useQuery({
+    queryKey: ['proposalProse', lang, JSON.stringify(e ?? null)],
+    queryFn: () => explainPlan(getDb(), e!, model?.labels ?? {}, lang),
+    enabled: !!e,
+    staleTime: Infinity,
+    retry: 0,
+  });
+}
+
+/** "Toepassen": writes the proposed limits; everything that reads budgets refetches. */
+export function useApplyProposal() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: (changes: { key: string; limitCents: number }[]) => applyBudgetLimits(getDb(), changes), onSuccess: () => client.invalidateQueries() });
 }

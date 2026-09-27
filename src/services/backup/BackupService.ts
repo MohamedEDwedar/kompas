@@ -93,6 +93,10 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
     .map((f) => ({ name: f.name, uri: f.uri, bytes: f.bytes, createdAt: backupInstant(f.name)! }));
 }
 
+// Phone spec §25.6: nothing from mail travels beyond purchases and senders — not the messages seen (subjects,
+// senders) and not the mailboxes (their tokens stay in this phone's keystore; a restored phone reconnects).
+export const BACKUP_SCRUB = ['DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
+
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
   const folder = await getSetting<string>(db, 'backup.folderUri');
   if (!folder) throw new BackupError('no-folder');
@@ -100,7 +104,7 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   if (!passphrase) throw new BackupError('no-passphrase');
   const now = opts.now ?? new Date();
 
-  const files = [{ path: 'db', bytes: await platform.serializeDb() }, ...(opts.includeImages ? await platform.readReceipts() : [])];
+  const files = [{ path: 'db', bytes: await platform.scrubDb(await platform.serializeDb(), BACKUP_SCRUB) }, ...(opts.includeImages ? await platform.readReceipts() : [])];
   const blob = encrypt(pack(files, now.toISOString()), passphrase);
   const name = backupName(now);
   const existing = platform.listFolder(folder);
@@ -122,6 +126,10 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   return { uri, bytes: blob.length, name };
 }
 
+// A receipt photo is one plain file directly under receipts/: a name that climbs out ("..") or into a
+// folder, or uses a backslash, is skipped so a tampered archive cannot write outside the receipts directory.
+export const isReceiptPath = (path: string) => /^receipts\/[^/\\]+$/.test(path) && !/^receipts\/\.{1,2}$/.test(path);
+
 // Replaces this phone's data with the backup's, then reloads the app. Nothing is touched until the file has
 // decrypted and unpacked. This phone's own backup settings (its folder grant, whether a passphrase is set,
 // the receipts switch) are kept: the backup's may name a folder this install has no permission for. API
@@ -134,7 +142,7 @@ export async function restoreBackup(db: Db, fileUri: string, passphrase: string)
 
   await platform.replaceDb(dbFile.bytes);
   for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
-  platform.writeReceipts(files.filter((f) => f.path.startsWith('receipts/')));
+  platform.writeReceipts(files.filter((f) => isReceiptPath(f.path)));
   log.info('backup.restore', { files: files.length });
   await platform.reload();
 }

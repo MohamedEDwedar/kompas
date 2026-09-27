@@ -52,6 +52,42 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
         </div>
 
+        <!-- Plan → Budgetten: tapping a row edits that category's limit (2026-09-27, owner request). -->
+        <div class="sheet" id="sh-budget" hidden data-component="Sheet/BudgetEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" id="bud-title">Boodschappen</div>
+            <div class="t-meta ink-2" style="margin-top:4px" id="bud-meta">Nibud € 420 · jouw mediaan € 540</div>
+            <div class="field"><label>Limiet per periode</label><div class="amount-input"><span class="euro">€</span><input id="bud-amt" value="480" inputmode="decimal"></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Plan → Budgetten's Nibud line: household type and net income band (decision #7). Amounts the
+             Budgethandboek has not given yet stay "—" in the Nibud column. -->
+        <div class="sheet" id="sh-nibud" hidden data-component="Sheet/NibudProfile">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Nibud-profiel</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Bepaalt de Nibud-kolom bij Budgetten.</div>
+            <div class="field"><div class="lbl">Soort huishouden</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this)">Alleen</button><button onclick="segPress(this)">Samen</button><button onclick="segPress(this)">Gezin</button></div></div>
+            <div class="field"><div class="lbl">Netto inkomen per maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">tot € 2.000</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">€ 2.000–2.750</button><button class="chip filter" onclick="segPress(this)">€ 2.750–3.500</button><button class="chip filter" onclick="segPress(this)">meer dan € 3.500</button></div></div>
+            <div class="t-meta ink-2" style="margin-top:16px">Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Receipt review: the store name (a hand-typed receipt has none) — 2026-09-27, owner request. -->
+        <div class="sheet" id="sh-receipt-store" hidden data-component="Sheet/ReceiptStore">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Winkel</div>
+            <div class="field"><label>Naam</label><label class="input"><input id="store-name" value="Lidl"></label></div>
+            <div class="field"><label>Plaats</label><label class="input"><input id="store-place" value="Veghel"></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="saveStore()">Opslaan</button></div>
+        </div>
+
         <div class="sheet" id="sh-goal" hidden data-component="Sheet/GoalEdit">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -89,6 +125,20 @@
             <p class="t-meta ink-2" style="margin:12px 0 0">Telt nu volledig mee als uitgave, niet als eerste termijn.</p>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Aankoop toegevoegd')">Toevoegen</button></div>
+        </div>
+
+        <div class="sheet" id="sh-purchase-assign" hidden data-component="Sheet/PurchaseAssign">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Winkel toewijzen</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?</div>
+            <div class="field"><label>Winkel</label><label class="input"><input placeholder="Bijv. Zalando"></label></div>
+            <div class="field"><label>Bedrag van de aankoop</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Betaal later 30 dagen</button><button>In 3 delen</button></div></div>
+            <div class="field"><div class="lbl">Categorie</div><div class="chips"><button class="chip filter" aria-pressed="true">Kleding</button><button class="chip filter">Overig</button><button class="chip filter">Boodschappen</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Winkel toegewezen')">Opslaan</button></div>
         </div>
 
         <div class="sheet" id="sh-contract" hidden data-component="Sheet/ContractEdit">
@@ -181,4 +231,5 @@
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Bon verwijderen?</div><p>De 14 artikelen verdwijnen uit je inzichten. De transactie blijft staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Bon verwijderd')">Verwijderen</button></div></div>
         <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">Naar ING</div><p>Je logt in bij ING in de browser. Kompas ziet alleen de rekeningen die je daar kiest, 180 dagen.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Annuleren</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING gekoppeld, 1 rekening')">Doorgaan</button></div></div>
         <div class="dialog" id="dlg-mail" hidden data-component="Dialog"><div class="t-section">Mailbox toevoegen</div><p>Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.</p><div class="list" style="margin:8px 0"><button class="row" onclick="closeSheet();toast('Gmail gekoppeld, alleen lezen')"><div class="main">Gmail</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row" onclick="closeSheet();toast('Outlook gekoppeld, alleen lezen')"><div class="main">Outlook / Microsoft 365</div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row"><div class="main">Andere (IMAP)</div><span class="val">alleen server</span></button></div><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Annuleren</button></div></div>
+        <div class="dialog" id="dlg-chat-confirm" hidden data-component="Dialog"><div class="t-section">Op je wensenlijst zetten?</div><p>Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn primary" onclick="closeSheet()">Toestaan</button></div></div>
         <div class="dialog" id="dlg-mail-disconnect" hidden data-component="Dialog"><div class="t-section">Mailbox verbreken?</div><p>De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Aankopen blijven staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Mailbox verbroken')">Verbreken</button></div></div>
