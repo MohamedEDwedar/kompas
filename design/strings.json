@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T19:38:23.482Z",
+  "generated": "2026-09-27T19:41:08.059Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1059,
+  "count": 1060,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,11 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "per-taak-categoriseren-8-chat-3-uitleg-1": {
+      "nl": "Per taak: Categoriseren 8 · Chat 3 · Uitleg 1",
+      "en": "Per task: Categorise 8 · Chat 3 · Explanations 1",
+      "ar": "لكل مهمة: التصنيف 8 · محادثة 3 · الشرح 1"
     },
     "achtergrond-bijwerken": {
       "nl": "Achtergrond bijwerken",
@@ -5936,6 +5941,11 @@
       "source": "/^Je (\\d+) vaste boodschappen tegen de laatste prijs per winkel\\.$/",
       "en": "Your $1 staple groceries at the latest price per store.",
       "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
+    },
+    {
+      "source": "/^Laatste sync: (\\d+(?:,\\d)?) s$/",
+      "en": "Last sync: $1 s",
+      "ar": "آخر مزامنة: $1 ث"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

@@ -14,7 +14,7 @@ import { t, tr } from '@/i18n';
 import { backgroundSyncStatus, setBackgroundSyncEnabled } from '@/services/background/task';
 import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
-import { aiCallsThisMonth, bankRequestsToday, syncResult } from '@/i18n/compose';
+import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, lastSyncDuration, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
@@ -71,9 +71,14 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
   // is per account (Phase 5): the line shows the busiest account's accesses today.
   const perAccount = new Map<string, number>();
   for (const r of recentBank) if (listed(r) && amsterdamDay(new Date(r.startedAt)) === today) perAccount.set(r.job, (perAccount.get(r.job) ?? 0) + 1);
+  const byTask: Record<string, number> = {};
+  for (const c of thisMonth) byTask[c.task] = (byTask[c.task] ?? 0) + 1;
+  const lastSync = runs.find((r) => r.job === 'sync' && r.finishedAt);
   return {
     ...buildDiagnostics(runs, Math.max(0, ...perAccount.values()), lang),
     aiCalls: aiCallsThisMonth(thisMonth.length, thisMonth.reduce((a, c) => a + c.tokens, 0), lang),
+    aiPerTask: aiCallsPerTask(byTask, lang) ?? undefined,
+    lastSync: lastSync ? lastSyncDuration(Date.parse(lastSync.finishedAt!) - Date.parse(lastSync.startedAt), lang) : undefined,
   };
 }
 

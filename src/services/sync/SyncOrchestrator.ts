@@ -7,6 +7,8 @@ import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { log } from '@/lib/log';
 
 // Phase 9: 'background' is the opt-in OS task — throttled like 'open', never forced.
+const SLOW_MS = 5000;
+
 export type SyncTrigger = 'open' | 'foreground' | 'manual' | 'background';
 export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[] }
@@ -83,6 +85,9 @@ export function createOrchestrator(deps: SyncDeps) {
       deps.invalidate();
 
       const finishedAt = deps.now().toISOString();
+      // §19: a typical run stays under 5 s; a slower one is worth a line in the log (Diagnose shows every run's time).
+      const ms = Date.parse(finishedAt) - Date.parse(startedAt);
+      if (ms > SLOW_MS) log.warn('sync slow', { ms, trigger });
       const bankStep = steps.find((s) => s.name === 'bank')!;
       const failed = steps.some((s) => s.status === 'error');
       await db.insert(syncRuns).values({ job: 'sync', startedAt, finishedAt, status: failed ? 'error' : 'ok', inserted: bankStep.inserted ?? 0, skipped: 0, error: steps.find((s) => s.error)?.error ?? null });

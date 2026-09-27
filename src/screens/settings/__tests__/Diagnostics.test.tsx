@@ -113,6 +113,21 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     expect(getByText('error')).toBeTruthy();
   });
 
+  // Deferred items 2 and 4: the AI calls of this month per task, and how long the last full sync took.
+  test('the AI calls per task and the last sync\'s duration', async () => {
+    const now = new Date();
+    const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
+    const call = (task: string) => ({ task, provider: 'deepseek', model: 'm', promptVersion: 'v', inputTokens: 10, outputTokens: 5, ms: 100, ok: 1, createdAt: at(60_000) });
+    await mockDb.insert(llmCalls).values([call('categorise'), call('categorise'), call('chat'), call('mailExtract')]);
+    await mockDb.insert(syncRuns).values([
+      { job: 'sync', startedAt: at(90_000), finishedAt: at(87_200), status: 'ok', inserted: 0, skipped: 0 },
+      { job: 'sync', startedAt: at(900_000), finishedAt: at(880_000), status: 'ok', inserted: 0, skipped: 0 },
+    ]);
+    const { findByText } = await renderDiagnostics();
+    expect(await findByText('Per task: Categorise 2 · Chat 1 · E-mail 1')).toBeTruthy();
+    expect(await findByText('Last sync: 2,8 s')).toBeTruthy();
+  });
+
   test("Phase 5's shape: bank:<iban> rows count and read as Bank; sync summaries and throttled calls are left out", async () => {
     const now = new Date();
     const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
