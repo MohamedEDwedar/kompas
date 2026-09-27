@@ -67,7 +67,7 @@ defineTool({
   description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail.',
   input: z.object({ from: day, to: day, category: z.string().optional(), merchant: z.string().max(60).optional(), min_cents: z.number().int().min(0).optional(), max_cents: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50).default(50) }).strip(),
   run: async (a, ctx) => {
-    const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, search: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
+    const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, nameSearch: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
     return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: r.displayName, category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })) });
   },
 });

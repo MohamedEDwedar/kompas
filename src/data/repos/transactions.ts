@@ -100,6 +100,8 @@ export async function listTransactions(
     needsReview?: boolean;
     categoryId?: number;
     accountId?: number;
+    /** Phase 8 (chat): the shown name only — never the raw description, which stays on the device. */
+    nameSearch?: string;
     /** Phase 8 (chat): the size of the amount, whatever its sign. */
     minAbsCents?: number;
     maxAbsCents?: number;
@@ -112,6 +114,7 @@ export async function listTransactions(
     f.needsReview !== undefined ? eq(transactions.needsReview, f.needsReview ? 1 : 0) : undefined,
     f.categoryId !== undefined ? eq(transactions.categoryId, f.categoryId) : undefined,
     f.accountId !== undefined ? eq(transactions.accountId, f.accountId) : undefined,
+    f.nameSearch ? like(transactions.displayName, `%${f.nameSearch}%`) : undefined,
     f.minAbsCents !== undefined ? sql`abs(${transactions.amountCents}) >= ${f.minAbsCents}` : undefined,
     f.maxAbsCents !== undefined ? sql`abs(${transactions.amountCents}) <= ${f.maxAbsCents}` : undefined,
     f.search

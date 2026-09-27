@@ -97,3 +97,12 @@ test('get_health_score returns the stored rows as percentages and months, oldest
   expect(j.rows).toHaveLength(3);
   expect(j.rows.at(-1)).toEqual({ cycle_start: expect.any(String), savings_rate_pct: 6, buffer_months: 0.4, fixed_ratio_pct: 75, discretionary_ratio_pct: 18 });
 });
+
+// Final review: the merchant filter matches the shown name only, so the model cannot probe raw descriptions.
+test('query_transactions\' merchant filter never matches the raw bank description', async () => {
+  const all = await call('query_transactions', { from: '2026-08-24', to: '2026-09-13' });
+  expect(all.rows.length).toBeGreaterThan(0);
+  expect((await call('query_transactions', { from: '2026-08-24', to: '2026-09-13', merchant: 'BEA' })).rows).toEqual([]);
+  const name = all.rows[0].merchant as string;
+  expect((await call('query_transactions', { from: '2026-08-24', to: '2026-09-13', merchant: name })).rows.length).toBeGreaterThan(0);
+});
