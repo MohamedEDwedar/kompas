@@ -19,6 +19,9 @@ export interface CandidateModel {
   sure: boolean;
   day: number;
   seen: { date: string; cents: number }[];
+  // Phase 2: the table the row lives in, and a key unique across both tables (ids can repeat).
+  kind?: 'commitment' | 'income';
+  key?: string;
 }
 
 // Demo: the prototype's own candidates. Real: the unconfirmed, active rows of `commitments` and
