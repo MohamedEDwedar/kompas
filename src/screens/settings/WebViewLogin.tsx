@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -36,7 +37,10 @@ export function WebViewLogin({ source }: { source: string }) {
   const pending = webviewLogin.current();
   const live = useRealWebView && pending?.sourceId === source ? pending : null;
   const finish = (url: string) => { webviewLogin.resolve(url); router.back(); };
-  const close = () => { if (live) webviewLogin.reject(new Error('cancelled')); router.back(); };
+  const close = () => { router.back(); }; // unmounting cancels a login still waiting
+  // Leaving the screen in any way (the close button, the system back, the web placeholder) cancels a login that
+  // is still waiting, so the source's login() never hangs.
+  useEffect(() => () => { if (webviewLogin.current()?.sourceId === source) webviewLogin.reject(new Error('cancelled')); }, [source]);
 
   return (
     <View testID="screen-settings-webview" style={{ flex: 1, backgroundColor: color.paper }}>

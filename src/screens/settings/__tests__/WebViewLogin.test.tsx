@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { WebViewLogin } from '../WebViewLogin';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -74,5 +74,16 @@ test('closing a pending login cancels it', async () => {
   await fireEvent.press(getByLabelText('Sluiten'));
   expect(webviewLogin.reject).toHaveBeenCalled();
   expect(mockBack).toHaveBeenCalled();
+  webviewLogin.__set(null);
+});
+
+test('leaving the screen any other way (system back, web) cancels a pending login too', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.reject.mockClear();
+  webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
+  useSession.setState({ demo: false });
+  const { unmount } = await render(<WebViewLogin source="ah" />);
+  await act(async () => { unmount(); });
+  expect(webviewLogin.reject).toHaveBeenCalledWith(new Error('cancelled'));
   webviewLogin.__set(null);
 });
