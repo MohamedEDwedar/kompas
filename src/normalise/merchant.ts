@@ -5,7 +5,9 @@ const ALIASES: Record<string, string> = { 'AH': 'Albert Heijn', 'AH TO GO': 'Alb
 
 export interface MerchantInput { counterpartyIban: string | null; counterpartyName: string | null; descriptionRaw: string; ownIbans: string[] }
 
-function rawName(i: MerchantInput): string | null {
+// The merchant named in a bank description (ABN AMRO BEA/GEA card lines, SEPA "Naam:"), else the counterparty;
+// "atm" for a cash withdrawal. Shared by the CAMT import and the bank-sync parsers (Phase 5).
+export function rawName(i: MerchantInput): string | null {
   const d = i.descriptionRaw.replace(/\s+/g, ' ').trim();
   if (/^GEA,/i.test(d)) return 'atm';
   const bea = /^BEA, (?:Betaalpas|Apple Pay|Google Pay)\s+(.+?),PAS\d+/i.exec(d);
