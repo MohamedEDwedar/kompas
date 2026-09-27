@@ -1,7 +1,7 @@
 import { render, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
-import { DemoGate } from '../DemoGate';
+import { DbGate } from '../DbGate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadPersistedDemo, useSession } from '@/state/session';
 
@@ -18,6 +18,12 @@ jest.mock('@/data/demo/seed', () => ({
     new Promise<void>((resolve) => mockSeeds.push({ state, resolve })),
 }));
 
+// The real database's taxonomy seed (Phase 1): observable per call, resolved immediately.
+const mockTaxonomySeeds: unknown[] = [];
+jest.mock('@/data/seed', () => ({
+  seedTaxonomyAndRules: (db: unknown) => { mockTaxonomySeeds.push(db); return Promise.resolve({ categories: 0, rules: 0 }); },
+}));
+
 let fetches = 0;
 function Probe() {
   const { data } = useQuery({ queryKey: ['probe'], queryFn: async () => ++fetches });
@@ -30,14 +36,14 @@ function renderGate() {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: Infinity, retry: 0 } } });
   return render(
     <QueryClientProvider client={client}>
-      <DemoGate><Probe /></DemoGate>
+      <DbGate><Probe /></DbGate>
     </QueryClientProvider>,
   );
 }
 
 // demoKnown: the native persisted demo flag is resolved (D3 task-8); every case below except the last
 // two starts from that settled state.
-beforeEach(() => { fetches = 0; mockSeeds.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
+beforeEach(() => { fetches = 0; mockSeeds.length = 0; mockTaxonomySeeds.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
 afterAll(() => useSession.setState({ demo: false, demoKnown: true, state: null }));
 
 test('switching demo on renders nothing until that seed completes, then queries refetch', async () => {
@@ -66,7 +72,7 @@ test('a new ?state= hides the old dataset until its own seed completes', async (
 
 // D3 task-8 fix-round-1: on a native relaunch with a persisted demo=true, the real db can report ready
 // before the async AsyncStorage read (loadPersistedDemo, src/state/session.ts) resolves and flips
-// `demo`/`demoKnown`. Without gating on `demoKnown`, DemoGate would render the real (possibly empty)
+// `demo`/`demoKnown`. Without gating on `demoKnown`, DbGate would render the real (possibly empty)
 // dataset, then blank while it re-keys to kompas-demo.db, then the demo dataset.
 test('nothing renders — not even the real dataset — before demoKnown is true', async () => {
   useSession.setState({ demoKnown: false });
@@ -89,9 +95,9 @@ test('once the persisted flag resolves to demo=true, children stay hidden until 
   await findByText('fetch 1');
 });
 
-// The native persisted-flag read throwing (storage unavailable) must not leave DemoGate blank forever:
+// The native persisted-flag read throwing (storage unavailable) must not leave DbGate blank forever:
 // loadPersistedDemo's `finally` sets demoKnown, so the real dataset renders with no demo seed.
-test('a throwing AsyncStorage read still lets DemoGate render the real dataset', async () => {
+test('a throwing AsyncStorage read still lets DbGate render the real dataset', async () => {
   useSession.setState({ demoKnown: false });
   // One queued rejection on the async-storage mock's own jest.fn (no spyOn/mockRestore, which would wipe it).
   (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('storage unavailable'));
@@ -101,4 +107,15 @@ test('a throwing AsyncStorage read still lets DemoGate render the real dataset',
   await findByText('fetch 1');
   expect(mockSeeds).toHaveLength(0);
   expect(useSession.getState().demo).toBe(false);
+});
+
+// Phase 1: a real database gets the seed taxonomy and merchant rules once it is ready; the demo db keeps the
+// fixture's own categories. The real dataset still renders at once (the seed only adds reference rows).
+test('a real database is seeded with the taxonomy; the demo database is not', async () => {
+  const { findByText } = await renderGate();
+  await findByText('fetch 1');
+  expect(mockTaxonomySeeds).toHaveLength(1);
+  await act(async () => useSession.setState({ demo: true }));
+  await act(async () => mockSeeds[0].resolve());
+  expect(mockTaxonomySeeds).toHaveLength(1);
 });

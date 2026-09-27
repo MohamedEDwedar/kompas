@@ -47,6 +47,8 @@ export const transactions = sqliteTable('transactions', {
   // When the purchase was refunded (ISO date), null if it wasn't: TransactionRow's refunded variant (UI spec
   // §4: "terugbetaald" chip, struck through). Phase 6c's mail matching sets it from a refund e-mail.
   refundedAt: text('refunded_at'),
+  // Which categorise prompt set the category when categorySource is 'llm' (build spec §27.1), else null.
+  promptVersion: text('prompt_version'),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('transactions_booking_date_idx').on(t.bookingDate),
@@ -61,6 +63,7 @@ export const merchantRules = sqliteTable('merchant_rules', {
   categoryId: integer('category_id').notNull().references(() => categories.id),
   confidence: real('confidence').notNull(),
   source: text('source', { enum: ['seed', 'llm', 'manual'] }).notNull(),
+  promptVersion: text('prompt_version'),                // set when source is 'llm'
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
@@ -333,6 +336,31 @@ export const settings = sqliteTable('settings', {
   updatedAt: text('updated_at').notNull(),
 });
 
+// Phase 1 (build spec §27.6): every manual fix of an LLM output, kept as eval data for the next prompt.
+export const corrections = sqliteTable('corrections', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  task: text('task').notNull(),                         // 'categorise' | …
+  input: text('input').notNull(),                       // JSON of what the task saw
+  wrongOutput: text('wrong_output').notNull(),
+  rightOutput: text('right_output').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+// One row per LLM request: cost, latency and failures per task and model (Diagnostics, tools/llm-eval.ts).
+export const llmCalls = sqliteTable('llm_calls', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  task: text('task').notNull(),
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+  promptVersion: text('prompt_version').notNull(),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+  ms: integer('ms').notNull(),
+  ok: integer('ok').notNull(),
+  error: text('error'),
+  createdAt: text('created_at').notNull(),
+});
+
 export const schema = {
   accounts,
   categories,
@@ -358,4 +386,6 @@ export const schema = {
   healthScores,
   cashLog,
   settings,
+  corrections,
+  llmCalls,
 };

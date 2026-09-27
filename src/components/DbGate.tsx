@@ -5,11 +5,12 @@ import { Platform, Text } from 'react-native';
 import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
+import { seedTaxonomyAndRules } from '@/data/seed';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
 
-export function DemoGate({ children }: PropsWithChildren) {
+export function DbGate({ children }: PropsWithChildren) {
   const { demo, state, demoKnown } = useSession();
   const demoState = isDemoState(state) ? state : null;
   const { ready, error } = useDbReady();
@@ -46,6 +47,16 @@ export function DemoGate({ children }: PropsWithChildren) {
       });
     return () => { cancelled = true; };
   }, [demo, demoKnown, ready, demoState, key, client]);
+
+  // Phase 1: a real database gets the seed taxonomy and merchant rules (idempotent, missing keys only). It
+  // runs in the background — the rows are reference data, nothing is lost by rendering first — and the
+  // cached queries refetch once it lands so category lists pick the new rows up.
+  useEffect(() => {
+    if (!demoKnown || demo || !ready) return;
+    seedTaxonomyAndRules(getDb())
+      .then((n) => { if (n.categories || n.rules) client.invalidateQueries(); })
+      .catch((e) => log.error('seedTaxonomy', String(e)));
+  }, [demo, demoKnown, ready, client]);
 
   // Visual gate for sheets (task-8-brief.md): once the demo db is ready, `?sheet=<id>` opens that sheet
   // over the current route with no entrance animation, so a screenshot can be taken of it directly.

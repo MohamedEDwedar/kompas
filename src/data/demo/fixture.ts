@@ -1,3 +1,4 @@
+import taxonomy from '../seed/taxonomy.json';
 import type { InferInsertModel } from 'drizzle-orm';
 import { schema } from '../schema';
 import * as t from '../schema';
@@ -48,6 +49,7 @@ const ORDER = {
 
 let txId = 0;
 type Tx = InferInsertModel<typeof t.transactions>;
+type Kind = InferInsertModel<typeof t.categories>['kind'];
 const tx = (bookingDate: string, amountCents: number, displayName: string, extra: Partial<Tx> = {}): Tx => ({
   id: ++txId,
   accountId: 1,
@@ -68,21 +70,8 @@ const rule = (id: number, merchantKey: string, displayName: string, categoryId: 
 });
 
 export const fixture: Fixture = {
-  categories: [
-    { id: 1, key: 'boodschappen', name: 'Boodschappen', kind: 'variable' },
-    { id: 2, key: 'uiteten', name: 'Uit eten', kind: 'variable' },
-    { id: 3, key: 'bezorgd', name: 'Bezorgd', kind: 'variable' },
-    { id: 4, key: 'koffie', name: 'Koffie & snacks', kind: 'variable' },
-    { id: 5, key: 'vervoer', name: 'Vervoer', kind: 'variable' },
-    { id: 6, key: 'kleding', name: 'Kleding', kind: 'variable' },
-    { id: 7, key: 'overig', name: 'Overig', kind: 'variable' },
-    { id: 8, key: 'inkomen', name: 'Inkomen', kind: 'income' },
-    { id: 9, key: 'openstaand', name: 'Openstaand', kind: 'fixed' },
-    { id: 10, key: 'abonnementen', name: 'Abonnementen', kind: 'fixed' },
-    { id: 11, key: 'wonen', name: 'Wonen', kind: 'fixed' },
-    { id: 12, key: 'verzekeringen', name: 'Verzekeringen', kind: 'fixed' },
-    { id: 13, key: 'sparen', name: 'Sparen', kind: 'savings' },
-  ],
+  // The taxonomy's first 13 rows (src/data/seed/taxonomy.json), ids 1-13: demo and real databases share them.
+  categories: taxonomy.slice(0, 13).map((c, i) => ({ id: i + 1, key: c.key, name: c.name, kind: c.kind as Kind })),
 
   // 181240 + 24015 = 205255 -> Today "EUR 2.052,55 - 2 rekeningen"; ABN alone is the nopayday "EUR 1.812,40".
   accounts: [
