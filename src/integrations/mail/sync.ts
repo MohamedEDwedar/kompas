@@ -7,7 +7,8 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
 import { bumpTriageTries, findChangeTarget, insertTask, markTriaged, pendingTriage, updateTask } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
-import { typesafeKey, TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
+import { TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
+import { engineFor, jevKey } from '@/integrations/ai/route';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
@@ -195,8 +196,8 @@ export interface TriageRun { key: string; left: number; stopped: boolean }
 
 /** The check is on and has a key Jev has not refused; otherwise null and the mail step is exactly as before. */
 async function startTriage(db: Db): Promise<TriageRun | null> {
-  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await getSetting<boolean>(db, 'mailTriage.keyRefused'))) return null;
-  const key = await typesafeKey().catch(() => null);
+  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, 'mailTriage')) !== 'jev') return null;
+  const key = await jevKey(db);
   return key ? { key, left: cfg.maxMailsPerSync, stopped: false } : null;
 }
 

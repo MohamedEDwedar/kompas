@@ -4,6 +4,7 @@ import { getDb } from '@/data/db';
 import { presets, listModels, pickRecommended, type Preset } from '@/integrations/llm/providers';
 import { getApiKey, setApiKey } from '@/integrations/llm/secrets';
 import { setTaskConfig } from '@/integrations/llm/settings';
+import { rememberModels } from '@/integrations/ai/route';
 import { LlmError } from '@/integrations/llm/openaiCompatible';
 import type { LlmTask } from '@/integrations/llm/types';
 import { listUncategorised } from '@/data/repos/transactions';
@@ -26,6 +27,7 @@ export async function saveProviderChoice(db: Db, i: SaveProviderInput): Promise<
       return { error: e instanceof LlmError ? e.code : 'network' };
     }
     await setApiKey(i.providerId, i.apiKey.trim());
+    await rememberModels(db, i.providerId, models);
     if (!model) model = pickRecommended(models, presets().find((p) => p.id === i.providerId)?.recommended.text ?? []) ?? models[0] ?? '';
   }
   await setTaskConfig(db, i.task, { providerId: i.providerId, baseUrl: i.baseUrl, model });

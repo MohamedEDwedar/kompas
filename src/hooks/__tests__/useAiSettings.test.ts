@@ -20,6 +20,8 @@ test('a new key is validated against GET /models, stored, and an empty model tak
   expect(mockModels).toHaveBeenCalledWith('https://api.deepseek.com/v1', 'sk-good');
   expect(mockKeys.get('deepseek')).toBe('sk-good');
   expect(await getSetting(db, 'ai.categorise')).toEqual({ providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' });
+  // Task 4b: the list is kept for the vision suggestion (visionReady).
+  expect(await getSetting(db, 'ai.models.deepseek')).toEqual(['deepseek-reasoner', 'deepseek-chat']);
 });
 
 test('a rejected key stores nothing and returns the error code', async () => {

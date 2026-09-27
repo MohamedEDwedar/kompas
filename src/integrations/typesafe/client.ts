@@ -63,6 +63,8 @@ const Wire = z.object({
 export interface SystemOneOptions {
   sleep?: (ms: number) => Promise<void>;
   promptVersion?: string;
+  // The caller's task name for llm_calls (Task 4b: Jev classifies categories, items and mail).
+  task?: string;
 }
 
 const RATE_LIMITED = new Set([429, 529]);
@@ -146,7 +148,7 @@ export async function systemOne(db: Db, key: string, req: SystemOneRequest, f: t
     db
       .insert(llmCalls)
       .values({
-        task: 'mailTriage',
+        task: opts.task ?? 'mailTriage',
         provider: 'typesafe',
         model,
         promptVersion: opts.promptVersion ?? 'triage@v1',

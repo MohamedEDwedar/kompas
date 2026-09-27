@@ -140,6 +140,13 @@ test('every call is logged in llm_calls: task mailTriage, provider typesafe, the
   for (const r of rows) expect(JSON.stringify(r)).not.toContain('secret-key');
 });
 
+test('opts.task names the caller in llm_calls (default mailTriage)', async () => {
+  const { db } = makeTestDb();
+  await systemOne(db, 'k', REQ, (async () => reply(200, fixture)) as unknown as typeof fetch, { task: 'categorise', promptVersion: 'categorise.jev@v1' });
+  const [row] = await db.select().from(llmCalls);
+  expect(row).toMatchObject({ task: 'categorise', provider: 'typesafe', promptVersion: 'categorise.jev@v1' });
+});
+
 test('typesafeKey reads the key stored for provider typesafe', async () => {
   expect(await typesafeKey()).toBe('ts-key');
 });
