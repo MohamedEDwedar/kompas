@@ -381,7 +381,11 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
 
   // Repos (task-5-fix2.md ruling W4).
   expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
-  expect(await listCandidates(db, false)).toEqual([]);
+  // Phase 2: the real queue is the fixture's unconfirmed, active rows (was [] before detection existed).
+  expect((await listCandidates(db, false)).map((c) => [c.kind, c.name, c.sure])).toEqual([
+    ['commitment', 'Odido', true], ['commitment', 'Gemeente', false], ['commitment', 'Sportschool', true], ['commitment', 'Disney+', true],
+    ['commitment', 'Waterschap Aa en Maas', false], ['income', 'Vakantiegeld', false], ['income', '13e maand', false],
+  ]);
   expect(await listLiabilityPurchases(db, false)).toEqual([
     { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: null, route: null },
   ]);

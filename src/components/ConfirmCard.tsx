@@ -25,6 +25,9 @@ export interface CandidateModel {
   sure: boolean;
   day: number;
   seen: { date: string; cents: number }[];
+  // Phase 2: the table the row lives in, and a key unique across both tables; absent means a fixed cost.
+  kind?: 'commitment' | 'income';
+  key?: string;
 }
 
 // prototype/parts/1-head.html:253 `.confirm{...max-height:260px}` — the resting state's own cap (not a

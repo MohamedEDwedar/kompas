@@ -16,6 +16,12 @@ import { useConfirmQueue } from '@/hooks/useConfirmQueue';
 import { t } from '@/i18n';
 import { toConfirm, sendersFound, senderAdded, tabBadge } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useConfirmAllSure, useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
+import type { CandidateModel } from '@/components/ConfirmCard';
+
+const kindOf = (c: CandidateModel) => c.kind ?? 'commitment';
+const keyOf = (c: CandidateModel) => c.key ?? `${kindOf(c)}:${c.id}`;
 
 // prototype/parts/3-scan-plan.html Screen/PlanConfirm (fixed/income queue) and
 // prototype/parts/4b-extra-screens.html Screen/PlanConfirm-Senders (`?filter=mail`) — one route,
@@ -27,38 +33,48 @@ export function PlanConfirm() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { data: model } = useConfirmQueue();
-  const { openSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { openSheet, showToast: toast } = useOverlay();
+  // The mail senders' actions still store nothing (Phase 6c): outside demo their toast says so.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
-  const [goneIds, setGoneIds] = useState<Set<number>>(new Set());
-  // Only the demo collapses a row on confirm/dismiss: outside demo nothing is stored yet (review M5), so the
-  // row stays while the toast says so.
-  const hide = (ids: number[]) => { if (demo) setGoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.add(id)); return next; }); };
+  const confirmMut = useConfirmCandidate();
+  const dismissMut = useDismissCandidate();
+  const confirmAllMut = useConfirmAllSure();
+  const [goneKeys, setGoneKeys] = useState<Set<string>>(new Set());
+  // Outside demo the chips filter the queue (fixed costs or income); the demo shows the prototype's list.
+  const [only, setOnly] = useState<'commitment' | 'income'>('commitment');
+  const hide = (keys: string[]) => setGoneKeys((prev) => { const next = new Set(prev); keys.forEach((k) => next.add(k)); return next; });
 
   if (!model) return null;
 
-  function confirm(id: number) {
-    hide([id]);
-    showToast(t('bevestigd', lang));
+  // Demo: the prototype's collapse and toast. Real (Phase 2): the choice is stored first; the row collapses
+  // right away and the list refetches after the write.
+  const store = (p: Promise<unknown>) => p.catch((e) => { log.error('plan.confirm failed', String(e)); toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+  function confirm(c: CandidateModel) {
+    hide([keyOf(c)]);
+    if (!demo) void store(confirmMut.mutateAsync({ kind: kindOf(c), id: c.id }));
+    toast(t('bevestigd', lang));
   }
-  function dismiss(id: number) {
-    hide([id]);
-    showToast(t('genegeerd', lang));
+  function dismiss(c: CandidateModel) {
+    hide([keyOf(c)]);
+    if (!demo) void store(dismissMut.mutateAsync({ kind: kindOf(c), id: c.id }));
+    toast(t('genegeerd', lang));
   }
   // prototype/parts/7-js.html confirmAllSure(): collapses every not-yet-gone `sure` candidate and toasts
   // once per row (the shared toast debounces to one visible message) — a single toast here is the same
   // end state with one call instead of N.
   function confirmAllSure() {
-    const sureIds = model!.rows.filter((r) => r.sure && !goneIds.has(r.id)).map((r) => r.id);
-    if (sureIds.length === 0) return;
-    hide(sureIds);
-    showToast(t('bevestigd', lang));
+    const sure = model!.rows.filter((r) => r.sure && !goneKeys.has(keyOf(r))).map(keyOf);
+    if (sure.length === 0) return;
+    hide(sure);
+    if (!demo) void store(confirmAllMut.mutateAsync());
+    toast(t('bevestigd', lang));
   }
 
+  const rows = demo ? model.rows : model.rows.filter((r) => kindOf(r) === only);
   const fixedFilter = model.filters[0];
   const incomeFilter = model.filters[1];
-  const allConfirmed = model.empty || model.rows.every((r) => goneIds.has(r.id));
+  const allConfirmed = rows.length === 0 || rows.every((r) => goneKeys.has(keyOf(r)));
 
   return (
     <View testID={isMail ? 'screen-plan-confirm-mail' : 'screen-plan-confirm'} style={{ flex: 1, backgroundColor: color.paper }}>
@@ -95,18 +111,18 @@ export function PlanConfirm() {
               <Txt style="title">{toConfirm(fixedFilter.n + incomeFilter.n, lang)}</Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Chip variant="filter" pressed label={`${fixedFilter.label} · ${fixedFilter.n}`} />
-              <Chip variant="filter" label={`${incomeFilter.label} · ${incomeFilter.n}`} />
+              <Chip variant="filter" pressed={demo || only === 'commitment'} label={`${fixedFilter.label} · ${fixedFilter.n}`} onPress={demo ? undefined : () => setOnly('commitment')} />
+              <Chip variant="filter" pressed={!demo && only === 'income'} label={`${incomeFilter.label} · ${incomeFilter.n}`} onPress={demo ? undefined : () => setOnly('income')} />
             </View>
-            <Button label={model.confirmAllLabel} variant="secondary" style={{ marginTop: 16 }} onPress={confirmAllSure} />
-            {model.rows.map((c) => (
+            {model.confirmAllLabel ? <Button label={model.confirmAllLabel} variant="secondary" style={{ marginTop: 16 }} onPress={confirmAllSure} /> : null}
+            {rows.map((c) => (
               <ConfirmCard
-                key={c.id}
+                key={keyOf(c)}
                 c={c}
-                gone={goneIds.has(c.id)}
-                onConfirm={() => confirm(c.id)}
-                onDismiss={() => dismiss(c.id)}
-                onEdit={() => openSheet('candidate', { name: c.name, amountCents: c.amountCents, cadence: c.cadence, day: c.day, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey, seen: c.seen })}
+                gone={goneKeys.has(keyOf(c))}
+                onConfirm={() => confirm(c)}
+                onDismiss={() => dismiss(c)}
+                onEdit={() => openSheet('candidate', { kind: kindOf(c), id: c.id, name: c.name, amountCents: c.amountCents, cadence: c.cadence, day: c.day, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey, seen: c.seen })}
               />
             ))}
             {allConfirmed && <EmptyState icon="check" text={t('alles-bevestigd-nieuwe-posten-verschijnen-hier-v', lang)} />}

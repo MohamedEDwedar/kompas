@@ -31,3 +31,15 @@ test('LLM unreachable → rows stay uncategorised and skippedLlm is set', async 
   const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
   expect(r.skippedLlm).toBe('network'); expect(r.llm).toBe(0);
 });
+
+// Phase 2 Task 4: after new rows are categorised, the recurring detector fills the confirm queue.
+test('three monthly debits of one merchant become a fixed-cost candidate', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const month = (d: string, h: string) => ({ ...row('SEPA Incasso   Naam: ZIGGO SERVICES BV', -5200, h, acc), bookingDate: d });
+  const { inserted } = await insertTransactions(db, [month('2026-07-10', 'z1'), month('2026-08-10', 'z2'), month('2026-09-10', 'z3')]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  expect(r.candidates).toBe(1);
+  const { listCandidates } = require('@/data/repos/candidates');
+  expect((await listCandidates(db, false)).map((c: any) => [c.kind, c.amountCents, c.day])).toEqual([['commitment', 5200, 10]]);
+});

@@ -340,6 +340,26 @@
     "ar": "$1 في اليوم في المتوسط"
   },
   {
+    "source": "/^Gevonden: (€ [\\d.,]+) op de (1|21|31)e$/",
+    "en": "Found: $1 on the $2st",
+    "ar": "وُجد: $1 في يوم $2"
+  },
+  {
+    "source": "/^Gevonden: (€ [\\d.,]+) op de (2|22)e$/",
+    "en": "Found: $1 on the $2nd",
+    "ar": "وُجد: $1 في يوم $2"
+  },
+  {
+    "source": "/^Gevonden: (€ [\\d.,]+) op de (3|23)e$/",
+    "en": "Found: $1 on the $2rd",
+    "ar": "وُجد: $1 في يوم $2"
+  },
+  {
+    "source": "/^Gevonden: (€ [\\d.,]+) op de (\\d{1,2})e$/",
+    "en": "Found: $1 on the $2th",
+    "ar": "وُجد: $1 في يوم $2"
+  },
+  {
     "source": "/^AI-aanroepen deze maand: (\\d+) · ([\\d.]+) tokens$/",
     "en": "AI calls this month: $1 · $2 tokens",
     "ar": "استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز"

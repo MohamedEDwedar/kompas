@@ -35,9 +35,10 @@ export function mapCandidate(raw: CandidateRaw, now: Date, lang: Lang): Candidat
     seenLabel: seenTimes(raw.seenCount, formatDay(raw.lastSeenIso, 'nl'), lang),
     sure: raw.sure,
     day: raw.day,
-    // No per-occurrence history table for candidates yet (Phase 2) — a single "last seen" row is the
-    // best the demo data offers for CandidateEdit's SeenList.
-    seen: [{ date: raw.lastSeenIso, cents: raw.amountCents }],
+    // The detector's own dates (real rows); the demo's candidates only know their last one.
+    seen: (raw.dates?.length ? raw.dates : [raw.lastSeenIso]).map((date) => ({ date, cents: raw.amountCents })),
+    kind: raw.kind ?? 'commitment',
+    key: `${raw.kind ?? 'commitment'}:${raw.id}`,
   };
 }
 
@@ -108,14 +109,11 @@ export function useConfirmQueue() {
       const [candidates, senders, filterCounts] = await Promise.all([
         listCandidates(db, demo),
         listSenders(db, demo),
-        // ponytail: non-demo candidates has no per-filter breakdown yet (Phase 2's real candidate-
-        // detection table) — getHubCounts' "unconfirmed" numbers count active commitments/income sources
-        // still needing confirmation, a different thing from detected candidates, so don't borrow them
-        // here; the badges must never promise rows the (still-empty) list doesn't have (task-5-fix3.md
-        // item 4).
-        demo ? getHubCounts(db, true) : Promise.resolve({ fixed: 0, income: 0, senders: 0 }),
+        demo ? getHubCounts(db, true) : null,
       ]);
-      return buildConfirmQueue({ candidates, senders, now, lang, demo, filterCounts });
+      // Outside demo the chips count the queue itself (Phase 2), so they never promise rows it lacks.
+      const counts = filterCounts ?? { fixed: candidates.filter((c) => (c.kind ?? 'commitment') === 'commitment').length, income: candidates.filter((c) => c.kind === 'income').length };
+      return buildConfirmQueue({ candidates, senders, now, lang, demo, filterCounts: counts });
     },
   });
 }

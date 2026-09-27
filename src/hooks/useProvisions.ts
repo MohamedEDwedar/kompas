@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ProvisionEditRow } from '@/components/sheets/ProvisionEdit';
 import { getDb } from '@/data/db';
 import { listCalendarEvents, listProvisions, type CalendarEventRow, type ProvisionRow } from '@/data/repos/provisions';
 import { CALENDAR_EVENT_META_IDS, PROVISION_TEXT_IDS } from '@/data/demo/provisions';
@@ -31,6 +32,8 @@ export interface ProvisionModelRow {
   coveredLabel: string | null; // "gedekt" / "niet gedekt", translated; null for the income row
   covered: boolean | null; // drives the chip's status colour; null for the income row (no chip)
   income: boolean;
+  // What the Provision sheet edits (cost rows, Phase 2).
+  edit?: ProvisionEditRow;
 }
 
 export interface ProvisionsModel {
@@ -76,6 +79,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
       coveredLabel: t(p.covered ? 'gedekt' : 'niet-gedekt', i.lang),
       covered: p.covered,
       income: false,
+      edit: { id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, nextDue: p.nextDue },
     };
   });
   // The "Gebeurtenissen" list's 4th row (Vakantiegeld only — showInProvisions filters out 13e maand).

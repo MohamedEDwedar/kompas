@@ -18,6 +18,7 @@ import { formatCents } from '@/lib/money';
 export function PlanGoals() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, category, radius, space } = useTheme();
   const { openSheet } = useOverlay();
   const { data: model } = useGoals();
@@ -32,7 +33,7 @@ export function PlanGoals() {
 
         {model.buffer && (
           <>
-            <SectionHeader title={model.buffer.label} link={{ label: t('bewerken', lang), onPress: () => openSheet('goal') }} />
+            <SectionHeader title={model.buffer.label} link={{ label: t('bewerken', lang), onPress: () => openSheet('goal', demo || !model.buffer?.edit ? undefined : { edit: model.buffer.edit }) }} />
             {/* valueText and meta are already separately composed by the hook (buildGoals) — rendered
                 as-is, not recombined. */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

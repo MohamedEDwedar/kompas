@@ -383,3 +383,27 @@ screens that show them are built (the prototype is the source of truth, so the p
     (covered by the rules repo tests).
   - Backup → uninstall → reinstall → restore, AI key reported missing — _pending_.
   - Eval accuracy (`tools/llm-eval.ts`, 50 transactions) — _pending_; verified only against a local mock server.
+
+## 2026-09-27 — Phase 2: recurring detection and plan inputs
+
+- **Confirm queue.** Detected fixed costs and incomes are unconfirmed rows of `commitments` / `income_sources`
+  (new columns `merchant_key`, `last_seen`, migration 0005); a dismissed merchant is remembered as settings
+  `recurring.dismissed.<kind>:<merchantKey>`. Detection runs after every import over all transactions (own
+  transfers excluded); a merchant rule names and categorises the candidate. Thresholds are phone spec §10.3's:
+  ≥ 3 occurrences, 26–34 / 84–98 / 350–380-day gaps (or monthly with one skipped month), amounts within 15 %
+  for ≥ 80 % (or the last three: a step change); confidence ≥ 0.8 is "hoge zekerheid".
+- **Payday and Buffer.** Confirming the detected main income (or switching "Dit is mijn hoofdinkomen" on in the
+  Income sheet) sets `settings.payday` and creates the Buffer goal: 1 × the confirmed monthly fixed costs
+  (3 × after six closed cycles, Phase 3), 10 % of the main income per month. A Buffer made before any fixed cost
+  was confirmed takes its target when one is.
+- **Calendar and potjes.** With a payday, the Dutch calendar is seeded once (10 events) and six provisions are
+  created from its cost events with typical defaults: eigen risico € 385, gemeentelijke belastingen € 380,
+  waterschapsbelasting € 212, APK & onderhoud € 400, vakantie € 1.200, Sinterklaas & kerst € 300 (÷ 12 per
+  month set aside, ≈ € 240 in total). The owner edits or removes them in Potjes & kalender.
+- **Not yet in the UI.** Budget limits have no editor in the prototype, so they are not editable outside demo
+  (the write exists); proposals are applied in Phase 3.
+- **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending.** In the container: jest 1164/1164,
+  typecheck and drift clean, visual 267/269 on Linux (the Log screen's known monospace wrap). On the owner's
+  phone, still to do: import the real months, confirm the detected salary, rent, energy, insurance, phone and
+  subscriptions in under 10 minutes, see the queue empty and a re-import add no candidates, and correct any
+  detected cadence — _pending_.

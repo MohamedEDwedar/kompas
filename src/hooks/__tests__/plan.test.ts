@@ -171,15 +171,15 @@ test('fixed cost detail for any other commitment: own initials, dialog text, no 
 test('goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.html:160,166)', () => {
   const v = fixtureViews(fixture);
   const m = buildGoals({ now: DEMO_NOW, lang: 'nl', goals: v.goals });
-  expect(m.buffer).toEqual({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'van € 3.000 · 32 %', note: '€ 250 per maand · op koers' });
+  expect(m.buffer).toMatchObject({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'van € 3.000 · 32 %', note: '€ 250 per maand · op koers' });
   expect(m.afterBuffer).toEqual([{ id: 2, label: 'Nieuwe laptop', sub: '€ 1.400 · na buffer', valueCents: 0 }]);
   // R3 fix #2.
   const en = buildGoals({ now: DEMO_NOW, lang: 'en', goals: v.goals });
-  expect(en.buffer).toEqual({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'of € 3.000 · 32 %', note: '€ 250 per month · on track' });
+  expect(en.buffer).toMatchObject({ label: 'Buffer', valueText: '€ 960', pct: 32, meta: 'of € 3.000 · 32 %', note: '€ 250 per month · on track' });
   expect(en.afterBuffer).toEqual([{ id: 2, label: 'New laptop', sub: '€ 1.400 · after buffer', valueCents: 0 }]);
   // task-5-fix3.md item 1.
   const ar = buildGoals({ now: DEMO_NOW, lang: 'ar', goals: v.goals });
-  expect(ar.buffer).toEqual({ label: 'الاحتياطي', valueText: '€ 960', pct: 32, meta: 'من ⁦€ 3.000⁩ · 32 %', note: '⁦€ 250⁩ شهريًا · على المسار' });
+  expect(ar.buffer).toMatchObject({ label: 'الاحتياطي', valueText: '€ 960', pct: 32, meta: 'من ⁦€ 3.000⁩ · 32 %', note: '⁦€ 250⁩ شهريًا · على المسار' });
   expect(ar.afterBuffer).toEqual([{ id: 2, label: 'حاسوب محمول جديد', sub: '⁦€ 1.400⁩ · بعد الاحتياطي', valueCents: 0 }]);
 });
 test('income sources and seen list, in the prototype order (prototype/parts/4b-extra-screens.html:173-176)', () => {

@@ -22,9 +22,9 @@ export function FieldShell({ label, children }: { label: string; children: React
 }
 
 export function TextField({
-  label, value, onChangeText, placeholder, autoFocus, keyboardType,
+  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID,
 }: {
-  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions;
+  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
@@ -33,6 +33,7 @@ export function TextField({
     <FieldShell label={label}>
       <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
         <TextInput
+          testID={testID}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

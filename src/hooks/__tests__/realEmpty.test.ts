@@ -107,3 +107,12 @@ test('What-if on an empty database starts from the owner\'s own (zero) limits, w
   expect(m.sliders.map((s) => s.valueCents)).toEqual([0, 0, 0, 0]);
   expect(m.toggles).toEqual([]);
 });
+
+// Phase 2 Task 9: with transactions but no payday, the payday banner names the detected salary.
+test('Today names the detected main income on the payday banner', async () => {
+  await addTransaction(mockDb);
+  const { upsertCandidates } = require('@/data/repos/planWrite');
+  await upsertCandidates(mockDb, [{ kind: 'income', merchantKey: 'iban:NL01', displayName: 'Werkgever', cadence: 'monthly', medianAmountCents: 245000, typicalDay: 24, typicalMonth: null, occurrences: 6, firstSeen: '2026-04-24', lastSeen: '2026-09-24', seen: [], confidence: 1, suggestedCategoryId: null, role: 'primary-income' }], new Set());
+  const m = await dataOf(useToday);
+  expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
+});

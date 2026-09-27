@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T02:31:35.157Z",
+  "generated": "2026-09-27T05:32:09.983Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 907,
+  "count": 914,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4465,6 +4465,41 @@
       "en": "AI calls this month: 12 · 3.400 tokens",
       "ar": "استدعاءات الذكاء الاصطناعي هذا الشهر: 12 · 3.400 رمز"
     },
+    "zorgpremie-wijzigt": {
+      "nl": "Zorgpremie wijzigt",
+      "en": "Health insurance premium changes",
+      "ar": "يتغيّر قسط التأمين الصحي"
+    },
+    "gemeentelijke-belastingen": {
+      "nl": "Gemeentelijke belastingen",
+      "en": "Municipal taxes",
+      "ar": "الضرائب البلدية"
+    },
+    "waterschapsbelasting": {
+      "nl": "Waterschapsbelasting",
+      "en": "Water board tax",
+      "ar": "ضريبة مجلس المياه"
+    },
+    "belastingaangifte": {
+      "nl": "Belastingaangifte",
+      "en": "Tax return",
+      "ar": "الإقرار الضريبي"
+    },
+    "sinterklaas-kerst": {
+      "nl": "Sinterklaas & kerst",
+      "en": "Sinterklaas & Christmas",
+      "ar": "سينتركلاس وعيد الميلاد"
+    },
+    "vul-een-bedrag-in": {
+      "nl": "Vul een bedrag in.",
+      "en": "Enter an amount.",
+      "ar": "أدخل مبلغًا."
+    },
+    "potje": {
+      "nl": "Potje",
+      "en": "Pot",
+      "ar": "وعاء ادخار"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4881,6 +4916,26 @@
       "source": "/^(€ [\\d.,]+) per dag gemiddeld$/",
       "en": "$1 per day on average",
       "ar": "$1 في اليوم في المتوسط"
+    },
+    {
+      "source": "/^Gevonden: (€ [\\d.,]+) op de (1|21|31)e$/",
+      "en": "Found: $1 on the $2st",
+      "ar": "وُجد: $1 في يوم $2"
+    },
+    {
+      "source": "/^Gevonden: (€ [\\d.,]+) op de (2|22)e$/",
+      "en": "Found: $1 on the $2nd",
+      "ar": "وُجد: $1 في يوم $2"
+    },
+    {
+      "source": "/^Gevonden: (€ [\\d.,]+) op de (3|23)e$/",
+      "en": "Found: $1 on the $2rd",
+      "ar": "وُجد: $1 في يوم $2"
+    },
+    {
+      "source": "/^Gevonden: (€ [\\d.,]+) op de (\\d{1,2})e$/",
+      "en": "Found: $1 on the $2th",
+      "ar": "وُجد: $1 في يوم $2"
     },
     {
       "source": "/^AI-aanroepen deze maand: (\\d+) · ([\\d.]+) tokens$/",

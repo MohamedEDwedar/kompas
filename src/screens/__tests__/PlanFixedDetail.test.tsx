@@ -9,6 +9,9 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
+// Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
+const mockDeactivate = jest.fn(async (_id: unknown) => undefined);
+jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }) }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
 beforeEach(() => jest.useFakeTimers()); // showToast's 2500ms auto-hide
@@ -82,7 +85,7 @@ test('Edit opens the candidate sheet; the contract row navigates to Contracts', 
   await fireEvent.press(getByText('Edit'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
   // Outside demo (the default here) the sheet edits this commitment, not the demo's Disney+.
-  expect(useOverlay.getState().sheet?.props).toEqual(MODEL.candidate);
+  expect(useOverlay.getState().sheet?.props).toEqual({ ...MODEL.candidate, kind: 'commitment', id: 1, confirmed: true });
   await fireEvent.press(getByText('Rental contract'));
   expect(mockPush).toHaveBeenCalledWith('/plan/contracts');
 });
@@ -119,6 +122,16 @@ test('No longer active opens the inactive dialog; Cancel closes it with no toast
 test('renders nothing while the model is still loading', async () => {
   const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-fixed-detail')).toBeNull();
+});
+
+test('outside demo No longer active takes the fixed cost out of the plan, toasts and goes back', async () => {
+  const { getByText } = await renderScreen(MODEL);
+  await fireEvent.press(getByText('No longer active'));
+  const props = useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] };
+  await act(async () => props.actions[1].onPress());
+  expect(mockDeactivate).toHaveBeenCalledWith(1);
+  expect(useOverlay.getState().toast?.text).toBe('Rent set to inactive');
+  expect(mockBack).toHaveBeenCalled();
 });
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.

@@ -17,9 +17,14 @@ import { useOverlay } from '@/state/overlay';
 import { t, tr } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
+import { formatDay } from '@/lib/dates';
+import { log } from '@/lib/log';
 
 const CADENCE_OPTIONS = ['maandelijks', 'per-kwartaal', 'jaarlijks'] as const;
 const CADENCE_INDEX: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 0, quarterly: 1, yearly: 2 };
+const CADENCES = ['monthly', 'quarterly', 'yearly'] as const;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_SEEN = [
   { date: '11 sep', cents: 899 },
   { date: '11 aug', cents: 899 },
@@ -28,8 +33,12 @@ const DEFAULT_SEEN = [
 
 // prototype/parts/5-sheets.html:64-81 Sheet/CandidateEdit + 7-js.html:143 openCandidate() (the
 // title/name fields both seed from the candidate's own name — see ConfirmCard.tsx's onEdit). Demo
-// mode: Confirm only closes the sheet and toasts (no persistence yet, same as every Task 8/9 sheet).
+// mode (and the visual gate's bare sheet): Confirm only closes and toasts. A real row (`kind` + `id`,
+// Phase 2) is confirmed with the edited name, amount, cadence and day, or dismissed.
 export function CandidateEdit({
+  kind,
+  id,
+  confirmed = false,
   name: initialName = 'Disney+',
   amountCents: initialAmountCents = 899,
   cadence = 'monthly',
@@ -38,6 +47,10 @@ export function CandidateEdit({
   categoryKey = 'abonnementen',
   seen = DEFAULT_SEEN,
 }: {
+  kind?: 'commitment' | 'income';
+  id?: number;
+  // Editing an already confirmed fixed cost (Vaste last → Bewerken): "Opslaan" / "Annuleren", never a dismiss.
+  confirmed?: boolean;
   name?: string;
   amountCents?: number;
   cadence?: 'monthly' | 'quarterly' | 'yearly';
@@ -48,18 +61,43 @@ export function CandidateEdit({
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, openSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { closeSheet, openSheet, showToast: toastPlain } = useOverlay();
+  // Without a real row (the bare sheet) nothing is stored: outside demo the toast says so.
   const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
+  const confirmMut = useConfirmCandidate();
+  const dismissMut = useDismissCandidate();
+  const real = !demo && kind != null && id != null;
   const [name, setName] = useState(tr(initialName, lang));
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[cadence]);
   const [day, setDay] = useState(dayOrdinal(initialDay, lang));
 
+  async function run(p: Promise<unknown>, done: string) {
+    closeSheet();
+    try {
+      await p;
+      toastPlain(t(done, lang));
+    } catch (e) {
+      log.error('plan.candidate save failed', String(e));
+      toastPlain(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+  async function onConfirm() {
+    if (!real) { closeSheet(); return showToast(t('bevestigd', lang)); }
+    const parsedDay = parseInt(day, 10);
+    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay };
+    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'opgeslagen' : 'bevestigd');
+  }
+  async function onDismiss() {
+    if (!real) return closeSheet();
+    await run(dismissMut.mutateAsync({ kind: kind!, id: id! }), 'genegeerd');
+  }
+
   useSheetSticky(
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: 1 }}><Button label={t('bevestigen', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('bevestigd', lang)); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t('negeren', lang)} variant="secondary" onPress={closeSheet} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'opslaan' : 'bevestigen', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'annuleren' : 'negeren', lang)} variant="secondary" onPress={real && confirmed ? closeSheet : () => { void onDismiss(); }} /></View>
     </View>,
   );
 
@@ -86,7 +124,7 @@ export function CandidateEdit({
           the income-sources "Gezien" card SeenList.tsx models — see that file's header comment. */}
       <List>
         {seen.map((r, i) => (
-          <KvRow key={i} k={tr(r.date, lang)} v={<MoneyText cents={r.cents} size="meta" />} />
+          <KvRow key={i} k={ISO_DAY.test(r.date) ? formatDay(r.date, lang) : tr(r.date, lang)} v={<MoneyText cents={r.cents} size="meta" />} />
         ))}
       </List>
     </>

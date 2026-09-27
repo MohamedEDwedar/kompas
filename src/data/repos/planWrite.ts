@@ -1,0 +1,239 @@
+import { and, eq, inArray, like } from 'drizzle-orm';
+import type { Db } from '../db';
+import { budgets, categories, commitments, goals, incomeSources, provisions, settings } from '../schema';
+import { setSetting } from './settings';
+import { ensureBufferGoal } from './buffer';
+import { provisionsFromCalendar, seedCalendar } from './calendar';
+import { getClock } from '@/lib/clock';
+import type { Candidate } from '@/engine/recurring';
+
+// Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
+// rows of `commitments` and `income_sources` (phone spec §10.3); a dismissed merchant is remembered as
+// settings `recurring.dismissed.<kind>:<merchantKey>` so detection never proposes it again.
+export type CandidateKind = 'commitment' | 'income';
+const DISMISSED = 'recurring.dismissed.';
+const SURE = 0.8;
+
+// detectedJson keeps the shape the Plan screens already read ({ seen: count, lastSeen, sure }) plus the
+// detector's own facts.
+export function detectedJsonOf(c: Candidate): string {
+  return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure: c.confidence >= SURE, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role });
+}
+
+async function categoryIdByKey(db: Db, key: string): Promise<number | null> {
+  const [row] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key));
+  return row?.id ?? null;
+}
+
+export async function listDismissedKeys(db: Db): Promise<Set<string>> {
+  const rows = await db.select({ key: settings.key }).from(settings).where(like(settings.key, `${DISMISSED}%`));
+  return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
+}
+
+// Unconfirmed rows follow the newest detection; a confirmed row keeps the owner's values and only learns
+// when it was last seen. New keys become unconfirmed rows; dismissed keys are skipped.
+export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<string>): Promise<{ inserted: number; updated: number }> {
+  let inserted = 0;
+  let updated = 0;
+  const overig = await categoryIdByKey(db, 'overig');
+  for (const c of cs) {
+    if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
+    const detectedJson = detectedJsonOf(c);
+    if (c.kind === 'commitment') {
+      const [row] = await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey));
+      if (!row) {
+        const categoryId = c.suggestedCategoryId ?? overig;
+        if (categoryId == null) continue;
+        await db.insert(commitments).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 0, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen });
+        inserted++;
+      } else if (!row.confirmed) {
+        await db.update(commitments).set({ amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, detectedJson, lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
+        updated++;
+      } else if (row.lastSeen !== c.lastSeen) {
+        await db.update(commitments).set({ lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
+      }
+    } else {
+      const cadence = c.cadence === 'quarterly' ? null : c.cadence; // income has no quarterly cadence
+      if (!cadence) continue;
+      const [row] = await db.select().from(incomeSources).where(eq(incomeSources.merchantKey, c.merchantKey));
+      if (!row) {
+        await db.insert(incomeSources).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, isPrimary: 0, confirmed: 0, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen });
+        inserted++;
+      } else if (!row.confirmed) {
+        await db.update(incomeSources).set({ amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, detectedJson, lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
+        updated++;
+      } else if (row.lastSeen !== c.lastSeen) {
+        await db.update(incomeSources).set({ lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
+      }
+    }
+  }
+  return { inserted, updated };
+}
+
+export interface CandidatePatch {
+  label?: string;
+  amountCents?: number;
+  cadence?: 'monthly' | 'quarterly' | 'yearly';
+  day?: number | null;
+  month?: number | null;
+  categoryId?: number;
+  // Income only: the owner's "Dit is mijn hoofdinkomen" switch; unset follows the detector's role.
+  makePrimary?: boolean;
+}
+
+export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, patch: CandidatePatch = {}): Promise<void> {
+  if (kind === 'commitment') {
+    await db.update(commitments).set({
+      confirmed: 1,
+      ...(patch.label != null && { label: patch.label }),
+      ...(patch.amountCents != null && { amountCents: patch.amountCents }),
+      ...(patch.cadence && { cadence: patch.cadence }),
+      ...(patch.day !== undefined && { dueDay: patch.day }),
+      ...(patch.month !== undefined && { dueMonth: patch.month }),
+      ...(patch.categoryId != null && { categoryId: patch.categoryId }),
+    }).where(eq(commitments.id, id));
+    await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
+    return;
+  }
+  const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
+  const [before] = await db.select({ detectedJson: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.id, id));
+  await db.update(incomeSources).set({
+    confirmed: 1,
+    ...(patch.label != null && { label: patch.label }),
+    ...(patch.amountCents != null && { amountCents: patch.amountCents }),
+    ...(cadence && { cadence }),
+    ...(patch.day !== undefined && { dayOfMonth: patch.day }),
+    ...(patch.month !== undefined && { month: patch.month }),
+  }).where(eq(incomeSources.id, id));
+  // The detector's main income (or the sheet's "Dit is mijn hoofdinkomen") becomes the payday source.
+  if (patch.makePrimary ?? roleOf(before?.detectedJson ?? null) === 'primary-income') await setPrimaryIncome(db, id);
+}
+
+const roleOf = (json: string | null) => {
+  try {
+    return (JSON.parse(json ?? '{}') as { role?: string }).role ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export async function dismissCandidate(db: Db, kind: CandidateKind, id: number): Promise<void> {
+  const table = kind === 'commitment' ? commitments : incomeSources;
+  const [row] = await db.select({ merchantKey: table.merchantKey }).from(table).where(eq(table.id, id));
+  if (row?.merchantKey) await setSetting(db, `${DISMISSED}${kind}:${row.merchantKey}`, true);
+  await db.delete(table).where(eq(table.id, id));
+}
+
+const sureOf = (json: string | null) => {
+  try {
+    const d = JSON.parse(json ?? '{}') as { sure?: boolean; confidence?: number };
+    return d.sure === true || (d.confidence ?? 0) >= SURE;
+  } catch {
+    return false;
+  }
+};
+
+// "Bevestig alles met hoge zekerheid": every unconfirmed, active row the detector was sure about.
+export async function confirmAllSure(db: Db): Promise<number> {
+  let n = 0;
+  for (const table of [commitments, incomeSources] as const) {
+    const rows = await db.select({ id: table.id, detectedJson: table.detectedJson }).from(table).where(and(eq(table.confirmed, 0), eq(table.active, 1)));
+    const sure = rows.filter((r) => sureOf(r.detectedJson));
+    const ids = sure.map((r) => r.id);
+    if (ids.length) await db.update(table).set({ confirmed: 1 }).where(inArray(table.id, ids));
+    n += ids.length;
+    // The main income among them sets the payday, as a single confirm would.
+    if (table === incomeSources) {
+      const primary = sure.find((r) => roleOf(r.detectedJson) === 'primary-income');
+      if (primary) await setPrimaryIncome(db, primary.id);
+    }
+  }
+  if (n) await ensureBufferGoal(db);
+  return n;
+}
+
+// ---- Income --------------------------------------------------------------------------------------
+export interface IncomeInput {
+  id?: number;
+  label: string;
+  amountCents: number;
+  cadence: 'monthly' | 'yearly' | 'once';
+  dayOfMonth: number | null;
+  month: number | null;
+  makePrimary?: boolean;
+}
+
+// The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal (F21)
+// and the calendar's provisions (F22) follow as soon as there is a main income.
+export async function setPrimaryIncome(db: Db, id: number): Promise<void> {
+  await db.update(incomeSources).set({ isPrimary: 0 });
+  await db.update(incomeSources).set({ isPrimary: 1, confirmed: 1 }).where(eq(incomeSources.id, id));
+  const [row] = await db.select({ day: incomeSources.dayOfMonth }).from(incomeSources).where(eq(incomeSources.id, id));
+  if (row?.day != null) await setSetting(db, 'payday', row.day);
+  await ensureBufferGoal(db);
+  // F22: with a payday the Dutch calendar and its potjes follow (both idempotent).
+  await seedCalendar(db);
+  await provisionsFromCalendar(db, getClock()());
+}
+
+export async function saveIncome(db: Db, input: IncomeInput): Promise<number> {
+  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dayOfMonth: input.dayOfMonth, month: input.month, confirmed: 1 };
+  let id = input.id;
+  if (id != null) await db.update(incomeSources).set(values).where(eq(incomeSources.id, id));
+  else id = (await db.insert(incomeSources).values({ ...values, isPrimary: 0, active: 1 }).returning({ id: incomeSources.id }))[0].id;
+  if (input.makePrimary) await setPrimaryIncome(db, id);
+  return id;
+}
+
+// ---- Commitments ---------------------------------------------------------------------------------
+export interface CommitmentInput {
+  id?: number;
+  label: string;
+  amountCents: number;
+  cadence: 'monthly' | 'quarterly' | 'yearly';
+  dueDay: number | null;
+  dueMonth: number | null;
+  categoryId: number;
+}
+export async function saveCommitment(db: Db, input: CommitmentInput): Promise<number> {
+  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1 };
+  let id = input.id;
+  if (id != null) await db.update(commitments).set(values).where(eq(commitments.id, id));
+  else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
+  await ensureBufferGoal(db);
+  return id;
+}
+// "Niet meer actief": out of the plan; earlier transactions keep their link.
+export async function deactivateCommitment(db: Db, id: number): Promise<void> {
+  await db.update(commitments).set({ active: 0 }).where(eq(commitments.id, id));
+}
+
+// ---- Provisions, goals, budgets ------------------------------------------------------------------
+// Without a category a potje goes under 'sparen' (the calendar's potjes do too).
+export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number }
+export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
+  const categoryId = input.categoryId ?? (await categoryIdByKey(db, 'sparen')) ?? (await categoryIdByKey(db, 'overig'));
+  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }) };
+  if (input.id != null) {
+    await db.update(provisions).set(values).where(eq(provisions.id, input.id));
+    return input.id;
+  }
+  if (categoryId == null) throw new Error('no category for a provision');
+  return (await db.insert(provisions).values({ ...values, categoryId, active: 1 }).returning({ id: provisions.id }))[0].id;
+}
+
+export interface GoalInput { id?: number; label: string; targetCents: number; monthlyContributionCents: number; deadline: string | null; manualBalanceCents: number | null; savingsAccountId?: number | null }
+export async function saveGoal(db: Db, input: GoalInput): Promise<number> {
+  const values = { label: input.label, targetCents: input.targetCents, monthlyContributionCents: input.monthlyContributionCents, deadline: input.deadline, manualBalanceCents: input.manualBalanceCents, ...(input.savingsAccountId !== undefined && { savingsAccountId: input.savingsAccountId }) };
+  if (input.id != null) {
+    await db.update(goals).set(values).where(eq(goals.id, input.id));
+    return input.id;
+  }
+  return (await db.insert(goals).values({ ...values, isBuffer: 0, active: 1 }).returning({ id: goals.id }))[0].id;
+}
+
+export async function setBudgetLimit(db: Db, categoryId: number, limitCents: number): Promise<void> {
+  const [row] = await db.select({ id: budgets.id }).from(budgets).where(eq(budgets.categoryId, categoryId));
+  if (row) await db.update(budgets).set({ limitCents }).where(eq(budgets.id, row.id));
+  else await db.insert(budgets).values({ categoryId, limitCents, createdAt: new Date().toISOString() });
+}

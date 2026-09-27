@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { GoalEditRow } from '@/components/sheets/GoalEdit';
 import { getDb } from '@/data/db';
 import { listGoals, type GoalRow } from '@/data/repos/goals';
 import { t, tr } from '@/i18n';
@@ -8,7 +9,7 @@ import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 
 export interface GoalsModel {
-  buffer: { label: string; valueText: string; meta: string; pct: number; note: string } | null;
+  buffer: { label: string; valueText: string; meta: string; pct: number; note: string; edit?: GoalEditRow } | null;
   afterBuffer: { id: number; label: string; sub: string; valueCents: number }[];
 }
 
@@ -30,6 +31,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
           pct,
           meta: ofTargetPct(formatCents(buffer.targetCents, { whole: true }), pct, i.lang),
           note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { whole: true }), i.lang),
+          edit: { id: buffer.id, label: buffer.label, targetCents: buffer.targetCents, monthlyContributionCents: buffer.monthlyContributionCents, deadline: buffer.deadline, manualBalanceCents: buffer.manualBalanceCents },
         }
       : null,
     // "€ 1.400 · na buffer" (prototype/parts/3-scan-plan.html:166): shown while the goal's own monthly

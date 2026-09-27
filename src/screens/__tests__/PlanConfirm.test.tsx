@@ -15,12 +15,21 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/useConfirmQueue', () => ({ ...jest.requireActual('@/hooks/useConfirmQueue'), useConfirmQueue: jest.fn() }));
 const mockUseConfirmQueue = useConfirmQueue as unknown as jest.Mock;
+// Phase 2: outside demo the actions write through the plan mutations (tested on their own in planWrites).
+const mockConfirm = jest.fn(async (_v: unknown) => undefined);
+const mockDismiss = jest.fn(async (_v: unknown) => undefined);
+const mockConfirmAll = jest.fn(async () => 3);
+jest.mock('@/hooks/usePlanWrites', () => ({
+  useConfirmCandidate: () => ({ mutateAsync: mockConfirm }),
+  useDismissCandidate: () => ({ mutateAsync: mockDismiss }),
+  useConfirmAllSure: () => ({ mutateAsync: mockConfirmAll }),
+}));
 
 function candidate(overrides: Partial<CandidateModel> = {}): CandidateModel {
   return {
     id: 1, name: 'Disney+', initials: 'D', categoryKey: 'abonnementen', categoryLabel: 'Subscriptions',
     amountCents: 899, cadence: 'monthly', cadenceLabel: 'monthly', seenLabel: 'seen 3×, last 11 Sep',
-    sure: true, day: 11, seen: [{ date: '2026-09-11', cents: 899 }],
+    sure: true, day: 11, seen: [{ date: '2026-09-11', cents: 899 }], kind: 'commitment', key: `commitment:${overrides.id ?? 1}`,
     ...overrides,
   };
 }
@@ -133,13 +142,36 @@ test('once every row is confirmed or dismissed, the "all confirmed" empty state 
   expect(getByText('All confirmed. New items will appear here by themselves.')).toBeTruthy();
 });
 
-test('outside demo confirming keeps the row (nothing is stored yet) and says "Not available yet"', async () => {
-  const { getAllByText, queryByText } = await renderScreen(baseModel());
-  const before = getAllByText('Confirm').length;
-  for (const btn of getAllByText('Confirm')) await fireEvent.press(btn);
-  expect(queryByText('All confirmed. New items will appear here by themselves.')).toBeNull();
-  expect(getAllByText('Confirm')).toHaveLength(before);
-  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+test('outside demo Confirm and Dismiss store the choice for that row\'s table, collapse it and toast', async () => {
+  const { getAllByText, getByText } = await renderScreen(baseModel({ rows: [candidate({ id: 7, kind: 'commitment', key: 'commitment:7' }), candidate({ id: 7, kind: 'income', key: 'income:7', name: 'Werkgever' })] }));
+  await fireEvent.press(getAllByText('Confirm')[0]);
+  expect(mockConfirm).toHaveBeenCalledWith({ kind: 'commitment', id: 7 });
+  expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+  await fireEvent.press(getByText('Income · 2'));
+  await fireEvent.press(getAllByText('Dismiss')[0]);
+  expect(mockDismiss).toHaveBeenCalledWith({ kind: 'income', id: 7 });
+  expect(useOverlay.getState().toast?.text).toBe('Dismissed');
+});
+
+test('outside demo "Confirm all" confirms the sure rows through the store', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  await act(async () => { fireEvent.press(getByText('Confirm all with high confidence (9)')); });
+  expect(mockConfirmAll).toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+});
+
+test('outside demo the filter chips switch between fixed costs and income', async () => {
+  const { getByText, queryByText } = await renderScreen(baseModel({ rows: [candidate({ name: 'Disney+' }), candidate({ id: 2, kind: 'income', key: 'income:2', name: 'Werkgever' })] }));
+  expect(queryByText('Werkgever')).toBeNull();
+  await fireEvent.press(getByText('Income · 2'));
+  expect(getByText('Werkgever')).toBeTruthy();
+  expect(queryByText('Disney+')).toBeNull();
+});
+
+test('the candidate sheet gets the row\'s table and id', async () => {
+  const { getByText } = await renderScreen(baseModel());
+  await fireEvent.press(getByText('Odido'));
+  expect(useOverlay.getState().sheet?.props).toMatchObject({ kind: 'commitment', id: 2 });
 });
 
 test('no candidates at all (real, non-demo) shows the "all confirmed" empty state immediately', async () => {
