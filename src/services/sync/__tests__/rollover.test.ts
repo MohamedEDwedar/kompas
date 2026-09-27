@@ -78,3 +78,16 @@ test('rollover without a payday uses calendar months', async () => {
   expect((await db.select().from(cycles)).map((c) => [c.startDate, c.endDate])).toEqual([['2026-09-01', '2026-09-30']]);
   expect(r.closed).toBe(0);
 });
+
+// Task 7 (real data): each close writes the budgets' "Jouw mediaan" from the closed cycles' summaries.
+test('closing cycles writes each budget\'s median of its closed cycles', async () => {
+  const db = await twoCycles();
+  const { budgets } = require('@/data/schema');
+  const [ah] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen'));
+  await db.insert(budgets).values({ categoryId: ah.id, limitCents: 48000, createdAt: 't' });
+  await ensureCurrentCycle(db, cycleFor(24, new Date('2026-07-10T12:00:00+02:00')), 245000); // 24 Jun – 23 Jul: no groceries
+  await ensureCurrentCycle(db, cycleFor(24, new Date('2026-08-10T12:00:00+02:00'), ['2026-07-24']), 245000); // 24 Jul –: € 60
+  await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'));
+  const [row] = await db.select().from(budgets);
+  expect(row.medianCents).toBe(3000); // median of 0 and 6000
+});
