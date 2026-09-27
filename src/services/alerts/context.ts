@@ -1,0 +1,165 @@
+import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { calendarEvents, contracts, goals, liabilities, provisions, receipts, transactions } from '@/data/schema';
+import { getSetting } from '@/data/repos/settings';
+import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
+import { listBudgetsWithSpend } from '@/data/repos/budgets';
+import { listCandidates } from '@/data/repos/candidates';
+import { listConnections } from '@/data/repos/bankConnections';
+import { listClosedCycles } from '@/data/repos/cycles';
+import { listWishlist } from '@/data/repos/wishlist';
+import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
+import { cycleFor } from '@/engine/cycle';
+import { commitmentRisks, cycleQuantities, paceStatus, projection, type CommitmentRow } from '@/engine/budget';
+import { addDays, daysBetween } from '@/lib/dateMath';
+import { amsterdamDay } from '@/lib/dates';
+import type { AlertContext } from './types';
+
+const MISSING_GRACE_DAYS = 3; // a fixed cost not seen 3 days after its due date is "missing" (§10.3)
+const median = (xs: number[]) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+};
+const pad = (n: number) => String(n).padStart(2, '0');
+const PAID_WINDOW_DAYS = 7;
+
+// The first occurrence of a fixed cost on or after `from` (dir 1) or on or before it (dir -1), within 13 months.
+export function occurrenceFrom(c: CommitmentRow, from: string, dir: 1 | -1): string | null {
+  let [y, m] = from.split('-').map(Number);
+  for (let n = 0; n < 14; n++) {
+    const monthOk = c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
+    if (monthOk) {
+      const d = `${y}-${pad(m)}-${pad(Math.min(c.dueDay ?? 1, new Date(y, m, 0).getDate()))}`;
+      if (dir === 1 ? d >= from : d <= from) return d;
+    }
+    m += dir;
+    if (m === 13) { m = 1; y++; }
+    if (m === 0) { m = 12; y--; }
+  }
+  return null;
+}
+
+/**
+ * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
+ * engine. `newTransactionIds` are this sync's new rows (unusual / large transaction). Sources no phase has
+ * built yet stay empty: receipt sources (Phase 7).
+ */
+export async function buildAlertContext(db: Db, now: Date, extras: { newTransactionIds: number[] }): Promise<AlertContext> {
+  const today = amsterdamDay(now);
+  const payday = (await getSetting<number>(db, 'payday')) ?? null;
+  const cycle = cycleFor(payday, now, await listSalaryDates(db));
+  const inputs = await loadCycleInputs(db, cycle);
+  const q = cycleQuantities(inputs);
+  const balance = inputs.balanceNowCents;
+  const risk = new Map(balance == null ? [] : commitmentRisks(q, balance).map((r) => [r.id, r.shortCents]));
+  // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
+  // debit lies within a week of an occurrence — not the cycle's own boundaries: the rent due on payday is often
+  // debited the day before, in the previous cycle (DECISIONS ruling C).
+  const debits = await db.select({ id: transactions.commitmentId, d: transactions.bookingDate }).from(transactions).where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
+  const paidNear = (id: number, d: string) => debits.some((x) => x.id === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
+  const commitmentRows = inputs.commitments.flatMap((c) => {
+    const next = occurrenceFrom(c, today, 1);
+    return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
+  });
+  const missingCommitments = inputs.commitments.flatMap((c) => {
+    const last = occurrenceFrom(c, addDays(today, -1), -1);
+    return last && daysBetween(last, today) > MISSING_GRACE_DAYS && daysBetween(last, today) <= 31 && !paidNear(c.id, last) ? [{ id: c.id, label: c.label, amountCents: c.amountCents, expectedDate: last }] : [];
+  });
+
+  const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
+  const [primaryCredit] = primary
+    ? await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.incomeSourceId, primary.id)).orderBy(desc(transactions.bookingDate)).limit(1)
+    : [];
+  const receivedDate = primaryCredit && primaryCredit.d >= cycle.start && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
+
+  const [buffer] = await db.select().from(goals).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1))).limit(1);
+
+  const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+  const leakRows = await cycleLeaks(db, cycle);
+
+  const candidates = await listCandidates(db, false);
+
+  const txIds = extras.newTransactionIds;
+  const newTx = txIds.length ? await db.select().from(transactions).where(inArray(transactions.id, txIds)) : [];
+  const newTransactions = [];
+  for (const t of newTx) {
+    const history = t.merchantKey
+      ? await db.select({ a: transactions.amountCents }).from(transactions).where(and(eq(transactions.merchantKey, t.merchantKey), lt(transactions.amountCents, 0), ne(transactions.id, t.id)))
+      : [];
+    newTransactions.push({ id: t.id, label: t.displayName ?? t.counterpartyName ?? t.descriptionRaw, amountCents: t.amountCents, merchantMedianCents: median(history.map((h) => -h.a)), commitmentId: t.commitmentId });
+  }
+
+  const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
+
+  const contractRows = await db.select().from(contracts).where(eq(contracts.active, 1));
+
+  // A liability's next instalment is its due day this or next month; "short" when the cycle's projection
+  // (§11.4) ends below zero.
+  const projectedShort = balance != null && projection(q, balance).endBalanceCents < 0;
+  const liabilityRows = (await db.select().from(liabilities).where(eq(liabilities.active, 1))).map((l) => {
+    if (l.dueDay == null || !l.instalmentCents) return { id: l.id, label: l.label, nextInstalment: null, projectedShort };
+    const [y, m] = today.split('-').map(Number);
+    let date = `${y}-${pad(m)}-${pad(Math.min(l.dueDay, new Date(y, m, 0).getDate()))}`;
+    if (date < today) date = m === 12 ? `${y + 1}-01-${pad(l.dueDay)}` : `${y}-${pad(m + 1)}-${pad(Math.min(l.dueDay, new Date(y, m + 1, 0).getDate()))}`;
+    return { id: l.id, label: l.label, nextInstalment: { date, amountCents: l.instalmentCents }, projectedShort };
+  });
+
+  // Calendar events in the next 30 days; funded = no potje behind it, or its potje is covered.
+  const provisionCovered = new Map((await db.select({ id: provisions.id, covered: provisions.covered }).from(provisions)).map((p) => [p.id, !!p.covered]));
+  const calendar = (await db.select().from(calendarEvents).where(eq(calendarEvents.kind, 'cost'))).flatMap((e) => {
+    const [y] = today.split('-').map(Number);
+    const at = (yy: number) => `${yy}-${pad(e.month)}-${pad(e.day ?? 1)}`;
+    const date = at(y) >= today ? at(y) : at(y + 1);
+    if (daysBetween(today, date) > 30) return [];
+    return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
+  });
+
+  const bankSessions = (await listConnections(db, now)).filter((c) => c.status !== 'revoked').map((c) => ({ id: c.id, provider: c.aspspName, validUntil: c.validUntil.slice(0, 10), expired: c.status === 'expired' }));
+
+  const review = await db.select({ id: receipts.id, merchant: receipts.merchant, totalCents: receipts.totalCents }).from(receipts).where(eq(receipts.status, 'needs_review'));
+
+  // The cycle that closed just before this one (rollover writes its summary): one cycle_summary per cycle.
+  const [closed] = await listClosedCycles(db, 1);
+  const closedCycle = closed?.summary && closed.end === addDays(cycle.start, -1)
+    ? { start: closed.start, end: closed.end, incomeCents: closed.summary.income.receivedCents, spentCents: closed.summary.variable.spentCents + closed.summary.fixed.paidCents, savedCents: closed.summary.savings.movedCents }
+    : null;
+
+
+  const toReview = (await db.select({ id: transactions.id }).from(transactions).where(eq(transactions.needsReview, 1))).length;
+  const weeklyReview = now.getDay() === 0 ? { todo: toReview + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
+
+  return {
+    now,
+    today,
+    payday,
+    cycle,
+    balanceCents: balance,
+    safeCents: q.safeCents,
+    perDayCents: q.perDayCents,
+    perDayEuros: Math.floor(q.perDayCents / 100),
+    daysLeft: q.daysLeft,
+    fixedRemainingCents: q.fixedRemainingCents,
+    fixedCoveredToday: balance != null && balance >= q.fixedRemainingCents,
+    commitments: commitmentRows,
+    primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
+    goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, cycle) } : null,
+    pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, cycle) })),
+    leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
+    newCandidates: candidates.map((c) => ({ id: c.id, kind: c.kind ?? 'commitment', label: c.name, amountCents: c.amountCents, cadence: c.cadence, seen: c.seenCount, lastDate: c.lastSeenIso })),
+    missingCommitments,
+    newTransactions,
+    wishes,
+    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate, noticeDays: c.noticeDays, kind: c.kind })),
+    liabilities: liabilityRows,
+    calendar,
+    bankSessions,
+    receiptsNeedingReview: review.map((r) => ({ id: r.id, merchant: r.merchant, totalCents: r.totalCents, reason: 'review' })),
+    failingSources: [], // store receipt sources arrive with Phase 7
+    lastBankSyncAt: (await getSetting<string>(db, 'lastSyncAt')) ?? null,
+    closedCycle,
+    weeklyReview,
+  };
+}
+
