@@ -1,5 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { raiseAlert } from '@/data/repos/alerts';
+import { localStamp, raiseAlert, scheduledCandidates } from '@/data/repos/alerts';
+import { planNotifications } from '@/services/notifications/plan';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/services/notifications/settings';
 import { getTask, insertTask, setTaskStatus, updateTask, type NewTask, type TaskRow } from '@/data/repos/tasks';
 import { alerts } from '@/data/schema';
 import type { Db } from '@/data/db';
@@ -21,17 +23,38 @@ async function add(db: Db, o: Partial<NewTask> = {}): Promise<TaskRow> {
   const id = (await insertTask(db, task(o)))!;
   return (await getTask(db, id))!;
 }
+// Spec §4.5: task_urgent is an inbox message and a notification — due a minute after it is raised (the scheduler
+// only takes future times), so quiet hours still apply.
+const soon = (now: Date) => localStamp(new Date(now.getTime() + 60_000));
 const rows = async (db: Db) => (await db.select().from(alerts)).map((a) => ({ kind: a.kind, dedupeKey: a.dedupeKey, severity: a.severity, scheduledFor: a.scheduledFor, payload: JSON.parse(a.payloadJson) }));
 
-test('an action at urgency 3 raises one task_urgent for the inbox, once', async () => {
+test('an action at urgency 3 raises one task_urgent for the inbox and a notification, once', async () => {
   const { db } = makeTestDb();
   const t = await add(db, { kind: 'action', title: 'Machtiging terugsturen', urgency: 3 });
   await alertsForTask(db, t, NOW);
   await alertsForTask(db, t, NOW);
   expect(await rows(db)).toEqual([{
-    kind: 'task_urgent', dedupeKey: `task_urgent:${t.id}`, severity: 'warn', scheduledFor: null,
+    kind: 'task_urgent', dedupeKey: `task_urgent:${t.id}`, severity: 'warn', scheduledFor: soon(NOW),
     payload: { taskId: t.id, title: 'Machtiging terugsturen', sender: 'praktijk@tandarts.nl', startsAt: null, kind: 'action', route: '/todo' },
   }]);
+});
+
+test('a new urgent task is one notification candidate; in quiet hours it waits for their end', async () => {
+  const { db } = makeTestDb();
+  const late = new Date(2026, 9, 12, 23, 30); // device-local 23:30, inside the default 22:00–07:00
+  const t = await add(db, { kind: 'action', urgency: 3 });
+  await alertsForTask(db, t, late);
+  const cands = await scheduledCandidates(db, late);
+  expect(cands.map((c) => [c.kind, c.route])).toEqual([['task_urgent', '/todo']]);
+  const [planned, ...rest] = planNotifications(cands.map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: late, settings: DEFAULT_NOTIFICATION_SETTINGS });
+  expect(rest).toEqual([]);
+  expect(planned).toMatchObject({ kind: 'task_urgent', channel: 'kompas-warn', route: '/todo' });
+  expect(planned.fireAt).toEqual(new Date(2026, 9, 13, 7, 0));
+  const noon = new Date(2026, 9, 13, 12, 0);
+  const u = await add(db, { kind: 'action', urgency: 3, title: 'midday' });
+  await alertsForTask(db, u, noon);
+  const p2 = planNotifications((await scheduledCandidates(db, noon)).filter((c) => c.payload.taskId === u.id).map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: noon, settings: DEFAULT_NOTIFICATION_SETTINGS });
+  expect(p2.map((x) => x.fireAt)).toEqual([new Date(2026, 9, 13, 12, 1)]);
 });
 
 test('an action due this week (urgency 2) raises nothing', async () => {
@@ -46,7 +69,7 @@ test('an appointment 30 h away: task_urgent now, and appointment_soon at 18:00 A
   await alertsForTask(db, t, NOW);
   const r = await rows(db);
   expect(r.map((a) => [a.kind, a.dedupeKey, a.severity, a.scheduledFor])).toEqual([
-    ['task_urgent', `task_urgent:${t.id}`, 'warn', null],
+    ['task_urgent', `task_urgent:${t.id}`, 'warn', soon(NOW)],
     ['appointment_soon', `appointment_soon:${t.id}:2026-10-13`, 'info', '2026-10-12T18:00:00'],
   ]);
   expect(r[1].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T16:00', kind: 'appointment', route: '/todo' });
@@ -142,6 +165,12 @@ describe('copy', () => {
     expect(alertCopy('task_urgent', soon, 'nl').title).toBe('Afspraak op dinsdag 13 okt: Controle tandarts om 10:30');
     expect(alertCopy('task_urgent', soon, 'en').title).toBe('Appointment on Tuesday 13 Oct: Controle tandarts at 10:30');
     expect(alertCopy('task_urgent', soon, 'ar').title).toBe('موعد يوم الثلاثاء 13 أكتوبر: Controle tandarts الساعة ⁦10:30⁩');
+  });
+
+  test('the sender is a proper name: never translated, in the title fallback nor in the body', () => {
+    const gemeente = { ...action, title: '', sender: 'post@gemeente.nl' };
+    expect(alertCopy('task_urgent', gemeente, 'en')).toEqual({ title: 'To do today: Mail from Gemeente', body: 'In an e-mail from Gemeente.', action: null });
+    expect(alertCopy('task_urgent', gemeente, 'ar')).toEqual({ title: 'للإنجاز اليوم: بريد من Gemeente', body: 'في بريد إلكتروني من Gemeente.', action: null });
   });
 
   test('an empty stored title is named after the sender', () => {

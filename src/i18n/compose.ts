@@ -361,9 +361,12 @@ export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, gen
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
 // SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): any count (10-extra-i18n.html rule), one singular.
+// A proper name or a mail's own title goes into a sentence verbatim: the sentence is translated around the WAARDE
+// placeholder and the value is put in afterwards, so the word-level pass never touches it ("Gemeente" stays).
+const verbatim = (sentence: string, value: string, lang: Lang = useSession.getState().lang) => isolateAmounts(tr(sentence, lang).replace('WAARDE', () => value), lang);
 // Te doen (mail triage): the task's title as read from the mail (its own language), or — no subject and no
-// extraction — named after the sender (displayNameFor(task.sender)) in the owner's language.
-export const taskTitle = (title: string, senderName: string, lang?: Lang) => (title.trim() ? title : tr(`Mail van ${senderName}`, lang));
+// extraction — named after the sender (displayNameFor(task.sender)) in the owner's language, the name verbatim.
+export const taskTitle = (title: string, senderName: string, lang?: Lang) => (title.trim() ? title : verbatim('Mail van WAARDE', senderName, lang));
 export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Afzender toegevoegd, 1 bestelling gelezen' : `Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
@@ -615,9 +618,7 @@ export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) =
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => tr(`${label}: ${from} → ${to}`, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
 // Te doen alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
-// go in verbatim after the sentence around them is translated (a title stays in its mail's language); the time
-// keeps Latin digits and the Arabic rule isolates it. `dayNl` is a Dutch "dinsdag 13 okt".
-const verbatim = (sentence: string, value: string, lang: Lang) => isolateAmounts(tr(sentence, lang).replace('WAARDE', () => value), lang);
+// go in verbatim (see `verbatim`); the time keeps Latin digits and the Arabic rule isolates it. `dayNl` is a Dutch "dinsdag 13 okt".
 export const appointmentTomorrow = (title: string, time: string, lang: Lang) => verbatim(`Afspraak morgen: WAARDE om ${time}`, title, lang);
 export const appointmentOn = (dayNl: string, title: string, time: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE om ${time}`, title, lang);
 export const todoToday = (title: string, lang: Lang) => verbatim('Vandaag regelen: WAARDE', title, lang);

@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { dropPendingAlerts, raiseAlert } from '@/data/repos/alerts';
+import { dropPendingAlerts, localStamp, raiseAlert } from '@/data/repos/alerts';
 import { getTask, type TaskRow } from '@/data/repos/tasks';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamInstant, amsterdamStamp } from '@/lib/dates';
@@ -8,14 +8,19 @@ import type { AlertPayload } from './types';
 // Mail triage (spec §4.5): the alerts of one "Te doen" item. The mail step calls onTaskSaved for every task it
 // creates or changes (runMailStep's onTask hook, wired in appSync.ts); the "Te doen" screen calls dropTaskAlerts
 // when the owner marks an item done or not relevant.
-//   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox only, once
-//                     per task (raiseAlert dedupes on every key ever stored).
+//   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox message and
+//                     notification, once per task (raiseAlert dedupes on every key ever stored): scheduled a minute
+//                     ahead in device-local time, because the scheduler only takes future times and applies quiet
+//                     hours to them (a row in the inbox shows from its scheduled time on).
 //   appointment_soon  18:00 Amsterdam time the evening before the appointment's day; dropped while still pending
 //                     when the item is done, dismissed, cancelled or moved (a move gets the new day's reminder).
 // tasks.starts_at is Amsterdam wall-clock time, like scheduled_for; the 48 h are real hours across a DST change.
 
 const URGENT_WITHIN_MS = 48 * 3_600_000;
 const REMINDER_AT = '18:00';
+
+const URGENT_DELAY_MS = 60_000;
+const urgentNow = (now: Date) => localStamp(new Date(now.getTime() + URGENT_DELAY_MS));
 
 const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, kind: t.kind });
 
@@ -32,13 +37,13 @@ export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<v
   const payload = payloadOf(task);
 
   if (task.kind === 'action') {
-    if (task.urgency >= 3) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: null, route }, now);
+    if (task.urgency >= 3) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: urgentNow(now), route }, now);
     return;
   }
   if (!task.startsAt) return;
   const untilStart = amsterdamInstant(task.startsAt).getTime() - now.getTime();
   if (untilStart <= 0) return;
-  if (untilStart <= URGENT_WITHIN_MS) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: null, route }, now);
+  if (untilStart <= URGENT_WITHIN_MS) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: urgentNow(now), route }, now);
 
   const day = task.startsAt.slice(0, 10);
   const remindAt = `${addDays(day, -1)}T${REMINDER_AT}`;
