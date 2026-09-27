@@ -1,9 +1,10 @@
 {
-  "_note": "TypeSafe Jev (System One) for mail triage — see docs/typesafe.md. `jev-latest` is an alias; the answering versioned id (response.model) is logged in llm_calls.model. Bands: act >= act, check >= check, ignore below (spec §4.2).",
+  "_note": "TypeSafe Jev (System One) for mail triage — see docs/typesafe.md. `jev-latest` is an alias; the answering versioned id (response.model) is logged in llm_calls.model. Bands: act >= act, check >= check, ignore below (spec §4.2). maxMailsPerSync caps Jev calls per mail step; maxMailsListed caps the all-mail listing, so mail over the call cap is stored and waits for the next step.",
   "endpoint": "https://api.typesafe.ai/v1/systemone",
   "model": "jev-latest",
   "timeoutMs": 10000,
   "bands": { "act": 0.8, "check": 0.5 },
   "maxMailsPerSync": 200,
+  "maxMailsListed": 1000,
   "maxTriageTries": 3
 }

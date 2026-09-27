@@ -361,6 +361,9 @@ export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, gen
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
 // SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): any count (10-extra-i18n.html rule), one singular.
+// Te doen (mail triage): the task's title as read from the mail (its own language), or — no subject and no
+// extraction — named after the sender (displayNameFor(task.sender)) in the owner's language.
+export const taskTitle = (title: string, senderName: string, lang?: Lang) => (title.trim() ? title : tr(`Mail van ${senderName}`, lang));
 export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Afzender toegevoegd, 1 bestelling gelezen' : `Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);

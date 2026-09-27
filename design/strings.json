@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T21:55:16.849Z",
+  "generated": "2026-09-27T22:24:52.986Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1091,
@@ -6101,6 +6101,11 @@
       "source": "/^Laatste sync: (\\d+(?:,\\d)?) s$/",
       "en": "Last sync: $1 s",
       "ar": "آخر مزامنة: $1 ث"
+    },
+    {
+      "source": "/^Mail van (.+)$/",
+      "en": "Mail from $1",
+      "ar": "بريد من $1"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

@@ -161,7 +161,7 @@ test('each mailbox run is recorded for Diagnostics: stored as inserted, a failur
 
 /**
  * The mailbox as the providers answer it: a `from` query lists the allowed senders' mail (every tab), an
- * `allMail` query the Primary / Focused mail (not the ids in `bulkTab`), discovery nothing. Records each query.
+ * `allMail` query the Primary / Focused mail (not the ids in `bulkTab`, at most `max`), discovery nothing. Records each query.
  */
 function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const read: string[] = [];
@@ -172,7 +172,7 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
     listHeaders: async (_t, q) => {
       queries.push(q);
       if (q.subjectKeywords) return [];
-      if (q.allMail) return messages.filter((m) => !bulkTab.includes(m.id)).map(header);
+      if (q.allMail) return messages.filter((m) => !bulkTab.includes(m.id)).slice(0, q.max ?? 500).map(header);
       return messages.filter((m) => q.from?.some((p) => matchesSender(p, m.from))).map(header);
     },
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
@@ -247,7 +247,7 @@ describe('mail triage', () => {
     const onTask = jest.fn(async () => undefined);
     const r = await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: model(TASK).f, triageFetch: j.f, onTask });
     expect(r).toMatchObject({ stored: 0, tasks: 1 });
-    expect(queries).toContainEqual({ since: '2026-09-06', allMail: true, max: 200 }); // never further back than 14 days
+    expect(queries).toContainEqual({ since: '2026-09-06', allMail: true, max: 1000 }); // never further back than 14 days
     expect(j.states[0]).toEqual({ mail: { from: 'tandarts-zuid.nl', subject: 'Uw afspraak op woensdag', received: '2026-09-19', text: 'Uw controle is woensdag 23 september om 14:30.' }, today: '2026-09-20' });
     const [msg] = await db.select().from(mailMessages);
     const all = await db.select().from(tasks);
@@ -268,6 +268,14 @@ describe('mail triage', () => {
     const j = jev({ [subject]: { action: 0.6, urgency: 3 } });
     expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: j.f })).tasks).toBe(1);
     expect((await db.select().from(tasks))[0]).toMatchObject({ kind: 'action', title: 'Laatste herinnering: stuur uw meterstanden vandaag nog aan', summary: null, urgency: 3, confidence: 0.6, needsCheck: 1 });
+  });
+
+  test('no subject and no extraction: the title is stored empty (the screen shows "Mail van <naam>" in the owner\'s language)', async () => {
+    const { db, account } = await setupTriage();
+    const { provider } = mailbox([mail('blank', 'agenda@kapper.nl', '', 'Tot morgen om 10:00.')]);
+    const j = jev({ '': { appointment: ['new', 0.9] } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: j.f })).tasks).toBe(1);
+    expect((await db.select().from(tasks))[0]).toMatchObject({ title: '', sender: 'agenda@kapper.nl', kind: 'appointment' });
   });
 
   test("an unknown sender's bill at 0.9 is proposed, not read; below 0.8 nothing; confirming it reads that mail", async () => {
@@ -409,17 +417,32 @@ describe('mail triage', () => {
     expect(onTask).toHaveBeenCalledWith(db, id, NOW);
   });
 
-  test('at most 200 mails per sync; the rest go next time', async () => {
+  test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
     const { db, account } = await setupTriage();
-    const many = Array.from({ length: 205 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));
-    const { provider, queries } = mailbox(many);
+    const many = Array.from({ length: 250 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));
+    const { provider, read } = mailbox(many);
     const j = jev();
     await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f });
-    expect(queries.find((q) => q.allMail)?.max).toBe(200);
     expect(j.states).toHaveLength(200);
-    expect((await rows(db)).filter((r) => !r.triaged)).toHaveLength(5);
+    expect(read).toHaveLength(200); // no body fetched for mail that waits
+    const after = await rows(db);
+    expect(after).toHaveLength(250);
+    expect(after.filter((r) => r.triaged)).toHaveLength(200);
+    expect(after.filter((r) => !r.triaged && r.tries === 0)).toHaveLength(50);
     await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: j.f });
-    expect(j.states).toHaveLength(205);
+    expect(j.states).toHaveLength(250);
+    expect((await rows(db)).every((r) => r.triaged)).toBe(true);
+  });
+
+  test('when the all-mail listing hits its cap, an approved mail missing from it is left pending, not marked checked', async () => {
+    const { db, account } = await setupTriage();
+    const many = Array.from({ length: 1000 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, 'Nieuwsbrief', 'x')); // dropped by subject: no calls
+    const nf = { ...fx('netflix-invoice-price-change').message, id: 'nf', subject: 'Je lidmaatschap wordt duurder', receivedAt: '2026-09-19T04:00:00Z' };
+    const { provider } = mailbox([...many, nf]); // Netflix is past the listing's cap
+    const j = jev({ [nf.subject]: { payment: ['invoice', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ class: 'invoice' }, llm('netflix-invoice-price-change')).f, triageFetch: j.f });
+    expect((await rows(db)).find((r) => r.id === 'nf')).toEqual({ id: 'nf', triaged: true, tries: 0 }); // by the backlog pass, with a Jev answer
+    expect(j.states.map((s) => s.mail.subject)).toEqual([nf.subject]);
   });
 
   test('mail older than 14 days waiting for triage is marked checked without a call', async () => {

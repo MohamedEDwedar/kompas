@@ -84,13 +84,16 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   if (!active.length && !run) return { fetched: 0, stored: 0, tasks: 0 };
   let headers: MailHeader[];
   const inbox = new Set<string>(); // what the allMail listing returned: mail outside the bulk tabs
+  let capped = false; // the allMail listing hit its cap: a mail missing from it may just be past the cap
   try {
     headers = active.length ? await provider.listHeaders(token, { since, from: active.map((s) => s.addressPattern) }) : [];
     if (run) {
       // All senders' mail, never further back than the triage window; approved senders' mail in a bulk tab still
       // comes from the listing above, so their payment path does not depend on Gmail's or Outlook's sorting.
       const floor = addDays(today, -TRIAGE_BACKLOG_DAYS);
-      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsPerSync });
+      // Listed well past the per-sync call cap: mail over that cap is stored and waits (pendingTriage) instead of being missed.
+      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsListed });
+      capped = all.length >= cfg.maxMailsListed;
       const listed = new Set(headers.map((h) => h.id));
       for (const h of all) {
         inbox.add(h.id);
@@ -115,11 +118,14 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     const mail = lazyMessage(provider, token, h.id);
     let t: Triage | null = null;
     if (run && !row) {
-      if (!inbox.has(h.id) || !worthTriage(h, now)) await markTriaged(db, msgId, now);
-      else {
+      // Only the spec's drops are marked checked without a call: a bulk tab (known only when the listing was
+      // complete), a marketing subject, or mail older than the triage window. Anything else waits for a Jev answer.
+      const inBulkTab = !inbox.has(h.id) && !capped;
+      if (inBulkTab || !worthTriage(h, now)) await markTriaged(db, msgId, now);
+      else if (inbox.has(h.id)) {
         tried.add(msgId);
         t = await triageOne(db, run, msgId, h, mail.text, now, opts);
-      }
+      } // else past the listing's cap: it waits for the backlog pass
     }
     if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
     if (t) tasks += await actOnTriage(db, account.id, h, msgId, t, !!sender, mail.text, now, opts);

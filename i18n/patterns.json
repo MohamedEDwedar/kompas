@@ -640,6 +640,11 @@
     "ar": "آخر مزامنة: $1 ث"
   },
   {
+    "source": "/^Mail van (.+)$/",
+    "en": "Mail from $1",
+    "ar": "بريد من $1"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
