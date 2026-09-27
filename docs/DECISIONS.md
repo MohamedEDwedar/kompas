@@ -672,3 +672,36 @@ screens that show them are built (the prototype is the source of truth, so the p
     opens the system list (IGNORE_BATTERY_OPTIMIZATION_SETTINGS), which needs no permission, rather than the direct
     "allow" dialog, which needs REQUEST_IGNORE_BATTERY_OPTIMIZATIONS and Play review (expo-intent-launcher ~57.0.1).
   - The basket text names the real staple count, singular and plural, in all three languages (bbf6f06).
+
+## 2026-09-27 — Task 4b: two AI choices; Jev for classification app-wide; pay-later detection fixed
+
+- **Two choices on screen.** Settings → AI shows "Snel sorteren (TypeSafe Jev)" and "Slimme assistent (jouw
+  AI-model)" only; ProviderPicker edits `ai.default`. Earlier `ai.<task>` entries stay as hidden overrides and still
+  win for model tasks. `src/integrations/ai/route.ts` decides per task: `engineFor` → `jev` for the classification
+  tasks (`JEV_TASKS`) when a TypeSafe key is stored and not refused, else `model` when one is set up and the task has
+  a model prompt (categorise, itemKinds, mailClassify), else `rules` (nothing is sent).
+- **Vision.** `receiptVision` falls back to `ai.default` when that model reads images (its id matches the provider's
+  recommended vision patterns in config/providers.json). Otherwise the screen offers the provider's recommended
+  vision model from its model list (kept at save time as `ai.models.<provider>`, else one GET /models) as a one-tap
+  `ai.receiptVision`.
+- **Category on Jev.** One Choice per merchant over the taxonomy for its money direction (debits: spending, fixed
+  costs, `openstaand`, savings, transfer; credits: income kinds, refund, transfer, correction), with the display
+  name as the only state. Bands: ≥ 0.80 applied; 0.50–0.80 applied with the "?" review flag; below 0.50 the model
+  prompt when one is set up, else left for the owner. The SEPA Incasso post-rule (−0.2 on a variable category)
+  applies to Jev answers too. Jev does not name merchants: the rule keeps the normaliser's display name; the model
+  names only the merchants it decides.
+- **Pay-later fix (Jev audit).** Per new debit merchant a Noul ("a buy-now-pay-later or consumer-credit provider
+  being repaid in instalments?") and a provider Choice, over the display name, two PII-stripped descriptions and
+  the latest six dates and amounts. ≥ 0.80: `openstaand`, named for the provider (Klarna, Riverty, in3, AfterPay,
+  Billink; credit cards and other credit keep the merchant's name), so `updateLiabilitiesFromInstalments` sees
+  `iban:` and `name:` variants alike. 0.50–0.80: `openstaand` with review, and bank-side detection skips an `llm`
+  rule below 0.80 until the owner picks Openstaand (CategoryPicker), which then records the merchant's debits and
+  asks for the balance. The balance is never written by AI. The model prompt (categorise@v1) is unchanged, so
+  without a TypeSafe key Klarna debits keyed by IBAN still go to `lening`.
+- **Receipt lines on Jev.** One Choice per distinct line name over the 17 grocery subcategories, one request per
+  receipt (store and printed names only); `itemKind` follows with `itemKindOf`, `kind_source` is `jev`. Same bands
+  and model fallback. Jev names no product, so lines it decides have no `productId` (product-level views such as
+  price per unit only cover lines the model or an alias mapped).
+- **Logging.** `systemOne` takes `opts.task`; Jev calls are logged as `categorise` (`categorise.jev@v1`,
+  `paylater.jev@v1`) and `itemKinds` (`itemKinds.jev@v1`). A 401 marks the key refused (as the mail step does), so
+  the next run uses the model.

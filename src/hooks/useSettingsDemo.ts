@@ -16,7 +16,7 @@ import { cachedAspsps } from '@/integrations/bank/connect';
 import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, tr } from '@/i18n';
 import {
-  accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
+  accountsCount, activeCount, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, quietHoursValue, receiptSourcesState, tabBadge, lastSyncReceipts, mailOrders,
   backupWhen, bankRequestsToday, consentValidUntil,
 } from '@/i18n/compose';
@@ -486,30 +486,8 @@ export function aiSettingsModel(lang: Lang): AiSettingsModel {
     providers: PROVIDERS,
   };
 }
-// Real data (closeout B): each task shows the provider and model stored under `ai.<task>` / `ai.default`
-// (Phase 1 Task 5's keys), else "Nog niets". The key itself lives in SecureStore from Phase 1, so no key
-// is readable yet: the field is empty with "Nog niets", labelled for the chosen provider (DeepSeek, the
-// default preset per owner decision #5, until one is chosen). `snap` undefined = still loading.
-export function realAiSettingsModel(snap: SettingsSnapshot | undefined, lang: Lang): AiSettingsModel {
-  const nothing = t('nog-niets', lang);
-  const providerId = snap?.ai.categorise?.providerId ?? 'deepseek';
-  return {
-    tasks: AI_TASKS.map((key) => {
-      const cfg = snap?.ai[key];
-      return { key, label: t(AI_TASK_LABEL[key], lang), value: !snap ? '' : cfg ? `${providerName(cfg.providerId)} · ${cfg.model}` : nothing };
-    }),
-    keyLabel: providerId === 'deepseek' ? t('deepseek-api-sleutel', lang) : apiKeyFor(providerName(providerId), lang),
-    keyMasked: '',
-    keyPlaceholder: nothing,
-    providers: PROVIDERS,
-  };
-}
-export function useAiSettings(): AiSettingsModel {
-  const lang = useSession((s) => s.lang);
-  const demo = useSession((s) => s.demo);
-  const snap = useSettingsSnapshot();
-  return demo ? aiSettingsModel(lang) : realAiSettingsModel(snap, lang);
-}
+// Task 4b: Settings → AI shows the model choice from useSmartAssistant; this model keeps the task labels and the
+// provider presets ProviderPicker reads.
 
 // ---------------------------------------------------------------------------------------------
 // Backup (prototype/parts/4-insights-settings.html:234-253, Screen/SettingsBackup)

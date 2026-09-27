@@ -7,8 +7,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import type { Db } from '@/data/db';
 
-// Task 4 (mail triage spec §3.3): Settings → AI's "Snelle e-mailcontrole (TypeSafe Jev)" section. The rest of the
-// screen is covered in src/screens/__tests__/Settings.test.tsx.
+// Task 4 (mail triage spec §3.3) and Task 4b (two AI choices): Settings → AI's "Snel sorteren (TypeSafe Jev)" and
+// "Slimme assistent (jouw AI-model)" sections. Header, back and the demo rows are also in Settings.test.tsx.
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
@@ -48,7 +48,7 @@ const switchOf = (r: Awaited<ReturnType<typeof show>>) => r.getByLabelText('Chec
 test('demo: no key ("not set"), the switch is off and disabled, the test asks for a key first', async () => {
   useSession.setState({ demo: true });
   const r = await show();
-  expect(r.getByText('Quick mail check (TypeSafe Jev)')).toBeTruthy();
+  expect(r.getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
   expect(r.getByText('Key')).toBeTruthy();
   expect(r.getByText('not set')).toBeTruthy();
   expect(r.getByText('Paste')).toBeTruthy();
@@ -142,12 +142,77 @@ test('a refused key shows "Key refused"; a new key clears it', async () => {
   expect(await getSetting(mockDb, 'mailTriage.keyRefused')).toBe(false);
 });
 
+test('only the two choices render: Fast sorting and Smart assistant, each with what it is used for', async () => {
+  useSession.setState({ demo: true });
+  const r = await show();
+  for (const text of ['Fast sorting (TypeSafe Jev)', 'Used for: categories, receipt items and sorting mail.', 'Smart assistant (your AI model)', 'Provider and model', 'DeepSeek · deepseek-chat', 'Used for: chat, explanations, reading receipts and reading mail.', 'Without a TypeSafe key, this model does the sorting too.', 'Test']) expect(r.getByText(text)).toBeTruthy();
+  // The per-task rows and the provider key field are gone from the screen (the settings stay as hidden overrides).
+  for (const gone of ['Per task', 'Providers', 'Categorise', 'Read receipts', 'Classify items', 'Explanations', 'DeepSeek API key', 'Quick mail check (TypeSafe Jev)', "This model can't read receipt photos."]) expect(r.queryByText(gone)).toBeNull();
+  await act(async () => { fireEvent.press(r.getByText('Provider and model')); });
+  expect(useOverlay.getState().sheet).toEqual({ id: 'provider', props: { task: 'default' } });
+});
+
+test('with a TypeSafe key the model line no longer says it sorts', async () => {
+  mockKeys.set('typesafe', KEY);
+  const r = await show();
+  await waitFor(() => expect(r.getByText('ts-••••3456')).toBeTruthy());
+  expect(r.queryByText('Without a TypeSafe key, this model does the sorting too.')).toBeNull();
+  expect(r.getByText('Nothing yet')).toBeTruthy(); // no model stored
+});
+
+test('a text-only model shows the vision note; its button sets ai.receiptVision to the suggestion', async () => {
+  await setSetting(mockDb, 'ai.default', { providerId: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'o3-mini' });
+  await setSetting(mockDb, 'ai.models.openai', ['o3-mini', 'gpt-4o']);
+  const r = await show();
+  await waitFor(() => expect(r.getByText("This model can't read receipt photos.")).toBeTruthy());
+  expect(r.getByText('OpenAI (GPT) · o3-mini')).toBeTruthy();
+  expect(r.getByText('Read receipts')).toBeTruthy();
+  expect(r.getByText('gpt-4o')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Use')); });
+  expect(await getSetting(mockDb, 'ai.receiptVision')).toEqual({ providerId: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o' });
+  expect(useOverlay.getState().toast?.text).toBe('Receipt reading set up');
+  await waitFor(() => expect(r.queryByText("This model can't read receipt photos.")).toBeNull());
+});
+
+test('a model that reads images, or no model at all, shows no vision note', async () => {
+  const r = await show();
+  await waitFor(() => expect(r.getByText('Nothing yet')).toBeTruthy());
+  expect(r.queryByText("This model can't read receipt photos.")).toBeNull();
+  r.unmount();
+  await setSetting(mockDb, 'ai.default', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' });
+  const r2 = await show();
+  await waitFor(() => expect(r2.getByText('Google Gemini · gemini-2.5-flash')).toBeTruthy());
+  expect(r2.queryByText("This model can't read receipt photos.")).toBeNull();
+});
+
+test('without a suggestion the note shows alone, with no button', async () => {
+  await setSetting(mockDb, 'ai.default', { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' });
+  await setSetting(mockDb, 'ai.models.deepseek', ['deepseek-chat', 'deepseek-reasoner']);
+  const r = await show();
+  await waitFor(() => expect(r.getByText("This model can't read receipt photos.")).toBeTruthy());
+  expect(r.queryByText('Use')).toBeNull();
+});
+
 test.each([
-  ['nl', ['Snelle e-mailcontrole (TypeSafe Jev)', 'Sleutel', 'niet ingesteld', 'Plakken', 'Test verbinding', 'Alle e-mail controleren op afspraken en acties', 'Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.']],
-  ['en', ['Quick mail check (TypeSafe Jev)', 'Key', 'not set', 'Paste', 'Test connection', 'Check all mail for appointments and actions', 'Sender, subject and the start of the text (without personal details) go to TypeSafe.']],
-  ['ar', ['فحص سريع للبريد (TypeSafe Jev)', 'المفتاح', 'غير مُعدّ', 'لصق', 'اختبار الاتصال', 'فحص كل البريد بحثًا عن المواعيد والمهام', 'يُرسَل المرسل والموضوع وبداية النص (دون بيانات شخصية) إلى TypeSafe.']],
-] as const)('the section reads in %s', async (lang, texts) => {
+  ['nl', ['Snel sorteren (TypeSafe Jev)', 'Sleutel', 'niet ingesteld', 'Plakken', 'Test verbinding', 'Alle e-mail controleren op afspraken en acties', 'Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.', 'Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.', 'Slimme assistent (jouw AI-model)', 'Aanbieder en model', 'Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.', 'Zonder TypeSafe-sleutel sorteert dit model ook.']],
+  ['en', ['Fast sorting (TypeSafe Jev)', 'Key', 'not set', 'Paste', 'Test connection', 'Check all mail for appointments and actions', 'Sender, subject and the start of the text (without personal details) go to TypeSafe.', 'Used for: categories, receipt items and sorting mail.', 'Smart assistant (your AI model)', 'Provider and model', 'Used for: chat, explanations, reading receipts and reading mail.', 'Without a TypeSafe key, this model does the sorting too.']],
+  ['ar', ['فرز سريع (TypeSafe Jev)', 'المفتاح', 'غير مُعدّ', 'لصق', 'اختبار الاتصال', 'فحص كل البريد بحثًا عن المواعيد والمهام', 'يُرسَل المرسل والموضوع وبداية النص (دون بيانات شخصية) إلى TypeSafe.', 'يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد.', 'المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)', 'المزوّد والنموذج', 'يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد.', 'بدون مفتاح TypeSafe يتولى هذا النموذج الفرز أيضًا.']],
+] as const)('the screen reads in %s', async (lang, texts) => {
   useSession.setState({ lang, demo: true });
   const r = await show();
   for (const text of texts) expect(r.getByText(text)).toBeTruthy();
+});
+
+test('the vision note reads in Dutch and Arabic', async () => {
+  await setSetting(mockDb, 'ai.default', { providerId: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'o3-mini' });
+  await setSetting(mockDb, 'ai.models.openai', ['o3-mini', 'gpt-4o']);
+  useSession.setState({ lang: 'nl' });
+  const r = await show();
+  await waitFor(() => expect(r.getByText("Dit model kan geen bonfoto's lezen.")).toBeTruthy());
+  expect(r.getByText('Gebruiken')).toBeTruthy();
+  r.unmount();
+  useSession.setState({ lang: 'ar' });
+  const r2 = await show();
+  await waitFor(() => expect(r2.getByText('لا يستطيع هذا النموذج قراءة صور الإيصالات.')).toBeTruthy());
+  expect(r2.getByText('استخدام')).toBeTruthy();
 });

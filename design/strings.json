@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T22:24:52.986Z",
+  "generated": "2026-09-27T22:48:01.093Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1091,
+  "count": 1101,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,56 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "snel-sorteren-typesafe-jev": {
+      "nl": "Snel sorteren (TypeSafe Jev)",
+      "en": "Fast sorting (TypeSafe Jev)",
+      "ar": "فرز سريع (TypeSafe Jev)"
+    },
+    "gebruikt-voor-categorie-n-artikelen-op-bonnen-en": {
+      "nl": "Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.",
+      "en": "Used for: categories, receipt items and sorting mail.",
+      "ar": "يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد."
+    },
+    "slimme-assistent-jouw-ai-model": {
+      "nl": "Slimme assistent (jouw AI-model)",
+      "en": "Smart assistant (your AI model)",
+      "ar": "المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)"
+    },
+    "slimme-assistent": {
+      "nl": "Slimme assistent",
+      "en": "Smart assistant",
+      "ar": "المساعد الذكي"
+    },
+    "aanbieder-en-model": {
+      "nl": "Aanbieder en model",
+      "en": "Provider and model",
+      "ar": "المزوّد والنموذج"
+    },
+    "dit-model-kan-geen-bonfoto-s-lezen": {
+      "nl": "Dit model kan geen bonfoto's lezen.",
+      "en": "This model can't read receipt photos.",
+      "ar": "لا يستطيع هذا النموذج قراءة صور الإيصالات."
+    },
+    "gebruiken": {
+      "nl": "Gebruiken",
+      "en": "Use",
+      "ar": "استخدام"
+    },
+    "gebruikt-voor-chat-uitleg-bonnen-lezen-en-e-mail": {
+      "nl": "Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.",
+      "en": "Used for: chat, explanations, reading receipts and reading mail.",
+      "ar": "يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد."
+    },
+    "zonder-typesafe-sleutel-sorteert-dit-model-ook": {
+      "nl": "Zonder TypeSafe-sleutel sorteert dit model ook.",
+      "en": "Without a TypeSafe key, this model does the sorting too.",
+      "ar": "بدون مفتاح TypeSafe يتولى هذا النموذج الفرز أيضًا."
+    },
+    "bonnen-lezen-ingesteld": {
+      "nl": "Bonnen lezen ingesteld",
+      "en": "Receipt reading set up",
+      "ar": "تم إعداد قراءة الإيصالات"
     },
     "overzicht": {
       "nl": "Overzicht",

@@ -590,30 +590,28 @@ Rendered from the source registry, so new stores appear without UI changes. Sect
 Footer: `Winkel toevoegen?` opens a short sheet: "Nieuwe winkels worden als module toegevoegd. Tot die tijd: scan de bon." with a text field to note the store name (stored as a request in settings for the developer).
 
 ### 5.27 Settings — AI
-Purpose: a normal user pastes one key and is done; a power user can go per task.
+Purpose (Task 4b, owner request 27 Sep): two choices only. **Snel sorteren (TypeSafe Jev)** answers every classification task (categories, receipt lines, mail); **Slimme assistent (jouw AI‑model)** does everything else. Per‑task and per‑provider choices stay in the backend (`ai.<task>` overrides, `ai.default`) without UI.
 ```
-│ AI‑aanbieder                                  │
-│ (•) DeepSeek   ( ) Google Gemini   ( ) OpenAI │
-│ ( ) Anders (OpenAI‑compatibel)                │
-│ API‑sleutel  [ sk-••••••••••••••••  ]  👁      │
-│ Waar haal ik een sleutel? › (link per provider)│
-│ [ Sleutel testen ]     ✓ geldig, 14 modellen  │
-│                                                │
-│ Model voor tekst      [ deepseek-… ▾ ]         │
-│ Model voor bonnen     [ deepseek-… ▾ ] 📷      │
-│                                                │
-│ Per taak instellen ›   (advanced, collapsed)   │
-│                                                │
+│ AI                                             │
 │ Kompas stuurt alleen winkelnamen, artikelnamen │
 │ en bonfoto's naar de AI‑aanbieder — nooit      │
-│ rekeningnummers, namen of saldo's.             │
-│ Gegevensbeleid van DeepSeek ›                  │
+│ rekeningnummers of saldo's.                    │
+│ SNEL SORTEREN (TYPESAFE JEV)                   │
+│ Sleutel              niet ingesteld  Plakken   │
+│ Alle e‑mail controleren op afspraken…   [ o]   │
+│ Gebruikt voor: categorieën, artikelen op bonnen│
+│ en e‑mail sorteren.                            │
+│ Test verbinding                                │
+│ SLIMME ASSISTENT (JOUW AI‑MODEL)               │
+│ Aanbieder en model  DeepSeek · deepseek-chat › │
+│ Gebruikt voor: chat, uitleg, bonnen lezen en   │
+│ e‑mails uitlezen.                              │
+│ Zonder TypeSafe‑sleutel sorteert dit model ook.│
+│ [ Test ]                                       │
 ```
-States: no key (model pickers disabled, hint "Plak eerst je sleutel") · key invalid (`over` inline: "Sleutel niet geaccepteerd. Controleer de sleutel of de aanbieder.") · key valid (model lists populated from the provider; recommended defaults pre‑selected; models without image support are greyed in the "bonnen" picker with "geen afbeeldingen") · "Anders" selected (extra field: base URL) · test running (spinner + per‑task accuracy result sheet: "Categoriseren 19/20, Bonnen 9/10, Artikelen 10/10").
-Below the model pickers: **Nauwkeurigheid** block — per task the last eval result ("Categoriseren 19/20 · Bonnen 9/10" rendered as separate chips), correction rate over the last 200 outputs, `Voorbeelden vernieuwen` (rebuilds few‑shot examples from your corrections) and `Test opnieuw`. Every manual correction anywhere in the app (category, product, receipt line, sender kind) silently feeds this.
-Advanced sheet ("Per taak instellen"): rows Categoriseren / Bonnen lezen / Artikelen indelen / Uitleg / Chat, each with provider + model; "Zelfde als standaard" toggle per row.
+**Snel sorteren** (mail triage spec §3.3): a row `Sleutel` with its value (`niet ingesteld`, or the masked key) and a text button `Plakken` (reads the clipboard; a pasted text that is not a key is not stored and shows the `over` line "Deze sleutel klopt niet") or `Vergeten` once a key is stored (forgetting it also turns the check off); the switch **"Alle e‑mail controleren op afspraken en acties"** with the sub‑line "Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.", off by default and dimmed/disabled (opacity .5) without a key — switching it on marks mail older than 14 days as checked, so the first pass reads only recent mail; an `over` line "Sleutel geweigerd" after TypeSafe refused the key (cleared by a new key); the meta line "Gebruikt voor: …"; and a text button `Test verbinding` (one tiny request) that toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" — or "Plak eerst een sleutel" without a key. The demo has no key.
+**Slimme assistent**: the row `Aanbieder en model` shows "provider · model" (or "Nog niets") and opens Sheet/ProviderPicker (title "Slimme assistent"; writes `ai.default`); the meta line "Gebruikt voor: …", and "Zonder TypeSafe‑sleutel sorteert dit model ook." while Snel sorteren has no key; `Test` opens Sheet/AiTest. Real data only: when the model cannot read receipt photos, a two‑line row `Bonnen lezen` / "Dit model kan geen bonfoto's lezen." with the provider's recommended vision model and a text button `Gebruiken`, which stores it as `ai.receiptVision` and toasts "Bonnen lezen ingesteld" (no button when the provider has no such model).
 The provider list is rendered from `providers.json`, so adding a preset is config, not UI.
-Below the providers, the section **Snelle e‑mailcontrole (TypeSafe Jev)** (mail triage spec §3.3): a row `Sleutel` with its value (`niet ingesteld`, or the masked key) and a text button `Plakken` (reads the clipboard; a pasted text that is not a key is not stored and shows the `over` line "Deze sleutel klopt niet") or `Vergeten` once a key is stored (forgetting it also turns the check off); the switch **"Alle e‑mail controleren op afspraken en acties"** with the sub‑line "Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.", off by default and dimmed/disabled (opacity .5) without a key — switching it on marks mail older than 14 days as checked, so the first pass reads only recent mail; an `over` line "Sleutel geweigerd" after TypeSafe refused the key (cleared by a new key); and a text button `Test verbinding` (one tiny request) that toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" — or "Plak eerst een sleutel" without a key. The demo has no key.
 
 ### 5.28 Settings — Import
 `Kies CAMT‑bestand` (multi‑select) → progress → result "1.842 nieuw, 0 dubbel, 2 rekeningen" → "Categorieën toewijzen…" progress → done.

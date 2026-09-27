@@ -27,6 +27,8 @@ export interface SettingsSnapshot {
   unlinkedAccounts: number;
   photoReceipts: number;
   ai: Record<AiTask, AiTaskConfig | null>;
+  // Task 4b: the one model choice Settings → AI edits ("Slimme assistent"); the per-task entries above keep their fallback.
+  aiDefault: AiTaskConfig | null;
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
   receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
@@ -72,6 +74,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
     unlinkedAccounts: unlinkedAccounts as number,
     photoReceipts: photoReceipts as number,
     ai,
+    aiDefault: aiDefault as AiTaskConfig | null,
     backup: {
       folderUri: folderUri as string | null,
       passphraseSet: !!passphraseSet,
