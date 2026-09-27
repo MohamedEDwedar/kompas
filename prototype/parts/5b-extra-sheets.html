@@ -230,19 +230,68 @@
         <div class="sheet drawer" id="sh-menu" data-component="Sheet/Menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
           <div class="drawer-head"><span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><span class="wordmark">Kompas</span></div>
           <nav class="sheet-body" aria-label="Menu">
-            <div class="drawer-group">Geld</div>
-            <button class="drawer-row" data-screen="today" aria-current="page" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Vandaag</span></button>
-            <button class="drawer-row" data-screen="transactions" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transacties</span></button>
-            <button class="drawer-row" data-screen="plan" onclick="go('plan')"><svg class="i"><use href="#i-plan"/></svg><span class="lbl">Plan</span></button>
-            <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Inzicht</span></button>
-            <div class="drawer-group">Te doen &amp; berichten</div>
-            <button class="drawer-row" data-screen="todo" onclick="go('todo')"><svg class="i"><use href="#i-todo"/></svg><span class="lbl">Te doen</span><span class="badge">4</span></button>
-            <button class="drawer-row" data-screen="inbox" onclick="go('inbox')"><svg class="i"><use href="#i-inbox"/></svg><span class="lbl">Inbox</span><span class="badge">3</span></button>
-            <div class="drawer-group">Hulpmiddelen</div>
-            <button class="drawer-row" data-screen="chat" onclick="go('chat')"><svg class="i"><use href="#i-chat"/></svg><span class="lbl">Chat</span></button>
-            <button class="drawer-row" data-screen="scan-camera" onclick="go('scan-camera')"><svg class="i"><use href="#i-camera"/></svg><span class="lbl">Scannen</span></button>
-            <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wensenlijst</span></button>
-            <button class="drawer-row" data-screen="plan-whatif" onclick="go('plan-whatif')"><svg class="i"><use href="#i-activity"/></svg><span class="lbl">Wat als…</span></button>
+            <!-- Groups per purpose (owner, 27 Sep). A title toggles its group (aria-expanded; the chevron turns a quarter);
+                 a collapsed group shows the sum of its counts. Open by default: Overzicht, Uitgaven, Te doen & berichten;
+                 the group of the current screen always opens. Rows marked data-planned wait for their screen (hidden). -->
+            <div class="drawer-group" data-group="overview">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Overzicht</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="today" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Vandaag</span></button>
+                <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Inzicht</span></button>
+                <button class="drawer-row" data-screen="insights-health" onclick="go('insights-health')"><svg class="i"><use href="#i-heart"/></svg><span class="lbl">Financiële gezondheid</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="spending">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Uitgaven</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="transactions" aria-current="page" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transacties</span></button>
+                <button class="drawer-row" data-screen="scan-camera" onclick="go('scan-camera')"><svg class="i"><use href="#i-camera"/></svg><span class="lbl">Bonnen scannen</span></button>
+                <button class="drawer-row" data-screen="insights-leaks" onclick="go('insights-leaks')"><svg class="i"><use href="#i-drop"/></svg><span class="lbl">Lekken</span></button>
+                <button class="drawer-row" data-screen="insights-movers" onclick="go('insights-movers')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">Stijgers en dalers</span></button>
+                <button class="drawer-row" data-screen="insights-compare" onclick="go('insights-compare')"><svg class="i"><use href="#i-compare"/></svg><span class="lbl">Vergelijken</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="plan">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Plannen &amp; sparen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="plan" onclick="go('plan')"><svg class="i"><use href="#i-plan"/></svg><span class="lbl">Plan</span></button>
+                <button class="drawer-row" data-screen="plan-budgets" onclick="go('plan-budgets')"><svg class="i"><use href="#i-scale"/></svg><span class="lbl">Budgetten</span></button>
+                <button class="drawer-row" data-screen="plan-income" onclick="go('plan-income')"><svg class="i"><use href="#i-cash"/></svg><span class="lbl">Inkomen</span></button>
+                <button class="drawer-row" data-screen="plan-fixed" onclick="go('plan-fixed')"><svg class="i"><use href="#i-bank"/></svg><span class="lbl">Vaste lasten</span></button>
+                <button class="drawer-row" data-screen="plan-provisions" onclick="go('plan-provisions')"><svg class="i"><use href="#i-shield"/></svg><span class="lbl">Reserveringen</span></button>
+                <button class="drawer-row" data-screen="plan-goals" onclick="go('plan-goals')"><svg class="i"><use href="#i-star"/></svg><span class="lbl">Spaardoelen</span></button>
+                <button class="drawer-row" data-screen="plan-whatif" onclick="go('plan-whatif')"><svg class="i"><use href="#i-activity"/></svg><span class="lbl">Wat als…</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="commitments">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Verplichtingen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="plan-contracts" onclick="go('plan-contracts')"><svg class="i"><use href="#i-file"/></svg><span class="lbl">Contracten</span></button>
+                <button class="drawer-row" data-screen="plan-liabilities" onclick="go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Openstaand</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="shopping">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Winkelen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="lists" data-planned hidden><svg class="i"><use href="#i-list"/></svg><span class="lbl">Boodschappenlijst</span></button>
+                <button class="drawer-row" data-screen="stores" data-planned hidden><svg class="i"><use href="#i-store"/></svg><span class="lbl">Winkels</span></button>
+                <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Boodschappen</span></button>
+                <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wensenlijst</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="todo">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Te doen &amp; berichten</span><span class="badge">7</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="todo" onclick="go('todo')"><svg class="i"><use href="#i-todo"/></svg><span class="lbl">Te doen</span><span class="badge">4</span></button>
+                <button class="drawer-row" data-screen="inbox" onclick="go('inbox')"><svg class="i"><use href="#i-inbox"/></svg><span class="lbl">Inbox</span><span class="badge">3</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="assistant">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Assistent</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="chat" onclick="go('chat')"><svg class="i"><use href="#i-chat"/></svg><span class="lbl">Chat</span></button>
+              </div>
+            </div>
           </nav>
           <div class="drawer-foot"><button class="drawer-row" data-screen="settings" onclick="go('settings')"><svg class="i"><use href="#i-settings"/></svg><span class="lbl">Instellingen</span></button></div>
         </div>

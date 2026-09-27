@@ -491,11 +491,19 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 @keyframes drawer-in{to{transform:none}}
 .drawer .drawer-head{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
 .drawer .drawer-head .wordmark{flex:none}
-.drawer .drawer-group{font-size:13px;line-height:18px;font-weight:600;color:var(--color-ink-2);padding:16px 12px 4px}
+/* Group titles (owner, 27 Sep): a 48 px button, the 13/18 semibold ink-2 title sitting low (12 px above, 4 below);
+   a 16 px ink-3 chevron at the end that turns a quarter to point down when the group is open (mirrored in AR);
+   a collapsed group shows the sum of its counts as the rows' brand pill before the chevron. */
+.drawer .drawer-group-title{display:flex;align-items:center;gap:8px;width:100%;height:48px;padding:12px 12px 4px;border-radius:var(--radius-button);font-size:13px;line-height:18px;font-weight:600;color:var(--color-ink-2);text-align:start}
+.drawer .drawer-group-title .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .drawer-group-title .chev{flex:none;width:16px;height:16px;color:var(--color-ink-3);transition:transform var(--dur-row)}
+.drawer .drawer-group-title[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.phone[dir="rtl"] .drawer .drawer-group-title[aria-expanded="true"] .chev{transform:scaleX(-1) rotate(90deg)}
+.drawer .drawer-group-title[aria-expanded="true"] .badge{display:none}
 .drawer .drawer-row{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 12px;border-radius:var(--radius-button);color:var(--color-ink);font-size:16px;line-height:22px;font-weight:500;text-align:start}
 .drawer .drawer-row svg.i{color:var(--color-ink-2)}
 .drawer .drawer-row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drawer .drawer-row .badge{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--color-brand);color:var(--color-on-brand);font-size:12px;line-height:22px;font-weight:600;text-align:center}
+.drawer .drawer-row .badge,.drawer .drawer-group-title .badge{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--color-brand);color:var(--color-on-brand);font-size:12px;line-height:22px;font-weight:600;text-align:center}
 .drawer .drawer-row[aria-current="page"]{background:var(--color-brand-soft);color:var(--color-brand);font-weight:600}
 .drawer .drawer-row[aria-current="page"] svg.i{color:var(--color-brand)}
 .drawer .drawer-foot{flex:none;border-top:1px solid var(--color-rule);padding-top:8px;margin-top:8px}

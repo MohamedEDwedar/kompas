@@ -1,33 +1,46 @@
-import type { Ref } from 'react';
+import { useState, type Ref } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter, usePathname, type Href } from 'expo-router';
 import { Txt } from '../primitives/Txt';
 import { Press } from '../primitives/Pressable';
-import { Icon } from '../Icon';
+import { Icon, ICON_SM } from '../Icon';
 import { Brand } from '../Brand';
 import { useTheme } from '@/lib/theme';
-import { t } from '@/i18n';
+import { dirOf, t } from '@/i18n';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useOpenTaskCount } from '@/hooks/useTasks';
 import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
-import { FEATURES, SETTINGS_FEATURE, GROUP_LABEL, currentFeatureKey, type Feature, type FeatureGroup } from '@/navigation/features';
+import { useDrawerGroups } from '@/hooks/useDrawerGroups';
+import { FEATURES, SETTINGS_FEATURE, GROUP_LABEL, GROUP_ORDER, currentFeatureKey, groupOf, type Feature, type FeatureGroup } from '@/navigation/features';
 
-const GROUPS: FeatureGroup[] = ['money', 'todo', 'tools'];
 type ViewRef = Ref<View>;
+type Counts = Record<NonNullable<Feature['badge']>, number>;
 
 // Sheet/Menu (prototype/parts/5b-extra-sheets.html `sh-menu`): the side navigation's content — mark + wordmark,
-// the three groups of src/navigation/features.ts, the Instellingen footer row. NavDrawer draws it in the start-edge
-// panel. Choosing a row navigates, then closes; the current screen's row only closes.
+// the groups of src/navigation/features.ts (categories per purpose, each collapsible), the Instellingen footer row.
+// NavDrawer draws it in the start-edge panel. Choosing a row navigates, then closes; the current screen's row only
+// closes. A group title toggles its group and saves the choice (useDrawerGroups); the current screen's group opens
+// on every opening without being saved; a collapsed group shows the sum of its rows' counts. Planned rows are hidden.
 export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => void; firstRowRef?: ViewRef; onNavigate?: () => void }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const router = useRouter();
-  const current = currentFeatureKey(usePathname());
+  const pathname = usePathname();
+  const current = currentFeatureKey(pathname);
+  const currentGroup = groupOf(pathname);
   const closeSheet = useOverlay((s) => s.closeSheet);
-  const openTasks = useOpenTaskCount();
-  const unreadAlerts = useUnreadAlertCount();
-  const counts = { openTasks, unreadAlerts };
+  const counts: Counts = { openTasks: useOpenTaskCount(), unreadAlerts: useUnreadAlertCount() };
+  const { saved, save } = useDrawerGroups();
+  // This opening's toggles; until the first one, the saved groups plus the current screen's.
+  const [chosen, setChosen] = useState<FeatureGroup[] | null>(null);
+  const open = chosen ?? (currentGroup && !saved.includes(currentGroup) ? [...saved, currentGroup] : saved);
+  const toggle = (g: FeatureGroup) => {
+    const expand = !open.includes(g);
+    setChosen(GROUP_ORDER.filter((x) => (x === g ? expand : open.includes(x))));
+    // Only the tapped group changes in the saved choice: the current screen's group, opened for this visit, stays as saved.
+    save(GROUP_ORDER.filter((x) => (x === g ? expand : saved.includes(x))));
+  };
   const close = onClose ?? closeSheet;
   const choose = (f: Feature) => {
     if (f.key !== current) {
@@ -36,8 +49,11 @@ export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => voi
     }
     close();
   };
-  const row = (f: Feature, ref?: ViewRef) => (
-    <DrawerRow key={f.key} feature={f} label={t(f.labelId, lang)} selected={f.key === current} count={f.badge ? counts[f.badge] : undefined} onPress={() => choose(f)} rowRef={ref} />
+  const rowsOf = (g: FeatureGroup) => FEATURES.filter((f) => f.group === g && !f.planned);
+  // A screen reader lands on the first row shown (the footer's when every group is closed).
+  const firstKey = GROUP_ORDER.filter((g) => open.includes(g)).flatMap(rowsOf)[0]?.key ?? SETTINGS_FEATURE.key;
+  const row = (f: Feature) => (
+    <DrawerRow key={f.key} feature={f} label={t(f.labelId, lang)} selected={f.key === current} count={f.badge ? counts[f.badge] : undefined} onPress={() => choose(f)} rowRef={f.key === firstKey ? firstRowRef : undefined} />
   );
   return (
     <View style={{ flex: 1 }}>
@@ -47,14 +63,52 @@ export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => voi
         <Txt style="title" textStyle={{ fontSize: 21, lineHeight: 24, letterSpacing: -0.21 }}>{t('kompas', lang)}</Txt>
       </View>
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        {GROUPS.map((g, gi) => (
-          <View key={g}>
-            <Txt testID={`drawer-group-${g}`} accessibilityRole="header" style="kicker" weight="600" color={color['ink-2']} textStyle={{ paddingTop: 16, paddingHorizontal: 12, paddingBottom: 4 }}>{t(GROUP_LABEL[g], lang)}</Txt>
-            {FEATURES.filter((f) => f.group === g).map((f, i) => row(f, gi === 0 && i === 0 ? firstRowRef : undefined))}
-          </View>
-        ))}
+        {GROUP_ORDER.map((g) => {
+          const rows = rowsOf(g);
+          const expanded = open.includes(g);
+          const sum = rows.reduce((n, f) => n + (f.badge ? counts[f.badge] : 0), 0);
+          return (
+            <View key={g}>
+              <GroupTitle group={g} label={t(GROUP_LABEL[g], lang)} expanded={expanded} count={sum} rtl={dirOf(lang) === 'rtl'} onPress={() => toggle(g)} />
+              {expanded && rows.map(row)}
+            </View>
+          );
+        })}
       </ScrollView>
       <View style={{ borderTopWidth: 1, borderTopColor: color.rule, paddingTop: 8, marginTop: 8 }}>{row(SETTINGS_FEATURE)}</View>
+    </View>
+  );
+}
+
+// .drawer-group-title: a 48 px button, the 13/18 semibold ink-2 title sitting low (12 px above, 4 below); a 16 px
+// ink-3 chevron at the end, toward the inline end while closed (mirrored in Arabic) and a quarter turn down while
+// open; while closed, the sum of the group's counts as the rows' brand pill before the chevron.
+function GroupTitle({ group, label, expanded, count, rtl, onPress }: { group: FeatureGroup; label: string; expanded: boolean; count: number; rtl: boolean; onPress: () => void }) {
+  const { color, radius } = useTheme();
+  const turn = [...(rtl ? [{ scaleX: -1 }] : []), ...(expanded ? [{ rotate: '90deg' }] : [])];
+  return (
+    <Press
+      testID={`drawer-group-${group}`}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingTop: 12, paddingBottom: 4, paddingHorizontal: 12, borderRadius: radius.button }}
+    >
+      <Txt style="kicker" weight="600" color={color['ink-2']} numberOfLines={1} textStyle={{ flex: 1 }}>{label}</Txt>
+      {!expanded && count > 0 && <CountPill testID={`drawer-group-badge-${group}`} count={count} />}
+      <View testID={`drawer-group-chev-${group}`} style={{ transform: turn.length ? turn : undefined }}>
+        <Icon name="chev-r" size={ICON_SM} color={color['ink-3']} />
+      </View>
+    </Press>
+  );
+}
+
+// .badge: a brand pill with on-brand digits.
+function CountPill({ testID, count }: { testID: string; count: number }) {
+  const { color } = useTheme();
+  return (
+    <View testID={testID} style={{ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: 22 }}>{count}</Txt>
     </View>
   );
 }
@@ -75,11 +129,7 @@ function DrawerRow({ feature, label, selected, count, onPress, rowRef }: { featu
     >
       <Icon name={feature.icon} color={selected ? color.brand : color['ink-2']} />
       <Txt style="section" weight={selected ? '600' : '500'} color={ink} numberOfLines={1} textStyle={{ flex: 1 }}>{label}</Txt>
-      {typeof count === 'number' && count > 0 && (
-        <View testID={`drawer-badge-${feature.key}`} style={{ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: 22 }}>{count}</Txt>
-        </View>
-      )}
+      {typeof count === 'number' && count > 0 && <CountPill testID={`drawer-badge-${feature.key}`} count={count} />}
     </Press>
   );
 }

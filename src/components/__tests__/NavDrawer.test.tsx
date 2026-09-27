@@ -7,7 +7,9 @@ import { ScreenHeader } from '../ScreenHeader';
 import { TabScreen } from '../TabScreen';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
 import { withSafeArea } from '@/test-utils/safeArea';
+import { withQueryClient } from '@/test-utils/query';
 import { useSession } from '@/state/session';
+import { useDemoDrawerGroups } from '@/state/drawerGroups';
 
 // Spec 2026-09-27 §2: the side navigation. Rows come from src/navigation/features.ts; badges from the open-task
 // count (Task 2) and the unread alert count (the bell's); the current screen's row is selected.
@@ -17,6 +19,16 @@ const mockNavigate = jest.fn((r: string) => { calls.push(`navigate ${r}`); });
 jest.mock('expo-router', () => ({ usePathname: () => mockPath, useRouter: () => ({ navigate: mockNavigate, push: jest.fn() }) }));
 jest.mock('@/hooks/useTasks', () => ({ useOpenTaskCount: () => 4 }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 3 }));
+// The open groups persist in the setting `drawer.groups` (real mode); the demo keeps them in memory only.
+const mockDb = { tag: 'db' };
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockSaved: unknown = null;
+const mockGetSetting = jest.fn(async (_db: unknown, _key: string) => mockSaved);
+const mockSetSetting = jest.fn(async (_db: unknown, _key: string, _v: unknown) => undefined);
+jest.mock('@/data/repos/settings', () => ({
+  getSetting: (db: unknown, key: string) => mockGetSetting(db, key),
+  setSetting: (db: unknown, key: string, v: unknown) => mockSetSetting(db, key, v),
+}));
 // Screen-reader focus (AccessibilityInfo.setAccessibilityFocus on a node's tag; a no-op on web).
 const mockFocus = jest.fn();
 jest.mock('@/lib/a11yFocus', () => ({ a11yFocus: (n: unknown) => mockFocus(n) }));
@@ -24,52 +36,156 @@ jest.mock('@/lib/a11yFocus', () => ({ a11yFocus: (n: unknown) => mockFocus(n) })
 const onClose = jest.fn(() => { calls.push('close'); });
 beforeEach(() => {
   mockPath = '/';
+  mockSaved = null;
   calls.length = 0;
   jest.clearAllMocks();
-  useSession.setState({ lang: 'nl' });
+  useSession.setState({ lang: 'nl', demo: false });
+  useDemoDrawerGroups.setState({ open: null });
 });
 afterAll(() => useSession.setState({ lang: 'en' }));
 
-const rowIds = (r: Awaited<ReturnType<typeof render>>) => r.getAllByTestId(/^drawer-row-/).map((n) => n.props.testID);
+type R = Awaited<ReturnType<typeof render>>;
+const rowIds = (r: R) => r.getAllByTestId(/^drawer-row-/).map((n) => n.props.testID.replace('drawer-row-', ''));
+const groupIds = (r: R) => r.getAllByTestId(/^drawer-group-[a-z]+$/).map((n) => n.props.testID.replace('drawer-group-', ''));
+// Renders the drawer and lets the saved groups load.
+async function renderDrawer(props: { returnFocus?: unknown } = {}) {
+  const r = await render(withQueryClient(withSafeArea(<NavDrawer onClose={onClose} instant {...props} />)));
+  await act(async () => { await new Promise((done) => setTimeout(done, 0)); });
+  return r;
+}
 
-test('renders the groups and rows in order with the badges', async () => {
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
-  expect(r.getAllByTestId(/^drawer-group-/).map((n) => n.props.testID)).toEqual(['drawer-group-money', 'drawer-group-todo', 'drawer-group-tools']);
-  expect(r.getByTestId('drawer-group-money')).toHaveTextContent('Geld');
-  expect(r.getByTestId('drawer-group-todo')).toHaveTextContent('Te doen & berichten');
-  expect(r.getByTestId('drawer-group-tools')).toHaveTextContent('Hulpmiddelen');
-  expect(rowIds(r)).toEqual(['drawer-row-index', 'drawer-row-transactions', 'drawer-row-plan', 'drawer-row-insights', 'drawer-row-todo', 'drawer-row-inbox', 'drawer-row-chat', 'drawer-row-scan', 'drawer-row-wishlist', 'drawer-row-what-if', 'drawer-row-settings']);
-  expect(r.getByTestId('drawer-row-transactions')).toHaveTextContent('Transacties');
+// Owner, 27 Sep: categories per purpose, each a collapsible group (task-3b-brief.md).
+test('renders the groups in GROUP_ORDER; the default-open groups show their rows, the others don\'t', async () => {
+  const r = await renderDrawer();
+  expect(groupIds(r)).toEqual(['overview', 'spending', 'plan', 'commitments', 'shopping', 'todo', 'assistant']);
+  expect(r.getByTestId('drawer-group-overview')).toHaveTextContent('Overzicht');
+  expect(r.getByTestId('drawer-group-spending')).toHaveTextContent('Uitgaven');
+  expect(r.getByTestId('drawer-group-plan')).toHaveTextContent('Plannen & sparen');
+  expect(r.getByTestId('drawer-group-commitments')).toHaveTextContent('Verplichtingen');
+  expect(r.getByTestId('drawer-group-shopping')).toHaveTextContent('Winkelen');
+  expect(r.getByTestId('drawer-group-todo')).toHaveTextContent(/^Te doen & berichten/);
+  expect(r.getByTestId('drawer-group-assistant')).toHaveTextContent('Assistent');
+  // Overzicht, Uitgaven, Te doen & berichten open; the footer row always.
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+  expect(r.getByTestId('drawer-row-health')).toHaveTextContent('Financiële gezondheid');
+  expect(r.getByTestId('drawer-row-scan')).toHaveTextContent('Bonnen scannen');
+  expect(r.getByTestId('drawer-row-movers')).toHaveTextContent('Stijgers en dalers');
   expect(r.getByTestId('drawer-badge-todo')).toHaveTextContent('4');
   expect(r.getByTestId('drawer-badge-inbox')).toHaveTextContent('3');
-  expect(r.queryByTestId('drawer-badge-chat')).toBeNull();
+  expect(r.queryByTestId('drawer-badge-index')).toBeNull();
+  // An open group shows its rows' counts, not their sum.
+  expect(r.queryByTestId('drawer-group-badge-todo')).toBeNull();
   // The mark + wordmark head the panel.
   expect(r.getByTestId('sheet-panel')).toHaveTextContent(/^Kompas/);
+  expect(mockGetSetting).toHaveBeenCalledWith(mockDb, 'drawer.groups');
+});
+
+test('a group title is a button with its expanded state', async () => {
+  const r = await renderDrawer();
+  const plan = r.getByTestId('drawer-group-plan');
+  expect(plan.props.accessibilityRole).toBe('button');
+  expect(plan.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+  expect(r.getByTestId('drawer-group-overview').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+});
+
+test('tapping a group title toggles it and saves the open groups in drawer.groups', async () => {
+  const r = await renderDrawer();
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+  expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'todo', 'inbox', 'settings']);
+  expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['overview', 'spending', 'plan', 'todo']);
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-group-overview')); });
+  expect(r.queryByTestId('drawer-row-index')).toBeNull();
+  expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['spending', 'plan', 'todo']);
+  // Toggling is not navigating: the drawer stays open.
+  expect(calls).toEqual([]);
+});
+
+test('the saved groups are the ones that open next time', async () => {
+  mockSaved = ['plan', 'assistant'];
+  const r = await renderDrawer();
+  // Overzicht too: Today is the current route.
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'chat', 'settings']);
+});
+
+test('the current route\'s group opens even when it was saved closed', async () => {
+  mockSaved = [];
+  mockPath = '/plan/budgets';
+  const r = await renderDrawer();
+  expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+  expect(r.getByTestId('drawer-group-overview').props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+  expect(r.getByTestId('drawer-row-budgets').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+  expect(rowIds(r)).toEqual(['plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
+  // Opening it for the current route saves nothing; the owner's choice stays as it was.
+  expect(mockSetSetting).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-group-todo')); });
+  expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['todo']);
+  expect(r.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+  // It can still be closed for this visit.
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+  expect(r.queryByTestId('drawer-row-budgets')).toBeNull();
+  expect(mockSetSetting).toHaveBeenLastCalledWith(mockDb, 'drawer.groups', ['todo']);
+});
+
+test('a collapsed group shows the sum of its rows\' counts next to its title', async () => {
+  mockSaved = ['overview'];
+  const r = await renderDrawer();
+  expect(r.getByTestId('drawer-group-badge-todo')).toHaveTextContent('7');
+  expect(r.getByTestId('drawer-group-todo')).toHaveTextContent('Te doen & berichten7');
+  expect(r.queryByTestId('drawer-badge-todo')).toBeNull();
+  // A group without counts shows none.
+  expect(r.queryByTestId('drawer-group-badge-plan')).toBeNull();
+});
+
+test('planned rows (a screen a later plan builds) are not rendered', async () => {
+  mockSaved = ['shopping'];
+  const r = await renderDrawer();
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'groceries', 'wishlist', 'settings']);
+  expect(r.queryByTestId('drawer-row-lists')).toBeNull();
+  expect(r.queryByTestId('drawer-row-stores')).toBeNull();
+});
+
+test('a malformed saved value falls back to the default groups', async () => {
+  mockSaved = { plan: true };
+  const r = await renderDrawer();
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'transactions', 'scan', 'leaks', 'movers', 'compare', 'todo', 'inbox', 'settings']);
+});
+
+test('demo: the open groups live in memory only; no setting is read or written', async () => {
+  useSession.setState({ demo: true });
+  const r = await renderDrawer();
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+  expect(r.getByTestId('drawer-row-budgets')).toBeTruthy();
+  await act(async () => { r.unmount(); });
+  const again = await renderDrawer();
+  expect(again.getByTestId('drawer-group-plan').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+  expect(mockGetSetting).not.toHaveBeenCalled();
+  expect(mockSetSetting).not.toHaveBeenCalled();
 });
 
 test('the current route\'s row is selected', async () => {
   mockPath = '/plan';
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
+  const r = await renderDrawer();
   expect(r.getByTestId('drawer-row-plan').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
   expect(r.getByTestId('drawer-row-index').props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
   expect(r.getByTestId('drawer-row-plan').props.accessibilityRole).toBe('link');
 });
 
 test('choosing a row navigates then closes', async () => {
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
-  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-wishlist')); });
-  expect(calls).toEqual(['navigate /plan/wishlist', 'close']);
+  const r = await renderDrawer();
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-leaks')); });
+  expect(calls).toEqual(['navigate /insights/leaks', 'close']);
 });
 
 test('choosing the current screen\'s row only closes', async () => {
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
+  const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('drawer-row-index')); });
   expect(calls).toEqual(['close']);
 });
 
 test('scrim tap closes', async () => {
   // The scrim sits outside the modal panel, so it is hidden from the accessibility tree (as with Sheet).
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
+  const r = await renderDrawer();
   await act(async () => { fireEvent.press(r.getByTestId('sheet-scrim', { includeHiddenElements: true })); });
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(mockNavigate).not.toHaveBeenCalled();
@@ -77,7 +193,7 @@ test('scrim tap closes', async () => {
 
 test('the panel is a modal region; focus moves to the first row on open and back to the menu button on close', async () => {
   const menuButton = { menu: true };
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant returnFocus={menuButton} />));
+  const r = await renderDrawer({ returnFocus: menuButton });
   expect(r.getByTestId('sheet-panel').props.accessibilityViewIsModal).toBe(true);
   expect(mockFocus).toHaveBeenCalledTimes(1);
   expect(mockFocus.mock.calls[0][0]).toBeTruthy(); // the first row (Vandaag)
@@ -88,15 +204,15 @@ test('the panel is a modal region; focus moves to the first row on open and back
 
 test('after navigating, focus does not go back to the menu button of the screen that was left', async () => {
   const menuButton = { menu: true };
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant returnFocus={menuButton} />));
-  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-chat')); });
+  const r = await renderDrawer({ returnFocus: menuButton });
+  await act(async () => { fireEvent.press(r.getByTestId('drawer-row-transactions')); });
   await act(async () => { r.unmount(); });
   expect(mockFocus).not.toHaveBeenCalledWith(menuButton);
 });
 
-test('Arabic: the panel is anchored at the start edge (the right of the screen) and the rows are in Arabic', async () => {
+test('Arabic: the panel is anchored at the start edge (the right of the screen); the labels are in Arabic', async () => {
   useSession.setState({ lang: 'ar' });
-  const r = await render(withSafeArea(<NavDrawer onClose={onClose} instant />));
+  const r = await renderDrawer();
   const style = StyleSheet.flatten(r.getByTestId('sheet-panel').props.style);
   expect(style).toEqual(expect.objectContaining({ start: 0, top: 0, bottom: 0 }));
   expect(style.left).toBeUndefined();
@@ -105,7 +221,22 @@ test('Arabic: the panel is anchored at the start edge (the right of the screen) 
   expect(style).toEqual(expect.objectContaining({ borderTopEndRadius: expect.any(Number), borderBottomEndRadius: expect.any(Number) }));
   expect(style.borderTopStartRadius).toBeUndefined();
   expect(r.getByTestId('drawer-row-transactions')).toHaveTextContent('المعاملات');
-  expect(r.getByTestId('drawer-group-tools')).toHaveTextContent('الأدوات');
+  expect(r.getByTestId('drawer-group-overview')).toHaveTextContent('نظرة عامة');
+  expect(r.getByTestId('drawer-group-plan')).toHaveTextContent('التخطيط والادخار');
+});
+
+// The chevron points to the row's inline end while closed (so it is mirrored in Arabic) and turns a quarter to
+// point down while open.
+const chevTransform = (r: R, g: string) => StyleSheet.flatten(r.getByTestId(`drawer-group-chev-${g}`).props.style)?.transform;
+test('the chevron: toward the end while closed, down while open; mirrored in Arabic', async () => {
+  const ltr = await renderDrawer();
+  expect(chevTransform(ltr, 'plan') ?? []).toEqual([]);
+  expect(chevTransform(ltr, 'overview')).toEqual([{ rotate: '90deg' }]);
+  await act(async () => { ltr.unmount(); });
+  useSession.setState({ lang: 'ar' });
+  const rtl = await renderDrawer();
+  expect(chevTransform(rtl, 'plan')).toEqual([{ scaleX: -1 }]);
+  expect(chevTransform(rtl, 'overview')).toEqual([{ scaleX: -1 }, { rotate: '90deg' }]);
 });
 
 // Wiring: the drawer is the overlay store's 'menu' sheet (prototype id sh-menu, so `?sheet=sh-menu` opens it for
@@ -113,7 +244,7 @@ test('Arabic: the panel is anchored at the start edge (the right of the screen) 
 test('sh-menu maps to the menu sheet, which OverlayHost draws as the drawer, not a bottom sheet', async () => {
   expect(sheetIdFromPrototype('sh-menu')).toBe('menu');
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
-  const r = await render(withSafeArea(<OverlayHost />));
+  const r = await render(withQueryClient(withSafeArea(<OverlayHost />)));
   await act(async () => { useOverlay.getState().openSheet('menu', undefined, true); });
   expect(r.getByTestId('drawer-row-index')).toBeTruthy();
   expect(r.queryByTestId('sheet-keyboard-box')).toBeNull(); // the bottom Sheet's frame
