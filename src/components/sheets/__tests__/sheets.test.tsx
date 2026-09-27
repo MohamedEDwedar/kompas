@@ -738,6 +738,12 @@ test('PurchaseAssign in Dutch reads like the prototype', async () => {
   expect(getByText('Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.')).toBeTruthy();
   useSession.setState({ lang: 'en', demo: false });
 });
+test('PurchaseAssign opened without props (the ?sheet= link, the visual gate) shows the prototype\'s Klarna payment', async () => {
+  useSession.setState({ lang: 'nl', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign />);
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  useSession.setState({ lang: 'en', demo: false });
+});
 test('PurchaseAssign in English has the payment filled in', async () => {
   useSession.setState({ lang: 'en' });
   const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);

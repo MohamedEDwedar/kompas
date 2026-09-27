@@ -16,6 +16,7 @@ import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { useAssignPurchase } from '@/hooks/useLiabilityWrites';
 import { log } from '@/lib/log';
+import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 
 const PLAN_OPTIONS = ['betaal-later-30-dagen', 'in-3-delen'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
@@ -23,10 +24,12 @@ const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
 const asText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 export interface PurchaseAssignProps { liabilityId: number | null; label: string; amountCents: number; date: string }
+// Opened without props (the `?sheet=` link the visual gate uses): the prototype's own demo row.
+const DEMO_ROW = LIABILITY_PURCHASES.find((p) => p.chip === 'unknown')!.assign!;
 
 // prototype/parts/5b-extra-sheets.html Sheet/PurchaseAssign (UI spec §5.40, §12 item 21): the shop behind a
 // provider's payment the bank showed without a purchase. PurchaseAdd's fields, with the payment filled in.
-export function PurchaseAssign({ liabilityId, label, amountCents: seenCents, date }: PurchaseAssignProps) {
+export function PurchaseAssign({ liabilityId = DEMO_ROW.liabilityId, label = DEMO_ROW.label, amountCents: seenCents = DEMO_ROW.amountCents, date = DEMO_ROW.date }: Partial<PurchaseAssignProps>) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
