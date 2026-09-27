@@ -10,6 +10,8 @@ import { useOverlay } from '@/state/overlay';
 import { STORE_BRANDS, STORE_LOGIN_URL } from '@/integrations/receipts/storeBrands';
 import { t, dirOf } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
+import { loginAt } from '@/i18n/compose';
+import { webviewLogin } from '@/state/webviewLogin';
 
 // prototype/parts/4-insights-settings.html:190-201 (Screen/WebViewLogin, `no-tabs`). Generic placeholder
 // chrome for the mimicked store login form — not brand-specific (storeBrands.ts holds the per-store
@@ -27,9 +29,14 @@ export function WebViewLogin({ source }: { source: string }) {
   const rtl = dirOf(lang) === 'rtl';
   const store = STORE_BRANDS[source] ?? STORE_BRANDS.jumbo;
 
-  // Phase 7 wires the real native WebView (its login URL and redirect interception); until then, and
-  // always on web/demo, this shows the same placeholder frame the prototype paints in its own JS.
+  // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
+  // session cookie outlives it; the app redirect it would open ends the login instead. Demo and web show the
+  // prototype's placeholder frame.
   const useRealWebView = Platform.OS !== 'web' && !demo;
+  const pending = webviewLogin.current();
+  const live = useRealWebView && pending?.sourceId === source ? pending : null;
+  const finish = (url: string) => { webviewLogin.resolve(url); router.back(); };
+  const close = () => { if (live) webviewLogin.reject(new Error('cancelled')); router.back(); };
 
   return (
     <View testID="screen-settings-webview" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -41,17 +48,30 @@ export function WebViewLogin({ source }: { source: string }) {
         }}
       >
         <Press
-          onPress={() => router.back()}
+          onPress={close}
           accessibilityRole="button"
           accessibilityLabel={t('sluiten', lang)}
           style={{ height: 32, marginStart: -4, alignItems: 'center', justifyContent: 'center' }}
         >
           <Icon name="x" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
         </Press>
-        <Txt style="meta" textStyle={{ flex: 1 }}>{t('log-in-bij-jumbo-daarna-keer-je-vanzelf-terug', lang)}</Txt>
+        <Txt style="meta" textStyle={{ flex: 1 }}>{live ? loginAt(live.title, lang) : t('log-in-bij-jumbo-daarna-keer-je-vanzelf-terug', lang)}</Txt>
       </View>
 
-      {useRealWebView ? (
+      {live ? (
+        <WebView
+          source={{ uri: live.startUrl }}
+          incognito
+          style={{ flex: 1 }}
+          onShouldStartLoadWithRequest={(req) => {
+            if (!req.url.startsWith(live.redirectPrefix)) return true;
+            finish(req.url);
+            return false;
+          }}
+          // A redirect that is an https page rather than an app scheme still ends the login.
+          onNavigationStateChange={(nav) => { if (nav.url?.startsWith(live.redirectPrefix)) finish(nav.url); }}
+        />
+      ) : useRealWebView ? (
         <WebView source={{ uri: STORE_LOGIN_URL[source] ?? 'about:blank' }} style={{ flex: 1 }} />
       ) : (
         <View style={{ flex: 1, backgroundColor: color.sheet, paddingTop: 40 }}>

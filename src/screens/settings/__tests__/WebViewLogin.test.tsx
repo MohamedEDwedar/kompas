@@ -9,7 +9,12 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 // import time, which throws under Jest with no native binary — same issue expo-camera has
 // (Scan.test.tsx's own jest.mock). These tests never take the native-WebView branch anyway (demo mode
 // forces the placeholder frame below), so a minimal stand-in is enough.
-jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
+let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: string }; incognito?: boolean } = {};
+jest.mock('react-native-webview', () => ({ WebView: (p: typeof mockWebView) => { mockWebView = p; return null; } }));
+jest.mock('@/state/webviewLogin', () => {
+  let cur: unknown = null;
+  return { webviewLogin: { current: () => cur, resolve: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
+});
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -42,4 +47,32 @@ test('the close (x) button goes back', async () => {
   const { getByLabelText } = await render(<WebViewLogin source="jumbo" />);
   await fireEvent.press(getByLabelText('Close'));
   expect(mockBack).toHaveBeenCalled();
+});
+
+
+// Phase 7 Task 2: outside demo a store login runs in the real WebView; its redirect ends the login.
+test('a pending Lidl login opens its page incognito; the app redirect resolves it and goes back', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://accounts.lidl.com/connect/authorize?x=1', redirectPrefix: 'com.lidlplus.app://callback', title: 'Lidl Plus', sourceId: 'lidl' });
+  useSession.setState({ demo: false });
+  const { getByText } = await render(<WebViewLogin source="lidl" />);
+  expect(getByText("Sign in at Lidl Plus; you'll return here automatically.")).toBeTruthy();
+  expect(mockWebView.source).toEqual({ uri: 'https://accounts.lidl.com/connect/authorize?x=1' });
+  expect(mockWebView.incognito).toBe(true);
+  expect((mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean)({ url: 'https://accounts.lidl.com/Account/Login' })).toBe(true);
+  expect((mockWebView.onShouldStartLoadWithRequest as (r: { url: string }) => boolean)({ url: 'com.lidlplus.app://callback?code=AB' })).toBe(false);
+  expect(webviewLogin.resolve).toHaveBeenCalledWith('com.lidlplus.app://callback?code=AB');
+  expect(mockBack).toHaveBeenCalled();
+});
+
+test('closing a pending login cancels it', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
+  useSession.setState({ demo: false, lang: 'nl' });
+  const { getByLabelText, getByText } = await render(<WebViewLogin source="ah" />);
+  expect(getByText('Log in bij Albert Heijn; daarna keer je vanzelf terug.')).toBeTruthy();
+  await fireEvent.press(getByLabelText('Sluiten'));
+  expect(webviewLogin.reject).toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalled();
+  webviewLogin.__set(null);
 });

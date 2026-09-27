@@ -550,6 +550,11 @@
     "ar": "$1: $2 → $3"
   },
   {
+    "source": "/^Log in bij (.+); daarna keer je vanzelf terug\\.$/",
+    "en": "Sign in at $1; you'll return here automatically.",
+    "ar": "سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها."
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

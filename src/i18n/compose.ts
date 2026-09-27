@@ -601,3 +601,6 @@ export const amountChanged = (label: string, from: string, to: string, lang?: La
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
 /** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
 export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
+
+// Phase 7: the store login screen's header ("Log in bij Jumbo; daarna keer je vanzelf terug.") for any store.
+export const loginAt = (store: string, lang?: Lang) => named('Log in bij NAME; daarna keer je vanzelf terug.', store, lang);
