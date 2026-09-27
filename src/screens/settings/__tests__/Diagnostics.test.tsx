@@ -21,6 +21,11 @@ jest.mock('@/lib/logStore', () => ({ exportLog: () => mockExportLog(), readLogEn
 const mockCopy = jest.fn(async (_t: string) => true);
 jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
 
+// Phase 6a Task 11: the OS side of local notifications (src/platform/notifications.ts).
+const mockList = jest.fn(async (): Promise<{ id: string; fireAt: Date | null; kind: string }[]> => []);
+const mockPermission = jest.fn(async () => 'granted' as const);
+jest.mock('@/platform/notifications', () => ({ notifications: { list: () => mockList(), permissionState: () => mockPermission() } }));
+
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -172,4 +177,29 @@ test('the demo has no Copy cycle figures button (the prototype\'s data screen)',
   useSession.setState({ demo: true });
   const { queryByText } = await renderDiagnostics();
   expect(queryByText('Copy cycle figures')).toBeNull();
+});
+
+// Phase 6a Task 11: outside demo, the notification permission and the next scheduled notifications.
+test('outside demo: permission, how many are scheduled and the next five by kind and time', async () => {
+  useSession.setState({ demo: false });
+  mockList.mockResolvedValueOnce([
+    { id: 'c', fireAt: new Date('2027-01-30T08:00:00Z'), kind: 'contract_expiring' },
+    { id: 'a', fireAt: new Date('2026-09-28T05:30:00Z'), kind: 'daily_allowance' },
+    ...['b1', 'b2', 'b3', 'b4'].map((id, i) => ({ id, fireAt: new Date(`2026-10-0${i + 1}T05:30:00Z`), kind: 'daily_allowance' })),
+  ]);
+  const { findByText, getByText, getAllByText, queryByText } = await renderDiagnostics();
+  expect(await findByText('Permission')).toBeTruthy();
+  expect(getByText('allowed')).toBeTruthy();
+  expect(getByText('Scheduled')).toBeTruthy();
+  expect(getByText('6')).toBeTruthy();
+  expect(getByText('28 Sep 07:30')).toBeTruthy(); // soonest first, Amsterdam time
+  expect(getAllByText('daily_allowance')).toHaveLength(5);
+  expect(queryByText('contract_expiring')).toBeNull(); // the sixth
+});
+
+test('the demo shows no notification section (not on the prototype reference)', async () => {
+  const { getByTestId, queryByText } = await renderDiagnostics();
+  expect(getByTestId('screen-settings-diagnostics')).toBeTruthy();
+  expect(queryByText('Permission')).toBeNull();
+  expect(mockList).not.toHaveBeenCalled();
 });

@@ -8,7 +8,7 @@ import { getNotificationSettings } from './settings';
 
 // The real adapter loads expo-notifications, a native module: resolved on first use so tests and the web
 // build can pass their own.
-const platformAdapter = (): NotificationsAdapter => (require('@/platform/notifications') as { notifications: NotificationsAdapter }).notifications;
+export const platformAdapter = (): NotificationsAdapter => (require('@/platform/notifications') as { notifications: NotificationsAdapter }).notifications;
 
 /**
  * Phase 6a Task 8 (phone spec §12.3): cancel every Kompas notification, plan the open scheduled alerts again and

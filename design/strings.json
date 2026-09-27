@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T11:18:27.613Z",
+  "generated": "2026-09-27T11:23:05.062Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 987,
+  "count": 992,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4499,6 +4499,31 @@
       "nl": "Vul een aanbieder in.",
       "en": "Enter a provider.",
       "ar": "أدخل مزوّدًا."
+    },
+    "toestemming": {
+      "nl": "Toestemming",
+      "en": "Permission",
+      "ar": "الإذن"
+    },
+    "toegestaan": {
+      "nl": "toegestaan",
+      "en": "allowed",
+      "ar": "مسموح"
+    },
+    "geweigerd": {
+      "nl": "geweigerd",
+      "en": "denied",
+      "ar": "مرفوض"
+    },
+    "nog-niet-gevraagd": {
+      "nl": "nog niet gevraagd",
+      "en": "not asked yet",
+      "ar": "لم يُطلب بعد"
+    },
+    "gepland": {
+      "nl": "Gepland",
+      "en": "Scheduled",
+      "ar": "مجدولة"
     },
     "vul-een-datum-in-als-1-3-2027": {
       "nl": "Vul een datum in als 1-3-2027.",

@@ -11,8 +11,10 @@ import { getDb } from '@/data/db';
 import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
 import { llmCallsSince } from '@/data/repos/llmCalls';
 import { t } from '@/i18n';
+import { platformAdapter } from '@/services/notifications/Scheduler';
+import type { NotificationsAdapter } from '@/platform/notificationsTypes';
 import { aiCallsThisMonth, bankRequestsToday, syncResult } from '@/i18n/compose';
-import { amsterdamDay, formatTime } from '@/lib/dates';
+import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
@@ -72,6 +74,26 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
     ...buildDiagnostics(runs, Math.max(0, ...perAccount.values()), lang),
     aiCalls: aiCallsThisMonth(thisMonth.length, thisMonth.reduce((a, c) => a + c.tokens, 0), lang),
   };
+}
+
+// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). The kind is the
+// alert kind as stored (a technical id, like the log lines); the time is the Amsterdam day and hour.
+export interface NotificationDiagnostics { permission: string; scheduled: number; next: { kind: string; at: string }[] }
+const PERMISSION = { granted: 'toegestaan', denied: 'geweigerd', undetermined: 'nog-niet-gevraagd' } as const;
+export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAdapter, 'list' | 'permissionState'>, lang: Lang): Promise<NotificationDiagnostics> {
+  const [list, permission] = await Promise.all([adapter.list(), adapter.permissionState()]);
+  const next = list.filter((n) => n.fireAt).sort((a, b) => a.fireAt!.getTime() - b.fireAt!.getTime()).slice(0, 5);
+  return {
+    permission: t(PERMISSION[permission], lang),
+    scheduled: list.length,
+    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString())}` })),
+  };
+}
+
+export function useNotificationDiagnostics(): NotificationDiagnostics | undefined {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  return useQuery({ queryKey: ['diagnostics-notifications', lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
 }
 
 export function useDiagnostics(): DiagnosticsModel | undefined {

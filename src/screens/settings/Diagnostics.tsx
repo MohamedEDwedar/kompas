@@ -11,7 +11,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { copyCycleFigures, exportLogToast, useDiagnostics } from '@/hooks/useDiagnostics';
+import { copyCycleFigures, exportLogToast, useDiagnostics, useNotificationDiagnostics } from '@/hooks/useDiagnostics';
 import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
@@ -27,6 +27,7 @@ export function Diagnostics() {
   const { color, space, size } = useTheme();
   const { showToast } = useOverlay();
   const model = useDiagnostics();
+  const notif = useNotificationDiagnostics();
 
   async function onToggleDemo(value: boolean) {
     set({ demo: value });
@@ -58,6 +59,17 @@ export function Diagnostics() {
             />
           ))}
         </List>
+        {/* Phase 6a Task 11: real data only — the prototype's reference has no such section. */}
+        {!demo && notif && (
+          <>
+            <SectionHeader title={t('meldingen', lang)} />
+            <List card>
+              <ListRow title={t('toestemming', lang)} right={<Txt style="meta" color={color['ink-2']}>{notif.permission}</Txt>} />
+              <ListRow title={t('gepland', lang)} right={<Txt style="meta" color={color['ink-2']}>{String(notif.scheduled)}</Txt>} />
+              {notif.next.map((n, i) => <ListRow key={i} title={n.kind} sub={n.at} />)}
+            </List>
+          </>
+        )}
         <Button label={t('bekijk-logboek', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => router.push('/settings/diagnostics/log')} />
         <Button
           label={t('exporteer-logboek', lang)}
