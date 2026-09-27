@@ -459,6 +459,7 @@
   "chat-verandert-alleen-iets-als-jij-het-toestaat": "Chat only changes something if you allow it.",
   "toestaan": "Allow",
   "contant-noteren": "Log cash?",
+  "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": "TypeSafe receives shop and item names, plus cleaned-up descriptions and amounts for the pay-later check. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, mail from senders you chose and, for chat and explanations, the figures they need. Never account numbers.",
   "snel-sorteren-typesafe-jev": "Fast sorting (TypeSafe Jev)",
   "gebruikt-voor-categorie-n-artikelen-op-bonnen-en": "Used for: categories, receipt items and sorting mail.",
   "slimme-assistent-jouw-ai-model": "Smart assistant (your AI model)",

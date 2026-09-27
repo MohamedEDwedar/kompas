@@ -90,7 +90,8 @@
       "/node_modules/",
       "/tools/",
       "/data/__tests__/testDb.ts",
-      "/hooks/__tests__/views.ts"
+      "/hooks/__tests__/views.ts",
+      "<rootDir>/.claude/"
     ],
     "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [
@@ -103,6 +104,9 @@
       "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@noble))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.claude/"
     ]
   },
   "private": true

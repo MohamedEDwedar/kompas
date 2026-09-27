@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { subcategoryByName } from '@/data/repos/products';
+import { findAlias, subcategoryByName, upsertAlias, upsertProduct } from '@/data/repos/products';
+import { nameNorm } from '@/normalise/item';
 import { getSetting } from '@/data/repos/settings';
 import { SUBCATEGORIES } from '@/data/seed/subcategories';
 import { categories, llmCalls, merchantRules, receiptItems, receipts, transactions } from '@/data/schema';
@@ -68,7 +69,7 @@ describe('category bands', () => {
     expect(JSON.stringify(modelBodies[0].messages)).toContain('name:ALBERTO');
     expect(JSON.stringify(modelBodies[0].messages)).not.toContain('KAPSALON');
     const rules = await db.select().from(merchantRules);
-    expect(rules.find((x) => x.merchantKey === 'name:ALBERTO')).toMatchObject({ promptVersion: 'categorise@v1', categoryId: await catId(db, 'uiteten') });
+    expect(rules.find((x) => x.merchantKey === 'name:ALBERTO')).toMatchObject({ promptVersion: 'categorise@v2', categoryId: await catId(db, 'uiteten') });
     expect(rules.find((x) => x.merchantKey === KAPSALON.key)).toMatchObject({ promptVersion: 'categorise.jev@v1' });
   });
 
@@ -134,17 +135,49 @@ describe('receipt-line subcategory', () => {
     if (sub) expect([row.kindSource, row.quantityNorm, row.unitNorm]).toEqual(['jev', 1, 'l']);
   });
 
-  test('below 0.50 the model prompt decides when a model is set up; only those lines go to it', async () => {
+  test('below 0.50 the model decides the line; above, Jev keeps the subcategory and the model only names the product', async () => {
     const { db, items } = await receiptDb(['AH HV MELK 1L', 'DORITOS NACHO']);
     await setTaskConfig(db, 'default', MODEL);
     const modelBodies: any[] = [];
-    const model = (body: any) => { modelBodies.push(body); return [{ name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.95 }]; };
+    // The model would file the milk under Voorraad: Jev's subcategory wins, the product is the model's.
+    const model = (body: any) => { modelBodies.push(body); return [
+      { name_norm: 'ah halfvolle melk', product_canonical: 'halfvolle melk', subcategory: 'Voorraad', confidence: 0.5 },
+      { name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.95 },
+    ]; };
     const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.95 }, 'DORITOS NACHO': { choice: 'unknown', confidence: 0.4 } }), [], model) });
     expect(r).toEqual({ classified: 2, needsReview: 0, llmCalls: 1 });
     const sentToModel = JSON.parse(modelBodies[0].messages[1].content.split('\n')[0]); // the JSON rule rides on a second line
-    expect(sentToModel.items.map((i: any) => i.name)).toEqual(['DORITOS NACHO']);
+    expect(sentToModel.items.map((i: any) => i.name)).toEqual(['AH HV MELK 1L', 'DORITOS NACHO']);
     const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
-    expect(rows.map((x) => [x.canonicalName, x.itemKind, x.kindSource])).toEqual([[null, 'staple', 'jev'], ['tortilla chips', 'snack', 'llm']]);
+    const dairy = await subcategoryByName(db, 'boodschappen', 'Zuivel & eieren');
+    expect(rows.map((x) => [x.canonicalName, x.subcategoryId === dairy, x.itemKind, x.kindSource, x.needsReview, x.productId != null])).toEqual([
+      ['halfvolle melk', true, 'staple', 'jev', 0, true],
+      ['tortilla chips', false, 'snack', 'llm', 0, true],
+    ]);
+    // The product step made an alias: the next receipt maps the milk without Jev or the model.
+    expect(await findAlias(db, nameNorm('AH HV MELK 1L'))).toMatchObject({ canonicalName: 'halfvolle melk' });
+  });
+
+  test('a line whose name has an alias keeps its product with a Jev key: no Jev question, no model call', async () => {
+    const { db, items } = await receiptDb(['BANANEN', 'AH HV MELK 1L']);
+    const fruit = (await subcategoryByName(db, 'boodschappen', 'Fruit'))!;
+    const banaan = await upsertProduct(db, 'banaan', fruit, 'kg');
+    await upsertAlias(db, nameNorm('BANANEN'), banaan, null, 'manual');
+    const sent: any[] = [];
+    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), sent) });
+    expect(r).toEqual({ classified: 2, needsReview: 0, llmCalls: 0 });
+    expect(Object.values(sent[0].state)).toEqual(['Albert Heijn', 'AH HV MELK 1L']);
+    const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
+    expect(rows.map((x) => [x.productId, x.canonicalName, x.kindSource])).toEqual([[banaan, 'banaan', 'alias'], [null, null, 'jev']]);
+  });
+
+  test('a model that is away leaves the Jev lines as Jev decided them', async () => {
+    const { db, items } = await receiptDb(['AH HV MELK 1L']);
+    await setTaskConfig(db, 'default', MODEL);
+    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), []) }); // no model reply: offline
+    expect(r).toEqual({ classified: 1, needsReview: 0, llmCalls: 0 });
+    const [row] = await db.select().from(receiptItems);
+    expect([row.itemKind, row.kindSource, row.productId, row.needsReview]).toEqual(['staple', 'jev', null, 0]);
   });
 
   test('one request per receipt holds the store and item names only, and is logged as itemKinds', async () => {

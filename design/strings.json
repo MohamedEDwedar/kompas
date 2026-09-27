@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T22:48:01.093Z",
+  "generated": "2026-09-27T23:00:51.021Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1101,
+  "count": 1102,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,11 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": {
+      "nl": "Naar TypeSafe gaan winkel- en artikelnamen, en voor de controle op achteraf betalen opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, e-mails van gekozen afzenders en, voor chat en uitleg, de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
+      "en": "TypeSafe receives shop and item names, plus cleaned-up descriptions and amounts for the pay-later check. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, mail from senders you chose and, for chat and explanations, the figures they need. Never account numbers.",
+      "ar": "يتلقى TypeSafe أسماء المتاجر والأصناف، ومعها أوصاف منقّحة ومبالغ لفحص الدفع اللاحق. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والبريد من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا."
     },
     "snel-sorteren-typesafe-jev": {
       "nl": "Snel sorteren (TypeSafe Jev)",

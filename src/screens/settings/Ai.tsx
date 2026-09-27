@@ -58,7 +58,7 @@ export function Ai() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-          {t('kompas-stuurt-alleen-winkelnamen-artikelnamen-en', lang)}
+          {t('naar-typesafe-gaan-winkel-en-artikelnamen-en-voo', lang)}
         </Txt>
 
         {/* Snel sorteren (mail triage spec §3.3, Task 4b): the TypeSafe Jev key, the opt-in mail check (disabled

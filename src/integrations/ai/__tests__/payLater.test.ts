@@ -6,13 +6,16 @@ import { listLiabilities } from '@/data/repos/liabilities';
 import { changeCategory } from '@/data/repos/rules';
 import { alerts, categories, liabilities, liabilityPayments, merchantRules, transactions } from '@/data/schema';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { setTaskConfig } from '@/integrations/llm/settings';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
 import type { Db } from '@/data/db';
 
 // Task 4b pay-later fix (Jev audit, 27 Sep): Klarna and Riverty direct debits carry an `iban:` key that no seed
 // rule reaches, and the model prompt filed them under `lening`, so bank-side debt detection never fired. Jev now
 // asks per new debit merchant whether it is a pay-later or credit provider, and which one.
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? 'ts-key' : null) }));
+const mockKeys = new Map<string, string>();
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => mockKeys.get(id) ?? null }));
+beforeEach(() => { mockKeys.clear(); mockKeys.set('typesafe', 'ts-key'); });
 
 const KLARNA_IBAN = 'NL12DEUT0265186420';
 const row = (acc: number, hash: string, date: string, extra: { descriptionRaw: string; counterpartyIban?: string; counterpartyName?: string }) => ({ accountId: acc, bookingDate: date, amountCents: -4995, currency: 'EUR', merchantKey: '', source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't', ...extra });
@@ -95,6 +98,27 @@ test('"KLARNA BANK AB" (a name: variant no seed rule matches) is detected the sa
   const r = await postProcessNew(db, inserted, { fetchImpl: jevFetch(payLater(0.9), []) });
   const [tx] = await db.select().from(transactions);
   expect([tx.merchantKey, tx.categoryId, tx.displayName]).toEqual(['name:KLARNA BANK AB', await openstaand(db), 'Klarna']);
+  expect(r.liabilities).toEqual({ created: 1, payments: 1 });
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider])).toEqual([['Klarna', 'klarna']]);
+});
+
+// Review fix: without a TypeSafe key the model prompt (categorise@v2) offers Openstaand and routes Klarna, Riverty,
+// in3, AfterPay and Billink there instead of "Loan repayment", so the same liability flow runs.
+test('no Jev key, a model set up: a Klarna IBAN direct debit is categorised openstaand and the liability follows', async () => {
+  mockKeys.clear();
+  mockKeys.set('deepseek', 'sk');
+  const { db, acc } = await setup();
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const bodies: any[] = [];
+  const model = (body: any) => { bodies.push(body); return [{ merchant_key: 'ref:1', display_name: 'Klarna', category: 'Buy-now-pay-later', subcategory: null, confidence: 0.95 }]; };
+  const { inserted } = await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: jevFetch(() => undefined, [], model) });
+  const prompt = JSON.stringify(bodies[0].messages);
+  expect(prompt).toContain('Buy-now-pay-later');
+  expect(prompt).toMatch(/Klarna, Riverty, in3, AfterPay, Billink[^"]*→ \\"Buy-now-pay-later\\"/);
+  expect(prompt).not.toMatch(/NL12DEUT/);
+  const [tx] = await db.select().from(transactions);
+  expect([tx.categoryId, tx.displayName, tx.promptVersion]).toEqual([await openstaand(db), 'Klarna', 'categorise@v2']);
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
   expect((await listLiabilities(db)).map((l) => [l.label, l.provider])).toEqual([['Klarna', 'klarna']]);
 });

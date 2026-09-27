@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import type { ChatMessage } from '../types';
 
-// Merchant categorisation, prompt v1 (build spec §27.2). Every result stored from it carries PROMPT_VERSION.
-export const PROMPT_VERSION = 'categorise@v1';
+// Merchant categorisation (build spec §27.2). Every result stored from it carries PROMPT_VERSION.
+// v2 (Task 4b review, 27 Sep): Buy-now-pay-later (`openstaand`) is offered and Klarna, Riverty, in3, AfterPay,
+// Billink and ICS go there instead of "Loan repayment", so bank-side debt detection also works without TypeSafe.
+export const PROMPT_VERSION = 'categorise@v2';
 
 // The model sees phone spec §10.4's English category names; each maps to a taxonomy key. Several names can
-// share a key where the taxonomy has one category for them (Salary and Other income → inkomen). BNPL
-// (`openstaand`) is reached through seed rules only, so it is not offered here.
+// share a key where the taxonomy has one category for them (Salary and Other income → inkomen).
 export const CATEGORIES: { name: string; key: string; definition: string }[] = [
   { name: 'Salary', key: 'inkomen', definition: 'wages from an employer' },
   { name: 'Vakantiegeld', key: 'vakantiegeld', definition: 'holiday allowance paid by the employer' },
@@ -24,7 +25,8 @@ export const CATEGORIES: { name: string; key: string; definition: string }[] = [
   { name: 'Subscriptions', key: 'abonnementen', definition: 'streaming, software and other recurring services' },
   { name: 'Gym', key: 'sportschool', definition: 'gym and sports club memberships' },
   { name: 'Childcare', key: 'kinderopvang', definition: 'daycare and after-school care' },
-  { name: 'Loan repayment', key: 'lening', definition: 'student loan, credit and buy-now-pay-later repayments' },
+  { name: 'Loan repayment', key: 'lening', definition: 'student loan and other fixed-term loan repayments' },
+  { name: 'Buy-now-pay-later', key: 'openstaand', definition: 'buy-now-pay-later / instalments outstanding: Klarna, Riverty, in3, AfterPay, Billink, credit-card bills' },
   { name: 'Taxes/Municipal', key: 'belastingen', definition: 'national tax, municipal and water board levies, fines' },
   { name: 'Groceries', key: 'boodschappen', definition: 'supermarkets and food shops for home' },
   { name: 'Eating out', key: 'uiteten', definition: 'restaurants, cafés and bars' },
@@ -78,7 +80,7 @@ export const EXAMPLES: CategoriseRow[] = [
   { merchant_key: 'name:J. DE VRIES', display_name: 'J. de Vries', category: 'Other', subcategory: null, confidence: 0.5 },
 ];
 
-// Verbatim from build spec §27.2.
+// Build spec §27.2, with v2's Buy-now-pay-later rule.
 const SYSTEM = `You classify Dutch bank transaction counterparties into a fixed category list for a personal budgeting app.
 You will receive a JSON array of merchants. For each, choose exactly one category from CATEGORIES.
 Rules:
@@ -89,7 +91,7 @@ Rules:
 - Direct debits from insurers with "zorg" → "Health insurance"; other insurers → "Other insurance".
 - Energy: Eneco, Vattenfall, Essent, Greenchoice, Budget Energie → "Energy". Water: Brabant Water, Vitens, Evides → "Water".
 - Government: Belastingdienst, gemeente, waterschap, CJIB → "Taxes/Municipal". DUO → "Loan repayment".
-- Klarna, Riverty, AfterPay, in3, ICS → "Loan repayment".
+- Klarna, Riverty, in3, AfterPay, Billink, ICS (credit card) → "Buy-now-pay-later", never "Loan repayment".
 - Transfers to the owner's own IBANs are pre‑filtered; if a counterparty is a person's name, return "Other" with confidence ≤ 0.6.
 - display_name: the brand as a customer would say it ("Albert Heijn", not "ALBERT HEIJN 1234 VEGHEL").
 Return only JSON matching the schema.`;

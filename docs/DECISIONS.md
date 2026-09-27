@@ -696,12 +696,18 @@ screens that show them are built (the prototype is the source of truth, so the p
   Billink; credit cards and other credit keep the merchant's name), so `updateLiabilitiesFromInstalments` sees
   `iban:` and `name:` variants alike. 0.50–0.80: `openstaand` with review, and bank-side detection skips an `llm`
   rule below 0.80 until the owner picks Openstaand (CategoryPicker), which then records the merchant's debits and
-  asks for the balance. The balance is never written by AI. The model prompt (categorise@v1) is unchanged, so
-  without a TypeSafe key Klarna debits keyed by IBAN still go to `lening`.
+  asks for the balance. The balance is never written by AI. Without a TypeSafe key the model prompt does the same
+  (categorise@v2, review fix): it offers "Buy-now-pay-later" (`openstaand`) and routes Klarna, Riverty, in3,
+  AfterPay, Billink and ICS there instead of "Loan repayment"; its answers below 0.80 wait for confirmation too.
 - **Receipt lines on Jev.** One Choice per distinct line name over the 17 grocery subcategories, one request per
   receipt (store and printed names only); `itemKind` follows with `itemKindOf`, `kind_source` is `jev`. Same bands
-  and model fallback. Jev names no product, so lines it decides have no `productId` (product-level views such as
-  price per unit only cover lines the model or an alias mapped).
+  and model fallback. Product mapping is unchanged (review fix): an alias hit skips both; otherwise, when a model
+  is set up, one model request still names every line's product, keeping Jev's subcategory and review flag where
+  Jev decided (≥ 0.50) and deciding the rest itself. Without a model, Jev lines have no product until one is set up.
 - **Logging.** `systemOne` takes `opts.task`; Jev calls are logged as `categorise` (`categorise.jev@v1`,
   `paylater.jev@v1`) and `itemKinds` (`itemKinds.jev@v1`). A 401 marks the key refused (as the mail step does), so
   the next run uses the model.
+- **Privacy copy (review fix).** The paragraph under Settings → AI names what goes to TypeSafe and what to the
+  model; README "What leaves the phone" lists TypeSafe as its own host.
+- **Jest ignores agent worktrees** (`<rootDir>/.claude/` in testPathIgnorePatterns and modulePathIgnorePatterns), so a
+  plain `npx jest` runs while other worktrees exist.

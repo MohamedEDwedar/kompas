@@ -32,7 +32,8 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 | Host | When | What |
 |---|---|---|
 | `api.enablebanking.com` (+ your bank's login page) | bank sync, connecting a bank | a signed request per account; your bank data comes back |
-| the AI provider you chose (DeepSeek, OpenAI, …) | categorising, receipts, items | merchant names, item names, receipt photos — never IBANs or balances |
+| `api.typesafe.ai` (TypeSafe Jev, only with a key under Instellingen → AI → Snel sorteren) | sorting: categories, receipt lines, the pay-later check, and the mail check when switched on | merchant and item names; for the pay-later check two cleaned description samples (IBANs and names stripped) with the latest dates and amounts; for the mail check the sender (without the address's local part), the subject and the first 600 cleaned characters — never IBANs |
+| the AI model you chose (DeepSeek, Gemini, OpenAI, …) | chat, explanations, reading receipts and mail, and sorting without a TypeSafe key or below its confidence | merchant names with cleaned description samples and typical amounts, item names and prices, receipt photos, cleaned mail from senders you chose, and for chat and explanations the figures the question needs — never IBANs |
 | none else | | backups go to a folder you pick; nothing is sent anywhere |
 
 ## Connecting a bank (Enable Banking)
