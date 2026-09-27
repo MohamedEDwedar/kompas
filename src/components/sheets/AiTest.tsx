@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { LtrText } from '../primitives/LtrText';
-import { KvRow } from '../KvRow';
 import { Chip } from '../Chip';
 import { List } from '../List';
 import { ListRow } from '../ListRow';
@@ -51,12 +50,19 @@ export function AiTest() {
       {/* prototype's `.card{background:var(--color-paper);box-shadow:none}` inline override — a
           paper-bg, shadow-less card, unlike Card.tsx's default sheet-bg + shadow. */}
       <View style={{ marginTop: 16, backgroundColor: color.paper, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16 }}>
-        <KvRow k={<LtrText style="amount-l">94 %</LtrText>} v={<Chip variant="status" status="fine" sm label={t('goed', lang)} />} />
+        {/* `.kv{align-items:baseline}`: the sm chip's text sits on the amount-l baseline, 11 px below the row top
+            (measured in the prototype), which also makes the row 33 px. react-native-web does not align a
+            chip View to a text baseline, so the offset is set directly. */}
+        <View testID="ai-score" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
+          <LtrText style="amount-l">94 %</LtrText>
+          <View style={{ marginTop: 11 }}><Chip variant="status" status="fine" sm label={t('goed', lang)} /></View>
+        </View>
         <Txt style="meta" color={color['ink-2']}>{t('47-van-50-juist-1-8-s-gemiddeld-eur-0-002-per-10', lang)}</Txt>
       </View>
 
       <SectionHeader title={t('fout-ingedeeld', lang)} />
-      <List>
+      {/* Two-line rows outgrow the 56 px min-height, so each divider adds a pixel (List autoHeight). */}
+      <List autoHeight>
         {MISCLASSIFIED.map((row) => (
           <ListRow key={row.name} title={row.name} sub={expectedCategory(row.got, row.expected, lang)} />
         ))}
