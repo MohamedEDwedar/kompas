@@ -1,0 +1,133 @@
+import Database from 'better-sqlite3';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import migrations from '@/data/migrations/migrations';
+import { mailMessages } from '@/data/schema';
+import type { Db } from '@/data/db';
+import { insertMessage } from '../mail';
+import {
+  bumpTriageTries, countOpenTasks, findChangeTarget, insertTask, listTasks, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
+} from '../tasks';
+
+// Nav drawer & mail triage Task 2 (spec §4.4): the "Te doen" items read out of mail, and the triage columns.
+const NOW = new Date('2026-10-12T08:00:00.000Z');
+
+let n = 0;
+async function mail(db: Db, o: Partial<{ sender: string; receivedAt: string }> = {}): Promise<number> {
+  n += 1;
+  return insertMessage(db, { mailAccountId: 1, messageId: `msg-${n}`, sender: o.sender ?? 'praktijk@tandarts.nl', subject: `Onderwerp ${n}`, receivedAt: o.receivedAt ?? '2026-10-12T07:00:00.000Z' });
+}
+function task(mailMessageId: number, o: Partial<NewTask> = {}): NewTask {
+  return {
+    source: 'mail', mailMessageId, kind: 'appointment', title: 'Controle tandarts', sender: 'praktijk@tandarts.nl',
+    startsAt: null, endsAt: null, dueAt: null, place: null, urgency: 0, confidence: 0.9, needsCheck: 0, change: null,
+    createdAt: NOW.toISOString(), ...o,
+  };
+}
+
+test('one task per mail: a second insert for the same mail returns null', async () => {
+  const { db } = makeTestDb();
+  const m = await mail(db);
+  const id = await insertTask(db, task(m, { startsAt: '2026-10-14T10:30' }));
+  expect(id).toEqual(expect.any(Number));
+  expect(await insertTask(db, task(m, { title: 'Nog een keer' }))).toBeNull();
+  const [row] = await listTasks(db, 'open');
+  expect(row).toMatchObject({ id, title: 'Controle tandarts', status: 'open', feedback: null, doneAt: null, startsAt: '2026-10-14T10:30' });
+});
+
+test('open tasks are ordered by start or due date (no date last), then by urgency', async () => {
+  const { db } = makeTestDb();
+  await insertTask(db, task(await mail(db), { title: 'geen datum, laag', urgency: 1 }));
+  await insertTask(db, task(await mail(db), { title: 'geen datum, hoog', kind: 'action', urgency: 3 }));
+  await insertTask(db, task(await mail(db), { title: 'woensdag', startsAt: '2026-10-14T10:30' }));
+  await insertTask(db, task(await mail(db), { title: 'dinsdag deadline', kind: 'action', dueAt: '2026-10-13', urgency: 2 }));
+  await insertTask(db, task(await mail(db), { title: 'woensdag deadline, urgent', kind: 'action', dueAt: '2026-10-14', urgency: 3 }));
+  expect((await listTasks(db, 'open')).map((t) => t.title)).toEqual([
+    'dinsdag deadline', 'woensdag deadline, urgent', 'woensdag', 'geen datum, hoog', 'geen datum, laag',
+  ]);
+});
+
+test('done and dismissed tasks leave the open list and the count; feedback and patches are stored', async () => {
+  const { db } = makeTestDb();
+  const a = (await insertTask(db, task(await mail(db), { title: 'a' })))!;
+  const b = (await insertTask(db, task(await mail(db), { title: 'b' })))!;
+  const c = (await insertTask(db, task(await mail(db), { title: 'c', needsCheck: 1 })))!;
+  expect(await countOpenTasks(db)).toBe(3);
+  await setTaskStatus(db, a, 'done', NOW);
+  await setTaskFeedback(db, c, 'wrong');
+  await setTaskStatus(db, c, 'dismissed', NOW);
+  expect(await countOpenTasks(db)).toBe(1);
+  expect((await listTasks(db, 'open')).map((t) => t.id)).toEqual([b]);
+  const done = await listTasks(db, 'done');
+  expect(done).toEqual([expect.objectContaining({ id: a, status: 'done', doneAt: NOW.toISOString() })]);
+  await setTaskStatus(db, a, 'open', NOW);
+  expect((await listTasks(db, 'open')).find((t) => t.id === a)?.doneAt).toBeNull();
+  await updateTask(db, b, { change: 'cancelled', startsAt: '2026-10-15T09:00' });
+  expect((await listTasks(db, 'open')).find((t) => t.id === b)).toMatchObject({ change: 'cancelled', startsAt: '2026-10-15T09:00' });
+  const all = await db.query.tasks.findMany();
+  expect(all.find((t) => t.id === c)).toMatchObject({ status: 'dismissed', feedback: 'wrong' });
+});
+
+test('findChangeTarget: an open task from the same sender within a day of the given day', async () => {
+  const { db } = makeTestDb();
+  const hit = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-14T10:30' })))!;
+  await insertTask(db, task(await mail(db, { sender: 'info@kapper.nl' }), { sender: 'info@kapper.nl', startsAt: '2026-10-14T11:00' }));
+  const done = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-20T10:30' })))!;
+  await setTaskStatus(db, done, 'done', NOW);
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-14'))?.id).toBe(hit);
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-13'))?.id).toBe(hit);
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-15'))?.id).toBe(hit);
+  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-16')).toBeNull();
+  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-12')).toBeNull();
+  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-10-20')).toBeNull(); // done
+  expect(await findChangeTarget(db, 'someone@else.nl', '2026-10-14')).toBeNull();
+  // Across a month end.
+  const end = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-31T09:00' })))!;
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-11-01'))?.id).toBe(end);
+});
+
+test('pendingTriage skips triaged mail and mail at the try limit; tries count up', async () => {
+  const { db } = makeTestDb();
+  const fresh = await mail(db, { receivedAt: '2026-10-12T07:00:00.000Z' });
+  const triaged = await mail(db);
+  const failing = await mail(db, { receivedAt: '2026-10-11T07:00:00.000Z' });
+  const given = await mail(db);
+  await markTriaged(db, triaged, NOW);
+  await bumpTriageTries(db, failing);
+  for (let i = 0; i < 3; i++) await bumpTriageTries(db, given);
+  const pending = await pendingTriage(db, 3, 10);
+  expect(pending.map((p) => p.id)).toEqual([fresh, failing]);
+  expect(pending[0]).toEqual({ id: fresh, mailAccountId: 1, messageId: expect.any(String), sender: 'praktijk@tandarts.nl', subject: expect.any(String), receivedAt: '2026-10-12T07:00:00.000Z' });
+  expect(await pendingTriage(db, 3, 1)).toHaveLength(1);
+  const rows = await db.select().from(mailMessages);
+  expect(rows.find((r) => r.id === triaged)?.triagedAt).toBe(NOW.toISOString());
+  expect(rows.find((r) => r.id === failing)?.triageTries).toBe(1);
+});
+
+test('the migration applies on an empty database and on one at 0016 with mail rows', () => {
+  const bundle = migrations.migrations as Record<string, string>;
+  const apply = (raw: Database.Database, entries: { idx: number }[]) => {
+    for (const e of entries) for (const stmt of bundle[`m${String(e.idx).padStart(4, '0')}`].split('--> statement-breakpoint')) raw.exec(stmt);
+  };
+  const entries = migrations.journal.entries;
+  expect(entries.map((e) => e.idx)).toContain(17);
+
+  const empty = new Database(':memory:');
+  empty.pragma('foreign_keys = ON');
+  apply(empty, entries);
+  expect(empty.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").get()).toEqual({ name: 'tasks' });
+
+  const old = new Database(':memory:');
+  old.pragma('foreign_keys = ON');
+  apply(old, entries.filter((e) => e.idx <= 16));
+  old.prepare("INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'a', 'x@y.nl', 'Hoi', '2026-09-01T10:00:00.000Z')").run();
+  apply(old, entries.filter((e) => e.idx > 16));
+  expect(old.prepare('SELECT triaged_at, triage_tries FROM mail_messages').get()).toEqual({ triaged_at: null, triage_tries: 0 });
+});
+
+test('removing a mailbox keeps its tasks (the mail link is cleared)', async () => {
+  const { db } = makeTestDb();
+  const m = await mail(db);
+  const id = (await insertTask(db, task(m)))!;
+  await db.delete(mailMessages);
+  expect((await listTasks(db, 'open')).map((t) => [t.id, t.mailMessageId])).toEqual([[id, null]]);
+});

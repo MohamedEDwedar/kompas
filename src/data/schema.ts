@@ -425,7 +425,37 @@ export const mailMessages = sqliteTable('mail_messages', {
   classification: text('classification'),
   processedAt: text('processed_at'),
   purchaseId: integer('purchase_id'),
+  // Mail triage (spec §4.4, §6): when TypeSafe Jev checked the mail for appointments and actions; failed
+  // tries count up and stop at 3.
+  triagedAt: text('triaged_at'),
+  triageTries: integer('triage_tries').notNull().default(0),
 }, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
+
+// Mail triage (spec §4.4): the "Te doen" items read out of mail, one per mail message. No mail body is kept.
+// Removing a mailbox deletes its messages; its tasks stay, without the mail link (no "Open e-mail").
+export const tasks = sqliteTable('tasks', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  source: text('source', { enum: ['mail'] }).notNull(),
+  mailMessageId: integer('mail_message_id').references(() => mailMessages.id, { onDelete: 'set null' }),
+  kind: text('kind', { enum: ['appointment', 'action'] }).notNull(),
+  title: text('title').notNull(),
+  sender: text('sender').notNull(),
+  startsAt: text('starts_at'),                          // 'YYYY-MM-DDTHH:mm', Amsterdam local
+  endsAt: text('ends_at'),                              // 'YYYY-MM-DDTHH:mm', Amsterdam local
+  dueAt: text('due_at'),                                // 'YYYY-MM-DD'
+  place: text('place'),
+  urgency: integer('urgency').notNull().default(0),     // 0–3, the action score
+  confidence: real('confidence').notNull(),             // 0–1
+  needsCheck: integer('needs_check').notNull().default(0),
+  change: text('change', { enum: ['changed', 'cancelled'] }),
+  status: text('status', { enum: ['open', 'done', 'dismissed'] }).notNull().default('open'),
+  feedback: text('feedback', { enum: ['right', 'wrong'] }),
+  createdAt: text('created_at').notNull(),
+  doneAt: text('done_at'),
+}, (t) => [
+  uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
+  index('tasks_status_idx').on(t.status),
+]);
 
 // Phase 7 (phone spec §24.2): one status row per store receipt source (Lidl Plus, Albert Heijn…).
 export const receiptSources = sqliteTable('receipt_sources', {
@@ -579,6 +609,7 @@ export const schema = {
   mailAccounts,
   mailSenders,
   mailMessages,
+  tasks,
   purchases,
   purchaseItems,
   receiptSources,

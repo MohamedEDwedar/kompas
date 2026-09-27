@@ -1,0 +1,73 @@
+import { and, asc, count, desc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
+import type { Db } from '../db';
+import { mailMessages, tasks } from '../schema';
+
+// Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
+export type TaskRow = typeof tasks.$inferSelect;
+export type NewTask = Omit<typeof tasks.$inferInsert, 'id' | 'status' | 'feedback' | 'doneAt'>;
+
+/** One task per mail message (unique index): a second insert for the same mail returns null. */
+export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
+  const [r] = await db.insert(tasks).values(t).onConflictDoNothing().returning({ id: tasks.id });
+  return r?.id ?? null;
+}
+
+const shiftDay = (day: string, by: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + by);
+  return d.toISOString().slice(0, 10);
+};
+
+/** The open task a "changed or cancelled" mail refers to: same sender, starting on `day` ± 1 (the closest). */
+export async function findChangeTarget(db: Db, sender: string, day: string): Promise<TaskRow | null> {
+  const startDay = sql<string>`substr(${tasks.startsAt}, 1, 10)`;
+  const [row] = await db.select().from(tasks)
+    .where(and(eq(tasks.status, 'open'), eq(tasks.sender, sender), gte(startDay, shiftDay(day, -1)), lte(startDay, shiftDay(day, 1))))
+    .orderBy(sql`abs(julianday(${startDay}) - julianday(${day}))`, desc(tasks.id))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>): Promise<void> {
+  await db.update(tasks).set(patch).where(eq(tasks.id, id));
+}
+
+/** Open: by start or due date (no date last), then the most urgent. Done: the latest first. Dismissed: neither. */
+export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRow[]> {
+  const when = sql`coalesce(${tasks.startsAt}, ${tasks.dueAt})`;
+  const order = status === 'open'
+    ? [sql`${when} is null`, asc(when), desc(tasks.urgency), asc(tasks.id)]
+    : [desc(tasks.doneAt), desc(tasks.id)];
+  return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
+}
+
+export async function countOpenTasks(db: Db): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(tasks).where(eq(tasks.status, 'open'));
+  return r?.n ?? 0;
+}
+
+/** `done_at` is set when a task is done and cleared otherwise. */
+export async function setTaskStatus(db: Db, id: number, status: 'open' | 'done' | 'dismissed', now: Date): Promise<void> {
+  await db.update(tasks).set({ status, doneAt: status === 'done' ? now.toISOString() : null }).where(eq(tasks.id, id));
+}
+
+export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'wrong'): Promise<void> {
+  await db.update(tasks).set({ feedback }).where(eq(tasks.id, id));
+}
+
+/** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries). */
+export async function pendingTriage(db: Db, maxTries: number, limit: number): Promise<{ id: number; mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }[]> {
+  return db.select({ id: mailMessages.id, mailAccountId: mailMessages.mailAccountId, messageId: mailMessages.messageId, sender: mailMessages.sender, subject: mailMessages.subject, receivedAt: mailMessages.receivedAt })
+    .from(mailMessages)
+    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.triageTries, maxTries)))
+    .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.id))
+    .limit(limit);
+}
+
+export async function markTriaged(db: Db, mailMessageId: number, now: Date): Promise<void> {
+  await db.update(mailMessages).set({ triagedAt: now.toISOString() }).where(eq(mailMessages.id, mailMessageId));
+}
+
+export async function bumpTriageTries(db: Db, mailMessageId: number): Promise<void> {
+  await db.update(mailMessages).set({ triageTries: sql`${mailMessages.triageTries} + 1` }).where(eq(mailMessages.id, mailMessageId));
+}
