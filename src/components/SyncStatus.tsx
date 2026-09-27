@@ -18,7 +18,7 @@ const TEXT_TONE: Partial<Record<'ok' | 'syncing' | 'stale' | 'error' | 'never', 
   error: 'over',
 };
 
-// `light`: `.screen.sky .sync{color:rgba(255,255,255,.85)}` — on the Today sky the text is white 85 %; the dot keeps its tone.
+// `light`: `.screen.sky .sync` (white at 85 %) — on the Today sky the text is white 85 %; the dot keeps its tone.
 export function SyncStatus({ state, text, light }: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string; light?: boolean }) {
   const { color } = useTheme();
   const onSky = tint(palette.light['on-brand'], 0.85);

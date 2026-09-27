@@ -72,7 +72,8 @@ test('MiniBars scales every bar against the largest value', async () => {
 
 // `.fig{display:flex;flex-direction:column;gap:2px}`: the kicker, figure and meta lines are the gapped column.
 test('FigureTile spaces its lines 2 px apart', async () => {
-  const { getByTestId } = await render(<FigureTile kicker="Saldo" cents={100}><FigureMeta>gisteren</FigureMeta></FigureTile>);
+  const META = 'gisteren';
+  const { getByTestId } = await render(<FigureTile kicker="Saldo" cents={100}><FigureMeta>{META}</FigureMeta></FigureTile>);
   const column = getByTestId('figure-tile').children[0] as unknown as { props: { style: object } };
   expect(flat(column.props.style).gap).toBe(2);
 });
