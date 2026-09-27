@@ -1,10 +1,20 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { Bank } from '../Bank';
+import { withQueryClient } from '@/test-utils/query';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }) }));
+// Phase 5: outside demo the screen acts on the stored connection.
+const mockActions = { renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
+jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions }));
+const mockRealBank = jest.fn();
+jest.mock('@/hooks/useSettingsDemo', () => {
+  const actual = jest.requireActual('@/hooks/useSettingsDemo');
+  return { ...actual, useBank: (id: string) => (require('@/state/session').useSession.getState().demo ? actual.bankDetail(id, 'en') : mockRealBank(id)) };
+});
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same
 // reasoning as src/components/sheets/__tests__/sheets.test.tsx / TransactionDetail.test.tsx).
@@ -17,7 +27,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 test('lists demo-abnamro accounts in order with their kind chip and account line', async () => {
-  const { getByText } = await render(<Bank id="demo-abnamro" />);
+  const { getByText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
 
   const names = ['Current account', 'Savings account'].map((n) => getByText(n));
   // Both rendered before either's sibling — proves document order, not just presence.
@@ -31,7 +41,7 @@ test('lists demo-abnamro accounts in order with their kind chip and account line
 });
 
 test("the local 'Count' toggle starts from each account's inBudget", async () => {
-  const { getAllByLabelText } = await render(<Bank id="demo-abnamro" />);
+  const { getAllByLabelText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   const switches = getAllByLabelText('Count');
   expect(switches).toHaveLength(2);
   // demo-abnamro: current account inBudget true, savings inBudget false (useSettingsDemo.test.ts).
@@ -43,13 +53,13 @@ test("the local 'Count' toggle starts from each account's inBudget", async () =>
 });
 
 test('Renew consent toasts', async () => {
-  const { getByText } = await render(<Bank id="demo-abnamro" />);
+  const { getByText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   fireEvent.press(getByText('Renew consent'));
   expect(useOverlay.getState().toast?.text).toBe('Opens ABN AMRO in the browser');
 });
 
 test('Disconnect opens the disconnect dialog whose danger action closes it and toasts', async () => {
-  const { getByText } = await render(<Bank id="demo-abnamro" />);
+  const { getByText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   fireEvent.press(getByText('Disconnect'));
 
   const dialog = useOverlay.getState().dialog;
@@ -68,6 +78,39 @@ test('Disconnect opens the disconnect dialog whose danger action closes it and t
 
 test('outside demo a demo bank id shows nothing (real bank details arrive with Phase 5)', async () => {
   useSession.setState({ demo: false });
-  const { queryByTestId } = await render(<Bank id="demo-abnamro" />);
+  const { queryByTestId } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   expect(queryByTestId('screen-settings-bank')).toBeNull();
+});
+
+describe('outside demo (Phase 5)', () => {
+  const detail = {
+    name: 'ING', validUntil: 'Consent valid until 12 Mar 2027', requestsToday: 'Bank requests today: 1 of 4', connectionId: 7,
+    aspsp: { name: 'ING', country: 'NL' }, status: { label: 'connected', tone: 'fine' as const },
+    accounts: [{ id: 31, name: 'Betaalrekening', kindLabel: 'current', ibanMasked: 'NL•• •••• 1234', updated: '14:02', balanceCents: 1000, inBudget: true }],
+  };
+  beforeEach(() => { useSession.setState({ demo: false }); mockRealBank.mockReturnValue(detail); Object.values(mockActions).forEach((m) => m.mockClear()); });
+
+  test('Meetellen stores the account choice', async () => {
+    const { getByLabelText } = await render(withQueryClient(<Bank id="7" />));
+    await fireEvent.press(getByLabelText('Count'));
+    expect(mockActions.setInBudget).toHaveBeenCalledWith(31, false);
+  });
+
+  test('renew opens the bank with this connection', async () => {
+    const { getByText } = await render(withQueryClient(<Bank id="7" />));
+    await fireEvent.press(getByText('Renew consent'));
+    expect(mockActions.renew).toHaveBeenCalledWith(7, { name: 'ING', country: 'NL' });
+    expect(useOverlay.getState().toast?.text).toBe('Opens ING in the browser');
+  });
+
+  test('disconnect removes the connection and goes back to the bank list', async () => {
+    const { getByText } = await render(withQueryClient(<Bank id="7" />));
+    await fireEvent.press(getByText('Disconnect'));
+    const props = useOverlay.getState().dialog?.props as { title: string; actions: { onPress: () => void }[] };
+    expect(props.title).toBe('Disconnect ING?');
+    await props.actions[1].onPress();
+    expect(mockActions.disconnect).toHaveBeenCalledWith(7);
+    expect(mockReplace).toHaveBeenCalledWith('/settings/banks');
+    expect(useOverlay.getState().toast?.text).toBe('Disconnected');
+  });
 });

@@ -15,8 +15,10 @@ import { color as palette } from '@theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useBank, type BankAccountRow } from '@/hooks/useSettingsDemo';
+import { useBankActions } from '@/hooks/useBankConnect';
+import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { disconnectBank, accountLine } from '@/i18n/compose';
+import { opensInBrowser, disconnectBank, accountLine } from '@/i18n/compose';
 
 // The `.switch` knob alone (Screen/SettingsBank's rows put it beside a bare "Meetellen" label inline
 // in the row, prototype/parts/4-insights-settings.html:164-165) — unlike Switch.tsx, which always
@@ -63,6 +65,11 @@ export function Bank({ id }: { id: string }) {
   const { color, space } = useTheme();
   const { openDialog, closeDialog, showToast } = useOverlay();
   const bank = useBank(id);
+  // Phase 5: a stored connection (numeric id outside demo) acts for real; the demo's two banks stay local.
+  const demo = useSession((s) => s.demo);
+  const actions = useBankActions();
+  const real = !demo && bank?.connectionId != null;
+  const fail = (e: unknown) => { log.error('bank action failed', String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); };
 
   // Demo-only local toggle (task-4-brief.md: "in the demo toggling only flips local state") — reset
   // when navigating to a different bank id.
@@ -80,14 +87,19 @@ export function Bank({ id }: { id: string }) {
         <StatusCard
           style={{ marginTop: 16 }}
           title={bank.name}
-          chip={{ label: t('verbonden', lang), status: 'fine' }}
+          chip={bank.status ? { label: bank.status.label, status: bank.status.tone } : { label: t('verbonden', lang), status: 'fine' }}
           meta={bank.validUntil}
         />
 
         <SectionHeader title={t('rekeningen', lang)} />
         <List card>
           {bank.accounts.map((account, i) => (
-            <AccountRow key={i} account={account} checked={checked[i] ?? account.inBudget} onToggle={() => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))} />
+            <AccountRow
+              key={i}
+              account={account}
+              checked={real ? account.inBudget : checked[i] ?? account.inBudget}
+              onToggle={real ? () => { actions.setInBudget(account.id!, !account.inBudget).catch(fail); } : () => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))}
+            />
           ))}
         </List>
 
@@ -97,7 +109,11 @@ export function Bank({ id }: { id: string }) {
           label={t('vernieuw-toestemming', lang)}
           variant="secondary"
           style={{ marginTop: 24 }}
-          onPress={() => showToast(t('opent-abn-amro-in-de-browser', lang))}
+          onPress={() => {
+            if (!real) return showToast(t('opent-abn-amro-in-de-browser', lang));
+            showToast(opensInBrowser(bank.name, lang));
+            actions.renew(bank.connectionId!, bank.aspsp!).catch(fail);
+          }}
         />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
           {t('je-logt-in-bij-abn-amro-kompas-ziet-alleen-je-be', lang)}
@@ -114,7 +130,22 @@ export function Bank({ id }: { id: string }) {
             body: t('nieuwe-transacties-komen-niet-meer-binnen-je-bes', lang),
             actions: [
               { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('verbreken', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('verbinding-verbroken', lang)); } },
+              {
+                label: t('verbreken', lang),
+                variant: 'danger',
+                onPress: async () => {
+                  closeDialog();
+                  if (real) {
+                    try {
+                      await actions.disconnect(bank.connectionId!);
+                      router.replace('/settings/banks');
+                    } catch (e) {
+                      return fail(e);
+                    }
+                  }
+                  showToast(t('verbinding-verbroken', lang));
+                },
+              },
             ],
           })}
         />

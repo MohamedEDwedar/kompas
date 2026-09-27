@@ -6,11 +6,19 @@
 // the first frame). A real database goes through useSettingsData.ts's snapshot (settings rows, bank
 // sessions, accounts, receipts) and shows the truthful state, "Nog niets" where nothing is configured.
 import Constants from 'expo-constants';
+import { useQuery } from '@tanstack/react-query';
+import { getDb, type Db } from '@/data/db';
+import { goals } from '@/data/schema';
+import { getSetting } from '@/data/repos/settings';
+import { listConnections, type Connection } from '@/data/repos/bankConnections';
+import { bankClientFromStore } from '@/integrations/bank/credentials';
+import { cachedAspsps } from '@/integrations/bank/connect';
+import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, tr } from '@/i18n';
 import {
   accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
   photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
-  backupWhen,
+  backupWhen, bankRequestsToday, consentValidUntil,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
@@ -179,19 +187,21 @@ export function banksModel(lang: Lang): BanksModel {
   };
 }
 
-// Real data (closeout B): one row per live bank session, then the prototype's "Geïmporteerd (CAMT)" row
-// for accounts with no live link. Real bank detail screens arrive with Phase 5, so rows don't link yet.
+// Real data (closeout B, Phase 5): one row per connection, linking to its detail, then the prototype's
+// "Geïmporteerd (CAMT)" row for accounts with no live link.
 // Nothing at all reads "Nog niets" (the screen shows it inside the empty card).
 const DAY_MS = 86_400_000;
 export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): BanksModel {
   const linked = snap.connections.reduce((a, c) => a + c.accountCount, 0);
   const connections: BankConnection[] = snap.connections.map((c, i) => {
-    const days = Math.ceil((new Date(c.validUntil).getTime() - now.getTime()) / DAY_MS);
-    const status = days <= 0
+    const until = c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil;
+    const days = Math.ceil((new Date(until).getTime() - now.getTime()) / DAY_MS);
+    const status = days <= 0 || c.status === 'expired'
       ? { label: t('verlopen', lang), tone: 'over' as const }
       : days <= 7 ? { label: expiresInDays(days, lang), tone: 'tight' as const } : { label: t('verbonden', lang), tone: 'fine' as const };
-    const aspsp = aspspList().find((a) => a.id === c.bankKey);
-    return { id: `session-${c.id}`, name: aspsp?.name ?? c.bankKey ?? t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: null };
+    const aspsp = aspspList().find((a) => a.id === c.bankKey || a.name === c.aspspName);
+    // Phase 5: each connection opens its own detail screen (numeric id).
+    return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status, sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/banks/${c.id}` };
   });
   if (snap.unlinkedAccounts > 0) {
     connections.push({ id: 'camt', name: t('ge-mporteerd-camt', lang), tileColor: categoryColor('overig'), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
@@ -212,8 +222,14 @@ export function useBanks(): BanksModel | undefined {
 // ---------------------------------------------------------------------------------------------
 export interface BankAccountRow {
   name: string; kindLabel: string; ibanMasked: string; updated: string; balanceCents: number; goal?: string; inBudget: boolean;
+  // Phase 5 (real): the stored account, for Meetellen.
+  id?: number;
 }
-export interface BankDetail { name: string; validUntil: string; accounts: BankAccountRow[]; requestsToday: string }
+export interface BankDetail {
+  name: string; validUntil: string; accounts: BankAccountRow[]; requestsToday: string;
+  // Phase 5 (real): the connection behind the screen, its bank and status (the demo is always connected).
+  connectionId?: number; aspsp?: { name: string; country: string }; status?: { label: string; tone: 'fine' | 'tight' | 'over' };
+}
 
 const BANK_PROVIDER: Record<string, string> = { 'demo-abnamro': 'abnamro', 'demo-bunq': 'bunq' };
 const BANK_NAME: Record<string, string> = { 'demo-abnamro': 'ABN AMRO', 'demo-bunq': 'bunq' };
@@ -248,7 +264,56 @@ export function bankDetail(id: string, lang: Lang): BankDetail | null {
 // reached by hand is not found rather than showing demo accounts.
 export function useBank(id: string): BankDetail | null {
   const lang = useSession((s) => s.lang);
-  return useSession((s) => s.demo) ? bankDetail(id, lang) : null;
+  const demo = useSession((s) => s.demo);
+  const now = useClock();
+  const real = useQuery({
+    queryKey: ['bankDetail', id, lang],
+    queryFn: async () => {
+      const input = await loadRealBank(getDb(), Number(id), now);
+      return input ? realBankDetail(input, now, lang) : null;
+    },
+    enabled: !demo && /^\d+$/.test(id),
+  });
+  return demo ? bankDetail(id, lang) : real.data ?? null;
+}
+
+// Phase 5: one stored connection, the goals its savings accounts carry, and today's bank requests.
+export interface RealBankInput { connection: Connection; goals: { savingsAccountId: number | null; label: string }[]; callsToday: number }
+export async function loadRealBank(db: Db, id: number, now: Date): Promise<RealBankInput | null> {
+  const connection = (await listConnections(db, now)).find((c) => c.id === id);
+  if (!connection) return null;
+  const goalRows = await db.select({ savingsAccountId: goals.savingsAccountId, label: goals.label }).from(goals);
+  const first = connection.accounts[0];
+  const log = first ? (await getSetting<CallLog>(db, `bank.calls.${id}.${first.id}`)) ?? {} : {};
+  return { connection, goals: goalRows, callsToday: callsToday(log, now) };
+}
+export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDetail {
+  const c = i.connection;
+  const status = c.status === 'expired' || c.status === 'revoked'
+    ? { label: t('verlopen', lang), tone: 'over' as const }
+    : c.status === 'expiring' ? { label: expiresInDays(Math.max(1, Math.ceil((Date.parse(c.validUntil.length === 10 ? `${c.validUntil}T23:59:59Z` : c.validUntil) - now.getTime()) / DAY_MS)), lang), tone: 'tight' as const }
+    : { label: t('verbonden', lang), tone: 'fine' as const };
+  return {
+    name: c.aspspName,
+    validUntil: consentValidUntil(c.validUntil, lang),
+    accounts: c.accounts.map((a) => {
+      const savings = a.accountKind === 'savings';
+      return {
+        id: a.id,
+        name: a.name || (savings ? t('spaarrekening', lang) : t('betaalrekening', lang)),
+        kindLabel: savings ? t('spaar', lang) : t('betaal', lang),
+        ibanMasked: a.ibanMasked,
+        updated: a.balanceAsOf ? formatTime(a.balanceAsOf) : '—',
+        balanceCents: a.balanceCents ?? 0,
+        goal: i.goals.find((g) => g.savingsAccountId === a.id)?.label,
+        inBudget: a.inBudget,
+      };
+    }),
+    requestsToday: bankRequestsToday(i.callsToday, 4, lang),
+    connectionId: c.id,
+    aspsp: { name: c.aspspName, country: c.aspspCountry },
+    status,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -258,7 +323,7 @@ export function useBank(id: string): BankDetail | null {
 // above: the seven demo ASPSPs and their tile colours are the task-4 brief's own fixed list, no
 // real aggregator/ASPSP list exists yet.
 // ---------------------------------------------------------------------------------------------
-export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean }
+export interface AspspListing { id: string; name: string; tileColor: string; linked?: boolean; country?: string }
 // `linked` ids: the demo links ABN AMRO; a real database marks the banks with a live session.
 export function aspspList(linkedIds: string[] = ['abnamro']): AspspListing[] {
   return [
@@ -271,10 +336,26 @@ export function aspspList(linkedIds: string[] = ['abnamro']): AspspListing[] {
     { id: 'asn', name: 'ASN Bank', tileColor: categoryColor('wonen') },
   ].map((a) => (linkedIds.includes(a.id) ? { ...a, linked: true } : a));
 }
+const ASPSP_COLORS = ['uiteten', 'vervoer', 'vers', 'kleding', 'inkomen', 'wonen'] as const;
+// Outside demo (Phase 5): the aggregator's live list once an Enable Banking application is set up on this
+// phone (ids are the bank names), else the fixed list; the banks already connected carry "al gekoppeld".
 export function useAspsps(): AspspListing[] {
   const demo = useSession((s) => s.demo);
   const snap = useSettingsSnapshot();
-  return demo ? aspspList() : aspspList((snap?.connections ?? []).flatMap((c) => (c.bankKey ? [c.bankKey] : [])));
+  const now = useClock();
+  const live = useQuery({
+    queryKey: ['aspsps'],
+    queryFn: async () => {
+      const client = await bankClientFromStore({ fetch: (...a) => fetch(...a), now: () => now });
+      return client ? cachedAspsps(getDb(), client, now) : null;
+    },
+    enabled: !demo,
+    staleTime: 3_600_000,
+  });
+  if (demo) return aspspList();
+  const connected = (snap?.connections ?? []).map((c) => c.aspspName);
+  if (!live.data) return aspspList((snap?.connections ?? []).flatMap((c) => (c.bankKey ? [c.bankKey] : [])));
+  return live.data.map((a, i) => ({ id: a.name, name: a.name, country: a.country, tileColor: i === 0 && /^abn\s*amro/i.test(a.name) ? brand() : categoryColor(ASPSP_COLORS[i % ASPSP_COLORS.length]), ...(connected.includes(a.name) && { linked: true }) }));
 }
 
 // ---------------------------------------------------------------------------------------------

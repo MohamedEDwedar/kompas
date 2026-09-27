@@ -8,6 +8,9 @@ export interface BankConnectionRow {
   bankKey: string | null;
   validUntil: string;
   accountCount: number;
+  // Phase 5: the bank's own name and the stored status (a 401 marks it expired before its date).
+  aspspName: string;
+  status: string;
 }
 
 // Settings → Banken on real data: one row per connection that is not revoked (Phase 5: bank_connections),
@@ -19,7 +22,7 @@ export async function listBankConnections(db: Db): Promise<BankConnectionRow[]> 
   ]);
   return rows.map((c) => {
     const mine = accs.filter((a) => a.connectionId === c.id);
-    return { id: c.id, bankKey: mine[0]?.provider ?? null, validUntil: c.validUntil, accountCount: mine.length };
+    return { id: c.id, bankKey: mine[0]?.provider ?? null, validUntil: c.validUntil, accountCount: mine.length, aspspName: c.aspspName, status: c.status };
   });
 }
 
