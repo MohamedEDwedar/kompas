@@ -17,11 +17,11 @@ import { callsToday, type CallLog } from '@/services/sync/throttle';
 import { t, tr } from '@/i18n';
 import {
   accountsCount, activeCount, apiKeyFor, camtAccounts, connectionsCount, connectionsSummary, expiresInDays, languageTheme, lastBackup, moreItems,
-  photoReceipts, quietHoursValue, receiptSourcesState, tabBadge,
+  photoReceipts, quietHoursValue, receiptSourcesState, tabBadge, lastSyncReceipts, mailOrders,
   backupWhen, bankRequestsToday, consentValidUntil,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
-import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
+import { amsterdamDay, formatDay, formatTime, relativeDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
 import { categoryColor } from '@/lib/theme';
@@ -107,7 +107,7 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
   const nothing = t('nog-niets', lang);
   switch (key) {
     case 'banks': return r.snap.connections.length ? connectionsCount(r.snap.connections.length, lang) : nothing;
-    case 'receipts': return receiptSourcesState(false, false, false, lang);
+    case 'receipts': return receiptSourcesState(!!r.snap.receiptSources.lidl, !!r.snap.receiptSources.ah, false, lang);
     case 'mail': return nothing;
     case 'ai': return r.snap.ai.categorise ? providerName(r.snap.ai.categorise.providerId) : nothing;
     case 'import': return tr('CAMT', lang);
@@ -363,6 +363,8 @@ export function useAspsps(): AspspListing[] {
 // ---------------------------------------------------------------------------------------------
 export interface ReceiptSourceRow {
   name: string; status?: string; sub: string; action?: { label: string; kind: 'logout' | 'login' | 'manage' };
+  // Phase 7: the chip's tone (a failing store is 'tight') and the store the row's action is for.
+  tone?: 'fine' | 'tight'; source?: 'lidl' | 'ah' | 'jumbo';
 }
 export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
   return [
@@ -377,20 +379,35 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
 // and Albert Heijn read "niet ingelogd" (their login flows arrive with those phases), Jumbo keeps the
 // prototype's own not-logged-in row, the photo path counts this period's photo receipts, and e-mail shows
 // what it would read, without a count or a "verbonden" chip.
-export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang): ReceiptSourceRow[] {
+export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now: Date): ReceiptSourceRow[] {
+  // Phase 7: a logged-in store shows its last sync (a time today, else the day) and this period's receipts; a
+  // failing one the "fout" chip. Jumbo stays the prototype's row until Phase 9.
+  const store = (source: 'lidl' | 'ah', name: string): ReceiptSourceRow => {
+    const s = snap.receiptSources[source];
+    if (!s) return { name, sub: t('niet-ingelogd', lang), action: { label: t('inloggen', lang), kind: 'login' }, source };
+    const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync) : formatDay(amsterdamDay(new Date(s.lastSync)), 'nl');
+    return {
+      name, status: s.status === 'error' ? t('fout', lang) : t('ingelogd', lang), tone: s.status === 'error' ? 'tight' : 'fine',
+      sub: lastSyncReceipts(when, s.receipts, lang), action: { label: t('uitloggen', lang), kind: 'logout' }, source,
+    };
+  };
+  const mail = snap.receiptSources.mail;
   return [
-    { name: 'Lidl Plus', sub: t('niet-ingelogd', lang) },
-    { name: 'Albert Heijn', sub: t('niet-ingelogd', lang) },
-    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' } },
+    store('lidl', 'Lidl Plus'),
+    store('ah', 'Albert Heijn'),
+    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' }, source: 'jumbo' },
     { name: t('foto', lang), status: t('altijd-aan', lang), sub: photoReceipts(snap.photoReceipts, lang) },
-    { name: t('e-mail-2', lang), sub: t('bestellingen-van-goedgekeurde-afzenders', lang), action: { label: t('beheer', lang), kind: 'manage' } },
+    mail.connected
+      ? { name: t('e-mail-2', lang), status: t('verbonden', lang), tone: 'fine', sub: mailOrders(mail.orders, lang), action: { label: t('beheer', lang), kind: 'manage' } }
+      : { name: t('e-mail-2', lang), sub: t('bestellingen-van-goedgekeurde-afzenders', lang), action: { label: t('beheer', lang), kind: 'manage' } },
   ];
 }
 export function useReceiptSources(): ReceiptSourceRow[] | undefined {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const snap = useSettingsSnapshot();
-  return demo ? receiptSourcesModel(lang) : snap && realReceiptSourcesModel(snap, lang);
+  const now = useClock();
+  return demo ? receiptSourcesModel(lang) : snap && realReceiptSourcesModel(snap, lang, now);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T14:45:46.799Z",
+  "generated": "2026-09-27T14:59:18.344Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1018,
@@ -5651,6 +5651,36 @@
       "source": "/^Log in bij (.+); daarna keer je vanzelf terug\\.$/",
       "en": "Sign in at $1; you'll return here automatically.",
       "ar": "سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها."
+    },
+    {
+      "source": "/^laatste sync (\\d{1,2}:\\d{2}|\\d{1,2} [a-z]{3}|—) · 1 bon$/",
+      "en": "last sync $1 · 1 receipt",
+      "ar": "آخر مزامنة $1 · إيصال واحد"
+    },
+    {
+      "source": "/^laatste sync (\\d{1,2}:\\d{2}|\\d{1,2} [a-z]{3}|—) · 2 bonnen$/",
+      "en": "last sync $1 · 2 receipts",
+      "ar": "آخر مزامنة $1 · إيصالان"
+    },
+    {
+      "source": "/^laatste sync (\\d{1,2}:\\d{2}|\\d{1,2} [a-z]{3}|—) · ([3-9]|10) bonnen$/",
+      "en": "last sync $1 · $2 receipts",
+      "ar": "آخر مزامنة $1 · $2 إيصالات"
+    },
+    {
+      "source": "/^laatste sync (\\d{1,2}:\\d{2}|\\d{1,2} [a-z]{3}|—) · (\\d+) bonnen$/",
+      "en": "last sync $1 · $2 receipts",
+      "ar": "آخر مزامنة $1 · $2 إيصالًا"
+    },
+    {
+      "source": "/^bestellingen van goedgekeurde afzenders · (\\d+) deze periode$/",
+      "en": "orders from approved senders · $1 this period",
+      "ar": "طلبات من مرسلين معتمدين · $1 هذه الفترة"
+    },
+    {
+      "source": "/^(.+) gekoppeld$/",
+      "en": "$1 connected",
+      "ar": "تم ربط $1"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

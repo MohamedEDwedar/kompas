@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { Receipts } from '../Receipts';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
@@ -77,5 +77,43 @@ describe('outside demo', () => {
     const { findByText, getAllByText } = await render(withQueryClient(<Receipts />));
     expect(await findByText('مسح بالكاميرا · 0 إيصالًا هذه الفترة')).toBeTruthy();
     expect(getAllByText('غير مسجّل الدخول')).toHaveLength(2);
+  });
+});
+
+// Phase 7 Task 7: outside demo the stores' buttons log in (the WebView, then a sync) and out.
+const mockLogin = jest.fn(async (_ctx: unknown) => undefined);
+const mockLogout = jest.fn(async () => undefined);
+jest.mock('@/integrations/receipts/registry', () => ({ sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : 'Albert Heijn', login: mockLogin, logout: mockLogout }) }));
+const mockSync = jest.fn(async (_t: string) => ({}));
+jest.mock('@/services/sync/appSync', () => ({ runAppSync: (t: string) => mockSync(t) }));
+
+describe('store logins outside demo', () => {
+  beforeEach(() => { useSession.setState({ demo: false, lang: 'en' }); mockLogin.mockClear(); mockLogout.mockClear(); mockSync.mockClear(); });
+
+  test('"Sign in" on Lidl Plus runs its login, syncs and says it is connected', async () => {
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    const [lidl] = await findAllByText('Sign in');
+    await act(async () => { fireEvent.press(lidl); });
+    expect(mockLogin).toHaveBeenCalledTimes(1);
+    expect(mockSync).toHaveBeenCalledWith('manual');
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Lidl Plus connected');
+  });
+
+  test('a logged-in store shows its last sync and "Sign out" logs it out', async () => {
+    const { upsertSourceRow } = require('@/data/repos/receiptSources');
+    await upsertSourceRow(mockDb, { sourceId: 'ah', status: 'ok', lastSync: '2026-09-05T08:00:00Z' });
+    const { findByText } = await render(withQueryClient(<Receipts />));
+    expect(await findByText('last sync 5 Sep · 0 receipts')).toBeTruthy();
+    await act(async () => { fireEvent.press(await findByText('Sign out')); });
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  test('a cancelled login says nothing', async () => {
+    mockLogin.mockRejectedValueOnce(new Error('cancelled'));
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    require('@/state/overlay').useOverlay.setState({ toast: null });
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
+    expect(mockSync).not.toHaveBeenCalled();
+    expect(require('@/state/overlay').useOverlay.getState().toast).toBeNull();
   });
 });

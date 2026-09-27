@@ -604,3 +604,9 @@ export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met 
 
 // Phase 7: the store login screen's header ("Log in bij Jumbo; daarna keer je vanzelf terug.") for any store.
 export const loginAt = (store: string, lang?: Lang) => named('Log in bij NAME; daarna keer je vanzelf terug.', store, lang);
+
+// Phase 7 Settings → Bonnen: a store's last sync ("13:58" today, else "5 sep"; "—" before the first) and its
+// receipts this period; mail's orders this period; the toast after a store login.
+export const lastSyncReceipts = (whenNl: string, n: number, lang?: Lang) => tr(`laatste sync ${whenNl} · ${n} ${plural(n, 'bon', 'bonnen')}`, lang);
+export const mailOrders = (n: number, lang?: Lang) => tr(`bestellingen van goedgekeurde afzenders · ${n} deze periode`, lang);
+export const storeConnected = (store: string, lang?: Lang) => named('NAME gekoppeld', store, lang);
