@@ -17,6 +17,7 @@ import m0012 from './0012_perfect_brother_voodoo.sql';
 import m0013 from './0013_stale_retro_girl.sql';
 import m0014 from './0014_windy_tempest.sql';
 import m0015 from './0015_brown_black_crow.sql';
+import m0016 from './0016_charming_baron_zemo.sql';
 
   export default {
     journal,
@@ -36,7 +37,8 @@ m0011,
 m0012,
 m0013,
 m0014,
-m0015
+m0015,
+m0016
     }
   }
   

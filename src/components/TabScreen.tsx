@@ -12,7 +12,9 @@ import { useTheme } from '@/lib/theme';
 // white with glass buttons, the header drops its title, and the scroll sits on paper with the screen's own
 // <Sky> drawn first inside it.
 // `onRefresh` (Phase 5, Today outside demo): pull to refresh runs a sync.
-export function TabScreen({ testID, title, sync, settings, sky, children, onRefresh, refreshing = false }: { testID?: string; title: string; sync?: ReactNode; settings?: boolean; sky?: 'on' | 'negative'; children: ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
+const END_MARGIN = 600;
+
+export function TabScreen({ testID, title, sync, settings, sky, children, onRefresh, refreshing = false, onEndReached }: { testID?: string; title: string; sync?: ReactNode; settings?: boolean; sky?: 'on' | 'negative'; children: ReactNode; onRefresh?: () => void; refreshing?: boolean; onEndReached?: () => void }) {
   const icons = useHeaderIcons(settings);
   const { color, space } = useTheme();
   return (
@@ -25,6 +27,9 @@ export function TabScreen({ testID, title, sync, settings, sky, children, onRefr
         testID="tab-scroll"
         style={sky ? { backgroundColor: color.paper } : undefined}
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
+        // Phase 9: a long list (Transactions) asks for its next slice when the scroll nears the end.
+        onScroll={onEndReached ? ({ nativeEvent: e }) => { if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - END_MARGIN) onEndReached(); } : undefined}
+        scrollEventThrottle={onEndReached ? 200 : undefined}
         refreshControl={onRefresh ? <RefreshControl testID="tab-refresh" refreshing={refreshing} onRefresh={onRefresh} tintColor={color.brand} colors={[color.brand]} /> : undefined}
       >
         {children}

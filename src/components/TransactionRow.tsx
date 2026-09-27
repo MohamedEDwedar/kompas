@@ -40,7 +40,7 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
   const { color, size } = useTheme();
   const separator = useContext(ListSeparatorContext);
   return (
-    <Press onPress={onPress} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
+    <Press testID={`tx-row-${tx.id}`} onPress={onPress} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
       <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} neutral={color['ink-3']} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

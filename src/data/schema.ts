@@ -61,6 +61,8 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
   // Phase 3: paid fixed costs per cycle are found by commitment.
   index('transactions_commitment_idx').on(t.commitmentId),
+  // Phase 9 (§19): Transactions filtered to one account (the Rekening chip, the per-account bank sync).
+  index('transactions_account_booking_idx').on(t.accountId, t.bookingDate),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -118,6 +120,8 @@ export const receiptItems = sqliteTable('receipt_items', {
   needsReview: integer('needs_review').notNull().default(0),
 }, (t) => [
   index('receipt_items_receipt_id_idx').on(t.receiptId),
+  // Phase 9 (§19): a product's lines (the product page, price history, the basket).
+  index('receipt_items_product_idx').on(t.productId),
 ]);
 
 export const itemKindCache = sqliteTable('item_kind_cache', {
