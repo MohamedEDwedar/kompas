@@ -32,11 +32,18 @@ jest.mock('@/data/repos/settings', () => ({
 // Screen-reader focus (AccessibilityInfo.setAccessibilityFocus on a node's tag; a no-op on web).
 const mockFocus = jest.fn();
 jest.mock('@/lib/a11yFocus', () => ({ a11yFocus: (n: unknown) => mockFocus(n) }));
+// The OS reduced-motion flag, as useDur reports it (every --dur-* token 0 while it is on).
+let mockReducedMotion = false;
+jest.mock('@/lib/motion', () => {
+  const { dur } = jest.requireActual('@theme');
+  return { useDur: (name: string) => (mockReducedMotion ? 0 : dur[name]) };
+});
 
 const onClose = jest.fn(() => { calls.push('close'); });
 beforeEach(() => {
   mockPath = '/';
   mockSaved = null;
+  mockReducedMotion = false;
   calls.length = 0;
   jest.clearAllMocks();
   useSession.setState({ lang: 'nl', demo: false });
@@ -265,13 +272,52 @@ test('Arabic: the panel is anchored at the start edge (the right of the screen);
 const chevTransform = (r: R, g: string) => StyleSheet.flatten(r.getByTestId(`drawer-group-chev-${g}`).props.style)?.transform;
 test('the chevron: toward the end while closed, down while open; mirrored in Arabic', async () => {
   const ltr = await renderDrawer();
-  expect(chevTransform(ltr, 'plan') ?? []).toEqual([]);
+  expect(chevTransform(ltr, 'plan')).toEqual([{ rotate: '0deg' }]);
   expect(chevTransform(ltr, 'overview')).toEqual([{ rotate: '90deg' }]);
   await act(async () => { ltr.unmount(); });
   useSession.setState({ lang: 'ar' });
   const rtl = await renderDrawer();
-  expect(chevTransform(rtl, 'plan')).toEqual([{ scaleX: -1 }]);
+  expect(chevTransform(rtl, 'plan')).toEqual([{ scaleX: -1 }, { rotate: '0deg' }]);
   expect(chevTransform(rtl, 'overview')).toEqual([{ scaleX: -1 }, { rotate: '90deg' }]);
+});
+
+// 1-head.html `.drawer .drawer-group-title .chev{transition:transform var(--dur-row)}`: the quarter turn eases over
+// dur.row (180 ms); with reduced motion (every --dur-* 0) it jumps.
+const chevDeg = (r: R, g: string) => parseFloat(String((chevTransform(r, g) as { rotate?: string }[]).find((x) => x.rotate)?.rotate));
+test('the chevron turns over dur.row when its group opens and closes', async () => {
+  const r = await renderDrawer();
+  jest.useFakeTimers();
+  try {
+    expect(chevDeg(r, 'plan')).toBe(0);
+    await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+    await act(async () => { jest.advanceTimersByTime(90); });
+    const mid = chevDeg(r, 'plan');
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(90);
+    await act(async () => { jest.advanceTimersByTime(200); });
+    expect(chevDeg(r, 'plan')).toBe(90);
+    await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+    await act(async () => { jest.advanceTimersByTime(90); });
+    expect(chevDeg(r, 'plan')).toBeGreaterThan(0);
+    await act(async () => { jest.advanceTimersByTime(200); });
+    expect(chevDeg(r, 'plan')).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('with reduced motion the chevron jumps to its turn', async () => {
+  mockReducedMotion = true;
+  const r = await renderDrawer();
+  jest.useFakeTimers();
+  try {
+    await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
+    expect(chevDeg(r, 'plan')).toBe(90);
+    await act(async () => { fireEvent.press(r.getByTestId('drawer-group-overview')); });
+    expect(chevDeg(r, 'overview')).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 // Wiring: the drawer is the overlay store's 'menu' sheet (prototype id sh-menu, so `?sheet=sh-menu` opens it for

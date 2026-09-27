@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Animated, Easing, ScrollView, View } from 'react-native';
 import { useRouter, usePathname, type Href } from 'expo-router';
 import { Txt } from '../primitives/Txt';
 import { Press } from '../primitives/Pressable';
 import { Icon, ICON_SM } from '../Icon';
 import { Brand } from '../Brand';
 import { useTheme } from '@/lib/theme';
+import { useDur } from '@/lib/motion';
 import { dirOf, t } from '@/i18n';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -88,12 +89,34 @@ export function Menu({ onClose, firstRowRef, onNavigate, onReady }: { onClose?: 
   );
 }
 
+// CSS's default `transition-timing-function: ease` (the .chev transition names none).
+const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+
 // .drawer-group-title: a 48 px button, the 13/18 semibold ink-2 title sitting low (12 px above, 4 below); a 16 px
 // ink-3 chevron at the end, toward the inline end while closed (mirrored in Arabic) and a quarter turn down while
-// open; while closed, the sum of the group's counts as the rows' brand pill before the chevron.
+// open, turning over dur.row (`.chev{transition:transform var(--dur-row)}`; instant with reduced motion, where
+// useDur is 0); while closed, the sum of the group's counts as the rows' brand pill before the chevron.
 function GroupTitle({ group, label, expanded, count, rtl, onPress }: { group: FeatureGroup; label: string; expanded: boolean; count: number; rtl: boolean; onPress: () => void }) {
   const { color, radius } = useTheme();
-  const turn = [...(rtl ? [{ scaleX: -1 }] : []), ...(expanded ? [{ rotate: '90deg' }] : [])];
+  const duration = useDur('row');
+  const target = expanded ? 1 : 0;
+  const quarter = useRef(new Animated.Value(target)).current;
+  // Animate only a real change: a mount already sits at its target.
+  const shown = useRef(target);
+  useEffect(() => {
+    if (shown.current === target) return;
+    shown.current = target;
+    if (!duration) {
+      quarter.setValue(target);
+      return;
+    }
+    // JS driver, like Switch: a 16 px icon for 180 ms, and web (the visual gate) has no native driver anyway.
+    const anim = Animated.timing(quarter, { toValue: target, duration, easing: CSS_EASE, useNativeDriver: false });
+    anim.start();
+    return () => anim.stop();
+  }, [quarter, target, duration]);
+  const rotate = quarter.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
+  const turn = [...(rtl ? [{ scaleX: -1 }] : []), { rotate }];
   return (
     <Press
       testID={`drawer-group-${group}`}
@@ -104,9 +127,9 @@ function GroupTitle({ group, label, expanded, count, rtl, onPress }: { group: Fe
     >
       <Txt style="kicker" weight="600" color={color['ink-2']} numberOfLines={1} textStyle={{ flex: 1 }}>{label}</Txt>
       {!expanded && count > 0 && <CountPill testID={`drawer-group-badge-${group}`} count={count} />}
-      <View testID={`drawer-group-chev-${group}`} style={{ transform: turn.length ? turn : undefined }}>
+      <Animated.View testID={`drawer-group-chev-${group}`} style={{ transform: turn }}>
         <Icon name="chev-r" size={ICON_SM} color={color['ink-3']} />
-      </View>
+      </Animated.View>
     </Press>
   );
 }
