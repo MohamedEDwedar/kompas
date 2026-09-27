@@ -3,7 +3,9 @@ import { pendingPurchaseCents } from './purchases';
 import type { Db } from '../db';
 import { accounts, cashLog, categories, commitments, incomeSources, transactions, wishlist } from '../schema';
 import type { Cycle } from '@/engine/cycle';
-import type { CycleInputs } from '@/engine/budget';
+import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
+import type { PlanInputs } from '@/engine/plan';
+import { receiptKindTotals } from './leaks';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { planTotals } from './plan';
 import { listBudgetsWithSpend } from './budgets';
@@ -82,4 +84,21 @@ export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
   if (!savings.length) return 0;
   const rows = await db.select({ amountCents: transactions.amountCents, iban: transactions.counterpartyIban }).from(transactions).where(and(inCycle(cycle), lt(transactions.amountCents, 0)));
   return rows.filter((r) => r.iban && savings.includes(r.iban)).reduce((a, r) => a - r.amountCents, 0);
+}
+
+/**
+ * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the §11.2 totals, the fixed costs due in it,
+ * and per budget its limit, six-cycle median and Nibud reference. Groceries carry the snack share (snacks, drinks,
+ * alcohol, ready meals) from the previous, complete cycle's receipts.
+ */
+export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Promise<PlanInputs> {
+  const inputs = await loadCycleInputs(db, cycle);
+  const q = cycleQuantities(inputs);
+  const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
+  const snackShareCents = (await receiptKindTotals(db, previous)).reduce((a, k) => a + k.totalCents, 0);
+  return {
+    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedDueCents, provisionsCents: q.provisionsMonthlyCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
+    commitments: inputs.commitments.filter((c) => dueDate(c, cycle) != null).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents })),
+    categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === 'boodschappen' && snackShareCents > 0 && { snackShareCents }) })),
+  };
 }

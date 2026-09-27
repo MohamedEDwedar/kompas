@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
 import { occurrenceFrom } from '@/engine/occurrence';
+import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCandidates } from '@/data/repos/candidates';
 import { listCommitmentDetails } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
-import { loadCycleInputs } from '@/data/repos/engineInputs';
+import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
 import { listGoals } from '@/data/repos/goals';
 import { cycleLeaks } from '@/data/repos/leaks';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -36,6 +37,7 @@ async function categoryId(ctx: ToolCtx, key: string): Promise<number> {
 async function analytics(ctx: ToolCtx): Promise<AnalyticsInput> {
   return loadAnalyticsInput(ctx.db, cycleAt(ctx, 0));
 }
+const planInputs = (ctx: ToolCtx) => loadPlanInputs(ctx.db, cycleAt(ctx, 0), cycleAt(ctx, -1));
 const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
 const treeOut = (n: TreeNode, depth: number): object => ({
   key: n.key, label: n.label, total_cents: n.totalCents, share_of_parent: Math.round(n.shareOfParent * 1000) / 1000, count: n.count,
@@ -295,6 +297,46 @@ defineTool({
     return envelope(ctx, cycle_offset, {
       from_cycle: i.cycles[dataStart(i)]?.start ?? null,
       rows: keys.map((k) => { const r = receiptCoverage(i, idx, k); return { category: k, covered_cents: r.coveredCents, total_cents: r.totalCents, share: Math.round(r.share * 1000) / 1000 }; }),
+    });
+  },
+});
+
+defineTool({
+  name: 'simulate_plan',
+  description: 'What-if for the current pay cycle, without saving anything: change budget limits by delta_cents per category key (negative = spend less), drop fixed costs by label, optionally another monthly savings amount. Returns free money and per day before and after, in integer cents; gap_cents > 0 means the plan does not fit the income.',
+  input: z.object({
+    changes: z.array(z.object({ category: z.string(), delta_cents: z.number().int() }).strip()).max(20).default([]),
+    commitment_removals: z.array(z.string()).max(20).default([]),
+    savings_cents: z.number().int().min(0).optional(),
+  }).strip(),
+  run: async (a, ctx) => {
+    const i = await planInputs(ctx);
+    for (const ch of a.changes) if (!i.categories.some((c) => c.key === ch.category)) throw new Error(`unknown budget category ${ch.category}; use a key from get_reference_budgets`);
+    const ids = a.commitment_removals.map((label) => {
+      const c = i.commitments.find((x) => x.label.toLowerCase() === label.trim().toLowerCase());
+      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that is due this cycle`);
+      return c.id;
+    });
+    const before = simulatePlan(i, [], []);
+    const after = simulatePlan(i, a.changes.map((c) => ({ key: c.category, deltaCents: c.delta_cents })), ids, a.savings_cents);
+    return envelope(ctx, 0, {
+      free_cents: after.freeCents, per_day_cents: after.perDayCents, savings_cents: after.savingsCents, gap_cents: after.gapCents,
+      before: { free_cents: before.freeCents, per_day_cents: before.perDayCents },
+      limits: after.rows.map((r) => ({ category: r.key, limit_cents: r.limitCents })),
+    });
+  },
+});
+
+defineTool({
+  name: 'get_plan_proposal',
+  description: 'The plan generator\'s budget proposal for the current pay cycle: per category the current limit and the proposed one (integer cents) with the reason (baseline = six-cycle median, discretionary_cut, grocery_cut, floor = Nibud floor reached, protected). gap_cents is how far the medians overshoot the income after fixed costs, provisions and savings. Nothing is applied.',
+  input: z.object({}).strip(),
+  run: async (_a, ctx) => {
+    const p = proposePlan(await planInputs(ctx));
+    return envelope(ctx, 0, {
+      gap_cents: p.gapCents, remaining_gap_cents: p.explanation.remainingGapCents, buffer_on_track: p.explanation.bufferOnTrack,
+      rows: p.rows.map((r) => ({ category: r.key, current_cents: r.currentCents, proposed_cents: r.proposedCents, delta_cents: r.deltaCents, reason: r.reason })),
+      totals: { current_cents: p.totals.currentCents, proposed_cents: p.totals.proposedCents, delta_cents: p.totals.deltaCents },
     });
   },
 });

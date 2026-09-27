@@ -74,3 +74,20 @@ test('every read tool answers on the demo data, with as_of and a cycle, and pass
 test('every read tool describes itself with units and limits', () => {
   for (const def of registry.values()) expect({ name: def.name, ok: def.description.length > 30 }).toEqual({ name: def.name, ok: true });
 });
+
+// Phase 8 Task 6: what-if and the plan generator as tools (§11.7, §11.9, §13.4 "what should I do").
+test('simulate_plan: cancelling Netflix and eating out less frees exactly those amounts', async () => {
+  const base = await call('simulate_plan', {});
+  const gym = await call('simulate_plan', { changes: [{ category: 'uiteten', delta_cents: -2000 }], commitment_removals: ['netflix'] });
+  expect(gym.free_cents - base.free_cents).toBe(2000 + 1200);
+  expect(gym.before).toEqual({ free_cents: base.free_cents, per_day_cents: base.per_day_cents });
+  expect(gym.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents).toBe(base.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents - 2000);
+  expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringContaining('unknown fixed cost Nope') });
+});
+
+test('get_plan_proposal returns the generator\'s rows and its explanation', async () => {
+  const j = await call('get_plan_proposal');
+  expect(j.rows.length).toBeGreaterThan(0);
+  expect(j.rows[0]).toEqual(expect.objectContaining({ category: expect.any(String), current_cents: expect.any(Number), proposed_cents: expect.any(Number), reason: expect.any(String) }));
+  expect(j).toEqual(expect.objectContaining({ gap_cents: expect.any(Number), remaining_gap_cents: expect.any(Number), buffer_on_track: expect.any(Boolean) }));
+});

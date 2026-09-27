@@ -93,7 +93,7 @@ const NOUNS: Record<string, string> = {
   get_recurring_candidates: 'terugkerende-betalingen', check_purchase: 'aankoopcheck', get_reference_budgets: 'nibud-referentie', get_leaks: 'lekken',
   get_liabilities: 'openstaand', get_contracts: 'contracten', get_calendar: 'kalender', get_spend_tree: 'uitgavenboom', get_ranked: 'grootste-uitgaven',
   compare_cycles: 'periodes-vergelijken', get_movers: 'stijgers', get_patterns: 'patronen', get_receipt_coverage: 'bondekking', get_health_score: 'gezondheid',
-  simulate_plan: 'simulatie', add_to_wishlist: 'wensenlijst', log_cash: 'contant', acknowledge_alert: 'meldingen',
+  simulate_plan: 'simulatie', get_plan_proposal: 'voorstel', add_to_wishlist: 'wensenlijst', log_cash: 'contant', acknowledge_alert: 'meldingen',
 };
 // Mid-sentence nouns start lower case, except a name (Nibud).
 const KEEP_CASE = new Set(['nibud-referentie']);
