@@ -81,3 +81,17 @@ test('WishDecide: Laten gaan drops the wish', async () => {
   await act(async () => { fireEvent.press(getByText('Laten gaan')); });
   expect(mockDecide).toHaveBeenLastCalledWith({ id: 3, outcome: 'dropped' });
 });
+
+// Phase 6b Task 3: a shared product's title shows under the check and becomes the wish's name.
+test('a shared title shows on Check and carries into the Wish sheet', async () => {
+  useOverlay.setState({ sheet: { id: 'check' } });
+  const { getByText } = await renderSheet(<Check amountText="129,95" label="Nike Air Max 90" />);
+  expect(getByText('Nike Air Max 90')).toBeTruthy();
+  await fireEvent.press(getByText('Zet op wensenlijst'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'wish', props: { amountText: '129,95', categoryKey: null, label: 'Nike Air Max 90' } }));
+});
+
+test('Wish opens with the shared name filled in', async () => {
+  const { getByDisplayValue } = await renderSheet(<Wish amountText="129,95" label="Nike Air Max 90" />);
+  expect(getByDisplayValue('Nike Air Max 90')).toBeTruthy();
+});

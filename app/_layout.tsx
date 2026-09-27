@@ -5,6 +5,7 @@ import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
 import { DbGate } from '@/components/DbGate';
 import { NotificationTaps } from '@/components/NotificationTaps';
+import { ShareTarget } from '@/components/ShareTarget';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
@@ -22,6 +23,7 @@ export default function RootLayout() {
       <DbGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <NotificationTaps />
+        <ShareTarget />
       </DbGate>
       <OverlayHost />
     </AppProviders>

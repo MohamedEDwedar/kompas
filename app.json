@@ -62,6 +62,20 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#2557D6"
         }
+      ],
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain"
+            ]
+          }
+        }
       ]
     ],
     "experiments": {

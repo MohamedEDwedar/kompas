@@ -20,14 +20,14 @@ import { useAddWish } from '@/hooks/usePlanWrites';
 // prototype's "Geparkeerd tot 20 sep"; the "Wijzig" button is inert in the prototype too (no onclick there).
 // Outside demo (Phase 6b, §15.5) it parks the wish — from Check's "Zet op wensenlijst" with that amount and
 // category — and the decide line follows the amount (14 days from € 250). The link field keeps a URL.
-export function Wish({ amountText, categoryKey = null }: { amountText?: string; categoryKey?: string | null } = {}) {
+export function Wish({ amountText, categoryKey = null, label: sharedLabel }: { amountText?: string; categoryKey?: string | null; label?: string } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { closeSheet, showToast: toast } = useOverlay();
   const showToast = useActionToast();
   const add = useAddWish();
-  const [what, setWhat] = useState('');
+  const [what, setWhat] = useState(sharedLabel ?? '');
   const [amountCents, setAmountCents] = useState<number | null>(() => (amountText ? textToCents(amountText) : null));
   const [link, setLink] = useState('');
   const [error, setError] = useState<string | null>(null);

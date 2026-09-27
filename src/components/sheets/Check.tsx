@@ -7,6 +7,7 @@ import { AmountInput, textToCents } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
+import { useTheme } from '@/lib/theme';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
@@ -27,9 +28,11 @@ import { useActionToast } from '@/hooks/useActionToast';
 // sheet with the choice and the amount as typed (`categoryKey`/`amountText` props); without props it
 // starts on the prototype's defaults, "80" and Kleding — in demo only: outside demo it starts empty and
 // shows no verdict until an amount is typed.
-export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey?: string | null; amountText?: string }) {
+// Phase 6b Task 3: `label` is a product title shared into Kompas; it shows under the title and names the wish.
+export function Check({ categoryKey, amountText: amountTextProp, label }: { categoryKey?: string | null; amountText?: string; label?: string }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
+  const { color } = useTheme();
   const amountText = amountTextProp ?? (demo ? '80' : '');
   const { closeSheet, openSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
@@ -48,7 +51,7 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey }); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
       <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
@@ -66,6 +69,8 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
   return (
     <>
       <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
+      {/* A shared product title is the owner's own data, shown as it came. */}
+      {!!label && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{label}</Txt>}
       <View style={{ marginTop: 16 }}>
         <AmountInput valueCents={amountCents} onChange={(cents, typed) => { setAmountCents(cents); setText(typed); }} initialText={amountText} />
       </View>
@@ -74,9 +79,9 @@ export function Check({ categoryKey, amountText: amountTextProp }: { categoryKey
         valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,
-          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text }, true),
+          onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label }, true),
           // Dismissing the picker (scrim) is a cancelled select: back to Check, unchanged, amount as typed.
-          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text }, true),
+          onDismiss: () => openSheet('check', { categoryKey: catKey, amountText: text, label }, true),
         }, true)}
       />
       {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
