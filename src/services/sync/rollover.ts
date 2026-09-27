@@ -26,6 +26,13 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
   const payday = await getSetting<number>(db, 'payday');
   const salaryDates = await listSalaryDates(db);
   const today = toIso(now);
+  // An open row made before there was a payday (a calendar month), or before the payday changed, no longer
+  // starts a cycle: drop it rather than summarise the same days twice.
+  if (payday != null) {
+    for (const row of await db.select({ id: cycles.id, start: cycles.startDate }).from(cycles).where(eq(cycles.closed, 0))) {
+      if (cycleContaining(payday, row.start, salaryDates).start !== row.start) await db.delete(cycles).where(eq(cycles.id, row.id));
+    }
+  }
   let closed = 0;
   for (const id of planRollover(await openCyclesEndingBefore(db, today), today)) {
     const [row] = await db.select().from(cycles).where(eq(cycles.id, id));

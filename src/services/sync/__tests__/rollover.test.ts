@@ -91,3 +91,15 @@ test('closing cycles writes each budget\'s median of its closed cycles', async (
   const [row] = await db.select().from(budgets);
   expect(row.medianCents).toBe(3000); // median of 0 and 6000
 });
+
+// Final review: the app opens before a payday exists (calendar cycle), then the salary is confirmed.
+test('an open calendar-month row is dropped once there is a payday, so no cycle is summarised twice', async () => {
+  const db = await twoCycles();
+  await db.delete(require('@/data/schema').settings);
+  await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00')); // no payday: 1–30 Sep
+  await setSetting(db, 'payday', 24);
+  await rolloverCyclesIfNeeded(db, new Date('2026-09-14T12:00:00+02:00'));
+  await rolloverCyclesIfNeeded(db, new Date('2026-10-02T12:00:00+02:00'));
+  const rows = await db.select().from(cycles);
+  expect(rows.map((c) => [c.startDate, c.closed])).toEqual([['2026-08-22', 1], ['2026-09-24', 0]]);
+});
