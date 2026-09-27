@@ -269,9 +269,23 @@
   export async function engineFor(db: Db, task: string): Promise<Engine>; // JEV task: jev when a TypeSafe key is set, else model when a model is configured and the task has a model prompt, else rules; other tasks: model when configured, else rules
   export async function visionReady(db: Db): Promise<{ ok: boolean; suggestion: { providerId: string; model: string } | null }>; // the default model can read images, else the provider's recommended vision model
   ```
+  **Before anything else in this task:** `systemOne` gains `opts.task` (default `'mailTriage'`), so each caller logs its own task name in `llm_calls`. Test: a call with `task: 'categorise'` logs `categorise`.
+
+  **Pay-later bug fix (Jev audit, 27 Sep).**
+  - The bug: bank-side debt detection (`updateLiabilitiesFromInstalments`, `src/data/repos/liabilities.ts`) only sees rows in category `openstaand`, which only seed rules with exact `name:` keys reach. Klarna and Riverty direct debits carry an `iban:` key, and the categorise prompt maps them to `lening`, so detection never fires on real data.
+  - The fix:
+    - The category Choice **offers `openstaand`**.
+    - A Jev Noul per new merchant key asks "Is `payee` a buy-now-pay-later or consumer-credit provider being repaid in instalments?", and a Choice picks the provider (klarna / riverty / in3 / afterpay / billink / credit_card / other_credit / none). The state is the display name, two PII-stripped description samples, amounts and dates.
+    - At ≥ 0.80 the key gets category `openstaand` with provider-based naming. At 0.50–0.80 it gets `needs_review` plus the existing `liability_needs_balance` flow only after the owner confirms. Below that, no change.
+    - The balance is never written by AI; the payment arithmetic stays in `updateLiabilitiesFromInstalments`.
+  - Tests:
+    - an `iban:` Klarna direct debit at 0.90 → `openstaand` and a liability is created on the next debit;
+    - at 0.60 → `needs_review` and no liability until confirmed;
+    - "KLARNA BANK AB" (a `name:` variant) is detected the same way.
+
   Category and item kinds on Jev:
   - **Category:** one Choice over the taxonomy categories per merchant batch, as one fan-out request.
-  - **Item kinds:** one Choice over the 10 item kinds per receipt line, as one fan-out request per receipt.
+  - **Item kinds:** one Choice over the **17 grocery subcategories** (`src/data/seed/subcategories.ts`) per receipt line, as one fan-out request per receipt; the item kind is derived with the existing `itemKindOf` (Jev audit: the data model stores the subcategory, and analytics use it).
   - **Bands:** ≥ 0.80 applied; 0.50–0.80 applied with `needs_review`; < 0.50 falls back to the model prompt when configured, else stays unset (to review).
   - New merchant **names** stay with the model.
 - **Screen:**
