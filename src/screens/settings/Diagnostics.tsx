@@ -43,6 +43,8 @@ export function Diagnostics() {
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('diagnose', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model?.requestsToday ?? ''}</Txt>
         {model?.aiCalls ? <Txt style="meta" color={color['ink-2']}>{model.aiCalls}</Txt> : null}
+        {model?.aiPerTask ? <Txt style="meta" color={color['ink-2']}>{model.aiPerTask}</Txt> : null}
+        {model?.lastSync ? <Txt style="meta" color={color['ink-2']}>{model.lastSync}</Txt> : null}
         <SectionHeader title={t('synchronisaties', lang)} />
         <List card>
           {/* A real database with no sync run yet shows "Nog niets", the prototype's own nothing-yet value. */}

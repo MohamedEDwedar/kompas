@@ -627,7 +627,8 @@ export function useNotificationSettings(): NotificationSettingsModel | undefined
 // ---------------------------------------------------------------------------------------------
 // Demo rows only; src/hooks/useDiagnostics.ts serves a real database from `sync_runs` (closeout #57).
 // `aiCalls`: the AI calls this month (Phase 1 Task 11), real data only — the demo state has none.
-export interface DiagnosticsModel { requestsToday: string; aiCalls?: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
+// aiPerTask / lastSync (deferred items 2 and 4): real data only, hidden in the prototype's demo frame.
+export interface DiagnosticsModel { requestsToday: string; aiCalls?: string; aiPerTask?: string; lastSync?: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
 export function diagnosticsModel(lang: Lang): DiagnosticsModel {
   return {
     requestsToday: t('bankverzoeken-vandaag-2-van-4', lang),
