@@ -7,6 +7,7 @@ import m0002 from './0002_equal_fat_cobra.sql';
 import m0003 from './0003_stormy_the_executioner.sql';
 import m0004 from './0004_clean_sentinels.sql';
 import m0005 from './0005_boring_baron_zemo.sql';
+import m0006 from './0006_high_dreadnoughts.sql';
 
   export default {
     journal,
@@ -16,7 +17,8 @@ m0001,
 m0002,
 m0003,
 m0004,
-m0005
+m0005,
+m0006
     }
   }
   
