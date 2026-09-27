@@ -11,9 +11,9 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useDiagnostics } from '@/hooks/useDiagnostics';
+import { exportLogToast, useDiagnostics } from '@/hooks/useDiagnostics';
 import { t } from '@/i18n';
-import { useActionToast } from '@/hooks/useActionToast';
+
 
 // prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
 export function Diagnostics() {
@@ -22,8 +22,7 @@ export function Diagnostics() {
   const demo = useSession((s) => s.demo);
   const set = useSession((s) => s.set);
   const { color, space, size } = useTheme();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
-  const showToast = useActionToast();
+  const { showToast } = useOverlay();
   const model = useDiagnostics();
 
   async function onToggleDemo(value: boolean) {
@@ -38,6 +37,7 @@ export function Diagnostics() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('diagnose', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model?.requestsToday ?? ''}</Txt>
+        {model?.aiCalls ? <Txt style="meta" color={color['ink-2']}>{model.aiCalls}</Txt> : null}
         <SectionHeader title={t('synchronisaties', lang)} />
         <List card>
           {/* A real database with no sync run yet shows "Nog niets", the prototype's own nothing-yet value. */}
@@ -60,7 +60,7 @@ export function Diagnostics() {
           label={t('exporteer-logboek', lang)}
           variant="text"
           style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
-          onPress={() => showToast(t('logboek-ge-xporteerd', lang))}
+          onPress={() => { void exportLogToast(demo, lang, showToast); }}
         />
         {/* Native-only, persisted demo switch (Task 8 context): the prototype's own web reference never
             shows this row, so it renders only off the web platform and doesn't affect the pixel gate. */}

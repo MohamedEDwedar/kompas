@@ -4,7 +4,7 @@ import { Diagnostics } from '../Diagnostics';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { syncRuns } from '@/data/schema';
+import { llmCalls, syncRuns } from '@/data/schema';
 import { formatTime } from '@/lib/dates';
 import type { Db } from '@/data/db';
 
@@ -12,6 +12,10 @@ let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 const renderDiagnostics = () =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })}><Diagnostics /></QueryClientProvider>);
+
+// Phase 1 Task 11: the log file and the share sheet are the phone's (src/lib/logStore.ts); mocked here.
+const mockExportLog = jest.fn(async () => true);
+jest.mock('@/lib/logStore', () => ({ exportLog: () => mockExportLog(), readLogEntries: async () => [], installLogFile: () => {} }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -109,6 +113,27 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     await waitFor(() => expect(getAllByText('Bank')).toHaveLength(1));
     expect(queryByText('sync')).toBeNull();
     expect(queryByText(/NL91/)).toBeNull();
+  });
+
+  test('the AI calls this month (count and tokens) show under the bank line; last month does not count', async () => {
+    const now = new Date();
+    const row = (createdAt: string, inputTokens: number | null, outputTokens: number | null) => ({ task: 'categorise', provider: 'deepseek', model: 'deepseek-chat', promptVersion: 'categorise@v1', inputTokens, outputTokens, ms: 900, ok: 1, createdAt });
+    await mockDb.insert(llmCalls).values([
+      row(now.toISOString(), 1000, 200),
+      row(new Date(now.getTime() - 60_000).toISOString(), 250, null),
+      row(new Date(now.getTime() - 40 * 86_400_000).toISOString(), 9999, 9999),
+    ]);
+    const { findByText } = await renderDiagnostics();
+    expect(await findByText('AI calls this month: 2 · 1.450 tokens')).toBeTruthy();
+  });
+
+  test('Export log shares the log file and says so; with no file yet it says there is nothing', async () => {
+    const { findByText, getByText } = await renderDiagnostics();
+    await fireEvent.press(await findByText('Export log'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Log exported'));
+    mockExportLog.mockResolvedValueOnce(false);
+    await fireEvent.press(getByText('Export log'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Nothing yet'));
   });
 
   test('Arabic composes the same counts through the prototype rules', async () => {

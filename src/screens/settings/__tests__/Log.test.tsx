@@ -2,7 +2,12 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { Log } from '../Log';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { log } from '@/lib/log';
+import { log, type LogEntry } from '@/lib/log';
+
+// Phase 1 Task 11: outside demo the viewer reads the log files (src/lib/logStore.ts, mocked here).
+const mockEntries = jest.fn(async (): Promise<LogEntry[]> => log.entries());
+const mockExportLog = jest.fn(async () => true);
+jest.mock('@/lib/logStore', () => ({ readLogEntries: () => mockEntries(), exportLog: () => mockExportLog(), installLogFile: () => {} }));
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
@@ -48,8 +53,8 @@ test('outside demo the viewer reads the real log (newest first), filters by leve
   useSession.setState({ demo: false });
   log.info('bank.sync', 'abnamro ok inserted=2');
   log.error('ai.extract', 'timeout after 30s');
-  const { getByText, queryByText } = await render(<Log />);
-  expect(getByText(/^\d\d:\d\d:\d\d ai\.extract timeout after 30s$/)).toBeTruthy();
+  const { getByText, queryByText, findByText } = await render(<Log />);
+  expect(await findByText(/^\d\d:\d\d:\d\d ai\.extract timeout after 30s$/)).toBeTruthy();
   expect(getByText(/^\d\d:\d\d:\d\d bank\.sync abnamro ok inserted=2$/)).toBeTruthy();
   expect(queryByText(/receipts\.lidl/)).toBeNull();
   await fireEvent.press(getByText('Errors'));
@@ -59,4 +64,18 @@ test('outside demo the viewer reads the real log (newest first), filters by leve
   expect(queryByText(/ai\.extract/)).toBeNull();
   await fireEvent.press(getByText('AI'));
   expect(getByText(/ai\.extract/)).toBeTruthy();
+});
+
+test('outside demo the viewer shows lines from the log file, earlier sessions included', async () => {
+  useSession.setState({ demo: false });
+  mockEntries.mockResolvedValueOnce([{ at: '2026-09-20T08:00:31.000Z', level: 'error', msg: 'backup.export failed {"error":"ENOSPC"}' }]);
+  const { findByText } = await render(<Log />);
+  expect(await findByText('10:00:31 backup.export failed {"error":"ENOSPC"}')).toBeTruthy();
+});
+
+test('outside demo Export log shares the file', async () => {
+  useSession.setState({ demo: false });
+  const { getByText } = await render(<Log />);
+  await fireEvent.press(getByText('Export log'));
+  expect(mockExportLog).toHaveBeenCalled();
 });

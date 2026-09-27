@@ -1,14 +1,17 @@
 // Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
 // (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
-// frame); a real database reads `sync_runs` and the in-memory log instead, with no demo rows.
+// frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
+import { llmCallsSince } from '@/data/repos/llmCalls';
 import { t } from '@/i18n';
-import { bankRequestsToday, syncResult } from '@/i18n/compose';
+import { aiCallsThisMonth, bankRequestsToday, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatTime } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
+import { useEffect, useState } from 'react';
 import { log, type LogEntry } from '@/lib/log';
+import { exportLog, readLogEntries } from '@/lib/logStore';
 import { useSession, type Lang } from '@/state/session';
 import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
 
@@ -47,13 +50,20 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
 
 export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, lang: Lang): Promise<DiagnosticsModel> {
   const today = amsterdamDay(now);
-  const [runs, recentBank] = await Promise.all([
+  const month = today.slice(0, 7);
+  const [runs, recentBank, calls] = await Promise.all([
     listSyncRuns(db, { limit: 30 }), // ponytail: filtered in JS to 10 listed rows; a busier log needs the filter in SQL
     // Two days back, then the Amsterdam calendar day in JS: "today" is a local day, started_at is UTC.
     listSyncRuns(db, { job: 'bank', since: new Date(now.getTime() - 2 * 86_400_000).toISOString() }),
+    // 32 days back, then the Amsterdam calendar month in JS, for the same reason.
+    llmCallsSince(db, new Date(now.getTime() - 32 * 86_400_000).toISOString()),
   ]);
+  const thisMonth = calls.filter((c) => amsterdamDay(new Date(c.createdAt)).startsWith(month));
   // A throttled or capped run made no bank request, so it does not count against the daily cap.
-  return buildDiagnostics(runs, recentBank.filter((r) => listed(r) && amsterdamDay(new Date(r.startedAt)) === today).length, lang);
+  return {
+    ...buildDiagnostics(runs, recentBank.filter((r) => listed(r) && amsterdamDay(new Date(r.startedAt)) === today).length, lang),
+    aiCalls: aiCallsThisMonth(thisMonth.length, thisMonth.reduce((a, c) => a + c.tokens, 0), lang),
+  };
 }
 
 export function useDiagnostics(): DiagnosticsModel | undefined {
@@ -78,7 +88,27 @@ export function realLogLines(entries: LogEntry[], filter: LogFilter): { text: st
     }));
 }
 
+// Outside demo: the log files (earlier sessions too, src/lib/logStore.ts); the ring buffer until they are read.
 export function useLogLines(filter: LogFilter): { text: string; error: boolean }[] {
   const demo = useSession((s) => s.demo);
-  return demo ? logLines(filter) : realLogLines(log.entries(), filter);
+  const [fromFile, setFromFile] = useState<LogEntry[] | null>(null);
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    readLogEntries().then((e) => { if (live) setFromFile(e); }, () => {});
+    return () => { live = false; };
+  }, [demo]);
+  return demo ? logLines(filter) : realLogLines(fromFile ?? log.entries(), filter);
+}
+
+// Diagnose / Logboek → "Exporteer logboek": the demo toasts like the prototype; the phone shares the log
+// file (src/lib/logStore.ts), or says there is nothing yet.
+export async function exportLogToast(demo: boolean, lang: Lang, showToast: (text: string) => void): Promise<void> {
+  if (demo) return showToast(t('logboek-ge-xporteerd', lang));
+  try {
+    showToast(t((await exportLog()) ? 'logboek-ge-xporteerd' : 'nog-niets', lang));
+  } catch (e) {
+    log.error('log.export failed', e);
+    showToast(t('nog-niets', lang));
+  }
 }

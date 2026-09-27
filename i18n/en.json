@@ -889,5 +889,6 @@
   "dit-bestand-is-geen-kompas-back-up": "This file is not a Kompas backup.",
   "back-up-mislukt-probeer-het-opnieuw": "Backup failed. Try again.",
   "stel-een-back-up-in": "Set up a backup",
-  "na-7-dagen-verplicht": "Required after 7 days"
+  "na-7-dagen-verplicht": "Required after 7 days",
+  "ai-aanroepen-deze-maand-12-3-400-tokens": "AI calls this month: 12 · 3.400 tokens"
 }

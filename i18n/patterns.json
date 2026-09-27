@@ -340,6 +340,11 @@
     "ar": "$1 في اليوم في المتوسط"
   },
   {
+    "source": "/^AI-aanroepen deze maand: (\\d+) · ([\\d.]+) tokens$/",
+    "en": "AI calls this month: $1 · $2 tokens",
+    "ar": "استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز"
+  },
+  {
     "source": "/^Back-up gemaakt, ([\\d,]+) MB$/",
     "en": "Backup made, $1 MB",
     "ar": "أُنشئت النسخة الاحتياطية، $1 MB"

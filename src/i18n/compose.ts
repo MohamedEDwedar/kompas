@@ -301,6 +301,8 @@ export const evalSummary = (correct: number, total: number, avgMs: number, costP
   tr(`${correct} van ${total} juist · ${(avgMs / 1000).toFixed(1).replace('.', ',')} s gemiddeld · ${costPer100 == null ? '—' : `€ ${costPer100.toFixed(3).replace('.', ',')}`} per 100`, lang);
 // Back-up → "Nu back-uppen" toast ("Back-up gemaakt, 4,2 MB"): decimal megabytes, one decimal, Dutch comma.
 export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
+// Diagnose's AI line ("AI-aanroepen deze maand: 12 · 3.400 tokens"); the token count takes a thousands dot.
+export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI-aanroepen deze maand: ${calls} · ${thousands(tokens)} tokens`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
 
 // Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant

@@ -12,6 +12,7 @@ import { useSession, isScanCameraState, type Lang, type ThemeMode } from '@/stat
 import { dirOf } from '@/i18n';
 import { useTheme, DIM_35 } from '@/lib/theme';
 import { log } from '@/lib/log';
+import { installLogFile } from '@/lib/logStore';
 import { getDb, useDbReady } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 
@@ -66,6 +67,8 @@ export function AppProviders({ children }: PropsWithChildren) {
     NotoNaskhArabic_400Regular, NotoNaskhArabic_500Medium, NotoNaskhArabic_600SemiBold, NotoNaskhArabic_700Bold,
   });
   const dir = dirOf(lang);
+  // Every log line also goes to the rolling file on the phone (src/lib/logStore.ts; a no-op on web).
+  useEffect(() => installLogFile(), []);
   usePersistedSettings();
   useEffect(() => {
     if (Platform.OS === 'web') { document.documentElement.dir = dir; document.documentElement.lang = lang; }

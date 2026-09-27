@@ -527,7 +527,8 @@ export function useNotificationSettings(): NotificationSettingsModel | undefined
 // Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)
 // ---------------------------------------------------------------------------------------------
 // Demo rows only; src/hooks/useDiagnostics.ts serves a real database from `sync_runs` (closeout #57).
-export interface DiagnosticsModel { requestsToday: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
+// `aiCalls`: the AI calls this month (Phase 1 Task 11), real data only — the demo state has none.
+export interface DiagnosticsModel { requestsToday: string; aiCalls?: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
 export function diagnosticsModel(lang: Lang): DiagnosticsModel {
   return {
     requestsToday: t('bankverzoeken-vandaag-2-van-4', lang),
