@@ -9,11 +9,12 @@ export interface ProvisionRow {
   monthlySetAsideCents: number;
   nextDue: string | null;
   covered: boolean;
+  kind: 'kosten' | 'inkomen' | 'admin';
 }
 
 export async function listProvisions(db: Db): Promise<ProvisionRow[]> {
   const rows = await db.select().from(provisions).where(eq(provisions.active, 1));
-  return rows.map((p) => ({ id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, monthlySetAsideCents: p.monthlySetAsideCents, nextDue: p.nextDue, covered: !!p.covered }));
+  return rows.map((p) => ({ id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, monthlySetAsideCents: p.monthlySetAsideCents, nextDue: p.nextDue, covered: !!p.covered, kind: p.kind }));
 }
 
 export interface CalendarEventRow {

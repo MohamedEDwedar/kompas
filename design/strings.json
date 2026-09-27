@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T09:44:57.092Z",
+  "generated": "2026-09-27T10:00:12.013Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 957,
+  "count": 975,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4715,6 +4715,96 @@
       "en": "This model cannot read photos. Choose another model for receipts.",
       "ar": "لا يستطيع هذا النموذج قراءة الصور. اختر نموذجًا آخر للإيصالات."
     },
+    "limiet-per-periode": {
+      "nl": "Limiet per periode",
+      "en": "Limit per period",
+      "ar": "الحد لكل فترة"
+    },
+    "nibud-profiel": {
+      "nl": "Nibud-profiel",
+      "en": "Nibud profile",
+      "ar": "ملف Nibud"
+    },
+    "bepaalt-de-nibud-kolom-bij-budgetten": {
+      "nl": "Bepaalt de Nibud-kolom bij Budgetten.",
+      "en": "Sets the Nibud column in Budgets.",
+      "ar": "يحدد عمود Nibud في الميزانيات."
+    },
+    "soort-huishouden": {
+      "nl": "Soort huishouden",
+      "en": "Household type",
+      "ar": "نوع الأسرة"
+    },
+    "alleen": {
+      "nl": "Alleen",
+      "en": "Single",
+      "ar": "فرد"
+    },
+    "samen": {
+      "nl": "Samen",
+      "en": "Couple",
+      "ar": "زوجان"
+    },
+    "gezin": {
+      "nl": "Gezin",
+      "en": "Family",
+      "ar": "عائلة"
+    },
+    "netto-inkomen-per-maand": {
+      "nl": "Netto inkomen per maand",
+      "en": "Net income per month",
+      "ar": "صافي الدخل الشهري"
+    },
+    "tot-eur-2-000": {
+      "nl": "tot € 2.000",
+      "en": "up to € 2.000",
+      "ar": "حتى € 2.000"
+    },
+    "eur-2-000-2-750": {
+      "nl": "€ 2.000–2.750",
+      "en": "€ 2.000–2.750",
+      "ar": "€ 2.000–2.750"
+    },
+    "eur-2-750-3-500": {
+      "nl": "€ 2.750–3.500",
+      "en": "€ 2.750–3.500",
+      "ar": "€ 2.750–3.500"
+    },
+    "meer-dan-eur-3-500": {
+      "nl": "meer dan € 3.500",
+      "en": "more than € 3.500",
+      "ar": "أكثر من € 3.500"
+    },
+    "bron-nibud-budgethandboek-een-bedrag-dat-nog-ont": {
+      "nl": "Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.",
+      "en": "Source: Nibud Budget Handbook. An amount not given yet shows as —.",
+      "ar": "المصدر: دليل ميزانية Nibud. المبلغ غير المتوفر بعد يظهر كـ —."
+    },
+    "plaats": {
+      "nl": "Plaats",
+      "en": "Town",
+      "ar": "المدينة"
+    },
+    "voor-op-schema": {
+      "nl": "voor op schema",
+      "en": "ahead of pace",
+      "ar": "متقدّم"
+    },
+    "kinderopvang": {
+      "nl": "Kinderopvang",
+      "en": "Childcare",
+      "ar": "رعاية الأطفال"
+    },
+    "lening": {
+      "nl": "Lening",
+      "en": "Loan",
+      "ar": "قرض"
+    },
+    "belastingen-gemeente": {
+      "nl": "Belastingen & gemeente",
+      "en": "Taxes & municipality",
+      "ar": "الضرائب والبلدية"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4996,6 +5086,51 @@
       "source": "/^Doorgetrokken lijn: jouw mediaan (€ [\\d.,]+) · gestippeld: Nibud (€ [\\d.,]+)$/",
       "en": "Solid line: your median $1 · dashed: Nibud $2",
       "ar": "الخط المتصل: وسيطك $1 · المتقطع: Nibud $2"
+    },
+    {
+      "source": "/^Nibud: alleen, (.+)$/",
+      "en": "Nibud: single, $1",
+      "ar": "Nibud: فرد، $1"
+    },
+    {
+      "source": "/^Nibud: samen, (.+)$/",
+      "en": "Nibud: couple, $1",
+      "ar": "Nibud: زوجان، $1"
+    },
+    {
+      "source": "/^Nibud: gezin, (.+)$/",
+      "en": "Nibud: family, $1",
+      "ar": "Nibud: عائلة، $1"
+    },
+    {
+      "source": "/^Nibud (€ [\\d.,]+|—) · jouw mediaan (€ [\\d.,]+|—)$/",
+      "en": "Nibud $1 · your median $2",
+      "ar": "Nibud $1 · الوسيط لديك $2"
+    },
+    {
+      "source": "/^(.+): (€ [\\d.,]+) deze periode$/",
+      "en": "$1: $2 this period",
+      "ar": "$1: $2 هذه الفترة"
+    },
+    {
+      "source": "/^([3-9]|10) keer, mediaan (€ [\\d.,]+)\\. Grootste lek\\.$/",
+      "en": "$1 times, median $2. Biggest leak.",
+      "ar": "$1 مرات، الوسيط $2. أكبر تسريب."
+    },
+    {
+      "source": "/^(\\d+) keer, mediaan (€ [\\d.,]+)\\. Grootste lek\\.$/",
+      "en": "$1 times, median $2. Biggest leak.",
+      "ar": "$1 مرة، الوسيط $2. أكبر تسريب."
+    },
+    {
+      "source": "/^([3-9]|10) keer, mediaan (€ [\\d.,]+)\\.$/",
+      "en": "$1 times, median $2.",
+      "ar": "$1 مرات، الوسيط $2."
+    },
+    {
+      "source": "/^(\\d+) keer, mediaan (€ [\\d.,]+)\\.$/",
+      "en": "$1 times, median $2.",
+      "ar": "$1 مرة، الوسيط $2."
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",

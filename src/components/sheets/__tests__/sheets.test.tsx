@@ -369,9 +369,9 @@ test('CategoryPicker with onSelect is a plain picker: "—" plus the variable ca
   expect(queryByText('Housing')).toBeNull();
   expect(queryByRole('switch')).toBeNull();
   await fireEvent.press(getByText('Clothing'));
-  expect(onSelect).toHaveBeenCalledWith('kleding');
+  expect(onSelect).toHaveBeenCalledWith('kleding', expect.any(Number), 'Kleding');
   await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenLastCalledWith(null);
+  expect(onSelect).toHaveBeenLastCalledWith(null, undefined, '');
   expect(useOverlay.getState().toast).toBeNull();
 });
 
@@ -392,7 +392,7 @@ test('pick mode keeps the "—" row when a search matches no category', async ()
   await fireEvent.changeText(getByPlaceholderText('Search category'), 'zzz');
   expect(queryByText('Clothing')).toBeNull();
   await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenCalledWith(null);
+  expect(onSelect).toHaveBeenCalledWith(null, undefined, '');
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
@@ -699,4 +699,21 @@ test('outside demo PurchaseAdd without a shop or amount says what is missing', a
   await fireEvent.press(getByText('Add'));
   expect(mockAddPurchase).not.toHaveBeenCalled();
   expect(getByText('Enter an amount.')).toBeTruthy();
+});
+
+test('pick mode for a candidate lists the fixed-cost categories under Vaste lasten, without "—" or Openstaand', async () => {
+  useSession.setState({ demo: false });
+  mockUseCategories.mockReturnValue({ data: [
+    { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
+    { id: 2, key: 'verzekeringen', label: 'Verzekeringen', kind: 'fixed' },
+    { id: 3, key: 'openstaand', label: 'Openstaand', kind: 'fixed' },
+  ] });
+  const onSelect = jest.fn();
+  const { getByText, queryByText } = await renderSheet(<CategoryPicker group="fixed" selectedKey="verzekeringen" onSelect={onSelect} />);
+  expect(getByText('Fixed costs')).toBeTruthy();
+  expect(queryByText('—')).toBeNull();
+  expect(queryByText('Groceries')).toBeNull();
+  expect(queryByText('Outstanding')).toBeNull();
+  await fireEvent.press(getByText('Insurance'));
+  expect(onSelect).toHaveBeenCalledWith('verzekeringen', 2, 'Verzekeringen');
 });

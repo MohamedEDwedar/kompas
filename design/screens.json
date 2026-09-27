@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T09:44:57.092Z",
+  "generated": "2026-09-27T10:00:12.013Z",
   "size": {
     "width": 412,
     "height": 915
@@ -758,6 +758,21 @@
       "id": "sh-provision",
       "component": "Sheet/ProvisionEdit",
       "file": "reference/en/sh-provision.png"
+    },
+    {
+      "id": "sh-budget",
+      "component": "Sheet/BudgetEdit",
+      "file": "reference/en/sh-budget.png"
+    },
+    {
+      "id": "sh-nibud",
+      "component": "Sheet/NibudProfile",
+      "file": "reference/en/sh-nibud.png"
+    },
+    {
+      "id": "sh-receipt-store",
+      "component": "Sheet/ReceiptStore",
+      "file": "reference/en/sh-receipt-store.png"
     },
     {
       "id": "sh-goal",

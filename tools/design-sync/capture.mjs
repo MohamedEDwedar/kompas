@@ -23,7 +23,7 @@ export default async (page) => {
     for (const id of ids) { await page.evaluate(i => { closeSheet(); go(i, false); }, id); await page.waitForTimeout(70); await shoot(`${OUT}/${lang}/${id}.png`); }
   }
   await page.evaluate(() => { setLang('en'); go('today', false); });
-  for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-contract','sh-quiet','sh-ai-test','sh-provider','sh-passphrase']) { await page.evaluate(s => openSheet(s), sh); await page.waitForTimeout(260); await shoot(`${OUT}/en/${sh}.png`); }
+  for (const sh of ['sh-check','sh-wish','sh-cash','sh-income','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-provision','sh-goal','sh-liability','sh-purchase','sh-contract','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-budget','sh-nibud','sh-receipt-store']) { await page.evaluate(s => openSheet(s), sh); await page.waitForTimeout(260); await shoot(`${OUT}/en/${sh}.png`); }
   for (const d of ['dlg-inactive','dlg-restore','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect']) { await page.evaluate(x => openDialog(x), d); await page.waitForTimeout(70); await shoot(`${OUT}/en/${d}.png`); }
   await page.evaluate(() => { closeSheet(); setAppTheme('dark'); });
   for (const id of ['today','plan','insights','transactions','settings']) { await page.evaluate(i => go(i, false), id); await page.waitForTimeout(70); await shoot(`${OUT}/en-dark/${id}.png`); }

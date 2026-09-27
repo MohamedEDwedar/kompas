@@ -209,8 +209,14 @@ function renderReceipt(){
 }
 function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Prijs aangepast: Kipfilet € 6,49'); renderReceipt(); } else toast('Bewerken: '+RECEIPT[i].n); }
 function renderBudgets(){
-  $('#budget-table tbody').innerHTML = BUDGETS.map(b=>`<tr><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
+  $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
+/* Budget row → its limit (sh-budget). */
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · jouw mediaan ${eur0(b.median)}`; $('#bud-amt').value = b.limit; openSheet('sh-budget'); }
+/* Income: the month field only for a yearly income. */
+function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
+/* Receipt store (sh-receipt-store) → the review's title. */
+function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Bon', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){
   $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
   $('#insights-donut').innerHTML = donutSvg(spendItems());
@@ -316,16 +322,26 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
-function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet('sh-check'); else closeSheet(); }
+function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
 /* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
 const PICK_CATS = [['boodschappen','Boodschappen'],['uiteten','Uit eten'],['bezorgd','Bezorgd'],['koffie','Koffie & snacks'],['vervoer','Vervoer'],['kleding','Kleding'],['overig','Overig']];
+/* The candidate's category ("Wijzig" on sh-candidate): the fixed-cost categories, no "—". */
+const FIXED_CATS = [['abonnementen','Abonnementen'],['wonen','Wonen'],['verzekeringen','Verzekeringen'],['energie','Energie'],['water','Water'],['internet-tv','Internet & tv'],['telefoon','Telefoon'],['zorgverzekering','Zorgverzekering'],['sportschool','Sportschool'],['kinderopvang','Kinderopvang'],['lening','Lening'],['belastingen','Belastingen & gemeente']];
+let catPickMode = 'check';
+function openCatPick(mode){ openSheet('sh-category-pick'); catPickMode = mode; renderCatPick(); }
 function renderCatPick(){
-  const cur = $('#check-cat').dataset.value;
-  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCheckCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
-  $('#cat-pick-list').innerHTML = row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+  const cand = catPickMode === 'candidate';
+  const cur = cand ? $('#cand-cat').dataset.value : $('#check-cat').dataset.value;
+  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
+  $('#cat-pick-head').textContent = cand ? 'Vaste lasten' : 'Variabel';
+  $('#cat-pick-list').innerHTML = cand ? FIXED_CATS.map(([k,n])=>row(k,n)).join('') : row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+}
+function pickCat(key){
+  if (catPickMode !== 'candidate') return pickCheckCat(key);
+  $('#cand-cat').dataset.value = key; $('#cand-cat').textContent = FIXED_CATS.find(c=>c[0]===key)[1]; openSheet('sh-candidate');
 }
 function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }

@@ -52,7 +52,7 @@ test('ProvisionEdit saves the yearly amount; the monthly set-aside follows live'
   const { getByText } = await renderSheet(<ProvisionEdit edit={edit} />);
   expect(getByText('€ 33,33')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Save')); });
-  expect(mockSaveProvision).toHaveBeenCalledWith({ id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01' });
+  expect(mockSaveProvision).toHaveBeenCalledWith({ id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01', kind: 'kosten' });
 });
 
 test('GoalEdit saves target, per month and a "juni 2027" deadline as a date', async () => {
@@ -71,4 +71,25 @@ test('a new income added when a payday already exists is not the main income unl
   await act(async () => { fireEvent.press(getByText('Confirm')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 12000, makePrimary: false }));
   mockToday.mockReturnValue({ data: undefined });
+});
+
+test('ProvisionEdit starts on the potje\'s stored Soort and saves the one chosen', async () => {
+  const edit = { id: 5, label: 'Belastingaangifte', annualAmountCents: 12000, nextDue: '2027-04-01', kind: 'admin' as const };
+  const { getByText } = await renderSheet(<ProvisionEdit edit={edit} />);
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSaveProvision).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5, kind: 'admin' }));
+  await act(async () => { fireEvent.press(getByText(/^income$/i)); });
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSaveProvision).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5, kind: 'inkomen' }));
+});
+
+test('IncomeEdit: a yearly income has a month; other frequencies do not show it', async () => {
+  const edit = { id: 4, label: 'Vakantiegeld', amountCents: 250000, cadence: 'yearly' as const, dayOfMonth: 24, month: 5, isPrimary: false };
+  const { getByText, queryByText } = await renderSheet(<IncomeEdit edit={edit} />);
+  expect(getByText('Month')).toBeTruthy();
+  await act(async () => { fireEvent.press(getByText('Dec')); });
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ id: 4, cadence: 'yearly', month: 12 }));
+  await act(async () => { fireEvent.press(getByText('Monthly')); });
+  expect(queryByText('Month')).toBeNull();
 });

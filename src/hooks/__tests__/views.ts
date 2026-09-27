@@ -139,6 +139,7 @@ export function fixtureViews(f: Fixture) {
     monthlySetAsideCents: p.monthlySetAsideCents,
     nextDue: p.nextDue ?? null,
     covered: !!p.covered,
+    kind: p.kind ?? ('kosten' as const),
   }));
 
   const calendarEvents = (f.calendarEvents ?? []).map((e) => ({

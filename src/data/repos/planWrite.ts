@@ -231,10 +231,11 @@ export async function deactivateCommitment(db: Db, id: number): Promise<void> {
 
 // ---- Provisions, goals, budgets ------------------------------------------------------------------
 // Without a category a potje goes under 'sparen' (the calendar's potjes do too).
-export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number }
+export type ProvisionKind = 'kosten' | 'inkomen' | 'admin';
+export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number; kind?: ProvisionKind }
 export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
   const categoryId = input.categoryId ?? (await categoryIdByKey(db, 'sparen')) ?? (await categoryIdByKey(db, 'overig'));
-  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }) };
+  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }), ...(input.kind && { kind: input.kind }) };
   if (input.id != null) {
     await db.update(provisions).set(values).where(eq(provisions.id, input.id));
     return input.id;

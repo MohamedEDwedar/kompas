@@ -52,6 +52,42 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
         </div>
 
+        <!-- Plan → Budgetten: tapping a row edits that category's limit (2026-09-27, owner request). -->
+        <div class="sheet" id="sh-budget" hidden data-component="Sheet/BudgetEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" id="bud-title">Boodschappen</div>
+            <div class="t-meta ink-2" style="margin-top:4px" id="bud-meta">Nibud € 420 · jouw mediaan € 540</div>
+            <div class="field"><label>Limiet per periode</label><div class="amount-input"><span class="euro">€</span><input id="bud-amt" value="480" inputmode="decimal"></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Plan → Budgetten's Nibud line: household type and net income band (decision #7). Amounts the
+             Budgethandboek has not given yet stay "—" in the Nibud column. -->
+        <div class="sheet" id="sh-nibud" hidden data-component="Sheet/NibudProfile">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Nibud-profiel</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Bepaalt de Nibud-kolom bij Budgetten.</div>
+            <div class="field"><div class="lbl">Soort huishouden</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this)">Alleen</button><button onclick="segPress(this)">Samen</button><button onclick="segPress(this)">Gezin</button></div></div>
+            <div class="field"><div class="lbl">Netto inkomen per maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">tot € 2.000</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">€ 2.000–2.750</button><button class="chip filter" onclick="segPress(this)">€ 2.750–3.500</button><button class="chip filter" onclick="segPress(this)">meer dan € 3.500</button></div></div>
+            <div class="t-meta ink-2" style="margin-top:16px">Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Receipt review: the store name (a hand-typed receipt has none) — 2026-09-27, owner request. -->
+        <div class="sheet" id="sh-receipt-store" hidden data-component="Sheet/ReceiptStore">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Winkel</div>
+            <div class="field"><label>Naam</label><label class="input"><input id="store-name" value="Lidl"></label></div>
+            <div class="field"><label>Plaats</label><label class="input"><input id="store-place" value="Veghel"></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="saveStore()">Opslaan</button></div>
+        </div>
+
         <div class="sheet" id="sh-goal" hidden data-component="Sheet/GoalEdit">
           <div class="handle"></div>
           <div class="sheet-body">

@@ -45,6 +45,7 @@ export function CandidateEdit({
   day: initialDay = 11,
   categoryLabel = 'Abonnementen',
   categoryKey = 'abonnementen',
+  categoryId,
   seen = DEFAULT_SEEN,
 }: {
   kind?: 'commitment' | 'income';
@@ -57,6 +58,8 @@ export function CandidateEdit({
   day?: number;
   categoryLabel?: string;
   categoryKey?: string;
+  // Set once the owner picked another category ("Wijzig"): Confirm stores it.
+  categoryId?: number;
   seen?: { date: string; cents: number }[];
 }) {
   const lang = useSession((s) => s.lang);
@@ -86,8 +89,20 @@ export function CandidateEdit({
   async function onConfirm() {
     if (!real) { closeSheet(); return showToast(t('bevestigd', lang)); }
     const parsedDay = parseInt(day, 10);
-    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay };
+    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay, ...(categoryId != null && { categoryId }) };
     await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'opgeslagen' : 'bevestigd');
+  }
+  // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
+  // sheet with what the owner typed so far (§5.10, §12 item 17).
+  function pickCategory() {
+    const parsedDay = parseInt(day, 10);
+    const current = { kind, id, confirmed, name, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) ? parsedDay : initialDay, categoryLabel, categoryKey, categoryId, seen };
+    openSheet('category-pick', {
+      group: 'fixed',
+      selectedKey: categoryKey,
+      onSelect: (key: string | null, pickedId?: number, label?: string) => openSheet('candidate', key && label ? { ...current, categoryKey: key, categoryLabel: label, categoryId: pickedId } : current, true),
+      onDismiss: () => openSheet('candidate', current, true),
+    }, true);
   }
   async function onDismiss() {
     if (!real) return closeSheet();
@@ -116,7 +131,7 @@ export function CandidateEdit({
       <FieldShell label={t('categorie', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Chip label={tr(categoryLabel, lang)} />
-          <Button label={t('wijzig', lang)} variant="text" style={{ height: 28 }} onPress={() => openSheet('category')} />
+          <Button label={t('wijzig', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
         </View>
       </FieldShell>
       <SectionHeader title={t('gezien', lang)} marginTop={24} />

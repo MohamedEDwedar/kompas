@@ -50,6 +50,8 @@ const AR_RULES = [
   [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'صامت $1–$2'],
   [/^Kleine, vaak terugkerende uitgaven\. Samen (€ [\d.,]+) deze periode\.$/, 'مصروفات صغيرة متكررة. معًا $1 هذه الفترة.'],
   [/^Doorgetrokken lijn: jouw mediaan (€ [\d.,]+) · gestippeld: Nibud (€ [\d.,]+)$/, 'الخط المتصل: وسيطك $1 · المتقطع: Nibud $2'],
+  /* Budgets' Nibud line and limit sheet, the leak alert (2026-09-27): ahead of the global "mediaan" fragment. */
+  [/^Nibud: alleen, (.+)$/, 'Nibud: فرد، $1'], [/^Nibud: samen, (.+)$/, 'Nibud: زوجان، $1'], [/^Nibud: gezin, (.+)$/, 'Nibud: عائلة، $1'], [/^Nibud (€ [\d.,]+|—) · jouw mediaan (€ [\d.,]+|—)$/, 'Nibud $1 · الوسيط لديك $2'], [/^(.+): (€ [\d.,]+) deze periode$/, '$1: $2 هذه الفترة'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 مرات، الوسيط $2. أكبر تسريب.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 مرة، الوسيط $2. أكبر تسريب.'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\.$/, '$1 مرات، الوسيط $2.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\.$/, '$1 مرة، الوسيط $2.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2.'],

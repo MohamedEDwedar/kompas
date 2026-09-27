@@ -54,7 +54,9 @@
             <div class="t-meta ink-2" style="margin-top:4px">Gevonden 6×, laatste 24 aug</div>
             <div class="field"><label>Naam</label><label class="input"><input value="Salaris · Werkgever B.V."></label></div>
             <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequentie</div><div class="seg" data-component="Segmented"><button aria-pressed="true">Maandelijks</button><button>Per 4 weken</button><button>Jaarlijks</button></div></div>
+            <div class="field"><div class="lbl">Frequentie</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Maandelijks</button><button onclick="segPress(this);incFreq(false)">Per 4 weken</button><button onclick="segPress(this);incFreq(true)">Jaarlijks</button></div></div>
+            <!-- A yearly income (vakantiegeld, a bonus) is paid in one month: only shown with "Jaarlijks". -->
+            <div class="field" id="inc-month" hidden><div class="lbl">Maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">jan</button><button class="chip filter" onclick="segPress(this)">feb</button><button class="chip filter" onclick="segPress(this)">mrt</button><button class="chip filter" onclick="segPress(this)">apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">mei</button><button class="chip filter" onclick="segPress(this)">jun</button><button class="chip filter" onclick="segPress(this)">jul</button><button class="chip filter" onclick="segPress(this)">aug</button><button class="chip filter" onclick="segPress(this)">sep</button><button class="chip filter" onclick="segPress(this)">okt</button><button class="chip filter" onclick="segPress(this)">nov</button><button class="chip filter" onclick="segPress(this)">dec</button></div></div>
             <div class="field"><label>Dag</label><label class="input"><input value="24e"></label></div>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Dit is mijn hoofdinkomen<br><span class="t-meta ink-2">Bepaalt de salarisdag</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
@@ -69,7 +71,7 @@
             <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
             <div class="field"><div class="lbl">Frequentie</div><div class="seg"><button aria-pressed="true">Maandelijks</button><button>Per kwartaal</button><button>Jaarlijks</button></div></div>
             <div class="field"><label>Dag</label><label class="input"><input value="11e"></label></div>
-            <div class="field"><div class="lbl">Categorie</div><div class="chips"><span class="chip">Abonnementen</span><button class="btn text" style="height:28px">Wijzig</button></div></div>
+            <div class="field"><div class="lbl">Categorie</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Abonnementen</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Wijzig</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Gezien</span></div>
             <div class="list t-meta">
               <div class="kv"><span class="ink-2">11 sep</span><span class="money">€ 8,99</span></div>
@@ -82,13 +84,15 @@
 
         <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
              field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
-             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept. -->
+             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept.
+             The candidate sheet's "Wijzig" (2026-09-27) opens the same sheet with the fixed-cost categories
+             under "Vaste lasten" and no "—"; picking (or dismissing) returns to the candidate. -->
         <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Categorie</div>
             <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section">Variabel</span></div>
+            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variabel</span></div>
             <div class="list" id="cat-pick-list"></div>
           </div>
         </div>

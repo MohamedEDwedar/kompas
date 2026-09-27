@@ -192,6 +192,8 @@ export const provisions = sqliteTable('provisions', {
   // prototype's three rows, so this is an explicit column until Phase 3's real coverage engine exists
   // (task-5-fix1.md ruling R4).
   covered: integer('covered').notNull().default(0),
+  // ProvisionEdit's Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.
+  kind: text('kind', { enum: ['kosten', 'inkomen', 'admin'] }).notNull().default('kosten'),
 });
 
 export const budgets = sqliteTable('budgets', {

@@ -844,7 +844,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <section class="screen no-tabs" id="s-scan-review" data-component="Screen/ReceiptReview">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Terug</button></div>
         <div class="scroll">
-          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">Lidl, Veghel</span><span class="t-meta ink-2">ma 12 sep</span></div>
+          <div class="kv" style="margin-top:4px"><button class="t-title" id="review-store" style="font-weight:500;background:none;border:0;padding:0;display:flex;gap:4px;align-items:center;color:inherit" onclick="openSheet('sh-receipt-store')"><span id="review-store-label">Lidl, Veghel</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button><span class="t-meta ink-2">ma 12 sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 34,18</span><span class="t-meta ink-2">totaal</span></div>
           <div class="t-meta ink-2" style="margin-top:8px;display:flex;gap:6px;align-items:center">Gekoppeld aan: Lidl € 34,18 gisteren <svg class="i c-fine" style="width:16px;height:16px"><use href="#i-check"/></svg></div>
 
@@ -984,6 +984,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Budgetten</div>
           <div class="t-meta ink-2">€ 1.120 per periode · 24 aug – 23 sep</div>
+          <button class="link body" style="display:block;margin-top:8px;background:none;border:0;padding:0" onclick="openSheet('sh-nibud')">Nibud: alleen, € 2.000–2.750</button>
           <div class="btn-row"><button class="btn secondary" onclick="go('plan-proposal')">Voorstel maken</button><button class="btn secondary" onclick="go('plan-whatif')">Wat als…</button></div>
           <div class="card" style="margin-top:20px;padding:10px 16px 8px"><table class="tbl" id="budget-table" data-component="BudgetTable"><thead><tr><th>Categorie</th><th>Nibud</th><th>Jouw mediaan</th><th>Limiet</th></tr></thead><tbody></tbody></table></div>
         </div>
@@ -1948,7 +1949,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="t-meta ink-2" style="margin-top:4px">Gevonden 6×, laatste 24 aug</div>
             <div class="field"><label>Naam</label><label class="input"><input value="Salaris · Werkgever B.V."></label></div>
             <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequentie</div><div class="seg" data-component="Segmented"><button aria-pressed="true">Maandelijks</button><button>Per 4 weken</button><button>Jaarlijks</button></div></div>
+            <div class="field"><div class="lbl">Frequentie</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Maandelijks</button><button onclick="segPress(this);incFreq(false)">Per 4 weken</button><button onclick="segPress(this);incFreq(true)">Jaarlijks</button></div></div>
+            <!-- A yearly income (vakantiegeld, a bonus) is paid in one month: only shown with "Jaarlijks". -->
+            <div class="field" id="inc-month" hidden><div class="lbl">Maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">jan</button><button class="chip filter" onclick="segPress(this)">feb</button><button class="chip filter" onclick="segPress(this)">mrt</button><button class="chip filter" onclick="segPress(this)">apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">mei</button><button class="chip filter" onclick="segPress(this)">jun</button><button class="chip filter" onclick="segPress(this)">jul</button><button class="chip filter" onclick="segPress(this)">aug</button><button class="chip filter" onclick="segPress(this)">sep</button><button class="chip filter" onclick="segPress(this)">okt</button><button class="chip filter" onclick="segPress(this)">nov</button><button class="chip filter" onclick="segPress(this)">dec</button></div></div>
             <div class="field"><label>Dag</label><label class="input"><input value="24e"></label></div>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Dit is mijn hoofdinkomen<br><span class="t-meta ink-2">Bepaalt de salarisdag</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
@@ -1963,7 +1966,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
             <div class="field"><div class="lbl">Frequentie</div><div class="seg"><button aria-pressed="true">Maandelijks</button><button>Per kwartaal</button><button>Jaarlijks</button></div></div>
             <div class="field"><label>Dag</label><label class="input"><input value="11e"></label></div>
-            <div class="field"><div class="lbl">Categorie</div><div class="chips"><span class="chip">Abonnementen</span><button class="btn text" style="height:28px">Wijzig</button></div></div>
+            <div class="field"><div class="lbl">Categorie</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Abonnementen</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Wijzig</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Gezien</span></div>
             <div class="list t-meta">
               <div class="kv"><span class="ink-2">11 sep</span><span class="money">€ 8,99</span></div>
@@ -1976,13 +1979,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
         <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
              field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
-             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept. -->
+             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept.
+             The candidate sheet's "Wijzig" (2026-09-27) opens the same sheet with the fixed-cost categories
+             under "Vaste lasten" and no "—"; picking (or dismissing) returns to the candidate. -->
         <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Categorie</div>
             <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section">Variabel</span></div>
+            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variabel</span></div>
             <div class="list" id="cat-pick-list"></div>
           </div>
         </div>
@@ -2100,6 +2105,42 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="toggle" style="margin-top:8px"><span>Soort</span><div class="seg" style="width:200px"><button aria-pressed="true">kosten</button><button>inkomen</button><button>admin</button></div></div>
           </div>
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Plan → Budgetten: tapping a row edits that category's limit (2026-09-27, owner request). -->
+        <div class="sheet" id="sh-budget" hidden data-component="Sheet/BudgetEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" id="bud-title">Boodschappen</div>
+            <div class="t-meta ink-2" style="margin-top:4px" id="bud-meta">Nibud € 420 · jouw mediaan € 540</div>
+            <div class="field"><label>Limiet per periode</label><div class="amount-input"><span class="euro">€</span><input id="bud-amt" value="480" inputmode="decimal"></div></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Plan → Budgetten's Nibud line: household type and net income band (decision #7). Amounts the
+             Budgethandboek has not given yet stay "—" in the Nibud column. -->
+        <div class="sheet" id="sh-nibud" hidden data-component="Sheet/NibudProfile">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Nibud-profiel</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Bepaalt de Nibud-kolom bij Budgetten.</div>
+            <div class="field"><div class="lbl">Soort huishouden</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this)">Alleen</button><button onclick="segPress(this)">Samen</button><button onclick="segPress(this)">Gezin</button></div></div>
+            <div class="field"><div class="lbl">Netto inkomen per maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">tot € 2.000</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">€ 2.000–2.750</button><button class="chip filter" onclick="segPress(this)">€ 2.750–3.500</button><button class="chip filter" onclick="segPress(this)">meer dan € 3.500</button></div></div>
+            <div class="t-meta ink-2" style="margin-top:16px">Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
+        <!-- Receipt review: the store name (a hand-typed receipt has none) — 2026-09-27, owner request. -->
+        <div class="sheet" id="sh-receipt-store" hidden data-component="Sheet/ReceiptStore">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Winkel</div>
+            <div class="field"><label>Naam</label><label class="input"><input id="store-name" value="Lidl"></label></div>
+            <div class="field"><label>Plaats</label><label class="input"><input id="store-place" value="Veghel"></label></div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="saveStore()">Opslaan</button></div>
         </div>
 
         <div class="sheet" id="sh-goal" hidden data-component="Sheet/GoalEdit">
@@ -2525,8 +2566,14 @@ function renderReceipt(){
 }
 function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Prijs aangepast: Kipfilet € 6,49'); renderReceipt(); } else toast('Bewerken: '+RECEIPT[i].n); }
 function renderBudgets(){
-  $('#budget-table tbody').innerHTML = BUDGETS.map(b=>`<tr><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
+  $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
+/* Budget row → its limit (sh-budget). */
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · jouw mediaan ${eur0(b.median)}`; $('#bud-amt').value = b.limit; openSheet('sh-budget'); }
+/* Income: the month field only for a yearly income. */
+function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
+/* Receipt store (sh-receipt-store) → the review's title. */
+function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Bon', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){
   $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
   $('#insights-donut').innerHTML = donutSvg(spendItems());
@@ -2632,16 +2679,26 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick') renderCatPick(); }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
-function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet('sh-check'); else closeSheet(); }
+function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
 /* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
 const PICK_CATS = [['boodschappen','Boodschappen'],['uiteten','Uit eten'],['bezorgd','Bezorgd'],['koffie','Koffie & snacks'],['vervoer','Vervoer'],['kleding','Kleding'],['overig','Overig']];
+/* The candidate's category ("Wijzig" on sh-candidate): the fixed-cost categories, no "—". */
+const FIXED_CATS = [['abonnementen','Abonnementen'],['wonen','Wonen'],['verzekeringen','Verzekeringen'],['energie','Energie'],['water','Water'],['internet-tv','Internet & tv'],['telefoon','Telefoon'],['zorgverzekering','Zorgverzekering'],['sportschool','Sportschool'],['kinderopvang','Kinderopvang'],['lening','Lening'],['belastingen','Belastingen & gemeente']];
+let catPickMode = 'check';
+function openCatPick(mode){ openSheet('sh-category-pick'); catPickMode = mode; renderCatPick(); }
 function renderCatPick(){
-  const cur = $('#check-cat').dataset.value;
-  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCheckCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
-  $('#cat-pick-list').innerHTML = row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+  const cand = catPickMode === 'candidate';
+  const cur = cand ? $('#cand-cat').dataset.value : $('#check-cat').dataset.value;
+  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
+  $('#cat-pick-head').textContent = cand ? 'Vaste lasten' : 'Variabel';
+  $('#cat-pick-list').innerHTML = cand ? FIXED_CATS.map(([k,n])=>row(k,n)).join('') : row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+}
+function pickCat(key){
+  if (catPickMode !== 'candidate') return pickCheckCat(key);
+  $('#cand-cat').dataset.value = key; $('#cand-cat').textContent = FIXED_CATS.find(c=>c[0]===key)[1]; openSheet('sh-candidate');
 }
 function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
@@ -2778,6 +2835,8 @@ const AR_RULES = [
   [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'صامت $1–$2'],
   [/^Kleine, vaak terugkerende uitgaven\. Samen (€ [\d.,]+) deze periode\.$/, 'مصروفات صغيرة متكررة. معًا $1 هذه الفترة.'],
   [/^Doorgetrokken lijn: jouw mediaan (€ [\d.,]+) · gestippeld: Nibud (€ [\d.,]+)$/, 'الخط المتصل: وسيطك $1 · المتقطع: Nibud $2'],
+  /* Budgets' Nibud line and limit sheet, the leak alert (2026-09-27): ahead of the global "mediaan" fragment. */
+  [/^Nibud: alleen, (.+)$/, 'Nibud: فرد، $1'], [/^Nibud: samen, (.+)$/, 'Nibud: زوجان، $1'], [/^Nibud: gezin, (.+)$/, 'Nibud: عائلة، $1'], [/^Nibud (€ [\d.,]+|—) · jouw mediaan (€ [\d.,]+|—)$/, 'Nibud $1 · الوسيط لديك $2'], [/^(.+): (€ [\d.,]+) deze periode$/, '$1: $2 هذه الفترة'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 مرات، الوسيط $2. أكبر تسريب.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 مرة، الوسيط $2. أكبر تسريب.'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\.$/, '$1 مرات، الوسيط $2.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\.$/, '$1 مرة، الوسيط $2.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2.'],
@@ -2854,6 +2913,8 @@ const RULES = [
   [/^stil (\d{1,2}:\d{2})–(\d{1,2}:\d{2})$/, 'quiet $1–$2'],
   [/^Kleine, vaak terugkerende uitgaven\. Samen (€ [\d.,]+) deze periode\.$/, 'Small, frequently recurring expenses. $1 together this period.'],
   [/^Doorgetrokken lijn: jouw mediaan (€ [\d.,]+) · gestippeld: Nibud (€ [\d.,]+)$/, 'Solid line: your median $1 · dashed: Nibud $2'],
+  /* Budgets' Nibud line and limit sheet, the leak alert (2026-09-27): ahead of the global "mediaan" fragment. */
+  [/^Nibud: alleen, (.+)$/, 'Nibud: single, $1'], [/^Nibud: samen, (.+)$/, 'Nibud: couple, $1'], [/^Nibud: gezin, (.+)$/, 'Nibud: family, $1'], [/^Nibud (€ [\d.,]+|—) · jouw mediaan (€ [\d.,]+|—)$/, 'Nibud $1 · your median $2'], [/^(.+): (€ [\d.,]+) deze periode$/, '$1: $2 this period'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 times, median $2. Biggest leak.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\. Grootste lek\.$/, '$1 times, median $2. Biggest leak.'], [/^([3-9]|10) keer, mediaan (€ [\d.,]+)\.$/, '$1 times, median $2.'], [/^(\d+) keer, mediaan (€ [\d.,]+)\.$/, '$1 times, median $2.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from today $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from yesterday $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from $1 $2.'],
@@ -2943,6 +3004,7 @@ Object.assign(EN, {
 'Banklimiet bereikt, morgen weer':'Bank limit reached, again tomorrow',
 'Enable Banking instellen':'Set up Enable Banking','Applicatie-ID':'Application ID','Privésleutel (PEM)':'Private key (PEM)','Maak bij Enable Banking een applicatie met kompas://bank/callback als redirect en plak hier de ID en de sleutel.':'Create an application at Enable Banking with kompas://bank/callback as its redirect and paste its ID and key here.','Koppelen mislukt. Probeer het opnieuw.':'Connecting failed. Try again.',
 'Bon opgeslagen':'Receipt saved','Wordt ook toegepast op 1 eerder artikel met dezelfde naam.':'Also applied to 1 earlier item with the same name.','Geen toegang tot de camera. Kies een foto uit de galerij.':'No camera access. Choose a photo from the gallery.',"Dit model kan geen foto's lezen. Kies een ander model voor bonnen.":'This model cannot read photos. Choose another model for receipts.',
+'Limiet per periode':'Limit per period','Nibud-profiel':'Nibud profile','Bepaalt de Nibud-kolom bij Budgetten.':'Sets the Nibud column in Budgets.','Soort huishouden':'Household type','Alleen':'Single','Samen':'Couple','Gezin':'Family','Netto inkomen per maand':'Net income per month','tot € 2.000':'up to € 2.000','€ 2.000–2.750':'€ 2.000–2.750','€ 2.750–3.500':'€ 2.750–3.500','meer dan € 3.500':'more than € 3.500','Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.':'Source: Nibud Budget Handbook. An amount not given yet shows as —.','Plaats':'Town','voor op schema':'ahead of pace','Kinderopvang':'Childcare','Lening':'Loan','Belastingen & gemeente':'Taxes & municipality',
 });
 RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 per day on average'], [/^Gevonden: (€ [\d.,]+) op de (1|21|31)e$/, 'Found: $1 on the $2st'], [/^Gevonden: (€ [\d.,]+) op de (2|22)e$/, 'Found: $1 on the $2nd'], [/^Gevonden: (€ [\d.,]+) op de (3|23)e$/, 'Found: $1 on the $2rd'], [/^Gevonden: (€ [\d.,]+) op de (\d{1,2})e$/, 'Found: $1 on the $2th'], [/^AI-aanroepen deze maand: (\d+) · ([\d.]+) tokens$/, 'AI calls this month: $1 · $2 tokens'], [/^Back-up gemaakt, ([\d,]+) MB$/, 'Backup made, $1 MB'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 of $2 correct · $3 s average · $4 per 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 new, $2 duplicates, $3 accounts'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 new, $2 duplicates, 1 account'], [/^(€ [\d.,]+) per dag$/, '$1 per day'], [/^nog (\d+) dagen$/, '$1 days left'], [/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'], [/^Wordt ook toegepast op ([3-9]|10) eerdere artikelen met dezelfde naam\.$/, 'Also applied to $1 earlier items with the same name.'], [/^Wordt ook toegepast op (\d+) eerdere artikelen met dezelfde naam\.$/, 'Also applied to $1 earlier items with the same name.'], [/^Bon opgeslagen, gekoppeld aan (.+) (€ [\d.,]+)$/, 'Receipt saved, linked to $1 $2'], [/^(\d+)× deze periode · meestal (maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)$/, '$1× this period · usually $2'], [/^(\d+)× deze periode$/, '$1× this period'], [/^(.+) \(aankoop onbekend\)$/, '$1 (purchase unknown)'], [/^Opent (.+) in de browser$/, 'Opens $1 in the browser'], [/^Toestemming geldig tot (\d{1,2} [a-z]{3} \d{4})$/, 'Consent valid until $1'], [/^Eerste betaling gezien op (\d{1,2} [a-z]{3})\. Wat staat er nog open\?$/, 'First payment seen on $1. What is still outstanding?'], [/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/, '$1 vs last period · $2'], [/^Dit vervangt alle gegevens op deze telefoon met het back-upbestand (.+)\.$/, 'This replaces all data on this phone with the backup file $1.'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
@@ -3024,6 +3086,7 @@ Object.assign(AR, {
 'Banklimiet bereikt, morgen weer':'تم بلوغ حد البنك، مجددًا غدًا',
 'Enable Banking instellen':'إعداد Enable Banking','Applicatie-ID':'معرّف التطبيق','Privésleutel (PEM)':'المفتاح الخاص (PEM)','Maak bij Enable Banking een applicatie met kompas://bank/callback als redirect en plak hier de ID en de sleutel.':'أنشئ تطبيقًا لدى Enable Banking مع kompas://bank/callback كعنوان إعادة توجيه، والصق هنا المعرّف والمفتاح.','Koppelen mislukt. Probeer het opnieuw.':'فشل الربط. حاول مرة أخرى.',
 'Bon opgeslagen':'حُفظ الإيصال','Wordt ook toegepast op 1 eerder artikel met dezelfde naam.':'يُطبَّق أيضًا على عنصر سابق واحد بالاسم نفسه.','Geen toegang tot de camera. Kies een foto uit de galerij.':'لا يوجد وصول إلى الكاميرا. اختر صورة من المعرض.',"Dit model kan geen foto's lezen. Kies een ander model voor bonnen.":'لا يستطيع هذا النموذج قراءة الصور. اختر نموذجًا آخر للإيصالات.',
+'Limiet per periode':'الحد لكل فترة','Nibud-profiel':'ملف Nibud','Bepaalt de Nibud-kolom bij Budgetten.':'يحدد عمود Nibud في الميزانيات.','Soort huishouden':'نوع الأسرة','Alleen':'فرد','Samen':'زوجان','Gezin':'عائلة','Netto inkomen per maand':'صافي الدخل الشهري','tot € 2.000':'حتى € 2.000','€ 2.000–2.750':'€ 2.000–2.750','€ 2.750–3.500':'€ 2.750–3.500','meer dan € 3.500':'أكثر من € 3.500','Bron: Nibud Budgethandboek. Een bedrag dat nog ontbreekt, staat als —.':'المصدر: دليل ميزانية Nibud. المبلغ غير المتوفر بعد يظهر كـ —.','Plaats':'المدينة','voor op schema':'متقدّم','Kinderopvang':'رعاية الأطفال','Lening':'قرض','Belastingen & gemeente':'الضرائب والبلدية',
 });
 AR_RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 في اليوم في المتوسط'], [/^Gevonden: (€ [\d.,]+) op de (1|21|31)e$/, 'وُجد: $1 في يوم $2'], [/^Gevonden: (€ [\d.,]+) op de (2|22)e$/, 'وُجد: $1 في يوم $2'], [/^Gevonden: (€ [\d.,]+) op de (3|23)e$/, 'وُجد: $1 في يوم $2'], [/^Gevonden: (€ [\d.,]+) op de (\d{1,2})e$/, 'وُجد: $1 في يوم $2'], [/^AI-aanroepen deze maand: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Back-up gemaakt, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per dag$/, '$1 في اليوم'], [/^nog (\d+) dagen$/, 'متبقٍ $1 يومًا'], [/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Wordt ook toegepast op ([3-9]|10) eerdere artikelen met dezelfde naam\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Wordt ook toegepast op (\d+) eerdere artikelen met dezelfde naam\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Bon opgeslagen, gekoppeld aan (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× deze periode · meestal (maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× deze periode$/, '$1× هذه الفترة'], [/^(.+) \(aankoop onbekend\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opent (.+) in de browser$/, 'يفتح $1 في المتصفح'], [/^Toestemming geldig tot (\d{1,2} [a-z]{3} \d{4})$/, 'الإذن ساري حتى $1'], [/^Eerste betaling gezien op (\d{1,2} [a-z]{3})\. Wat staat er nog open\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^Dit vervangt alle gegevens op deze telefoon met het back-upbestand (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],

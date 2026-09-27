@@ -6,12 +6,13 @@ import { Button } from '../Button';
 import { Segmented } from '../Segmented';
 import { Switch } from '../Switch';
 import { AmountInput } from '../AmountInput';
+import { Chip } from '../Chip';
 import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveIncome } from '@/hooks/usePlanWrites';
@@ -22,6 +23,8 @@ export interface IncomeEditRow { id: number; label: string; amountCents: number;
 // Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so
 // "per 4 weken" is stored as monthly (a four-weekly salary lands on a different day each month anyway).
 const CADENCE_OF = ['monthly', 'monthly', 'yearly'] as const;
+// A yearly income's month (vakantiegeld in mei): twelve chips, the Dutch source names (§5.11, §12 item 17).
+const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'] as const;
 
 // prototype/parts/5-sheets.html:53-63 Sheet/IncomeEdit. Demo mode: Confirm only closes the sheet and
 // toasts. Name/day default to the detected demo income; the amount comes from useToday()'s own total
@@ -40,6 +43,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const [name, setName] = useState(edit ? edit.label : demo ? t('salaris-werkgever-b-v', lang) : '');
   const [amountCents, setAmountCents] = useState<number | null>(edit ? edit.amountCents : model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
   const [frequency, setFrequency] = useState(edit?.cadence === 'yearly' ? 2 : 0);
+  const [month, setMonth] = useState(edit?.month ?? 5); // 1–12; mei, as the prototype shows
   const payday = edit ? edit.dayOfMonth : model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
   // Main by default only for the current main income, or a first income (no payday yet): a second
@@ -51,7 +55,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
     if (demo) { closeSheet(); return showToast(t('bevestigd', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
     const d = parseInt(day, 10);
-    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('inkomen', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d >= 1 && d <= 31 ? d : null, month: edit?.month ?? null, makePrimary: mainIncome };
+    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('inkomen', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d >= 1 && d <= 31 ? d : null, month: frequency === 2 ? month : null, makePrimary: mainIncome };
     closeSheet();
     try {
       await save.mutateAsync(input);
@@ -77,6 +81,13 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
       <FieldShell label={t('frequentie', lang)}>
         <Segmented options={[t('maandelijks', lang), t('per-4-weken', lang), t('jaarlijks', lang)]} value={frequency} onChange={setFrequency} />
       </FieldShell>
+      {frequency === 2 && (
+        <FieldShell label={t('maand', lang)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MONTHS_NL.map((m, i) => <Chip key={m} variant="filter" label={tr(m, lang)} pressed={month === i + 1} onPress={() => setMonth(i + 1)} />)}
+          </View>
+        </FieldShell>
+      )}
       <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
       {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
           no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a

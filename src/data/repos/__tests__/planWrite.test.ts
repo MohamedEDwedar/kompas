@@ -125,3 +125,12 @@ test('two confirmed fixed costs at one merchant: each debit links to the one nea
   const linked = (await db.select({ h: transactions.dedupeHash, c: transactions.commitmentId }).from(transactions)).map((r) => [r.h, r.c]);
   expect(linked).toEqual([['cb-1', car], ['cb-2', home], ['cb-3', car], ['cb-4', home]]);
 });
+
+test('a potje keeps its Soort (kosten / inkomen / admin); a new one is kosten unless told otherwise', async () => {
+  const { db } = await setup();
+  const a = await saveProvision(db, { label: 'APK', annualAmountCents: 40000, nextDue: null });
+  const b = await saveProvision(db, { label: 'Belastingaangifte', annualAmountCents: 0, nextDue: null, kind: 'admin' });
+  await saveProvision(db, { id: a, label: 'APK', annualAmountCents: 40000, nextDue: null, kind: 'inkomen' });
+  const rows = await db.select({ id: provisions.id, kind: provisions.kind }).from(provisions);
+  expect(rows).toEqual([{ id: a, kind: 'inkomen' }, { id: b, kind: 'admin' }]);
+});
