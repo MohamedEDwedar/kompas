@@ -60,7 +60,9 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   const totalCents = i.liabilities.reduce((a, l) => a + l.currentBalanceCents, 0);
   let nextDateNl: string | null = null;
   const liabilities: LiabilityModel[] = i.liabilities.map((l) => {
-    const nextDate = l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, i.now) : null;
+    // Phase 6c: an instalment table from the purchases wins over the monthly due day.
+    const nextDate = l.nextDue?.date ?? (l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, i.now) : null);
+    const nextCents = l.nextDue?.cents ?? l.instalmentCents;
     // The demo has no per-payment ledger yet (fixture: instalment is a fixed monthly amount) — "last
     // payment" is one cadence before `next`.
     const [ny, nm, nd] = (nextDate ?? '2026-01-01').split('-').map(Number);
@@ -71,14 +73,14 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       id: l.id,
       label: l.label,
       initials: l.initials ?? initialsOf(l.label),
-      // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220) in demo. Real (Phase 4): a
-      // liability is known from its bank instalments; e-mail arrives in Phase 6c and PSD2 is not offered.
-      sourcesLabel: i.demo ? t('bank-e-mail-psd2', i.lang) : t('bank-e-mail-2', i.lang),
+      // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220) in demo. Real: the bank path is
+      // always on (its instalments); e-mail when the provider's mail is read (Phase 6c); PSD2 is not offered.
+      sourcesLabel: i.demo ? t('bank-e-mail-psd2', i.lang) : t(l.paths.mail ? 'bank-e-mail' : 'bank-e-mail-2', i.lang),
       outstandingCents: l.currentBalanceCents,
-      next: nextDate && l.instalmentCents != null ? { cents: l.instalmentCents, date: formatDay(nextDate, i.lang) } : null,
+      next: nextDate && nextCents != null ? { cents: nextCents, date: formatDay(nextDate, i.lang) } : null,
       // The demo has no payment ledger (one cadence before `next`); real rows read the latest bank instalment.
       last: i.demo
-        ? nextDate && l.instalmentCents != null ? { cents: l.instalmentCents, date: formatDay(lastIso, i.lang) } : null
+        ? nextDate && nextCents != null ? { cents: nextCents, date: formatDay(lastIso, i.lang) } : null
         : l.lastPayment ? { cents: l.lastPayment.cents, date: formatDay(l.lastPayment.date, i.lang) } : null,
       needsBalance: l.needsBalance,
       edit: { liabilityId: l.id, label: l.label, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, firstPaymentDate: l.lastPayment?.date ?? null },

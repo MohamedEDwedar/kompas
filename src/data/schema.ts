@@ -321,6 +321,8 @@ export const liabilityPurchases = sqliteTable('liability_purchases', {
   transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
   categoryId: integer('category_id').references(() => categories.id),
   createdAt: text('created_at').notNull(),
+  // Phase 6c: the instalment table ([{ due, amountCents }]) — from the e-mail verbatim, else computed from the plan.
+  scheduleJson: text('schedule_json'),
 });
 
 // One row per instalment debit seen on the bank (idempotent on the transaction).

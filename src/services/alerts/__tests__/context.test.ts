@@ -36,3 +36,14 @@ test('a zorg contract without an end date ends on 31 Dec in the context', async 
   const ctx = await buildAlertContext(db, new Date('2026-09-27T12:00:00+02:00'), { newTransactionIds: [] });
   expect(ctx.contracts.map((c) => [c.id, c.endDate])).toEqual([[id, '2026-12-31'], [other, null]]);
 });
+
+// Phase 6c Task 7: a liability with an instalment table (a Klarna mail) is due on that table's next date.
+test("a liability's next instalment comes from its purchases' schedule when it has one", async () => {
+  const { db } = makeTestDb();
+  const { liabilityForProvider, addLiabilityPurchase } = require('@/data/repos/liabilities') as typeof import('@/data/repos/liabilities');
+  const now = new Date('2026-09-20T12:00:00+02:00');
+  const id = await liabilityForProvider(db, 'klarna', 'Klarna', now);
+  await addLiabilityPurchase(db, { liabilityId: id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', schedule: [{ due: '2026-09-05', amountCents: 3434 }, { due: '2026-10-05', amountCents: 3433 }, { due: '2026-11-04', amountCents: 3433 }], source: 'mail', categoryId: null, transactionId: null }, now);
+  const ctx = await buildAlertContext(db, now, { newTransactionIds: [] });
+  expect(ctx.liabilities).toEqual([expect.objectContaining({ id, label: 'Klarna', nextInstalment: { date: '2026-10-05', amountCents: 3433 } })]);
+});

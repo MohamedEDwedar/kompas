@@ -368,3 +368,16 @@ test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype bu
   const ar = buildProposal({ now: DEMO_NOW, lang: 'ar', demo: true, budgets: v.budgets, overrides });
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
 });
+
+// Phase 6c Task 7: real liabilities read their next instalment from the purchases' tables and say whether the
+// e-mail path is on.
+test('real liabilities: next instalment from the schedule, sources line from the paths', () => {
+  const row = { id: 1, label: 'Klarna', initials: null, openingBalanceCents: 10300, currentBalanceCents: 6866, instalmentCents: 3434, dueDay: null, provider: 'klarna', needsBalance: false, lastPayment: { cents: 3434, date: '2026-09-05' } };
+  const withMail = buildLiabilities({ now: DEMO_NOW, lang: 'nl', demo: false, liabilities: [{ ...row, nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: true, mail: true } }], purchases: [] });
+  expect(withMail.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail ✓');
+  expect(withMail.liabilities[0].next).toEqual({ cents: 3433, date: '5 okt' });
+  expect(withMail.meta).toBe('€ 69 bij 1 aanbieder · volgende termijn 5 okt');
+  const en = buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: false, liabilities: [{ ...row, nextDue: null, paths: { bank: true, mail: false } }], purchases: [] });
+  expect(en.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail –');
+  expect(en.liabilities[0].next).toBeNull();
+});

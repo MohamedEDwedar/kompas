@@ -15,6 +15,7 @@ import { providers } from './index';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, matchesSender } from './senders';
 import { MailAuthError, type MailProvider } from './types';
+import { liabilitySources } from '@/integrations/liabilities/registry';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
@@ -91,7 +92,10 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
         else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
         else {
           purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
-          if (e.bnpl && opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
+          // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
+          const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
+          if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
+          else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);
           stored++;
         }
       }

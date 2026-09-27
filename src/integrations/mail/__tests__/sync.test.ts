@@ -13,6 +13,8 @@ jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }))
 const NOW = new Date('2026-09-20T10:00:00Z');
 const fx = (n: string) => require(`../../../../tests/fixtures/mail/${n}.json`) as { message: MailMessage };
 const llm = (n: string) => require(`../../../../tests/fixtures/mail/llm/${n}.json`);
+/** The bol.com order paid with iDEAL instead of Klarna: a plain pending purchase. */
+const bolIdeal = () => (llm('bol-order') as object[]).map((e) => ({ ...e, payment_method: 'ideal', bnpl: null }));
 const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subject: m.subject, receivedAt: m.receivedAt });
 
 function fakeProvider(messages: MailMessage[]) {
@@ -51,10 +53,10 @@ test('reads allow-listed mail only: an order becomes a pending purchase, a shipp
   const shipping: MailMessage = { ...bol, id: 'ship', subject: 'Je pakket is onderweg' };
   const stranger: MailMessage = { ...bol, id: 'x', from: 'deals@elders.example' };
   const { provider, read } = fakeProvider([bol, shipping, stranger]);
-  expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) })).toEqual({ fetched: 3, stored: 1 });
+  expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).toEqual({ fetched: 3, stored: 1 });
   expect(read).toEqual([bol.id]); // no body fetched for the shipping mail or the stranger
   const [p] = await db.select().from(purchases);
-  expect(p).toEqual(expect.objectContaining({ merchant: 'bol.com', totalCents: 10300, status: 'pending', orderId: '1027443188', paymentMethod: 'klarna', messageRef: `gmail_api:${account.id}:${bol.id}` }));
+  expect(p).toEqual(expect.objectContaining({ merchant: 'bol.com', totalCents: 10300, status: 'pending', orderId: '1027443188', paymentMethod: 'ideal', messageRef: `gmail_api:${account.id}:${bol.id}` }));
   expect(await db.select().from(purchaseItems)).toHaveLength(2);
   const msgs = await db.select().from(mailMessages);
   expect(msgs.map((m) => [m.messageId, m.classification, m.purchaseId])).toEqual([[bol.id, 'purchase', p.id], ['ship', 'shipping', null]]);
@@ -118,7 +120,7 @@ test('a Mollie row renamed by the mail step keeps the shop name through post-pro
   const { insertTransactions } = require('@/data/repos/import') as typeof import('@/data/repos/import');
   const { postProcessNew } = require('@/services/sync/postProcess') as typeof import('@/services/sync/postProcess');
   const { provider } = fakeProvider([fx('bol-order').message]);
-  await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) });
+  await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
   await db.update(purchases).set({ categoryId: null }); // no rule for the shop: the bank row is still uncategorised
   const [accountRow] = await db.select().from(require('@/data/schema').accounts);
   const { inserted } = await insertTransactions(db, [{ accountId: accountRow.id, bookingDate: '2026-09-12', amountCents: -10300, currency: 'EUR', counterpartyName: 'Mollie Payments B.V.', descriptionRaw: 'MOLLIE 1027443188 bol.com', merchantKey: 'x', source: 'enablebanking', dedupeHash: 'eb:1', needsReview: 0, createdAt: 't' }]);
@@ -126,4 +128,14 @@ test('a Mollie row renamed by the mail step keeps the shop name through post-pro
   await postProcessNew(db, inserted, { fetchImpl: llmFetch([]) });
   const [row] = await db.select().from(require('@/data/schema').transactions);
   expect(row).toEqual(expect.objectContaining({ id: inserted[0], displayName: 'bol.com', merchantKey: 'name:BOL.COM' }));
+});
+
+test('a Klarna order read from mail lands on the Klarna liability with its instalments', async () => {
+  const { db, account } = await setup();
+  const { listLiabilities } = require('@/data/repos/liabilities') as typeof import('@/data/repos/liabilities');
+  const { provider } = fakeProvider([fx('bol-order').message]);
+  await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) });
+  const [l] = await listLiabilities(db, NOW);
+  expect(l).toMatchObject({ provider: 'klarna', currentBalanceCents: 10300, nextDue: { date: '2026-10-05', cents: 3433 } });
+  expect((await db.select().from(purchases))[0]).toMatchObject({ status: 'matched', liabilityId: l.id });
 });

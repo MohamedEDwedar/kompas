@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, merchantRules, settings, transactions } from '../schema';
+import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, settings, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
@@ -21,19 +21,34 @@ export interface LiabilityRow {
   provider: string;
   needsBalance: boolean;
   lastPayment: { cents: number; date: string } | null;
+  // Phase 6c: the earliest open instalment from the purchases' tables (null: fall back to the due day), and
+  // where the facts come from — bank instalments seen, and/or purchases read from e-mail.
+  nextDue: { date: string; cents: number } | null;
+  paths: { bank: boolean; mail: boolean };
 }
+export interface Instalment { due: string; amountCents: number }
+const scheduleOf = (json: string | null): Instalment[] => (json ? (JSON.parse(json) as Instalment[]) : []);
 
 const needsBalanceKey = (id: number) => `liability.${id}.needsBalance`;
 
-export async function listLiabilities(db: Db): Promise<LiabilityRow[]> {
+export async function listLiabilities(db: Db, now: Date = getClock()()): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
   const flags = new Set((await db.select({ key: settings.key, value: settings.value }).from(settings)).filter((r) => r.value === '1').map((r) => r.key));
-  const payments = rows.length ? await db.select().from(liabilityPayments).where(inArray(liabilityPayments.liabilityId, rows.map((l) => l.id))).orderBy(desc(liabilityPayments.date), desc(liabilityPayments.id)) : [];
+  const ids = rows.map((l) => l.id);
+  const payments = rows.length ? await db.select().from(liabilityPayments).where(inArray(liabilityPayments.liabilityId, ids)).orderBy(desc(liabilityPayments.date), desc(liabilityPayments.id)) : [];
+  const bought = rows.length ? await db.select().from(liabilityPurchases).where(inArray(liabilityPurchases.liabilityId, ids)) : [];
+  const mailSenders_ = (await db.select().from(mailSenders).where(eq(mailSenders.status, 'active'))).map((m) => ({ pattern: m.addressPattern, name: m.displayName.toLowerCase() }));
+  const today = amsterdamDay(now);
   return rows.map((l) => {
     const last = payments.find((p) => p.liabilityId === l.id);
+    const mine = bought.filter((b) => b.liabilityId === l.id);
+    const open = mine.flatMap((b) => scheduleOf(b.scheduleJson)).filter((i) => i.due >= today).sort((a, b) => a.due.localeCompare(b.due));
+    const nextDue = open.length ? { date: open[0].due, cents: open.filter((i) => i.due === open[0].due).reduce((a, i) => a + i.amountCents, 0) } : null;
+    const mail = mine.some((b) => b.source === 'mail') || mailSenders_.some((m) => m.pattern.includes(`@${l.provider}.`) || m.name === l.label.toLowerCase());
     return {
       id: l.id, label: l.label, initials: l.initials, openingBalanceCents: l.openingBalanceCents, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay,
       provider: l.provider, needsBalance: flags.has(needsBalanceKey(l.id)), lastPayment: last ? { cents: last.amountCents, date: last.date } : null,
+      nextDue, paths: { bank: !!last, mail },
     };
   });
 }
@@ -44,6 +59,25 @@ async function liabilityFor(db: Db, provider: string, label: string, merchantRul
   if (have) return { id: have.id, created: false };
   const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, merchantRuleId, updatedAt: getClock()().toISOString() }).returning({ id: liabilities.id });
   return { id: row.id, created: true };
+}
+
+/** The provider's liability, made on first sight (Phase 6c: from a BNPL e-mail, whose amount is known). */
+export async function liabilityForProvider(db: Db, provider: string, label: string, now: Date): Promise<number> {
+  const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
+  if (have) return have.id;
+  const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, updatedAt: now.toISOString() }).returning({ id: liabilities.id });
+  return row.id;
+}
+
+/** A purchase on the provider's account: its amount joins the balance; the schedule gives the next instalments. */
+export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null }, now: Date): Promise<number> {
+  const [p] = await db.insert(liabilityPurchases).values({
+    liabilityId: i.liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
+    remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(),
+  }).returning({ id: liabilityPurchases.id });
+  const [cur] = await db.select().from(liabilities).where(eq(liabilities.id, i.liabilityId));
+  await db.update(liabilities).set({ currentBalanceCents: cur.currentBalanceCents + i.amountCents, openingBalanceCents: cur.openingBalanceCents + i.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, i.liabilityId));
+  return p.id;
 }
 
 /**
@@ -141,10 +175,16 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     .leftJoin(categories, eq(categories.id, liabilityPurchases.categoryId))
     .where(eq(liabilities.active, 1))
     .orderBy(desc(liabilityPurchases.createdAt), desc(liabilityPurchases.id));
-  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey }) => ({
-    name: p.merchant, initials: null, categoryKey: categoryKey ?? 'openstaand', amountCents: p.amountCents, noteNl: '',
-    plan: p.instalments > 1 && p.firstDue ? { parts: p.instalments, dueDay: Number(p.firstDue.slice(8, 10)) } : null, chip: null, route: null,
-  }));
+  const today = amsterdamDay(getClock()());
+  const rows: LiabilityPurchaseRow[] = purchases.map(({ p, categoryKey }) => {
+    // The next open instalment's day (Phase 6c schedules), else the first due day.
+    const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
+    return {
+      name: p.merchant, initials: null, categoryKey: categoryKey ?? 'openstaand', amountCents: p.amountCents, noteNl: '',
+      plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
+      route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null,
+    };
+  });
   for (const l of await listLiabilities(db)) {
     if (!l.lastPayment || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
     rows.push({ name: `${l.label} (aankoop onbekend)`, initials: null, categoryKey: 'openstaand', amountCents: l.lastPayment.cents, noteNl: '', plan: null, chip: 'unknown', route: null });

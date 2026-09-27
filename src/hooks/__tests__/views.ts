@@ -200,6 +200,8 @@ export function fixtureViews(f: Fixture) {
     provider: l.provider,
     needsBalance: false,
     lastPayment: null,
+    nextDue: null,
+    paths: { bank: true, mail: true },
   }));
 
   // PlanLiabilities' "Aankopen" list — the same demo literal src/data/repos/liabilities.ts's

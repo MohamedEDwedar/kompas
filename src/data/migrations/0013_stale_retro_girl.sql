@@ -1,0 +1,1 @@
+ALTER TABLE `liability_purchases` ADD `schedule_json` text;

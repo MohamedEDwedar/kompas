@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { calendarEvents, contracts, goals, liabilities, provisions, receipts, transactions } from '@/data/schema';
+import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
+import { listLiabilities } from '@/data/repos/liabilities';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
@@ -86,7 +87,9 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // A liability's next instalment is its due day this or next month; "short" when the cycle's projection
   // (§11.4) ends below zero.
   const projectedShort = balance != null && projection(q, balance).endBalanceCents < 0;
-  const liabilityRows = (await db.select().from(liabilities).where(eq(liabilities.active, 1))).map((l) => {
+  // Phase 6c: an instalment table (a BNPL e-mail) gives the exact next date and amount.
+  const liabilityRows = (await listLiabilities(db, now)).map((l) => {
+    if (l.nextDue) return { id: l.id, label: l.label, nextInstalment: { date: l.nextDue.date, amountCents: l.nextDue.cents }, projectedShort };
     if (l.dueDay == null || !l.instalmentCents) return { id: l.id, label: l.label, nextInstalment: null, projectedShort };
     const [y, m] = today.split('-').map(Number);
     let date = `${y}-${pad(m)}-${pad(Math.min(l.dueDay, new Date(y, m, 0).getDate()))}`;
