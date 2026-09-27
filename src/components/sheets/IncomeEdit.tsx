@@ -19,6 +19,13 @@ import { useSaveIncome } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 
 // The row the sheet edits (Plan → Inkomen); absent for a new source.
+// "25", "de 25e", "the 25th", Arabic-Indic "٢٥" or Persian "۲۵" → 25; nothing readable → null.
+export function parseDayOfMonth(text: string): number | null {
+  const western = text.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+  const d = Number(/\d{1,2}/.exec(western)?.[0]);
+  return d >= 1 && d <= 31 ? d : null;
+}
+
 export interface IncomeEditRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'yearly' | 'once'; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
 // Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so
 // "per 4 weken" is stored as monthly (a four-weekly salary lands on a different day each month anyway).
@@ -50,12 +57,15 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   // source added later never moves the payday unless switched on.
   const [mainIncome, setMainIncome] = useState(edit ? edit.isPrimary : demo || model?.payday == null);
   const [error, setError] = useState<string | null>(null);
+  const [dayError, setDayError] = useState<string | null>(null);
 
   async function confirm() {
     if (demo) { closeSheet(); return showToast(t('bevestigd', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
-    const d = parseInt(day, 10);
-    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('inkomen', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d >= 1 && d <= 31 ? d : null, month: frequency === 2 ? month : null, makePrimary: mainIncome };
+    const d = parseDayOfMonth(day);
+    // The main income's day is the payday: without one Kompas cannot start the period (owner report 27 Sep).
+    if (mainIncome && CADENCE_OF[frequency] === 'monthly' && d == null) return setDayError(t('vul-de-dag-in-waarop-je-salaris-binnenkomt-1-31', lang));
+    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('inkomen', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d, month: frequency === 2 ? month : null, makePrimary: mainIncome };
     closeSheet();
     try {
       await save.mutateAsync(input);
@@ -88,7 +98,8 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
           </View>
         </FieldShell>
       )}
-      <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
+      <TextField label={t('dag', lang)} value={day} onChangeText={(v) => { setDay(v); setDayError(null); }} />
+      {dayError ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{dayError}</Txt> : null}
       {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
           no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a
           `.field`) — so this needs no extra wrapper margin the way TextField/AmountInput's Field does. */}

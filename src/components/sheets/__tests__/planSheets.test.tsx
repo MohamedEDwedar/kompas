@@ -129,3 +129,21 @@ test('NibudProfile starts on the stored profile and saves household and income b
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveProfile).toHaveBeenCalledWith({ household: 'couple', band: '2750-3500' });
 });
+
+// Owner report 27 Sep: "I set the payday but the banner stays". A main income saved without a day it can read
+// never set the payday, while the sheet said "Saved".
+test('a main income without a readable day asks for the day and stores nothing', async () => {
+  const { getByText, getByLabelText } = await renderSheet(<IncomeEdit />);
+  await fireEvent.changeText(getByLabelText('Amount'), '3300');
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).not.toHaveBeenCalled();
+  expect(getByText('Enter the day your salary arrives (1–31).')).toBeTruthy();
+});
+
+test.each([['25', 25], ['٢٥', 25], ['de 25e', 25], ['the 25th', 25], ['۲۵', 25]])('the day "%s" is read as %i', async (typed, day) => {
+  const { getByText, getByLabelText } = await renderSheet(<IncomeEdit />);
+  await fireEvent.changeText(getByLabelText('Amount'), '3300');
+  await fireEvent.changeText(getByLabelText('Day'), typed);
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ dayOfMonth: day, makePrimary: true }));
+});
