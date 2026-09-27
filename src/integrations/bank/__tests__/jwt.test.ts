@@ -1,10 +1,10 @@
-import fs from 'node:fs';
 import { createPublicKey, createVerify } from 'crypto';
 import { b64url, mintJwt, rsaSha256Sign } from '../jwt';
+import { testKeyPem, testKeyPkcs1Pem } from '@/test-utils/testKeys';
 
-// Throwaway test vectors (never real credentials): a PKCS#8 and a PKCS#1 2048-bit key.
-const pem = fs.readFileSync('tests/fixtures/enablebanking/test-key.pem', 'utf8');
-const pkcs1 = fs.readFileSync('tests/fixtures/enablebanking/test-key-pkcs1.pem', 'utf8');
+// Throwaway key made per run (src/test-utils/testKeys.ts): the same key as PKCS#8 and PKCS#1.
+const pem = testKeyPem;
+const pkcs1 = testKeyPkcs1Pem;
 const verify = (key: string, data: string, sig: Uint8Array) => { const v = createVerify('RSA-SHA256'); v.update(data); return v.verify(createPublicKey(key), Buffer.from(sig)); };
 
 test('mints a verifiable RS256 JWT with the documented claims', () => {

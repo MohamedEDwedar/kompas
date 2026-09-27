@@ -1,12 +1,12 @@
-import fs from 'node:fs';
 import { bankClientFromStore, EB_APP_ID, EB_KEY } from '../credentials';
+import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
 const mockLarge = new Map<string, string>();
 jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async (k: string) => mockSecrets.get(k) ?? null }));
 jest.mock('@/integrations/secrets/largeSecret', () => ({ getLargeSecret: async (k: string) => mockLarge.get(k) ?? null }));
 
-const pem = fs.readFileSync('tests/fixtures/enablebanking/test-key.pem', 'utf8');
+const pem = testKeyPem;
 beforeEach(() => { mockSecrets.clear(); mockLarge.clear(); });
 
 test('no application id or key on the phone: no client, the bank step is skipped', async () => {

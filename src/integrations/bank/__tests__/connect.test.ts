@@ -7,6 +7,7 @@ import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
 import type { EbClient } from '../enableBanking';
 import { cachedAspsps, completeConnect, disconnect, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
+import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
 const mockLarge = new Map<string, string>();
@@ -18,7 +19,7 @@ jest.mock('@/integrations/secrets/secureStore', () => ({
 jest.mock('@/integrations/secrets/largeSecret', () => ({ putLargeSecret: async (k: string, v: string) => { mockLarge.set(k, v); }, getLargeSecret: async (k: string) => mockLarge.get(k) ?? null }));
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
-const pem = fs.readFileSync('tests/fixtures/enablebanking/test-key.pem', 'utf8');
+const pem = testKeyPem;
 const now = new Date('2026-09-13T12:00:00+02:00');
 
 function fakeClient() {
