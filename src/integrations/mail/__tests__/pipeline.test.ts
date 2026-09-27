@@ -2,7 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { htmlToText, redact, classifyByRules, classify, extract, type MailMessage } from '../index';
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 // Phase 6c Task 5 (phone spec §25.4, build spec §27.5): rules first, the LLM only when they cannot tell; the
 // extraction reply is zod-checked. LLM replies are recorded in tests/fixtures/mail/llm.

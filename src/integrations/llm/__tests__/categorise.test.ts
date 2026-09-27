@@ -5,7 +5,7 @@ import { transactions, merchantRules } from '@/data/schema';
 import { setTaskConfig } from '../settings';
 import { categoriseMerchants } from '../tasks/categorise';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORY_NAMES } from '../prompts/categorise.v1';
-jest.mock('../secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 const reply = (rows: object[]) => (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(rows) } }] }) })) as unknown as typeof fetch;
 

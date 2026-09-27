@@ -5,7 +5,7 @@ import { MAIL_TASK_PROMPT } from '@/integrations/llm/prompts/mailTask';
 import { log } from '@/lib/log';
 import { extractTask } from '../extractTask';
 
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 // Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v1) for title,
 // summary, dates, place and action; dates are validated against the mail's receipt.

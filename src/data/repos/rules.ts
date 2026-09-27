@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
+import { updateLiabilitiesFromInstalments } from './liabilities';
 
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
 // the owner set by hand; a manual rule replaces anything.
@@ -49,9 +50,16 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
   const keyOf = (id: number | null) => cats.find((c) => c.id === id)?.key ?? null;
   await db.update(transactions).set({ categoryId: i.categoryId, categorySource: 'manual', promptVersion: null }).where(eq(transactions.id, i.txId));
   await upsertRule(db, { merchantKey: tx.merchantKey, displayName: tx.displayName ?? tx.merchantKey, categoryId: i.categoryId, confidence: 1, source: 'manual' });
-  if (tx.categorySource === 'llm') {
+  if (tx.categorySource === 'llm' && tx.categoryId !== i.categoryId) { // confirming an answer is not a correction
     await recordCorrection(db, { task: 'categorise', input: JSON.stringify({ merchantKey: tx.merchantKey, descriptionRaw: tx.descriptionRaw, promptVersion: tx.promptVersion }), wrongOutput: keyOf(tx.categoryId) ?? '', rightOutput: keyOf(i.categoryId) ?? '' });
   }
   const applied = i.applyToEarlier ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
+  // Task 4b: choosing Openstaand confirms a pay-later merchant (Jev's check band waits for this): its debits in
+  // Openstaand stop asking and feed the liability now, with the balance question for a new one.
+  if (keyOf(i.categoryId) === 'openstaand') {
+    const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id);
+    await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
+    await updateLiabilitiesFromInstalments(db, ids, getClock()());
+  }
   return { applied };
 }

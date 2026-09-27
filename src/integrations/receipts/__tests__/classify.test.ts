@@ -7,7 +7,7 @@ import { setTaskConfig } from '@/integrations/llm/settings';
 import { nameNorm } from '@/normalise/item';
 import answer from '../../../../tests/fixtures/llm/items.json';
 import { classifyItems, classifyPending, correctItem } from '../classify';
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 const bodies: any[] = [];
 const reply = (rows: object[]) => (async (_u: string, init: any) => { bodies.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(rows) } }] }) }; }) as unknown as typeof fetch;
