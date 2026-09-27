@@ -91,3 +91,9 @@ test('get_plan_proposal returns the generator\'s rows and its explanation', asyn
   expect(j.rows[0]).toEqual(expect.objectContaining({ category: expect.any(String), current_cents: expect.any(Number), proposed_cents: expect.any(Number), reason: expect.any(String) }));
   expect(j).toEqual(expect.objectContaining({ gap_cents: expect.any(Number), remaining_gap_cents: expect.any(Number), buffer_on_track: expect.any(Boolean) }));
 });
+
+test('get_health_score returns the stored rows as percentages and months, oldest first', async () => {
+  const j = await call('get_health_score', { cycles: 3 });
+  expect(j.rows).toHaveLength(3);
+  expect(j.rows.at(-1)).toEqual({ cycle_start: expect.any(String), savings_rate_pct: 6, buffer_months: 0.4, fixed_ratio_pct: 75, discretionary_ratio_pct: 18 });
+});

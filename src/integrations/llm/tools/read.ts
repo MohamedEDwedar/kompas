@@ -11,6 +11,7 @@ import { listCommitmentDetails } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
 import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
 import { listGoals } from '@/data/repos/goals';
+import { listHealth } from '@/data/repos/health';
 import { cycleLeaks } from '@/data/repos/leaks';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { listCalendarEvents, listProvisions } from '@/data/repos/provisions';
@@ -339,4 +340,13 @@ defineTool({
       totals: { current_cents: p.totals.currentCents, proposed_cents: p.totals.proposedCents, delta_cents: p.totals.deltaCents },
     });
   },
+});
+
+defineTool({
+  name: 'get_health_score',
+  description: 'Financial health per closed pay cycle, oldest first, for the last `cycles` cycles (1–12): savings rate (% of income moved to savings), buffer (months of fixed costs plus median variable spend the Buffer covers), fixed-cost share and discretionary share of income (%). Four separate numbers, no overall score.',
+  input: z.object({ cycles: z.number().int().min(1).max(12).default(6) }).strip(),
+  run: async ({ cycles }, ctx) => envelope(ctx, 0, {
+    rows: (await listHealth(ctx.db, cycles)).map((r) => ({ cycle_start: r.cycleStart, savings_rate_pct: r.savingsRateBps / 100, buffer_months: r.bufferMonthsX100 / 100, fixed_ratio_pct: r.fixedRatioBps / 100, discretionary_ratio_pct: r.discretionaryRatioBps / 100 })),
+  }),
 });

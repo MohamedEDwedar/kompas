@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T16:12:19.760Z",
+  "generated": "2026-09-27T16:25:10.420Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1052,
@@ -5861,6 +5861,11 @@
       "source": "/^gezien op bank (\\d{1,2} [a-z]{3}) · wijs een winkel toe$/",
       "en": "seen on bank $1 · assign a shop",
       "ar": "شوهد في البنك $1 · عيّن متجرًا"
+    },
+    {
+      "source": "/^(\\d+,\\d) mnd$/",
+      "en": "$1 mo",
+      "ar": "$1 شهر"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

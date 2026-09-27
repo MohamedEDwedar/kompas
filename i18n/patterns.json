@@ -595,6 +595,11 @@
     "ar": "شوهد في البنك $1 · عيّن متجرًا"
   },
   {
+    "source": "/^(\\d+,\\d) mnd$/",
+    "en": "$1 mo",
+    "ar": "$1 شهر"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
