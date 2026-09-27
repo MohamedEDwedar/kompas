@@ -6,6 +6,8 @@ import { accounts, syncRuns, transactions } from '@/data/schema';
 import { importCamtFiles, type ImportProgress } from '../importCamt';
 
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
+const mockMaybeBackup = jest.fn(async (_db: unknown, _now: Date) => 'skipped');
+jest.mock('@/services/backup/BackupService', () => ({ maybeBackup: (db: unknown, now: Date) => mockMaybeBackup(db, now) }));
 const readText = async (uri: string) => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/camt', uri), 'utf8');
 const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
 
@@ -76,4 +78,15 @@ test('merchants the LLM could not reach last time are offered to it again on the
   const offered = spy.mock.calls.flatMap((c) => c[1] as string[]);
   for (const k of open) expect(offered).toContain(k);
   spy.mockRestore();
+});
+
+// Phase 4 Task 10: every finished import ends with the automatic backup (it decides itself whether one is due).
+test('a finished import runs the automatic backup after reporting done', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  mockMaybeBackup.mockClear();
+  const seen = await run(db, ['full-month.xml']);
+  expect(seen.at(-1)?.stage).toBe('done');
+  expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
+  expect(mockMaybeBackup.mock.calls[0][0]).toBe(db);
 });

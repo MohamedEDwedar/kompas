@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import type { BackupPlatform } from '../platform';
-import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName } from '../BackupService';
+import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';
 
@@ -163,4 +163,41 @@ test('listBackups lists only backups, newest first', async () => {
 test('listBackups without a folder is empty', async () => {
   const { db } = makeTestDb();
   expect(await listBackups(db)).toEqual([]);
+});
+
+// Phase 4 Task 10: the automatic backup after a sync.
+describe('automatic backup', () => {
+  const now = new Date('2026-09-13T14:02:00+02:00');
+  test('shouldBackup: configured and never, or more than 24 h ago', () => {
+    expect(shouldBackup(null, now, true)).toBe(true);
+    expect(shouldBackup('2026-09-12T13:00:00.000Z', now, true)).toBe(false);
+    expect(shouldBackup('2026-09-12T11:00:00.000Z', now, true)).toBe(true);
+    expect(shouldBackup(null, now, false)).toBe(false);
+  });
+  test('prune keeps the newest 14 and ignores other files', () => {
+    const files = Array.from({ length: 16 }, (_, i) => ({ name: `kompas-backup-202609${String(i + 1).padStart(2, '0')}-1400.enc` }));
+    expect(prune([...files, { name: 'notes.txt' }])).toEqual(['kompas-backup-20260901-1400.enc', 'kompas-backup-20260902-1400.enc']);
+    expect(prune(files.slice(0, 3))).toEqual([]);
+  });
+  test('maybeBackup runs once a day with the remembered passphrase', async () => {
+    const { db } = await ready();
+    await setSetting(db, 'backup.includeImages', false);
+    expect(await maybeBackup(db, NOW)).toBe('done');
+    expect([...mockFolder.keys()]).toEqual(['kompas-backup-20260927-1402.enc']);
+    expect(await maybeBackup(db, new Date(NOW.getTime() + 3_600_000))).toBe('skipped');
+    expect(await maybeBackup(db, new Date(NOW.getTime() + 25 * 3_600_000))).toBe('done');
+    expect(mockFolder.size).toBe(2);
+  });
+  test('maybeBackup skips without a folder or a remembered passphrase, and never throws', async () => {
+    const { db } = makeTestDb();
+    expect(await maybeBackup(db, NOW)).toBe('skipped');
+    await setSetting(db, 'backup.folderUri', 'content://x');
+    await setPassphrase(db, 'pw', false);
+    expect(await maybeBackup(db, NOW)).toBe('skipped');
+    const broken = await ready();
+    mockDb.bytes = null as unknown as Uint8Array; // serialize fails
+    const spy = jest.spyOn(mockPlatform, 'serializeDb').mockRejectedValueOnce(new Error('disk'));
+    expect(await maybeBackup(broken.db, NOW)).toBe('failed');
+    spy.mockRestore();
+  });
 });
