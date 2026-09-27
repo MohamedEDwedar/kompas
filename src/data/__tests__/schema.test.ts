@@ -12,3 +12,11 @@ test('money columns are integers named *_cents', () => {
   expect(cols.amountCents.columnType).toBe('SQLiteInteger');
   expect(cols.dedupeHash.isUnique).toBe(true);
 });
+
+// Phase 2 Task 1: recurring detection keys and the last date a candidate was seen.
+test('recurring detection columns exist', () => {
+  for (const t of [schema.commitments, schema.incomeSources]) {
+    expect(getTableColumns(t).merchantKey).toBeDefined();
+    expect(getTableColumns(t).lastSeen).toBeDefined();
+  }
+});

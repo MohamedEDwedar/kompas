@@ -125,6 +125,9 @@ export const incomeSources = sqliteTable('income_sources', {
   confirmed: integer('confirmed').notNull().default(0),
   active: integer('active').notNull().default(1),
   detectedJson: text('detected_json'),
+  // Phase 2: the recurring detector's key (the merchant key it grouped on) and the newest occurrence date.
+  merchantKey: text('merchant_key'),
+  lastSeen: text('last_seen'),
   // PlanIncome's avatar initials aren't always derivable from `label` (Salaris · Werkgever B.V. shows
   // "WB", the counterparty's initials, not "S"; 13e maand shows the literal "13") — an explicit,
   // nullable override; a source without one falls back to the general split-on-"·" initials rule
@@ -144,6 +147,9 @@ export const commitments = sqliteTable('commitments', {
   confirmed: integer('confirmed').notNull().default(0),
   active: integer('active').notNull().default(1),
   detectedJson: text('detected_json'),
+  // Phase 2: the recurring detector's key (the merchant key it grouped on) and the newest occurrence date.
+  merchantKey: text('merchant_key'),
+  lastSeen: text('last_seen'),
   // Screen/PlanFixed's own row order within a category isn't id order (task-5-fix1.md ruling R2) —
   // an explicit, nullable sort key; null sorts last (real ordering arrives with Phase 3's recurring
   // schedule engine).
