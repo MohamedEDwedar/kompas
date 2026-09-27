@@ -74,3 +74,15 @@ test('an active Klarna sender alone marks the mail path; pay later without a tab
   expect(l.nextDue).toEqual({ date: '2026-10-05', cents: 10300 });
   expect(l.paths.mail).toBe(true);
 });
+
+test('a refund of a Klarna purchase lowers the Klarna balance and never looks for a bank row', async () => {
+  const { db, accountId, id } = await setup();
+  const { applyRefund, rematchPurchases } = require('@/integrations/mail/match') as typeof import('@/integrations/mail/match');
+  await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, zalando(), NOW);
+  await applyRefund(db, { ...zalando(), kind: 'refund', order_id: null, refund_of_order_id: 'Z1', purchased_at: '2026-09-15', bnpl: null }, NOW);
+  const [l] = await listLiabilities(db, NOW);
+  expect(l.currentBalanceCents).toBe(0);
+  expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0);
+  await insertTransactions(db, [{ accountId, bookingDate: '2026-09-06', amountCents: -10300, currency: 'EUR', counterpartyName: 'Zalando', descriptionRaw: 'Zalando', merchantKey: 'name:ZALANDO', displayName: 'Zalando', source: 'enablebanking', dedupeHash: 'eb:z', needsReview: 0, createdAt: 't' }]);
+  expect((await rematchPurchases(db)).matched).toBe(0);
+});

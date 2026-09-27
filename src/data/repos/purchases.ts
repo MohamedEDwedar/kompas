@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, categories, merchantRules, purchaseItems, purchases, transactions } from '../schema';
+import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase an e-mail (or a store, or the owner) announced before
 // the bank posts it. The owner sees it as the pending row the app already knows — a manual transaction without
@@ -107,6 +107,18 @@ export async function settlePurchaseOffBank(db: Db, id: number): Promise<void> {
 export async function dismissPurchase(db: Db, id: number): Promise<void> {
   const p = await getPurchase(db, id);
   if (!p) return;
-  if (p.transactionId != null) await db.delete(transactions).where(and(eq(transactions.id, p.transactionId), eq(transactions.source, 'manual')));
+  const [row] = p.transactionId != null ? await db.select({ source: transactions.source }).from(transactions).where(eq(transactions.id, p.transactionId)) : [];
+  if (row?.source === 'manual') await removePlaceholder(db, p.transactionId!, null);
   await setPurchaseStatus(db, id, 'dismissed', { transactionId: null });
+}
+
+/**
+ * Removes a purchase's placeholder row. What points at it (a scanned receipt, a bought wish, a BNPL purchase)
+ * moves to the bank row that replaces it, or lets go when nothing does.
+ */
+export async function removePlaceholder(db: Db, placeholderId: number, replacementId: number | null): Promise<void> {
+  await db.update(receipts).set({ transactionId: replacementId }).where(eq(receipts.transactionId, placeholderId));
+  await db.update(wishlist).set({ transactionId: replacementId }).where(eq(wishlist.transactionId, placeholderId));
+  await db.update(liabilityPurchases).set({ transactionId: replacementId }).where(eq(liabilityPurchases.transactionId, placeholderId));
+  await db.delete(transactions).where(eq(transactions.id, placeholderId));
 }

@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { commitments, purchases, transactions } from '@/data/schema';
+import { commitments, liabilities, purchases, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
+import { removePlaceholder } from '@/data/repos/purchases';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
@@ -69,6 +70,7 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
   const open = await db.select().from(purchases).where(inArray(purchases.status, ['pending', 'needs_review', 'refunded'])).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
   const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases)).map((r) => r.id).filter((id): id is number => id != null));
   for (const p of open) {
+    if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
     const linked = await txById(db, p.transactionId);
     if (linked && !isPlaceholder(p, linked)) continue; // already on its bank row
     const day = p.purchasedAt.slice(0, 10);
@@ -97,7 +99,7 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
     if (categoryId != null && bank.categorySource !== 'manual' && (patch.displayName || bank.categoryId == null)) Object.assign(patch, { categoryId, categorySource: linked?.categorySource === 'manual' ? 'manual' : 'rule' });
     if (p.status === 'refunded' && p.refundedAt) patch.refundedAt = p.refundedAt;
     if (Object.keys(patch).length) await db.update(transactions).set(patch).where(eq(transactions.id, bank.id));
-    if (linked) await db.delete(transactions).where(eq(transactions.id, linked.id));
+    if (linked) await removePlaceholder(db, linked.id, bank.id);
     await db.update(purchases).set({ status: p.status === 'refunded' ? 'refunded' : 'matched', transactionId: bank.id }).where(eq(purchases.id, p.id));
     out.matched++;
   }
@@ -123,7 +125,7 @@ export async function applyRefund(db: Db, e: Extraction, now: Date): Promise<voi
   const linked = await txById(db, p.transactionId);
   if (e.total_cents >= p.totalCents) {
     if (isPlaceholder(p, linked)) {
-      await db.delete(transactions).where(eq(transactions.id, linked!.id));
+      await removePlaceholder(db, linked!.id, null);
       await db.update(purchases).set({ status: 'refunded', refundedAt: day, transactionId: null }).where(eq(purchases.id, p.id));
     } else {
       await db.update(purchases).set({ status: 'refunded', refundedAt: day }).where(eq(purchases.id, p.id));
@@ -133,6 +135,11 @@ export async function applyRefund(db: Db, e: Extraction, now: Date): Promise<voi
     const left = p.totalCents - e.total_cents;
     await db.update(purchases).set({ totalCents: left }).where(eq(purchases.id, p.id));
     if (isPlaceholder(p, linked)) await db.update(transactions).set({ amountCents: -left }).where(eq(transactions.id, linked!.id));
+  }
+  // Paid through Klarna & co: the refund also lowers what is owed there.
+  if (p.liabilityId != null) {
+    const [l] = await db.select().from(liabilities).where(eq(liabilities.id, p.liabilityId));
+    if (l) await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - Math.min(e.total_cents, p.totalCents)), updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
   }
   await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${e.total_cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: e.total_cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
 }

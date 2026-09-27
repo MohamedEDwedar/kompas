@@ -137,3 +137,15 @@ test('a pending purchase not seen on the bank after 30 days goes to review and r
   expect(a).toEqual(expect.objectContaining({ kind: 'purchase_pending_stale', dedupeKey: `purchase_pending_stale:${id}` }));
   expect(JSON.parse(a.payloadJson)).toEqual({ merchant: 'bol.com', cents: 10300, purchaseId: id, route: `/purchases/${placeholder}` });
 });
+
+test('what points at the placeholder (a bought wish) moves to the bank row that replaces it', async () => {
+  const { db, purchase, bank } = await setup();
+  const { addWish, linkWishTransaction } = require('@/data/repos/wishlist') as typeof import('@/data/repos/wishlist');
+  const { wishlist } = require('@/data/schema') as typeof import('@/data/schema');
+  const id = await purchase();
+  const wish = await addWish(db, { label: 'Sneakers', amountCents: 10300 }, NOW);
+  await linkWishTransaction(db, wish, (await getPurchase(db, id))!.transactionId!, NOW);
+  const bankId = await bank();
+  await rematchPurchases(db);
+  expect((await db.select().from(wishlist))[0].transactionId).toBe(bankId);
+});
