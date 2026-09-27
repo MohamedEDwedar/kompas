@@ -11,11 +11,8 @@ import { useOverlay } from '@/state/overlay';
 import { aiSettingsModel, type AiSettingsModel } from '@/hooks/useSettingsDemo';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTheme } from '@/lib/theme';
-import { getDb } from '@/data/db';
-import { setTaskConfig } from '@/integrations/llm/settings';
 import { useSettingsSnapshot } from '@/hooks/useSettingsData';
+import { useAiSettings } from '@/hooks/useAiSettings';
 import { log } from '@/lib/log';
 
 // prototype/parts/5b-extra-sheets.html:132-146 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
@@ -41,7 +38,7 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   const [model, setModel] = useState(saved?.model ?? 'deepseek-chat');
   // "Anders" (custom) has no base_url of its own: the sheet asks for one (kompas-ui-spec.md §5.27 states).
   const [baseUrl, setBaseUrl] = useState(saved?.providerId === 'custom' ? saved.baseUrl ?? '' : '');
-  const [errors, setErrors] = useState<{ model?: string; baseUrl?: string }>({});
+  const [errors, setErrors] = useState<{ model?: string; baseUrl?: string; key?: string }>({});
   // Switching provider never carries a model over (review I2). providers.json holds no model ids — only
   // `recommended` name patterns that Phase 1 matches against GET {base_url}/models — so the default is the
   // provider's saved model if it was saved for this provider, otherwise empty until one is typed.
@@ -58,30 +55,33 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   // ("sk-••••••••••••••••4f2a", 5b-extra-sheets.html:140); every other preset has no saved key yet, so
   // its hint is just providers.json's own `key_hint` (fix round 1, item 2 — "the field isn't
   // DeepSeek-shaped under Google Gemini").
-  // Outside demo no key is saved anywhere yet (SecureStore arrives with Phase 1), so every preset shows its
-  // own hint (closeout B).
+  // Outside demo a stored key (SecureStore, Phase 1) shows masked, e.g. "sk-••••4f2a"; otherwise the preset's hint.
   const demo = useSession((s) => s.demo);
-  const keyPlaceholder = demo && provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : provider.key_hint;
+  const ai = useAiSettings();
+  const keyPlaceholder = demo && provider.id === 'deepseek' ? 'sk-••••••••••••••••4f2a' : ai.maskedKey(provider.id) ?? provider.key_hint;
 
-  // Outside demo Opslaan stores the provider and model where Phase 1's adapter reads them (`ai.<task>`,
-  // TaskConfig). Secure key storage is Phase 1's (expo-secure-store, a native module not installed yet),
-  // so the key is not stored and the toast names only what was saved (closeout C).
-  const queryClient = useQueryClient();
-  const { color } = useTheme();
+  // Outside demo Opslaan goes through useAiSettings (Phase 1 Task 9): a typed key is first checked against the
+  // provider's model list and only then kept in SecureStore; an empty model then takes the recommended one.
+  // A rejected key or an unreachable provider keeps the sheet open with the inline `over` line.
   async function save() {
     if (demo) { closeSheet(); return showToast(t('opgeslagen', lang)); }
-    // Only a usable config is stored (review I2): a model, and for "Anders" a base URL.
+    // Only a usable config is stored (review I2): a model (or a key to find one with), and for "Anders" a base URL.
     const url = provider.id === 'custom' ? baseUrl.trim() : provider.base_url;
-    const next = { model: model.trim() ? undefined : t('vul-een-model-in', lang), baseUrl: url ? undefined : t('vul-een-basis-url-in', lang) };
+    const key = apiKey.trim() || undefined;
+    const next = { model: model.trim() || key ? undefined : t('vul-een-model-in', lang), baseUrl: url ? undefined : t('vul-een-basis-url-in', lang) };
     setErrors(next);
     if (next.model || next.baseUrl) return;
-    closeSheet();
     try {
-      await setTaskConfig(getDb(), activeTask.key, { providerId: provider.id, baseUrl: url, model: model.trim() });
-      await queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+      const r = await ai.saveProvider({ task: activeTask.key, providerId: provider.id, baseUrl: url, model: model.trim(), apiKey: key });
+      if ('error' in r) {
+        setErrors({ key: t(r.error === 'auth' ? 'sleutel-niet-geaccepteerd' : 'aanbieder-niet-bereikbaar', lang) });
+        return;
+      }
+      closeSheet();
       showToast(t('aanbieder-en-model-opgeslagen', lang));
     } catch (e) {
       log.error('ai.settings save failed', e);
+      closeSheet();
       showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
     }
   }
@@ -117,12 +117,12 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
         testID="provider-api-key"
         label={apiKeyFor(provider.displayName, lang)}
         value={apiKey}
-        onChange={setApiKey}
+        onChange={(v) => { setApiKey(v); setErrors((e) => ({ ...e, key: undefined })); }}
         placeholder={keyPlaceholder}
+        error={errors.key}
         ltr
         secure
       />
-      {!demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('de-sleutel-wordt-nog-niet-bewaard', lang)}</Txt>}
     </>
   );
 }

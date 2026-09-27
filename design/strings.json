@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T01:58:57.026Z",
+  "generated": "2026-09-27T02:05:12.358Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 890,
+  "count": 895,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2174,6 +2174,31 @@
       "nl": "Categorieën toegewezen",
       "en": "Categories assigned",
       "ar": "تم تعيين الفئات"
+    },
+    "sleutel-niet-geaccepteerd": {
+      "nl": "Sleutel niet geaccepteerd.",
+      "en": "Key not accepted.",
+      "ar": "المفتاح غير مقبول."
+    },
+    "aanbieder-niet-bereikbaar": {
+      "nl": "Aanbieder niet bereikbaar.",
+      "en": "Provider not reachable.",
+      "ar": "تعذّر الوصول إلى المزوّد."
+    },
+    "testen": {
+      "nl": "Testen…",
+      "en": "Testing…",
+      "ar": "جارٍ الاختبار…"
+    },
+    "matig": {
+      "nl": "matig",
+      "en": "fair",
+      "ar": "مقبول"
+    },
+    "slecht": {
+      "nl": "slecht",
+      "en": "poor",
+      "ar": "ضعيف"
     },
     "dit-bestand-is-geen-camt-053-afschrift": {
       "nl": "Dit bestand is geen CAMT.053-afschrift.",
@@ -4796,6 +4821,11 @@
       "source": "/^(€ [\\d.,]+) per dag gemiddeld$/",
       "en": "$1 per day on average",
       "ar": "$1 في اليوم في المتوسط"
+    },
+    {
+      "source": "/^(\\d+) van (\\d+) juist · ([\\d,]+) s gemiddeld · (€ [\\d.,]+|—) per 100$/",
+      "en": "$1 of $2 correct · $3 s average · $4 per 100",
+      "ar": "$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100"
     },
     {
       "source": "/^([\\d.]+) nieuw, (\\d+) dubbel, (\\d+) rekeningen$/",
