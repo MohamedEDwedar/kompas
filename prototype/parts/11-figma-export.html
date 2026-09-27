@@ -118,7 +118,7 @@ const COMPONENTS = [ // [name, selector, variant props, prep]
   ['TransactionRow', '#today-tx .row:nth-child(1)', {State:'default'}], ['TransactionRow', '#today-tx .row:nth-child(2)', {State:'needs-review'}],
   ['ListRow', '#s-plan .list.card .row:nth-child(2)', {}], ['ConfirmCard', '#plan-confirm-preview .confirm:nth-child(1)', {}], ['SenderCard', '#s-plan-confirm-mail .confirm', {}],
   ['AlertRow', '#s-inbox .alert.warn', {Severity:'warn'}], ['AlertRow', '#s-inbox .alert:not(.warn):not(.critical):not(.read)', {Severity:'info'}], ['AlertRow', '#s-inbox .alert.critical', {Severity:'critical'}],
-  ['Banner', '#s-today-setup .banner:nth-child(1)', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
+  ['Banner', '#s-today-payday .banner', {Kind:'default'}], ['Banner', '#s-today-negative .banner.over', {Kind:'over'}], ['Banner', '#s-today-negative .banner.tight', {Kind:'tight'}],
   ['Button', '#s-scan-review .btn.primary', {Kind:'primary'}], ['Button', '#s-plan-budgets .btn.secondary', {Kind:'secondary'}], ['Button', '#s-tx-detail .btn.text', {Kind:'text'}],
   ['TabBar', '#tabbar', {}], ['Input', '#s-transactions .input', {}], ['AmountInput', '#sh-check .amount-input', {}, 'sh-check'], ['Verdict', '#check-verdict', {}, 'sh-check'], ['Sheet', '#sh-check', {}, 'sh-check'],
   ['Toggle', '#s-settings-notifications .toggle', {}], ['Segmented', '#sh-income .seg', {}, 'sh-income'], ['Tile', '#s-settings .tile', {}], ['Avatar', '#today-tx .avatar', {}],

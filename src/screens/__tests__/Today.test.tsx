@@ -56,6 +56,7 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     banners: [],
     showReview: false,
     reviewCard: null,
+    setupChecklist: null,
     paydayBanner: false,
     daily: null,
     balanceSeries: [],
@@ -80,14 +81,39 @@ test('data state shows the figures card, budgets and latest transactions', async
   expect(getByText('Albert Heijn')).toBeTruthy();
 });
 
-test('setup state shows the empty/import budgets state and no figures', async () => {
-  const { getByTestId, getByText, queryByText } = await renderState(
-    'setup',
-    baseModel({ setup: true, payday: null, cycle: null, hero: null, balance: null, rulers: [], banners: [] }),
-  );
+// First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026).
+const CHECKLIST = {
+  done: 1, total: 4, title: 'Set up Kompas', remaining: '3 steps to go', count: '1 of 4',
+  steps: [
+    { key: 'import' as const, state: 'next' as const, title: 'Import transactions', sub: 'CAMT.053 or MT940 from your bank', action: 'Choose CAMT file', route: '/settings/import' },
+    { key: 'payday' as const, state: 'done' as const, title: 'Set your payday', value: '24th', sheet: 'income' as const },
+    { key: 'backup' as const, state: 'open' as const, title: 'Set up a backup', sub: 'Required after 7 days', route: '/settings/backup' },
+    { key: 'bank' as const, state: 'open' as const, title: 'Connect your bank', sub: 'Optional · automatic updates', route: '/settings/banks' },
+  ],
+};
+const setupModel = () => baseModel({ setup: true, payday: 24, cycle: null, hero: null, balance: null, rulers: [], banners: [], setupChecklist: CHECKLIST });
+
+test('first run shows the welcome, the step ring and the checklist; no empty hero or budgets', async () => {
+  const { getByTestId, getByText, queryByText } = await renderState('setup', setupModel());
   expect(getByTestId('screen-today-setup')).toBeTruthy();
-  expect(getByText('After importing I will suggest budgets.')).toBeTruthy();
+  expect(getByText('Welcome to Kompas')).toBeTruthy();
+  expect(getByText('3 steps to go')).toBeTruthy();
+  expect(getByTestId('setup-ring', { includeHiddenElements: true })).toBeTruthy();
+  expect(getByText('Set up Kompas')).toBeTruthy();
+  expect(getByText('1 of 4')).toBeTruthy();
+  expect(getByText('24th')).toBeTruthy();
+  expect(getByText('After importing you will see your safe-to-spend and budgets here.')).toBeTruthy();
+  expect(queryByText('Budgets')).toBeNull();
+  expect(queryByText('Safe to spend')).toBeNull();
   expect(queryByText('Balance')).toBeNull();
+});
+
+test('first run: the next step has the one button; open rows and done rows open their screen or sheet', async () => {
+  const { getByText, getAllByText } = await renderState('setup', setupModel());
+  expect(getAllByText('Choose CAMT file')).toHaveLength(1);
+  const { useOverlay } = require('@/state/overlay');
+  await fireEvent.press(getByText('Set your payday'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'income' }));
 });
 
 test('nopayday state has no budgets section and shows the set-your-payday link', async () => {
@@ -156,14 +182,14 @@ test('negative state paints the negative sky', async () => {
   expect(getByTestId('sky', H)).toBeTruthy();
 });
 
-test('the sky ends 44 px under the hero, 12 px when the Budgets header follows on first run', async () => {
+test('the sky ends 44 px under the hero, on first run too (the checklist card sits on it like the quick actions)', async () => {
   const layout = { nativeEvent: { layout: { x: 0, y: 300, width: 370, height: 104 } } };
   const data = await renderState(null, baseModel());
   await fireEvent(data.getByTestId('hero-slot'), 'layout', layout);
   expect(StyleSheet.flatten(data.getByTestId('sky', H).props.style).height).toBe(448);
-  const setup = await renderState('setup', baseModel({ setup: true, payday: null, cycle: null, hero: null, balance: null, rulers: [], banners: [] }));
+  const setup = await renderState('setup', setupModel());
   await fireEvent(setup.getByTestId('hero-slot'), 'layout', layout);
-  expect(StyleSheet.flatten(setup.getByTestId('sky', H).props.style).height).toBe(416);
+  expect(StyleSheet.flatten(setup.getByTestId('sky', H).props.style).height).toBe(448);
 });
 
 // `.cat-grid{grid-template-columns:1fr 1fr}`: an odd last tile keeps half the width, it never stretches.

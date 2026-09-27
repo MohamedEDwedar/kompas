@@ -311,16 +311,38 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 Each screen: purpose · layout (top → bottom) · states · interactions · copy. Header pattern everywhere: title left (`title`), SyncStatus beneath it on Today only, icons right.
 
-### 5.1 First run — Setup checklist (lives on Today as a stacked Banner group)
-Purpose: get from empty to useful without a wizard.
-Steps shown as banners in order; each disappears when done:
-1. "Importeer je banktransacties" → Settings → Import. (`Kies CAMT‑bestand`)
-2. "Stel je salarisdag in" → Plan → Income edit sheet prefilled with the detected salary.
-3. "Bevestig je vaste lasten (14 gevonden)" → Plan → To confirm.
-4. "Koppel je bank voor automatische updates" → Settings → Bank. (skippable: "Later")
-5. "Voeg je AI‑sleutel toe" → Settings → AI. (needed for categorisation and receipts; skippable: "Later" — rules still work)
-6. "Stel een back‑up in" **[phone‑only]** → Settings → Backup. (not skippable after 7 days: banner turns `tight`)
-Below the banners Today renders with whatever data exists (empty hero shows "—" and "Importeer eerst je transacties").
+### 5.1 First run — Setup checklist (Today before the first import)
+Purpose: get from empty to useful without a wizard, in the redesign's language (owner request 27 Sep 2026: the
+stacked banners and the empty "—" hero read as an older design). Frame `today-setup`, component `SetupChecklist`.
+```
+┌────────────────────────────────────────────┐
+│ Kompas                           🔔  💬  ⚙ │  sky header, as Today
+│ nog niet bijgewerkt                          │
+│ Aan de slag                        ╭───╮     │  SetupHero: label, "Welkom bij Kompas" (title,
+│ Welkom bij Kompas                  │ 1 │     │  Fraunces), "Nog N stappen"; CompassRing counts
+│ Nog 3 stappen                      ╰van 4    │  the steps done (fraction done/4)
+│ ┌────────────────────────────────────────┐ │
+│ │ Kompas instellen              1 van 4   │ │  card; mini-track = done/4
+│ │ ◉ Transacties importeren                │ │  next step: brand ring dot, sub line,
+│ │   CAMT.053 of MT940 van je bank         │ │  the one primary button
+│ │   [        Kies CAMT‑bestand        ]   │ │
+│ │ ✓ Salarisdag instellen           24e    │ │  done: brand tick, ink‑2 title, its value
+│ │ ○ Back‑up instellen                  ›  │ │  open: ink‑3 ring, chevron, whole row taps
+│ │   Na 7 dagen verplicht                  │ │
+│ │ ○ Bank koppelen                      ›  │ │
+│ │   Optioneel · automatische updates      │ │
+│ └────────────────────────────────────────┘ │
+│  Na het importeren zie je hier je vrije     │  one quiet line; no empty hero, no empty Budgets
+│  ruimte en budgetten.                       │
+└────────────────────────────────────────────┘
+```
+Steps, in order: 1 import → Settings → Import; 2 payday → Sheet/IncomeEdit (done when the payday is set; value
+= the day, "24e"; sub before that = the detected salary when there is one); 3 backup **[phone‑only]** → Settings →
+Backup (done when a folder and passphrase are set; value "Aan"); 4 bank (optional) → Settings → Bank (done when a
+connection exists; value = the bank's name). The next step is the first open one; it alone carries the primary
+button. After the first import Today switches to the data layout (§5.2); unfinished steps return there as the
+existing banners (confirm fixed costs, bank with "Later", backup — `tight` after 7 days). The AI key is not a step:
+rules work without it and Settings → AI says so.
 
 ### 5.2 Today (Vandaag)
 Purpose: answer "how much can I spend today" and surface what needs attention.

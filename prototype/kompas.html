@@ -218,6 +218,27 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .hero.flat .t-hero .cents{font-size:30px}
 .hero.flat .hero-foot{align-items:center;margin-top:14px;font-size:13px;line-height:18px}
 .hero.flat .hero-foot .pill{height:28px;font-size:13px}
+.setup-hero .label{font:500 14px/20px var(--font-family);color:rgba(255,255,255,.84)}
+.setup-hero .welcome{color:#fff;margin-top:2px}
+.setup-hero .meta{color:rgba(255,255,255,.9)}
+.setup{margin-top:14px;padding:16px}
+.setup-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.setup-head .count{font:500 13px/18px var(--font-family);color:var(--color-ink-2)}
+.setup .mini-track{margin-top:10px;margin-bottom:6px}
+.setup .step{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;color:var(--color-ink);padding:12px 0;border-top:1px solid var(--color-rule)}
+.setup .mini-track + .step{border-top:none}
+.setup .step .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--color-ink-3);display:grid;place-items:center;margin-top:1px}
+.setup .step.current .dot{border-color:var(--color-brand);box-shadow:inset 0 0 0 4px var(--color-sheet),inset 0 0 0 12px var(--color-brand)}
+.setup .step.done .dot{border-color:var(--color-brand);background:var(--color-brand);color:#fff}
+.setup .step.done .dot svg{width:14px;height:14px;stroke-width:3}
+.setup .step .main{flex:1;min-width:0}
+.setup .step .l1{font:500 16px/22px var(--font-family)}
+.setup .step.done .l1{color:var(--color-ink-2)}
+.setup .step .l2{font:400 13px/18px var(--font-family);color:var(--color-ink-2);margin-top:2px}
+.setup .step .btn{margin-top:12px}
+.setup .step .val{font:500 14px/22px var(--font-family);color:var(--color-ink-2);white-space:nowrap}
+.setup .step .chev{color:var(--color-ink-3);margin-top:1px}
+.setup-after{margin:20px 8px 0;text-align:center;font:400 14px/20px var(--font-family);color:var(--color-ink-2)}
 
 /* Compass identity: rose watermark on the sky, bezel + north tick + needle on rings, needle-shaped ticks, north index on the active tab */
 .sky-bg .rose{position:absolute;inset-inline-end:-56px;top:-36px;width:250px;height:250px;opacity:.14;color:#fff;pointer-events:none}
@@ -748,17 +769,36 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         </div>
         <div class="scroll">
           <div class="sky-bg" aria-hidden="true"></div>
-          <div class="banner" data-component="Banner"><div class="txt">Importeer je banktransacties<small>Stap 1 van 4</small></div><button class="btn text" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Stel je salarisdag in<small>Gevonden: € 3.300 op de 24e</small></div><button class="btn text" onclick="openSheet('sh-income')">Instellen</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Bevestig je vaste lasten<small>14 gevonden</small></div><button class="btn text" onclick="go('plan-confirm')">Bekijken</button></div>
-          <div class="banner" data-component="Banner"><div class="txt">Koppel je bank voor automatische updates<small>Optioneel</small></div><button class="btn text" onclick="go('settings-bank')">Koppel</button><button class="btn text ink-2" style="color:var(--color-ink-2)">Later</button></div>
-          <div class="hero flat">
-            <div class="label">Vrij te besteden</div>
-            <div class="num t-hero ink-3">—</div>
-            <div class="meta">Importeer eerst je transacties</div>
+          <div class="hero flat setup-hero" data-component="SetupHero">
+            <div class="grid">
+              <div class="min"><div class="label">Aan de slag</div><div class="t-title welcome">Welkom bij Kompas</div><div class="meta">Nog 3 stappen</div></div>
+              <div class="ringcol"><span id="setup-ring" data-component="CompassRing"></span></div>
+            </div>
           </div>
-          <div class="section-header"><span class="t-section">Budgetten</span></div>
-          <div class="empty" data-component="EmptyState"><svg class="i"><use href="#i-plan"/></svg><div>Na het importeren stel ik budgetten voor.</div></div>
+          <div class="setup card" data-component="SetupChecklist">
+            <div class="setup-head"><span class="t-section">Kompas instellen</span><span class="count">1 van 4</span></div>
+            <div class="mini-track"><i style="width:25%"></i></div>
+            <div class="step current" data-component="SetupStep">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Transacties importeren</div><div class="l2">CAMT.053 of MT940 van je bank</div><button class="btn primary" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
+            </div>
+            <button class="step done" data-component="SetupStep" onclick="openSheet('sh-income')">
+              <span class="dot"><svg class="i"><use href="#i-check"/></svg></span>
+              <div class="main"><div class="l1">Salarisdag instellen</div></div>
+              <span class="val">24e</span>
+            </button>
+            <button class="step" data-component="SetupStep" onclick="go('settings-backup')">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Back-up instellen</div><div class="l2">Na 7 dagen verplicht</div></div>
+              <svg class="i chev"><use href="#i-chev-r"/></svg>
+            </button>
+            <button class="step" data-component="SetupStep" onclick="go('settings-bank')">
+              <span class="dot"></span>
+              <div class="main"><div class="l1">Bank koppelen</div><div class="l2">Optioneel · automatische updates</div></div>
+              <svg class="i chev"><use href="#i-chev-r"/></svg>
+            </button>
+          </div>
+          <p class="setup-after">Na het importeren zie je hier je vrije ruimte en budgetten.</p>
         </div>
       </section>
 
@@ -2417,7 +2457,7 @@ const SCREENS = [
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
-  'today-setup':'First-run banners stack in order and disappear when done. Hero shows “—” until transactions exist.',
+  'today-setup':'First run (27 Sep 2026): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
   'scan-review':'Sum ≠ total is shown in tight; Bevestigen is still allowed.',
   'plan-confirm':'Bevestigen / Negeren collapse the card (180 ms). Tap a card name to open the edit sheet.',
@@ -2521,6 +2561,7 @@ function spark(pts, w=80, h=28, c, full=false){
 /* ===== Render ===== */
 function renderToday(){
   $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
+  $('#setup-ring').innerHTML = ring(1/4, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>1</b><small>van 4</small>` });
   $$('.sky-bg').forEach(e => { e.innerHTML = roseSvg(); });
   $('#today-spend').innerHTML = spendCard();
   $('#bal-spark').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 96, 30, 'var(--color-brand)');
@@ -2847,6 +2888,8 @@ const AR_RULES = [
   [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor Buffer\.$/, 'وصل الراتب. خصّص $1 للاحتياطي.'], [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor (.+)\.$/, 'وصل الراتب. خصّص $1 لـ $2.'], [/^Periodieke overboeking op de (1|21|31)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (2|22)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (3|23)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (\d{1,2})e$/, 'تحويل دوري في يوم $1'],
   /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
   [/^Top 3: (.+)$/, 'الأعلى 3: $1'], [/^(.+), (\d{1,2} [a-z]{3})$/, '$1، $2'],
+  /* First-run checklist (27 Sep 2026): "1 van 4". */
+  [/^(\d) van (\d)$/, '$1 من $2'], [/^(1|21|31)e$/, '$1'], [/^(2|22)e$/, '$1'], [/^(3|23)e$/, '$1'], [/^(\d{1,2})e$/, '$1'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2.'],
@@ -2935,6 +2978,8 @@ const RULES = [
   [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor Buffer\.$/, 'Salary received. Set $1 aside for Buffer.'], [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor (.+)\.$/, 'Salary received. Set $1 aside for $2.'], [/^Periodieke overboeking op de (1|21|31)e$/, 'Standing order on the $1st'], [/^Periodieke overboeking op de (2|22)e$/, 'Standing order on the $1nd'], [/^Periodieke overboeking op de (3|23)e$/, 'Standing order on the $1rd'], [/^Periodieke overboeking op de (\d{1,2})e$/, 'Standing order on the $1th'],
   /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
   [/^Top 3: (.+)$/, 'Top 3: $1'], [/^(.+), (\d{1,2} [a-z]{3})$/, '$1, $2'],
+  /* First-run checklist (27 Sep 2026): "1 van 4". */
+  [/^(\d) van (\d)$/, '$1 of $2'], [/^(1|21|31)e$/, '$1st'], [/^(2|22)e$/, '$1nd'], [/^(3|23)e$/, '$1rd'], [/^(\d{1,2})e$/, '$1th'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from today $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from yesterday $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from $1 $2.'],
@@ -3016,7 +3061,7 @@ Object.assign(EN, {
 'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.','Voer de wachtwoordzin van deze back-up in.':'Enter the passphrase of this backup.','Herhaal wachtwoordzin':'Repeat passphrase','Onthouden op deze telefoon':'Remember on this phone','Minimaal 8 tekens.':'At least 8 characters.','De wachtwoordzinnen verschillen.':'The passphrases differ.','Verkeerde wachtwoordzin.':'Wrong passphrase.','Dit bestand is geen Kompas-back-up.':'This file is not a Kompas backup.','Back-up mislukt. Probeer het opnieuw.':'Backup failed. Try again.','Stel een back-up in':'Set up a backup','Na 7 dagen verplicht':'Required after 7 days',
 'AI-aanroepen deze maand: 12 · 3.400 tokens':'AI calls this month: 12 · 3.400 tokens',
 'Zorgpremie wijzigt':'Health insurance premium changes','Gemeentelijke belastingen':'Municipal taxes','Waterschapsbelasting':'Water board tax','Belastingaangifte':'Tax return','Sinterklaas & kerst':'Sinterklaas & Christmas',
-'Vul een bedrag in.':'Enter an amount.','Vul een aanbieder in.':'Enter a provider.','Vul een naam in.':'Enter a name.','Vul de dag in waarop je salaris binnenkomt (1–31).':'Enter the day your salary arrives (1–31).','Niets op te ruimen.':'Nothing to tidy up.','Gekocht, genoteerd als NAME':'Bought, recorded as NAME','Toestemming':'Permission','toegestaan':'allowed','geweigerd':'denied','nog niet gevraagd':'not asked yet','Gepland':'Scheduled','Vul een datum in als 1-3-2027.':'Enter a date like 1-3-2027.','Potje':'Pot',
+'Vul een bedrag in.':'Enter an amount.','Vul een aanbieder in.':'Enter a provider.','Vul een naam in.':'Enter a name.','Aan de slag':'Getting started','Aan':'On','Welkom bij Kompas':'Welcome to Kompas','Nog 1 stap':'1 step to go','Nog 2 stappen':'2 steps to go','Nog 3 stappen':'3 steps to go','Nog 4 stappen':'4 steps to go','Kompas instellen':'Set up Kompas','van 4':'of 4','Transacties importeren':'Import transactions','CAMT.053 of MT940 van je bank':'CAMT.053 or MT940 from your bank','Salarisdag instellen':'Set your payday','Back-up instellen':'Set up a backup','Bank koppelen':'Connect your bank','Optioneel · automatische updates':'Optional · automatic updates','Na het importeren zie je hier je vrije ruimte en budgetten.':'After importing you will see your safe-to-spend and budgets here.','Vul de dag in waarop je salaris binnenkomt (1–31).':'Enter the day your salary arrives (1–31).','Niets op te ruimen.':'Nothing to tidy up.','Gekocht, genoteerd als NAME':'Bought, recorded as NAME','Toestemming':'Permission','toegestaan':'allowed','geweigerd':'denied','nog niet gevraagd':'not asked yet','Gepland':'Scheduled','Vul een datum in als 1-3-2027.':'Enter a date like 1-3-2027.','Potje':'Pot',
 'Kopieer periodecijfers':'Copy cycle figures','Periodecijfers gekopieerd':'Cycle figures copied',
 'Voorraad':'Pantry','Diepvries':'Frozen','Frisdrank & koffie':'Soft drinks & coffee','Alcohol':'Alcohol','Verzorging':'Personal care','Baby & huisdier':'Baby & pet','Non-food':'Non-food','Statiegeld & korting':'Deposit & discount','Onbekend':'Unknown','Restaurant':'Restaurant','Café':'Café','Fastfood':'Fast food','Bezorging':'Delivery','Brandstof':'Fuel','OV':'Public transport','Taxi':'Taxi','maandag':'Monday','dinsdag':'Tuesday','woensdag':'Wednesday','donderdag':'Thursday','vrijdag':'Friday','zaterdag':'Saturday','zondag':'Sunday','stijgend':'rising','dalend':'falling','stabiel':'stable',
 'Literprijs nu':'Price per litre now','Literprijs 6 periodes geleden':'Price per litre 6 periods ago','Stukprijs nu':'Price per piece now','Stukprijs 6 periodes geleden':'Price per piece 6 periods ago',
@@ -3099,7 +3144,7 @@ Object.assign(AR, {
 'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك.','Voer de wachtwoordzin van deze back-up in.':'أدخل عبارة المرور لهذه النسخة الاحتياطية.','Herhaal wachtwoordzin':'أعد إدخال عبارة المرور','Onthouden op deze telefoon':'تذكّرها على هذا الهاتف','Minimaal 8 tekens.':'ثمانية أحرف على الأقل.','De wachtwoordzinnen verschillen.':'عبارتا المرور مختلفتان.','Verkeerde wachtwoordzin.':'عبارة مرور خاطئة.','Dit bestand is geen Kompas-back-up.':'هذا الملف ليس نسخة احتياطية من كومباس.','Back-up mislukt. Probeer het opnieuw.':'فشل النسخ الاحتياطي. حاول مرة أخرى.','Stel een back-up in':'اضبط النسخ الاحتياطي','Na 7 dagen verplicht':'إلزامي بعد 7 أيام',
 'AI-aanroepen deze maand: 12 · 3.400 tokens':'استدعاءات الذكاء الاصطناعي هذا الشهر: 12 · 3.400 رمز',
 'Zorgpremie wijzigt':'يتغيّر قسط التأمين الصحي','Gemeentelijke belastingen':'الضرائب البلدية','Waterschapsbelasting':'ضريبة مجلس المياه','Belastingaangifte':'الإقرار الضريبي','Sinterklaas & kerst':'سينتركلاس وعيد الميلاد',
-'Vul een bedrag in.':'أدخل مبلغًا.','Vul een aanbieder in.':'أدخل مزوّدًا.','Vul een naam in.':'أدخل اسمًا.','Vul de dag in waarop je salaris binnenkomt (1–31).':'أدخل يوم وصول راتبك (1–31).','Niets op te ruimen.':'لا شيء للترتيب.','Gekocht, genoteerd als NAME':'اشتريت، سُجّل ضمن NAME','Toestemming':'الإذن','toegestaan':'مسموح','geweigerd':'مرفوض','nog niet gevraagd':'لم يُطلب بعد','Gepland':'مجدولة','Vul een datum in als 1-3-2027.':'أدخل تاريخًا مثل 1-3-2027.','Potje':'وعاء ادخار',
+'Vul een bedrag in.':'أدخل مبلغًا.','Vul een aanbieder in.':'أدخل مزوّدًا.','Vul een naam in.':'أدخل اسمًا.','Aan de slag':'لنبدأ','Aan':'مفعّل','Welkom bij Kompas':'مرحبًا بك في كومباس','Nog 1 stap':'بقيت خطوة واحدة','Nog 2 stappen':'بقيت خطوتان','Nog 3 stappen':'بقيت 3 خطوات','Nog 4 stappen':'بقيت 4 خطوات','Kompas instellen':'إعداد كومباس','van 4':'من 4','Transacties importeren':'استيراد المعاملات','CAMT.053 of MT940 van je bank':'CAMT.053 أو MT940 من بنكك','Salarisdag instellen':'تحديد يوم الراتب','Back-up instellen':'إعداد نسخة احتياطية','Bank koppelen':'ربط البنك','Optioneel · automatische updates':'اختياري · تحديثات تلقائية','Na het importeren zie je hier je vrije ruimte en budgetten.':'بعد الاستيراد سترى هنا ما يمكنك إنفاقه وميزانياتك.','Vul de dag in waarop je salaris binnenkomt (1–31).':'أدخل يوم وصول راتبك (1–31).','Niets op te ruimen.':'لا شيء للترتيب.','Gekocht, genoteerd als NAME':'اشتريت، سُجّل ضمن NAME','Toestemming':'الإذن','toegestaan':'مسموح','geweigerd':'مرفوض','nog niet gevraagd':'لم يُطلب بعد','Gepland':'مجدولة','Vul een datum in als 1-3-2027.':'أدخل تاريخًا مثل 1-3-2027.','Potje':'وعاء ادخار',
 'Kopieer periodecijfers':'انسخ أرقام الفترة','Periodecijfers gekopieerd':'نُسخت أرقام الفترة',
 'Voorraad':'مؤن','Diepvries':'مجمدات','Frisdrank & koffie':'مشروبات غازية وقهوة','Alcohol':'كحول','Verzorging':'عناية شخصية','Baby & huisdier':'رضّع وحيوانات أليفة','Non-food':'غير غذائية','Statiegeld & korting':'عربون وخصم','Onbekend':'غير معروف','Restaurant':'مطعم','Café':'مقهى','Fastfood':'وجبات سريعة','Bezorging':'توصيل','Brandstof':'وقود','OV':'النقل العام','Taxi':'سيارة أجرة','maandag':'الاثنين','dinsdag':'الثلاثاء','woensdag':'الأربعاء','donderdag':'الخميس','vrijdag':'الجمعة','zaterdag':'السبت','zondag':'الأحد','stijgend':'صاعد','dalend':'هابط','stabiel':'مستقر',
 'Literprijs nu':'سعر اللتر الآن','Literprijs 6 periodes geleden':'سعر اللتر قبل 6 فترات','Stukprijs nu':'سعر القطعة الآن','Stukprijs 6 periodes geleden':'سعر القطعة قبل 6 فترات',

@@ -342,6 +342,9 @@ export const standingOrderOn = (day: number, lang?: Lang) => tr(`Periodieke over
 // Phase 6b weekly review (§15.6): "Top 3: Albert Heijn € 67, …" and an upcoming row "Odido, 15 sep".
 export const topMerchants = (rows: { name: string; amount: string }[], lang?: Lang) => tr(`Top 3: ${rows.map((r) => `${r.name} ${r.amount}`).join(', ')}`, lang);
 export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => tr(`${label}, ${dayLabel}`, lang);
+// First-run checklist (kompas-ui-spec.md §5.1): "Nog 3 stappen" and "1 van 4".
+export const stepsToGo = (n: number, lang?: Lang) => tr(`Nog ${n} ${plural(n, 'stap', 'stappen')}`, lang);
+export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} van ${total}`, lang);
 export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd tot ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, genoteerd als NAME', lang).replace('NAME', tr(categoryLabel, lang));
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own

@@ -530,6 +530,31 @@
     "ar": "$1، $2"
   },
   {
+    "source": "/^(\\d) van (\\d)$/",
+    "en": "$1 of $2",
+    "ar": "$1 من $2"
+  },
+  {
+    "source": "/^(1|21|31)e$/",
+    "en": "$1st",
+    "ar": "$1"
+  },
+  {
+    "source": "/^(2|22)e$/",
+    "en": "$1nd",
+    "ar": "$1"
+  },
+  {
+    "source": "/^(3|23)e$/",
+    "en": "$1rd",
+    "ar": "$1"
+  },
+  {
+    "source": "/^(\\d{1,2})e$/",
+    "en": "$1th",
+    "ar": "$1"
+  },
+  {
     "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
     "en": "This replaces all data on this phone with the backup from today $1.",
     "ar": "هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1."

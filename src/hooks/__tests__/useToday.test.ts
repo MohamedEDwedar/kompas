@@ -58,10 +58,11 @@ test('a negative free amount marks the hero negative and the banners explain why
   expect(m.banners[1].route).toBe('/settings/diagnostics');
 });
 
-test('setup shows the four onboarding banners; payday shows the brand banner, the review and the spinner', () => {
+test('setup shows the checklist instead of banners; payday shows the brand banner, the review and the spinner', () => {
   const setup = buildToday({ ...base(), state: 'setup' });
   expect(setup.setup).toBe(true);
-  expect(setup.banners.map((b) => b.route ?? b.sheet)).toEqual(['/settings/import', 'income', '/plan/confirm', '/settings/banks']);
+  expect(setup.banners).toEqual([]);
+  expect(setup.setupChecklist?.steps.map((s) => [s.key, s.state])).toEqual([['import', 'next'], ['payday', 'done'], ['backup', 'open'], ['bank', 'open']]);
   const payday = buildToday({ ...base(), state: 'payday' });
   expect(payday.banners.map((b) => b.tone)).toEqual(['brand']);
   expect(payday.showReview).toBe(true);
@@ -131,11 +132,33 @@ test('buildToday has no DayBars without a daily series', () => {
 });
 
 // Phase 1 Task 8: the first-run bank banner stays until Phase 5 links a bank, unless the owner said "Later".
-test('first run: the bank banner offers Later, and is gone once dismissed', () => {
-  const setup = { ...base(), latest: [], payday: null };
-  const bank = buildToday(setup).banners.find((b) => b.route === '/settings/banks');
-  expect(bank).toEqual(expect.objectContaining({ dismissKey: 'bankBannerDismissed' }));
-  expect(buildToday({ ...setup, bankBannerDismissed: true }).banners.find((b) => b.route === '/settings/banks')).toBeUndefined();
+// First-run checklist (kompas-ui-spec.md §5.1, 27 Sep 2026): one card instead of the stacked banners.
+test('first run: import is the next step; payday, backup and bank show done with their value once set', () => {
+  const first = { ...base(), demo: false, latest: [], payday: null, cycle: null, foundIncome: { cents: 330000, day: 24 }, backup: { set: false, days: 0, dismissed: false } };
+  const m = buildToday(first);
+  expect(m.banners).toEqual([]);
+  expect(m.setupChecklist).toEqual({
+    done: 0, total: 4, title: 'Kompas instellen', remaining: 'Nog 4 stappen', count: '0 van 4',
+    steps: [
+      { key: 'import', state: 'next', title: 'Transacties importeren', sub: 'CAMT.053 of MT940 van je bank', action: 'Kies CAMT-bestand', route: '/settings/import' },
+      { key: 'payday', state: 'open', title: 'Salarisdag instellen', sub: 'Gevonden: € 3.300 op de 24e', sheet: 'income' },
+      { key: 'backup', state: 'open', title: 'Back-up instellen', sub: 'Na 7 dagen verplicht', route: '/settings/backup' },
+      { key: 'bank', state: 'open', title: 'Bank koppelen', sub: 'Optioneel · automatische updates', route: '/settings/banks' },
+    ],
+  });
+  const later = buildToday({ ...first, payday: 25, backup: { set: true, days: 0, dismissed: false }, bankConnected: 'ABN AMRO' });
+  expect(later.setupChecklist?.steps.map((s) => [s.key, s.state, s.value])).toEqual([['import', 'next', undefined], ['payday', 'done', '25e'], ['backup', 'done', 'Aan'], ['bank', 'done', 'ABN AMRO']]);
+  expect([later.setupChecklist?.done, later.setupChecklist?.remaining, later.setupChecklist?.count]).toEqual([3, 'Nog 1 stap', '3 van 4']);
+  const en = buildToday({ ...first, lang: 'en', payday: 25 });
+  expect([en.setupChecklist?.remaining, en.setupChecklist?.count, en.setupChecklist?.steps[1].value]).toEqual(['3 steps to go', '1 of 4', '25th']);
+});
+
+test('web and demo have no backup step state to read: the step stays open', () => {
+  expect(buildToday({ ...base(), demo: false, latest: [], payday: null, cycle: null, backup: null }).setupChecklist?.steps[2].state).toBe('open');
+});
+
+test('with data there is no checklist', () => {
+  expect(buildToday(base()).setupChecklist).toBeNull();
 });
 
 // Phase 1 Task 10: first-run banner 6 (§5.1, §12 #16) — phone-only, until a folder and a passphrase are set.
@@ -148,10 +171,6 @@ test('backup banner: info with Later for the first 7 days, then tight without La
   expect(backup(null)).toBeUndefined();
 });
 
-test('backup banner follows the other first-run banners', () => {
-  const m = buildToday({ ...base(), latest: [], backup: { set: false, days: 0, dismissed: false } });
-  expect(m.banners.map((b) => b.route ?? b.sheet).slice(-2)).toEqual(['/settings/banks', '/settings/backup']);
-});
 
 // Phase 2 Task 9: the payday banner names the detected salary; the confirm banner follows open candidates.
 test('no payday: the banner says what was found for the main income', () => {
