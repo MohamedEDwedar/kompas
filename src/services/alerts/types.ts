@@ -8,7 +8,9 @@ export type AlertKind =
   | 'pace_warn' | 'over_budget' | 'leak_summary' | 'new_recurring' | 'commitment_missing' | 'unusual_transaction'
   | 'large_transaction' | 'wish_decide' | 'weekly_review' | 'contract_expiring' | 'liability_due' | 'calendar_upcoming'
   | 'bank_session_expiring' | 'receipt_needs_review' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
-  | 'valid_until' | 'decide_after';
+  | 'valid_until' | 'decide_after'
+  // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
+  | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired';
 
 export type AlertPayload = Record<string, string | number | boolean | null>;
 export interface AlertDraft {

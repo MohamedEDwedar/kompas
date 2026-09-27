@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { purchaseItems, transactions } from '@/data/schema';
 import { upsertAccount } from '../import';
 import { loadCycleInputs } from '../engineInputs';
-import { getPurchase, insertPurchase, listPendingPurchases, pendingPurchaseCents, setPurchaseStatus } from '../purchases';
+import { dismissPurchase, getPurchase, getPurchaseByTransaction, insertPurchase, listPendingPurchases, pendingPurchaseCents, setPurchaseStatus, settlePurchaseOffBank } from '../purchases';
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase from an e-mail is pending until its bank debit arrives.
 const NOW = new Date('2026-09-11T10:00:00+02:00');
@@ -33,4 +33,26 @@ test('the same order twice is one purchase; pending purchases count as spent thi
   await setPurchaseStatus(db, id, 'matched', { transactionId: 99 });
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
   expect((await getPurchase(db, id))?.transactionId).toBe(99);
+});
+
+// Phase 6c Task 6: the pending row's two actions (4b-extra-screens.html s-tx-detail-pending).
+test('"paid with gift card or cash" keeps the purchase counted as spent, now in its category; "dismiss" drops it', async () => {
+  const { db } = makeTestDb();
+  const { seedTaxonomyAndRules } = require('@/data/seed') as typeof import('@/data/seed');
+  await seedTaxonomyAndRules(db);
+  await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const a = await insertPurchase(db, bol, NOW);
+  const b = await insertPurchase(db, { ...bol, orderId: '2', dedupeHash: 'mail:2', merchant: 'Coolblue', merchantKey: 'name:COOLBLUE' }, NOW);
+  const txA = (await getPurchase(db, a))!.transactionId!;
+  const txB = (await getPurchase(db, b))!.transactionId!;
+  expect((await getPurchaseByTransaction(db, txA))?.id).toBe(a);
+  await settlePurchaseOffBank(db, a);
+  expect(await getPurchase(db, a)).toMatchObject({ status: 'matched', transactionId: txA });
+  const [row] = await db.select().from(transactions).where(eq(transactions.id, txA));
+  expect(row.categoryId).not.toBeNull(); // no longer "pending": counted as a variable expense instead
+  await dismissPurchase(db, b);
+  expect(await getPurchase(db, b)).toMatchObject({ status: 'dismissed', transactionId: null });
+  expect(await db.select().from(transactions).where(eq(transactions.id, txB))).toHaveLength(0);
+  expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
+  expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
 });

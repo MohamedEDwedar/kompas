@@ -593,3 +593,11 @@ export const cycleClosed = (from: string, to: string, lang?: Lang) => tr(`Period
 export const cycleTotals = (income: string, spent: string, saved: string, lang?: Lang) => tr(`Inkomen ${income}, uitgegeven ${spent}, gespaard ${saved}.`, lang);
 export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas is ${days} dagen niet bijgewerkt`, lang);
 
+
+// Phase 6c inbox rows (4-insights-settings.html "Eerder"): any shop and amount through the anchored rules in
+// 9-i18n.html/8-ar.html; amounts already formatted (formatCents).
+export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} niet gezien op je bankrekening`, lang);
+export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => tr(`${label}: ${from} → ${to}`, lang);
+export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
+/** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
+export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);

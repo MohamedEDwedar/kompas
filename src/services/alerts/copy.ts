@@ -9,6 +9,8 @@ export interface AlertCopy { title: string; body: string; action: string | null 
 
 const eur = (v: unknown) => formatCents(Math.abs(Number(v ?? 0)), { whole: true });
 const eurExact = (v: unknown) => formatCents(Math.abs(Number(v ?? 0)));
+// Whole euros when there are no cents ("€ 12 → € 13,99", the prototype's Netflix row).
+const eurShort = (v: unknown) => (Number(v ?? 0) % 100 === 0 ? eur(v) : eurExact(v));
 const str = (v: unknown) => String(v ?? '');
 const num = (v: unknown) => Number(v ?? 0);
 const dayNl = (iso: unknown) => formatDay(str(iso), 'nl');
@@ -67,6 +69,14 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: c.cycleTotals(eur(p.incomeCents), eur(p.spentCents), eur(p.savedCents), lang), ...none };
     case 'stale_data':
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-de-app-om-je-transacties-op-te-halen', lang), ...none };
+    case 'purchase_pending_stale':
+      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents), lang), body: t('betaald-met-cadeaukaart-of-contant-anders-verval', lang), ...none };
+    case 'commitment_amount_changed':
+      return { title: c.amountChanged(str(p.label), eurShort(p.fromCents), eurShort(p.toCents), lang), body: t('nieuwe-factuur-via-e-mail-vaste-last-bijgewerkt', lang), ...none };
+    case 'refund_received':
+      return { title: c.refundedAmount(str(p.merchant), eurExact(p.cents), lang), body: c.settledAgainst(dayNl(p.purchasedAt), lang), ...none };
+    case 'mail_account_expired':
+      return { title: t('e-mailkoppeling-verlopen', lang), body: t('vernieuw-je-toestemming-in-instellingen', lang), action: t('vernieuwen', lang) };
     case 'valid_until':
     case 'decide_after':
       return { title: tr(kind, lang), body: '', ...none };

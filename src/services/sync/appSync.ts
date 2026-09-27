@@ -4,6 +4,7 @@ import { getClock } from '@/lib/clock';
 import { bankClientFromStore } from '@/integrations/bank/credentials';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
+import { runMailStep } from '@/integrations/mail/sync';
 import { postProcessNew } from './postProcess';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
@@ -26,6 +27,8 @@ const make = () => createOrchestrator({
   bankClient: () => bankClientFromStore({ fetch: (...a) => fetch(...a), now: () => getClock()() }),
   steps: {
     rolloverCyclesIfNeeded,
+    // Phase 6c: the mailboxes (every 2 h), then announced purchases meet the bank rows already there.
+    syncMail: (db, now, force) => runMailStep(db, now, { force }),
     postProcess: (db, ids) => postProcessNew(db, ids),
     maybeBackup,
     // Phase 6a: the local notifications follow the alerts just evaluated.

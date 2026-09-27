@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { accounts, categories, transactions } from '@/data/schema';
+import { accounts, categories, purchases, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
 import { setCategory } from '@/data/repos/transactions';
 import { merchantKey, displayNameFrom } from '@/normalise/merchant';
@@ -12,6 +12,7 @@ import { rematchReceipts } from './steps/rematchReceipts';
 import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
+import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
@@ -21,17 +22,23 @@ const LLM_BATCH = 50;
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
 // could not classify before; (7) buy-now-pay-later instalments (Klarna, Riverty…) update their liability. Never throws for an unreachable or unconfigured LLM — those
 // rows simply stay uncategorised for the next run, and `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; liabilities: { created: number; payments: number } }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, liabilities: { created: 0, payments: 0 } };
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; wishesBought: number; purchasesMatched: number; liabilities: { created: number; payments: number } }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, wishesBought: 0, purchasesMatched: 0, liabilities: { created: 0, payments: 0 } };
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
   const rows = await db.select().from(transactions).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
 
-  // (1) identity, plus the two categories no rule or model needs to decide.
+  // (1) identity, plus the two categories no rule or model needs to decide. A row an announced purchase already
+  // named (Phase 6c: a Mollie debit is the shop's) keeps that name and key.
+  const named = new Set((await db.select({ id: purchases.transactionId }).from(purchases).where(inArray(purchases.transactionId, rows.map((r) => r.id)))).map((p) => p.id));
   const open: { id: number; key: string }[] = [];
   for (const r of rows) {
     const input = { counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, ownIbans };
+    if (named.has(r.id)) {
+      open.push({ id: r.id, key: r.merchantKey });
+      continue;
+    }
     const key = merchantKey(input);
     await db.update(transactions).set({ merchantKey: key, displayName: displayNameFrom(input) }).where(eq(transactions.id, r.id));
     const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
@@ -84,6 +91,12 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     out.wishesBought = await matchWishes(db, ids, getClock()());
   } catch (e) {
     log.error('matchWishes failed', String(e));
+  }
+  // Phase 6c: a debit that pays an announced purchase merges with it (a Mollie row takes the shop's name).
+  try {
+    out.purchasesMatched = (await rematchPurchases(db, ids)).matched;
+  } catch (e) {
+    log.error('rematchPurchases failed', String(e));
   }
   try {
     await classifyPending(db, opts);

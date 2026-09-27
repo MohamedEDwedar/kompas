@@ -73,6 +73,12 @@ export const rules: Record<AlertKind, Rule> = {
   },
   valid_until: () => [],   // column of bank_sessions, not a rule; kept so Record<AlertKind, Rule> is total
   decide_after: () => [],  // column of wishlist, same
+  // Phase 6c: the mail step raises these itself (a refund, an invoice, a purchase the bank never showed, an
+  // expired mailbox are events); kept here so the record stays total.
+  purchase_pending_stale: () => [],
+  commitment_amount_changed: () => [],
+  refund_received: () => [],
+  mail_account_expired: () => [],
 };
 
 export function runRules(c: AlertContext): AlertDraft[] {

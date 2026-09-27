@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, purchaseItems, purchases, transactions } from '../schema';
+import { accounts, categories, merchantRules, purchaseItems, purchases, transactions } from '../schema';
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase an e-mail (or a store, or the owner) announced before
 // the bank posts it. The owner sees it as the pending row the app already knows — a manual transaction without
@@ -24,9 +24,10 @@ export interface PurchaseRow {
   messageRef: string | null;
   rawJson: string | null;
   dedupeHash: string | null;
+  refundedAt: string | null;
   items: PurchaseItem[];
 }
-export type PurchaseInput = Omit<PurchaseRow, 'id' | 'status' | 'transactionId' | 'receiptId' | 'liabilityId'> & { status?: PurchaseStatus; liabilityId?: number | null };
+export type PurchaseInput = Omit<PurchaseRow, 'id' | 'status' | 'transactionId' | 'receiptId' | 'liabilityId' | 'refundedAt'> & { status?: PurchaseStatus; liabilityId?: number | null };
 
 /** Idempotent on dedupeHash: the same order read twice is one purchase. */
 export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promise<number> {
@@ -57,7 +58,7 @@ const itemsOf = async (db: Db, id: number) => (await db.select().from(purchaseIt
 const toRow = async (db: Db, r: typeof purchases.$inferSelect): Promise<PurchaseRow> => ({
   id: r.id, source: r.source, merchant: r.merchant, merchantKey: r.merchantKey, orderId: r.orderId, purchasedAt: r.purchasedAt, totalCents: r.totalCents,
   paymentMethod: r.paymentMethod, categoryId: r.categoryId, status: r.status, transactionId: r.transactionId, receiptId: r.receiptId, liabilityId: r.liabilityId,
-  messageRef: r.messageRef, rawJson: r.rawJson, dedupeHash: r.dedupeHash, items: await itemsOf(db, r.id),
+  messageRef: r.messageRef, rawJson: r.rawJson, dedupeHash: r.dedupeHash, refundedAt: r.refundedAt, items: await itemsOf(db, r.id),
 });
 
 /** By id, or by dedupe hash (the route /purchases/<hash>). */
@@ -80,4 +81,32 @@ export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd:
   const [r] = await db.select({ v: sql<number>`coalesce(sum(${purchases.totalCents}), 0)`.mapWith(Number) }).from(purchases)
     .where(and(eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
   return r?.v ?? 0;
+}
+
+/** The purchase behind a timeline row (its placeholder, or the bank row it merged into). */
+export async function getPurchaseByTransaction(db: Db, transactionId: number): Promise<PurchaseRow | null> {
+  const [r] = await db.select().from(purchases).where(eq(purchases.transactionId, transactionId));
+  return r ? toRow(db, r) : null;
+}
+
+/**
+ * "Betaald met cadeaukaart of contant": no bank row will come. The placeholder becomes an ordinary expense in the
+ * purchase's category (else the shop's rule, else Overig), so it keeps counting — as spent, no longer pending.
+ */
+export async function settlePurchaseOffBank(db: Db, id: number): Promise<void> {
+  const p = await getPurchase(db, id);
+  if (!p) return;
+  const [rule] = await db.select({ categoryId: merchantRules.categoryId }).from(merchantRules).where(eq(merchantRules.merchantKey, p.merchantKey));
+  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
+  const categoryId = p.categoryId ?? rule?.categoryId ?? overig?.id ?? null;
+  if (p.transactionId != null && categoryId != null) await db.update(transactions).set({ categoryId, categorySource: 'manual' }).where(eq(transactions.id, p.transactionId));
+  await setPurchaseStatus(db, id, 'matched');
+}
+
+/** "Negeer deze aankoop": it never counts, and its placeholder leaves the timeline. */
+export async function dismissPurchase(db: Db, id: number): Promise<void> {
+  const p = await getPurchase(db, id);
+  if (!p) return;
+  if (p.transactionId != null) await db.delete(transactions).where(and(eq(transactions.id, p.transactionId), eq(transactions.source, 'manual')));
+  await setPurchaseStatus(db, id, 'dismissed', { transactionId: null });
 }

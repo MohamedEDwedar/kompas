@@ -17,7 +17,8 @@ export interface SyncDeps {
   steps: {
     rolloverCyclesIfNeeded: (db: Db, now: Date) => Promise<unknown>;
     syncReceipts?: (db: Db, now: Date) => Promise<unknown>;
-    syncMail?: (db: Db, now: Date) => Promise<unknown>;
+    /** `force`: a pull-to-refresh reads the mailboxes even inside their 2 h throttle. */
+    syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
@@ -73,7 +74,7 @@ export function createOrchestrator(deps: SyncDeps) {
         }
       }
       if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now()));
-      if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now()));
+      if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
       await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));

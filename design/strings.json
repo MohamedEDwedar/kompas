@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T14:04:43.884Z",
+  "generated": "2026-09-27T14:14:47.267Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1017,
+  "count": 1018,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4110,6 +4110,11 @@
       "en": "Sender blocked",
       "ar": "حُظر المرسل"
     },
+    "e-mailkoppeling-verlopen": {
+      "nl": "E-mailkoppeling verlopen",
+      "en": "E-mail connection expired",
+      "ar": "انتهت صلاحية ربط البريد الإلكتروني"
+    },
     "bon-gekoppeld": {
       "nl": "Bon gekoppeld",
       "en": "Receipt linked",
@@ -5621,6 +5626,26 @@
       "source": "/^(.+), (\\d{1,2} [a-z]{3})$/",
       "en": "$1, $2",
       "ar": "$1، $2"
+    },
+    {
+      "source": "/^(.+) (€ [\\d.,]+) niet gezien op je bankrekening$/",
+      "en": "$1 $2 not seen on your bank account",
+      "ar": "$1 $2 لم يظهر في حسابك البنكي"
+    },
+    {
+      "source": "/^(.+): (€ [\\d.,]+) teruggestort$/",
+      "en": "$1: $2 refunded",
+      "ar": "$1: $2 مستردة"
+    },
+    {
+      "source": "/^Verrekend met de aankoop van (\\d{1,2} [a-z]{3})\\.$/",
+      "en": "Offset against the purchase of $1.",
+      "ar": "تمت التسوية مع عملية شراء $1."
+    },
+    {
+      "source": "/^(.+): (€ [\\d.,]+) → (€ [\\d.,]+)$/",
+      "en": "$1: $2 → $3",
+      "ar": "$1: $2 → $3"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

@@ -85,6 +85,6 @@ test('income candidates get their own dedupe key (ids repeat across the two tabl
 test('an expired bank connection is the critical 0-step even before its date', () => {
   expect(rules.bank_session_expiring(base({ bankSessions: [{ id: 2, provider: 'bunq', validUntil: '2026-12-01', expired: true }] }))[0]).toMatchObject({ dedupeKey: 'bank_session_expiring:2:0', severity: 'critical' });
 });
-test('every kind of §12.2 has a rule', () => {
-  expect(Object.keys(rules).sort()).toEqual(['bank_session_expiring', 'calendar_upcoming', 'commitment_due', 'commitment_missing', 'commitment_risk', 'contract_expiring', 'cycle_summary', 'daily_allowance', 'decide_after', 'income_missing', 'large_transaction', 'leak_summary', 'liability_due', 'new_recurring', 'over_budget', 'pace_warn', 'payday_save', 'receipt_needs_review', 'receipt_source_failing', 'savings_not_moved', 'stale_data', 'unusual_transaction', 'valid_until', 'weekly_review', 'wish_decide']);
+test("every kind of §12.2 (and §25.7's mail kinds) has a rule", () => {
+  expect(Object.keys(rules).sort()).toEqual(['bank_session_expiring', 'calendar_upcoming', 'commitment_amount_changed', 'commitment_due', 'commitment_missing', 'commitment_risk', 'contract_expiring', 'cycle_summary', 'daily_allowance', 'decide_after', 'income_missing', 'large_transaction', 'leak_summary', 'liability_due', 'mail_account_expired', 'new_recurring', 'over_budget', 'pace_warn', 'payday_save', 'purchase_pending_stale', 'receipt_needs_review', 'receipt_source_failing', 'refund_received', 'savings_not_moved', 'stale_data', 'unusual_transaction', 'valid_until', 'weekly_review', 'wish_decide']);
 });

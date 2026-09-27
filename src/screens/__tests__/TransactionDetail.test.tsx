@@ -1,5 +1,5 @@
 import { useClearReview } from '@/hooks/useClearReview';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import { TransactionDetail } from '../TransactionDetail';
 import { useTransaction, type TxDetailModel } from '@/hooks/useTransaction';
 import { useReceipt } from '@/hooks/useReceipt';
@@ -16,6 +16,9 @@ jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
 // Clearing the review flag writes to the database; the hook has its own test (useClearReview.test.tsx).
 jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
+const mockSettle = jest.fn(async (_id: number) => undefined);
+const mockDismissPurchase = jest.fn(async (_id: number) => undefined);
+jest.mock('@/hooks/usePlanWrites', () => ({ useSettlePurchase: () => ({ mutateAsync: mockSettle }), useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }) }));
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
@@ -106,6 +109,20 @@ test('outside demo a pending purchase shows no demo items, and no Klarna chip wi
   expect(queryByText('Items')).toBeNull();
   expect(queryByText(/Sneakers/)).toBeNull();
   expect(queryByText('Klarna')).toBeNull();
+});
+
+test('outside demo the pending actions store the choice: settled stays, dismissed goes back to the list', async () => {
+  const { getByText } = await renderScreen(base({
+    id: 46, name: 'Coolblue', merchantKey: 'coolblue', commitmentLabel: null, amountCents: -9000, hasReceipt: false, receiptId: null,
+    pending: true, mail: true, dateLabel: '11 Sep', accountShort: null, descriptionRaw: 'Coolblue', klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
+  }));
+  await act(async () => { fireEvent.press(getByText('Paid with gift card or cash')); });
+  expect(mockSettle).toHaveBeenCalledWith(46);
+  expect(useOverlay.getState().toast?.text).toBe('Marked as paid with gift card');
+  await act(async () => { fireEvent.press(getByText('Dismiss this purchase')); });
+  expect(mockDismissPurchase).toHaveBeenCalledWith(46);
+  expect(useOverlay.getState().toast?.text).toBe('Purchase dismissed');
+  expect(mockBack).toHaveBeenCalled();
 });
 
 // An unknown id: header with a way back, and a not-found state with one button (like PlanFixedDetail).

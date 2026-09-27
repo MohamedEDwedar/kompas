@@ -29,6 +29,8 @@ import { t, tr } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useDismissPurchase, useSettlePurchase } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
 
 // bol.com's order number lives only in its raw description text (no order-number field/purchases
 // table yet, fixture.ts's own comment: "Phase 6 moves it") — derived here rather than fabricated.
@@ -41,15 +43,22 @@ export function TransactionDetail({ id }: { id: string }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { openSheet, showToast: toast } = useOverlay();
+  // Outside demo the plain row's "mark as" actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
+  const settleMut = useSettlePurchase();
+  const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
   useClearReview(tx);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
 
   const back = useMemo(() => ({ label: t('transacties', lang), onPress: () => router.back() }), [lang, router]);
+
+  // Phase 6c: outside demo the pending purchase's actions are stored; a dismissed one has left the list.
+  const pendingAction = (p: Promise<unknown>, doneId: string, leave: boolean) => {
+    p.then(() => { toast(t(doneId, lang)); if (leave) router.back(); }, (e) => { log.error('purchase action failed', String(e)); toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+  };
 
   if (tx === undefined) return null; // still loading
   // An unknown id (a stale link, a deleted row): the header stays so there is always a way back, and the
@@ -184,14 +193,14 @@ export function TransactionDetail({ id }: { id: string }) {
               label={t('betaald-met-cadeaukaart-of-contant', lang)}
               variant="text"
               padding={0}
-              onPress={() => showToast(t('gemarkeerd-als-betaald-met-cadeaukaart', lang))}
+              onPress={() => (demo ? showToast(t('gemarkeerd-als-betaald-met-cadeaukaart', lang)) : pendingAction(settleMut.mutateAsync(tx.id), 'gemarkeerd-als-betaald-met-cadeaukaart', false))}
             />
             <Button
               label={t('negeer-deze-aankoop', lang)}
               variant="text"
               color={color.over}
               padding={0}
-              onPress={() => showToast(t('aankoop-genegeerd', lang))}
+              onPress={() => (demo ? showToast(t('aankoop-genegeerd', lang)) : pendingAction(dismissMut.mutateAsync(tx.id), 'aankoop-genegeerd', true))}
             />
           </View>
         ) : !isCommitment ? (

@@ -440,6 +440,8 @@ export const purchases = sqliteTable('purchases', {
   messageRef: text('message_ref'),
   rawJson: text('raw_json'),
   dedupeHash: text('dedupe_hash').unique(),
+  // The refund date from a refund e-mail; the bank row that matches later is struck through from it.
+  refundedAt: text('refunded_at'),
   createdAt: text('created_at').notNull(),
 });
 

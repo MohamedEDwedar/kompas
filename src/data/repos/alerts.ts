@@ -61,6 +61,13 @@ export async function insertAlerts(db: Db, drafts: AlertInsert[], now: Date): Pr
   }
   return ids;
 }
+/** An event (a refund, a new invoice) raises its alert here, once per dedupe key; true when it was new. */
+export async function raiseAlert(db: Db, d: AlertInsert, now: Date): Promise<boolean> {
+  const [known] = await db.select({ id: alerts.id }).from(alerts).where(eq(alerts.dedupeKey, d.dedupeKey)).limit(1);
+  if (known) return false;
+  await insertAlerts(db, [d], now);
+  return true;
+}
 export async function acknowledge(db: Db, id: number, now: Date): Promise<void> {
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.id, id), isNull(alerts.acknowledgedAt)));
 }

@@ -530,6 +530,26 @@
     "ar": "$1، $2"
   },
   {
+    "source": "/^(.+) (€ [\\d.,]+) niet gezien op je bankrekening$/",
+    "en": "$1 $2 not seen on your bank account",
+    "ar": "$1 $2 لم يظهر في حسابك البنكي"
+  },
+  {
+    "source": "/^(.+): (€ [\\d.,]+) teruggestort$/",
+    "en": "$1: $2 refunded",
+    "ar": "$1: $2 مستردة"
+  },
+  {
+    "source": "/^Verrekend met de aankoop van (\\d{1,2} [a-z]{3})\\.$/",
+    "en": "Offset against the purchase of $1.",
+    "ar": "تمت التسوية مع عملية شراء $1."
+  },
+  {
+    "source": "/^(.+): (€ [\\d.,]+) → (€ [\\d.,]+)$/",
+    "en": "$1: $2 → $3",
+    "ar": "$1: $2 → $3"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
