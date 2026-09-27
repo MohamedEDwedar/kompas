@@ -4,6 +4,7 @@ import { Txt } from '../primitives/Txt';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { KvRow } from '../KvRow';
+import { List } from '../List';
 import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
@@ -70,7 +71,7 @@ export function Task({ task: given }: { task?: TaskView }) {
   );
 
   const chips = task.chips.filter((c) => c !== 'check' || asking);
-  const kv = (k: string, v: string | null) => v && <KvRow key={k} k={t(k, lang)} v={<Txt>{v}</Txt>} minHeight={40} />;
+  const kv = (k: string, v: string | null) => (v ? <KvRow key={k} k={t(k, lang)} v={<Txt>{v}</Txt>} minHeight={40} /> : null);
   return (
     <>
       <Txt style="title">{task.title}</Txt>
@@ -80,13 +81,14 @@ export function Task({ task: given }: { task?: TaskView }) {
           {chips.map((c) => <Chip key={c} sm label={t(CHIP_LABEL[c], lang)} />)}
         </View>
       )}
-      <View style={{ marginTop: 12 }}>
+      {/* `.list`: a rule hairline between the rows (5b-extra-sheets.html Sheet/Task). */}
+      <View style={{ marginTop: 12 }}><List>
         {kv('soort', t(task.kind === 'appointment' ? 'afspraak' : 'actie', lang))}
         {kv('wanneer', task.when)}
         {kv('uiterlijk', task.due)}
         {kv('locatie', task.place)}
         {kv('van', task.from)}
-      </View>
+      </List></View>
       {asking && <Txt style="section" textStyle={{ marginTop: 16 }}>{t('klopt-dit', lang)}</Txt>}
     </>
   );

@@ -148,3 +148,18 @@ test('the sheet\'s chips are plain chips, never a budget status colour', async (
   const r = await renderSheet(<Task task={task({ needsCheck: true, chips: ['urgent', 'check', 'changed', 'cancelled'] })} />);
   for (const label of ['Urgent', 'Klopt dit?', 'Gewijzigd', 'Geannuleerd']) expect([label, chipLook(r, label)]).toEqual([label, PLAIN]);
 });
+
+// Sheet/Task's fields sit in a `.list` (5b-extra-sheets.html): a rule-coloured hairline above every row but the first.
+test('the fields are a divided list: a hairline between rows, none above the first', async () => {
+  const r = await renderSheet(<Task task={task()} />);
+  const ruleAbove = (label: string) => {
+    type Node = { props: { style?: unknown }; parent: Node | null };
+    for (let n = r.getByText(label) as unknown as Node | null; n; n = n.parent) {
+      const s = StyleSheet.flatten(n.props.style as never) as { borderTopWidth?: number; borderTopColor?: string } | undefined;
+      if (s?.borderTopWidth) return s.borderTopColor;
+    }
+    return null;
+  };
+  expect(ruleAbove('Soort')).toBeNull();
+  for (const k of ['Wanneer', 'Locatie', 'Van']) expect([k, ruleAbove(k)]).toEqual([k, color.light.rule]);
+});

@@ -51,13 +51,13 @@
     },
     "todo": {
       "route": "/todo",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "To do"
     },
     "todo-empty": {
       "route": "/todo?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "To do — empty"
     },
@@ -419,7 +419,7 @@
     "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
     "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
     "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
-    "sh-menu": { "route": "/?sheet=sh-menu", "status": "planned", "label": "Menu" },
-    "sh-task": { "route": "/?sheet=sh-task", "status": "planned", "label": "Task" }
+    "sh-menu": { "route": "/?sheet=sh-menu", "status": "done", "label": "Menu" },
+    "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" }
   }
 }
