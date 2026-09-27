@@ -28,6 +28,11 @@ export async function findChangeTarget(db: Db, sender: string, day: string): Pro
   return row ?? null;
 }
 
+export async function getTask(db: Db, id: number): Promise<TaskRow | null> {
+  const [row] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+  return row ?? null;
+}
+
 export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>): Promise<void> {
   await db.update(tasks).set(patch).where(eq(tasks.id, id));
 }

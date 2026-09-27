@@ -11,6 +11,13 @@ jest.mock('@/platform/notifications', () => ({ notifications: { ensurePermission
 // Deferred item 3: after the sync, the closed period's narration goes into its inbox message.
 const mockNarrate = jest.fn(async () => false);
 jest.mock('@/integrations/llm/narration', () => ({ narrateClosedCycle: (...a: unknown[]) => mockNarrate(...(a as [])) }));
+// Task 7: the mail step's onTask hook raises the task alerts; the real step runs, spied on.
+jest.mock('@/integrations/mail/sync', () => {
+  const actual = jest.requireActual('@/integrations/mail/sync');
+  return { ...actual, runMailStep: jest.fn(actual.runMailStep) };
+});
+import { runMailStep } from '@/integrations/mail/sync';
+import { onTaskSaved } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
 import { runAppSync, setSyncInvalidate, useSyncState } from '../appSync';
 
@@ -42,4 +49,9 @@ test('after the sync, the period-close message is narrated in the app\'s languag
   await new Promise((r) => setImmediate(r));
   expect(mockNarrate).toHaveBeenCalledWith(mockDb, 'ar', expect.any(Date));
   expect(invalidate).toHaveBeenCalledTimes(2);
+});
+
+test('the mail step hands each created or changed task to the task alerts', async () => {
+  await runAppSync('manual');
+  expect(runMailStep).toHaveBeenCalledWith(mockDb, expect.any(Date), expect.objectContaining({ force: true, onTask: onTaskSaved }));
 });

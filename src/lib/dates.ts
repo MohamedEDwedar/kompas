@@ -54,3 +54,17 @@ export function amsterdamDay(d: Date): string {
   const parts = Object.fromEntries(AMS_DAY.formatToParts(d).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+// Amsterdam wall-clock time of an instant, 'YYYY-MM-DDTHH:mm' — the format of tasks.starts_at.
+const AMS_STAMP = new Intl.DateTimeFormat('nl-NL', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' });
+export function amsterdamStamp(d: Date): string {
+  const p = Object.fromEntries(AMS_STAMP.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+// The instant of an Amsterdam wall-clock time 'YYYY-MM-DDTHH:mm' (CET or CEST, whichever applies then). A time
+// in the skipped spring hour lands an hour later; the repeated autumn hour takes its second (CET) occurrence.
+export function amsterdamInstant(local: string): Date {
+  const asUtc = Date.parse(`${local.slice(0, 16)}:00Z`);
+  const offset = (ms: number) => Date.parse(`${amsterdamStamp(new Date(ms))}:00Z`) - ms;
+  const first = asUtc - offset(asUtc);
+  return new Date(asUtc - offset(first));
+}

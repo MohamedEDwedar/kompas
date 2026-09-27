@@ -1,0 +1,53 @@
+import type { Db } from '@/data/db';
+import { dropPendingAlerts, raiseAlert } from '@/data/repos/alerts';
+import { getTask, type TaskRow } from '@/data/repos/tasks';
+import { addDays } from '@/lib/dateMath';
+import { amsterdamInstant, amsterdamStamp } from '@/lib/dates';
+import type { AlertPayload } from './types';
+
+// Mail triage (spec §4.5): the alerts of one "Te doen" item. The mail step calls onTaskSaved for every task it
+// creates or changes (runMailStep's onTask hook, wired in appSync.ts); the "Te doen" screen calls dropTaskAlerts
+// when the owner marks an item done or not relevant.
+//   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox only, once
+//                     per task (raiseAlert dedupes on every key ever stored).
+//   appointment_soon  18:00 Amsterdam time the evening before the appointment's day; dropped while still pending
+//                     when the item is done, dismissed, cancelled or moved (a move gets the new day's reminder).
+// tasks.starts_at is Amsterdam wall-clock time, like scheduled_for; the 48 h are real hours across a DST change.
+
+const URGENT_WITHIN_MS = 48 * 3_600_000;
+const REMINDER_AT = '18:00';
+
+const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, kind: t.kind });
+
+/** Removes the task's reminders that have not been shown yet. */
+export async function dropTaskAlerts(db: Db, taskId: number, now: Date): Promise<void> {
+  await dropPendingAlerts(db, `appointment_soon:${taskId}:`, now);
+}
+
+/** Raises what the task calls for now, after dropping a reminder that no longer fits it. */
+export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<void> {
+  await dropTaskAlerts(db, task.id, now);
+  if (task.status !== 'open' || task.change === 'cancelled') return;
+  const route = '/todo';
+  const payload = payloadOf(task);
+
+  if (task.kind === 'action') {
+    if (task.urgency >= 3) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: null, route }, now);
+    return;
+  }
+  if (!task.startsAt) return;
+  const untilStart = amsterdamInstant(task.startsAt).getTime() - now.getTime();
+  if (untilStart <= 0) return;
+  if (untilStart <= URGENT_WITHIN_MS) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: null, route }, now);
+
+  const day = task.startsAt.slice(0, 10);
+  const remindAt = `${addDays(day, -1)}T${REMINDER_AT}`;
+  if (remindAt <= amsterdamStamp(now)) return; // found after the evening before: task_urgent has said it
+  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: `appointment_soon:${task.id}:${day}`, severity: 'info', payload, scheduleAt: `${remindAt}:00`, route }, now);
+}
+
+/** The mail step's onTask hook: re-reads the task (created, moved or cancelled) and re-evaluates its alerts. */
+export async function onTaskSaved(db: Db, taskId: number, now: Date): Promise<void> {
+  const task = await getTask(db, taskId);
+  if (task) await alertsForTask(db, task, now);
+}

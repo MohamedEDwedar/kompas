@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T23:00:51.021Z",
+  "generated": "2026-09-27T23:03:13.750Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1102,
@@ -6161,6 +6161,26 @@
       "source": "/^Mail van (.+)$/",
       "en": "Mail from $1",
       "ar": "بريد من $1"
+    },
+    {
+      "source": "/^Afspraak morgen: (.+) om (\\d{1,2}:\\d{2})$/",
+      "en": "Appointment tomorrow: $1 at $2",
+      "ar": "موعد غدًا: $1 الساعة ⁦$2⁩"
+    },
+    {
+      "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+) om (\\d{1,2}:\\d{2})$/",
+      "en": "Appointment on $1: $2 at $3",
+      "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
+    },
+    {
+      "source": "/^Vandaag regelen: (.+)$/",
+      "en": "To do today: $1",
+      "ar": "للإنجاز اليوم: $1"
+    },
+    {
+      "source": "/^Uit een mail van (.+)\\.$/",
+      "en": "In an e-mail from $1.",
+      "ar": "في بريد إلكتروني من $1."
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

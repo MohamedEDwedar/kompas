@@ -614,6 +614,14 @@ export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas is ${day
 export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} niet gezien op je bankrekening`, lang);
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => tr(`${label}: ${from} → ${to}`, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
+// Te doen alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
+// go in verbatim after the sentence around them is translated (a title stays in its mail's language); the time
+// keeps Latin digits and the Arabic rule isolates it. `dayNl` is a Dutch "dinsdag 13 okt".
+const verbatim = (sentence: string, value: string, lang: Lang) => isolateAmounts(tr(sentence, lang).replace('WAARDE', () => value), lang);
+export const appointmentTomorrow = (title: string, time: string, lang: Lang) => verbatim(`Afspraak morgen: WAARDE om ${time}`, title, lang);
+export const appointmentOn = (dayNl: string, title: string, time: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE om ${time}`, title, lang);
+export const todoToday = (title: string, lang: Lang) => verbatim('Vandaag regelen: WAARDE', title, lang);
+export const fromMailOf = (sender: string, lang: Lang) => verbatim('Uit een mail van WAARDE.', sender, lang);
 /** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
 export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
 

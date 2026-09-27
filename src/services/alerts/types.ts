@@ -10,7 +10,9 @@ export type AlertKind =
   | 'bank_session_expiring' | 'receipt_needs_review' | 'receipt_source_failing' | 'cycle_summary' | 'stale_data'
   | 'valid_until' | 'decide_after'
   // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
-  | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired';
+  | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired'
+  // Mail triage (spec §4.5): raised for a "Te doen" item when the mail step creates or changes it (tasks.ts).
+  | 'task_urgent' | 'appointment_soon';
 
 export type AlertPayload = Record<string, string | number | boolean | null>;
 export interface AlertDraft {

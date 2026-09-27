@@ -27,6 +27,8 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   commitment_amount_changed: { label: 'Netflix', fromCents: 1200, toCents: 1399 },
   refund_received: { merchant: 'Zalando', cents: 3995, purchasedAt: '2026-09-02' },
   mail_account_expired: { address: 'j•••@gmail.com' },
+  task_urgent: { taskId: 2, title: 'Machtiging terugsturen', sender: 'post@utrecht.nl', startsAt: null, kind: 'action' },
+  appointment_soon: { taskId: 1, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T10:30', kind: 'appointment' },
 };
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
