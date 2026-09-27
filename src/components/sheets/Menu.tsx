@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter, usePathname, type Href } from 'expo-router';
 import { Txt } from '../primitives/Txt';
@@ -21,8 +21,10 @@ type Counts = Record<NonNullable<Feature['badge']>, number>;
 // the groups of src/navigation/features.ts (categories per purpose, each collapsible), the Instellingen footer row.
 // NavDrawer draws it in the start-edge panel. Choosing a row navigates, then closes; the current screen's row only
 // closes. A group title toggles its group and saves the choice (useDrawerGroups); the current screen's group opens
-// on every opening without being saved; a collapsed group shows the sum of its rows' counts. Planned rows are hidden.
-export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => void; firstRowRef?: ViewRef; onNavigate?: () => void }) {
+// on every opening without being saved, from the first frame (while the saved groups load too); a collapsed group
+// shows the sum of its rows' counts. Planned rows are hidden. `onReady` fires once, after the first render in which
+// the saved groups are known, so `firstRowRef` then holds a row that stays (NavDrawer focuses it).
+export function Menu({ onClose, firstRowRef, onNavigate, onReady }: { onClose?: () => void; firstRowRef?: ViewRef; onNavigate?: () => void; onReady?: () => void }) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const router = useRouter();
@@ -31,7 +33,13 @@ export function Menu({ onClose, firstRowRef, onNavigate }: { onClose?: () => voi
   const currentGroup = groupOf(pathname);
   const closeSheet = useOverlay((s) => s.closeSheet);
   const counts: Counts = { openTasks: useOpenTaskCount(), unreadAlerts: useUnreadAlertCount() };
-  const { saved, save } = useDrawerGroups();
+  const { saved, ready, save } = useDrawerGroups();
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!ready || announced.current) return;
+    announced.current = true;
+    onReady?.();
+  }, [ready, onReady]);
   // This opening's toggles; until the first one, the saved groups plus the current screen's.
   const [chosen, setChosen] = useState<FeatureGroup[] | null>(null);
   const open = chosen ?? (currentGroup && !saved.includes(currentGroup) ? [...saved, currentGroup] : saved);

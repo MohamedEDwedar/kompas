@@ -202,6 +202,41 @@ test('the panel is a modal region; focus moves to the first row on open and back
   expect(mockFocus).toHaveBeenLastCalledWith(menuButton);
 });
 
+// Review of 7cef4c9: focus never lands on a row that then disappears. The first focus waits for the saved groups;
+// the current route's group is open from the first frame, loading or not.
+const focusedId = (i = 0) => (mockFocus.mock.calls[i]?.[0] as { props?: { testID?: string } } | undefined)?.props?.testID;
+function holdSaved() {
+  let release: (v: unknown) => void = () => {};
+  mockGetSetting.mockImplementationOnce(() => new Promise((done) => { release = done; }));
+  // react-query hands the result over on a later macrotask: let a few pass.
+  return (v: unknown) => act(async () => { release(v); for (let i = 0; i < 3; i++) await new Promise((done) => setTimeout(done, 0)); });
+}
+test('saved without Overzicht, opened on Today: focus waits for the groups, lands on Vandaag, and Vandaag stays', async () => {
+  const load = holdSaved();
+  const r = await render(withQueryClient(withSafeArea(<NavDrawer onClose={onClose} instant />)));
+  // Loading: Today's group is open already, and nobody has been focused yet.
+  expect(r.getByTestId('drawer-row-index')).toBeTruthy();
+  expect(mockFocus).not.toHaveBeenCalled();
+  await load(['plan']);
+  expect(mockFocus).toHaveBeenCalledTimes(1);
+  expect(focusedId()).toBe('drawer-row-index');
+  expect(r.getByTestId('drawer-row-index')).toBeTruthy();
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'plan', 'budgets', 'income', 'fixed', 'provisions', 'goals', 'what-if', 'settings']);
+});
+
+test('saved without Overzicht, opened on Budgetten: the first focused row is the first row shown once the groups are known', async () => {
+  mockPath = '/plan/budgets';
+  const load = holdSaved();
+  const r = await render(withQueryClient(withSafeArea(<NavDrawer onClose={onClose} instant />)));
+  expect(r.getByTestId('drawer-row-budgets')).toBeTruthy();
+  expect(mockFocus).not.toHaveBeenCalled();
+  await load(['assistant']);
+  expect(mockFocus).toHaveBeenCalledTimes(1);
+  expect(focusedId()).toBe('drawer-row-plan');
+  expect(r.getByTestId('drawer-row-plan')).toBeTruthy();
+  expect(r.queryByTestId('drawer-row-index')).toBeNull();
+});
+
 test('after navigating, focus does not go back to the menu button of the screen that was left', async () => {
   const menuButton = { menu: true };
   const r = await renderDrawer({ returnFocus: menuButton });

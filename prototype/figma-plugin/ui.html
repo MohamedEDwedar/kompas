@@ -2456,7 +2456,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="drawer-group" data-group="overview">
               <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Overzicht</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows">
-                <button class="drawer-row" data-screen="today" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Vandaag</span></button>
+                <button class="drawer-row" data-screen="today" aria-current="page" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Vandaag</span></button>
                 <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Inzicht</span></button>
                 <button class="drawer-row" data-screen="insights-health" onclick="go('insights-health')"><svg class="i"><use href="#i-heart"/></svg><span class="lbl">Financiële gezondheid</span></button>
               </div>
@@ -2464,7 +2464,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="drawer-group" data-group="spending">
               <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Uitgaven</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows">
-                <button class="drawer-row" data-screen="transactions" aria-current="page" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transacties</span></button>
+                <button class="drawer-row" data-screen="transactions" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transacties</span></button>
                 <button class="drawer-row" data-screen="scan-camera" onclick="go('scan-camera')"><svg class="i"><use href="#i-camera"/></svg><span class="lbl">Bonnen scannen</span></button>
                 <button class="drawer-row" data-screen="insights-leaks" onclick="go('insights-leaks')"><svg class="i"><use href="#i-drop"/></svg><span class="lbl">Lekken</span></button>
                 <button class="drawer-row" data-screen="insights-movers" onclick="go('insights-movers')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">Stijgers en dalers</span></button>
