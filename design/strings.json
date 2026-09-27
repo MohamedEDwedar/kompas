@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T14:59:18.344Z",
+  "generated": "2026-09-27T15:39:19.900Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1018,
+  "count": 1024,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4110,6 +4110,36 @@
       "en": "Sender blocked",
       "ar": "حُظر المرسل"
     },
+    "winkel-toewijzen": {
+      "nl": "Winkel toewijzen",
+      "en": "Assign a shop",
+      "ar": "تعيين متجر"
+    },
+    "klarna-betaling-van-eur-103-00-gezien-op-5-aug-b": {
+      "nl": "Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?",
+      "en": "Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?",
+      "ar": "دفعة Klarna بقيمة € 103,00 ظهرت في 5 أغسطس. لأي عملية شراء هي؟"
+    },
+    "bedrag-van-de-aankoop": {
+      "nl": "Bedrag van de aankoop",
+      "en": "Purchase amount",
+      "ar": "مبلغ عملية الشراء"
+    },
+    "telt-mee-als-uitgave-op-de-dag-van-de-eerste-bet": {
+      "nl": "Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.",
+      "en": "Counts as spending on the day of the first payment; the instalments only lower the balance.",
+      "ar": "تُحتسب مصروفًا في يوم الدفعة الأولى؛ الأقساط تخفّض الرصيد فقط."
+    },
+    "winkel-toegewezen": {
+      "nl": "Winkel toegewezen",
+      "en": "Shop assigned",
+      "ar": "تم تعيين المتجر"
+    },
+    "vul-de-winkel-in": {
+      "nl": "Vul de winkel in",
+      "en": "Enter the shop",
+      "ar": "أدخل المتجر"
+    },
     "e-mailkoppeling-verlopen": {
       "nl": "E-mailkoppeling verlopen",
       "en": "E-mail connection expired",
@@ -5681,6 +5711,16 @@
       "source": "/^(.+) gekoppeld$/",
       "en": "$1 connected",
       "ar": "تم ربط $1"
+    },
+    {
+      "source": "/^(.+)-betaling van (€ [\\d.,]+) gezien op (\\d{1,2} [a-z]{3})\\. Bij welke aankoop hoort die\\?$/",
+      "en": "$1 payment of $2 seen on $3. Which purchase is it for?",
+      "ar": "دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟"
+    },
+    {
+      "source": "/^gezien op bank (\\d{1,2} [a-z]{3}) · wijs een winkel toe$/",
+      "en": "seen on bank $1 · assign a shop",
+      "ar": "شوهد في البنك $1 · عيّن متجرًا"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

@@ -21,6 +21,7 @@ import { ContractEdit } from '../ContractEdit';
 import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
+import { PurchaseAssign } from '../PurchaseAssign';
 import { ProvisionEdit } from '../ProvisionEdit';
 import { ReceiptStore } from '../ReceiptStore';
 import { WishDecide } from '../WishDecide';
@@ -48,7 +49,8 @@ const mockItemContext = jest.fn((_id: number | undefined) => ({ data: undefined 
 jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | undefined) => mockItemContext(id) }));
 const mockSetBalance = jest.fn(async (_v: unknown) => undefined);
 const mockAddPurchase = jest.fn(async (_v: unknown) => 1);
-jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }) }));
+const mockAssign = jest.fn(async (_v: unknown) => 1);
+jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }), useAssignPurchase: () => ({ mutateAsync: mockAssign }) }));
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
@@ -722,4 +724,51 @@ test('ReceiptStore saves the store name and town for that receipt', async () => 
   await fireEvent.changeText(getByDisplayValue('Bon'), 'Bakkerij Van Dijk');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveStore).toHaveBeenCalledWith({ receiptId: 9, merchant: 'Bakkerij Van Dijk', store: null });
+});
+
+
+// Sheet/PurchaseAssign (UI spec §5.40, §12 item 21): the shop behind a bank-only Klarna payment. One render per
+// test: the sheet's sticky button belongs to the render that registered it.
+const ASSIGN = { liabilityId: 7, label: 'Klarna', amountCents: 3434, date: '2026-08-05' };
+test('PurchaseAssign in Dutch reads like the prototype', async () => {
+  useSession.setState({ lang: 'nl', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} amountCents={10300} />);
+  expect(getByText('Winkel toewijzen')).toBeTruthy();
+  expect(getByText('Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?')).toBeTruthy();
+  expect(getByText('Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.')).toBeTruthy();
+  useSession.setState({ lang: 'en', demo: false });
+});
+test('PurchaseAssign in English has the payment filled in', async () => {
+  useSession.setState({ lang: 'en' });
+  const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  expect(getByText('Klarna payment of € 34,34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
+  expect(getByDisplayValue('34,34')).toBeTruthy();
+});
+test('PurchaseAssign in Arabic', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  expect(getByText('تعيين متجر')).toBeTruthy();
+  expect(getByText('دفعة Klarna بقيمة ⁦€ 34,34⁩ ظهرت في 5 أغسطس. لأي عملية شراء هي؟')).toBeTruthy();
+  useSession.setState({ lang: 'en' });
+});
+test('the demo PurchaseAssign toasts "Shop assigned"', async () => {
+  useSession.setState({ lang: 'en', demo: true });
+  const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  await fireEvent.press(getByText('Save'));
+  expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
+  useSession.setState({ demo: false });
+});
+test('outside demo PurchaseAssign asks for the shop, then stores shop, amount, plan and category for that liability', async () => {
+  useSession.setState({ lang: 'en', demo: false });
+  mockAssign.mockClear();
+  const { getByText, getByLabelText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
+  await fireEvent.press(getByText('Save'));
+  expect(getByText('Enter the shop')).toBeTruthy();
+  expect(mockAssign).not.toHaveBeenCalled();
+  await fireEvent.changeText(getByLabelText('Shop'), 'Zalando');
+  await fireEvent.changeText(getByLabelText('Purchase amount'), '103,00');
+  await fireEvent.press(getByText('In 3 parts'));
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockAssign).toHaveBeenCalledWith({ liabilityId: 7, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
+  expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
 });

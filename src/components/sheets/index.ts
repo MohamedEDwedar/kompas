@@ -18,6 +18,7 @@ import { ProvisionEdit } from './ProvisionEdit';
 import { GoalEdit } from './GoalEdit';
 import { LiabilityEdit } from './LiabilityEdit';
 import { PurchaseAdd } from './PurchaseAdd';
+import { PurchaseAssign } from './PurchaseAssign';
 import { ContractEdit } from './ContractEdit';
 import { Passphrase } from './Passphrase';
 import { BudgetEdit } from './BudgetEdit';
@@ -45,6 +46,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'goal': GoalEdit,
   'liability': LiabilityEdit,
   'purchase': PurchaseAdd,
+  'purchase-assign': PurchaseAssign,
   'contract': ContractEdit,
   'quiet': QuietHours,
   'ai-test': AiTest,

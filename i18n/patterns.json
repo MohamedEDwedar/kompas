@@ -585,6 +585,16 @@
     "ar": "تم ربط $1"
   },
   {
+    "source": "/^(.+)-betaling van (€ [\\d.,]+) gezien op (\\d{1,2} [a-z]{3})\\. Bij welke aankoop hoort die\\?$/",
+    "en": "$1 payment of $2 seen on $3. Which purchase is it for?",
+    "ar": "دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟"
+  },
+  {
+    "source": "/^gezien op bank (\\d{1,2} [a-z]{3}) · wijs een winkel toe$/",
+    "en": "seen on bank $1 · assign a shop",
+    "ar": "شوهد في البنك $1 · عيّن متجرًا"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

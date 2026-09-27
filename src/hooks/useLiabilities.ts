@@ -40,6 +40,8 @@ export interface LiabilityPurchaseModel {
   note: string;
   chip: 'e-mail' | 'unknown' | null;
   route: string | null;
+  // The "(aankoop onbekend)" row: Sheet/PurchaseAssign's props (UI spec §5.40, §12 item 21).
+  assign?: { liabilityId: number | null; label: string; amountCents: number; date: string } | null;
 }
 
 export interface LiabilitiesModel {
@@ -101,6 +103,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
         : tr(p.noteNl, i.lang),
       chip: p.chip,
       route: p.route,
+      assign: p.assign ?? null,
     })),
   };
 }

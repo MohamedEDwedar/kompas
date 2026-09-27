@@ -127,6 +127,20 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Aankoop toegevoegd')">Toevoegen</button></div>
         </div>
 
+        <div class="sheet" id="sh-purchase-assign" hidden data-component="Sheet/PurchaseAssign">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Winkel toewijzen</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?</div>
+            <div class="field"><label>Winkel</label><label class="input"><input placeholder="Bijv. Zalando"></label></div>
+            <div class="field"><label>Bedrag van de aankoop</label><div class="amount-input"><span class="euro">€</span><input value="103,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Plan</div><div class="seg"><button aria-pressed="true">Betaal later 30 dagen</button><button>In 3 delen</button></div></div>
+            <div class="field"><div class="lbl">Categorie</div><div class="chips"><button class="chip filter" aria-pressed="true">Kleding</button><button class="chip filter">Overig</button><button class="chip filter">Boodschappen</button></div></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Telt mee als uitgave op de dag van de eerste betaling; de termijnen verlagen alleen het saldo.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Winkel toegewezen')">Opslaan</button></div>
+        </div>
+
         <div class="sheet" id="sh-contract" hidden data-component="Sheet/ContractEdit">
           <div class="handle"></div>
           <div class="sheet-body">

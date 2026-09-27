@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T14:59:18.344Z",
+  "generated": "2026-09-27T15:39:19.900Z",
   "size": {
     "width": 412,
     "height": 915
@@ -788,6 +788,11 @@
       "id": "sh-purchase",
       "component": "Sheet/PurchaseAdd",
       "file": "reference/en/sh-purchase.png"
+    },
+    {
+      "id": "sh-purchase-assign",
+      "component": "Sheet/PurchaseAssign",
+      "file": "reference/en/sh-purchase-assign.png"
     },
     {
       "id": "sh-contract",

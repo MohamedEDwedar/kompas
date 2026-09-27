@@ -24,7 +24,7 @@ export function textToCents(text: string): number | null {
   return Number.isNaN(n) ? null : Math.round(n * 100);
 }
 
-export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string }) {
+export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   // initialText: the field's seed value is typed text, not a formatted number (prototype/parts/5-sheets.html:20
@@ -50,7 +50,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         {...focusProps}
         placeholder="0,00"
         placeholderTextColor={color['ink-3']}
-        accessibilityLabel={t('bedrag', lang)}
+        accessibilityLabel={label ?? t('bedrag', lang)}
         testID={testID && `${testID}-input`}
         style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600', 'display', true), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
       />

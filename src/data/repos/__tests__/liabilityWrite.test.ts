@@ -4,7 +4,7 @@ import { seedTaxonomyAndRules } from '@/data/seed';
 import { alerts, categories, liabilities, liabilityPayments, liabilityPurchases, transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '../import';
 import { getSetting } from '../settings';
-import { addPurchase, listLiabilities, listLiabilityPurchases, setBalance, updateLiabilitiesFromInstalments } from '../liabilities';
+import { addPurchase, assignUnknownPurchase, listLiabilities, listLiabilityPurchases, setBalance, updateLiabilitiesFromInstalments } from '../liabilities';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
 
@@ -81,4 +81,49 @@ test('liabilities stay inactive-proof: a deactivated one is not listed', async (
   await updateLiabilitiesFromInstalments(db, [await insertTx({ displayName: 'Klarna', merchantKey: 'name:KLARNA', amountCents: -10300, bookingDate: '2026-09-05' })], now);
   await db.update(liabilities).set({ active: 0 });
   expect(await listLiabilities(db)).toEqual([]);
+});
+
+// Sheet/PurchaseAssign (UI spec §5.40, §12 item 21): the shop behind a bank-only Klarna payment.
+describe('assigning a shop to an unknown purchase', () => {
+  async function bankOnly(paidCents: number) {
+    const { db } = makeTestDb();
+    const { seedTaxonomyAndRules } = require('@/data/seed') as typeof import('@/data/seed');
+    const { insertTransactions, upsertAccount } = require('../import') as typeof import('../import');
+    const { categories } = require('@/data/schema') as typeof import('@/data/schema');
+    const { eq } = require('drizzle-orm') as typeof import('drizzle-orm');
+    await seedTaxonomyAndRules(db);
+    const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+    const [openstaand] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
+    const { inserted } = await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-08-05', amountCents: -paidCents, currency: 'EUR', counterpartyName: 'Klarna', descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', displayName: 'Klarna', categoryId: openstaand.id, categorySource: 'rule', source: 'camt', dedupeHash: 'k1', needsReview: 0, createdAt: 't' }]);
+    await updateLiabilitiesFromInstalments(db, inserted, new Date('2026-08-06T10:00:00Z'));
+    return db;
+  }
+
+  test('the unknown row carries what the sheet needs: the provider, the first payment and its day', async () => {
+    const db = await bankOnly(3434);
+    const [row] = await listLiabilityPurchases(db, false);
+    const [l] = await listLiabilities(db);
+    expect(row).toMatchObject({ name: 'Klarna (aankoop onbekend)', chip: 'unknown', amountCents: 3434, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', assign: { liabilityId: l.id, label: 'Klarna', amountCents: 3434, date: '2026-08-05' } });
+  });
+
+  test('a shop, amount and plan make it a purchase: counted as spend on that day, balance = purchase − paid', async () => {
+    const db = await bankOnly(3434);
+    const [l] = await listLiabilities(db);
+    await assignUnknownPurchase(db, { liabilityId: l.id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
+    const rows = await listLiabilityPurchases(db, false);
+    expect(rows.map((r) => [r.name, r.chip, r.amountCents])).toEqual([['Zalando', null, 10300]]);
+    const [after] = await listLiabilities(db);
+    expect(after).toMatchObject({ currentBalanceCents: 6866, needsBalance: false });
+    const { loadCycleInputs } = require('../engineInputs') as typeof import('../engineInputs');
+    const cycle = { start: '2026-07-24', end: '2026-08-23', days: 31, left: 17 } as Parameters<typeof loadCycleInputs>[1];
+    expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
+  });
+
+  test('a balance the owner already entered stays as entered', async () => {
+    const db = await bankOnly(3434);
+    const [l] = await listLiabilities(db);
+    await setBalance(db, l.id, 20000, 3434, 5);
+    await assignUnknownPurchase(db, { liabilityId: l.id, merchant: 'Coolblue', amountCents: 30900, plan: 'pay_later_30', categoryKey: 'overig', date: '2026-08-05' });
+    expect((await listLiabilities(db))[0].currentBalanceCents).toBe(20000);
+  });
 });

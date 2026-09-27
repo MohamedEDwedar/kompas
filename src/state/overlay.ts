@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type SheetId = 'explain' | 'check' | 'wish' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'contract' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'nibud' | 'receipt-store';
+export type SheetId = 'explain' | 'check' | 'wish' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'contract' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'nibud' | 'receipt-store';
 export type DialogId = 'delete-receipt' | 'inactive' | 'restore' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect';
 export type ToastAction = { label: string; onPress: () => void };
 
@@ -38,7 +38,7 @@ export const useOverlay = create<Overlay>((set) => {
 // Every prototype sheet id is "sh-" + this store's SheetId, verbatim (design/screens.json's `sheets[].id`,
 // tools/design-sync's routes.json, and the `?sheet=` URL param app/_layout.tsx reads for the visual gate
 // all go through this one place, per task-8-brief.md's "map in one place" instruction).
-const SHEET_IDS: SheetId[] = ['explain', 'check', 'wish', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'contract', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'nibud', 'receipt-store'];
+const SHEET_IDS: SheetId[] = ['explain', 'check', 'wish', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'purchase-assign', 'contract', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'nibud', 'receipt-store'];
 export function sheetIdFromPrototype(id: string): SheetId | null {
   const stripped = id.replace(/^sh-/, '');
   return (SHEET_IDS as string[]).includes(stripped) ? (stripped as SheetId) : null;

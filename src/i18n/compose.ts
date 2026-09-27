@@ -610,3 +610,7 @@ export const loginAt = (store: string, lang?: Lang) => named('Log in bij NAME; d
 export const lastSyncReceipts = (whenNl: string, n: number, lang?: Lang) => tr(`laatste sync ${whenNl} · ${n} ${plural(n, 'bon', 'bonnen')}`, lang);
 export const mailOrders = (n: number, lang?: Lang) => tr(`bestellingen van goedgekeurde afzenders · ${n} deze periode`, lang);
 export const storeConnected = (store: string, lang?: Lang) => named('NAME gekoppeld', store, lang);
+
+// Sheet/PurchaseAssign's meta ("Klarna-betaling van € 103,00 gezien op 5 aug. Bij welke aankoop hoort die?"): any
+// provider, amount (formatted) and Dutch day label.
+export const paymentSeenFor = (provider: string, amount: string, dayNl: string, lang?: Lang) => tr(`${provider}-betaling van ${amount} gezien op ${dayNl}. Bij welke aankoop hoort die?`, lang);
