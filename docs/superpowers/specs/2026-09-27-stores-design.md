@@ -19,7 +19,7 @@ there most — and can fix a wrong grouping or name.
 |---|---|
 | Which payees are stores? | Shops and services you buy from (supermarkets, web shops, restaurants, pharmacies, subscriptions). Not transfers to people, own accounts, salary, rent/mortgage, taxes. |
 | Combining names | Automatic where certain, plus manual merge and split that always win. |
-| Brand lists | None pre-seeded: stores and name variants are learned only from the owner's payments, receipts and mail. |
+| Brand lists | None: no preset names or starter category rules. Stores, names and labels are learned dynamically from the owner's payments, receipts and mail with the AI model and Jev at every new entry. |
 | Names & labels | The best name and category are chosen by AI from the owner's own variants; every spelling is kept with its source and history ("Namen" on the store page). |
 | AI | Fully integrated where it adds accuracy (§2.5): Jev for name matching and payee type, the owner's AI model for a one-line store insight, and a chat tool — rules and code stay in control. |
 | Approach | Build on `merchant_rules` + a new `merchant_aliases` table; totals computed from existing tables (no copies). |
@@ -34,9 +34,13 @@ text, generated folders never hand-edited. Every screen, sheet and state in ligh
 ### 2.1 Store identity
 
 - A **store** is one `merchantKey` (the existing normaliser, `src/normalise/merchant.ts`: `name:<NORMALISED>` or
-  `iban:<IBAN>`), with its display name and category from `merchant_rules` (created when missing, as today). The display name is
-  chosen from the owner's own variants (§2.5.6); the hard-coded display-name spellings in
-  `src/normalise/merchant.ts` (`ALIASES`) are removed.
+  `iban:<IBAN>`), with its display name and category from `merchant_rules` (created when missing, as today). No predefined lists
+  (owner, 27 Sep): the hard-coded display-name spellings in `src/normalise/merchant.ts` (`ALIASES`) and the 107
+  starter rules in `src/data/seed/merchant-rules.json` are removed. Every new store is named and labelled
+  dynamically (§2.5.5–6): title case of its first spelling at once, then the AI model's clean name and category
+  from the categorise call that already runs for each new store, then Jev's best-name and best-label checks.
+  Without any AI key a new store shows its title-cased spelling in "Overig" with the to-review marker until the
+  owner picks a category.
 - Receipts (`receipts.merchant`) and pay-later purchases (`liability_purchases.merchant`) get their key with the
   same normaliser applied to the name (`name:` + `normaliseName`). Mail purchases already carry `merchantKey`.
 - New table **`merchant_aliases`** (migration after the current plan's last one):
@@ -94,8 +98,9 @@ in `llm_calls` and counted in Diagnose (tasks `storeMatch`, `payeeType`, `storeN
 4. **Chat tool `store_spend(store, period)`** — resolves a store name through the same identity (aliases, then
    fuzzy name) and returns the exact total, count and a link to `/stores/<key>`; the chat's existing
    confirmation rules apply (read-only tool).
-5. **Best name (Jev Choice over the store's own variants).** Options are the distinct `raw_name`s of the store's
-   `store_variants` (never a name the owner has not encountered); state: each variant with its source and
+5. **Best name (Jev Choice over the store's candidates).** Candidates are the distinct `raw_name`s of the
+   store's `store_variants` (spellings from the owner's own data) plus the clean name the owner's AI model wrote
+   in the categorise call (a variant with source `ai`); never a preset. State: each candidate with its source and
    seen_count. Question: "Which of these is the name customers know this shop or service by?" The winner at
    confidence ≥ 0.80 becomes `merchant_rules.display_name` (source `ai`); below that, the tie-break is: the store
    app's or receipt's spelling, then the most-seen variant. A name the owner typed (Naam wijzigen) always wins
