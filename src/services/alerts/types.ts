@@ -48,7 +48,8 @@ export interface AlertContext {
   calendar: { id: number; label: string; date: string; amountCents: number; funded: boolean }[];
   bankSessions: { id: number; provider: string; validUntil: string; expired: boolean }[];
   receiptsNeedingReview: { id: number; merchant: string; totalCents: number; reason: string }[];
-  failingSources: { source: string; consecutiveFailures: number }[];
+  // Phase 7: `since` (the last success, or 'never') keys the alert to one streak of failures.
+  failingSources: { source: string; consecutiveFailures: number; since?: string }[];
   lastBankSyncAt: string | null;
   closedCycle: { start: string; end: string; incomeCents: number; spentCents: number; savedCents: number } | null;
   weeklyReview: { todo: number; minutes: number } | null;

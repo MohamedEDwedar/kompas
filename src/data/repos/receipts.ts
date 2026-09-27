@@ -89,8 +89,14 @@ export async function linkReceipt(db: Db, receiptId: number, transactionId: numb
   await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
 }
 
-export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; status: 'parsed' | 'needs_review' }
+export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; status: 'parsed' | 'needs_review' }
 export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
+
+/** Phase 7: a store receipt already stored (UNIQUE(source, external_id)). */
+export async function receiptExists(db: Db, source: NewReceipt['source'], externalId: string): Promise<boolean> {
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.source, source), eq(receipts.externalId, externalId)));
+  return !!r;
+}
 
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {

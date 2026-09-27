@@ -16,7 +16,7 @@ export interface SyncDeps {
   bankClient: () => Promise<EbClient | null>;
   steps: {
     rolloverCyclesIfNeeded: (db: Db, now: Date) => Promise<unknown>;
-    syncReceipts?: (db: Db, now: Date) => Promise<unknown>;
+    syncReceipts?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     /** `force`: a pull-to-refresh reads the mailboxes even inside their 2 h throttle. */
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
@@ -73,7 +73,7 @@ export function createOrchestrator(deps: SyncDeps) {
           s.inserted = bank.newTransactionIds.length;
         }
       }
-      if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now()));
+      if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
       if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
       await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));

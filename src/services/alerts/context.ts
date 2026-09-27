@@ -2,6 +2,8 @@ import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
+import { listSourceRows } from '@/data/repos/receiptSources';
+import { sourceById } from '@/integrations/receipts/registry';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
@@ -148,7 +150,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     calendar,
     bankSessions,
     receiptsNeedingReview: review.map((r) => ({ id: r.id, merchant: r.merchant, totalCents: r.totalCents, reason: 'review' })),
-    failingSources: [], // store receipt sources arrive with Phase 7
+    failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
     lastBankSyncAt: (await getSetting<string>(db, 'lastSyncAt')) ?? null,
     closedCycle,
     weeklyReview,
