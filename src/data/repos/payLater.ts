@@ -12,6 +12,16 @@ import { getSetting, setSetting } from './settings';
 
 export type PayLaterAnswer = 'yes' | 'no';
 const answerKey = (merchantKey: string) => `paylater.answer:${merchantKey}`;
+// Jev's provider answer for a pay-later guess (klarna, riverty, …), kept so the liability is named after the provider
+// however the owner confirms it (normalise/payLater.ts payLaterLabel).
+const providerKey = (merchantKey: string) => `paylater.provider:${merchantKey}`;
+
+export async function rememberPayLaterProvider(db: Db, merchantKey: string, provider: string): Promise<void> {
+  await setSetting(db, providerKey(merchantKey), provider);
+}
+export async function payLaterProvider(db: Db, merchantKey: string): Promise<string | null> {
+  return getSetting<string>(db, providerKey(merchantKey));
+}
 export const payLaterQuestionKey = (merchantKey: string) => `paylater_question:${merchantKey}`;
 
 /** The owner's answer for this merchant key, if any. */

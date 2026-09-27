@@ -5,6 +5,8 @@ import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilit
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
+import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
+import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
 import typesafe from '../../../config/typesafe.json';
 
@@ -102,7 +104,8 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
   // (changeCategory to Openstaand) before a liability and its balance question exist.
   const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || (r.ruleConfidence ?? 0) >= LIABILITY_MIN_CONFIDENCE;
   for (const t of rows.filter((r) => r.amountCents < 0 && confirmed(r)).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
-    const label = t.ruleName ?? t.displayName ?? t.merchantKey;
+    // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
+    const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
     const provider = normaliseName(label).toLowerCase() || t.merchantKey;
     const l = await liabilityFor(db, provider, label, t.ruleId);
     if (l.created) {
@@ -134,7 +137,7 @@ export async function setBalance(db: Db, liabilityId: number, cents: number, ins
   await db.delete(settings).where(eq(settings.key, needsBalanceKey(liabilityId)));
 }
 
-const PROVIDER_LABEL: Record<string, string> = { klarna: 'Klarna' };
+const PROVIDER_LABEL: Record<string, string> = PAYLATER_PROVIDER_LABEL;
 const PARTS = { pay_later_30: 1, in_3: 3, financing: 12 } as const;
 
 /**

@@ -2,7 +2,7 @@ import { and, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, transactions } from '@/data/schema';
 import { upsertRule } from '@/data/repos/rules';
-import { payLaterAnswer, raisePayLaterQuestion } from '@/data/repos/payLater';
+import { payLaterAnswer, raisePayLaterQuestion, rememberPayLaterProvider } from '@/data/repos/payLater';
 import { setSetting } from '@/data/repos/settings';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
 import { stripPii } from '@/normalise/merchant';
@@ -101,6 +101,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     const guess = yes >= BAND_CHECK ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && c.confidence >= BAND_CHECK ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
     const pay = guess && openstaand && (await payLaterAnswer(db, m.key)) !== 'no' ? guess : null;
     const label = PROVIDER_LABEL[provider] ?? m.name!;
+    if (pay && PROVIDER_LABEL[provider]) await rememberPayLaterProvider(db, m.key, provider);
     if (pay && pay.confidence >= BAND_ACT) {
       await apply(m, openstaand!.id, label, pay.confidence, pay.version);
       continue;

@@ -149,7 +149,7 @@ test('the owner still confirms by picking Openstaand by hand: the liability foll
   const { inserted: next } = await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')]);
   await postProcessNew(db, next, { fetchImpl: f });
   await changeCategory(db, { txId: next[0], categoryId: await openstaand(db), applyToEarlier: true });
-  expect((await listLiabilities(db)).map((l) => [l.label, l.needsBalance])).toEqual([['Klarna Bank AB', true]]);
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.needsBalance])).toEqual([['Klarna', 'klarna', true]]);
   expect(await db.select().from(liabilityPayments)).toHaveLength(2);
   expect((await questions(db)).map((a) => a.acknowledgedAt != null)).toEqual([true]);
   expect((await db.select().from(transactions)).map((t) => t.needsReview)).toEqual([0, 0]);
@@ -215,4 +215,45 @@ test('no Jev key: the model\'s Buy-now-pay-later at 0.75 asks the question inste
   await categoriseMerchants(db, [`iban:${KLARNA_IBAN}`], { fetchImpl: jevFetch(() => undefined, [], () => [{ merchant_key: 'ref:1', display_name: 'Klarna', category: 'Buy-now-pay-later', subcategory: null, confidence: 0.95 }]) });
   expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[null, 1]]);
   expect(await questions(db)).toHaveLength(1);
+});
+
+// Review fix (Task 8b): the liability is named after the provider whichever way the owner confirms — the Jev
+// provider answer when known, else the display name through the same provider normalisation.
+describe('the liability is named after the provider on every path', () => {
+  const liabilityNames = async (db: Db) => (await listLiabilities(db)).map((l) => [l.label, l.provider]);
+
+  test('Yes, the CategoryPicker and the automatic 0.90 all make "Klarna"', async () => {
+    const viaYes = await setup();
+    await postProcessNew(viaYes.db, (await insertTransactions(viaYes.db, [ibanDebit(viaYes.acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: jevFetch(payLater(0.6), []) });
+    await answerPayLater(viaYes.db, (await questions(viaYes.db))[0].id, true, NOW);
+
+    const viaPicker = await setup();
+    const { inserted } = await insertTransactions(viaPicker.db, [ibanDebit(viaPicker.acc, 'k1', '2026-08-01')]);
+    await postProcessNew(viaPicker.db, inserted, { fetchImpl: jevFetch(payLater(0.6), []) });
+    await changeCategory(viaPicker.db, { txId: inserted[0], categoryId: await openstaand(viaPicker.db), applyToEarlier: false });
+
+    const auto = await setup();
+    await postProcessNew(auto.db, (await insertTransactions(auto.db, [ibanDebit(auto.acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: jevFetch(payLater(0.9), []) });
+
+    for (const db of [viaYes.db, viaPicker.db, auto.db]) expect(await liabilityNames(db)).toEqual([['Klarna', 'klarna']]);
+  });
+
+  test('the Jev provider answer names it even when the bank\'s name does not say so', async () => {
+    const { db, acc } = await setup();
+    const odd = row(acc, 'r1', '2026-08-01', { descriptionRaw: 'SEPA Incasso algemeen doorlopend Naam: AR SERVICES GMBH Omschrijving: Termijn 1', counterpartyIban: 'DE89370400440532013000', counterpartyName: 'AR Services GmbH' });
+    const riverty: Pick = (id) => (id.endsWith('_credit') ? { noul: 0.6 } : id.endsWith('_provider') ? { choice: 'riverty', confidence: 0.9 } : { choice: 'lening', confidence: 0.7 });
+    const { inserted } = await insertTransactions(db, [odd]);
+    await postProcessNew(db, inserted, { fetchImpl: jevFetch(riverty, []) });
+    await changeCategory(db, { txId: inserted[0], categoryId: await openstaand(db), applyToEarlier: false });
+    expect(await liabilityNames(db)).toEqual([['Riverty', 'riverty']]);
+  });
+
+  test('without a provider answer: the display name through the provider normalisation, else the name itself', async () => {
+    mockKeys.clear(); // no Jev, no model: the owner files the rows by hand
+    const { db, acc } = await setup();
+    const { inserted } = await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01'), row(acc, 'm1', '2026-08-02', { descriptionRaw: 'SEPA Incasso Naam: Mijn Krediet BV', counterpartyIban: 'NL91ABNA0417164300', counterpartyName: 'Mijn Krediet BV' })]);
+    await postProcessNew(db, inserted, {});
+    for (const id of inserted) await changeCategory(db, { txId: id, categoryId: await openstaand(db), applyToEarlier: false });
+    expect((await liabilityNames(db)).sort()).toEqual([['Klarna', 'klarna'], ['Mijn Krediet BV', 'mijn krediet bv']]);
+  });
 });

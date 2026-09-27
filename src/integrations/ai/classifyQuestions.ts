@@ -1,4 +1,5 @@
 import cfg from '../../../config/typesafe.json';
+import { PAYLATER_PROVIDER_LABEL } from '@/normalise/payLater';
 import type { Question } from '@/integrations/typesafe/client';
 
 // Task 4b: the TypeSafe Jev questions for classification outside mail — a merchant's category, whether a merchant
@@ -95,7 +96,7 @@ export function categoryQuestion(id: string, direction: Direction): Question {
 export const CREDIT_PROVIDERS = ['klarna', 'riverty', 'in3', 'afterpay', 'billink', 'credit_card', 'other_credit', 'none'] as const;
 export type CreditProvider = (typeof CREDIT_PROVIDERS)[number];
 /** The liability label per provider (its lowercase is the liability's provider key); the rest keep the merchant's name. */
-export const PROVIDER_LABEL: Partial<Record<CreditProvider, string>> = { klarna: 'Klarna', riverty: 'Riverty', in3: 'in3', afterpay: 'AfterPay', billink: 'Billink' };
+export const PROVIDER_LABEL: Partial<Record<CreditProvider, string>> = PAYLATER_PROVIDER_LABEL;
 
 export function creditQuestion(id: string): Question {
   return {
