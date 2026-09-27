@@ -1,0 +1,10 @@
+{
+  "validYear": 2026,
+  "source": "nibud",
+  "citation": "Nibud Budgethandboek / 'Wat geven anderen uit?' (nibud.nl). The four single-household amounts are the prototype's; every null is still to be entered from the current Budgethandboek — a null is never shown as a reference.",
+  "households": {
+    "single": { "boodschappen": 42000, "uiteten": 6000, "bezorgd": null, "koffie": null, "vervoer": 11000, "kleding": 7000, "overig": null },
+    "couple": { "boodschappen": null, "uiteten": null, "bezorgd": null, "koffie": null, "vervoer": null, "kleding": null, "overig": null },
+    "family-2": { "boodschappen": null, "uiteten": null, "bezorgd": null, "koffie": null, "vervoer": null, "kleding": null, "overig": null }
+  }
+}

@@ -9,6 +9,7 @@ import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
 import { closeCycle } from '@/engine/cycleClose';
 import { toIso } from '@/lib/dateMath';
+import { seedReferenceBudgets, type HouseholdType } from '@/data/seed/nibud';
 
 // The open cycles that ended before today (pure).
 export function planRollover(open: { id: number; end: string }[], today: string): number[] {
@@ -19,6 +20,8 @@ export function planRollover(open: { id: number; end: string }[], today: string)
 // summary, then make sure the current cycle has its row. Idempotent.
 export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ closed: number; currentCycleId: number }> {
   await linkRecurringTransactions(db);
+  // F17: the Nibud references for the owner's household type (cheap and idempotent, so a change applies on next open).
+  await seedReferenceBudgets(db, ((await getSetting<string>(db, 'householdType')) ?? 'single') as HouseholdType);
   const payday = await getSetting<number>(db, 'payday');
   const salaryDates = await listSalaryDates(db);
   const today = toIso(now);

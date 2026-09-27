@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { budgets, categories, transactions } from '../schema';
+import { budgets, categories, referenceBudgets, transactions } from '../schema';
+import { getSetting } from './settings';
 import { DISCRETIONARY_KEYS, PROPOSED_CENTS } from '../demo/proposal';
 
 export interface BudgetWithSpend {
@@ -46,8 +47,15 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
     .groupBy(transactions.categoryId);
   const spentByCategory = new Map(spendRows.map((r) => [r.categoryId, r.spentCents]));
 
+  // F17 (Phase 3): the Nibud line comes from reference_budgets for the owner's household type (default
+  // single), falling back to the budget row's own reference.
+  const household = (await getSetting<string>(db, 'householdType')) ?? 'single';
+  const refs = await db.select({ categoryId: referenceBudgets.categoryId, cents: referenceBudgets.monthlyCents, year: referenceBudgets.validYear }).from(referenceBudgets).where(eq(referenceBudgets.householdType, household)).orderBy(asc(referenceBudgets.validYear));
+  const refByCategory = new Map(refs.map((r) => [r.categoryId, r.cents])); // the newest year wins
+
   return budgetRows.map((b) => ({
     ...b,
+    referenceCents: refByCategory.get(b.categoryId) ?? b.referenceCents,
     spentCents: spentByCategory.get(b.categoryId) ?? 0,
   }));
 }
