@@ -10,6 +10,10 @@ import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 
+// Task 8b: a question alert answers in its row (the pay-later question's Yes / No).
+export type InboxActionKey = 'paylater-yes' | 'paylater-no';
+export interface InboxAction { key: InboxActionKey; label: string }
+
 export interface InboxAlertModel {
   id: number;
   kind: string;
@@ -20,7 +24,11 @@ export interface InboxAlertModel {
   toast: string | null;
   read: boolean;
   time: string;
+  actions: InboxAction[]; // only while unread: an answered question is a plain row
 }
+
+const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
+  a.kind === 'paylater_question' && a.readAt == null ? [{ key: 'paylater-yes', label: t('ja', lang) }, { key: 'paylater-no', label: t('nee', lang) }] : [];
 
 // Today's own alerts show a clock time (they're still "vandaag"); older ones show a relative day
 // ("gisteren", "27 aug"), same rule as a transaction's dateLabel (src/lib/dates.ts relativeDay).
@@ -78,6 +86,7 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
         toast: copy?.toastId ? t(copy.toastId, o.lang) : null,
         read: a.readAt != null,
         time: alertTime(a.scheduledFor && !o.demo && !INBOX_AT_ONCE.includes(a.kind) ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang),
+        actions: o.demo ? [] : actionsOf(a, o.lang),
       };
     });
 }

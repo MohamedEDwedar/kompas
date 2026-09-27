@@ -2,10 +2,12 @@ import { and, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, transactions } from '@/data/schema';
 import { upsertRule } from '@/data/repos/rules';
+import { payLaterAnswer, raisePayLaterQuestion } from '@/data/repos/payLater';
 import { setSetting } from '@/data/repos/settings';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
 import { stripPii } from '@/normalise/merchant';
 import { log } from '@/lib/log';
+import { getClock } from '@/lib/clock';
 import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
 import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
 import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
@@ -35,9 +37,11 @@ const eur = (cents: number) => Math.round(cents) / 100;
 /**
  * Two fan-out requests per batch (docs/typesafe.md): the category Choice per merchant over its money direction's
  * categories, with the display name as the only state; and for debits, the pay-later Noul and provider Choice over
- * the name, two PII-stripped descriptions and the latest amounts and dates. Pay-later at ≥ 0.50 wins (openstaand,
- * named for the provider); else the category bands. Below 0.50 the model prompt decides when set up, else the
- * owner. A failed call leaves every row for the next run; a refused key is marked so the next run uses the model.
+ * the name, two PII-stripped descriptions and the latest amounts and dates. Pay-later at ≥ 0.80 wins (openstaand,
+ * named for the provider); at 0.50–0.80 the owner is asked in the Inbox (Task 8b, repos/payLater.ts) and the rows
+ * take the category answer meanwhile, marked for review; an owner's No stops pay-later for the key for good. Then
+ * the category bands. Below 0.50 the model prompt decides when set up, else the owner. A failed call leaves every
+ * row for the next run; a refused key is marked so the next run uses the model.
  */
 async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch }): Promise<CategoriseResult> {
   const key = await jevKey(db);
@@ -92,11 +96,19 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     const c = cat[m.id] as ChoiceAnswer | undefined;
     const yes = (credit[`${m.id}_credit`] as NoulAnswer | undefined)?.noul ?? 0;
     const provider = ((credit[`${m.id}_provider`] as ChoiceAnswer | undefined)?.choice ?? 'none') as CreditProvider;
-    // Pay-later: the Noul, or the category Choice itself picking openstaand. The label names the liability.
-    const pay = yes >= BAND_CHECK ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && c.confidence >= BAND_CHECK ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
-    if (pay && openstaand) {
-      await apply(m, openstaand.id, PROVIDER_LABEL[provider] ?? m.name!, pay.confidence, pay.version);
+    // Pay-later: the Noul, or the category Choice itself picking openstaand. The label names the liability. The
+    // owner's No (Task 8b) rules it out for good.
+    const guess = yes >= BAND_CHECK ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && c.confidence >= BAND_CHECK ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
+    const pay = guess && openstaand && (await payLaterAnswer(db, m.key)) !== 'no' ? guess : null;
+    const label = PROVIDER_LABEL[provider] ?? m.name!;
+    if (pay && pay.confidence >= BAND_ACT) {
+      await apply(m, openstaand!.id, label, pay.confidence, pay.version);
       continue;
+    }
+    // Check band: ask the owner; the category answer (below) files the rows meanwhile, and they show the "?" chip.
+    if (pay) {
+      await raisePayLaterQuestion(db, { merchantKey: m.key, payee: m.name!, label }, getClock()());
+      await setNeedsReview(db, m.mine.filter((r) => r.categoryId == null).map((r) => r.id), true);
     }
     const hit = c && c.choice !== 'unknown' && c.choice !== 'openstaand' ? cats.find((x) => x.key === c.choice) : undefined;
     // §27.2 post-rule, as for the model: a direct debit on a variable category is usually a fixed cost in disguise.
@@ -133,7 +145,7 @@ const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); retu
 // minimisation (§4.2): the model sees the key, ≤ 2 PII-stripped samples, the typical amount and a count —
 // and never an IBAN: a key built from a counterparty IBAN goes out under an opaque `ref:<n>` alias.
 export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch } = {}): Promise<CategoriseResult> {
-  const rows = await db.select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId }).from(transactions).where(inArray(transactions.merchantKey, keys));
+  const rows = await db.select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName }).from(transactions).where(inArray(transactions.merchantKey, keys));
   const alias = new Map(keys.map((k, i) => [k.startsWith('iban:') ? `ref:${i + 1}` : k, k]));
   const outKey = new Map([...alias].map(([a, k]) => [k, a]));
   const merchants = keys.map((k) => {
@@ -166,10 +178,24 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
     if (!key) continue; // a key the model invented
     const mine = rows.filter((r) => r.merchantKey === key && r.categoryId == null).map((r) => r.id);
     const catKey = a.category === 'unknown' ? null : keyForCategoryName(a.category);
-    const cat = catKey ? cats.find((c) => c.key === catKey) : undefined;
+    let cat = catKey ? cats.find((c) => c.key === catKey) : undefined;
     // §27.2 post-rule: a recurring direct debit on a variable category is usually a fixed cost in disguise.
     const incasso = merchants.find((m) => m.merchant_key === a.merchant_key)?.samples.some((s) => /SEPA Incasso/i.test(s));
     const confidence = cat && cat.kind === 'variable' && incasso ? a.confidence - 0.2 : a.confidence;
+    // Task 8b: Buy-now-pay-later below the act band asks the owner (Inbox) and the rows wait; after the owner's No
+    // the answer is never Openstaand again.
+    if (cat?.key === 'openstaand') {
+      if ((await payLaterAnswer(db, key)) === 'no') cat = undefined;
+      else if (confidence < BAND_ACT) {
+        if (confidence >= BAND_CHECK) {
+          const payee = rows.find((r) => r.merchantKey === key && r.displayName?.trim())?.displayName?.trim() || a.display_name;
+          await raisePayLaterQuestion(db, { merchantKey: key, payee, label: a.display_name || payee }, getClock()());
+        }
+        await setNeedsReview(db, mine, true);
+        needsReview++;
+        continue;
+      }
+    }
     if (!cat || confidence < REVIEW) {
       await setNeedsReview(db, mine, true);
       needsReview++;

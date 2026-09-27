@@ -104,6 +104,9 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'task_urgent':
     case 'appointment_soon':
       return taskCopy(kind, p, lang);
+    case 'paylater_question':
+      // Answered in the Inbox row itself (Yes / No, useInbox's actions), so no notification action.
+      return { title: c.isPayLater(str(p.payee), lang), body: t('dan-komen-de-betalingen-onder-openstaand', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: tr(kind, lang), body: '', ...none };

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T23:30:55.968Z",
+  "generated": "2026-09-27T23:35:36.616Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1122,
+  "count": 1123,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2404,6 +2404,11 @@
       "nl": "Open e-mail",
       "en": "Open e-mail",
       "ar": "فتح البريد"
+    },
+    "dan-komen-de-betalingen-onder-openstaand": {
+      "nl": "Dan komen de betalingen onder Openstaand.",
+      "en": "If so, its payments go under Outstanding.",
+      "ar": "إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق."
     },
     "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": {
       "nl": "Naar TypeSafe gaan winkel- en artikelnamen, en voor de controle op achteraf betalen opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, e-mails van gekozen afzenders en, voor chat en uitleg, de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
@@ -6281,6 +6286,11 @@
       "source": "/^Uit een mail van (.+)\\.$/",
       "en": "In an e-mail from $1.",
       "ar": "في بريد إلكتروني من $1."
+    },
+    {
+      "source": "/^Is (.+) een dienst voor achteraf betalen\\?$/",
+      "en": "Is $1 a pay-later provider?",
+      "ar": "هل $1 خدمة للدفع لاحقًا؟"
     },
     {
       "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",

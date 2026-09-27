@@ -632,6 +632,8 @@ export const taskWhen = (dayNl: string, time: string, lang: Lang) => `${tr(dayNl
 export const taskDue = (dayNl: string, lang: Lang) => tr(`uiterlijk ${dayNl}`, lang);
 export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
 export const tasksDone = (n: number, lang?: Lang) => tr(`Gedaan (${n})`, lang);
+// Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
+export const isPayLater = (payee: string, lang: Lang) => verbatim('Is WAARDE een dienst voor achteraf betalen?', payee, lang);
 /** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
 export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
 

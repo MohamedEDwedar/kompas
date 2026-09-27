@@ -12,7 +12,9 @@ export type AlertKind =
   // Phase 6c (§25.7): raised by the mail step as events, not by a rule over the context.
   | 'purchase_pending_stale' | 'commitment_amount_changed' | 'refund_received' | 'mail_account_expired'
   // Mail triage (spec §4.5): raised for a "Te doen" item when the mail step creates or changes it (tasks.ts).
-  | 'task_urgent' | 'appointment_soon';
+  | 'task_urgent' | 'appointment_soon'
+  // Task 8b: raised by categorise when a pay-later guess falls in the check band (src/data/repos/payLater.ts).
+  | 'paylater_question';
 
 export type AlertPayload = Record<string, string | number | boolean | null>;
 export interface AlertDraft {

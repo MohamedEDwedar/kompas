@@ -13,7 +13,7 @@ jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox')
 const mockUseInbox = useInbox as unknown as jest.Mock;
 
 function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
-  return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', ...overrides };
+  return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', actions: [], ...overrides };
 }
 
 // Deliberately NOT pre-grouped by read status (fix-round-1: the previous version had all 3 unread rows
@@ -111,7 +111,8 @@ test('a real empty inbox (no ?state=) shows the empty state, not two empty secti
 // Phase 6a Task 9: outside demo a press marks the alert read, then opens its screen; a long press mutes (§5.22).
 const mockAck = jest.fn(async (_id: number) => undefined);
 const mockMute = jest.fn(async () => '2026-09-14T12:00:00.000Z');
-jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }) }));
+const mockAnswer = jest.fn(async (_v: { alertId: number; yes: boolean }) => undefined);
+jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }), useAnswerPayLater: () => ({ mutateAsync: mockAnswer }) }));
 test('outside demo: a press acknowledges and opens the route; a row without a route is acknowledged too; long press mutes 24 h', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
   mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' }), row({ id: 9, title: 'Over budget' })] });
@@ -123,5 +124,23 @@ test('outside demo: a press acknowledges and opens the route; a row without a ro
   expect(mockAck).toHaveBeenCalledWith(9);
   await fireEvent(getByText('Over budget'), 'longPress');
   expect(mockMute).toHaveBeenCalled();
+  useSession.setState({ demo: true });
+});
+
+// Task 8b: the pay-later question answers in the row (Yes / No as small buttons, like ConfirmCard's actions); the row
+// itself does nothing on a press, so a stray tap never files it as read without an answer.
+test('a question row shows Yes and No; each answers it; the row body is not a button', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  mockAck.mockClear();
+  const { getByText, getByTestId } = await render(<Inbox />);
+  await fireEvent.press(getByText('Is Klarna Bank AB a pay-later provider?'));
+  expect(mockAck).not.toHaveBeenCalled();
+  await fireEvent.press(getByTestId('alert-5-paylater-yes'));
+  expect(mockAnswer).toHaveBeenLastCalledWith({ alertId: 5, yes: true });
+  await fireEvent.press(getByTestId('alert-5-paylater-no'));
+  expect(mockAnswer).toHaveBeenLastCalledWith({ alertId: 5, yes: false });
+  expect(getByText('Yes')).toBeTruthy();
+  expect(getByText('No')).toBeTruthy();
   useSession.setState({ demo: true });
 });

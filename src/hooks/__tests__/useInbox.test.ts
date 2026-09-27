@@ -45,3 +45,22 @@ test('outside demo: copy and route from the payload; future scheduled rows wait 
   ]);
   expect(rows[0].body).toBe('Seen 3×, last 11 Sep. Confirm in Plan.');
 });
+
+// Task 8b: the pay-later question carries Yes / No while it is open; once answered (read) it is a plain row.
+test('an open paylater_question row has Yes and No actions; an answered one has none', () => {
+  const now = new Date('2026-09-13T12:00:00');
+  const payloadJson = JSON.stringify({ merchantKey: 'iban:NL12DEUT0265186420', payee: 'Klarna Bank AB', label: 'Klarna', route: null });
+  const [open, answered] = inboxRows([
+    row({ id: 1, kind: 'paylater_question', payloadJson }),
+    row({ id: 2, kind: 'paylater_question', payloadJson, readAt: '2026-09-13T11:00:00.000Z' }),
+  ], { now, lang: 'en', demo: false });
+  expect([open.title, open.body, open.link]).toEqual(['Is Klarna Bank AB a pay-later provider?', 'If so, its payments go under Outstanding.', null]);
+  expect(open.actions).toEqual([{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }]);
+  expect(answered.actions).toEqual([]);
+  const [nl] = inboxRows([row({ id: 1, kind: 'paylater_question', payloadJson })], { now, lang: 'nl', demo: false });
+  expect(nl.actions.map((a) => a.label)).toEqual(['Ja', 'Nee']);
+  const [ar] = inboxRows([row({ id: 1, kind: 'paylater_question', payloadJson })], { now, lang: 'ar', demo: false });
+  expect(ar.actions.map((a) => a.label)).toEqual(['نعم', 'لا']);
+  // Other kinds carry no actions.
+  expect(inboxRows([row({ id: 3, kind: 'leak_summary', payloadJson: JSON.stringify({ label: 'Coffee', totalCents: 100, count: 1, medianCents: 100 }) })], { now, lang: 'en', demo: false })[0].actions).toEqual([]);
+});

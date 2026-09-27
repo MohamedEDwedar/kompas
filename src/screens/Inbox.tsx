@@ -13,7 +13,8 @@ import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
 import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
 import { formatTime } from '@/lib/dates';
-import { useAcknowledgeAlert, useMuteNotifications } from '@/hooks/useAlertWrites';
+import { useAcknowledgeAlert, useAnswerPayLater, useMuteNotifications } from '@/hooks/useAlertWrites';
+import type { AlertRowAction } from '@/components/AlertRow';
 
 // prototype/parts/4-insights-settings.html Screen/Inbox + 4c-extra-screens.html Screen/Inbox-Empty.
 // The two sections split on `read` (unacknowledged "Vandaag" vs acknowledged "Eerder" — the same field
@@ -30,6 +31,7 @@ export function Inbox() {
   const demo = useSession((s) => s.demo);
   const ack = useAcknowledgeAlert();
   const mute = useMuteNotifications();
+  const answer = useAnswerPayLater();
   const rows = data ?? [];
 
   const unread = rows.filter((a) => !a.read);
@@ -44,7 +46,11 @@ export function Inbox() {
   }
   // §5.22: long-press mutes non-critical notifications for 24 hours.
   const longPress = demo ? undefined : () => { void mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang))); };
-  const pressable = (a: InboxAlertModel) => (a.link || a.toast || (!demo && !a.read) ? () => press(a) : undefined);
+  // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
+  const pressable = (a: InboxAlertModel) => (!a.actions.length && (a.link || a.toast || (!demo && !a.read)) ? () => press(a) : undefined);
+  // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").
+  const actionsOf = (a: InboxAlertModel): AlertRowAction[] =>
+    a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => { void answer.mutateAsync({ alertId: a.id, yes: x.key === 'paylater-yes' }); } }));
 
   const isEmpty = state === 'empty' || data?.length === 0;
 
@@ -62,7 +68,7 @@ export function Inbox() {
             <SectionHeader title={t('vandaag', lang)} marginTop={20} />
             <List card autoHeight>
               {unread.map((a) => (
-                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} />
+                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} actions={actionsOf(a)} />
               ))}
             </List>
             <SectionHeader title={t('eerder', lang)} />

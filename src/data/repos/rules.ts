@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, corrections, merchantRules, transactions } from '../schema';
+import { alerts, categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { updateLiabilitiesFromInstalments } from './liabilities';
+import { closePayLaterQuestion } from './payLater';
 
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
 // the owner set by hand; a manual rule replaces anything.
@@ -60,6 +61,40 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
     const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, tx.merchantKey), eq(transactions.categoryId, i.categoryId)))).map((r) => r.id);
     await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
     await updateLiabilitiesFromInstalments(db, ids, getClock()());
+    // Task 8b: that answers the merchant's pay-later question, if one is open.
+    await closePayLaterQuestion(db, tx.merchantKey, 'yes', getClock()());
   }
   return { applied };
+}
+
+/**
+ * Task 8b: the owner answers the Inbox's pay-later question (src/data/repos/payLater.ts), by its alert id.
+ * Yes: the merchant's rule becomes a manual Openstaand rule named for the provider; its rule, AI and uncategorised
+ * rows follow (hand-set rows keep theirs) under that name, stop asking, and feed the liability (a new one asks for
+ * its balance, as always). No: the rows keep their category and the categorised ones stop asking. The answer is
+ * kept either way, so the key is never asked again. An answered question, or another kind's id, does nothing.
+ */
+export async function answerPayLater(db: Db, alertId: number, yes: boolean, now: Date): Promise<void> {
+  const [q] = await db.select().from(alerts).where(and(eq(alerts.id, alertId), eq(alerts.kind, 'paylater_question'), isNull(alerts.acknowledgedAt)));
+  if (!q) return;
+  const p = JSON.parse(q.payloadJson) as { merchantKey?: unknown; payee?: unknown; label?: unknown };
+  if (typeof p.merchantKey !== 'string' || !p.merchantKey) return;
+  const key = p.merchantKey;
+  if (!yes) {
+    await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.merchantKey, key), isNotNull(transactions.categoryId)));
+    await closePayLaterQuestion(db, key, 'no', now);
+    return;
+  }
+  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
+  if (!cat) return;
+  const label = [p.label, p.payee].find((v): v is string => typeof v === 'string' && v.trim() !== '') ?? key;
+  await upsertRule(db, { merchantKey: key, displayName: label, categoryId: cat.id, confidence: 1, source: 'manual' });
+  await applyRuleToRows(db, key, cat.id, { overwriteManual: false });
+  const ids = (await db.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.merchantKey, key), eq(transactions.categoryId, cat.id)))).map((r) => r.id);
+  if (ids.length) {
+    await db.update(transactions).set({ needsReview: 0 }).where(inArray(transactions.id, ids));
+    await db.update(transactions).set({ displayName: label }).where(and(inArray(transactions.id, ids), isNull(transactions.commitmentId)));
+  }
+  await updateLiabilitiesFromInstalments(db, ids, now);
+  await closePayLaterQuestion(db, key, 'yes', now);
 }

@@ -267,7 +267,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **ConfirmCard** — used in the Plan "To confirm" queue and the Inbox for candidates. Content: what was detected (merchant, cadence, amount, "gezien 7×, laatste 3 sep"), suggested category chip, two actions: **Bevestigen** (primary) and **Negeren**; tap opens the edit sheet. Supports swipe right = confirm, left = dismiss; on swipe the card collapses.
 
-**AlertRow** — Inbox item. Left: 8‑px dot in severity colour (info = `ink‑3`, warn = `tight`, critical = `over`). Title (`body`), one‑line detail (`meta`), time. Tap navigates; long‑press shows "Markeer als gelezen".
+**AlertRow** — Inbox item. Left: 8‑px dot in severity colour (info = `ink‑3`, warn = `tight`, critical = `over`). Title (`body`), one‑line detail (`meta`), time. Tap navigates; long‑press shows "Markeer als gelezen". A question alert (§5.22's pay‑later question) carries small actions under its detail and is not tappable itself.
 
 **SectionHeader** — `section` text, optional 13 px `ink-2` note after it ("nog 11 dagen"), optional trailing action link ("Alles" / "Bewerken"). No divider above; 28‑px space above.
 
@@ -544,6 +544,8 @@ Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je i
 ### 5.22 Inbox
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
 Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → Insights → Lekken.
+Pay‑later question (`paylater_question`, Task 8b, 27 Sep 2026): a pay‑later guess in the check band (0.50–0.80) asks once per merchant — title `Is <payee> een dienst voor achteraf betalen?` (the payee as the bank wrote it, never translated), body `Dan komen de betalingen onder Openstaand.`, and ConfirmCard's small actions under the text (`Ja` primary, `Nee` text). The row itself is not a button; an answer files it under Eerder without its buttons. Ja → the merchant goes to Openstaand and its liability asks for the balance; Nee → the category stays and the merchant is never asked again. Real data only (hidden in the demo frame).
+Urgent Te doen items (`task_urgent`) are in the Inbox as soon as they are raised; their notification follows a minute later, and waits for the end of quiet hours.
 
 ### 5.23 Chat
 Title "Chat" with the one-line promise under it ("Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets."). Thread of ChatBubbles: user in the brand gradient, assistant plain on `paper` led by the Kompas mark, with an answer-figure card when the answer has a number (the figure plus its chart: StackBar + legend for "waar ging mijn geld heen", MiniBars per shop for "snacks"), the prose, a provenance line ("opgezocht: periodeoverzicht" / "opgezocht: bonnen deze periode") and follow-up pills (at most two: "Stijgers en dalers", "Vergelijk met vorige periode"; "Per bon", "Bekijk boodschappen"). Suggested prompts are pills above the composer; on the empty screen an intro block (mark + promise) and the prompts as rows: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Composer: pill input + round gradient send button; streaming text.

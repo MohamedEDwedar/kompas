@@ -90,6 +90,9 @@
             <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
             <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Vandaag regelen: Machtiging terugsturen<small>Uit een mail van Utrecht.</small></div><span class="time">09:05</span></button>
             <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Afspraak morgen: Controle tandarts om 10:30<small>Uit een mail van Tandarts.</small></div><span class="time">18:00</span></button>
+            <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
+                 Real data only, hidden in the demo frame. -->
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB een dienst voor achteraf betalen?<small>Dan komen de betalingen onder Openstaand.</small><div class="actions"><button class="btn primary">Ja</button><button class="btn text">Nee</button></div></div><span class="time">09:12</span></div>
             <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bon van Lidl te controleren<small>Som artikelen wijkt € 0,50 af van het totaal.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energie loopt af 1 mrt, opzegtermijn 30 dagen')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energiecontract loopt af op 1 mrt<small>Opzegtermijn tot 30 jan. Vergelijk aanbieders.</small></div><span class="time">08:00</span></button>
           </div>

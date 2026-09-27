@@ -451,6 +451,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .alert .main small{display:block;color:var(--color-ink-2);font-size:14px;line-height:20px;font-weight:400}
 .alert .time{color:var(--color-ink-3);font-size:13px;padding-top:2px}
 .alert.read{color:var(--color-ink-2)} .alert.read .main{font-weight:400} .alert.read .dot{color:var(--color-ink-3);background:var(--color-paper)}
+/* A question alert (the pay-later question): not a button itself; Yes / No as ConfirmCard's small actions under the text. */
+.alert .actions{display:flex;gap:12px;margin-top:12px;align-items:center}
+.alert .actions .btn{height:36px;flex:0 0 auto;width:auto;padding:0 18px;font-size:14px;border-radius:10px;box-shadow:none}
+.alert .actions .btn.text{padding:0 8px}
 
 /* Inputs */
 .input{height:48px;border-radius:var(--radius-input);background:var(--color-sheet);border:1px solid var(--color-rule);padding:0 14px;display:flex;align-items:center;gap:10px;width:100%;color:var(--color-ink)}

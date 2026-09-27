@@ -3,9 +3,11 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { changeCategory } from '@/data/repos/rules';
+import { answerPayLater, changeCategory } from '@/data/repos/rules';
 import { alerts, categories, liabilities, liabilityPayments, merchantRules, transactions } from '@/data/schema';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { getSetting } from '@/data/repos/settings';
+import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
 import type { Db } from '@/data/db';
@@ -35,6 +37,7 @@ async function setup() {
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   return { db, acc };
 }
+const NOW = new Date('2026-09-27T10:00:00.000Z');
 const openstaand = async (db: Db) => (await db.select().from(categories).where(eq(categories.key, 'openstaand')))[0].id;
 
 test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its liability follows the debits', async () => {
@@ -63,23 +66,92 @@ test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its l
   expect((await db.select().from(liabilities))[0].currentBalanceCents).toBe(0);
 });
 
-test('at 0.60 → openstaand with review, and no liability until the owner confirms', async () => {
+// Task 8b: a guess in the check band (0.50–0.80) asks the owner in the Inbox: "Is <payee> a pay-later provider?".
+// Until the answer the rows keep the category answer (here lening, 0.70, so they show the review chip too).
+const lening = async (db: Db) => (await db.select().from(categories).where(eq(categories.key, 'lening')))[0].id;
+const questions = async (db: Db) => (await db.select().from(alerts)).filter((a) => a.kind === 'paylater_question');
+
+test('at 0.60 → the category answer with review, one Inbox question, and no liability until the owner answers', async () => {
   const { db, acc } = await setup();
   const f = jevFetch(payLater(0.6), []);
   const { inserted } = await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')]);
   expect((await postProcessNew(db, inserted, { fetchImpl: f })).liabilities).toEqual({ created: 0, payments: 0 });
   const [tx] = await db.select().from(transactions);
-  expect([tx.categoryId, tx.needsReview]).toEqual([await openstaand(db), 1]);
+  expect([tx.categoryId, tx.needsReview]).toEqual([await lening(db), 1]);
+  const [q, ...more] = await questions(db);
+  expect(more).toEqual([]);
+  expect(q).toMatchObject({ dedupeKey: `paylater_question:iban:${KLARNA_IBAN}`, severity: 'info', scheduledFor: null, acknowledgedAt: null });
+  expect(JSON.parse(q.payloadJson)).toEqual({ merchantKey: `iban:${KLARNA_IBAN}`, payee: 'Klarna Bank AB', label: 'Klarna', route: null });
+  // A second debit (and a second run over the same key) asks nothing new.
   const { inserted: next } = await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')]);
   expect((await postProcessNew(db, next, { fetchImpl: f })).liabilities).toEqual({ created: 0, payments: 0 });
+  await categoriseMerchants(db, [`iban:${KLARNA_IBAN}`], { fetchImpl: f });
+  expect(await questions(db)).toHaveLength(1);
   expect(await db.select().from(liabilities)).toEqual([]);
-  expect(await db.select().from(alerts)).toEqual([]);
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['paylater_question']);
+});
 
-  // The owner confirms "Openstaand": the liability and its balance question follow, with both debits.
-  await changeCategory(db, { txId: next[0], categoryId: await openstaand(db), applyToEarlier: false });
-  expect((await listLiabilities(db)).map((l) => [l.label, l.needsBalance])).toEqual([['Klarna', true]]);
+test('Yes: the merchant rule becomes a manual openstaand rule, every row moves, and the liability asks for its balance', async () => {
+  const { db, acc } = await setup();
+  const f = jevFetch(payLater(0.6), []);
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: f });
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')])).inserted, { fetchImpl: f });
+  const [q] = await questions(db);
+  await answerPayLater(db, q.id, true, NOW);
+  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ categoryId: await openstaand(db), source: 'manual', displayName: 'Klarna' });
+  expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[await openstaand(db), 0], [await openstaand(db), 0]]);
+  expect((await listLiabilities(db)).map((l) => [l.label, l.provider, l.needsBalance])).toEqual([['Klarna', 'klarna', true]]);
   expect(await db.select().from(liabilityPayments)).toHaveLength(2);
-  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['liability_needs_balance']);
+  const all = await db.select().from(alerts);
+  expect(all.map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['paylater_question', true], ['liability_needs_balance', false]]);
+  expect(await getSetting(db, `paylater.answer:iban:${KLARNA_IBAN}`)).toBe('yes');
+  // The next debit pays the same liability, without a Jev call.
+  const sent: any[] = [];
+  const r = await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k3', '2026-10-01')])).inserted, { fetchImpl: jevFetch(payLater(0.6), sent) });
+  expect(r.liabilities).toEqual({ created: 0, payments: 1 });
+  expect(sent).toEqual([]);
+});
+
+test('No: the rows keep their category and stop asking, and the key is never asked (nor made openstaand) again', async () => {
+  const { db, acc } = await setup();
+  const f = jevFetch(payLater(0.6), []);
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: f });
+  const [q] = await questions(db);
+  await answerPayLater(db, q.id, false, NOW);
+  expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[await lening(db), 0]]);
+  expect((await questions(db)).map((a) => a.acknowledgedAt != null)).toEqual([true]);
+  expect(await getSetting(db, `paylater.answer:iban:${KLARNA_IBAN}`)).toBe('no');
+  // Asked again (even sure this time, even after the old question is gone): no question, no openstaand, no liability.
+  await db.delete(alerts);
+  await categoriseMerchants(db, [`iban:${KLARNA_IBAN}`], { fetchImpl: jevFetch(payLater(0.6), []) });
+  await categoriseMerchants(db, [`iban:${KLARNA_IBAN}`], { fetchImpl: jevFetch(payLater(0.95), []) });
+  expect(await questions(db)).toEqual([]);
+  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0].categoryId).toBe(await lening(db));
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')])).inserted, { fetchImpl: f });
+  expect(await db.select().from(liabilities)).toEqual([]);
+});
+
+test('an answered question does nothing a second time; a question id that is not a pay-later question is ignored', async () => {
+  const { db, acc } = await setup();
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: jevFetch(payLater(0.6), []) });
+  const [q] = await questions(db);
+  await answerPayLater(db, q.id, false, NOW);
+  await answerPayLater(db, q.id, true, NOW);
+  expect(await getSetting(db, `paylater.answer:iban:${KLARNA_IBAN}`)).toBe('no');
+  expect(await db.select().from(liabilities)).toEqual([]);
+  await expect(answerPayLater(db, 999, true, NOW)).resolves.toBeUndefined();
+});
+
+test('the owner still confirms by picking Openstaand by hand: the liability follows and the question is closed', async () => {
+  const { db, acc } = await setup();
+  const f = jevFetch(payLater(0.6), []);
+  await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: f });
+  const { inserted: next } = await insertTransactions(db, [ibanDebit(acc, 'k2', '2026-09-01')]);
+  await postProcessNew(db, next, { fetchImpl: f });
+  await changeCategory(db, { txId: next[0], categoryId: await openstaand(db), applyToEarlier: true });
+  expect((await listLiabilities(db)).map((l) => [l.label, l.needsBalance])).toEqual([['Klarna Bank AB', true]]);
+  expect(await db.select().from(liabilityPayments)).toHaveLength(2);
+  expect((await questions(db)).map((a) => a.acknowledgedAt != null)).toEqual([true]);
   expect((await db.select().from(transactions)).map((t) => t.needsReview)).toEqual([0, 0]);
 });
 
@@ -121,4 +193,26 @@ test('no Jev key, a model set up: a Klarna IBAN direct debit is categorised open
   expect([tx.categoryId, tx.displayName, tx.promptVersion]).toEqual([await openstaand(db), 'Klarna', 'categorise@v2']);
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
   expect((await listLiabilities(db)).map((l) => [l.label, l.provider])).toEqual([['Klarna', 'klarna']]);
+});
+
+// Task 8b: the model's own pay-later guess below the act band asks the same question; the rows wait uncategorised.
+test('no Jev key: the model\'s Buy-now-pay-later at 0.75 asks the question instead of filing the rows', async () => {
+  mockKeys.clear();
+  mockKeys.set('deepseek', 'sk');
+  const { db, acc } = await setup();
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const model = () => [{ merchant_key: 'ref:1', display_name: 'Klarna', category: 'Buy-now-pay-later', subcategory: null, confidence: 0.75 }];
+  const f = jevFetch(() => undefined, [], model);
+  const r = await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k1', '2026-08-01')])).inserted, { fetchImpl: f });
+  expect(r.liabilities).toEqual({ created: 0, payments: 0 });
+  expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[null, 1]]);
+  const [q, ...more] = await questions(db);
+  expect(more).toEqual([]);
+  expect(JSON.parse(q.payloadJson)).toEqual({ merchantKey: `iban:${KLARNA_IBAN}`, payee: 'Klarna Bank AB', label: 'Klarna', route: null });
+  // No: nothing to keep, so the row still waits for a category.
+  await answerPayLater(db, q.id, false, NOW);
+  expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[null, 1]]);
+  await categoriseMerchants(db, [`iban:${KLARNA_IBAN}`], { fetchImpl: jevFetch(() => undefined, [], () => [{ merchant_key: 'ref:1', display_name: 'Klarna', category: 'Buy-now-pay-later', subcategory: null, confidence: 0.95 }]) });
+  expect((await db.select().from(transactions)).map((t) => [t.categoryId, t.needsReview])).toEqual([[null, 1]]);
+  expect(await questions(db)).toHaveLength(1);
 });

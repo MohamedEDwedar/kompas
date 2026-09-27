@@ -479,6 +479,7 @@
   "nee": "No",
   "niet-relevant": "Not relevant",
   "open-e-mail": "Open e-mail",
+  "dan-komen-de-betalingen-onder-openstaand": "If so, its payments go under Outstanding.",
   "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": "TypeSafe receives shop and item names, plus cleaned-up descriptions and amounts for the pay-later check. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, mail from senders you chose and, for chat and explanations, the figures they need. Never account numbers.",
   "snel-sorteren-typesafe-jev": "Fast sorting (TypeSafe Jev)",
   "gebruikt-voor-categorie-n-artikelen-op-bonnen-en": "Used for: categories, receipt items and sorting mail.",

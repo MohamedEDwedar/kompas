@@ -665,6 +665,11 @@
     "ar": "في بريد إلكتروني من $1."
   },
   {
+    "source": "/^Is (.+) een dienst voor achteraf betalen\\?$/",
+    "en": "Is $1 a pay-later provider?",
+    "ar": "هل $1 خدمة للدفع لاحقًا؟"
+  },
+  {
     "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
     "en": "by $1",
     "ar": "قبل $1"
