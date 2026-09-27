@@ -364,3 +364,22 @@ screens that show them are built (the prototype is the source of truth, so the p
   vendor's OpenAI-compatibility docs. The build container could not confirm them live: its egress policy refuses
   api.deepseek.com and api.openai.com, and Gemini's models endpoint answers 404 without a key. The first real check is
   Settings → AI on the phone, whose model list calls `GET {baseUrl}/models` with the owner's key.
+- **Backup format.** `kompas-backup-yyyyMMdd-HHmm.enc` in the folder the owner picks: `KMP1` | salt 16 | nonce 12 |
+  AES-256-GCM over an archive (4-byte LE manifest length, JSON manifest, the database bytes, `receipts/*` when "Bonnen
+  meenemen" is on). Key: scrypt N=2^15, r=8, p=1. The newest 14 are kept. The database is taken with SQLite's serialize
+  and restored into the open connection with the online backup API, then the app reloads. API keys are never in a
+  backup; a restore keeps this phone's own folder and passphrase settings. The passphrase sheet is new (kompas-ui-spec.md
+  §12 #16, pending owner review).
+- **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending.** In the container: jest 1111/1111, typecheck
+  and drift clean; visual 266 of 269 locally on Linux Chromium (the three misses are the Log screen's monospace wrap,
+  a Linux-vs-Windows rasterising difference, and the new Passphrase sheet, whose Windows reference comes from the
+  Capture references workflow). Not measured here, because the container has no phone and its egress policy refuses
+  the LLM vendors — to be filled in on the owner's phone:
+  - 18 months of CAMT imported: counts on the import screen — _pending_.
+  - Re-importing the same files inserts 0 — _pending_ (covered by `import.test.ts` "re-import inserts 0").
+  - Share categorised without `?` (`needs_review = 0 AND category_id IS NOT NULL` over all rows), target ≥ 90 % —
+    _pending_.
+  - "Ook toepassen" on one Albert Heijn row updates earlier `rule`/`llm` rows and leaves `manual` ones — _pending_
+    (covered by the rules repo tests).
+  - Backup → uninstall → reinstall → restore, AI key reported missing — _pending_.
+  - Eval accuracy (`tools/llm-eval.ts`, 50 transactions) — _pending_; verified only against a local mock server.
