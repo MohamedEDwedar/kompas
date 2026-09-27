@@ -43,3 +43,16 @@ test('three monthly debits of one merchant become a fixed-cost candidate', async
   const { listCandidates } = require('@/data/repos/candidates');
   expect((await listCandidates(db, false)).map((c: any) => [c.kind, c.amountCents, c.day])).toEqual([['commitment', 5200, 10]]);
 });
+
+// Phase 4 Task 4: a receipt scanned before its bank row is linked once the row arrives.
+test('a new Albert Heijn debit is linked to the receipt waiting for it', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  const { receipts } = require('@/data/schema');
+  await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 6742, status: 'parsed', createdAt: 't' });
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   ALBERT HEIJN 1633,PAS1   NR:X, 12.09.26/14:31', -6742, 'r1', acc)]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  expect(r.receiptsLinked).toBe(1);
+  const [rc] = await db.select().from(receipts);
+  expect([rc.transactionId, rc.matchConfidence]).toEqual([inserted[0], 1]);
+});

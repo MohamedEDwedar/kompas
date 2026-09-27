@@ -8,16 +8,17 @@ import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { detectRecurringCandidates } from './steps/detectRecurring';
+import { rematchReceipts } from './steps/rematchReceipts';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
 
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
-// (3) the LLM for what is left, in batches; (4) recurring detection. Never throws for an unreachable or unconfigured LLM — those
+// (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row. Never throws for an unreachable or unconfigured LLM — those
 // rows simply stay uncategorised for the next run, and `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0 };
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0 };
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
@@ -67,6 +68,12 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     out.candidates = (await detectRecurringCandidates(db, getClock()())).inserted;
   } catch (e) {
     log.error('detectRecurring failed', String(e));
+  }
+  // (5) Phase 4: a receipt scanned before its debit arrived is matched now.
+  try {
+    out.receiptsLinked = (await rematchReceipts(db, getClock()())).linked;
+  } catch (e) {
+    log.error('rematchReceipts failed', String(e));
   }
   return out;
 }

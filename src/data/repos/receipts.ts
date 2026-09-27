@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
-import { receiptItems, receipts } from '../schema';
+import { receiptItems, receipts, transactions } from '../schema';
 
 export interface ReceiptDetail {
   id: number;
@@ -68,4 +68,11 @@ export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
 export async function countReceiptsSince(db: Db, source: 'photo' | 'lidl' | 'ah' | 'jumbo', since: string): Promise<number> {
   const [row] = await db.select({ n: count() }).from(receipts).where(and(eq(receipts.source, source), gte(receipts.purchasedAt, since)));
   return row?.n ?? 0;
+}
+
+/** Link a receipt and a bank debit both ways (§9.1). The receipt side is written first: a failure in
+ *  between leaves a linked receipt, which the rematch step no longer revisits, never a claimed debit. */
+export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number): Promise<void> {
+  await db.update(receipts).set({ transactionId, matchConfidence: confidence }).where(eq(receipts.id, receiptId));
+  await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
 }
