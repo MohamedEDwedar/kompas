@@ -16,6 +16,7 @@ import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
+import { batteryShortcut } from '@/platform/battery';
 
 
 // prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
@@ -71,6 +72,14 @@ export function Diagnostics() {
               </List>
             </View>
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{background.lastRun}</Txt>
+            {/* Deferred item 5: Android only, once the background update is on — the system list where Kompas can be
+                left out of battery optimisation. */}
+            {background.enabled && batteryShortcut.available() && (
+              <>
+                <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('android-stelt-achtergrondwerk-soms-uit-om-de-bat', lang)}</Txt>
+                <Button label={t('batterijoptimalisatie-uitzetten', lang)} variant="text" style={{ marginTop: 4, alignSelf: 'stretch', width: '100%' }} onPress={() => { void batteryShortcut.open(); }} />
+              </>
+            )}
           </>
         ) : (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('niet-beschikbaar-op-dit-toestel', lang)}</Txt>

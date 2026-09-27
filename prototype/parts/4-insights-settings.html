@@ -329,6 +329,9 @@
           <!-- Phase 9 (F30): opt-in background sync on real data — best effort, nothing relies on it; hidden in the demo. -->
           <div class="list card" hidden style="margin-top:16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Achtergrond bijwerken<br><span class="t-meta ink-2">Probeert elke paar uur bij te werken; de app rekent er niet op.</span></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
           <div class="t-meta ink-2" hidden style="margin-top:8px">Laatste achtergrondrun: nog niet</div>
+          <!-- Deferred item 5: Android only, once background updating is on — opens the system list where Kompas can be left out of battery optimisation; hidden in the demo. -->
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Android stelt achtergrondwerk soms uit om de batterij te sparen.</div>
+          <button class="btn text" hidden style="margin-top:4px;width:100%">Batterijoptimalisatie uitzetten</button>
           <div class="t-meta ink-2" hidden style="margin-top:8px">Niet beschikbaar op dit toestel</div>
           <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">Bekijk logboek</button>
           <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Logboek geëxporteerd')">Exporteer logboek</button>
