@@ -72,7 +72,8 @@ is the fix, same as in local worktrees. References therefore come from Windows C
 `Capture references` workflow (`.github/workflows/capture-references.yml`) runs `npm run capture` on
 `windows-latest` for every pull request that touches `prototype/` (or on demand) and uploads
 `design/reference` as the `references-windows` artifact; commit those files rather than a Linux or
-macOS capture. The `drift` job still runs on `ubuntu-latest`, which builds
+macOS capture. Started by hand on a branch (Actions → Capture references → Run workflow), it commits the
+changed references to that branch itself. The `drift` job still runs on `ubuntu-latest`, which builds
 `better-sqlite3` from source fine (Python and build tools are preinstalled there).
 
 ## Review ritual
