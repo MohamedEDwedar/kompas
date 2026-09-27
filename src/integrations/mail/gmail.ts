@@ -1,0 +1,56 @@
+import { bareAddress, getJson, type MailAttachment, type MailHeader, type MailProvider, type MailQuery } from './types';
+import { base64ToBytes, base64ToText } from './base64';
+import { htmlToText } from './htmlToText';
+
+// Gmail REST, read-only (scope https://www.googleapis.com/auth/gmail.readonly).
+const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
+interface GmailPart { mimeType: string; filename?: string; headers?: { name: string; value: string }[]; body?: { data?: string; attachmentId?: string; size?: number }; parts?: GmailPart[] }
+interface GmailMessage { id: string; internalDate: string; payload: GmailPart }
+const get = <T,>(url: string, token: string) => getJson<T>('gmail_api', url, token);
+
+function qFor(q: MailQuery): string {
+  const parts = [`after:${q.since.replace(/-/g, '/')}`];
+  if (q.from?.length) parts.push(`(${q.from.map((f) => `from:${f.replace(/^\*@/, '')}`).join(' OR ')})`);
+  if (q.subjectKeywords?.length) parts.push(`(${q.subjectKeywords.map((k) => `subject:"${k}"`).join(' OR ')})`);
+  return parts.join(' ');
+}
+
+function headerOf(m: GmailMessage): MailHeader {
+  const h = (name: string) => m.payload.headers?.find((x) => x.name.toLowerCase() === name.toLowerCase())?.value ?? '';
+  return { id: m.id, from: bareAddress(h('From')), subject: h('Subject'), receivedAt: new Date(Number(m.internalDate)).toISOString() };
+}
+
+function walk(part: GmailPart, token: string, id: string, acc: { text: string; html: string | null; attachments: MailAttachment[] }) {
+  if (part.body?.attachmentId && (part.mimeType === 'application/pdf' || part.mimeType.startsWith('text/'))) {
+    const attachmentId = part.body.attachmentId;
+    acc.attachments.push({ name: part.filename ?? '', mime: part.mimeType, data: async () => base64ToBytes((await get<{ data: string }>(`${BASE}/messages/${id}/attachments/${attachmentId}`, token)).data) });
+  } else if (part.body?.data && part.mimeType === 'text/plain' && !acc.text) acc.text = base64ToText(part.body.data);
+  else if (part.body?.data && part.mimeType === 'text/html' && !acc.html) acc.html = base64ToText(part.body.data);
+  part.parts?.forEach((p) => walk(p, token, id, acc));
+}
+
+export const gmail: MailProvider = {
+  id: 'gmail_api',
+  async profile(token) {
+    return { address: (await get<{ emailAddress: string }>(`${BASE}/profile`, token)).emailAddress.toLowerCase() };
+  },
+  async listHeaders(token, q) {
+    const ids: string[] = [];
+    let pageToken: string | undefined;
+    do {
+      const page = await get<{ messages?: { id: string }[]; nextPageToken?: string }>(`${BASE}/messages?maxResults=100&q=${encodeURIComponent(qFor(q))}${pageToken ? `&pageToken=${pageToken}` : ''}`, token);
+      ids.push(...(page.messages ?? []).map((m) => m.id));
+      pageToken = page.nextPageToken;
+    } while (pageToken && ids.length < (q.max ?? 500));
+    const out: MailHeader[] = [];
+    // ponytail: one metadata request per message; the batch endpoint if a mailbox ever has hundreds a sync.
+    for (const id of ids.slice(0, q.max ?? 500)) out.push(headerOf(await get<GmailMessage>(`${BASE}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, token)));
+    return out;
+  },
+  async getMessage(token, id) {
+    const m = await get<GmailMessage>(`${BASE}/messages/${id}?format=full`, token);
+    const acc = { text: '', html: null as string | null, attachments: [] as MailAttachment[] };
+    walk(m.payload, token, id, acc);
+    return { ...headerOf(m), text: acc.text || (acc.html ? htmlToText(acc.html) : ''), html: acc.html, attachments: acc.attachments };
+  },
+};

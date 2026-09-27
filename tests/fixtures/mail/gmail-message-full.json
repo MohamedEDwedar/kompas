@@ -1,0 +1,39 @@
+{
+ "_source": "docs",
+ "id": "18f0aa",
+ "threadId": "18f0aa",
+ "internalDate": "1789117920000",
+ "payload": {
+  "mimeType": "multipart/alternative",
+  "headers": [
+   {
+    "name": "From",
+    "value": "bol.com <noreply@bol.com>"
+   },
+   {
+    "name": "Subject",
+    "value": "Je bestelling 1027443188"
+   },
+   {
+    "name": "Date",
+    "value": "Thu, 11 Sep 2025 09:12:00 +0000"
+   }
+  ],
+  "parts": [
+   {
+    "mimeType": "text/plain",
+    "body": {
+     "size": 165,
+     "data": "QmVkYW5rdCB2b29yIGplIGJlc3RlbGxpbmchCkJlc3RlbG51bW1lcjogMTAyNzQ0MzE4OAoKU25lYWtlcnMgbWFhdCA0MyAgIOKCrCA4OSw5NQpTb2trZW4gMy1wYWNrICAgICAg4oKsIDEzLDA1CgpUb3RhYWwg4oKsIDEwMywwMApCZXRhYWx3aWp6ZTogS2xhcm5hIOKAkyBiZXRhYWwgaW4gMyBkZWxlbgo"
+    }
+   },
+   {
+    "mimeType": "text/html",
+    "body": {
+     "size": 299,
+     "data": "PGh0bWw-PGJvZHk-PHA-QmVkYW5rdCB2b29yIGplIGJlc3RlbGxpbmchPC9wPjxwPkJlc3RlbG51bW1lcjogMTAyNzQ0MzE4ODwvcD48dGFibGU-PHRyPjx0ZD5TbmVha2VycyBtYWF0IDQzPC90ZD48dGQ-JmV1cm87IDg5LDk1PC90ZD48L3RyPjx0cj48dGQ-U29ra2VuIDMtcGFjazwvdGQ-PHRkPiZldXJvOyAxMywwNTwvdGQ-PC90cj48L3RhYmxlPjxwPjxiPlRvdGFhbCAmZXVybzsgMTAzLDAwPC9iPjwvcD48cD5CZXRhYWx3aWp6ZTogS2xhcm5hICZuZGFzaDsgYmV0YWFsIGluIDMgZGVsZW48L3A-PC9ib2R5PjwvaHRtbD4"
+    }
+   }
+  ]
+ }
+}

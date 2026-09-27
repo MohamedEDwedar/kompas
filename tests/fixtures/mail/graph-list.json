@@ -1,0 +1,16 @@
+{
+ "_source": "docs",
+ "value": [
+  {
+   "id": "AAMk1",
+   "from": {
+    "emailAddress": {
+     "name": "Coolblue",
+     "address": "No-Reply@Coolblue.nl"
+    }
+   },
+   "subject": "Bevestiging van je bestelling",
+   "receivedDateTime": "2026-09-10T18:02:00Z"
+  }
+ ]
+}
