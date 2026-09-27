@@ -1,0 +1,113 @@
+import type { Db } from '@/data/db';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { log } from '@/lib/log';
+import { pack, unpack } from './archive';
+import { BackupError, decrypt, encrypt } from './crypto';
+import { platform } from './platform';
+
+// Phase 1 Task 10: encrypted backups to the folder the owner picked (Storage Access Framework on Android).
+// Settings hold only `backup.*` facts (folder, "passphrase set", receipts switch, the last run); the
+// passphrase itself is in the keystore, and only when the owner asked it to be remembered.
+const SECRET = 'backup.passphrase';
+const KEEP = 14;
+const NAME = /^kompas-backup-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\.enc$/;
+
+const AMS = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' });
+function amsParts(d: Date) {
+  const p = Object.fromEntries(AMS.formatToParts(d).map((x) => [x.type, x.value]));
+  return { y: p.year, m: p.month, d: p.day, h: p.hour === '24' ? '00' : p.hour, min: p.minute };
+}
+
+// kompas-backup-yyyyMMdd-HHmm.enc, in the Europe/Amsterdam clock the rest of the app shows times in.
+export function backupName(now: Date): string {
+  const p = amsParts(now);
+  return `kompas-backup-${p.y}${p.m}${p.d}-${p.h}${p.min}.enc`;
+}
+
+// The instant a backup name stands for (its Amsterdam wall-clock time), for the history list.
+function nameToInstant(name: string): string | null {
+  const m = NAME.exec(name);
+  if (!m) return null;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const p = amsParts(new Date(wall));
+  const offset = Date.UTC(+p.y, +p.m - 1, +p.d, +p.h, +p.min) - wall;
+  return new Date(wall - offset).toISOString();
+}
+
+export async function pickFolder(db: Db): Promise<string | null> {
+  const uri = await platform.pickFolder();
+  if (uri) await setSetting(db, 'backup.folderUri', uri);
+  return uri;
+}
+
+export async function setPassphrase(db: Db, passphrase: string, remember: boolean): Promise<void> {
+  await platform.setSecret(SECRET, remember ? passphrase : null);
+  await setSetting(db, 'backup.passphraseSet', true);
+}
+
+// Whether a backup can run without asking for the passphrase first.
+export async function hasRememberedPassphrase(): Promise<boolean> {
+  return !!(await platform.getSecret(SECRET));
+}
+
+export interface BackupEntry {
+  name: string;
+  uri: string;
+  bytes: number;
+  createdAt: string;
+}
+export async function listBackups(db: Db): Promise<BackupEntry[]> {
+  const folder = await getSetting<string>(db, 'backup.folderUri');
+  if (!folder) return [];
+  return platform
+    .listFolder(folder)
+    .filter((f) => NAME.test(f.name))
+    .sort((a, b) => b.name.localeCompare(a.name))
+    .map((f) => ({ name: f.name, uri: f.uri, bytes: f.bytes, createdAt: nameToInstant(f.name)! }));
+}
+
+export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
+  const folder = await getSetting<string>(db, 'backup.folderUri');
+  if (!folder) throw new BackupError('no-folder');
+  const passphrase = opts.passphrase ?? (await platform.getSecret(SECRET));
+  if (!passphrase) throw new BackupError('no-passphrase');
+  const now = opts.now ?? new Date();
+
+  const files = [{ path: 'db', bytes: await platform.serializeDb() }, ...(opts.includeImages ? await platform.readReceipts() : [])];
+  const blob = encrypt(pack(files, now.toISOString()), passphrase);
+  const name = backupName(now);
+  const existing = platform.listFolder(folder);
+  // A second backup in the same minute replaces the first rather than becoming "… (1).enc".
+  for (const f of existing) if (f.name === name) platform.deleteFile(f.uri);
+  const uri = platform.writeFile(folder, name, blob);
+
+  const backups = platform.listFolder(folder).filter((f) => NAME.test(f.name)).sort((a, b) => b.name.localeCompare(a.name));
+  for (const old of backups.slice(KEEP)) {
+    try {
+      platform.deleteFile(old.uri);
+    } catch (e) {
+      log.warn('backup.prune failed', { name: old.name, error: String(e) });
+    }
+  }
+  await setSetting(db, 'backup.lastAt', now.toISOString());
+  await setSetting(db, 'backup.lastBytes', blob.length);
+  log.info('backup.export', { name, bytes: blob.length, files: files.length });
+  return { uri, bytes: blob.length, name };
+}
+
+// Replaces this phone's data with the backup's, then reloads the app. Nothing is touched until the file has
+// decrypted and unpacked. This phone's own backup settings (its folder grant, whether a passphrase is set,
+// the receipts switch) are kept: the backup's may name a folder this install has no permission for. API
+// keys are not in backups; the AI screen shows them missing.
+export async function restoreBackup(db: Db, fileUri: string, passphrase: string): Promise<void> {
+  const { files } = unpack(decrypt(await platform.readFile(fileUri), passphrase));
+  const dbFile = files.find((f) => f.path === 'db');
+  if (!dbFile) throw new BackupError('corrupt');
+  const keep = await Promise.all((['backup.folderUri', 'backup.passphraseSet', 'backup.includeImages'] as const).map(async (k) => [k, await getSetting(db, k)] as const));
+
+  await platform.replaceDb(dbFile.bytes);
+  for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
+  platform.writeReceipts(files.filter((f) => f.path.startsWith('receipts/')));
+  log.info('backup.restore', { files: files.length });
+  await platform.reload();
+}
