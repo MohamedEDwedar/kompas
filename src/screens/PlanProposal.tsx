@@ -8,7 +8,7 @@ import { Table, type Cell } from '@/components/Table';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useProposal } from '@/hooks/useProposal';
+import { useApplyProposal, useProposal, useProposalProse } from '@/hooks/useProposal';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
@@ -19,7 +19,12 @@ export function PlanProposal() {
   const { color, space } = useTheme();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
+  const plainToast = useOverlay((s) => s.showToast);
+  const demo = useSession((s) => s.demo);
   const { data: model } = useProposal();
+  // Phase 8: the model's paragraph replaces the generator's template once it arrives.
+  const { data: prose } = useProposalProse(model);
+  const apply = useApplyProposal();
 
   if (!model) return null;
 
@@ -43,7 +48,7 @@ export function PlanProposal() {
       <ScreenHeader back={{ label: t('budgetten', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('voorstel', lang)}</Txt>
-        {model.narration && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.narration}</Txt>}
+        {(prose ?? model.narration) && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{prose ?? model.narration}</Txt>}
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
           <Table head={[t('categorie', lang), t('huidig', lang), t('voorstel', lang), t('verschil', lang)]} rows={rows} />
@@ -54,7 +59,14 @@ export function PlanProposal() {
             <Button
               label={t('toepassen', lang)}
               variant="primary"
-              onPress={() => {
+              onPress={async () => {
+                // Outside demo the proposal is written first; nothing applies without this tap (§11.7).
+                if (!demo && model.changes) {
+                  if (apply.isPending) return;
+                  await apply.mutateAsync(model.changes);
+                  router.push('/plan/budgets');
+                  return plainToast(t('voorstel-toegepast', lang));
+                }
                 router.push('/plan/budgets');
                 showToast(t('voorstel-toegepast', lang));
               }}

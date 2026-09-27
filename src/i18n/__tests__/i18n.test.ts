@@ -316,7 +316,7 @@ test.each([
   ['daysOfAllowance', () => compose.daysOfAllowance(2.13, 'ar'), 'هذا 2,13 يوم من ميزانيتك اليومية.'],
   ['thenPerDay', () => compose.thenPerDay('€ 30', 'ar'), 'بعدها ⁦€ 30⁩ في اليوم حتى الراتب.'],
   ['thenBelowZero', () => compose.thenBelowZero('€ 88', 'ar'), 'ستكون ⁦€ 88⁩ تحت الصفر هذه الفترة.'],
-  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح ⁦€ 176⁩ من ⁦€ 150.⁩'],
+  ['categoryAfter', () => compose.categoryAfter('Kleding', '€ 176', '€ 150', 'ar'), 'الملابس سيصبح ⁦€ 176⁩ من ⁦€ 150⁩.'],
   ['perDayDays 11 (demo)', () => compose.perDayDays(11, 'ar'), 'في اليوم، 11 يومًا'],
   ['dayOrdinal 24 (demo)', () => compose.dayOrdinal(24, 'ar'), '24'],
   ['receiptItems (demo)', () => compose.receiptItems('Albert Heijn', 14, 'ar'), 'Albert Heijn، 14 صنفًا'],
@@ -425,4 +425,12 @@ test.each([
   ['perPeriod (alt)', () => compose.perPeriod('€ 1.020', 'ar'), '⁦€ 1.020⁩ في الفترة'],
 ])('ar: %s', (_name, run, want) => {
   expect(run()).toBe(want);
+});
+
+// Phase 8: a full stop or comma after an amount belongs to the sentence, not the LTR isolate — inside it, RTL
+// shows the stop beside the number instead of at the sentence's end.
+test('an amount\'s isolate ends at its last digit', () => {
+  expect(isolateAmounts('بمقدار € 14. يبقى', 'ar')).toBe('بمقدار ⁦€ 14⁩. يبقى');
+  expect(isolateAmounts('من € 1.234,56، ثم', 'ar')).toBe('من ⁦€ 1.234,56⁩، ثم');
+  expect(isolateAmounts('− € 20,', 'ar')).toBe('⁦− € 20⁩,');
 });

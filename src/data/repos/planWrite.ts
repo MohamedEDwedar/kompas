@@ -260,6 +260,16 @@ export async function setBudgetLimit(db: Db, categoryId: number, limitCents: num
   else await db.insert(budgets).values({ categoryId, limitCents, createdAt: new Date().toISOString() });
 }
 
+/** Phase 8 (Plan → Voorstel "Toepassen"): the accepted proposal's limits, by category key. */
+export async function applyBudgetLimits(db: Db, changes: { key: string; limitCents: number }[]): Promise<void> {
+  const cats = await db.select({ id: categories.id, key: categories.key }).from(categories);
+  for (const c of changes) {
+    const cat = cats.find((x) => x.key === c.key);
+    if (!cat) throw new Error(`unknown category ${c.key}`);
+    await setBudgetLimit(db, cat.id, c.limitCents);
+  }
+}
+
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
 // matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
 // and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.

@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { PlanProposal } from '../PlanProposal';
 import { useProposal, type ProposalModel } from '@/hooks/useProposal';
 import { useSession } from '@/state/session';
@@ -7,7 +7,9 @@ import { useOverlay } from '@/state/overlay';
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
-jest.mock('@/hooks/useProposal', () => ({ useProposal: jest.fn() }));
+const mockApply = jest.fn(async (_c: unknown) => undefined);
+let mockProse: string | null = null;
+jest.mock('@/hooks/useProposal', () => ({ useProposal: jest.fn(), useApplyProposal: () => ({ mutateAsync: mockApply, isPending: false }), useProposalProse: () => ({ data: mockProse }) }));
 const mockUseProposal = useProposal as unknown as jest.Mock;
 
 const MODEL: ProposalModel = {
@@ -71,3 +73,24 @@ test('Not now goes back', async () => {
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+// Phase 8 Task 8: outside demo, Toepassen writes the proposed limits first; the model's paragraph, once it
+// arrives, replaces the template.
+test('outside demo Apply writes the proposal, then opens Budgets with the toast', async () => {
+  useSession.setState({ demo: false });
+  const changes = [{ key: 'uiteten', limitCents: 7000 }];
+  mockUseProposal.mockReturnValue({ data: { ...MODEL, changes } });
+  const { getByText } = await render(<PlanProposal />);
+  await act(async () => { await fireEvent.press(getByText('Apply')); });
+  expect(mockApply).toHaveBeenCalledWith(changes);
+  expect(mockPush).toHaveBeenCalledWith('/plan/budgets');
+  expect(useOverlay.getState().toast?.text).toBe('Proposal applied');
+});
+
+test('the model\'s paragraph replaces the template when it arrives', async () => {
+  mockProse = 'Your medians are € 46 above what is left.';
+  const { getByText, queryByText } = await renderScreen();
+  expect(getByText('Your medians are € 46 above what is left.')).toBeTruthy();
+  expect(queryByText(MODEL.narration!)).toBeNull();
+  mockProse = null;
+});

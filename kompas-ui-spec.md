@@ -493,6 +493,8 @@ Sections in order, each one glance: **Deze week** (variable spend vs weekly shar
 ### 5.16 Plan — Proposal
 Explanation paragraph (LLM prose from the plan generator) · table: category, huidig, voorstel, verschil; discretionary cuts highlighted in `tight` text; grocery line shows "waarvan snacks/drank € 71" · per‑row edit · `Toepassen` / `Niet nu`. Never applies automatically.
 
+**Real data (Phase 8).** The rows come from the plan generator (phone spec §11.7): baselines are the six-cycle medians, cuts come from the discretionary categories first, then groceries' snack share. The paragraph is the model's wording of the generator's explanation, checked so it quotes only amounts from the proposal; without a model (or when the check fails) it is the app's own two or three sentences — "Je medianen liggen € 46 boven wat er na vaste lasten, potjes en sparen overblijft. Dit voorstel verlaagt 5 categorieën met samen € 49." and, when a gap remains, "Er blijft € 32 tekort; kijk ook naar je vaste lasten.". `Toepassen` writes the proposed limits; nothing applies on its own.
+
 ### 5.17 Plan — What‑if
 Sliders per discretionary category (current → proposed), toggles per commitment ("zonder sportschool"), goal contribution slider; live result block at the top: safe‑to‑spend per period and per day, savings per month. `Maak dit mijn plan` writes budgets.
 

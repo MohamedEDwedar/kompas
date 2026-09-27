@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T16:25:10.420Z",
+  "generated": "2026-09-27T16:30:40.845Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1052,
+  "count": 1054,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,16 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "je-medianen-passen-binnen-wat-er-na-vaste-lasten": {
+      "nl": "Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.",
+      "en": "Your medians fit within what is left after fixed costs, provisions and savings.",
+      "ar": "متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والمخصصات والادخار."
+    },
+    "je-budgetten-volgen-dan-je-medianen": {
+      "nl": "Je budgetten volgen dan je medianen.",
+      "en": "Your budgets then follow your medians.",
+      "ar": "تتبع ميزانياتك حينها متوسطاتك."
     },
     "melding-als-gelezen-markeren": {
       "nl": "Melding als gelezen markeren?",
@@ -5866,6 +5876,26 @@
       "source": "/^(\\d+,\\d) mnd$/",
       "en": "$1 mo",
       "ar": "$1 شهر"
+    },
+    {
+      "source": "/^Je medianen liggen (€ [\\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\\.$/",
+      "en": "Your medians are $1 above what is left after fixed costs, provisions and savings.",
+      "ar": "متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار."
+    },
+    {
+      "source": "/^Dit voorstel verlaagt 1 categorie met (€ [\\d.,]+)\\.$/",
+      "en": "This proposal lowers 1 category by $1.",
+      "ar": "يخفّض هذا المقترح فئة واحدة بمقدار $1."
+    },
+    {
+      "source": "/^Dit voorstel verlaagt (\\d+) categorieën met samen (€ [\\d.,]+)\\.$/",
+      "en": "This proposal lowers $1 categories by $2 in total.",
+      "ar": "يخفّض هذا المقترح $1 فئات بما مجموعه $2."
+    },
+    {
+      "source": "/^Er blijft (€ [\\d.,]+) tekort; kijk ook naar je vaste lasten\\.$/",
+      "en": "That still leaves $1 short; look at your fixed costs too.",
+      "ar": "يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة."
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

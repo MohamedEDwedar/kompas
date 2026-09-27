@@ -600,6 +600,26 @@
     "ar": "$1 شهر"
   },
   {
+    "source": "/^Je medianen liggen (€ [\\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\\.$/",
+    "en": "Your medians are $1 above what is left after fixed costs, provisions and savings.",
+    "ar": "متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار."
+  },
+  {
+    "source": "/^Dit voorstel verlaagt 1 categorie met (€ [\\d.,]+)\\.$/",
+    "en": "This proposal lowers 1 category by $1.",
+    "ar": "يخفّض هذا المقترح فئة واحدة بمقدار $1."
+  },
+  {
+    "source": "/^Dit voorstel verlaagt (\\d+) categorieën met samen (€ [\\d.,]+)\\.$/",
+    "en": "This proposal lowers $1 categories by $2 in total.",
+    "ar": "يخفّض هذا المقترح $1 فئات بما مجموعه $2."
+  },
+  {
+    "source": "/^Er blijft (€ [\\d.,]+) tekort; kijk ook naar je vaste lasten\\.$/",
+    "en": "That still leaves $1 short; look at your fixed costs too.",
+    "ar": "يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة."
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
