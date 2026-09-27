@@ -7,6 +7,8 @@ import { useOverlay } from '@/state/overlay';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useReview', () => ({ useReview: jest.fn() }));
+let mockNarration: { text: string; chip: string } | null = null;
+jest.mock('@/hooks/useNarration', () => ({ useNarration: () => ({ data: mockNarration }) }));
 const mockUseReview = useReview as unknown as jest.Mock;
 const mockComplete = jest.fn(async (_note: string | null) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({ useCompleteReview: () => ({ mutateAsync: mockComplete }) }));
@@ -106,4 +108,12 @@ test('with no week to review (outside demo) it shows "Nothing yet" and a way bac
   expect(getByText('Nothing yet')).toBeTruthy();
   await fireEvent.press(getByText('To Today'));
   expect(mockPush).toHaveBeenCalledWith('/');
+});
+
+test('outside demo the week shows the cycle\'s checked narration when there is one', async () => {
+  mockNarration = { text: 'Een rustige periode.', chip: 'looked up: period overview' };
+  mockUseReview.mockReturnValue({ ...REVIEW, narration: null });
+  const { getByText } = await render(<WeeklyReview />);
+  expect(getByText('Een rustige periode.')).toBeTruthy();
+  mockNarration = null;
 });

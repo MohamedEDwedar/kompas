@@ -1,0 +1,83 @@
+import type { Db } from '@/data/db';
+import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { loadCycleInputs } from '@/data/repos/engineInputs';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { listCategories } from '@/data/repos/transactions';
+import { cycleQuantities } from '@/engine/budget';
+import type { Cycle } from '@/engine/cycle';
+import { compare, movers } from '@/engine/itemAnalytics';
+import { tr } from '@/i18n';
+import { log } from '@/lib/log';
+import type { Lang } from '@/state/session';
+import { complete } from './openaiCompatible';
+import type { ChatMessage } from './types';
+import { validateNumbers } from './validateNumbers';
+
+// Phase 8 Task 9 (build spec §26.4, §27.7): "Waar ging het geld heen?" — the model gets only the analytics JSON
+// and may only restate it. Prose quoting an amount the input lacks, or longer than 8 sentences, is dropped and
+// the screen keeps its own table of numbers.
+export const NARRATION_PROMPT_VERSION = 'narration@v1';
+const MAX_SENTENCES = 8;
+const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
+export type NarrationLlm = (messages: ChatMessage[]) => Promise<string>;
+
+export interface NarrationInput {
+  cycle_start: string;
+  cycle_end: string;
+  variable_cents: number;
+  previous_variable_cents: number;
+  delta_cents: number;
+  categories: { category: string; cents: number; previous_cents: number; delta_cents: number }[];
+  movers_up: { label: string; total_cents: number; delta_cents: number }[];
+  movers_down: { label: string; total_cents: number; delta_cents: number }[];
+}
+
+export async function narrationInput(db: Db, cycle: Cycle, previous: Cycle, lang: Lang = 'nl'): Promise<NarrationInput> {
+  const [now, before] = [cycleQuantities(await loadCycleInputs(db, cycle)), cycleQuantities(await loadCycleInputs(db, previous))];
+  const variable = new Set((await listCategories(db)).filter((c) => c.kind === 'variable').map((c) => c.key));
+  const a = await loadAnalyticsInput(db, cycle);
+  const rows = compare(a, a.current, a.current - 1, 'category', null).filter((r) => variable.has(r.key) && (r.aCents || r.bCents));
+  const m = movers(a, a.current);
+  const mover = (r: (typeof m.up)[number]) => ({ label: tr(r.label, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
+  return {
+    cycle_start: cycle.start, cycle_end: cycle.end,
+    variable_cents: now.variableSpentCents, previous_variable_cents: before.variableSpentCents, delta_cents: now.variableSpentCents - before.variableSpentCents,
+    categories: rows.sort((x, y) => y.aCents - x.aCents).slice(0, 8).map((r) => ({ category: tr(r.label, lang), cents: r.aCents, previous_cents: r.bCents, delta_cents: r.deltaCents })),
+    movers_up: m.up.slice(0, 3).map(mover),
+    movers_down: m.down.slice(0, 3).map(mover),
+  };
+}
+
+/** Sentences end at . ! or ? followed by a space or the end — "€ 1.234,56" is not a stop. */
+export function countSentences(text: string): number {
+  const t = text.trim();
+  return t ? t.split(/[.!?](?:\s+|$)/).filter((s) => s.trim()).length : 0;
+}
+
+export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
+  const system = `Explain where the owner's money went this pay cycle compared with the previous one, in ${LANGUAGE[lang]}.
+Use only numbers present in the input, written as euros (12345 cents → € 123,45). Do not add causes, advice, or judgement. Max ${MAX_SENTENCES} sentences.`;
+  const call = llm ?? (async (msgs: ChatMessage[]) => (await complete<string>(db, 'explain', msgs, { promptVersion: NARRATION_PROMPT_VERSION, maxTokens: 500 })).data);
+  try {
+    const prose = (await call([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }])).trim();
+    if (prose && countSentences(prose) <= MAX_SENTENCES && validateNumbers(prose, input)) return prose;
+    log.warn('narration: discarded (unknown amount or too long)');
+  } catch (e) {
+    log.info('narration: no model prose', String(e).slice(0, 80));
+  }
+  return null;
+}
+
+const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+
+/** The cycle's narration, asked once per cycle, language and data (kept in settings); null when there is none. */
+export async function narrationFor(db: Db, cycle: Cycle, previous: Cycle, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
+  const input = await narrationInput(db, cycle, previous, lang);
+  const hash = hashOf(JSON.stringify(input));
+  const key = `narration:${cycle.start}:${lang}`;
+  const cached = await getSetting<{ hash: string; prose: string }>(db, key);
+  if (cached?.hash === hash) return cached.prose;
+  const prose = await explainWhereMoneyWent(db, input, lang, llm);
+  if (prose) await setSetting(db, key, { hash, prose });
+  return prose;
+}

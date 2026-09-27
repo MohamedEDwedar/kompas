@@ -12,6 +12,7 @@ import { OnlineShare } from '@/components/OnlineShare';
 import { List } from '@/components/List';
 import { LeakRow } from '@/components/LeakRow';
 import { Narration } from '@/components/Narration';
+import { useNarration } from '@/hooks/useNarration';
 import { HealthFigure } from '@/components/HealthFigure';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
@@ -30,6 +31,8 @@ export function Insights() {
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const { data: model } = useInsights();
+  // Phase 8: the model's checked narration outside demo (null without a model: "Nog niets").
+  const { data: narration } = useNarration();
 
   if (!model) return null;
   // Outside demo the basket line and the narration are prototype literals with no real source yet
@@ -137,6 +140,8 @@ export function Insights() {
           text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer', lang)}
           link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }}
         />
+      ) : narration ? (
+        <Narration fontSize={15} text={narration.text} link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }} />
       ) : nothing}
 
       <SectionHeader title={t('gezondheid', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/health') }} />

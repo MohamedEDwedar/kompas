@@ -11,6 +11,7 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReview } from '@/hooks/useReview';
+import { useNarration } from '@/hooks/useNarration';
 import { NotFound } from '@/components/NotFound';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
@@ -53,6 +54,7 @@ export function WeeklyReview() {
   const { ring, inputStyle, focusProps } = useFocusRing();
   const { showToast } = useOverlay();
   const review = useReview();
+  const { data: narration } = useNarration();
   const demo = useSession((s) => s.demo);
   const [note, setNote] = useState('');
 
@@ -87,10 +89,10 @@ export function WeeklyReview() {
           {review.balanceAfter && <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents)} />}
         </ReviewSection>
 
-        {/* Real weeks have no narration until Phase 8's model writes one: the section waits for it. */}
-        {review.narration != null && (
+        {/* Real weeks show the cycle's checked narration (Phase 8); without a model the section waits for one. */}
+        {(review.narration ?? narration?.text) != null && (
           <ReviewSection title={t('waar-ging-het-geld-heen', lang)}>
-            <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration ?? narration?.text}</Txt>
           </ReviewSection>
         )}
 

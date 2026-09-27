@@ -11,6 +11,7 @@ import { Narration } from '@/components/Narration';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useCompare, type CompareMode } from '@/hooks/useCompare';
+import { useNarration } from '@/hooks/useNarration';
 import { t } from '@/i18n';
 
 const MODES: CompareMode[] = ['previous', 'year', 'median'];
@@ -19,6 +20,7 @@ export function InsightsCompare() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
+  const { data: narration } = useNarration();
   const { color, space } = useTheme();
   const [modeIndex, setModeIndex] = useState(0);
   const { data: m } = useCompare(MODES[modeIndex]);
@@ -52,9 +54,11 @@ export function InsightsCompare() {
         </Card>
 
         <SectionHeader title={t('waar-ging-het-geld-heen', lang)} />
-        {/* The AI narration is a demo literal; the real one is the AI phase's. */}
+        {/* The demo keeps the prototype's paragraph; real data shows the model's checked narration (Phase 8). */}
         {demo ? (
           <Narration toolChip={t('opgezocht-periodeoverzicht-stijgers-patronen', lang)} text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer-2', lang)} fontSize={16} />
+        ) : narration ? (
+          <Narration toolChip={narration.chip} text={narration.text} fontSize={16} />
         ) : (
           <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
         )}
