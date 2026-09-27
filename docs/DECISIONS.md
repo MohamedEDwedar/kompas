@@ -611,3 +611,27 @@ screens that show them are built (the prototype is the source of truth, so the p
   typical Dutch mails (no mailbox or AI key reachable from the build environment); re-record on the owner's data.
 - **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: create the Google/Entra app registrations,
   connect a mailbox, confirm three senders, check a Mollie row merging, a Klarna order, and disconnect.
+
+## 2026-09-27 — Phase 7: Lidl Plus and Albert Heijn receipts
+
+- **Sources** (decision #14): Lidl Plus and Albert Heijn only; Jumbo stays Phase 9; Plus and Aldi stay on the photo
+  path. Every source has one shape (`ReceiptSource`), so their receipts get items, kinds and the bank match like a
+  scanned one — and never change spend (§9.5).
+- **Where the calls come from** (`docs/stores.md`): Lidl from Andre0512/lidl-plus and ilidl 0.2.0, AH from
+  python-appie 0.2.2 (both MIT), read on 27 Sep 2026. AH's client id is `appie-ios` without PKCE (the current
+  app), not the older gist's `appie`. Lidl's receipt detail is the till print as HTML; its article spans become items.
+- **Login** runs in an incognito WebView inside Kompas; the store's app redirect ends it. The refresh token lives
+  in SecureStore, the access token in memory; a 401 refreshes once and retries once, a second means log in again.
+  Leaving the login screen cancels it.
+- **Sync**: every logged-in store at most every 6 h (pull-to-refresh forces it), from 3 days before its last
+  success (90 days the first time); each store receipt is stored once. Three failures in a row, or a refused login,
+  raise one "haalt geen bonnen op" alert per streak; the photo path keeps working. Lidl's app version is the setting
+  `lidl.appVersion` (default 16.45.5) so it can be raised without a new build.
+- **Settings → Bonnen** keeps the prototype's order; a logged-in store shows its last sync and this period's
+  receipts, a failing one the "fout" chip; e-mail shows this period's orders when a mailbox is connected.
+- **Matching**: a store's aliases ("ah", "ah to go") name its bank rows as whole words.
+- **Assumptions to check on the first real receipts**: the NL Lidl print uses the same markup as the recorded
+  UK one (bold label + negative amount for a discount); an AH bonus arrives as a product with a negative amount.
+- **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: log in to Lidl Plus and AH on the phone,
+  check a receipt with items linking to its debit, break Lidl on purpose (`lidl.appVersion` 0.0.0) for the
+  alert, and record real fixtures (`docs/stores.md`).
