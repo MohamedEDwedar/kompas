@@ -8,13 +8,15 @@ import { countReceiptsToConfirm, firstReceiptToConfirm } from '@/data/repos/rece
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { firstImportedAt, listTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { listCandidates } from '@/data/repos/candidates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { formatDay, formatTime } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { t } from '@/i18n';
-import { expectedOn, notUpdatedSince, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+import { expectedOn, foundOnDay, notUpdatedSince, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -101,6 +103,10 @@ export interface TodayInput {
   // First-run banner 6 (phone only; null on web and in demo): whether a folder and a passphrase are set, the
   // days since the first import, and whether the owner pressed "Later" (honoured for the first 7 days).
   backup?: { set: boolean; days: number; dismissed: boolean } | null;
+  // Phase 2: the demo keeps the prototype's banners; real state adds the confirm banner after setup.
+  demo?: boolean;
+  // The detected main income before a payday is set ("Gevonden: € 3.300 op de 24e"), if any.
+  foundIncome?: { cents: number; day: number } | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -146,7 +152,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; foundIncome?: TodayInput['foundIncome'] },
 ): BannerModel[] {
   if (state === 'setup') {
     return [importBanner(lang), paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang)), confirmBanner(lang, t('14-gevonden', lang)), bankBanner(lang)];
@@ -178,8 +184,9 @@ function buildBanners(
       ...backupBanner(lang, data.backup),
     ];
   }
-  if (data.noPayday) return [paydayBanner(lang), ...backupBanner(lang, data.backup)];
-  return backupBanner(lang, data.backup);
+  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { whole: true }), data.foundIncome.day, lang) : undefined;
+  if (data.noPayday) return [paydayBanner(lang, found), ...backupBanner(lang, data.backup)];
+  return [...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];
 }
 
 export function buildToday(input: TodayInput): TodayModel {
@@ -254,10 +261,16 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, foundIncome: input.foundIncome }),
     showReview: state === 'payday',
     paydayBanner: noPayday,
   };
+}
+
+// Before a payday is set, the detector's main-income candidate names what it found (Phase 2).
+async function foundMainIncome(db: Db): Promise<{ cents: number; day: number } | null> {
+  const c = (await listCandidates(db, false)).find((x) => x.role === 'primary-income');
+  return c ? { cents: c.amountCents, day: c.day } : null;
 }
 
 // Banner 6's input: backups are phone-only (§5.29), and the demo shows the prototype's banners instead.
@@ -330,6 +343,8 @@ export function useToday() {
         lastSyncAt,
         bankBannerDismissed: !!(await getSetting<boolean>(db, 'bankBannerDismissed')),
         backup: demo || Platform.OS === 'web' ? null : await backupBannerInput(db, now),
+        demo,
+        foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
         // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
         // days from the cycle's transactions and has no balance history yet.
         dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],

@@ -340,6 +340,8 @@ export const paidOn = (dayLabel: string, lang?: Lang) => tr(`betaald ${dayLabel}
 // is also the prototype's own literal demo text (a real dictionary id already exists for the exact demo
 // values), so it translates perfectly for the demo and degrades to a partial token pass for any other
 // amount/count/day, same tradeoff as accountsCount/dayOrdinal above.
+// Today's payday banner before a payday is set: the detected main income ("Gevonden: € 3.300 op de 24e").
+export const foundOnDay = (amount: string, day: number, lang?: Lang) => tr(`Gevonden: ${amount} op de ${day}e`, lang);
 export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} op de ${day}e`, lang);
 export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per maand, ${n} ${plural(n, 'post', 'posten')}`, lang);
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per maand opzij`, lang);

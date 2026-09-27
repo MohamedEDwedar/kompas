@@ -152,3 +152,20 @@ test('backup banner follows the other first-run banners', () => {
   const m = buildToday({ ...base(), latest: [], backup: { set: false, days: 0, dismissed: false } });
   expect(m.banners.map((b) => b.route ?? b.sheet).slice(-2)).toEqual(['/settings/banks', '/settings/backup']);
 });
+
+// Phase 2 Task 9: the payday banner names the detected salary; the confirm banner follows open candidates.
+test('no payday: the banner says what was found for the main income', () => {
+  const m = buildToday({ ...base(), payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
+  expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
+  const en = buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
+  expect(en.banners[0].sub).toBe('Found: € 2.450 on the 24th');
+  expect(buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 1 } }).banners[0].sub).toBe('Found: € 2.450 on the 1st');
+});
+
+test('payday set with fixed costs to confirm: the confirm banner shows after setup too', () => {
+  const m = buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 3, receipts: 0 } });
+  expect(m.banners.map((b) => b.route)).toContain('/plan/confirm');
+  expect(buildToday({ ...base(), demo: false, state: null, toConfirm: { fixed: 0, receipts: 0 } }).banners.map((b) => b.route)).not.toContain('/plan/confirm');
+  // The demo's Today (the prototype's data screen) has three candidates and no banner.
+  expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
+});
