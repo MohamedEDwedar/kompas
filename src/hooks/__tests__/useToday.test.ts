@@ -129,3 +129,11 @@ test('buildToday turns the per-day series into DayBars totals with the hero allo
 test('buildToday has no DayBars without a daily series', () => {
   expect(buildToday(base()).daily).toBeNull();
 });
+
+// Phase 1 Task 8: the first-run bank banner stays until Phase 5 links a bank, unless the owner said "Later".
+test('first run: the bank banner offers Later, and is gone once dismissed', () => {
+  const setup = { ...base(), latest: [], payday: null };
+  const bank = buildToday(setup).banners.find((b) => b.route === '/settings/banks');
+  expect(bank).toEqual(expect.objectContaining({ dismissKey: 'bankBannerDismissed' }));
+  expect(buildToday({ ...setup, bankBannerDismissed: true }).banners.find((b) => b.route === '/settings/banks')).toBeUndefined();
+});

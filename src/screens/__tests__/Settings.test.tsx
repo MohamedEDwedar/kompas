@@ -19,11 +19,15 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+// The real import (document picker + service) is mocked; the service has its own test.
+const mockImport = jest.fn();
+jest.mock('@/hooks/useImport', () => ({ useImport: () => mockImport() }));
 
 beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockClear();
   mockBack.mockClear();
+  mockImport.mockReturnValue({ progress: null, pick: jest.fn() });
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -94,14 +98,38 @@ describe('Import', () => {
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 
-  test('outside demo the button toasts "Not available yet" and shows no demo counts', async () => {
+  // Phase 1 Task 8: outside demo the button runs the real import (useImport, its own service test) and the
+  // screen shows its three stages with the real counts; errors say what went wrong.
+  test('outside demo the button picks files and the screen follows the real import', async () => {
     useSession.setState({ demo: false });
-    const { getByText, queryByText } = await render(withQueryClient(<Import />));
-    await fireEvent.press(getByText('Choose CAMT file'));
-    await act(async () => { jest.advanceTimersByTime(1400); });
-    expect(queryByText('Reading file…')).toBeNull();
-    expect(queryByText('1.842 new, 0 duplicates, 2 accounts')).toBeNull();
-    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+    const pick = jest.fn(async () => undefined);
+    mockImport.mockReturnValue({ progress: null, pick });
+    const view = await render(withQueryClient(<Import />));
+    await fireEvent.press(view.getByText('Choose CAMT file'));
+    expect(pick).toHaveBeenCalled();
+
+    mockImport.mockReturnValue({ progress: { stage: 'reading' }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('Reading file…')).toBeTruthy();
+
+    mockImport.mockReturnValue({ progress: { stage: 'categorising', newCount: 1842, dupCount: 0, accounts: 2 }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('1.842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+    expect(view.getByText('Assigning categories…')).toBeTruthy();
+
+    mockImport.mockReturnValue({ progress: { stage: 'done', newCount: 31, dupCount: 0, accounts: 1, fixedFound: 0, skippedLlm: null }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('31 new, 0 duplicates, 1 account')).toBeTruthy();
+    expect(view.getByText('Categories assigned')).toBeTruthy();
+    await fireEvent.press(view.getByText('To Today'));
+    expect(mockPush).toHaveBeenCalledWith('/');
+  });
+
+  test('outside demo a file that is not CAMT.053 says so', async () => {
+    useSession.setState({ demo: false });
+    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'not-camt053' }, pick: jest.fn() });
+    const { getByText } = await render(withQueryClient(<Import />));
+    expect(getByText('This file is not a CAMT.053 statement.')).toBeTruthy();
   });
 });
 

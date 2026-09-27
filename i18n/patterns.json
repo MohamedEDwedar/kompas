@@ -340,6 +340,16 @@
     "ar": "$1 في اليوم في المتوسط"
   },
   {
+    "source": "/^([\\d.]+) nieuw, (\\d+) dubbel, (\\d+) rekeningen$/",
+    "en": "$1 new, $2 duplicates, $3 accounts",
+    "ar": "$1 جديدة، $2 مكررة، $3 حسابات"
+  },
+  {
+    "source": "/^([\\d.]+) nieuw, (\\d+) dubbel, 1 rekening$/",
+    "en": "$1 new, $2 duplicates, 1 account",
+    "ar": "$1 جديدة، $2 مكررة، حساب واحد"
+  },
+  {
     "source": "/^(€ [\\d.,]+) per dag$/",
     "en": "$1 per day",
     "ar": "$1 في اليوم"

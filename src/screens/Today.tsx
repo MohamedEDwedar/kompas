@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { setSetting } from '@/data/repos/settings';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
 import { SyncStatus } from '@/components/SyncStatus';
@@ -63,6 +66,8 @@ export function Today() {
   const now = useClock();
   const { data: model } = useToday();
   const { openSheet, showToast } = useOverlay();
+  const demo = useSession((s) => s.demo);
+  const client = useQueryClient();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -86,7 +91,17 @@ export function Today() {
         },
       });
     }
-    if (b.mutedAction) actions.push({ label: b.mutedAction, muted: true, onPress: () => showToast(b.mutedAction!) });
+    if (b.mutedAction) {
+      // Outside demo a banner with a dismissKey remembers the choice ("Later" on the bank banner) and goes away.
+      const dismiss = b.dismissKey && !demo ? b.dismissKey : null;
+      actions.push({
+        label: b.mutedAction,
+        muted: true,
+        onPress: dismiss
+          ? () => { void setSetting(getDb(), dismiss, true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
+          : () => showToast(b.mutedAction!),
+      });
+    }
     return actions;
   }
 

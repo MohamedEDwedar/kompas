@@ -31,6 +31,8 @@ export interface BannerModel {
   sheet?: SheetId;
   action?: string;
   mutedAction?: string;
+  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later").
+  dismissKey?: 'bankBannerDismissed';
 }
 
 export interface TodayModel {
@@ -93,6 +95,8 @@ export interface TodayInput {
   toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
+  // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
+  bankBannerDismissed?: boolean;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -121,7 +125,7 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
 const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) });
 const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub, sheet: 'income', action: t('instellen', lang) });
 const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub, route: '/plan/confirm', action: t('bekijken', lang) });
-const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang) });
+const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
 
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
@@ -130,7 +134,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean },
 ): BannerModel[] {
   if (state === 'setup') {
     return [importBanner(lang), paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang)), confirmBanner(lang, t('14-gevonden', lang)), bankBanner(lang)];
@@ -158,7 +162,7 @@ function buildBanners(
       importBanner(lang),
       ...(data.payday == null ? [paydayBanner(lang)] : []),
       ...(data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []),
-      bankBanner(lang),
+      ...(data.bankBannerDismissed ? [] : [bankBanner(lang)]),
     ];
   }
   if (data.noPayday) return [paydayBanner(lang)];
@@ -237,7 +241,7 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed }),
     showReview: state === 'payday',
     paydayBanner: noPayday,
   };
@@ -300,6 +304,7 @@ export function useToday() {
         toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts, receiptId },
         latest,
         lastSyncAt,
+        bankBannerDismissed: !!(await getSetting<boolean>(db, 'bankBannerDismissed')),
         // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
         // days from the cycle's transactions and has no balance history yet.
         dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],

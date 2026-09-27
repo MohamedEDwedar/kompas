@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-26T23:45:56.357Z",
+  "generated": "2026-09-27T01:58:57.026Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 887,
+  "count": 890,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2169,6 +2169,21 @@
       "nl": "opgezocht: periodeoverzicht",
       "en": "looked up: period overview",
       "ar": "تم البحث: ملخص الفترة"
+    },
+    "categorie-n-toegewezen": {
+      "nl": "Categorieën toegewezen",
+      "en": "Categories assigned",
+      "ar": "تم تعيين الفئات"
+    },
+    "dit-bestand-is-geen-camt-053-afschrift": {
+      "nl": "Dit bestand is geen CAMT.053-afschrift.",
+      "en": "This file is not a CAMT.053 statement.",
+      "ar": "هذا الملف ليس كشف حساب CAMT.053."
+    },
+    "kon-het-bestand-niet-lezen": {
+      "nl": "Kon het bestand niet lezen.",
+      "en": "Couldn't read the file.",
+      "ar": "تعذّرت قراءة الملف."
     },
     "uitgaven-deze-periode": {
       "nl": "Uitgaven deze periode",
@@ -4781,6 +4796,16 @@
       "source": "/^(€ [\\d.,]+) per dag gemiddeld$/",
       "en": "$1 per day on average",
       "ar": "$1 في اليوم في المتوسط"
+    },
+    {
+      "source": "/^([\\d.]+) nieuw, (\\d+) dubbel, (\\d+) rekeningen$/",
+      "en": "$1 new, $2 duplicates, $3 accounts",
+      "ar": "$1 جديدة، $2 مكررة، $3 حسابات"
+    },
+    {
+      "source": "/^([\\d.]+) nieuw, (\\d+) dubbel, 1 rekening$/",
+      "en": "$1 new, $2 duplicates, 1 account",
+      "ar": "$1 جديدة، $2 مكررة، حساب واحد"
     },
     {
       "source": "/^(€ [\\d.,]+) per dag$/",
