@@ -4,7 +4,7 @@ import { Diagnostics } from '../Diagnostics';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { llmCalls, syncRuns } from '@/data/schema';
+import { llmCalls, settings, syncRuns } from '@/data/schema';
 import { formatTime } from '@/lib/dates';
 import type { Db } from '@/data/db';
 
@@ -16,6 +16,10 @@ const renderDiagnostics = () =>
 // Phase 1 Task 11: the log file and the share sheet are the phone's (src/lib/logStore.ts); mocked here.
 const mockExportLog = jest.fn(async () => true);
 jest.mock('@/lib/logStore', () => ({ exportLog: () => mockExportLog(), readLogEntries: async () => [], installLogFile: () => {} }));
+
+// Phase 3 Task 10: the cycle figures go to the clipboard (a hand check of safe-to-spend on real data).
+const mockCopy = jest.fn(async (_t: string) => true);
+jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -136,9 +140,25 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Nothing yet'));
   });
 
+  test('Copy cycle figures puts this cycle\'s engine figures on the clipboard', async () => {
+    await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: 'x' });
+    const { findByText } = await renderDiagnostics();
+    await fireEvent.press(await findByText('Copy cycle figures'));
+    await waitFor(() => expect(mockCopy).toHaveBeenCalled());
+    const json = JSON.parse(mockCopy.mock.calls[0][0]);
+    expect(json).toEqual(expect.objectContaining({ cycle: expect.objectContaining({ start: expect.any(String) }), safeCents: 0, fixedDueCents: 0 }));
+    expect(useOverlay.getState().toast?.text).toBe('Cycle figures copied');
+  });
+
   test('Arabic composes the same counts through the prototype rules', async () => {
     useSession.setState({ lang: 'ar' });
     const { findByText } = await renderDiagnostics();
     expect(await findByText('طلبات البنك اليوم: 0 من 4')).toBeTruthy();
   });
+});
+
+test('the demo has no Copy cycle figures button (the prototype\'s data screen)', async () => {
+  useSession.setState({ demo: true });
+  const { queryByText } = await renderDiagnostics();
+  expect(queryByText('Copy cycle figures')).toBeNull();
 });

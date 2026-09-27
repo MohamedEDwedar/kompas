@@ -11,7 +11,10 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { exportLogToast, useDiagnostics } from '@/hooks/useDiagnostics';
+import { copyCycleFigures, exportLogToast, useDiagnostics } from '@/hooks/useDiagnostics';
+import { getDb } from '@/data/db';
+import { getClock } from '@/lib/clock';
+import { log } from '@/lib/log';
 import { t } from '@/i18n';
 
 
@@ -62,6 +65,19 @@ export function Diagnostics() {
           style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
           onPress={() => { void exportLogToast(demo, lang, showToast); }}
         />
+        {/* Real data only (Phase 3): the cycle's engine figures, for a hand check of safe-to-spend. */}
+        {!demo && (
+          <Button
+            label={t('kopieer-periodecijfers', lang)}
+            variant="text"
+            style={{ marginTop: 8, alignSelf: 'stretch', width: '100%' }}
+            onPress={() => {
+              copyCycleFigures(getDb(), getClock()())
+                .then(() => showToast(t('periodecijfers-gekopieerd', lang)))
+                .catch((e) => { log.error('diagnostics.copy failed', String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+            }}
+          />
+        )}
         {/* Native-only, persisted demo switch (Task 8 context): the prototype's own web reference never
             shows this row, so it renders only off the web platform and doesn't affect the pixel gate. */}
         {Platform.OS !== 'web' && (

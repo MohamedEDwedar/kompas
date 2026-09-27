@@ -2,6 +2,11 @@
 // (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
 import { useQuery } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
+import { getSetting } from '@/data/repos/settings';
+import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
+import { cycleFor } from '@/engine/cycle';
+import { cycleQuantities } from '@/engine/budget';
 import { getDb } from '@/data/db';
 import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
 import { llmCallsSince } from '@/data/repos/llmCalls';
@@ -111,4 +116,13 @@ export async function exportLogToast(demo: boolean, lang: Lang, showToast: (text
     log.error('log.export failed', e);
     showToast(t('nog-niets', lang));
   }
+}
+
+// Diagnose → "Kopieer periodecijfers" (Phase 3): this cycle's engine figures as JSON, for checking
+// safe-to-spend by hand against the bank app (docs/superpowers/phase-3-acceptance.md).
+export async function copyCycleFigures(db: ReturnType<typeof getDb>, now: Date): Promise<void> {
+  const payday = await getSetting<number>(db, 'payday');
+  const cycle = cycleFor(payday, now, await listSalaryDates(db));
+  const q = cycleQuantities(await loadCycleInputs(db, cycle));
+  await Clipboard.setStringAsync(JSON.stringify({ cycle, ...q }, null, 2));
 }
