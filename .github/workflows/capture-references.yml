@@ -1,0 +1,35 @@
+name: Capture references
+
+# The visual job compares the app against references captured on Windows Chromium (design-drift.yml,
+# tools/design-sync/README.md "CI notes"); Linux Chromium rasterises fonts differently. This workflow
+# captures them there from the prototype with the repo's own `npm run capture` and uploads
+# design/reference as the `references-windows` artifact, to commit in the PR that changed the prototype.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'prototype/**'
+      - 'tools/design-sync/capture*.mjs'
+      - '.github/workflows/capture-references.yml'
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Same install as the visual job: better-sqlite3 has win32 prebuilds, its build script fails there.
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - name: Capture the prototype
+        run: npm run capture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: references-windows
+          path: design/reference
