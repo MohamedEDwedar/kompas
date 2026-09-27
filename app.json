@@ -16,7 +16,8 @@
         "backgroundColor": "#2557D6"
       },
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "ios": {
@@ -53,6 +54,13 @@
         "expo-image-picker",
         {
           "photosPermission": "Kompas opens your photo library so you can pick a receipt you already photographed."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#2557D6"
         }
       ]
     ],

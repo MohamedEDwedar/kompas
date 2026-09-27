@@ -4,6 +4,7 @@ import { loadPersistedDemo, sessionPatch, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
 import { DbGate } from '@/components/DbGate';
+import { NotificationTaps } from '@/components/NotificationTaps';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
@@ -20,6 +21,7 @@ export default function RootLayout() {
     <AppProviders>
       <DbGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
+        <NotificationTaps />
       </DbGate>
       <OverlayHost />
     </AppProviders>
