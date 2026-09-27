@@ -18,7 +18,7 @@ of it; every language formats numbers, amounts, dates and times by its own rules
 | Question | Answer |
 |---|---|
 | Source language | English. Dutch and Arabic are full translations. |
-| Number and date format | Each language follows its own rules: English `€1.19`, `€1,284.50`, `24 Sep 2026`, `14:02`; Dutch `€ 1,19`, `€ 1.284,50`, `24 sep 2026` (today's output — unchanged); Arabic: Arabic-Indic digits and Arabic separators by default (`١٬٢٨٤٫٥٠ €`, `٢٤ سبتمبر ٢٠٢٦`), amounts kept intact inside right-to-left text; the existing digits setting still lets a user choose Latin digits in Arabic. |
+| Number and date format | Each language follows its own rules: English `€1.19`, `€1,284.50`, `24 Sep 2026`, `14:02`; Dutch `€ 1,19`, `€ 1.284,50`, `24 sep 2026` (today's output — unchanged); Arabic: Arabic-Indic digits and Arabic separators by default, with the currency in Arabic after the amount (`١٬٢٨٤٫٥٠ يورو`, `٢٤ سبتمبر ٢٠٢٦`), amounts kept intact inside right-to-left text; the currency sign `€` stays in English and Dutch; the existing digits setting still lets a user choose Latin digits in Arabic. |
 | Internal identifiers | Unchanged: category keys (`boodschappen`), setting keys, database values are never shown to users; renaming them would need migrations for no visible gain. |
 | When | Right after the side-nav/mail-triage plan's implementation PR; before Winkels and Boodschappenlijst, so those are written English-first. Own plan, own PR. |
 
@@ -53,8 +53,12 @@ of it; every language formats numbers, amounts, dates and times by its own rules
   per-language tables with tests — not the runtime's `Intl`, which Hermes on Android supports unevenly:
   - English: `€1.19`, `-€12.50`, `€1,284.50`, `24 Sep 2026`, `14:02`;
   - Dutch: `€ 1,19`, `-€ 12,50`, `€ 1.284,50`, `24 sep 2026`, `14:02` (unchanged);
-  - Arabic: Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`), decimal `٫`, grouping `٬`, amount then `€`, Arabic month names;
-    with the digits setting on Latin: the same layout with Latin digits. Amounts stay isolated (LRI/PDI) as today.
+  - Arabic: Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`), decimal `٫`, grouping `٬`, the amount then the Arabic currency
+    word `يورو` (`١٫١٩ يورو`, `-١٢٫٥٠ يورو`), Arabic month names; with the digits setting on Latin: the same layout
+    with Latin digits (`1٫19 يورو`). Amount and currency word stay together in one isolate (LRI/PDI), so
+    right-to-left text never splits them; `isolateAmounts` matches the per-language amount shapes.
+  - The currency label per language lives in the formatter tables (`€` for English and Dutch, `يورو` for Arabic),
+    so a later currency or language is one table entry.
   Composed sentences take already-formatted values; each language's regex rules match its own number shapes.
 - LLM prompts that produce user-facing text (narration, explanations, chat, insights, mail task titles) already
   take the app's language; their few-shot examples switch to English with Dutch/Arabic variants where they exist.
