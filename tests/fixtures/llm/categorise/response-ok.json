@@ -1,0 +1,1 @@
+{ "choices": [{ "message": { "content": "[{\"merchant_key\":\"name:ALBERT HEIJN\",\"category\":\"boodschappen\",\"confidence\":0.97}]" } }], "usage": { "prompt_tokens": 120, "completion_tokens": 30 } }

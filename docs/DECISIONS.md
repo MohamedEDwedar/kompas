@@ -356,3 +356,11 @@ screens that show them are built (the prototype is the source of truth, so the p
   not-configured state.
 - **Today's receipts chip** opens the newest receipt still to confirm; in demo that is the Lidl € 34,18 review, as in
   the prototype.
+
+## 2026-09-27 — Phase 1: import, categorisation, backup
+
+- **Provider base URLs.** `config/providers.json` keeps DeepSeek `https://api.deepseek.com/v1`, Gemini
+  `https://generativelanguage.googleapis.com/v1beta/openai/` and OpenAI `https://api.openai.com/v1`, as published in each
+  vendor's OpenAI-compatibility docs. The build container could not confirm them live: its egress policy refuses
+  api.deepseek.com and api.openai.com, and Gemini's models endpoint answers 404 without a key. The first real check is
+  Settings → AI on the phone, whose model list calls `GET {baseUrl}/models` with the owner's key.
