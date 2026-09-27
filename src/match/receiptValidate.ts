@@ -1,0 +1,30 @@
+import type { ParsedReceipt } from '@/integrations/receipts/schema';
+
+// The §27.3 validation ladder (pure): (a) the lines sum to the total within 5 cents → parsed; (b) off by
+// exactly one line's amount → that line needs review; (c) otherwise retry once with a hint; (d) then needs
+// review. A price is never adjusted to force the sum.
+export type Validation =
+  | { status: 'parsed' }
+  | { status: 'needs_review'; reason: 'sum_mismatch' | 'one_line_off' | 'date_invalid' | 'no_items'; lineIndex?: number; diffCents: number }
+  | { status: 'retry'; hint: string };
+
+// Σ line totals; discount and returned-deposit lines are negative and count as they are.
+export function itemSum(items: ParsedReceipt['items']): number {
+  return items.reduce((a, i) => a + i.line_total_cents, 0);
+}
+
+const euros = (c: number) => `${Math.floor(Math.abs(c) / 100)},${String(Math.abs(c) % 100).padStart(2, '0')}`;
+
+export function validateReceipt(r: ParsedReceipt, now: Date, attempt: 1 | 2): Validation {
+  if (!r.items.length) return { status: 'needs_review', reason: 'no_items', diffCents: r.total_cents };
+  if (r.purchased_at) {
+    const age = (now.getTime() - new Date(`${r.purchased_at}T12:00:00`).getTime()) / 86_400_000;
+    if (Number.isNaN(age) || age > 400 || age < -1) return { status: 'needs_review', reason: 'date_invalid', diffCents: 0 };
+  }
+  const diff = itemSum(r.items) - r.total_cents;
+  if (Math.abs(diff) <= 5) return { status: 'parsed' };
+  const idx = r.items.findIndex((i) => Math.abs(i.line_total_cents - diff) <= 5);
+  if (idx >= 0) return { status: 'needs_review', reason: 'one_line_off', lineIndex: idx, diffCents: Math.abs(diff) };
+  if (attempt === 1) return { status: 'retry', hint: `The items you returned sum to ${euros(itemSum(r.items))} but the total is ${euros(r.total_cents)}; re-read the receipt and fix` };
+  return { status: 'needs_review', reason: 'sum_mismatch', diffCents: Math.abs(diff) };
+}

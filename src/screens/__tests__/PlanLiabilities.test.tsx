@@ -14,7 +14,7 @@ function model(): LiabilitiesModel {
   return {
     meta: '€ 412 bij 1 aanbieder · volgende termijn 5 okt',
     liabilities: [
-      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' } },
+      { id: 1, label: 'Klarna', initials: 'KL', sourcesLabel: 'bank ✓ · e-mail ✓ · PSD2 –', outstandingCents: 41200, next: { cents: 10300, date: '5 okt' }, last: { cents: 10300, date: '5 sep' }, needsBalance: false, edit: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5, firstPaymentDate: '2026-09-05' } },
     ],
     purchases: [
       { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '3 × € 34,33 · volgende 5 okt', chip: 'e-mail', route: '/purchases/demo-bol-103' },
@@ -24,8 +24,8 @@ function model(): LiabilitiesModel {
   };
 }
 
-function renderScreen() {
-  useSession.setState({ lang: 'nl' });
+function renderScreen(demo = true) {
+  useSession.setState({ lang: 'nl', demo });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   mockUseLiabilities.mockReturnValue({ data: model() });
   return render(<PlanLiabilities />);
@@ -68,4 +68,11 @@ test('Riverty text button (Press + Txt, not Button) links to settings/mail; ICS 
   expect(mockPush).toHaveBeenCalledWith('/settings/mail');
   await fireEvent.press(getByText('ICS creditcard'));
   expect(mockPush).toHaveBeenCalledWith('/settings/import');
+});
+
+// Phase 4: outside demo "Saldo aanpassen" edits that liability; "Aankoop toevoegen" adds to its provider.
+test('outside demo Saldo aanpassen opens LiabilityEdit for that liability', async () => {
+  const { getByText } = await renderScreen(false);
+  await fireEvent.press(getByText('Saldo aanpassen'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'liability', props: { liabilityId: 1, label: 'Klarna', currentBalanceCents: 41200, instalmentCents: 10300, dueDay: 5 } });
 });

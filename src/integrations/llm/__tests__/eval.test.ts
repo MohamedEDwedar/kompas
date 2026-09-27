@@ -23,3 +23,36 @@ test('runEval sends the fixture through the categorise prompt, scores it and wri
   expect(await db.select().from(merchantRules)).toHaveLength(0);
   expect(await db.select().from(llmCalls)).toHaveLength(1);
 });
+
+// Phase 4 Task 11: the receipt and item evals (tools/llm-eval.ts --task receipt|items).
+import itemsEval from '../../../../tests/fixtures/llm/items-eval.json';
+import { scoreItems, scoreReceipt, itemEvalMessages } from '../evalScore';
+import { ReceiptSchema } from '@/integrations/receipts/schema';
+import synthetic from '../../../../tests/fixtures/receipts/01-synthetic/llm-response.json';
+import syntheticExpected from '../../../../tests/fixtures/receipts/01-synthetic/expected.json';
+
+test('scoreItems: subcategory must match; the product exactly or within two edits; null stays null', () => {
+  const answer = itemsEval.map((f) => ({ name_norm: '', product_canonical: f.expected.product, subcategory: f.expected.subcategory, confidence: 0.9 }));
+  answer[1] = { ...answer[1], product_canonical: 'bananen' }; // two edits from banaan: still right
+  answer[3] = { ...answer[3], subcategory: 'Alcohol' };
+  answer[9] = { ...answer[9], product_canonical: 'statiegeld' };
+  const s = scoreItems(answer, itemsEval);
+  expect(s.correct).toBe(8);
+  expect(s.wrong.map((w) => w.name)).toEqual(['COLA ZERO 1,5L', 'STATIEGELD']);
+});
+
+test('the item eval sends the real prompt with the names keyed by their normalised name', () => {
+  const [system, user] = itemEvalMessages(itemsEval);
+  expect(String(system.content)).toMatch(/^You map Dutch receipt item names/);
+  const body = JSON.parse(String(user.content));
+  expect(body.items[0]).toEqual({ name_norm: 'biologisch halfvolle melk', name: 'BIO HV MELK 1L', price_cents: 159 });
+  expect(body.SUBCATEGORIES).toContain('Statiegeld & korting');
+});
+
+test('scoreReceipt: total, item count ±1, status and whether it could link on its own', () => {
+  const parsed = ReceiptSchema.parse(synthetic);
+  const now = new Date('2026-09-13T12:00:00+02:00');
+  expect(scoreReceipt(parsed, syntheticExpected, now)).toEqual({ totalOk: true, countOk: true, status: 'parsed', autoLinkable: true });
+  expect(scoreReceipt({ ...parsed, total_cents: 999 }, syntheticExpected, now)).toMatchObject({ totalOk: false, autoLinkable: false });
+  expect(scoreReceipt({ ...parsed, purchased_at: null }, syntheticExpected, now)).toMatchObject({ totalOk: true, autoLinkable: false });
+});

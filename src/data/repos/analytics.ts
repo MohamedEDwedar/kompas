@@ -1,7 +1,12 @@
-import { and, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { receipts } from '../schema';
-import type { Cycle } from '@/engine/cycle';
+import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
+import { cycleContaining, type Cycle } from '@/engine/cycle';
+import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
+import { addDays } from '@/lib/dateMath';
+import { formatCents } from '@/lib/money';
+import { slugify } from '@/lib/slug';
+import { getSetting } from './settings';
 import type { LeakInput } from '@/engine/leaks';
 import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
@@ -50,25 +55,182 @@ export function analyticsFor(demo: boolean): typeof demoAnalytics {
   return demo ? demoAnalytics : EMPTY_ANALYTICS;
 }
 
-export async function getGroceriesTree(_db: Db, _cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
-  return analyticsFor(demo).subcats;
+// ---- Phase 4: the item analytics engine on real rows (demo mode keeps the demo module above) ----
+
+const WINDOW = 13; // the current cycle and twelve before it: sparklines, medians and "vorig jaar"
+const SPEND_KINDS = ['variable', 'fixed'] as const;
+// Instalments repay a purchase that already counted as spend when it was bought (§24.3).
+const NOT_SPEND = 'openstaand';
+
+/** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
+ *  spend transaction in them, each tagged with its cycle. One query per table, mapped here. */
+export async function loadAnalyticsInput(db: Db, cycle: Cycle): Promise<AnalyticsInput> {
+  const payday = await getSetting<number>(db, 'payday');
+  const list = [{ start: cycle.start, end: cycle.end }];
+  while (list.length < WINDOW) {
+    const prev = cycleContaining(payday, addDays(list[0].start, -1));
+    list.unshift({ start: prev.start, end: prev.end });
+  }
+  const cycles = list.map((c, idx) => ({ idx, ...c }));
+  const idxOf = (d: string) => cycles.find((c) => d >= c.start && d <= c.end)?.idx ?? -1;
+  const from = cycles[0].start;
+  const to = cycles[cycles.length - 1].end;
+  const day = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
+
+  const txRows = await db
+    .select({ date: transactions.bookingDate, amountCents: transactions.amountCents, receiptId: transactions.receiptId, categoryKey: categories.key, subcategoryId: transactions.subcategoryId, subName: subcategories.name, subDisc: subcategories.discretionary })
+    .from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .leftJoin(subcategories, eq(subcategories.id, transactions.subcategoryId))
+    .where(and(gte(transactions.bookingDate, from), lte(transactions.bookingDate, to), inArray(categories.kind, [...SPEND_KINDS]), ne(categories.key, NOT_SPEND)));
+  const itemRows = await db
+    .select({ date: day, store: receipts.merchant, transactionId: receipts.transactionId, receiptId: receiptItems.receiptId, categoryKey: categories.key, subcategoryId: receiptItems.subcategoryId, subName: subcategories.name, subDisc: subcategories.discretionary, productId: receiptItems.productId, productName: products.canonicalName, lineTotalCents: receiptItems.lineTotalCents, quantityNorm: receiptItems.quantityNorm, unitNorm: receiptItems.unitNorm })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .innerJoin(subcategories, eq(subcategories.id, receiptItems.subcategoryId))
+    .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+    .leftJoin(products, eq(products.id, receiptItems.productId))
+    .where(and(gte(day, from), lte(day, to)));
+
+  return {
+    cycles,
+    current: cycles.length - 1,
+    transactions: txRows.map((t) => ({ cycleIdx: idxOf(t.date), date: t.date, categoryKey: t.categoryKey, subcategoryId: t.subcategoryId, ...(t.subName != null && { subcategoryName: t.subName, discretionary: t.subDisc === 1 }), amountCents: t.amountCents, receiptId: t.receiptId })),
+    items: itemRows.map((l) => ({
+      cycleIdx: idxOf(l.date), date: l.date, store: l.store || null, categoryKey: l.categoryKey, subcategoryId: l.subcategoryId!, subcategoryName: l.subName, discretionary: l.subDisc === 1,
+      productId: l.productId, productName: l.productName, lineTotalCents: l.lineTotalCents, quantityNorm: l.quantityNorm, unitNorm: (l.unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId: l.receiptId, transactionId: l.transactionId,
+    })),
+  };
 }
 
-export async function getProducts(_db: Db, _sub: string, demo: boolean): Promise<typeof demoAnalytics.products> {
-  return analyticsFor(demo).products;
+// Dutch-source strings (the screens tr() them): "+ € 6,10", "− € 4,20", "± 0", or "nieuw" for a first buy.
+const delta = (cents: number) => (cents === 0 ? '± 0' : formatCents(cents, { sign: 'plus' }));
+const TREND = { rising: 'up', falling: 'down', stable: 'flat' } as const;
+const TREND_NL = { rising: 'stijgend', falling: 'dalend', stable: 'stabiel' } as const;
+const WEEKDAY_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const STORE_COLORS = ['boodschappen', 'vers', 'vervoer', 'kleding', 'uiteten'];
+const isNew = (i: AnalyticsInput, r: Ranked) => r.prevTotalCents === 0 && r.firstSeen >= i.cycles[i.current].start;
+const deltaOf = (i: AnalyticsInput, r: Ranked | undefined) => (!r ? '± 0' : isNew(i, r) ? 'nieuw' : delta(r.deltaPrevCents));
+const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number]) => boolean) => new Set(i.items.filter((l) => l.cycleIdx === i.current && match(l)).map((l) => l.receiptId)).size;
+
+export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
+  if (demo) return analyticsFor(demo).subcats;
+  const i = await loadAnalyticsInput(db, cycle);
+  const g = spendTree(i).find((n) => n.key === 'boodschappen');
+  const r = ranked(i, 'subcategory', 'boodschappen', i.current);
+  return (g?.children ?? []).filter((c) => !c.noReceipt).map((c) => {
+    const row = r.find((x) => x.key === c.key);
+    return { name: c.label, cents: c.totalCents, pct: Math.round(c.shareOfParent * 100), delta: deltaOf(i, row), trend: TREND[row?.trend ?? 'stable'], discretionary: !!c.discretionary };
+  });
 }
 
-export async function getProduct(_db: Db, _sub: string, _productName: string, demo: boolean): Promise<typeof demoAnalytics.product> {
-  return analyticsFor(demo).product;
+/** The groceries level-2 remainder ("Zonder bon"): bank spend no linked receipt explains. */
+export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean): Promise<{ cents: number; pct: number }> {
+  if (demo) return analyticsFor(demo).withoutReceipt;
+  const g = spendTree(await loadAnalyticsInput(db, cycle)).find((n) => n.key === 'boodschappen');
+  const rest = g?.children?.find((c) => c.noReceipt);
+  return rest ? { cents: rest.totalCents, pct: Math.round(rest.shareOfParent * 100) } : { cents: 0, pct: 0 };
 }
 
-export async function getMovers(_db: Db, _cycle: Cycle, demo: boolean): Promise<{ up: typeof demoAnalytics.moversUp; down: typeof demoAnalytics.moversDown }> {
+/** InsightsSubcategory's headline extras: receipts with this subcategory this cycle, and the median of the
+ *  earlier cycles (null before there is any). */
+export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string, demo: boolean): Promise<{ visits: number; medianCents: number | null } | undefined> {
+  if (demo) {
+    const name = analyticsFor(demo).subcats.find((s) => slugify(s.name) === subSlug)?.name;
+    return name ? analyticsFor(demo).subcategoryExtras[name] : undefined;
+  }
+  const i = await loadAnalyticsInput(db, cycle);
+  const row = ranked(i, 'subcategory', 'boodschappen', i.current).find((r) => r.key === subSlug);
+  return { visits: receiptsIn(i, (l) => subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
+}
+
+export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle): Promise<typeof demoAnalytics.products> {
+  if (demo || !cycle) return analyticsFor(demo).products;
+  const i = await loadAnalyticsInput(db, cycle);
+  return ranked(i, 'product', sub, i.current).map((r) => ({ name: r.label, buys: r.count, cents: r.totalCents, delta: deltaOf(i, r), trend: TREND[r.trend] }));
+}
+
+export type ProductDetail = typeof demoAnalytics.product & { latestItem?: { id: number; receiptId: number; name: string; priceCents: number; product: string } | null };
+
+const PRICE_LABEL: Record<string, [string, string]> = { kg: ['Kiloprijs nu', 'Kiloprijs 6 periodes geleden'], l: ['Literprijs nu', 'Literprijs 6 periodes geleden'], pc: ['Stukprijs nu', 'Stukprijs 6 periodes geleden'] };
+const qtyNl = (q: number) => String(Math.round(q * 100) / 100).replace('.', ',');
+const pctNl = (p: number) => (Math.round(p) === 0 ? '± 0 %' : `${p > 0 ? '+' : '−'} ${Math.abs(Math.round(p))} %`);
+
+export async function getProduct(db: Db, sub: string, productName: string, demo: boolean, cycle?: Cycle): Promise<ProductDetail> {
+  if (demo || !cycle) return analyticsFor(demo).product;
+  const i = await loadAnalyticsInput(db, cycle);
+  // A product not bought this cycle still has its page (from the previous cycle's ranking).
+  const r = ranked(i, 'product', sub, i.current).find((x) => slugify(x.key) === slugify(productName))
+    ?? ranked(i, 'product', sub, i.current - 1).find((x) => slugify(x.key) === slugify(productName));
+  if (!r) return { ...EMPTY_ANALYTICS.product, latestItem: null };
+  const key = r.key;
+  const now = ranked(i, 'product', sub, i.current).find((x) => x.key === key);
+  const p = patterns(i, 'product', key, i.current);
+  const unit = p.perBuy.unit ?? r.unit ?? 'pc';
+  const [nowLabel, agoLabel] = PRICE_LABEL[unit] ?? PRICE_LABEL.pc;
+  const maxStore = Math.max(0, ...p.storeSplit.map((s) => s.totalCents));
+  const buys = now?.count ?? 0;
+  const line = i.items.find((l) => l.productName === key);
+  const [latest] = await db
+    .select({ id: receiptItems.id, receiptId: receiptItems.receiptId, name: receiptItems.name, priceCents: receiptItems.lineTotalCents })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(eq(receiptItems.productId, line?.productId ?? -1))
+    .orderBy(desc(receipts.purchasedAt), desc(receiptItems.id))
+    .limit(1);
+  return {
+    name: key,
+    sub: line?.subcategoryName ?? '',
+    cents: now?.totalCents ?? 0,
+    delta: `${delta(now?.deltaPrevCents ?? -r.totalCents)} vs vorige periode · ${TREND_NL[now?.trend ?? 'falling']}`,
+    series: (now ?? r).sparkline.map((c) => c / 100),
+    kiloprijsNuCents: p.unitPriceNowCents ?? 0,
+    pattern: [
+      ['Gekocht', `${buys}× deze periode${p.typicalWeekday != null ? ` · meestal ${WEEKDAY_NL[p.typicalWeekday]}` : ''}`],
+      ['Per keer', p.perBuy.quantity != null ? `${qtyNl(p.perBuy.quantity)} ${unit === 'pc' ? 'st' : unit} · ${formatCents(p.perBuy.cents)}` : formatCents(p.perBuy.cents)],
+      [nowLabel, p.unitPriceNowCents != null ? formatCents(p.unitPriceNowCents) : '—'],
+      [agoLabel, p.unitPrice6AgoCents != null ? `${formatCents(p.unitPrice6AgoCents)}${p.priceDriftPct != null ? ` · ${pctNl(p.priceDriftPct)}` : ''}` : '—'],
+      ['Vorig jaar deze maand', p.sameMonthLastYearCents ? formatCents(p.sameMonthLastYearCents) : '—'],
+    ],
+    stores: p.storeSplit.map((s, n) => ({ name: s.store, fraction: maxStore ? Math.round((s.totalCents / maxStore) * 10000) / 10000 : 0, perKg: s.unitPriceCents != null ? formatCents(s.unitPriceCents) : '—', colorKey: STORE_COLORS[n % STORE_COLORS.length] })),
+    latestItem: latest ? { ...latest, product: key } : null,
+  };
+}
+
+export async function getMovers(db: Db, cycle: Cycle, demo: boolean): Promise<{ up: typeof demoAnalytics.moversUp; down: typeof demoAnalytics.moversDown }> {
   const a = analyticsFor(demo);
-  return { up: a.moversUp, down: a.moversDown };
+  if (demo) return { up: a.moversUp, down: a.moversDown };
+  const i = await loadAnalyticsInput(db, cycle);
+  const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
+  const catOf = new Map<string, string>();
+  for (const l of i.items) {
+    catOf.set(subKey(l.subcategoryName), l.categoryKey);
+    if (l.productName) catOf.set(l.productName, l.categoryKey);
+  }
+  for (const t of i.transactions) if (t.subcategoryName) catOf.set(subKey(t.subcategoryName), t.categoryKey);
+  const row = (r: Ranked) => {
+    const cat = catOf.get(r.key) ?? 'overig';
+    return { name: r.label, category: names.get(cat) ?? cat, deltaCents: r.deltaPrevCents, colorKey: cat };
+  };
+  const m = movers(i, i.current);
+  return { up: m.up.map(row), down: m.down.map(row) };
 }
 
-export async function getComparison(_db: Db, _cycle: Cycle, _mode: 'previous' | 'year' | 'median', demo: boolean): Promise<Record<string, number>> {
-  return analyticsFor(demo).prev;
+/** Spend per category in the cycle to compare with: the previous one, the same one a year ago, or the
+ *  median of the earlier cycles that have data (at most six). */
+export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'year' | 'median', demo: boolean): Promise<Record<string, number>> {
+  if (demo) return analyticsFor(demo).prev;
+  const i = await loadAnalyticsInput(db, cycle);
+  const start = dataStart(i);
+  if (mode === 'previous') return i.current - 1 >= start ? totalsBy(i, 'category', null, i.current - 1) : {};
+  if (mode === 'year') return i.current - 12 >= start ? totalsBy(i, 'category', null, i.current - 12) : {};
+  const earlier = Array.from({ length: 6 }, (_, n) => i.current - 1 - n).filter((c) => c >= start).map((c) => totalsBy(i, 'category', null, c));
+  const out: Record<string, number> = {};
+  for (const key of new Set(earlier.flatMap((t) => Object.keys(t)))) {
+    const m = median(earlier.map((t) => t[key] ?? 0));
+    if (m) out[key] = m;
+  }
+  return out;
 }
 
 export async function getLeaks(_db: Db, _cycle: Cycle, demo: boolean): Promise<LeakInput[]> {

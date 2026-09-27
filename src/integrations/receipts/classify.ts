@@ -1,0 +1,155 @@
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { receiptItems, receipts } from '@/data/schema';
+import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
+import { recordCorrection } from '@/data/repos/rules';
+import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
+import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
+import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
+import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
+import { log } from '@/lib/log';
+
+export interface ClassifiedItem { nameNorm: string; productId: number; subcategoryId: number; confidence: number; source: 'alias' | 'llm' }
+export interface ItemInput { receiptItemId: number; name: string; store: string | null; priceCents: number }
+
+// Build spec §26.2 / §27.1: below REVIEW the item asks the owner; ≤ 100 names per request.
+const REVIEW = 0.7;
+const BATCH = 100;
+// A near-duplicate product merges only within one subcategory and only for names long enough that two
+// edits cannot turn one food into another ("ui" → "ei").
+const MERGE_DISTANCE = 2;
+const MERGE_MIN_LENGTH = 5;
+const SKIP: LlmError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
+const GROCERY = SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name);
+const PLAIN_HYPHEN = (s: string) => s.replace(/[‐-―]/g, '-').trim();
+
+type Subs = Map<string, number>; // subcategory name → id
+async function grocerySubcategories(db: Db): Promise<Subs> {
+  const out: Subs = new Map();
+  for (const name of GROCERY) {
+    const id = await subcategoryByName(db, 'boodschappen', name);
+    if (id != null) out.set(name, id);
+  }
+  return out;
+}
+
+async function writeItem(db: Db, id: number, rawName: string, v: { productId: number | null; canonicalName: string | null; subcategory: string; subcategoryId: number; source: 'alias' | 'llm'; review: boolean; unit?: Unit | null; quantity?: number | null }) {
+  const q = extractQuantity(rawName) ?? (v.quantity != null && v.unit ? { quantity: v.quantity, unit: v.unit } : null);
+  await db.update(receiptItems).set({
+    productId: v.productId, canonicalName: v.canonicalName, subcategoryId: v.subcategoryId, itemKind: itemKindOf(v.subcategory), kindSource: v.source,
+    quantityNorm: q?.quantity ?? null, unitNorm: q?.unit ?? null, needsReview: v.review ? 1 : 0,
+  }).where(eq(receiptItems.id, id));
+}
+
+// The product an answer names: an existing one when equal or a near-duplicate in the same subcategory, else new.
+async function resolveProduct(db: Db, canonical: string, subcategoryId: number, unit: Unit | null): Promise<{ id: number; canonicalName: string; subcategoryId: number }> {
+  const all = await listProducts(db);
+  const same = all.find((p) => p.canonicalName === canonical)
+    ?? all.find((p) => p.subcategoryId === subcategoryId && Math.min(p.canonicalName.length, canonical.length) >= MERGE_MIN_LENGTH && levenshtein(p.canonicalName, canonical) <= MERGE_DISTANCE);
+  if (same) return same;
+  return { id: await upsertProduct(db, canonical, subcategoryId, unit), canonicalName: canonical, subcategoryId };
+}
+
+/**
+ * §26.2 steps 1–4: normalise, alias hit (no LLM), misses batched per store to the LLM with the subcategory
+ * list and the known products; confidence < 0.7 or an unknown subcategory → review. An unreachable or
+ * unconfigured LLM leaves the misses unclassified for classifyPending to retry.
+ */
+export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ classified: number; needsReview: number; llmCalls: number }> {
+  const out = { classified: 0, needsReview: 0, llmCalls: 0 };
+  if (!items.length) return out;
+  const subs = await grocerySubcategories(db);
+  const nameOfSub = new Map([...subs].map(([n, id]) => [id, n]));
+  const misses: (ItemInput & { norm: string })[] = [];
+  for (const it of items) {
+    const norm = nameNorm(it.name);
+    const hit = norm ? await findAlias(db, norm) : null;
+    if (!hit) { misses.push({ ...it, norm }); continue; }
+    await writeItem(db, it.receiptItemId, it.name, { productId: hit.productId, canonicalName: hit.canonicalName, subcategory: nameOfSub.get(hit.subcategoryId) ?? '', subcategoryId: hit.subcategoryId, source: 'alias', review: false });
+    out.classified++;
+  }
+
+  const byStore = new Map<string, typeof misses>();
+  for (const m of misses) byStore.set(m.store ?? '', [...(byStore.get(m.store ?? '') ?? []), m]);
+  for (const [store, group] of byStore) {
+    for (let i = 0; i < group.length; i += BATCH) {
+      const batch = group.slice(i, i + BATCH);
+      const known: Record<string, string[]> = {};
+      for (const p of await listProducts(db)) {
+        const n = nameOfSub.get(p.subcategoryId);
+        if (n) (known[n] ??= []).push(p.canonicalName);
+      }
+      const uniq = [...new Map(batch.map((b) => [b.norm, { name_norm: b.norm, name: b.name, price_cents: b.priceCents }])).values()];
+      let answer: ItemMapRow[];
+      try {
+        out.llmCalls++;
+        answer = (await complete(db, 'itemKinds', buildItemMessages({ store: store || null, items: uniq, subcategories: GROCERY, knownProducts: known }), { json: true, schema: ItemMapSchema, promptVersion: ITEM_PRODUCTS_PROMPT.version, maxTokens: 80 * uniq.length + 200, fetchImpl: opts.fetchImpl })).data;
+      } catch (e) {
+        if (e instanceof LlmError && SKIP.includes(e.code)) { out.llmCalls--; return out; }
+        // Invalid output twice (the adapter already retried once): these items ask the owner.
+        log.warn('itemKinds gave up', { code: e instanceof LlmError ? e.code : String(e) });
+        await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, batch.map((b) => b.receiptItemId)));
+        out.needsReview += batch.length;
+        continue;
+      }
+      const byNorm = new Map(answer.map((a) => [a.name_norm, a]));
+      for (const it of batch) {
+        const a = byNorm.get(it.norm);
+        if (!a) continue; // left for the next run
+        const subName = PLAIN_HYPHEN(a.subcategory);
+        const subId = subs.get(subName);
+        const unknown = subs.get('Onbekend')!;
+        if (subId == null || subName === 'Onbekend' || !a.product_canonical) {
+          const review = subId == null || subName === 'Onbekend' || a.confidence < REVIEW;
+          await writeItem(db, it.receiptItemId, it.name, { productId: null, canonicalName: null, subcategory: subId == null ? 'Onbekend' : subName, subcategoryId: subId ?? unknown, source: 'llm', review, unit: a.unit, quantity: a.quantity });
+          out.classified++;
+          if (review) out.needsReview++;
+          continue;
+        }
+        const canonical = nameNorm(a.product_canonical);
+        const p = await resolveProduct(db, canonical, subId, a.unit ?? null);
+        await upsertAlias(db, it.norm, p.id, it.store, 'llm');
+        // A manual alias made meanwhile (or before) wins over this answer.
+        const owner = await findAlias(db, it.norm);
+        const product = owner && owner.source === 'manual' ? { id: owner.productId, canonicalName: owner.canonicalName, subcategoryId: owner.subcategoryId } : p;
+        const review = owner?.source !== 'manual' && a.confidence < REVIEW;
+        await writeItem(db, it.receiptItemId, it.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: nameOfSub.get(product.subcategoryId) ?? subName, subcategoryId: product.subcategoryId, source: 'llm', review, unit: a.unit, quantity: a.quantity });
+        out.classified++;
+        if (review) out.needsReview++;
+      }
+    }
+  }
+  return out;
+}
+
+/** Items never classified (an LLM that was away): retried after each sync. Items waiting on review are left. */
+export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch } = {}): Promise<void> {
+  const rows = await db
+    .select({ id: receiptItems.id, name: receiptItems.name, price: receiptItems.lineTotalCents, store: receipts.merchant })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0), ne(receipts.status, 'needs_review')));
+  await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price })), opts);
+}
+
+/** §26.2 step 5: the owner picks the product; the alias becomes `manual` and every item with that name follows. */
+export async function correctItem(db: Db, receiptItemId: number, productCanonical: string, subcategoryId: number): Promise<{ reapplied: number }> {
+  const [item] = await db.select().from(receiptItems).where(eq(receiptItems.id, receiptItemId));
+  if (!item) return { reapplied: 0 };
+  const norm = nameNorm(item.name);
+  const canonical = nameNorm(productCanonical);
+  const productId = await upsertProduct(db, canonical, subcategoryId, extractQuantity(item.name)?.unit ?? null);
+  await upsertAlias(db, norm, productId, null, 'manual');
+  await recordCorrection(db, { task: 'itemKinds', input: JSON.stringify({ name: item.name, name_norm: norm }), wrongOutput: JSON.stringify({ product: item.canonicalName, subcategoryId: item.subcategoryId }), rightOutput: JSON.stringify({ product: canonical, subcategoryId }) });
+  const subName = (await grocerySubcategoryName(db, subcategoryId)) ?? '';
+  const same = (await db.select({ id: receiptItems.id, name: receiptItems.name }).from(receiptItems)).filter((r) => nameNorm(r.name) === norm);
+  for (const r of same) {
+    await db.update(receiptItems).set({ productId, canonicalName: canonical, subcategoryId, itemKind: itemKindOf(subName), kindSource: 'manual', needsReview: 0 }).where(eq(receiptItems.id, r.id));
+  }
+  return { reapplied: same.length };
+}
+
+async function grocerySubcategoryName(db: Db, id: number): Promise<string | null> {
+  for (const [n, sid] of await grocerySubcategories(db)) if (sid === id) return n;
+  return null;
+}

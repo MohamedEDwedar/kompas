@@ -435,3 +435,29 @@ screens that show them are built (the prototype is the source of truth, so the p
   mid-cycle leak alert waits for Phase 6a's alert copy and rules.
 - **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending.** The hand check is
   `docs/superpowers/phase-3-acceptance.md` (Diagnose → Kopieer periodecijfers).
+
+## 2026-09-27 — Phase 4: receipts, items, liabilities, automatic backup
+
+- **Scan (F12, §9).** Photo(s) → vision JSON (`receiptVision@v1`, §27.3 verbatim) → the validation ladder
+  (sum within 5 cents; one line off → that line to review; else one re-read with the hint; else review) →
+  one receipt row → item classification → matching to the bank debit (±3 days, ±1 cent, merchant by name
+  or two edits; one match 1.0, several the nearest 0.6). Only reading can fail a scan; a missing debit is
+  matched again after the next import. Scanning runs on Android; the web build is the demo.
+- **Items (F35, §26.2).** Names are normalised (lowercase, accents, HV/VV/MV/BIO/VRS, sizes and counts
+  dropped), aliases answer without the LLM, misses go ≤ 100 per store to `itemProducts@v1` (§27.4
+  verbatim) with the known products; a near-duplicate product merges only within one subcategory and for
+  names of five letters or more ("ui" is not "ei"). An owner's correction is a manual alias that wins over
+  any later LLM answer and is re-applied to every item with the same name.
+- **Insights on real data.** The engine reads the last 13 payday cycles; cycles before the first data are
+  not history (no zero medians or false "stijgend" on a new install); the tree always sums to the bank
+  total, with "zonder bon" as the remainder. The demo keeps its reference-backed figures.
+- **Liabilities (§24.3).** Debits in "openstaand" (Klarna, Riverty, AfterPay, in3, ICS) are instalments: the
+  first creates the provider's liability and asks for its balance; each lowers it once. A purchase counts as
+  spend on the day it is bought and raises the balance, so instalments are never spend again.
+- **Automatic backup.** After an import, at most once a day, when a folder and a remembered passphrase exist;
+  14 kept; a failure is logged and never fails the import.
+- **Phase 4 eval — not run yet.** It needs the owner's provider key and the ten real receipt photos
+  (`tests/fixtures/receipts/NN-*/image.jpg` + `expected.json`). Run
+  `npx tsx tools/llm-eval.ts --task receipt --provider <id> --key <key> --model <vision model>` and
+  `--task items`, and paste the summaries here. Fewer than 8 of 10 totals → add contrast preprocessing or
+  send the 2000 px variant before accepting the phase.

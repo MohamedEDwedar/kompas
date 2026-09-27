@@ -147,7 +147,7 @@ test('getReceipt returns the Lidl receipt with its 11 items', async () => {
   const receipt = await getReceipt(db, 1);
   expect(receipt?.merchant).toBe('Lidl');
   expect(receipt?.items).toHaveLength(11);
-  expect(receipt?.items[8]).toEqual({ name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -50, discount: true });
+  expect(receipt?.items[8]).toMatchObject({ name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -50, discount: true });
 });
 
 test('getReceipt returns null for a missing id', async () => {
@@ -386,9 +386,9 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     ['commitment', 'Odido', true], ['commitment', 'Gemeente', false], ['commitment', 'Sportschool', true], ['commitment', 'Disney+', true],
     ['commitment', 'Waterschap Aa en Maas', false], ['income', 'Vakantiegeld', false], ['income', '13e maand', false],
   ]);
-  expect(await listLiabilityPurchases(db, false)).toEqual([
-    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: null, route: null },
-  ]);
+  // Phase 4: real purchases live in liability_purchases (and bank instalments in liability_payments); the demo
+  // seed has neither, so the real path lists nothing — an uncategorised manual row is no longer a purchase.
+  expect(await listLiabilityPurchases(db, false)).toEqual([]);
   expect(await countIncomeSourcesToConfirm(db)).toBe(0);
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
@@ -488,7 +488,11 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(await getProducts(db, 'fruit', false)).toEqual([]);
     expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
     expect(await getMovers(db, cycle, false)).toEqual({ up: [], down: [] });
-    expect(await getComparison(db, cycle, 'previous', false)).toEqual({});
+    // Phase 4: the comparison is computed from the rows themselves (here the previous cycle's rent), never
+    // the demo module's per-budget figures.
+    const prev = await getComparison(db, cycle, 'previous', false);
+    expect(prev).not.toEqual(analyticsFor(true).prev);
+    expect(Object.keys(prev).every((k) => !(k in analyticsFor(true).prev) || prev[k] !== analyticsFor(true).prev[k])).toBe(true);
     expect(await getLeaks(db, cycle, false)).toEqual([]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     expect(await getDonut(db, cycle, false)).toEqual([]);

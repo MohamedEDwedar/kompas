@@ -49,6 +49,8 @@ export const transactions = sqliteTable('transactions', {
   refundedAt: text('refunded_at'),
   // Which categorise prompt set the category when categorySource is 'llm' (build spec §27.1), else null.
   promptVersion: text('prompt_version'),
+  // Phase 4: the second taxonomy level, when a rule or a receipt says it.
+  subcategoryId: integer('subcategory_id').references((): AnySQLiteColumn => subcategories.id),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('transactions_booking_date_idx').on(t.bookingDate),
@@ -66,6 +68,7 @@ export const merchantRules = sqliteTable('merchant_rules', {
   confidence: real('confidence').notNull(),
   source: text('source', { enum: ['seed', 'llm', 'manual'] }).notNull(),
   promptVersion: text('prompt_version'),                // set when source is 'llm'
+  subcategoryId: integer('subcategory_id').references((): AnySQLiteColumn => subcategories.id), // Phase 4
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
@@ -104,6 +107,12 @@ export const receiptItems = sqliteTable('receipt_items', {
   }),
   categoryId: integer('category_id').references(() => categories.id),
   kindSource: text('kind_source'),
+  // Phase 4: the product tree (build spec §26) and the normalised quantity for price-per-unit.
+  productId: integer('product_id').references((): AnySQLiteColumn => products.id),
+  subcategoryId: integer('subcategory_id').references((): AnySQLiteColumn => subcategories.id),
+  quantityNorm: real('quantity_norm'),
+  unitNorm: text('unit_norm'),
+  needsReview: integer('needs_review').notNull().default(0),
 }, (t) => [
   index('receipt_items_receipt_id_idx').on(t.receiptId),
 ]);
@@ -286,6 +295,32 @@ export const liabilities = sqliteTable('liabilities', {
   initials: text('initials'),
 });
 
+// Phase 4 (§24.3): a buy-now-pay-later purchase — its spend counts when bought (a manual transaction), the
+// liability's balance carries what is still owed.
+export const liabilityPurchases = sqliteTable('liability_purchases', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  liabilityId: integer('liability_id').notNull().references(() => liabilities.id),
+  merchant: text('merchant').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  plan: text('plan', { enum: ['pay_later_30', 'in_3', 'financing'] }).notNull(),
+  firstDue: text('first_due'),
+  instalments: integer('instalments').notNull(),
+  remainingCents: integer('remaining_cents').notNull(),
+  source: text('source', { enum: ['manual', 'mail', 'bank'] }).notNull(),
+  transactionId: integer('transaction_id').references((): AnySQLiteColumn => transactions.id),
+  categoryId: integer('category_id').references(() => categories.id),
+  createdAt: text('created_at').notNull(),
+});
+
+// One row per instalment debit seen on the bank (idempotent on the transaction).
+export const liabilityPayments = sqliteTable('liability_payments', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  liabilityId: integer('liability_id').notNull().references(() => liabilities.id),
+  transactionId: integer('transaction_id').notNull().unique().references((): AnySQLiteColumn => transactions.id),
+  amountCents: integer('amount_cents').notNull(),
+  date: text('date').notNull(),
+});
+
 export const contracts = sqliteTable('contracts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   label: text('label').notNull(),
@@ -375,7 +410,37 @@ export const llmCalls = sqliteTable('llm_calls', {
   createdAt: text('created_at').notNull(),
 });
 
+// Phase 4 (build spec §26): category → subcategory → product; aliases map a normalised receipt line to a product.
+export const subcategories = sqliteTable('subcategories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  categoryId: integer('category_id').notNull().references(() => categories.id),
+  name: text('name').notNull(),
+  discretionary: integer('discretionary').notNull().default(0),
+  seeded: integer('seeded').notNull().default(1),
+}, (t) => [uniqueIndex('subcategories_cat_name').on(t.categoryId, t.name)]);
+
+export const products = sqliteTable('products', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  subcategoryId: integer('subcategory_id').notNull().references(() => subcategories.id),
+  canonicalName: text('canonical_name').notNull().unique(),
+  unit: text('unit', { enum: ['kg', 'l', 'pc'] }),
+  createdAt: text('created_at').notNull(),
+});
+
+export const productAliases = sqliteTable('product_aliases', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  productId: integer('product_id').notNull().references(() => products.id),
+  nameNorm: text('name_norm').notNull().unique(),
+  store: text('store'),
+  source: text('source', { enum: ['llm', 'manual'] }).notNull(),
+});
+
 export const schema = {
+  liabilityPurchases,
+  liabilityPayments,
+  subcategories,
+  products,
+  productAliases,
   accounts,
   categories,
   transactions,

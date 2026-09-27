@@ -1,0 +1,5 @@
+[
+  { "name_norm": "biologisch bananen", "product_canonical": "bananen", "subcategory": "Fruit", "unit": "kg", "quantity": null, "confidence": 0.9 },
+  { "name_norm": "doritos nacho", "product_canonical": "tortilla chips", "subcategory": "Snacks & zoet", "unit": "pc", "quantity": null, "confidence": 0.85 },
+  { "name_norm": "onleesbaar", "product_canonical": null, "subcategory": "Onbekend", "unit": null, "quantity": null, "confidence": 0.4 }
+]

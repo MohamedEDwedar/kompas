@@ -20,6 +20,7 @@ import { AiTest } from '../AiTest';
 import { ContractEdit } from '../ContractEdit';
 import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
+import { PurchaseAdd } from '../PurchaseAdd';
 import { ProvisionEdit } from '../ProvisionEdit';
 import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
@@ -37,6 +38,15 @@ jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday')
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+// Phase 4: ItemEdit and LinkReceipt store through these outside demo (the repos have their own tests).
+const mockSaveItem = jest.fn(async (_v: unknown) => ({ reapplied: 0 }));
+const mockLink = jest.fn(async (_v: unknown) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }) }));
+const mockItemContext = jest.fn((_id: number | undefined) => ({ data: undefined as unknown }));
+jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | undefined) => mockItemContext(id) }));
+const mockSetBalance = jest.fn(async (_v: unknown) => undefined);
+const mockAddPurchase = jest.fn(async (_v: unknown) => 1);
+jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateAsync: mockSetBalance }), useAddPurchase: () => ({ mutateAsync: mockAddPurchase }) }));
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
@@ -614,4 +624,79 @@ test('outside demo CategoryPicker saves the pick through useSetCategory and toas
   await fireEvent.press(getByText('Clothing'));
   expect(mockSetCategory).toHaveBeenCalledWith({ txId: 101, categoryId: 6, applyToEarlier: true });
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 3 earlier transactions'));
+});
+
+// Phase 4: outside demo ItemEdit edits one stored line.
+test('outside demo ItemEdit shows the line, its alias count and the same-named items, and saves a correction', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Vlees & vis', aliasCount: 2, sameName: 3 } });
+  const { getByText, getByLabelText } = await renderSheet(<ItemEdit itemId={7} receiptId={1} name="KIPFILET 600G" priceCents={649} product="kipfilet" />);
+  expect(mockItemContext).toHaveBeenCalledWith(7);
+  expect(getByText('2 aliases')).toBeTruthy();
+  expect(getByText('Also applied to 3 earlier items with the same name.')).toBeTruthy();
+  await fireEvent.changeText(getByLabelText('Product'), 'kippendij');
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 7, name: 'KIPFILET 600G', lineTotalCents: 649, product: { canonical: 'kippendij', subcategory: 'Vlees & vis' } });
+  expect(useOverlay.getState().toast?.text).toBe('Item saved');
+});
+
+test('outside demo ItemEdit without a product change saves only the name and price', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Fruit', aliasCount: 1, sameName: 0 } });
+  const { getByText, queryByText } = await renderSheet(<ItemEdit itemId={8} receiptId={1} name="Bananen" priceCents={179} product="banaan" />);
+  expect(queryByText(/earlier item/)).toBeNull();
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 8, name: 'Bananen', lineTotalCents: 179 });
+});
+
+test('outside demo ItemEdit: picking another subcategory is a correction too', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Fruit', aliasCount: 1, sameName: 0 } });
+  const { getByText } = await renderSheet(<ItemEdit itemId={8} receiptId={1} name="Bananen" priceCents={179} product="banaan" />);
+  await fireEvent.press(getByText('Vegetables'));
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 8, name: 'Bananen', lineTotalCents: 179, product: { canonical: 'banaan', subcategory: 'Groente' } });
+});
+
+test('outside demo LinkReceipt from a transaction lists receipts around its date and links one', async () => {
+  mockLink.mockClear();
+  (useUnlinkedReceipts as jest.Mock).mockClear();
+  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDateNl="24 aug" />);
+  expect(useUnlinkedReceipts).toHaveBeenCalledWith('2026-08-24', 3);
+  await fireEvent.press(getByText('Jumbo, 8 items'));
+  expect(mockLink).toHaveBeenCalledWith({ receiptId: expect.any(Number), transactionId: 5 });
+  expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
+});
+
+// Phase 4: outside demo the liability sheets store what the owner enters.
+test('outside demo LiabilityEdit edits that liability and saves the balance, instalment and day', async () => {
+  mockSetBalance.mockClear();
+  const { getByText, getByLabelText, getAllByLabelText } = await renderSheet(<LiabilityEdit liabilityId={4} label="Riverty" currentBalanceCents={0} instalmentCents={5000} dueDay={null} firstPaymentDate="2026-09-02" />);
+  expect(getByText('Riverty')).toBeTruthy();
+  expect(getByText('First payment seen on 2 Sep. What is still outstanding?')).toBeTruthy();
+  await fireEvent.changeText(getAllByLabelText('Amount')[0], '150,00');
+  await fireEvent.changeText(getByLabelText('Day of the month'), '2');
+  await fireEvent.press(getByText('Save'));
+  expect(mockSetBalance).toHaveBeenCalledWith({ liabilityId: 4, cents: 15000, instalmentCents: 5000, dueDay: 2 });
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
+});
+
+test('outside demo PurchaseAdd adds a Klarna purchase in the chosen category and plan', async () => {
+  mockAddPurchase.mockClear();
+  const { getByText, getByLabelText } = await renderSheet(<PurchaseAdd />);
+  await fireEvent.changeText(getByLabelText('Shop'), 'Zalando');
+  await fireEvent.changeText(getByLabelText('Amount'), '90,00');
+  await fireEvent.press(getByText('In 3 parts'));
+  await fireEvent.press(getByText('Clothing'));
+  await fireEvent.press(getByText('Add'));
+  expect(mockAddPurchase).toHaveBeenCalledWith({ merchant: 'Zalando', amountCents: 9000, plan: 'in_3', categoryKey: 'kleding' });
+  expect(useOverlay.getState().toast?.text).toBe('Purchase added');
+});
+
+test('outside demo PurchaseAdd without a shop or amount says what is missing', async () => {
+  mockAddPurchase.mockClear();
+  const { getByText } = await renderSheet(<PurchaseAdd />);
+  await fireEvent.press(getByText('Add'));
+  expect(mockAddPurchase).not.toHaveBeenCalled();
+  expect(getByText('Enter an amount.')).toBeTruthy();
 });

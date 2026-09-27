@@ -1,0 +1,12 @@
+[
+  { "name": "BIO HV MELK 1L", "store": "Albert Heijn", "price_cents": 159, "expected": { "subcategory": "Zuivel & eieren", "product": "halfvolle melk" } },
+  { "name": "BANANEN", "store": "Lidl", "price_cents": 210, "expected": { "subcategory": "Fruit", "product": "banaan" } },
+  { "name": "3 x CHIPS PAPRIKA", "store": "Lidl", "price_cents": 687, "expected": { "subcategory": "Snacks & zoet", "product": "paprika chips" } },
+  { "name": "COLA ZERO 1,5L", "store": "Jumbo", "price_cents": 189, "expected": { "subcategory": "Frisdrank & koffie", "product": "cola" } },
+  { "name": "KIPFILET 600G", "store": "Albert Heijn", "price_cents": 699, "expected": { "subcategory": "Vlees & vis", "product": "kipfilet" } },
+  { "name": "VOLKOREN BROOD", "store": "Jumbo", "price_cents": 219, "expected": { "subcategory": "Brood", "product": "volkoren brood" } },
+  { "name": "HEINEKEN 6X33CL", "store": "Albert Heijn", "price_cents": 649, "expected": { "subcategory": "Alcohol", "product": "bier" } },
+  { "name": "PIZZA SALAMI", "store": "Lidl", "price_cents": 349, "expected": { "subcategory": "Kant-en-klaar", "product": "pizza" } },
+  { "name": "WASMIDDEL COLOR", "store": "Kruidvat", "price_cents": 799, "expected": { "subcategory": "Huishouden", "product": "wasmiddel" } },
+  { "name": "STATIEGELD", "store": "Jumbo", "price_cents": 25, "expected": { "subcategory": "Statiegeld & korting", "product": null } }
+]

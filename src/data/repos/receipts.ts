@@ -1,6 +1,9 @@
 import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
-import { receiptItems, receipts } from '../schema';
+import { receiptItems, receipts, transactions } from '../schema';
+import { getClock } from '@/lib/clock';
+import { addDays } from '@/lib/dateMath';
+import { nameNorm } from '@/normalise/item';
 
 export interface ReceiptDetail {
   id: number;
@@ -8,8 +11,10 @@ export interface ReceiptDetail {
   store: string | null;
   purchasedAt: string;
   totalCents: number;
-  items: { name: string; qty: number; kind: string | null; priceCents: number; discount: boolean }[];
+  items: { id: number; name: string; qty: number; kind: string | null; priceCents: number; discount: boolean; needsReview: boolean; productId: number | null; subcategoryId: number | null; canonicalName: string | null }[];
   transactionId: number | null;
+  status: 'parsed' | 'needs_review' | 'confirmed';
+  imagePath: string | null;
 }
 
 export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | null> {
@@ -28,12 +33,19 @@ export async function getReceipt(db: Db, id: number): Promise<ReceiptDetail | nu
     purchasedAt: r.purchasedAt,
     totalCents: r.totalCents,
     transactionId: r.transactionId,
+    status: r.status,
+    imagePath: r.imagePath,
     items: items.map((i) => ({
+      id: i.id,
       name: i.name,
       qty: i.qty,
       kind: i.itemKind,
       priceCents: i.lineTotalCents,
       discount: i.discountCents > 0,
+      needsReview: i.needsReview === 1,
+      productId: i.productId,
+      subcategoryId: i.subcategoryId,
+      canonicalName: i.canonicalName,
     })),
   };
 }
@@ -68,4 +80,80 @@ export async function listUnlinkedReceipts(db: Db): Promise<UnlinkedReceipt[]> {
 export async function countReceiptsSince(db: Db, source: 'photo' | 'lidl' | 'ah' | 'jumbo', since: string): Promise<number> {
   const [row] = await db.select({ n: count() }).from(receipts).where(and(eq(receipts.source, source), gte(receipts.purchasedAt, since)));
   return row?.n ?? 0;
+}
+
+/** Link a receipt and a bank debit both ways (§9.1). The receipt side is written first: a failure in
+ *  between leaves a linked receipt, which the rematch step no longer revisits, never a claimed debit. */
+export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number): Promise<void> {
+  await db.update(receipts).set({ transactionId, matchConfidence: confidence }).where(eq(receipts.id, receiptId));
+  await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
+}
+
+export interface NewReceipt { source: 'photo' | 'lidl' | 'ah' | 'jumbo'; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; status: 'parsed' | 'needs_review' }
+export interface NewReceiptItem { name: string; qty: number; unitPriceCents: number | null; lineTotalCents: number; discountCents: number; needsReview?: boolean }
+
+/** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
+export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
+  const [row] = await db.insert(receipts).values({ ...r, createdAt: getClock()().toISOString() }).returning({ id: receipts.id });
+  const itemIds: number[] = [];
+  for (const i of items) {
+    const [it] = await db.insert(receiptItems).values({ receiptId: row.id, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }).returning({ id: receiptItems.id });
+    itemIds.push(it.id);
+  }
+  return { id: row.id, itemIds };
+}
+
+/** The owner's edit of one line (ReceiptReview → ItemEdit). */
+export async function updateItem(db: Db, id: number, patch: { name: string; lineTotalCents: number }): Promise<void> {
+  const [row] = await db.update(receiptItems).set(patch).where(eq(receiptItems.id, id)).returning({ receiptId: receiptItems.receiptId });
+  if (row) await syncManualTotal(db, row.receiptId);
+}
+
+/** "+ Artikel toevoegen": an empty line the owner fills in. */
+export async function addItem(db: Db, receiptId: number): Promise<number> {
+  const [row] = await db.insert(receiptItems).values({ receiptId, name: '', lineTotalCents: 0 }).returning({ id: receiptItems.id });
+  return row.id;
+}
+
+/** "Handmatig invoeren" after a failed read: an empty receipt that keeps the photo; the owner adds the lines. */
+export async function insertManualReceipt(db: Db, imagePath: string | null, purchasedAt: string): Promise<number> {
+  const { id } = await insertReceipt(db, { source: 'photo', merchant: '', store: null, purchasedAt, totalCents: 0, imagePath, rawJson: null, status: 'needs_review' }, []);
+  return id;
+}
+
+// A receipt typed in by hand has no printed total (raw_json is null): its total is the sum of its lines.
+async function syncManualTotal(db: Db, receiptId: number): Promise<void> {
+  const [r] = await db.select({ rawJson: receipts.rawJson, source: receipts.source }).from(receipts).where(eq(receipts.id, receiptId));
+  if (!r || r.rawJson != null || r.source !== 'photo') return;
+  const lines = await db.select({ c: receiptItems.lineTotalCents }).from(receiptItems).where(eq(receiptItems.receiptId, receiptId));
+  await db.update(receipts).set({ totalCents: lines.reduce((a, l) => a + l.c, 0) }).where(eq(receipts.id, receiptId));
+}
+
+/** Other items (on any receipt) whose name normalises to the same key — a correction applies to them too. */
+export async function countSameNameNorm(db: Db, itemId: number): Promise<number> {
+  const all = await db.select({ id: receiptItems.id, name: receiptItems.name }).from(receiptItems);
+  const me = all.find((r) => r.id === itemId);
+  if (!me) return 0;
+  const key = nameNorm(me.name);
+  return key ? all.filter((r) => r.id !== itemId && nameNorm(r.name) === key).length : 0;
+}
+
+export async function confirmReceipt(db: Db, id: number): Promise<void> {
+  await db.update(receipts).set({ status: 'confirmed' }).where(eq(receipts.id, id));
+}
+
+/** Removes the receipt and its lines and unlinks its transaction; the caller deletes the image file. */
+export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: string | null }> {
+  const [r] = await db.select({ imagePath: receipts.imagePath }).from(receipts).where(eq(receipts.id, id));
+  if (!r) return { imagePath: null };
+  await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
+  await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
+  await db.delete(receipts).where(eq(receipts.id, id));
+  return { imagePath: r.imagePath };
+}
+
+/** Unlinked receipts purchased within ±`days` of `date` (LinkReceipt from a transaction). */
+export async function listUnlinkedAround(db: Db, date: string, days: number): Promise<UnlinkedReceipt[]> {
+  const near = (await listUnlinkedReceipts(db)).filter((r) => r.purchasedAt.slice(0, 10) >= addDays(date, -days) && r.purchasedAt.slice(0, 10) <= addDays(date, days));
+  return near;
 }

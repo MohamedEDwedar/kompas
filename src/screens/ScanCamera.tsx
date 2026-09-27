@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { CameraView } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
@@ -11,6 +13,13 @@ import { useOverlay } from '@/state/overlay';
 import { useScan } from '@/hooks/useScan';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useScanFlow } from '@/state/scanFlow';
+import { getClock } from '@/lib/clock';
+import { log } from '@/lib/log';
+import { pickFromGallery, preprocess, type CapturedImage } from '@/integrations/receipts/capture';
+
+// One id per receipt; its second photo gets the same id with a `-2` suffix (receiptPath).
+const receiptFileId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // prototype/parts/1-head.html:382-391 (.camera/.guide/.hint/.ctrls/.shutter/.ctl): a fixed dark camera
 // chrome, identical in both app themes already (theme/tokens.ts's `camera` token). These translucent
@@ -50,18 +59,69 @@ export function ScanCamera() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  // Demo: the prototype's toasts. On web outside demo there is no camera: the toast says so.
   const showToast = useActionToast();
+  const { showToast: toast } = useOverlay();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  useScan(); // reads whether a real camera would mount and the current permission; never requests it (final review #9)
+  const { mountCamera, granted } = useScan();
+  const flow = useScanFlow();
+  const cam = useRef<CameraView>(null);
+  const fileId = useRef(receiptFileId());
+  const [torch, setTorch] = useState(false);
+  const shots = flow.phase === 'captured' ? flow.images.length : 0;
+
+  // Phase 4 (Android, outside demo): a photo or a gallery image → resized JPEG under receipts/<year>/.
+  async function save(src: { uri: string; width: number; height: number }): Promise<CapturedImage> {
+    return preprocess(src.uri, { longestEdge: 1600, now: getClock()(), uuid: fileId.current, part: shots > 0 ? shots + 1 : undefined, width: src.width, height: src.height });
+  }
+  async function takePhoto(): Promise<CapturedImage | null> {
+    if (!granted) { toast(t('geen-toegang-tot-de-camera-kies-een-foto-uit-de-', lang)); return null; }
+    try {
+      const pic = await cam.current?.takePictureAsync({ quality: 1 });
+      return pic ? await save(pic) : null;
+    } catch (e) {
+      log.error('scan.capture failed', String(e));
+      toast(t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang));
+      return null;
+    }
+  }
+  function begin(img: CapturedImage) {
+    fileId.current = receiptFileId();
+    void flow.start([img]);
+  }
+  async function onShutter() {
+    if (demo) return router.push('/scan?state=processing');
+    if (!mountCamera) return showToast(t('foto-maken', lang));
+    const img = await takePhoto();
+    if (img) begin(img);
+  }
+  async function onSecondPhoto() {
+    if (demo || !mountCamera) return showToast(t('tweede-foto-toegevoegd', lang));
+    const img = await takePhoto();
+    if (!img) return;
+    flow.addImage(img);
+    toast(t('tweede-foto-toegevoegd', lang));
+  }
+  async function onGallery() {
+    if (demo) return;
+    if (!mountCamera) return showToast(t('galerij', lang));
+    try {
+      const picked = await pickFromGallery();
+      if (picked) begin(await save(picked));
+    } catch (e) {
+      log.error('scan.gallery failed', String(e));
+      toast(t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang));
+    }
+  }
 
   const guideLeft = (width - GUIDE_W) / 2;
   const guideTop = height * 0.48 - GUIDE_H / 2;
 
   return (
     <View testID="screen-scan-camera" style={{ flex: 1, backgroundColor: color.camera }}>
-      {/* Native use lands in Phase 4 (task-10-brief.md); web and demo always show the solid background.
+      {mountCamera && granted && <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />}
+      {/* Android outside demo shows the live camera (Phase 4); web and demo always show the solid background.
           The strip above this screen — reserved by Shell (AppProviders.tsx) for the status bar on every
           other screen — is handled by Shell itself (task-12f): Shell keeps that padding (this screen's
           own layout, the Close button included, stays exactly where it always was) but recolours and
@@ -99,7 +159,7 @@ export function ScanCamera() {
           than this row's fixed 36) never draws over the controls; zero on web. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 130 + insets.bottom, alignItems: 'center' }}>
         <Press
-          onPress={() => showToast(t('tweede-foto-toegevoegd', lang))}
+          onPress={() => { void onSecondPhoto(); }}
           accessibilityRole="button"
           style={{ height: 34, paddingHorizontal: 14, borderRadius: 8, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
         >
@@ -108,14 +168,14 @@ export function ScanCamera() {
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36 + insets.bottom, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
-        <CamControl name="image" label={t('galerij', lang)} onPress={() => {}} />
+        <CamControl name="image" label={t('galerij', lang)} onPress={() => { void onGallery(); }} />
         <Press
-          onPress={() => { if (demo) router.push('/scan?state=processing'); }}
+          onPress={() => { void onShutter(); }}
           accessibilityRole="button"
           accessibilityLabel={t('foto-maken', lang)}
           style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: WHITE, borderWidth: 6, borderColor: WHITE_35 }}
         />
-        <CamControl name="zap" label={t('flits', lang)} onPress={() => {}} />
+        <CamControl name="zap" label={t('flits', lang)} onPress={() => { if (mountCamera) setTorch((on) => !on); }} />
       </View>
     </View>
   );

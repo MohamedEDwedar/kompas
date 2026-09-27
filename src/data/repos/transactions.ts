@@ -1,6 +1,8 @@
-import { and, asc, desc, eq, gte, inArray, isNull, like, lte, notLike, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
+import { addDays } from '@/lib/dateMath';
+import type { MatchCandidate } from '@/match/receipt';
 import { maskIban, shortName } from './accounts';
 
 export interface TxRowRaw {
@@ -244,4 +246,13 @@ export async function listTransactionsLite(db: Db): Promise<{ merchantKey: strin
     .from(transactions)
     .where(notLike(transactions.merchantKey, 'transfer:%'));
   return rows.map((r) => ({ ...r, displayName: r.displayName ?? r.merchantKey }));
+}
+
+/** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */
+export async function listDebitsAround(db: Db, date: string, days: number): Promise<MatchCandidate[]> {
+  return db
+    .select({ id: transactions.id, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, receiptId: transactions.receiptId })
+    .from(transactions)
+    .where(and(gte(transactions.bookingDate, addDays(date, -days)), lte(transactions.bookingDate, addDays(date, days)), lt(transactions.amountCents, 0)))
+    .orderBy(desc(transactions.bookingDate), desc(transactions.id));
 }

@@ -6,10 +6,10 @@ import { getClock } from '@/lib/clock';
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
 // the owner set by hand; a manual rule replaces anything.
 
-export async function getRules(db: Db, keys: string[]): Promise<Map<string, { categoryId: number; displayName: string; source: string }>> {
+export async function getRules(db: Db, keys: string[]): Promise<Map<string, { categoryId: number; subcategoryId: number | null; displayName: string; source: string }>> {
   if (!keys.length) return new Map();
   const rows = await db.select().from(merchantRules).where(inArray(merchantRules.merchantKey, keys));
-  return new Map(rows.map((r) => [r.merchantKey, { categoryId: r.categoryId, displayName: r.displayName, source: r.source }]));
+  return new Map(rows.map((r) => [r.merchantKey, { categoryId: r.categoryId, subcategoryId: r.subcategoryId, displayName: r.displayName, source: r.source }]));
 }
 
 export async function upsertRule(db: Db, r: { merchantKey: string; displayName: string; categoryId: number; confidence: number; source: 'seed' | 'llm' | 'manual'; promptVersion?: string }): Promise<void> {

@@ -32,6 +32,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { openSheet } = useOverlay();
+  const demo = useSession((s) => s.demo);
   const { data: m } = useProduct(sub, product);
 
   const back = useMemo(() => ({ label: m?.sub ?? '', onPress: () => router.back() }), [m?.sub, router]);
@@ -95,7 +96,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
         {/* prototype/parts/1-head.html `.btn`/`.btn.text`: font stays 16/24 in a 48 px box with the text
             centred (measured: the button is 48 tall, its text 12 px below the top) — Press + Txt at the body
             default rather than Button variant "text" (controller ruling 4). */}
-        <Press testID="product-correct" onPress={() => openSheet('item-edit')} style={{ alignSelf: 'flex-start', marginTop: 20, minHeight: 48, justifyContent: 'center' }}>
+        <Press testID="product-correct" onPress={() => openSheet('item-edit', !demo && m.latestItem ? { itemId: m.latestItem.id, receiptId: m.latestItem.receiptId, name: m.latestItem.name, priceCents: m.latestItem.priceCents, product: m.latestItem.product } : undefined)} style={{ alignSelf: 'flex-start', marginTop: 20, minHeight: 48, justifyContent: 'center' }}>
           <Txt weight="500" color={color.brand}>{t('product-of-subcategorie-corrigeren', lang)}</Txt>
         </Press>
       </ScrollView>

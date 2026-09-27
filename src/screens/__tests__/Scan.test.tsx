@@ -1,5 +1,7 @@
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { withSafeArea } from '@/test-utils/safeArea';
+import { withQueryClient } from '@/test-utils/query';
+import { useScanFlow } from '@/state/scanFlow';
 import { ScanCamera } from '../ScanCamera';
 import { ScanProcessing } from '../ScanProcessing';
 import { useSession } from '@/state/session';
@@ -13,16 +15,22 @@ function renderCamera() {
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 // expo-camera's real module runs `requireNativeModule('ExpoCamera')` at import time, which throws
 // outside a native app shell (task-10-brief's own warning) — demo mode never mounts it anyway
 // (Controller ruling #2), so useScan's one hook call is mocked out rather than the whole package.
-jest.mock('expo-camera', () => ({ useCameraPermissions: () => [null, jest.fn()] }));
+jest.mock('expo-camera', () => ({ useCameraPermissions: () => [null, jest.fn()], CameraView: () => null }));
+const mockManual = jest.fn();
+jest.mock('@/data/repos/receipts', () => ({ ...jest.requireActual('@/data/repos/receipts'), insertManualReceipt: (...a: unknown[]) => mockManual(...a) }));
+jest.mock('@/data/db', () => ({ ...jest.requireActual('@/data/db'), getDb: () => ({}) }));
 
 beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockClear();
   mockBack.mockClear();
+  mockReplace.mockClear();
+  useScanFlow.getState().reset();
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -45,11 +53,13 @@ describe('ScanCamera', () => {
     expect(mockPush).toHaveBeenCalledWith('/scan?state=processing');
   });
 
-  test('the shutter does nothing outside demo mode (native capture lands in Phase 4)', async () => {
+  test('outside demo without camera permission the shutter says so and starts nothing', async () => {
     useSession.setState({ demo: false });
     const { getByLabelText } = await renderCamera();
     await fireEvent.press(getByLabelText('Take photo'));
     expect(mockPush).not.toHaveBeenCalled();
+    expect(useOverlay.getState().toast?.text).toBe('No camera access. Choose a photo from the gallery.');
+    expect(useScanFlow.getState().phase).toBe('idle');
   });
 
   test('close goes back; the second-photo chip toasts', async () => {
@@ -63,7 +73,7 @@ describe('ScanCamera', () => {
 
 describe('ScanProcessing', () => {
   test('processing shows the current step spinner and the two pending steps', async () => {
-    const { getByTestId, getByText, queryByText } = await render(<ScanProcessing />);
+    const { getByTestId, getByText, queryByText } = await render(withQueryClient(<ScanProcessing />));
     expect(getByTestId('screen-scan-processing')).toBeTruthy();
     expect(getByText('Reading receipt…')).toBeTruthy();
     expect(getByText('Classifying items…')).toBeTruthy();
@@ -73,7 +83,7 @@ describe('ScanProcessing', () => {
 
   test('cancel clears the processing state and goes to the camera', async () => {
     useSession.setState({ state: 'processing' });
-    const { getByText } = await render(<ScanProcessing />);
+    const { getByText } = await render(withQueryClient(<ScanProcessing />));
     await fireEvent.press(getByText('Cancel'));
     expect(useSession.getState().state).toBeNull();
     expect(mockPush).toHaveBeenCalledWith('/scan');
@@ -81,7 +91,7 @@ describe('ScanProcessing', () => {
 
   test('failed shows the done/failed steps, the error paragraph and both retry buttons', async () => {
     useSession.setState({ state: 'failed' });
-    const { getByTestId, getByText } = await render(<ScanProcessing failed />);
+    const { getByTestId, getByText } = await render(withQueryClient(<ScanProcessing failed />));
     expect(getByTestId('screen-scan-failed')).toBeTruthy();
     expect(getByText("Couldn't read the receipt. Try a sharper photo.")).toBeTruthy();
     await fireEvent.press(getByText('Retry'));
@@ -89,5 +99,46 @@ describe('ScanProcessing', () => {
     expect(mockPush).toHaveBeenCalledWith('/scan');
     await fireEvent.press(getByText('Enter manually'));
     expect(mockPush).toHaveBeenCalledWith('/scan/review/1');
+  });
+
+  // Phase 4: the live frame (outside demo) follows the scan store.
+  const img = { uri: 'file:///r.jpg', path: 'receipts/2026/r.jpg', width: 1200, height: 1600 };
+  test('live: the current step spins, earlier steps are done', async () => {
+    useSession.setState({ demo: false });
+    useScanFlow.setState({ phase: 'processing', step: 'classifying', images: [img] });
+    const { getByTestId, getByText } = await render(withQueryClient(<ScanProcessing live />));
+    expect(getByTestId('screen-scan-processing')).toBeTruthy();
+    expect(getByText('Classifying items…')).toBeTruthy();
+  });
+
+  test('live: retry drops the failed scan and shows the camera again', async () => {
+    useSession.setState({ demo: false });
+    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'aanbieder-niet-bereikbaar', images: [img] });
+    const { getByText } = await render(withQueryClient(<ScanProcessing live />));
+    expect(getByText('Provider not reachable.')).toBeTruthy();
+    await fireEvent.press(getByText('Retry'));
+    expect(useScanFlow.getState().phase).toBe('idle');
+  });
+
+  test('live: a failure shows its reason; by hand opens an empty receipt dated today', async () => {
+    useSession.setState({ demo: false });
+    jest.setSystemTime(new Date('2026-09-27T09:00:00+02:00'));
+    mockManual.mockResolvedValueOnce(42);
+    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'stel-eerst-een-aanbieder-en-api-sleutel-in', images: [img] });
+    const { getByText, getByTestId } = await render(withQueryClient(<ScanProcessing live />));
+    expect(getByTestId('screen-scan-failed')).toBeTruthy();
+    expect(getByText('Set up a provider and API key first.')).toBeTruthy();
+    await fireEvent.press(getByText('Enter manually'));
+    expect(mockManual).toHaveBeenCalledWith({}, 'file:///r.jpg', '2026-09-27');
+    expect(mockReplace).toHaveBeenCalledWith('/scan/review/42');
+    expect(useScanFlow.getState().phase).toBe('idle');
+  });
+
+  test('live: a finished scan replaces the frame with the receipt review', async () => {
+    useSession.setState({ demo: false });
+    useScanFlow.setState({ phase: 'review', receiptId: 7 });
+    await render(withQueryClient(<ScanProcessing live />));
+    expect(mockReplace).toHaveBeenCalledWith('/scan/review/7');
+    expect(useScanFlow.getState().phase).toBe('idle');
   });
 });

@@ -50,6 +50,33 @@ export async function hasRememberedPassphrase(): Promise<boolean> {
   return !!(await platform.getSecret(SECRET));
 }
 
+/** The backups to delete: every kompas-backup-*.enc but the newest `keep` (names sort by their time). */
+export function prune(files: { name: string }[], keep = KEEP): string[] {
+  return files.map((f) => f.name).filter((n) => NAME.test(n)).sort().reverse().slice(keep).reverse();
+}
+
+/** A backup is due when one can run (folder + remembered passphrase) and the last is over a day old. */
+export function shouldBackup(lastBackupAt: string | null, now: Date, configured: boolean): boolean {
+  if (!configured) return false;
+  return lastBackupAt == null || now.getTime() - Date.parse(lastBackupAt) > 24 * 3_600_000;
+}
+
+/**
+ * Phase 4: the last step of a sync. Runs at most once a day and only when it needs nothing from the owner
+ * (a folder and a remembered passphrase); a failure is logged and reported, never thrown into the sync.
+ */
+export async function maybeBackup(db: Db, now: Date): Promise<'skipped' | 'done' | 'failed'> {
+  try {
+    const configured = !!(await getSetting<string>(db, 'backup.folderUri')) && (await hasRememberedPassphrase());
+    if (!shouldBackup(await getSetting<string>(db, 'backup.lastAt'), now, configured)) return 'skipped';
+    await exportBackup(db, { includeImages: (await getSetting<boolean>(db, 'backup.includeImages')) ?? false, now });
+    return 'done';
+  } catch (e) {
+    log.error('backup.auto failed', String(e));
+    return 'failed';
+  }
+}
+
 export interface BackupEntry {
   name: string;
   uri: string;
@@ -81,12 +108,12 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   for (const f of existing) if (f.name === name) platform.deleteFile(f.uri);
   const uri = platform.writeFile(folder, name, blob);
 
-  const backups = platform.listFolder(folder).filter((f) => NAME.test(f.name)).sort((a, b) => b.name.localeCompare(a.name));
-  for (const old of backups.slice(KEEP)) {
+  const listed = platform.listFolder(folder);
+  for (const name of prune(listed)) {
     try {
-      platform.deleteFile(old.uri);
+      platform.deleteFile(listed.find((f) => f.name === name)!.uri);
     } catch (e) {
-      log.warn('backup.prune failed', { name: old.name, error: String(e) });
+      log.warn('backup.prune failed', { name, error: String(e) });
     }
   }
   await setSetting(db, 'backup.lastAt', now.toISOString());

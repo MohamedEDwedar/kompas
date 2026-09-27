@@ -4,6 +4,7 @@ import { upsertAccount, insertTransactions, recordSyncRun, type NewTransaction }
 import { listUnfinished } from '@/data/repos/transactions';
 import { parseCamt, dedupeHash, CamtError } from '@/integrations/camt/parser';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 
@@ -85,4 +86,6 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
     // The rows are in; only categorisation failed. They stay uncategorised for the next import or sync.
     return fail('malformed', String(e));
   }
+  // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
+  await maybeBackup(db, getClock()());
 }

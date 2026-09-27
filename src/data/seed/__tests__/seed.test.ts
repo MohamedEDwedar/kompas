@@ -30,3 +30,18 @@ test('seeding is idempotent: a second run inserts nothing', async () => {
   expect(await db.select().from(categories)).toHaveLength(taxonomy.length);
   expect(await db.select().from(merchantRules)).toHaveLength(rules.length);
 });
+
+// Phase 4 Task 5 (§26.2 step 6): fuel brands carry the Brandstof subcategory; an older database gets it too.
+test('fuel rules carry the Brandstof subcategory, also on a database seeded before Phase 4', async () => {
+  const { eq } = require('drizzle-orm');
+  const { subcategoryByName } = require('@/data/repos/products');
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  const brandstof = await subcategoryByName(db, 'vervoer', 'Brandstof');
+  const shell = async () => (await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, 'name:SHELL')))[0].subcategoryId;
+  expect(brandstof).not.toBeNull();
+  expect(await shell()).toBe(brandstof);
+  await db.update(merchantRules).set({ subcategoryId: null }).where(eq(merchantRules.merchantKey, 'name:SHELL'));
+  await seedTaxonomyAndRules(db);
+  expect(await shell()).toBe(brandstof);
+});

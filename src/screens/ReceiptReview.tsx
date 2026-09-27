@@ -19,6 +19,8 @@ import { t, tr } from '@/i18n';
 import { linkedTo, itemSumOk, itemSumMismatch, tapItemToCorrect, receiptSavedLinked } from '@/i18n/compose';
 import { formatDayWithWeekday, relativeDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useAddItem, useConfirmReceipt } from '@/hooks/useReceiptWrites';
+import { log } from '@/lib/log';
 
 // prototype/parts/3-scan-plan.html:31-38 Screen/ReceiptReview (task-10-brief.md; Controller ruling #1:
 // the real route is /scan/review/<receipt id>, e.g. /scan/review/1 for the demo's linked Lidl receipt —
@@ -28,9 +30,12 @@ export function ReceiptReview({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { openSheet, showToast: toast } = useOverlay();
+  // The demo's toasts; outside demo (Phase 4) every action below stores its result first.
   const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
+  const confirmMut = useConfirmReceipt();
+  const addMut = useAddItem();
   const now = useClock();
   const { data: receipt } = useReceipt(Number(id));
 
@@ -39,6 +44,33 @@ export function ReceiptReview({ id }: { id: string }) {
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
     return <NotFound testID="screen-scan-review" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
+  }
+
+  // A receipt typed in by hand ("Handmatig invoeren") has no merchant until the owner names it.
+  const merchant = receipt.merchant || t('bon', lang);
+  async function onConfirm() {
+    if (demo) {
+      router.push('/');
+      return showToast(receiptSavedLinked(receipt!.merchant, receipt!.totalCents, lang));
+    }
+    try {
+      await confirmMut.mutateAsync(receipt!.id);
+      router.push('/');
+      toast(receipt!.transactionId != null ? receiptSavedLinked(merchant, receipt!.totalCents, lang) : t('bon-opgeslagen', lang));
+    } catch (e) {
+      log.error('receipt.confirm failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+  async function onAddItem() {
+    if (demo) return showToast(t('artikel-toegevoegd', lang));
+    try {
+      const itemId = await addMut.mutateAsync(receipt!.id);
+      openSheet('item-edit', { itemId, receiptId: receipt!.id, name: '', priceCents: 0 });
+    } catch (e) {
+      log.error('receipt.addItem failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
   }
 
   const sumCents = receipt.items.reduce((s, i) => s + i.priceCents, 0);
@@ -50,7 +82,7 @@ export function ReceiptReview({ id }: { id: string }) {
       <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
-          <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
+          <Txt weight="500">{receipt.store ? `${merchant}, ${receipt.store}` : merchant}</Txt>
           <Txt style="meta" color={color['ink-2']}>{formatDayWithWeekday(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -63,7 +95,7 @@ export function ReceiptReview({ id }: { id: string }) {
 
         {receipt.transactionId != null && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <Txt style="meta" color={color['ink-2']}>{linkedTo(receipt.merchant, receipt.totalCents, dayNl, lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']}>{linkedTo(merchant, receipt.totalCents, dayNl, lang)}</Txt>
             <Icon name="check" size={ICON_SM} color={color.fine} />
           </View>
         )}
@@ -82,7 +114,7 @@ export function ReceiptReview({ id }: { id: string }) {
                 priceCents={item.priceCents}
                 discount={item.discount}
                 discountLabel={item.discount ? tr('korting', lang) : undefined}
-                onPress={() => openSheet('item-edit', { name: tr(item.name, lang), priceCents: item.priceCents })}
+                onPress={() => openSheet('item-edit', demo ? { name: tr(item.name, lang), priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined })}
               />
             ))}
           </List>
@@ -93,7 +125,7 @@ export function ReceiptReview({ id }: { id: string }) {
             16/24 brand text, so this doesn't route through Button (which always gives text-variant a
             full button height, correctly, for every one of its OTHER `.btn.text` callers). */}
         <Press
-          onPress={() => showToast(t('artikel-toegevoegd', lang))}
+          onPress={() => { void onAddItem(); }}
           style={{ marginTop: 12, alignSelf: 'flex-start' }}
         >
           <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('artikel-toevoegen', lang)}</Txt>
@@ -110,10 +142,7 @@ export function ReceiptReview({ id }: { id: string }) {
           label={t('bevestigen', lang)}
           variant="primary"
           style={{ marginTop: 20 }}
-          onPress={() => {
-            router.push('/');
-            showToast(receiptSavedLinked(receipt.merchant, receipt.totalCents, lang));
-          }}
+          onPress={() => { void onConfirm(); }}
         />
       </ScrollView>
     </View>
