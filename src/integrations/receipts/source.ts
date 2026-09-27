@@ -1,0 +1,27 @@
+import type { Db } from '@/data/db';
+import type { ParsedReceipt } from './schema';
+
+// Phase 7 (phone spec §9): every way a receipt reaches Kompas has this one shape. A store source logs in once
+// in a WebView, lists the receipts since a date and hands each over in the §9.1 shape — the same one the photo
+// path produces — so items, kinds and the bank match work the same for all of them.
+export type SourceAuth = 'webview_oauth' | 'token_paste' | 'email_api' | 'none';
+export interface SourceHealth { loggedIn: boolean; lastSyncAt: string | null; lastError: string | null; consecutiveFailures: number }
+export interface ReceiptSummary { externalId: string; purchasedAt: string; totalCents: number; store?: string | null }
+export type NormalisedReceipt = ParsedReceipt;
+/** Opens the login page and resolves with the intercepted redirect URL. */
+export interface LoginContext { openWebView(opts: { startUrl: string; redirectPrefix: string; title: string }): Promise<string> }
+
+export interface ReceiptSource {
+  id: 'photo' | 'lidl' | 'ah' | 'mail';
+  displayName: string; // a brand name, shown as-is ('photo' and 'mail' render their own i18n label)
+  auth: SourceAuth;
+  merchantAliases: string[];
+  login(ctx: LoginContext): Promise<void>;
+  logout(): Promise<void>;
+  health(db: Db): Promise<SourceHealth>;
+  listReceipts(since: Date): Promise<ReceiptSummary[]>;
+  getReceipt(externalId: string): Promise<NormalisedReceipt>;
+}
+
+/** The store refused the saved login (a second 401): the owner has to log in again. */
+export class NotLoggedIn extends Error { constructor(public sourceId: string) { super(`${sourceId}: not logged in`); } }

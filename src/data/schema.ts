@@ -423,6 +423,17 @@ export const mailMessages = sqliteTable('mail_messages', {
   purchaseId: integer('purchase_id'),
 }, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
 
+// Phase 7 (phone spec §24.2): one status row per store receipt source (Lidl Plus, Albert Heijn…).
+export const receiptSources = sqliteTable('receipt_sources', {
+  sourceId: text('source_id').primaryKey(),
+  status: text('status', { enum: ['ok', 'not_logged_in', 'error'] }).notNull().default('not_logged_in'),
+  lastSync: text('last_sync'),
+  lastError: text('last_error'),
+  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+  configJson: text('config_json'),
+  updatedAt: text('updated_at').notNull(),
+});
+
 // The pending row the owner sees is a manual transaction (transaction_id) until the bank debit merges into it.
 export const purchases = sqliteTable('purchases', {
   id: integer('id').primaryKey({ autoIncrement: true }),
