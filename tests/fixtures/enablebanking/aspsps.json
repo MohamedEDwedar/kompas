@@ -1,0 +1,6 @@
+{ "_source": "docs", "aspsps": [
+  { "name": "ABN AMRO", "country": "NL", "logo": "https://enablebanking.com/brands/NL/ABN_AMRO/", "psu_types": ["personal", "business"], "maximum_consent_validity": 15552000 },
+  { "name": "ING", "country": "NL", "logo": "https://enablebanking.com/brands/NL/ING/", "psu_types": ["personal", "business"], "maximum_consent_validity": 7776000 },
+  { "name": "Rabobank", "country": "NL", "logo": "https://enablebanking.com/brands/NL/Rabobank/", "psu_types": ["personal"], "maximum_consent_validity": 7776000 },
+  { "name": "bunq", "country": "NL", "logo": null, "psu_types": ["personal"], "maximum_consent_validity": 7776000 }
+] }

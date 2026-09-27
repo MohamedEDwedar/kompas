@@ -1,0 +1,7 @@
+{ "_source": "docs", "session_id": "4f0b1f1a-6c2e-4f0e-9d0e-0a1b2c3d4e5f",
+  "accounts": [
+    { "uid": "07cc67f4-45d6-494b-adac-09b5cbc7e2b5", "account_id": { "iban": "NL00ABNA0000001234" }, "name": "ABN AMRO betaal", "currency": "EUR", "cash_account_type": "CACC", "product": "Betaalrekening" },
+    { "uid": "5c3f2a4e-9b1d-4e6f-8a7c-2d3e4f5a6b7c", "account_id": { "iban": "NL00ABNA0000005678" }, "name": "ABN AMRO spaar", "currency": "EUR", "cash_account_type": "SVGS", "product": "Direct Sparen" }
+  ],
+  "aspsp": { "name": "ABN AMRO", "country": "NL" }, "psu_type": "personal",
+  "access": { "valid_until": "2027-03-12T00:00:00+00:00" } }

@@ -1,0 +1,1 @@
+{ "_source": "docs", "code": 429, "message": "Too many requests", "error": "ASPSP_RATE_LIMIT_EXCEEDED", "detail": "Daily limit of requests to the ASPSP reached" }

@@ -1,0 +1,4 @@
+{ "_source": "docs", "continuation_key": null, "transactions": [
+  { "entry_reference": "2026091000003", "transaction_amount": { "currency": "EUR", "amount": "52.00" }, "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-10", "value_date": "2026-09-10", "creditor": { "name": "ZIGGO SERVICES BV" }, "creditor_account": { "iban": "NL00INGB0000012345" }, "remittance_information": ["SEPA Incasso algemeen doorlopend Incassant: NL00ZZZ Naam: ZIGGO SERVICES BV Machtiging: 123 Omschrijving: Factuur 9876"] },
+  { "entry_reference": null, "transaction_amount": { "currency": "EUR", "amount": "8.99" }, "credit_debit_indicator": "DBIT", "status": "PDNG", "booking_date": null, "value_date": "2026-09-13", "creditor": { "name": "DISNEY PLUS" }, "remittance_information": ["DISNEY PLUS"] }
+] }

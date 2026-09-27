@@ -1,0 +1,4 @@
+{ "_source": "docs", "continuation_key": "abc", "transactions": [
+  { "entry_reference": "2026091200001", "transaction_amount": { "currency": "EUR", "amount": "34.18" }, "credit_debit_indicator": "DBIT", "status": "BOOK", "booking_date": "2026-09-12", "value_date": "2026-09-12", "creditor": { "name": "LIDL VEGHEL" }, "remittance_information": ["BEA, Betaalpas LIDL VEGHEL,PAS123 NR:X, 12.09.26/17:41"], "bank_transaction_code": { "description": "Betaalpas" } },
+  { "entry_reference": "2026092400001", "transaction_amount": { "currency": "EUR", "amount": "2450.00" }, "credit_debit_indicator": "CRDT", "status": "BOOK", "booking_date": "2026-09-24", "value_date": "2026-09-24", "debtor": { "name": "WERKGEVER B.V." }, "debtor_account": { "iban": "NL00RABO0000077777" }, "remittance_information": ["SEPA Overboeking IBAN: NL00RABO0000077777 Naam: WERKGEVER B.V. Omschrijving: SALARIS SEPTEMBER"] }
+] }
