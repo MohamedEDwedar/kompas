@@ -65,3 +65,11 @@ test('every kind has a title in all three languages, English has no Dutch left, 
     }
   }
 });
+
+// Deferred item 3: the period-close message reads the narration in the app's language when there is one.
+test('cycle_summary: the narration in the app\'s language as the body, else the totals', () => {
+  const { alertCopy } = require('../copy') as typeof import('../copy');
+  const p = { start: '2026-08-24', end: '2026-09-23', incomeCents: 330000, spentCents: 250000, savedCents: 25000, narration_en: 'A quiet period.' };
+  expect(alertCopy('cycle_summary', p, 'en').body).toBe('A quiet period.');
+  expect(alertCopy('cycle_summary', p, 'nl').body).toBe(alertCopy('cycle_summary', { ...p, narration_en: null }, 'nl').body);
+});

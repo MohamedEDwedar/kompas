@@ -20,6 +20,11 @@ const dayNl = (iso: unknown) => formatDay(str(iso), 'nl');
  * row show the same copy. §10 of kompas-ui-spec.md fixes the nine notification designs; the inbox-only kinds
  * follow §5.48 and the phone spec's tone rules (§12.3: facts and the owner's own targets, no exclamation marks).
  */
+const narrationIn = (p: AlertPayload, lang: Lang): string | null => {
+  const n = p[`narration_${lang}`];
+  return typeof n === 'string' && n ? n : null;
+};
+
 export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCopy {
   const none = { action: null };
   switch (kind) {
@@ -66,7 +71,8 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'receipt_source_failing':
       return { title: c.sourceFailing(str(p.source), lang), body: t('drie-keer-mislukt-log-opnieuw-in-of-scan-de-bon', lang), ...none };
     case 'cycle_summary':
-      return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: c.cycleTotals(eur(p.incomeCents), eur(p.spentCents), eur(p.savedCents), lang), ...none };
+      // Deferred item 3: the closed period's narration in this language once the model wrote it, else the totals.
+      return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: narrationIn(p, lang) ?? c.cycleTotals(eur(p.incomeCents), eur(p.spentCents), eur(p.savedCents), lang), ...none };
     case 'stale_data':
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-de-app-om-je-transacties-op-te-halen', lang), ...none };
     case 'purchase_pending_stale':

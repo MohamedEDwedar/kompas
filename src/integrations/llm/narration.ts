@@ -2,6 +2,11 @@ import type { Db } from '@/data/db';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { getSetting, setSetting } from '@/data/repos/settings';
+import { listSalaryDates } from '@/data/repos/engineInputs';
+import { alerts } from '@/data/schema';
+import { and, desc, eq } from 'drizzle-orm';
+import { cycleContaining } from '@/engine/cycle';
+import { addDays } from '@/lib/dateMath';
 import { listCategories } from '@/data/repos/transactions';
 import { cycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
@@ -80,4 +85,25 @@ export async function narrationFor(db: Db, cycle: Cycle, previous: Cycle, lang: 
   const prose = await explainWhereMoneyWent(db, input, lang, llm);
   if (prose) await setSetting(db, key, { hash, prose });
   return prose;
+}
+
+/**
+ * Deferred item 3: the latest "periode gesloten" alert gets the closed period's narration — its first sentence, in
+ * the app's language — asked after a sync so the sync never waits on a model. Returns whether the alert changed.
+ */
+export async function narrateClosedCycle(db: Db, lang: Lang, now: Date, llm?: NarrationLlm): Promise<boolean> {
+  const [row] = await db.select().from(alerts).where(and(eq(alerts.kind, 'cycle_summary'))).orderBy(desc(alerts.id)).limit(1);
+  if (!row || Date.parse(row.createdAt) < now.getTime() - 14 * 86_400_000) return false;
+  // Kept flat (narration_nl, narration_en, narration_ar): an alert payload holds plain values only.
+  const payload = JSON.parse(row.payloadJson) as Record<string, unknown>;
+  const key = `narration_${lang}`;
+  if (typeof payload.start !== 'string' || payload[key]) return false;
+  const payday = await getSetting<number>(db, 'payday');
+  const salaryDates = await listSalaryDates(db);
+  const closed = cycleContaining(payday, payload.start, salaryDates);
+  const prose = await narrationFor(db, closed, cycleContaining(payday, addDays(closed.start, -1), salaryDates), lang, llm);
+  if (!prose) return false;
+  const first = prose.split(/(?<=[.!?])\s+/)[0].trim();
+  await db.update(alerts).set({ payloadJson: JSON.stringify({ ...payload, [key]: first }) }).where(eq(alerts.id, row.id));
+  return true;
 }
