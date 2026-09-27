@@ -12,7 +12,11 @@ import { SenderRow } from '@/components/SenderRow';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useMail } from '@/hooks/useSettingsDemo';
+import { useMailSettings } from '@/hooks/useMailSettings';
+import { useQueryClient } from '@tanstack/react-query';
+import { getDb } from '@/data/db';
+import { disconnectMailbox, mailConfigured, useConnectMailbox } from '@/integrations/mail/oauth';
+import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
@@ -21,15 +25,15 @@ import { useActionToast } from '@/hooks/useActionToast';
 // names (no i18n id — same convention as receiptSourcesModel's store names); "Andere (IMAP)" has no
 // `onclick` in the prototype, so it renders inert with just its `alleen server` value, like the
 // Receipts screen's un-wired "Uitloggen".
-function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void) {
+function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void, connect?: { gmail: () => void; outlook: () => void }) {
   return {
     title: t('mailbox-toevoegen', lang),
     body: t('alleen-lezen-kompas-verstuurt-verplaatst-of-verw', lang),
     children: (
       <View style={{ marginVertical: 8 }}>
         <List>
-          <ListRow title="Gmail" chevron onPress={() => { closeDialog(); showToast(t('gmail-gekoppeld-alleen-lezen', lang)); }} />
-          <ListRow title="Outlook / Microsoft 365" chevron onPress={() => { closeDialog(); showToast(t('outlook-gekoppeld-alleen-lezen', lang)); }} />
+          <ListRow title="Gmail" chevron onPress={() => { closeDialog(); if (connect) connect.gmail(); else showToast(t('gmail-gekoppeld-alleen-lezen', lang)); }} />
+          <ListRow title="Outlook / Microsoft 365" chevron onPress={() => { closeDialog(); if (connect) connect.outlook(); else showToast(t('outlook-gekoppeld-alleen-lezen', lang)); }} />
           <ListRow title={t('andere-imap', lang)} value={t('alleen-server', lang)} />
         </List>
       </View>
@@ -41,13 +45,13 @@ function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: 
 }
 
 // prototype/parts/5b-extra-sheets.html:153 (dlg-mail-disconnect).
-function mailDisconnectDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void) {
+function mailDisconnectDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void, disconnect?: () => void) {
   return {
     title: t('mailbox-verbreken', lang),
     body: t('de-toegang-wordt-ingetrokken-en-alle-berichtverw', lang),
     actions: [
       { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
-      { label: t('verbreken', lang), variant: 'danger' as const, onPress: () => { closeDialog(); showToast(t('mailbox-verbroken', lang)); } },
+      { label: t('verbreken', lang), variant: 'danger' as const, onPress: () => { closeDialog(); if (disconnect) disconnect(); else showToast(t('mailbox-verbroken', lang)); } },
     ],
   };
 }
@@ -68,10 +72,31 @@ export function Mail() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { openDialog, closeDialog } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
-  const showToast = useActionToast();
-  const mail = useMail();
+  const demo = useSession((s) => s.demo);
+  const { showToast } = useOverlay();
+  const demoToast = useActionToast();
+  const client = useQueryClient();
+  const connectGmail = useConnectMailbox('gmail_api');
+  const connectOutlook = useConnectMailbox('graph');
+  const mail = useMailSettings();
+  if (!mail) return null;
   const mailbox = mail.mailboxes[0];
+
+  // Phase 6c Task 3: outside demo the dialogs connect and disconnect for real (read-only OAuth, §25.2).
+  const connectWith = (provider: 'gmail_api' | 'graph', run: () => Promise<{ accountId: number } | null>, done: string) => async () => {
+    if (!mailConfigured(provider)) return showToast(t('e-mail-koppelen-is-nog-niet-ingesteld', lang));
+    try {
+      if (await run()) { showToast(t(done, lang)); void client.invalidateQueries(); }
+    } catch (e) {
+      log.error('mail.connect failed', String(e));
+      showToast(t('koppelen-mislukt-probeer-het-opnieuw', lang));
+    }
+  };
+  const connect = demo ? undefined : { gmail: () => { void connectWith('gmail_api', connectGmail, 'gmail-gekoppeld-alleen-lezen')(); }, outlook: () => { void connectWith('graph', connectOutlook, 'outlook-gekoppeld-alleen-lezen')(); } };
+  const disconnect = demo || mailbox?.id == null ? undefined : () => {
+    disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-verbroken', lang)); void client.invalidateQueries(); }, (e) => log.error('mail.disconnect failed', String(e)));
+  };
+  const toast = demo ? demoToast : showToast;
 
   return (
     <View testID="screen-settings-mail" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -82,7 +107,7 @@ export function Mail() {
 
         <SectionHeader
           title={t('mailboxen', lang)}
-          link={{ label: t('toevoegen', lang), onPress: () => openDialog('mail', mailDialogProps(lang, closeDialog, showToast)) }}
+          link={{ label: t('toevoegen', lang), onPress: () => openDialog('mail', mailDialogProps(lang, closeDialog, toast, connect)) }}
         />
         <List card>
           {/* `.row.two` (ListRow `two`); its sub is long enough at 412px to wrap onto two lines
@@ -93,14 +118,14 @@ export function Mail() {
               tile={{ icon: 'chat', color: categoryColor('openstaand') }}
               title={mailbox.label}
               titleLtr
-              chip={{ label: t('verbonden', lang), status: 'fine' }}
+              chip={mailbox.expired ? { label: t('verlopen', lang), status: 'tight' } : { label: t('verbonden', lang), status: 'fine' }}
               sub={mailbox.sub}
               right={
                 <Button
                   label={t('verbreek', lang)}
                   variant="text"
                   color={color.over}
-                  onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, showToast))}
+                  onPress={() => openDialog('mail-disconnect', mailDisconnectDialogProps(lang, closeDialog, toast, disconnect))}
                 />
               }
             />

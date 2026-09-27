@@ -1,0 +1,66 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { insertMailAccount, insertMessage, listMailAccounts } from '@/data/repos/mail';
+import { mailMessages } from '@/data/schema';
+import { disconnectMailbox, maskAddress, mailConfigured, needsRefresh, storedTokenKey, tokenFor } from '../oauth';
+import { MailAuthError } from '../types';
+
+// Phase 6c Task 3: tokens live in SecureStore per mailbox; refresh a minute before expiry; disconnect wipes.
+const mockSecrets = new Map<string, string>();
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => mockSecrets.get(k) ?? null,
+  setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
+  deleteSecret: async (k: string) => { mockSecrets.delete(k); },
+}));
+const mockRefresh = jest.fn();
+const mockRevoke = jest.fn(async () => true);
+jest.mock('expo-auth-session', () => ({ refreshAsync: (...a: unknown[]) => mockRefresh(...a), revokeAsync: (...a: unknown[]) => mockRevoke(...(a as [])) }));
+jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
+
+beforeEach(() => { mockSecrets.clear(); jest.clearAllMocks(); });
+
+test('refresh when expiring within 60 s; one secret key per mailbox; masked address', () => {
+  expect(needsRefresh({ accessToken: 'a', refreshToken: 'r', expiresAt: 1_000_030_000 }, 1_000_000_000)).toBe(true);
+  expect(needsRefresh({ accessToken: 'a', refreshToken: 'r', expiresAt: 1_000_600_000 }, 1_000_000_000)).toBe(false);
+  expect(storedTokenKey(3)).toBe('mail.token.3');
+  expect(maskAddress('mohamed@gmail.com')).toBe('m•••••@gmail.com');
+});
+
+test('without a client id the provider is not configured (Settings says so)', () => {
+  expect(mailConfigured('gmail_api')).toBe(false);
+  expect(mailConfigured('graph')).toBe(false);
+});
+
+async function account() {
+  const { db } = makeTestDb();
+  const id = await insertMailAccount(db, { provider: 'gmail_api', address: 'mo@gmail.com', display: 'm•@gmail.com', status: 'connected', secretRef: 'mail.token.1', createdAt: '' });
+  return { db, id };
+}
+
+test('a fresh token is used as is; an expiring one is refreshed and stored', async () => {
+  const { db, id } = await account();
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'fresh', refreshToken: 'r1', expiresAt: Date.now() + 600_000 }));
+  expect(await tokenFor(db, id)).toBe('fresh');
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'old', refreshToken: 'r1', expiresAt: Date.now() + 10_000 }));
+  mockRefresh.mockResolvedValueOnce({ accessToken: 'new', expiresIn: 3600 });
+  expect(await tokenFor(db, id)).toBe('new');
+  expect(JSON.parse(mockSecrets.get('mail.token.1')!)).toMatchObject({ accessToken: 'new', refreshToken: 'r1' });
+});
+
+test('a refused refresh marks the mailbox expired and raises an auth error', async () => {
+  const { db, id } = await account();
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'old', refreshToken: 'r1', expiresAt: 0 }));
+  mockRefresh.mockRejectedValueOnce(new Error('invalid_grant'));
+  await expect(tokenFor(db, id)).rejects.toBeInstanceOf(MailAuthError);
+  expect((await listMailAccounts(db))[0].status).toBe('expired');
+});
+
+test('disconnect revokes (Google), deletes the token, the seen messages and the mailbox', async () => {
+  const { db, id } = await account();
+  mockSecrets.set('mail.token.1', JSON.stringify({ accessToken: 'a', refreshToken: 'r1', expiresAt: 0 }));
+  await insertMessage(db, { mailAccountId: id, messageId: 'x', sender: 's', subject: 's', receivedAt: '' });
+  await disconnectMailbox(db, id);
+  expect(mockRevoke).toHaveBeenCalled();
+  expect(mockSecrets.has('mail.token.1')).toBe(false);
+  expect(await db.select().from(mailMessages)).toEqual([]);
+  expect(await listMailAccounts(db)).toEqual([]);
+});

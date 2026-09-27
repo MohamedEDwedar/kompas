@@ -397,7 +397,8 @@ export function useReceiptSources(): ReceiptSourceRow[] | undefined {
 // Mail (prototype/parts/4c-extra-screens.html:159-182, Screen/SettingsMail)
 // ---------------------------------------------------------------------------------------------
 export interface MailModel {
-  mailboxes: { label: string; sub: string }[];
+  // id/expired: a real mailbox (Phase 6c); the demo's has neither.
+  mailboxes: { label: string; sub: string; id?: number; expired?: boolean }[];
   // Afzenders section (closeout #54): every figure is counted from the sender rows, not a literal id.
   activeMeta: string;
   chips: { active: string; proposed: string; blocked: string };
@@ -420,7 +421,7 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
       proposed: tabBadge('Voorgesteld', data.proposed, lang),
       blocked: tabBadge('Geblokkeerd', blocked, lang),
     },
-    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : '' })),
+    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' })),
     more: more > 0 ? moreItems(more, lang) : null,
   };
 }

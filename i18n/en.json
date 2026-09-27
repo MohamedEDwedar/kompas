@@ -900,6 +900,8 @@
   "vul-een-aanbieder-in": "Enter a provider.",
   "vul-een-naam-in": "Enter a name.",
   "aan-de-slag": "Getting started",
+  "alleen-lezen-nog-niet-gesynchroniseerd": "read-only · not synced yet",
+  "e-mail-koppelen-is-nog-niet-ingesteld": "Mail connection is not set up yet.",
   "engels": "English",
   "arabisch": "Arabic",
   "aan": "On",

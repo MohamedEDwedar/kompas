@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T13:44:15.105Z",
+  "generated": "2026-09-27T13:54:37.981Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1014,
+  "count": 1016,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4510,6 +4510,16 @@
       "en": "Getting started",
       "ar": "لنبدأ"
     },
+    "alleen-lezen-nog-niet-gesynchroniseerd": {
+      "nl": "alleen lezen · nog niet gesynchroniseerd",
+      "en": "read-only · not synced yet",
+      "ar": "قراءة فقط · لم تتم المزامنة بعد"
+    },
+    "e-mail-koppelen-is-nog-niet-ingesteld": {
+      "nl": "E-mail koppelen is nog niet ingesteld.",
+      "en": "Mail connection is not set up yet.",
+      "ar": "ربط البريد غير مُعدّ بعد."
+    },
     "engels": {
       "nl": "Engels",
       "en": "English",
@@ -5631,6 +5641,16 @@
       "source": "/^(\\d{1,2})e$/",
       "en": "$1th",
       "ar": "$1"
+    },
+    {
+      "source": "/^alleen lezen · laatste sync (\\d{1,2}:\\d{2})$/",
+      "en": "read-only · last sync $1",
+      "ar": "قراءة فقط · آخر مزامنة $1"
+    },
+    {
+      "source": "/^alleen lezen · laatste sync (\\d{1,2} [a-z]{3})$/",
+      "en": "read-only · last sync $1",
+      "ar": "قراءة فقط · آخر مزامنة $1"
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
