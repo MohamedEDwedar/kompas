@@ -210,9 +210,9 @@ export function Today() {
         />
       )}
 
-      {isPayday && (
+      {model.reviewCard && (
         <View style={{ marginTop: 16 }}>
-          <ReviewCard title={t('weekoverzicht-klaar', lang)} sub={t('2-minuten-4-transacties-om-in-te-delen', lang)} onPress={() => router.push('/review')} />
+          <ReviewCard title={model.reviewCard.title} sub={model.reviewCard.sub} onPress={() => router.push('/review')} />
         </View>
       )}
 

@@ -90,6 +90,7 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     sync: { state: 'ok', text: 'x' },
     banners: [],
     showReview: false,
+    reviewCard: null,
     paydayBanner: false,
     daily: null,
     balanceSeries: [],

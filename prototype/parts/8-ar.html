@@ -60,6 +60,8 @@ const AR_RULES = [
   [/^Geparkeerd tot (\d{1,2} [a-z]{3})$/, 'مؤجَّل حتى $1'], [/^Nog ([3-9]|10) dagen, tot (\d{1,2} [a-z]{3})$/, '$1 أيام أخرى، حتى $2'], [/^Nog (\d+) dagen, tot (\d{1,2} [a-z]{3})$/, '$1 يومًا أخرى، حتى $2'], [/^(€ [\d.,]+) geparkeerd$/, '$1 مؤجَّلة'],
   /* Phase 6b payday: Today's pay-yourself-first banner (§15.2). */
   [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor Buffer\.$/, 'وصل الراتب. خصّص $1 للاحتياطي.'], [/^Salaris ontvangen\. Zet (€ [\d.,]+) apart voor (.+)\.$/, 'وصل الراتب. خصّص $1 لـ $2.'], [/^Periodieke overboeking op de (1|21|31)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (2|22)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (3|23)e$/, 'تحويل دوري في يوم $1'], [/^Periodieke overboeking op de (\d{1,2})e$/, 'تحويل دوري في يوم $1'],
+  /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
+  [/^Top 3: (.+)$/, 'الأعلى 3: $1'], [/^(.+), (\d{1,2} [a-z]{3})$/, '$1، $2'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس $1.'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van (\d{1,2} \w+) (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة $1 $2.'],

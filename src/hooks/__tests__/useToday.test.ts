@@ -180,3 +180,11 @@ test('payday nudge: "Salaris ontvangen" banner that opens the bank app and is di
   expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set € 150 aside for Buffer.', sub: 'Standing order on the 1st' });
   expect(buildToday({ ...base(), demo: false, saveNudge: null }).banners.find((b) => b.dismissKey === 'paydayBannerDismissed')).toBeUndefined();
 });
+
+// Phase 6b Task 8 (§15.6): outside demo the review card shows on Sunday until "Klaar", with what there is to do.
+test('review card: due → "Weekoverzicht klaar" with the to-do line; the data layout stays', () => {
+  const m = buildToday({ ...base(), demo: false, reviewDue: { todo: 4 } });
+  expect(m.reviewCard).toEqual({ title: 'Weekoverzicht klaar', sub: '2 minuten. 4 transacties om in te delen.' });
+  expect(m.showReview).toBe(false); // the demo's payday layout flag
+  expect(buildToday({ ...base(), demo: false, reviewDue: null }).reviewCard).toBeNull();
+});

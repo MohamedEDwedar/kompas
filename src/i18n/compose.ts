@@ -339,6 +339,9 @@ export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`N
 // Phase 6b payday banner (§15.2): "Salaris ontvangen. Zet € 250 apart voor Buffer." / "Periodieke overboeking op de 25e".
 export const salaryReceivedSetAside = (amount: string, goal: string, lang?: Lang) => tr(`Salaris ontvangen. Zet ${amount} apart voor ${goal}.`, lang);
 export const standingOrderOn = (day: number, lang?: Lang) => tr(`Periodieke overboeking op de ${day}e`, lang);
+// Phase 6b weekly review (§15.6): "Top 3: Albert Heijn € 67, …" and an upcoming row "Odido, 15 sep".
+export const topMerchants = (rows: { name: string; amount: string }[], lang?: Lang) => tr(`Top 3: ${rows.map((r) => `${r.name} ${r.amount}`).join(', ')}`, lang);
+export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => tr(`${label}, ${dayLabel}`, lang);
 export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd tot ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, genoteerd als NAME', lang).replace('NAME', tr(categoryLabel, lang));
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own

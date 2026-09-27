@@ -4,6 +4,7 @@ import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { deactivateContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
+import { markReviewCompleted } from '@/data/repos/review';
 import { categories, wishlist } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
@@ -67,4 +68,10 @@ export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number
   const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
   if (!cat) throw new Error(`unknown category ${v.categoryKey}`);
   return addCashLog(db, { amountCents: v.amountCents, categoryId: cat.id, note: v.note, source: 'manual' }, new Date());
+});
+
+// Phase 6b (§15.6): "Klaar" on the weekly review — the week is done, the note joins the cycle, the reminder goes.
+export const useCompleteReview = () => usePlanWrite(async (db, note: string | null) => {
+  await markReviewCompleted(db, new Date(), note);
+  requestReschedule(getDb);
 });

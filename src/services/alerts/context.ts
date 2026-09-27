@@ -10,7 +10,8 @@ import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
-import { commitmentRisks, cycleQuantities, paceStatus, projection, type CommitmentRow } from '@/engine/budget';
+import { commitmentRisks, cycleQuantities, paceStatus, projection } from '@/engine/budget';
+import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
@@ -26,21 +27,7 @@ const median = (xs: number[]) => {
 const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
 
-// The first occurrence of a fixed cost on or after `from` (dir 1) or on or before it (dir -1), within 13 months.
-export function occurrenceFrom(c: CommitmentRow, from: string, dir: 1 | -1): string | null {
-  let [y, m] = from.split('-').map(Number);
-  for (let n = 0; n < 14; n++) {
-    const monthOk = c.cadence === 'monthly' || (c.cadence === 'yearly' && c.dueMonth === m) || (c.cadence === 'quarterly' && c.dueMonth != null && (((m - c.dueMonth) % 3) + 3) % 3 === 0);
-    if (monthOk) {
-      const d = `${y}-${pad(m)}-${pad(Math.min(c.dueDay ?? 1, new Date(y, m, 0).getDate()))}`;
-      if (dir === 1 ? d >= from : d <= from) return d;
-    }
-    m += dir;
-    if (m === 13) { m = 1; y++; }
-    if (m === 0) { m = 12; y--; }
-  }
-  return null;
-}
+export { occurrenceFrom } from '@/engine/occurrence';
 
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3

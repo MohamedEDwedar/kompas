@@ -55,6 +55,7 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     sync: { state: 'ok', text: 'bijgewerkt 14:02' },
     banners: [],
     showReview: false,
+    reviewCard: null,
     paydayBanner: false,
     daily: null,
     balanceSeries: [],
@@ -102,7 +103,7 @@ test('nopayday state has no budgets section and shows the set-your-payday link',
 test('payday state shows the review card and no figures card', async () => {
   const { getByTestId, getByText, queryByText } = await renderState(
     'payday',
-    baseModel({ showReview: true, hero: { safeCents: 100500, perDayEuros: 32, negative: false }, banners: [] }),
+    baseModel({ showReview: true, reviewCard: { title: 'Weekly review ready', sub: '2 minutes · 4 transactions to sort' }, hero: { safeCents: 100500, perDayEuros: 32, negative: false }, banners: [] }),
   );
   expect(getByTestId('screen-today-payday')).toBeTruthy();
   expect(getByText('Weekly review ready')).toBeTruthy();

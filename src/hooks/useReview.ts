@@ -1,8 +1,14 @@
 import { t } from '@/i18n';
-import { weekRange, ofAmount, uncategorised, receiptsToCheck, fixedCostsToConfirm, wishesToDecide } from '@/i18n/compose';
+import { useQuery } from '@tanstack/react-query';
+import { weekRange, ofAmount, uncategorised, receiptsToCheck, fixedCostsToConfirm, wishesToDecide, topMerchants, labelOnDay } from '@/i18n/compose';
+import { getDb } from '@/data/db';
+import { reviewInputFor } from '@/data/repos/review';
+import { buildWeeklyReview, weekBounds, type ReviewFigures } from '@/engine/review';
+import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 
 export interface ReviewKv { label: string; cents: number }
 export interface ReviewCleanupItem { label: string; link: string }
@@ -12,20 +18,44 @@ export interface ReviewModel {
   variable: { spentCents: number; limitCents: number; label: string; amountLabel: string };
   top3Label: string;
   upcoming: ReviewKv[];
-  balanceAfter: ReviewKv;
-  narration: string;
+  balanceAfter: ReviewKv | null;
+  narration: string | null; // Phase 8 writes it; real weeks have none yet
   cleanup: ReviewCleanupItem[];
 }
 
-// Weekly review has no backing store yet (Phase 6b computes the real numbers from the closed cycle);
-// this is the demo's own fixed week, 7-13 Sep 2026 (prototype/parts/4-insights-settings.html Screen/WeeklyReview),
-// same "fixture-derived hook" convention as useChat (src/hooks/useChat.ts). Outside demo there is no
-// closed week to review yet, so it returns null (WeeklyReview shows "Nog niets").
-export function useReview(): ReviewModel | null {
+const CLEANUP_LABEL = { tx: uncategorised, receipts: receiptsToCheck, candidates: fixedCostsToConfirm, wishes: wishesToDecide } as const;
+
+/** Phase 6b Task 8: the real week (engine/review.ts figures) in the screen's shape. */
+export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEnd: string }, lang: Lang): ReviewModel {
+  const whole = (c: number) => formatCents(c, { whole: true });
+  return {
+    rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'nl'), lang),
+    variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variabel', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
+    top3Label: f.top3.length ? topMerchants(f.top3.map((r) => ({ name: r.name, amount: whole(r.cents) })), lang) : '',
+    upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'nl'), lang), cents: u.amountCents })),
+    balanceAfter: f.balanceAfterCents == null ? null : { label: t('saldo-daarna', lang), cents: f.balanceAfterCents },
+    narration: null,
+    cleanup: f.cleanup.map((c) => ({ label: CLEANUP_LABEL[c.kind](c.count, lang), link: c.link })),
+  };
+}
+
+// The demo keeps the prototype's own fixed week, 7–13 Sep 2026 (prototype/parts/4-insights-settings.html
+// Screen/WeeklyReview), synchronous so the visual gate sees it on the first frame. Real data (Phase 6b) reads
+// this week from the database; undefined while it loads.
+export function useReview(): ReviewModel | null | undefined {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  if (!demo) return null;
+  const now = useClock();
+  const real = useQuery({
+    queryKey: ['review', lang],
+    enabled: !demo,
+    queryFn: async () => formatReview(buildWeeklyReview(await reviewInputFor(getDb(), now)), weekBounds(amsterdamDay(now)), lang),
+  });
+  if (!demo) return real.data;
+  return demoReview(lang);
+}
 
+function demoReview(lang: Lang): ReviewModel {
   const spentCents = 21800;
   const limitCents = 25300;
   const odidoCents = 2700;

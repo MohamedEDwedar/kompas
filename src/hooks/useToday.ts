@@ -1,4 +1,6 @@
 import { Platform } from 'react-native';
+import { reviewDue } from '@/engine/review';
+import { reviewInputFor } from '@/data/repos/review';
 import { saveNudgeFor } from '@/data/repos/payday';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
@@ -14,11 +16,11 @@ import { listCandidates } from '@/data/repos/candidates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
-import { formatDay, formatTime } from '@/lib/dates';
+import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { expectedOn, foundOnDay, notUpdatedSince, salaryReceivedSetAside, standingOrderOn, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
+import { expectedOn, foundOnDay, notUpdatedSince, reviewTodo, salaryReceivedSetAside, standingOrderOn, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -82,6 +84,8 @@ export interface TodayModel {
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
   banners: BannerModel[];
   showReview: boolean;
+  // Phase 6b (§15.6): the ReviewCard — the demo's payday state, or a real Sunday until "Klaar".
+  reviewCard: { title: string; sub: string } | null;
   paydayBanner: boolean;
 }
 
@@ -115,6 +119,8 @@ export interface TodayInput {
   foundIncome?: { cents: number; day: number } | null;
   // Phase 6b (§15.2): what to set aside after the salary arrived (engine/payday.ts paydayNudge), outside demo.
   saveNudge?: { cents: number; goal: string; standingDay: number | null } | null;
+  // Phase 6b: this week's review is due (engine/review.ts reviewDue), with the transactions to sort.
+  reviewDue?: { todo: number } | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -284,6 +290,9 @@ export function buildToday(input: TodayInput): TodayModel {
     sync: buildSync(input.lastSyncAt, now, lang, state),
     banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, foundIncome: input.foundIncome, saveNudge: input.saveNudge }),
     showReview: state === 'payday',
+    reviewCard: state === 'payday'
+      ? { title: t('weekoverzicht-klaar', lang), sub: t('2-minuten-4-transacties-om-in-te-delen', lang) }
+      : !input.demo && input.reviewDue ? { title: t('weekoverzicht-klaar', lang), sub: reviewTodo(2, input.reviewDue.todo, lang) } : null,
     paydayBanner: noPayday,
   };
 }
@@ -374,6 +383,7 @@ export function useToday() {
         demo,
         foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
         saveNudge: !demo && cycle ? await saveNudgeFor(db, cycle, now, payday) : null,
+        reviewDue: !demo && reviewDue(amsterdamDay(now), (await getSetting<string>(db, 'review.completedWeek')) ?? null) ? { todo: (await reviewInputFor(db, now)).housekeeping.needsReviewTx } : null,
         // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
         // days from the cycle's transactions and has no balance history yet.
         dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],
