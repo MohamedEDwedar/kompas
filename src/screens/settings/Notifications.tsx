@@ -16,6 +16,7 @@ import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { muteFor24h, setSetting } from '@/data/repos/settings';
+import { requestReschedule } from '@/services/notifications/Scheduler';
 import { useClock } from '@/lib/clock';
 import { formatTime } from '@/lib/dates';
 import { mutedUntil } from '@/i18n/compose';
@@ -44,7 +45,10 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
   const toggleKind = (key: string) => {
     const next = kinds.map((k) => (k.key === key ? { ...k, on: !k.on } : k));
     setKinds(next);
-    void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on]))).then(() => queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] }));
+    void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on]))).then(() => {
+      void queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+      if (!demo) requestReschedule(getDb); // Phase 6a: a switched-off kind leaves the schedule
+    });
   };
 
   return (
@@ -72,6 +76,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
           style={{ marginTop: 24 }}
           onPress={async () => {
             const until = await muteFor24h(getDb(), now);
+            if (!demo) requestReschedule(getDb);
             // Demo keeps the prototype's own figure ("Gedempt tot morgen 14:02", the demo's last sync time)
             // rather than the demo clock's 14:10.
             showToast(demo ? t('gedempt-tot-morgen-14-02', lang) : mutedUntil(formatTime(until), lang));

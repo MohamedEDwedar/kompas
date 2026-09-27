@@ -4,6 +4,7 @@ import { Txt } from '../primitives/Txt';
 import { Field } from '../Field';
 import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
+import { requestReschedule } from '@/services/notifications/Scheduler';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -31,7 +32,10 @@ function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
       label={t('opslaan', lang)}
       variant="primary"
       onPress={() => {
-        void setSetting(getDb(), 'notifications.quiet', { from, to }).then(() => queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] }));
+        void setSetting(getDb(), 'notifications.quiet', { from, to }).then(() => {
+          void queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+          if (!useSession.getState().demo) requestReschedule(getDb); // Phase 6a: quiet hours move the schedule
+        });
         closeSheet();
         showToast(t('opgeslagen', lang));
       }}

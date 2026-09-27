@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { bankClientFromStore } from '@/integrations/bank/credentials';
 import { maybeBackup } from '@/services/backup/BackupService';
+import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { postProcessNew } from './postProcess';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
@@ -27,6 +28,8 @@ const make = () => createOrchestrator({
     rolloverCyclesIfNeeded,
     postProcess: (db, ids) => postProcessNew(db, ids),
     maybeBackup,
+    // Phase 6a: the local notifications follow the alerts just evaluated.
+    reschedule: (db, now) => NotificationScheduler.reschedule(db, now),
   },
   invalidate: () => invalidate(),
 });
