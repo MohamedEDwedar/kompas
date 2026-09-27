@@ -17,6 +17,12 @@ export interface CandidateRaw {
   lastSeenIso: string;
   sure: boolean;
   day: number;
+  // Phase 2 (real queue): which table the row lives in, and the income role the detector gave it. Demo
+  // rows are all fixed costs without a role.
+  kind?: 'commitment' | 'income';
+  role?: 'primary-income' | 'vakantiegeld' | '13e-maand' | null;
+  month?: number | null;
+  dates?: string[];
 }
 
 // day is inferred from lastSeenIso's day-of-month (the prototype's CANDIDATES array has no explicit due

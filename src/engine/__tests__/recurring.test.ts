@@ -1,5 +1,5 @@
 import { detectRecurring, nextExpected } from '../recurring';
-import * as s from './fixtures/series';
+import * as s from '@/test-utils/recurringSeries';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
 
