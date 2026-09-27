@@ -24,6 +24,10 @@ jest.mock('@/data/seed', () => ({
   seedTaxonomyAndRules: (db: unknown) => { mockTaxonomySeeds.push(db); return Promise.resolve({ categories: 0, rules: 0 }); },
 }));
 
+// Phase 5: the sync orchestrator is started on open and on return to the foreground (outside demo).
+const mockSyncs: string[] = [];
+jest.mock('@/services/sync/appSync', () => ({ runAppSync: async (t: string) => { mockSyncs.push(t); return { steps: [] }; }, setSyncInvalidate: () => {} }));
+
 let fetches = 0;
 function Probe() {
   const { data } = useQuery({ queryKey: ['probe'], queryFn: async () => ++fetches });
@@ -43,7 +47,7 @@ function renderGate() {
 
 // demoKnown: the native persisted demo flag is resolved (D3 task-8); every case below except the last
 // two starts from that settled state.
-beforeEach(() => { fetches = 0; mockSeeds.length = 0; mockTaxonomySeeds.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
+beforeEach(() => { fetches = 0; mockSeeds.length = 0; mockTaxonomySeeds.length = 0; mockSyncs.length = 0; useSession.setState({ demo: false, demoKnown: true, state: null }); });
 afterAll(() => useSession.setState({ demo: false, demoKnown: true, state: null }));
 
 test('switching demo on renders nothing until that seed completes, then queries refetch', async () => {
@@ -118,4 +122,20 @@ test('a real database is seeded with the taxonomy; the demo database is not', as
   await act(async () => useSession.setState({ demo: true }));
   await act(async () => mockSeeds[0].resolve());
   expect(mockTaxonomySeeds).toHaveLength(1);
+});
+
+test('a real database syncs after the taxonomy seed and again whenever the app comes back; demo never syncs', async () => {
+  const listeners: ((s: string) => void)[] = [];
+  const spy = jest.spyOn(require('react-native').AppState, 'addEventListener').mockImplementation((...a: unknown[]) => { listeners.push(a[1] as (s: string) => void); return { remove: () => {} }; });
+  const { findByText } = await renderGate();
+  await findByText('fetch 1');
+  await act(async () => {});
+  expect(mockSyncs).toEqual(['open']);
+  await act(async () => listeners.forEach((l) => l('active')));
+  expect(mockSyncs).toEqual(['open', 'foreground']);
+  spy.mockRestore();
+  mockSyncs.length = 0;
+  await act(async () => useSession.setState({ demo: true }));
+  await act(async () => mockSeeds[0]?.resolve());
+  expect(mockSyncs).toEqual([]);
 });

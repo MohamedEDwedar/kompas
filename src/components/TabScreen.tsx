@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { BrandBar } from './BrandBar';
 import { ScreenHeader } from './ScreenHeader';
 import { useHeaderIcons } from '@/hooks/useHeaderIcons';
@@ -11,7 +11,8 @@ import { useTheme } from '@/lib/theme';
 // states): the screen behind the header is hero-1 (hero-negative-1 when negative), the brand bar turns
 // white with glass buttons, the header drops its title, and the scroll sits on paper with the screen's own
 // <Sky> drawn first inside it.
-export function TabScreen({ testID, title, sync, settings, sky, children }: { testID?: string; title: string; sync?: ReactNode; settings?: boolean; sky?: 'on' | 'negative'; children: ReactNode }) {
+// `onRefresh` (Phase 5, Today outside demo): pull to refresh runs a sync.
+export function TabScreen({ testID, title, sync, settings, sky, children, onRefresh, refreshing = false }: { testID?: string; title: string; sync?: ReactNode; settings?: boolean; sky?: 'on' | 'negative'; children: ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
   const icons = useHeaderIcons(settings);
   const { color, space } = useTheme();
   return (
@@ -20,7 +21,12 @@ export function TabScreen({ testID, title, sync, settings, sky, children }: { te
           the other tabs' bell/chat pair is built without one (BrandBar.tsx). */}
       <BrandBar icons={icons} iconGap={settings ? 4 : 0} light={!!sky} />
       <ScreenHeader title={title} sync={sync} afterBrandBar sky={!!sky} />
-      <ScrollView style={sky ? { backgroundColor: color.paper } : undefined} contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+      <ScrollView
+        testID="tab-scroll"
+        style={sky ? { backgroundColor: color.paper } : undefined}
+        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
+        refreshControl={onRefresh ? <RefreshControl testID="tab-refresh" refreshing={refreshing} onRefresh={onRefresh} tintColor={color.brand} colors={[color.brand]} /> : undefined}
+      >
         {children}
       </ScrollView>
     </View>

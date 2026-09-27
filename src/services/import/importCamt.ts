@@ -2,7 +2,8 @@ import { File } from 'expo-file-system';
 import type { Db } from '@/data/db';
 import { upsertAccount, insertTransactions, recordSyncRun, type NewTransaction } from '@/data/repos/import';
 import { listUnfinished } from '@/data/repos/transactions';
-import { parseCamt, dedupeHash, CamtError } from '@/integrations/camt/parser';
+import { dedupeHash, CamtError } from '@/integrations/camt/parser';
+import { importerFor } from '@/integrations/import';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
@@ -14,7 +15,7 @@ export type ImportProgress =
   | { stage: 'done'; newCount: number; dupCount: number; accounts: number; fixedFound: number; skippedLlm: string | null }
   | { stage: 'error'; code: 'not-camt053' | 'malformed' | 'read' };
 
-// Settings → Import (phone spec §8.1): read each picked CAMT.053 file, upsert its accounts with the closing
+// Settings → Import (phone spec §8.1): read each picked statement (CAMT.053 or, Phase 5, MT940), upsert its accounts with the closing
 // balance, insert the entries (INSERT OR IGNORE on the dedupe hash, so a re-import adds nothing), then run
 // the categorisation pipeline over the new rows. One sync_runs row per import, failed or not.
 // `fixedFound` is the number of new recurring candidates the import produced (Phase 2).
@@ -41,7 +42,10 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
     }
     let statements;
     try {
-      statements = parseCamt(xml);
+      // Phase 5: CAMT.053 or MT940, read from the content.
+      const importer = importerFor(xml);
+      if (!importer) throw new CamtError('not-camt053', 'unknown statement format');
+      statements = importer.parse(xml);
     } catch (e) {
       return fail(e instanceof CamtError ? e.code : 'malformed', String(e));
     }

@@ -8,11 +8,14 @@ export const accounts = sqliteTable('accounts', {
   iban: text('iban').unique(),
   name: text('name').notNull(),
   currency: text('currency').notNull().default('EUR'),
-  role: text('role', { enum: ['current', 'savings'] }).notNull().default('current'),
+  // Phase 5: the spec's account_kind (card/credit/other from a bank's account type).
+  role: text('role', { enum: ['current', 'savings', 'card', 'credit', 'other'] }).notNull().default('current'),
   inBudget: integer('in_budget').notNull().default(1),
   balanceCents: integer('balance_cents'),
   balanceAsOf: text('balance_as_of'),
   createdAt: text('created_at').notNull(),
+  // Phase 5: the bank connection that feeds this account (null: CAMT-only, or the connection was removed).
+  connectionId: integer('connection_id').references((): AnySQLiteColumn => bankConnections.id),
 });
 
 export const categories = sqliteTable('categories', {
@@ -226,14 +229,20 @@ export const cycles = sqliteTable('cycles', {
   uniqueIndex('cycles_start_idx').on(t.startDate),
 ]);
 
-export const bankSessions = sqliteTable('bank_sessions', {
+// Phase 5 (§5–§6): one consent at one bank through the aggregator. The session id itself is a secret in
+// SecureStore under `sessionIdRef`; the status is stored, and derived for expiry when read.
+export const bankConnections = sqliteTable('bank_connections', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  provider: text('provider').notNull(),
-  sessionId: text('session_id').notNull(),
+  aggregator: text('aggregator').notNull().default('enablebanking'),
+  aspspName: text('aspsp_name').notNull(),
+  aspspCountry: text('aspsp_country').notNull().default('NL'),
+  psuType: text('psu_type').notNull().default('personal'),
+  sessionIdRef: text('session_id_ref').notNull(),
   validUntil: text('valid_until').notNull(),
-  accountUidsJson: text('account_uids_json').notNull(),
+  status: text('status', { enum: ['active', 'expiring', 'expired', 'revoked', 'error'] }).notNull().default('active'),
+  lastSync: text('last_sync'),
+  lastError: text('last_error'),
   createdAt: text('created_at').notNull(),
-  revoked: integer('revoked').notNull().default(0),
 });
 
 export const syncRuns = sqliteTable('sync_runs', {
@@ -454,7 +463,7 @@ export const schema = {
   budgets,
   goals,
   cycles,
-  bankSessions,
+  bankConnections,
   syncRuns,
   alerts,
   wishlist,

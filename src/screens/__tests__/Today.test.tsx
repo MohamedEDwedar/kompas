@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import { withQueryClient } from '@/test-utils/query';
 import { color as palette } from '@theme';
 import { Today } from '../Today';
@@ -20,6 +20,12 @@ const mockSetSetting = jest.fn(async () => undefined);
 jest.mock('@/data/repos/settings', () => ({ setSetting: (...a: unknown[]) => mockSetSetting(...(a as [])) }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 const mockUseToday = useToday as unknown as jest.Mock;
+// Phase 5: pull-to-refresh runs a manual sync (the orchestrator has its own tests).
+const mockRunSync = jest.fn(async (_t: string) => ({ startedAt: '', finishedAt: '', steps: [] as { name: string; status: string }[] }));
+jest.mock('@/services/sync/appSync', () => {
+  const { create } = require('zustand');
+  return { runAppSync: (t: string) => mockRunSync(t), useSyncState: create(() => ({ running: false, last: null })) };
+});
 
 // A fully-populated "data" state model; each test overrides only what that state changes, mirroring
 // buildToday's own real shapes (src/hooks/useToday.ts) so the screen never sees an impossible model.
@@ -180,4 +186,36 @@ test('outside demo "Later" on the bank banner stores bankBannerDismissed', async
   const { getByText } = await renderState(null, baseModel({ setup: true, banners: [bank] }));
   await fireEvent.press(getByText('Later'));
   expect(mockSetSetting).toHaveBeenCalledWith({}, 'bankBannerDismissed', true);
+});
+
+describe('pull to refresh (Phase 5)', () => {
+  const { useSyncState } = require('@/services/sync/appSync');
+  const { useOverlay } = require('@/state/overlay');
+  const refresh = (r: { getByTestId: (id: string) => { props: Record<string, any> } }) => r.getByTestId('tab-scroll').props.refreshControl.props;
+
+  test('outside demo pulling runs a manual sync; the bank limit is said out loud', async () => {
+    useSession.setState({ demo: false });
+    mockRunSync.mockResolvedValueOnce({ startedAt: '', finishedAt: '', steps: [{ name: 'bank', status: 'cap' }] });
+    const r = await renderState(null, baseModel());
+    await act(async () => { await refresh(r).onRefresh(); });
+    expect(mockRunSync).toHaveBeenCalledWith('manual');
+    expect(useOverlay.getState().toast?.text).toBe('Bank limit reached, again tomorrow');
+    useSession.setState({ demo: true });
+  });
+
+  test('while a sync runs the header says updating…', async () => {
+    useSession.setState({ demo: false });
+    useSyncState.setState({ running: true });
+    const r = await renderState(null, baseModel());
+    expect(r.getByText('updating…')).toBeTruthy();
+    expect(refresh(r).refreshing).toBe(true);
+    useSyncState.setState({ running: false });
+    useSession.setState({ demo: true });
+  });
+
+  test('demo mode has no pull to refresh', async () => {
+    useSession.setState({ demo: true });
+    const r = await renderState(null, baseModel());
+    expect(r.getByTestId('tab-scroll').props.refreshControl).toBeUndefined();
+  });
 });

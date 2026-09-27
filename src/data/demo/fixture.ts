@@ -75,9 +75,9 @@ export const fixture: Fixture = {
 
   // 181240 + 24015 = 205255 -> Today "EUR 2.052,55 - 2 rekeningen"; ABN alone is the nopayday "EUR 1.812,40".
   accounts: [
-    { id: 1, provider: 'abnamro', iban: 'NL00ABNA0000001234', name: 'ABN AMRO betaal', role: 'current', inBudget: 1, balanceCents: 181240, balanceAsOf: '2026-09-12', createdAt: T },
-    { id: 2, provider: 'abnamro', iban: 'NL00ABNA0000005678', name: 'ABN AMRO spaar', role: 'savings', inBudget: 0, balanceCents: 96000, balanceAsOf: '2026-09-12', createdAt: T },
-    { id: 3, provider: 'bunq', iban: 'NL00BUNQ0000009012', name: 'bunq', role: 'current', inBudget: 1, balanceCents: 24015, balanceAsOf: '2026-09-12', createdAt: T },
+    { id: 1, provider: 'abnamro', externalId: 'demo-abn-1', iban: 'NL00ABNA0000001234', name: 'ABN AMRO betaal', role: 'current', inBudget: 1, balanceCents: 181240, balanceAsOf: '2026-09-12', createdAt: T, connectionId: 1 },
+    { id: 2, provider: 'abnamro', externalId: 'demo-abn-2', iban: 'NL00ABNA0000005678', name: 'ABN AMRO spaar', role: 'savings', inBudget: 0, balanceCents: 96000, balanceAsOf: '2026-09-12', createdAt: T, connectionId: 1 },
+    { id: 3, provider: 'bunq', externalId: 'demo-bunq-1', iban: 'NL00BUNQ0000009012', name: 'bunq', role: 'current', inBudget: 1, balanceCents: 24015, balanceAsOf: '2026-09-12', createdAt: T, connectionId: 2 },
   ],
 
   merchantRules: [
@@ -432,13 +432,13 @@ export const fixture: Fixture = {
   ],
 
   // -- Stage D3 Task 2 (settings view models, prototype/parts/4-insights-settings.html #s-settings-banks
-  // and #s-settings-diagnostics): bankSessions/syncRuns rows read by useSettingsDemo.ts's banksModel()/
+  // and #s-settings-diagnostics): bankConnections/syncRuns rows read by useSettingsDemo.ts's banksModel()/
   // bankDetail()/diagnosticsModel(). Kept in their own block so this doesn't collide with D2's own
   // additions elsewhere in this file.
-  bankSessions: [
-    { id: 1, provider: 'enablebanking', sessionId: 'demo-session', validUntil: '2027-03-12T00:00:00.000Z', accountUidsJson: '["demo-abn-1","demo-abn-2"]', createdAt: '2026-09-08T08:00:00.000Z', revoked: 0 },
+  bankConnections: [
+    { id: 1, aspspName: 'ABN AMRO', aspspCountry: 'NL', sessionIdRef: 'eb.session.demo-1', validUntil: '2027-03-12', status: 'active', lastSync: '2026-09-13T12:02:00.000Z', createdAt: '2026-09-08T08:00:00.000Z' },
     // bunq, expires 3 days after DEMO_NOW (13 Sep 12:00Z) -> 16 Sep 12:00Z ("verloopt over 3 dagen").
-    { id: 2, provider: 'enablebanking', sessionId: 'demo-session-bunq', validUntil: '2026-09-16T12:00:00.000Z', accountUidsJson: '["demo-bunq-1"]', createdAt: T, revoked: 0 },
+    { id: 2, aspspName: 'bunq', aspspCountry: 'NL', sessionIdRef: 'eb.session.demo-2', validUntil: '2026-09-16T12:00:00.000Z', status: 'active', lastSync: '2026-09-13T11:40:00.000Z', createdAt: T },
   ],
 
   // Matches Screen/SettingsDiagnostics' four rows exactly (line 294-297): bank 14:02 3 nieuw/0 dubbel ok;

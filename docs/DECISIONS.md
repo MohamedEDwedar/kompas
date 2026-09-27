@@ -461,3 +461,40 @@ screens that show them are built (the prototype is the source of truth, so the p
   `npx tsx tools/llm-eval.ts --task receipt --provider <id> --key <key> --model <vision model>` and
   `--task items`, and paste the summaries here. Fewer than 8 of 10 totals → add contrast preprocessing or
   send the 2000 px variant before accepting the phase.
+
+## 2026-09-27 — Phase 5: Enable Banking sync and multi-bank
+
+- **Connections.** `bank_connections` replaces the never-written `bank_sessions`; an account belongs to at
+  most one connection (`accounts.connection_id`); a CAMT account joins its bank connection by IBAN. The
+  spec's `account_kind` is `accounts.role` (current/savings/card/credit/other); balances stay on the account.
+- **Crypto without native modules.** The RSA key is AES-256-GCM encrypted in documents/secrets with a
+  keystore key (@noble, like backups); RS256 JWTs are signed in pure JS (BigInt RSA with CRT), byte-identical
+  to Node's crypto in the tests. One JWT is reused for its hour.
+- **JWT claims — not yet verified against the docs.** enablebanking.com was blocked from the build
+  environment. The claims used: header `{typ: JWT, alg: RS256, kid: <application id>}`, payload
+  `{iss: "enablebanking.com", aud: "api.enablebanking.com", iat, exp: iat + 3600}`. Saving the application
+  in the app calls `GET /application` first, so a wrong claim shows at once as "Sleutel niet geaccepteerd".
+  The API fixtures are written from the documented schemas (`"_source": "docs"`);
+  `tools/eb-record.ts` re-records them, scrubbed.
+- **Duplicates with CAMT.** Enable Banking rows use the CAMT dedupe hash on its fallback key (IBAN, date,
+  amount, counterparty IBAN or description) until the first real sync shows whether ABN AMRO's
+  `entry_reference` equals the CAMT `AcctSvcrRef`; `entry_reference` is stored in `external_ref` either way.
+  To check after the first sync: `select count(*) from transactions group by dedupe_hash having count(*) > 1`.
+- **Daily cap.** One access per account per sync (transactions pages + balance), at most 4 a day and one
+  every 3 hours unless pulled by hand; a 429 marks the account throttled, a 401 marks the connection expired.
+- **Consent and callback.** The consent opens in the browser; `kompas://bank/callback` lands on
+  `app/bank/callback.tsx`, which completes the connection (state checked, session stored in the keystore)
+  and starts a sync. If Android hands the redirect to the browser instead of the app on a cold start, an
+  intent filter is needed — to check on the device.
+- **Sync.** On open (after the taxonomy seed), on return to the foreground and on pull-to-refresh:
+  rollover → banks → post-processing → alerts (`bank_session_expiring` at 14/3 days and expired,
+  `stale_data` after 3 days) → backup; `sync_runs` gets a `sync` row and one `bank:<iban>` row per account.
+- **Statements.** Settings → Import reads CAMT.053 and ABN AMRO MT940, recognised by content.
+- **Buffer and the savings account (closes decision #2's Phase 5 part).** The first savings account a bank
+  connection brings becomes the Buffer's balance source when the Buffer has none (a source it already has is
+  kept). The Buffer then shows the balance that account last reported; the manual balance stays the fallback
+  until a balance arrives, and other goals keep their own figure even when they share the account.
+- **Callback on Android.** `app.json` registers the `kompas` scheme, so the build carries the intent filter for
+  `kompas://bank/callback`; whether the browser hands the redirect back on a cold start is still a device check.
+- **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending** (needs the owner's Enable
+  Banking application and a network that reaches enablebanking.com).

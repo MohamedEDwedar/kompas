@@ -33,7 +33,7 @@ export async function listAccounts(db: Db): Promise<AccountRow[]> {
     name: a.name,
     short: shortName(a.name),
     ibanMasked: maskIban(a.iban),
-    role: a.role,
+    role: a.role === 'savings' ? 'savings' : 'current', // card/credit/other read as a payment account
     inBudget: !!a.inBudget,
     balanceCents: a.balanceCents,
     balanceAsOf: a.balanceAsOf,

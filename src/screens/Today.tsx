@@ -7,6 +7,7 @@ import { setSetting } from '@/data/repos/settings';
 import { TabScreen } from '@/components/TabScreen';
 import { Sky } from '@/components/Sky';
 import { SyncStatus } from '@/components/SyncStatus';
+import { runAppSync, useSyncState } from '@/services/sync/appSync';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
 import { QuickAction } from '@/components/QuickAction';
@@ -67,6 +68,12 @@ export function Today() {
   const { data: model } = useToday();
   const { openSheet, showToast } = useOverlay();
   const demo = useSession((s) => s.demo);
+  // Phase 5: a running sync shows in the header; pulling down runs one by hand (forced past the 3 h gap).
+  const syncing = useSyncState((s) => s.running) && !demo;
+  async function pull() {
+    const s = await runAppSync('manual');
+    if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('banklimiet-bereikt-morgen-weer', lang));
+  }
   const client = useQueryClient();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
@@ -132,8 +139,10 @@ export function Today() {
     <TabScreen
       testID={state ? `screen-today-${state}` : 'screen-today'}
       title={t('vandaag', lang)}
-      sync={<SyncStatus state={model.sync.state} text={model.sync.text} light />}
+      sync={<SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('bijwerken', lang) : model.sync.text} light />}
       settings
+      onRefresh={demo ? undefined : () => { void pull(); }}
+      refreshing={syncing}
       sky={isNegative ? 'negative' : 'on'}
     >
       <Sky height={skyHeight} negative={isNegative} />

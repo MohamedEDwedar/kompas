@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T06:57:21.967Z",
+  "generated": "2026-09-27T07:39:50.660Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 951,
+  "count": 957,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4665,6 +4665,36 @@
       "en": "bank ✓ · e-mail –",
       "ar": "بنك ✓ · بريد –"
     },
+    "banklimiet-bereikt-morgen-weer": {
+      "nl": "Banklimiet bereikt, morgen weer",
+      "en": "Bank limit reached, again tomorrow",
+      "ar": "تم بلوغ حد البنك، مجددًا غدًا"
+    },
+    "enable-banking-instellen": {
+      "nl": "Enable Banking instellen",
+      "en": "Set up Enable Banking",
+      "ar": "إعداد Enable Banking"
+    },
+    "applicatie-id": {
+      "nl": "Applicatie-ID",
+      "en": "Application ID",
+      "ar": "معرّف التطبيق"
+    },
+    "priv-sleutel-pem": {
+      "nl": "Privésleutel (PEM)",
+      "en": "Private key (PEM)",
+      "ar": "المفتاح الخاص (PEM)"
+    },
+    "maak-bij-enable-banking-een-applicatie-met-kompa": {
+      "nl": "Maak bij Enable Banking een applicatie met kompas://bank/callback als redirect en plak hier de ID en de sleutel.",
+      "en": "Create an application at Enable Banking with kompas://bank/callback as its redirect and paste its ID and key here.",
+      "ar": "أنشئ تطبيقًا لدى Enable Banking مع kompas://bank/callback كعنوان إعادة توجيه، والصق هنا المعرّف والمفتاح."
+    },
+    "koppelen-mislukt-probeer-het-opnieuw": {
+      "nl": "Koppelen mislukt. Probeer het opnieuw.",
+      "en": "Connecting failed. Try again.",
+      "ar": "فشل الربط. حاول مرة أخرى."
+    },
     "bon-opgeslagen": {
       "nl": "Bon opgeslagen",
       "en": "Receipt saved",
@@ -5201,6 +5231,16 @@
       "source": "/^(.+) \\(aankoop onbekend\\)$/",
       "en": "$1 (purchase unknown)",
       "ar": "$1 (عملية شراء غير معروفة)"
+    },
+    {
+      "source": "/^Opent (.+) in de browser$/",
+      "en": "Opens $1 in the browser",
+      "ar": "يفتح $1 في المتصفح"
+    },
+    {
+      "source": "/^Toestemming geldig tot (\\d{1,2} [a-z]{3} \\d{4})$/",
+      "en": "Consent valid until $1",
+      "ar": "الإذن ساري حتى $1"
     },
     {
       "source": "/^Eerste betaling gezien op (\\d{1,2} [a-z]{3})\\. Wat staat er nog open\\?$/",

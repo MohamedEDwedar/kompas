@@ -90,3 +90,19 @@ test('a finished import runs the automatic backup after reporting done', async (
   expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
   expect(mockMaybeBackup.mock.calls[0][0]).toBe(db);
 });
+
+// Phase 5 Task 10: the same import reads MT940 (ABN AMRO), sniffed from the content.
+test('an MT940 statement imports once; a re-import adds nothing; merchants are read from :86:', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  const readMt = async () => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/mt940/abnamro.sta'), 'utf8');
+  const seen: ImportProgress[] = [];
+  await importCamtFiles(db, ['abnamro.sta'], (p) => seen.push(p), { readText: readMt, fetchImpl: offline });
+  expect(seen.at(-1)).toMatchObject({ stage: 'done', newCount: 6, dupCount: 0, accounts: 1 });
+  const again: ImportProgress[] = [];
+  await importCamtFiles(db, ['abnamro.sta'], (p) => again.push(p), { readText: readMt, fetchImpl: offline });
+  expect(again.at(-1)).toMatchObject({ stage: 'done', newCount: 0, dupCount: 6 });
+  const rows = await db.select().from(transactions);
+  expect(rows.map((r) => r.merchantKey).sort()).toEqual(expect.arrayContaining(['name:ALBERT HEIJN', 'name:LIDL', 'iban:NL00INGB0000012345', 'iban:NL00RABO0000077777']));
+  expect((await db.select().from(accounts))[0].balanceCents).toBe(284230);
+});

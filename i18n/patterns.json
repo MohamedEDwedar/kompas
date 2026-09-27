@@ -440,6 +440,16 @@
     "ar": "$1 (عملية شراء غير معروفة)"
   },
   {
+    "source": "/^Opent (.+) in de browser$/",
+    "en": "Opens $1 in the browser",
+    "ar": "يفتح $1 في المتصفح"
+  },
+  {
+    "source": "/^Toestemming geldig tot (\\d{1,2} [a-z]{3} \\d{4})$/",
+    "en": "Consent valid until $1",
+    "ar": "الإذن ساري حتى $1"
+  },
+  {
     "source": "/^Eerste betaling gezien op (\\d{1,2} [a-z]{3})\\. Wat staat er nog open\\?$/",
     "en": "First payment seen on $1. What is still outstanding?",
     "ar": "شوهدت أول دفعة في $1. كم المتبقي؟"

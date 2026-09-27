@@ -64,9 +64,12 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
     llmCallsSince(db, new Date(now.getTime() - 32 * 86_400_000).toISOString()),
   ]);
   const thisMonth = calls.filter((c) => amsterdamDay(new Date(c.createdAt)).startsWith(month));
-  // A throttled or capped run made no bank request, so it does not count against the daily cap.
+  // A throttled or capped run made no bank request, so it does not count against the daily cap. The cap
+  // is per account (Phase 5): the line shows the busiest account's accesses today.
+  const perAccount = new Map<string, number>();
+  for (const r of recentBank) if (listed(r) && amsterdamDay(new Date(r.startedAt)) === today) perAccount.set(r.job, (perAccount.get(r.job) ?? 0) + 1);
   return {
-    ...buildDiagnostics(runs, recentBank.filter((r) => listed(r) && amsterdamDay(new Date(r.startedAt)) === today).length, lang),
+    ...buildDiagnostics(runs, Math.max(0, ...perAccount.values()), lang),
     aiCalls: aiCallsThisMonth(thisMonth.length, thisMonth.reduce((a, c) => a + c.tokens, 0), lang),
   };
 }

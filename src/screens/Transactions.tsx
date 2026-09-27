@@ -12,6 +12,7 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { PeriodBar } from '@/components/PeriodBar';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { useAccountList } from '@/hooks/useAccounts';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useToday } from '@/hooks/useToday';
 import { t, tr } from '@/i18n';
@@ -49,7 +50,13 @@ export function Transactions() {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const { color, space } = useTheme();
-  const { data: rows } = useTransactions();
+  // Phase 5: outside demo, with more than one account, the Rekening chip steps through them (then all).
+  const demo = useSession((s) => s.demo);
+  const { data: accountList } = useAccountList();
+  const accounts = !demo && (accountList?.length ?? 0) > 1 ? accountList! : [];
+  const [accountIdx, setAccountIdx] = useState(-1);
+  const account = accountIdx >= 0 ? accounts[accountIdx] : undefined;
+  const { data: rows } = useTransactions(account ? { accountId: account.id } : {});
   // PeriodBar (kompas-ui-spec.md §4): the cycle's day bars and budget spend, from the Today model.
   const { data: today } = useToday();
   const period = today?.cycle && today.daily ? { cycle: today.cycle, daily: today.daily } : null;
@@ -87,7 +94,13 @@ export function Transactions() {
         >
           <Chip variant="filter" iconEnd="chev-d" label={t('deze-periode', lang)} />
           <Chip variant="filter" iconEnd="chev-d" label={t('categorie', lang)} />
-          <Chip variant="filter" iconEnd="chev-d" label={t('rekening', lang)} />
+          <Chip
+            variant="filter"
+            iconEnd="chev-d"
+            pressed={!!account}
+            label={account ? account.short : t('rekening', lang)}
+            onPress={accounts.length ? () => setAccountIdx((i) => (i + 1 < accounts.length ? i + 1 : -1)) : undefined}
+          />
           <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}

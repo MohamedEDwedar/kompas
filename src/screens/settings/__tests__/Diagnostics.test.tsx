@@ -119,6 +119,17 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     expect(queryByText(/NL91/)).toBeNull();
   });
 
+  test('the daily cap is per account: two accounts synced once each is 1 of 4, not 2', async () => {
+    const now = new Date();
+    const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
+    await mockDb.insert(syncRuns).values([
+      { job: 'bank:NL91ABNA0417164300', startedAt: at(3000), status: 'ok', inserted: 4, skipped: 1 },
+      { job: 'bank:NL00BUNQ0000009012', startedAt: at(3000), status: 'ok', inserted: 1, skipped: 0 },
+    ]);
+    const { findByText } = await renderDiagnostics();
+    expect(await findByText('Bank requests today: 1 of 4')).toBeTruthy();
+  });
+
   test('the AI calls this month (count and tokens) show under the bank line; last month does not count', async () => {
     const now = new Date();
     const row = (createdAt: string, inputTokens: number | null, outputTokens: number | null) => ({ task: 'categorise', provider: 'deepseek', model: 'deepseek-chat', promptVersion: 'categorise@v1', inputTokens, outputTokens, ms: 900, ok: 1, createdAt });

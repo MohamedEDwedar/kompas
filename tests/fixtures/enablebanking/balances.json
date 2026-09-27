@@ -1,0 +1,4 @@
+{ "_source": "docs", "balances": [
+  { "name": "Booked balance", "balance_amount": { "currency": "EUR", "amount": "1812.40" }, "balance_type": "CLBD", "reference_date": "2026-09-13" },
+  { "name": "Available balance", "balance_amount": { "currency": "EUR", "amount": "1812.40" }, "balance_type": "ITAV", "reference_date": "2026-09-13" }
+] }

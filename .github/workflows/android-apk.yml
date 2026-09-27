@@ -1,0 +1,101 @@
+name: Android APK
+
+# Builds an installable release APK (arm64) for the owner's phone, without an Expo account:
+# expo prebuild + Gradle on the runner's Android SDK.
+# - push to main / manual run: the APK is published as a pre-release ("Kompas build N"), downloadable on the phone.
+# - a pull request that changes this file: the APK is only uploaded as a workflow artifact (proves the build).
+# Signing: with the four ANDROID_KEYSTORE_* secrets set, every build is signed with that one key, so a new
+# APK installs over the old one and keeps the data. Without them the build is signed with the runner's debug
+# key, which differs per run: installing a newer build then needs an uninstall first (back up first).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['.github/workflows/android-apk.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate the native Android project
+        run: |
+          npx expo prebuild --platform android --no-install
+          # The template's 512 MB Metaspace cap runs the Gradle and Kotlin daemons out of Metaspace on this
+          # app's native modules and the build then hangs. A private repo's runner has 7 GB and 2 cores, so
+          # the JVMs are sized to fit it (with the swap below) instead of overcommitting and getting killed.
+          sed -i '/^org\.gradle\.jvmargs=/d;/^kotlin\.daemon\.jvmargs=/d;/^org\.gradle\.workers\.max=/d' android/gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m\norg.gradle.workers.max=2\n' >> android/gradle.properties
+      # A private repo's runner has 7 GB of RAM and ~14 GB free on /: free the preinstalled toolchains this
+      # build never uses, and put the swap on the separate /mnt disk so it cannot fill the root disk.
+      - name: Free disk and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules/@aws-cdk "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo fallocate -l 8G /mnt/kompas.swap && sudo chmod 600 /mnt/kompas.swap && sudo mkswap /mnt/kompas.swap && sudo swapon /mnt/kompas.swap || true
+          df -h / /mnt; free -h
+      - name: Signing key (optional)
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kompas.jks"
+            echo "file=$RUNNER_TEMP/kompas.jks" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the release APK
+        working-directory: android
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=2048
+          KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          SIGN=()
+          if [ -n "$KEYSTORE_FILE" ]; then
+            SIGN=(-Pandroid.injected.signing.store.file="$KEYSTORE_FILE" -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD")
+          fi
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon "${SIGN[@]}"
+      - name: Disk and memory after the build
+        if: always()
+        run: df -h / /mnt; free -h
+      - name: Name the APK
+        id: apk
+        run: |
+          out="kompas-$(git rev-parse --short HEAD).apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kompas-apk
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 30
+      - name: Publish as a pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" "${{ steps.apk.outputs.path }}" \
+            --prerelease --target "${{ github.sha }}" \
+            --title "Kompas build ${{ github.run_number }}" \
+            --notes "Installable APK (Android, arm64) built from ${{ github.sha }}. On the phone: open this page, tap the .apk, allow installing from the browser."

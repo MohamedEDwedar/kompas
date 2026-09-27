@@ -255,6 +255,15 @@ const DISCONNECT_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
 };
 export const disconnectBank = (name: string, lang: Lang = useSession.getState().lang) => DISCONNECT_BANK_TEMPLATE[lang](name);
 
+// Phase 5, SettingsBank on real data: "Opent ABN AMRO in de browser" (renew consent) and "Toestemming geldig
+// tot 12 mrt 2027" from the connection's ISO valid-until; both demo values are dictionary literals.
+export const opensInBrowser = (name: string, lang?: Lang) => tr(`Opent ${name} in de browser`, lang);
+const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+export const consentValidUntil = (validUntil: string, lang?: Lang) => {
+  const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
+  return tr(`Toestemming geldig tot ${d} ${MONTHS_NL[m - 1]} ${y}`, lang);
+};
+
 // dlg-consent's primary-action toast ("ING gekoppeld, 1 rekening" -> ing-gekoppeld-1-rekening confirms
 // the en/ar word order below). ponytail: the brief only ever calls bankLinked(name, 1) — the Arabic
 // n!==1 branch doesn't apply real numeral agreement (dual/3-10 plural/11+ accusative, see

@@ -22,12 +22,12 @@ export interface GoalsInput {
 export function buildGoals(i: GoalsInput): GoalsModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const rest = i.goals.filter((g) => !g.isBuffer);
-  const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0;
+  const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.savedCents / buffer.targetCents) * 100) : 0;
   return {
     buffer: buffer
       ? {
           label: t('buffer-2', i.lang),
-          valueText: formatCents(buffer.manualBalanceCents, { whole: true }),
+          valueText: formatCents(buffer.savedCents, { whole: true }),
           pct,
           meta: ofTargetPct(formatCents(buffer.targetCents, { whole: true }), pct, i.lang),
           note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { whole: true }), i.lang),
@@ -40,7 +40,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
       id: g.id,
       label: tr(g.label, i.lang),
       sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { whole: true }), i.lang) : formatCents(g.targetCents, { whole: true }),
-      valueCents: g.manualBalanceCents,
+      valueCents: g.savedCents,
     })),
   };
 }

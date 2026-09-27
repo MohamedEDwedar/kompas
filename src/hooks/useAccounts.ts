@@ -40,3 +40,9 @@ export function useAccountsSheet() {
     },
   });
 }
+
+// Phase 5: Transactions' Rekening chip — every account with its short name (outside demo).
+export function useAccountList() {
+  const demo = useSession((s) => s.demo);
+  return useQuery({ queryKey: ['account-list'], queryFn: () => listAccounts(getDb()), enabled: !demo });
+}
