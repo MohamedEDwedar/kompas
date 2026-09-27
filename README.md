@@ -10,6 +10,23 @@ phone in SQLite; nothing runs on a server of ours. See `AGENTS.md` for how UI wo
 - `npm run web` — the demo in a browser (the visual gate); the real app runs on Android
 - `npx tsx tools/llm-eval.ts --task categorise|receipt|items|all …` — AI accuracy against the fixtures
 
+## Installing on the phone
+
+Every push to `main` runs the **Android APK** workflow (Actions → Android APK, or "Run workflow" by hand).
+It publishes a pre-release named "Kompas build N" with `kompas-<commit>.apk` attached.
+
+1. On the phone, open the repository's **Releases** page and pick the newest "Kompas build".
+2. Tap the `.apk`. When Android asks, allow the browser to install unknown apps.
+3. Install, then open Kompas. It starts with an empty database; switch demo data on in Settings → Diagnose to look around.
+
+**Keeping data across builds.** Without a signing key every build is signed with a different debug key, so a
+newer APK only installs after the old one is uninstalled. That uninstall deletes the data, so make a backup
+first (Settings → Back-up). To install updates in place, add a key once as repository secrets:
+`ANDROID_KEYSTORE_BASE64` (the `.jks` file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`. Make it with:
+`keytool -genkeypair -v -keystore kompas.jks -alias kompas -keyalg RSA -keysize 2048 -validity 10000`.
+Keep the `.jks` outside the repository. The first build signed with it still needs one uninstall.
+
 ## What leaves the phone
 
 | Host | When | What |
