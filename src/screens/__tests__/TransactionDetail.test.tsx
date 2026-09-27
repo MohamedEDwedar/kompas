@@ -1,3 +1,4 @@
+import { useClearReview } from '@/hooks/useClearReview';
 import { render, fireEvent } from '@testing-library/react-native';
 import { TransactionDetail } from '../TransactionDetail';
 import { useTransaction, type TxDetailModel } from '@/hooks/useTransaction';
@@ -13,6 +14,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
+// Clearing the review flag writes to the database; the hook has its own test (useClearReview.test.tsx).
+jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
@@ -125,3 +128,9 @@ test('nothing renders while the transaction is still loading', async () => {
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+test('the screen hands its row to useClearReview, so opening a categorised row clears its "?"', async () => {
+  const tx = base({ needsReview: true });
+  await renderScreen(tx);
+  expect(useClearReview).toHaveBeenCalledWith(tx);
+});

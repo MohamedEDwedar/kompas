@@ -208,3 +208,13 @@ export async function listUncategorised(db: Db, ids?: number[]): Promise<{ id: n
 export async function setCategory(db: Db, txId: number, categoryId: number, source: 'manual' | 'rule' | 'llm' | 'commitment', promptVersion?: string): Promise<void> {
   await db.update(transactions).set({ categoryId, categorySource: source, promptVersion: promptVersion ?? null }).where(eq(transactions.id, txId));
 }
+
+// The "?" chip: set by categorisation when the owner should look (low or middling confidence), cleared when
+// the owner opens a categorised row's detail.
+export async function setNeedsReview(db: Db, ids: number[], on: boolean): Promise<void> {
+  if (!ids.length) return;
+  await db.update(transactions).set({ needsReview: on ? 1 : 0 }).where(inArray(transactions.id, ids));
+}
+export async function clearReview(db: Db, id: number): Promise<void> {
+  await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.id, id), sql`${transactions.categoryId} IS NOT NULL`));
+}

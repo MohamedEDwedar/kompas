@@ -1,0 +1,62 @@
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { accounts, categories, transactions } from '@/data/schema';
+import { getRules } from '@/data/repos/rules';
+import { setCategory } from '@/data/repos/transactions';
+import { merchantKey, displayNameFrom } from '@/normalise/merchant';
+import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
+import { log } from '@/lib/log';
+
+// Batch size for one categorise request (the prompt grows with every merchant).
+const LLM_BATCH = 50;
+
+// After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
+// display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
+// (3) the LLM for what is left, in batches. Never throws for an unreachable or unconfigured LLM — those
+// rows simply stay uncategorised for the next run, and `skippedLlm` says why.
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null };
+  if (!ids.length) return out;
+  const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
+  const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
+  const rows = await db.select().from(transactions).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
+
+  // (1) identity, plus the two categories no rule or model needs to decide.
+  const open: { id: number; key: string }[] = [];
+  for (const r of rows) {
+    const input = { counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, ownIbans };
+    const key = merchantKey(input);
+    await db.update(transactions).set({ merchantKey: key, displayName: displayNameFrom(input) }).where(eq(transactions.id, r.id));
+    const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
+    if (fixed != null) {
+      await setCategory(db, r.id, fixed, 'rule');
+      out.ruled++;
+    } else open.push({ id: r.id, key });
+  }
+
+  // (2) merchant rules (seed, earlier LLM answers, the owner's own edits).
+  const rules = await getRules(db, [...new Set(open.map((o) => o.key))]);
+  const left: string[] = [];
+  for (const o of open) {
+    const rule = rules.get(o.key);
+    if (!rule) { left.push(o.key); continue; }
+    await setCategory(db, o.id, rule.categoryId, 'rule');
+    await db.update(transactions).set({ displayName: rule.displayName }).where(eq(transactions.id, o.id));
+    out.ruled++;
+  }
+
+  // (3) the LLM, per distinct merchant.
+  const keys = [...new Set(left)];
+  for (let i = 0; i < keys.length; i += LLM_BATCH) {
+    const batch = keys.slice(i, i + LLM_BATCH);
+    const r = await categoriseMerchants(db, batch, opts);
+    if (r.skipped) {
+      out.skippedLlm = r.skipped;
+      log.warn('categorise skipped', { reason: r.skipped, merchants: keys.length - i });
+      break;
+    }
+    out.llm += batch.length;
+    out.review += r.needsReview;
+  }
+  return out;
+}
