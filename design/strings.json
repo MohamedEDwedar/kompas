@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T15:39:19.900Z",
+  "generated": "2026-09-27T16:07:39.847Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1024,
+  "count": 1041,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2169,6 +2169,91 @@
       "nl": "opgezocht: periodeoverzicht",
       "en": "looked up: period overview",
       "ar": "تم البحث: ملخص الفترة"
+    },
+    "opgezocht": {
+      "nl": "opgezocht",
+      "en": "looked up",
+      "ar": "تم البحث"
+    },
+    "periodeoverzicht": {
+      "nl": "periodeoverzicht",
+      "en": "period overview",
+      "ar": "ملخص الفترة"
+    },
+    "categoriegeschiedenis": {
+      "nl": "categoriegeschiedenis",
+      "en": "category history",
+      "ar": "سجل الفئة"
+    },
+    "bonregels": {
+      "nl": "bonregels",
+      "en": "receipt lines",
+      "ar": "بنود الإيصالات"
+    },
+    "bonnen-deze-periode": {
+      "nl": "bonnen deze periode",
+      "en": "receipts this period",
+      "ar": "إيصالات هذه الفترة"
+    },
+    "wat-eraan-komt": {
+      "nl": "wat eraan komt",
+      "en": "what is coming",
+      "ar": "ما هو قادم"
+    },
+    "doelen": {
+      "nl": "doelen",
+      "en": "goals",
+      "ar": "الأهداف"
+    },
+    "terugkerende-betalingen": {
+      "nl": "terugkerende betalingen",
+      "en": "recurring payments",
+      "ar": "المدفوعات المتكررة"
+    },
+    "aankoopcheck": {
+      "nl": "aankoopcheck",
+      "en": "purchase check",
+      "ar": "فحص الشراء"
+    },
+    "nibud-referentie": {
+      "nl": "Nibud-referentie",
+      "en": "Nibud reference",
+      "ar": "مرجع Nibud"
+    },
+    "kalender": {
+      "nl": "kalender",
+      "en": "calendar",
+      "ar": "التقويم"
+    },
+    "uitgavenboom": {
+      "nl": "uitgavenboom",
+      "en": "spend tree",
+      "ar": "شجرة الإنفاق"
+    },
+    "grootste-uitgaven": {
+      "nl": "grootste uitgaven",
+      "en": "biggest spends",
+      "ar": "أكبر النفقات"
+    },
+    "patronen": {
+      "nl": "patronen",
+      "en": "patterns",
+      "ar": "الأنماط"
+    },
+    "bondekking": {
+      "nl": "bondekking",
+      "en": "receipt coverage",
+      "ar": "تغطية الإيصالات"
+    },
+    "simulatie": {
+      "nl": "simulatie",
+      "en": "simulation",
+      "ar": "محاكاة"
+    },
+    "te-veel-stappen-nodig-stel-de-vraag-kleiner": {
+      "nl": "Te veel stappen nodig. Stel de vraag kleiner.",
+      "en": "Too many steps needed. Ask a smaller question.",
+      "ar": "تحتاج خطوات كثيرة. اطرح سؤالًا أصغر."
     },
     "categorie-n-toegewezen": {
       "nl": "Categorieën toegewezen",

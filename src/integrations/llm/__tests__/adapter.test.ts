@@ -49,3 +49,17 @@ test('a 200 reply that is not JSON → network', async () => {
   const fetchImpl = (async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } })) as any;
   await expect(complete(await db(), 'categorise', [{ role: 'user', content: 'hi' }], { promptVersion: 'v', fetchImpl })).rejects.toMatchObject({ code: 'network' });
 });
+
+// Phase 8: a reply that calls tools returns them (content may be null); the tools ride on the request.
+test('tool calls in the reply come back as toolCalls, the tools go out on the request', async () => {
+  const calls: any[] = [];
+  const fetchImpl = (async (_u: string, init: any) => {
+    calls.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_goals', arguments: '{}' } }] } }] }) };
+  }) as any;
+  const tools = [{ type: 'function', function: { name: 'get_goals', description: 'd', parameters: { type: 'object' } } }];
+  const r = await complete(await db(), 'categorise', [{ role: 'user', content: 'hi' }], { tools, promptVersion: 'v', fetchImpl });
+  expect(calls[0].tools).toEqual(tools);
+  expect(r.toolCalls).toEqual([{ id: 'c1', name: 'get_goals', arguments: '{}' }]);
+  expect(r.data).toBe('');
+});

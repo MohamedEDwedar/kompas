@@ -4,7 +4,7 @@ import type { Db } from '@/data/db';
 import { llmCalls } from '@/data/schema';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
-import type { ChatMessage, CompleteOptions, CompleteResult, LlmTask } from './types';
+import type { ChatMessage, CompleteOptions, CompleteResult, LlmTask, ToolCall } from './types';
 
 // One adapter for every OpenAI-compatible provider (phone spec §4.2, build spec §27.1): temperature 0, the
 // JSON instruction appended, zod validation, one retry that quotes the validator error, and one llm_calls
@@ -29,7 +29,7 @@ function extractJson(s: string): unknown {
   }
 }
 
-interface Reply { content: string; usage?: { input: number; output: number } }
+interface Reply { content: string; usage?: { input: number; output: number }; toolCalls?: ToolCall[] }
 
 export async function complete<T = string>(db: Db, task: LlmTask, messages: ChatMessage[], opts: CompleteOptions<T>): Promise<CompleteResult<T>> {
   const cfg = await getTaskConfig(db, task);
@@ -58,8 +58,11 @@ export async function complete<T = string>(db: Db, task: LlmTask, messages: Chat
       throw new LlmError(/image|vision/i.test(t) ? 'no-vision' : 'network', `${res.status} ${t.slice(0, 120)}`);
     }
     // A 200 that is not JSON is a captive portal or a proxy page: the provider was not reached.
-    const j = (await res.json().catch((e: unknown) => { throw new LlmError('network', `non-JSON reply: ${String(e).slice(0, 80)}`); })) as { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
-    return { content: String(j.choices?.[0]?.message?.content ?? ''), usage: j.usage ? { input: j.usage.prompt_tokens, output: j.usage.completion_tokens } : undefined };
+    const j = (await res.json().catch((e: unknown) => { throw new LlmError('network', `non-JSON reply: ${String(e).slice(0, 80)}`); })) as { choices?: { message?: { content?: unknown; tool_calls?: { id: string; function?: { name?: string; arguments?: string } }[] } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
+    const msg = j.choices?.[0]?.message;
+    // Phase 8 (chat): a reply may call tools instead of answering; their arguments stay a JSON string for the tool's own zod.
+    const toolCalls = msg?.tool_calls?.length ? msg.tool_calls.map((c) => ({ id: c.id, name: c.function?.name ?? '', arguments: c.function?.arguments ?? '{}' })) : undefined;
+    return { content: String(msg?.content ?? ''), usage: j.usage ? { input: j.usage.prompt_tokens, output: j.usage.completion_tokens } : undefined, toolCalls };
   };
 
   // Recording never fails the call: a full disk must not turn a good answer into an error.
@@ -84,7 +87,7 @@ export async function complete<T = string>(db: Db, task: LlmTask, messages: Chat
     }
     if (!opts.json) {
       await record(true, r.usage);
-      return { data: r.content as unknown as T, raw: r.content, usage: r.usage, ms: Date.now() - t0, retried };
+      return { data: r.content as unknown as T, raw: r.content, usage: r.usage, ms: Date.now() - t0, retried, toolCalls: r.toolCalls };
     }
     try {
       const parsed = extractJson(r.content);

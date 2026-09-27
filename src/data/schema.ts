@@ -434,6 +434,17 @@ export const receiptSources = sqliteTable('receipt_sources', {
   updatedAt: text('updated_at').notNull(),
 });
 
+// Phase 8 (phone spec §13): the chat thread, one per Amsterdam day. tool_call rows hold the arguments, tool_result
+// rows the minimised JSON the model saw; only user and assistant rows are replayed as history.
+export const chatMessages = sqliteTable('chat_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  threadId: text('thread_id').notNull(),
+  role: text('role', { enum: ['user', 'assistant', 'tool_call', 'tool_result'] }).notNull(),
+  content: text('content').notNull(),
+  toolName: text('tool_name'),
+  createdAt: text('created_at').notNull(),
+}, (t) => [index('chat_messages_thread_idx').on(t.threadId)]);
+
 // The pending row the owner sees is a manual transaction (transaction_id) until the bank debit merges into it.
 export const purchases = sqliteTable('purchases', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -567,6 +578,7 @@ export const schema = {
   purchases,
   purchaseItems,
   receiptSources,
+  chatMessages,
   settings,
   corrections,
   llmCalls,
