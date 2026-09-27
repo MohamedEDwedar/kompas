@@ -229,7 +229,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .setup .mini-track + .step{border-top:none}
 .setup .step .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--color-ink-3);display:grid;place-items:center;margin-top:1px}
 .setup .step.current .dot{border-color:var(--color-brand);box-shadow:inset 0 0 0 4px var(--color-sheet),inset 0 0 0 12px var(--color-brand)}
-.setup .step.done .dot{border-color:var(--color-brand);background:var(--color-brand);color:#fff}
+.setup .step.done .dot{border-color:var(--color-brand);background:var(--color-brand);color:var(--color-on-brand)}
 .setup .step.done .dot svg{width:14px;height:14px;stroke-width:3}
 .setup .step .main{flex:1;min-width:0}
 .setup .step .l1{font:500 16px/22px var(--font-family)}
@@ -239,6 +239,28 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .setup .step .val{font:500 14px/22px var(--font-family);color:var(--color-ink-2);white-space:nowrap}
 .setup .step .chev{color:var(--color-ink-3);margin-top:1px}
 .setup-after{margin:20px 8px 0;text-align:center;font:400 14px/20px var(--font-family);color:var(--color-ink-2)}
+/* Settings → Taal & thema (27 Sep 2026): languages in their own name, themes as small previews. The previews
+   paint each theme's own paper/sheet/sky, so they carry the light and dark token values themselves. */
+.lang-list .row .l1{font:500 16px/22px var(--font-family)}
+.lang-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
+.lang-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
+.lang-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
+.digits-field{display:none}
+[dir="rtl"] .digits-field{display:block}
+.theme-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-pick{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 10px 12px;border-radius:var(--radius-card);background:var(--color-sheet);box-shadow:var(--shadow-card);border:2px solid transparent;color:var(--color-ink)}
+.theme-pick[aria-pressed="true"]{border-color:var(--color-brand)}
+.tp{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;height:96px;border-radius:12px;overflow:hidden;padding:0 8px 8px}
+.tp-light{background:#F2F4FA;--tp-bar:#FFFFFF;--tp-sky1:#1E3F98;--tp-sky2:#3A6FE0}
+.tp-dark{background:#0E1524;--tp-bar:#182238;--tp-sky1:#1C3A8E;--tp-sky2:#3564D2}
+.tp .sky{display:block;height:36px;margin:0 -8px 2px;background:linear-gradient(135deg,var(--tp-sky1),var(--tp-sky2))}
+.tp .bar{display:block;height:14px;border-radius:5px;background:var(--tp-bar)}
+.tp .bar.short{width:62%}
+.tp-system{flex-direction:row;gap:0;padding:0}
+.tp-system > .tp{height:100%;border-radius:0;width:50%}
+.theme-pick .tl{display:flex;align-items:center;gap:6px;font:500 14px/20px var(--font-family)}
+.theme-pick .radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--color-ink-3)}
+.theme-pick[aria-pressed="true"] .radio{border-color:var(--color-brand);box-shadow:inset 0 0 0 3px var(--color-sheet),inset 0 0 0 8px var(--color-brand)}
 
 /* Compass identity: rose watermark on the sky, bezel + north tick + needle on rings, needle-shaped ticks, north index on the active tab */
 .sky-bg .rose{position:absolute;inset-inline-end:-56px;top:-36px;width:250px;height:250px;opacity:.14;color:#fff;pointer-events:none}
@@ -1891,10 +1913,25 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Taal &amp; thema</div>
-          <div class="field"><div class="lbl">Taal</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="setLang('en');segPress(this)">English</button><button onclick="setLang('nl');segPress(this)">Nederlands</button><button onclick="setLang('ar');segPress(this)">العربية</button></div></div>
-          <div class="field"><div class="lbl">Thema</div><div class="seg"><button aria-pressed="true" onclick="setAppTheme('light');segPress(this)">Licht</button><button onclick="setAppTheme('dark');segPress(this)">Donker</button><button onclick="segPress(this)">Systeem</button></div></div>
-          <div class="field"><div class="lbl">Cijfers</div><div class="seg"><button aria-pressed="true" onclick="segPress(this)">0 1 2 3</button><button onclick="segPress(this)">٠ ١ ٢ ٣</button></div></div>
-          <p class="t-meta ink-2" style="margin:16px 0 0">Bedragen en datums volgen altijd de Nederlandse notatie: € 1.234,56 en 12 sep.</p>
+          <div class="section-header"><span class="t-section">Taal</span></div>
+          <div class="list card lang-list" data-component="LanguageList">
+            <button class="row" data-lang="nl" aria-pressed="false" onclick="setLang('nl')"><div class="main"><div class="l1"><span class="name" translate="no" lang="nl">Nederlands</span></div><div class="l2">Nederlands</div></div><span class="pick"></span></button>
+            <button class="row" data-lang="en" aria-pressed="true" onclick="setLang('en')"><div class="main"><div class="l1"><span class="name" translate="no" lang="en">English</span></div><div class="l2">Engels</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row" data-lang="ar" aria-pressed="false" onclick="setLang('ar')"><div class="main"><div class="l1"><span class="name" translate="no" lang="ar" dir="rtl">العربية</span></div><div class="l2">Arabisch</div></div><span class="pick"></span></button>
+          </div>
+          <div class="section-header"><span class="t-section">Thema</span></div>
+          <div class="theme-picks" data-component="ThemePicker">
+            <button class="theme-pick" data-theme="light" aria-pressed="true" onclick="setAppTheme('light')"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Licht</span></button>
+            <button class="theme-pick" data-theme="dark" aria-pressed="false" onclick="setAppTheme('dark')"><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Donker</span></button>
+            <button class="theme-pick" data-theme="system" aria-pressed="false" onclick="themePress(this)"><span class="tp tp-system"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span></span><span class="tl"><span class="radio"></span>Systeem</span></button>
+          </div>
+          <div class="digits-field" data-component="DigitsPicker"><div class="section-header"><span class="t-section">Cijfers</span></div>
+            <div class="list card lang-list">
+              <button class="row" aria-pressed="true" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr">€ 1.234,56</bdi></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+              <button class="row" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">٠ ١ ٢ ٣</bdi></span></div><div class="l2"><bdi dir="ltr">€ ١.٢٣٤,٥٦</bdi></div></div><span class="pick"></span></button>
+            </div>
+          </div>
+          <p class="t-meta ink-2" style="margin:20px 4px 0">Bedragen en datums volgen altijd de Nederlandse notatie: € 1.234,56 en 12 sep.</p>
         </div>
       </section>
 
@@ -2745,7 +2782,9 @@ function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-l
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Categorie ${name} opgeslagen, ook toegepast op 14 eerdere transacties`, 'Ongedaan maken'); }
-function setAppTheme(t){ $('#phone').dataset.appTheme = t; $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
+function digitsPress(b){ b.parentElement.querySelectorAll('.row').forEach(x => { x.setAttribute('aria-pressed', x===b); x.querySelector('.pick').innerHTML = x===b ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+function themePress(b){ b.parentElement.querySelectorAll('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x===b)); }
+function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x.dataset.theme === t)); $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
 
 /* ===== Brand in every header ===== */
 const MARK = '<span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span>';
@@ -3012,7 +3051,7 @@ function translateNode(n){
     const v = lang !== 'nl' ? t(origText.get(n)) : origText.get(n);
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
-    if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)
     let attrs = origAttr.get(n); if (!attrs){ attrs = {}; origAttr.set(n, attrs); }
     for (const a of ['placeholder','aria-label','title']) if (n.hasAttribute(a)){ if (!(a in attrs)) attrs[a] = n.getAttribute(a); n.setAttribute(a, lang !== 'nl' ? t(attrs[a]) : attrs[a]); }
     if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === EN[attrs.value] || n.value === AR[attrs.value]) n.value = lang !== 'nl' ? t(attrs.value) : attrs.value; }
@@ -3027,6 +3066,12 @@ function setLang(l){
   for (const k of ['en','nl','ar']) document.getElementById('btn-'+k).setAttribute('aria-pressed', l === k);
   const ph = document.getElementById('phone'); ph.lang = l; ph.dir = l === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('.comp').forEach(c => { c.lang = l; c.dir = ph.dir; }); try { localStorage.setItem('kompas-lang', l); } catch(e){}
+  // Settings → Taal & thema: tick the language in use; its own row needs no second line in the same language.
+  document.querySelectorAll('.lang-list[data-component="LanguageList"] .row').forEach(r => {
+    const on = r.dataset.lang === l; r.setAttribute('aria-pressed', on);
+    r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : '';
+    r.querySelector('.l2').hidden = on;
+  });
 }
 let savedLang = null; try { savedLang = localStorage.getItem('kompas-lang'); } catch(e){}
 const urlLang = new URLSearchParams(location.search).get('lang');
@@ -3061,7 +3106,7 @@ Object.assign(EN, {
 'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.','Voer de wachtwoordzin van deze back-up in.':'Enter the passphrase of this backup.','Herhaal wachtwoordzin':'Repeat passphrase','Onthouden op deze telefoon':'Remember on this phone','Minimaal 8 tekens.':'At least 8 characters.','De wachtwoordzinnen verschillen.':'The passphrases differ.','Verkeerde wachtwoordzin.':'Wrong passphrase.','Dit bestand is geen Kompas-back-up.':'This file is not a Kompas backup.','Back-up mislukt. Probeer het opnieuw.':'Backup failed. Try again.','Stel een back-up in':'Set up a backup','Na 7 dagen verplicht':'Required after 7 days',
 'AI-aanroepen deze maand: 12 · 3.400 tokens':'AI calls this month: 12 · 3.400 tokens',
 'Zorgpremie wijzigt':'Health insurance premium changes','Gemeentelijke belastingen':'Municipal taxes','Waterschapsbelasting':'Water board tax','Belastingaangifte':'Tax return','Sinterklaas & kerst':'Sinterklaas & Christmas',
-'Vul een bedrag in.':'Enter an amount.','Vul een aanbieder in.':'Enter a provider.','Vul een naam in.':'Enter a name.','Aan de slag':'Getting started','Aan':'On','Welkom bij Kompas':'Welcome to Kompas','Nog 1 stap':'1 step to go','Nog 2 stappen':'2 steps to go','Nog 3 stappen':'3 steps to go','Nog 4 stappen':'4 steps to go','Kompas instellen':'Set up Kompas','van 4':'of 4','Transacties importeren':'Import transactions','CAMT.053 of MT940 van je bank':'CAMT.053 or MT940 from your bank','Salarisdag instellen':'Set your payday','Back-up instellen':'Set up a backup','Bank koppelen':'Connect your bank','Optioneel · automatische updates':'Optional · automatic updates','Na het importeren zie je hier je vrije ruimte en budgetten.':'After importing you will see your safe-to-spend and budgets here.','Vul de dag in waarop je salaris binnenkomt (1–31).':'Enter the day your salary arrives (1–31).','Niets op te ruimen.':'Nothing to tidy up.','Gekocht, genoteerd als NAME':'Bought, recorded as NAME','Toestemming':'Permission','toegestaan':'allowed','geweigerd':'denied','nog niet gevraagd':'not asked yet','Gepland':'Scheduled','Vul een datum in als 1-3-2027.':'Enter a date like 1-3-2027.','Potje':'Pot',
+'Vul een bedrag in.':'Enter an amount.','Vul een aanbieder in.':'Enter a provider.','Vul een naam in.':'Enter a name.','Aan de slag':'Getting started','Engels':'English','Arabisch':'Arabic','Aan':'On','Welkom bij Kompas':'Welcome to Kompas','Nog 1 stap':'1 step to go','Nog 2 stappen':'2 steps to go','Nog 3 stappen':'3 steps to go','Nog 4 stappen':'4 steps to go','Kompas instellen':'Set up Kompas','van 4':'of 4','Transacties importeren':'Import transactions','CAMT.053 of MT940 van je bank':'CAMT.053 or MT940 from your bank','Salarisdag instellen':'Set your payday','Back-up instellen':'Set up a backup','Bank koppelen':'Connect your bank','Optioneel · automatische updates':'Optional · automatic updates','Na het importeren zie je hier je vrije ruimte en budgetten.':'After importing you will see your safe-to-spend and budgets here.','Vul de dag in waarop je salaris binnenkomt (1–31).':'Enter the day your salary arrives (1–31).','Niets op te ruimen.':'Nothing to tidy up.','Gekocht, genoteerd als NAME':'Bought, recorded as NAME','Toestemming':'Permission','toegestaan':'allowed','geweigerd':'denied','nog niet gevraagd':'not asked yet','Gepland':'Scheduled','Vul een datum in als 1-3-2027.':'Enter a date like 1-3-2027.','Potje':'Pot',
 'Kopieer periodecijfers':'Copy cycle figures','Periodecijfers gekopieerd':'Cycle figures copied',
 'Voorraad':'Pantry','Diepvries':'Frozen','Frisdrank & koffie':'Soft drinks & coffee','Alcohol':'Alcohol','Verzorging':'Personal care','Baby & huisdier':'Baby & pet','Non-food':'Non-food','Statiegeld & korting':'Deposit & discount','Onbekend':'Unknown','Restaurant':'Restaurant','Café':'Café','Fastfood':'Fast food','Bezorging':'Delivery','Brandstof':'Fuel','OV':'Public transport','Taxi':'Taxi','maandag':'Monday','dinsdag':'Tuesday','woensdag':'Wednesday','donderdag':'Thursday','vrijdag':'Friday','zaterdag':'Saturday','zondag':'Sunday','stijgend':'rising','dalend':'falling','stabiel':'stable',
 'Literprijs nu':'Price per litre now','Literprijs 6 periodes geleden':'Price per litre 6 periods ago','Stukprijs nu':'Price per piece now','Stukprijs 6 periodes geleden':'Price per piece 6 periods ago',
@@ -3144,7 +3189,7 @@ Object.assign(AR, {
 'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك.','Voer de wachtwoordzin van deze back-up in.':'أدخل عبارة المرور لهذه النسخة الاحتياطية.','Herhaal wachtwoordzin':'أعد إدخال عبارة المرور','Onthouden op deze telefoon':'تذكّرها على هذا الهاتف','Minimaal 8 tekens.':'ثمانية أحرف على الأقل.','De wachtwoordzinnen verschillen.':'عبارتا المرور مختلفتان.','Verkeerde wachtwoordzin.':'عبارة مرور خاطئة.','Dit bestand is geen Kompas-back-up.':'هذا الملف ليس نسخة احتياطية من كومباس.','Back-up mislukt. Probeer het opnieuw.':'فشل النسخ الاحتياطي. حاول مرة أخرى.','Stel een back-up in':'اضبط النسخ الاحتياطي','Na 7 dagen verplicht':'إلزامي بعد 7 أيام',
 'AI-aanroepen deze maand: 12 · 3.400 tokens':'استدعاءات الذكاء الاصطناعي هذا الشهر: 12 · 3.400 رمز',
 'Zorgpremie wijzigt':'يتغيّر قسط التأمين الصحي','Gemeentelijke belastingen':'الضرائب البلدية','Waterschapsbelasting':'ضريبة مجلس المياه','Belastingaangifte':'الإقرار الضريبي','Sinterklaas & kerst':'سينتركلاس وعيد الميلاد',
-'Vul een bedrag in.':'أدخل مبلغًا.','Vul een aanbieder in.':'أدخل مزوّدًا.','Vul een naam in.':'أدخل اسمًا.','Aan de slag':'لنبدأ','Aan':'مفعّل','Welkom bij Kompas':'مرحبًا بك في كومباس','Nog 1 stap':'بقيت خطوة واحدة','Nog 2 stappen':'بقيت خطوتان','Nog 3 stappen':'بقيت 3 خطوات','Nog 4 stappen':'بقيت 4 خطوات','Kompas instellen':'إعداد كومباس','van 4':'من 4','Transacties importeren':'استيراد المعاملات','CAMT.053 of MT940 van je bank':'CAMT.053 أو MT940 من بنكك','Salarisdag instellen':'تحديد يوم الراتب','Back-up instellen':'إعداد نسخة احتياطية','Bank koppelen':'ربط البنك','Optioneel · automatische updates':'اختياري · تحديثات تلقائية','Na het importeren zie je hier je vrije ruimte en budgetten.':'بعد الاستيراد سترى هنا ما يمكنك إنفاقه وميزانياتك.','Vul de dag in waarop je salaris binnenkomt (1–31).':'أدخل يوم وصول راتبك (1–31).','Niets op te ruimen.':'لا شيء للترتيب.','Gekocht, genoteerd als NAME':'اشتريت، سُجّل ضمن NAME','Toestemming':'الإذن','toegestaan':'مسموح','geweigerd':'مرفوض','nog niet gevraagd':'لم يُطلب بعد','Gepland':'مجدولة','Vul een datum in als 1-3-2027.':'أدخل تاريخًا مثل 1-3-2027.','Potje':'وعاء ادخار',
+'Vul een bedrag in.':'أدخل مبلغًا.','Vul een aanbieder in.':'أدخل مزوّدًا.','Vul een naam in.':'أدخل اسمًا.','Aan de slag':'لنبدأ','Engels':'الإنجليزية','Arabisch':'العربية','Aan':'مفعّل','Welkom bij Kompas':'مرحبًا بك في كومباس','Nog 1 stap':'بقيت خطوة واحدة','Nog 2 stappen':'بقيت خطوتان','Nog 3 stappen':'بقيت 3 خطوات','Nog 4 stappen':'بقيت 4 خطوات','Kompas instellen':'إعداد كومباس','van 4':'من 4','Transacties importeren':'استيراد المعاملات','CAMT.053 of MT940 van je bank':'CAMT.053 أو MT940 من بنكك','Salarisdag instellen':'تحديد يوم الراتب','Back-up instellen':'إعداد نسخة احتياطية','Bank koppelen':'ربط البنك','Optioneel · automatische updates':'اختياري · تحديثات تلقائية','Na het importeren zie je hier je vrije ruimte en budgetten.':'بعد الاستيراد سترى هنا ما يمكنك إنفاقه وميزانياتك.','Vul de dag in waarop je salaris binnenkomt (1–31).':'أدخل يوم وصول راتبك (1–31).','Niets op te ruimen.':'لا شيء للترتيب.','Gekocht, genoteerd als NAME':'اشتريت، سُجّل ضمن NAME','Toestemming':'الإذن','toegestaan':'مسموح','geweigerd':'مرفوض','nog niet gevraagd':'لم يُطلب بعد','Gepland':'مجدولة','Vul een datum in als 1-3-2027.':'أدخل تاريخًا مثل 1-3-2027.','Potje':'وعاء ادخار',
 'Kopieer periodecijfers':'انسخ أرقام الفترة','Periodecijfers gekopieerd':'نُسخت أرقام الفترة',
 'Voorraad':'مؤن','Diepvries':'مجمدات','Frisdrank & koffie':'مشروبات غازية وقهوة','Alcohol':'كحول','Verzorging':'عناية شخصية','Baby & huisdier':'رضّع وحيوانات أليفة','Non-food':'غير غذائية','Statiegeld & korting':'عربون وخصم','Onbekend':'غير معروف','Restaurant':'مطعم','Café':'مقهى','Fastfood':'وجبات سريعة','Bezorging':'توصيل','Brandstof':'وقود','OV':'النقل العام','Taxi':'سيارة أجرة','maandag':'الاثنين','dinsdag':'الثلاثاء','woensdag':'الأربعاء','donderdag':'الخميس','vrijdag':'الجمعة','zaterdag':'السبت','zondag':'الأحد','stijgend':'صاعد','dalend':'هابط','stabiel':'مستقر',
 'Literprijs nu':'سعر اللتر الآن','Literprijs 6 periodes geleden':'سعر اللتر قبل 6 فترات','Stukprijs nu':'سعر القطعة الآن','Stukprijs 6 periodes geleden':'سعر القطعة قبل 6 فترات',

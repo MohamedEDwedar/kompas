@@ -57,7 +57,7 @@ function Step({ step, first, onPress }: { step: SetupStepModel; first: boolean; 
   const next = step.state === 'next';
   const dot = (
     <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: done || next ? color.brand : color['ink-3'], backgroundColor: done ? color.brand : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-      {done && <Icon name="check" size={14} color={palette.light['on-brand']} strokeWidth={3} />}
+      {done && <Icon name="check" size={14} color={color['on-brand']} strokeWidth={3} />}
       {next && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color.brand }} />}
     </View>
   );

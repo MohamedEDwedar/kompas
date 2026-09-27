@@ -348,7 +348,9 @@ function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-l
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Categorie ${name} opgeslagen, ook toegepast op 14 eerdere transacties`, 'Ongedaan maken'); }
-function setAppTheme(t){ $('#phone').dataset.appTheme = t; $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
+function digitsPress(b){ b.parentElement.querySelectorAll('.row').forEach(x => { x.setAttribute('aria-pressed', x===b); x.querySelector('.pick').innerHTML = x===b ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+function themePress(b){ b.parentElement.querySelectorAll('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x===b)); }
+function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x.dataset.theme === t)); $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
 
 /* ===== Brand in every header ===== */
 const MARK = '<span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span>';

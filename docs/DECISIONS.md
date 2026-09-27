@@ -570,3 +570,13 @@ screens that show them are built (the prototype is the source of truth, so the p
   open housekeeping. "Klaar" keeps the note on the cycle and closes the reminder. The narration waits for Phase 8.
 - **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: share from a browser, a wish reminder at
   18:00 with the app closed, Sunday 18:00 review, the payday banner and the bank app, cash on Today.
+
+## 2026-09-27 — First run and Taal & thema redesigned (owner review on the phone)
+
+- **First run** is a setup checklist on the sky (§5.1): welcome, CompassRing counting steps done, one card with
+  import (next, with the one button), payday, backup and bank (optional); no empty hero or budgets.
+- **Taal & thema**: languages written in themselves with a tick, themes as previews, and — owner, 27 Sep — the
+  digits choice belongs to Arabic: shown only in Arabic, and real. With Arabic‑Indic digits every number shown turns
+  ٠–٩ (converted where all text is drawn, `Txt`); typed input accepts both. Western stays the default, so amounts and
+  dates keep the Dutch notation otherwise. Chart axis labels drawn in SVG are not converted yet.
+- **Every screen change is checked in NL/EN/AR × light/dark** (owner, 27 Sep) — prototype and app.

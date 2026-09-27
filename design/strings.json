@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T13:25:01.320Z",
+  "generated": "2026-09-27T13:44:15.105Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1012,
+  "count": 1014,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4509,6 +4509,16 @@
       "nl": "Aan de slag",
       "en": "Getting started",
       "ar": "لنبدأ"
+    },
+    "engels": {
+      "nl": "Engels",
+      "en": "English",
+      "ar": "الإنجليزية"
+    },
+    "arabisch": {
+      "nl": "Arabisch",
+      "en": "Arabic",
+      "ar": "العربية"
     },
     "aan": {
       "nl": "Aan",

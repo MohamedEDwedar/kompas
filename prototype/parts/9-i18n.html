@@ -103,7 +103,7 @@ function translateNode(n){
     const v = lang !== 'nl' ? t(origText.get(n)) : origText.get(n);
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
-    if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)
     let attrs = origAttr.get(n); if (!attrs){ attrs = {}; origAttr.set(n, attrs); }
     for (const a of ['placeholder','aria-label','title']) if (n.hasAttribute(a)){ if (!(a in attrs)) attrs[a] = n.getAttribute(a); n.setAttribute(a, lang !== 'nl' ? t(attrs[a]) : attrs[a]); }
     if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === EN[attrs.value] || n.value === AR[attrs.value]) n.value = lang !== 'nl' ? t(attrs.value) : attrs.value; }
@@ -118,6 +118,12 @@ function setLang(l){
   for (const k of ['en','nl','ar']) document.getElementById('btn-'+k).setAttribute('aria-pressed', l === k);
   const ph = document.getElementById('phone'); ph.lang = l; ph.dir = l === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('.comp').forEach(c => { c.lang = l; c.dir = ph.dir; }); try { localStorage.setItem('kompas-lang', l); } catch(e){}
+  // Settings → Taal & thema: tick the language in use; its own row needs no second line in the same language.
+  document.querySelectorAll('.lang-list[data-component="LanguageList"] .row').forEach(r => {
+    const on = r.dataset.lang === l; r.setAttribute('aria-pressed', on);
+    r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : '';
+    r.querySelector('.l2').hidden = on;
+  });
 }
 let savedLang = null; try { savedLang = localStorage.getItem('kompas-lang'); } catch(e){}
 const urlLang = new URLSearchParams(location.search).get('lang');

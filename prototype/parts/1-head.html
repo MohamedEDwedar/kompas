@@ -229,7 +229,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .setup .mini-track + .step{border-top:none}
 .setup .step .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--color-ink-3);display:grid;place-items:center;margin-top:1px}
 .setup .step.current .dot{border-color:var(--color-brand);box-shadow:inset 0 0 0 4px var(--color-sheet),inset 0 0 0 12px var(--color-brand)}
-.setup .step.done .dot{border-color:var(--color-brand);background:var(--color-brand);color:#fff}
+.setup .step.done .dot{border-color:var(--color-brand);background:var(--color-brand);color:var(--color-on-brand)}
 .setup .step.done .dot svg{width:14px;height:14px;stroke-width:3}
 .setup .step .main{flex:1;min-width:0}
 .setup .step .l1{font:500 16px/22px var(--font-family)}
@@ -239,6 +239,28 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .setup .step .val{font:500 14px/22px var(--font-family);color:var(--color-ink-2);white-space:nowrap}
 .setup .step .chev{color:var(--color-ink-3);margin-top:1px}
 .setup-after{margin:20px 8px 0;text-align:center;font:400 14px/20px var(--font-family);color:var(--color-ink-2)}
+/* Settings → Taal & thema (27 Sep 2026): languages in their own name, themes as small previews. The previews
+   paint each theme's own paper/sheet/sky, so they carry the light and dark token values themselves. */
+.lang-list .row .l1{font:500 16px/22px var(--font-family)}
+.lang-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
+.lang-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
+.lang-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
+.digits-field{display:none}
+[dir="rtl"] .digits-field{display:block}
+.theme-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-pick{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 10px 12px;border-radius:var(--radius-card);background:var(--color-sheet);box-shadow:var(--shadow-card);border:2px solid transparent;color:var(--color-ink)}
+.theme-pick[aria-pressed="true"]{border-color:var(--color-brand)}
+.tp{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;height:96px;border-radius:12px;overflow:hidden;padding:0 8px 8px}
+.tp-light{background:#F2F4FA;--tp-bar:#FFFFFF;--tp-sky1:#1E3F98;--tp-sky2:#3A6FE0}
+.tp-dark{background:#0E1524;--tp-bar:#182238;--tp-sky1:#1C3A8E;--tp-sky2:#3564D2}
+.tp .sky{display:block;height:36px;margin:0 -8px 2px;background:linear-gradient(135deg,var(--tp-sky1),var(--tp-sky2))}
+.tp .bar{display:block;height:14px;border-radius:5px;background:var(--tp-bar)}
+.tp .bar.short{width:62%}
+.tp-system{flex-direction:row;gap:0;padding:0}
+.tp-system > .tp{height:100%;border-radius:0;width:50%}
+.theme-pick .tl{display:flex;align-items:center;gap:6px;font:500 14px/20px var(--font-family)}
+.theme-pick .radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--color-ink-3)}
+.theme-pick[aria-pressed="true"] .radio{border-color:var(--color-brand);box-shadow:inset 0 0 0 3px var(--color-sheet),inset 0 0 0 8px var(--color-brand)}
 
 /* Compass identity: rose watermark on the sky, bezel + north tick + needle on rings, needle-shaped ticks, north index on the active tab */
 .sky-bg .rose{position:absolute;inset-inline-end:-56px;top:-36px;width:250px;height:250px;opacity:.14;color:#fff;pointer-events:none}
