@@ -35,7 +35,7 @@ function AccountRow({ a, index, now, lang }: { a: AccountsSheetRow; index: numbe
           <Txt weight="500" numberOfLines={1}>{tr(a.name, lang)}</Txt>
           {!a.inBudget && <Chip sm label={t('telt-niet-mee', lang)} />}
         </View>
-        <LtrText style="meta" color={color['ink-2']} numberOfLines={1} textStyle={{ marginTop: 2 }}>{sub}</LtrText>
+        <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</LtrText>
       </View>
       {a.balanceCents != null && <MoneyText cents={a.balanceCents} size="m" color={a.inBudget ? color.ink : color['ink-2']} />}
     </View>

@@ -303,6 +303,8 @@ test('Accounts lists every account with its balance and totals the in-budget one
   // Triage #14: the prototype's sub lines — the balance day, and the savings goal with its own words.
   expect(getByText('NL•• •••• 1234 · yesterday')).toBeTruthy();
   expect(getByText('NL•• •••• 5678 · savings goal Buffer')).toBeTruthy();
+  // In Manrope the savings line no longer fits on one line; the prototype wraps it (sh-accounts, 24 Sep 2026).
+  expect(getByText('NL•• •••• 5678 · savings goal Buffer').props.numberOfLines).toBeUndefined();
   expect(getByText('not counted')).toBeTruthy();
   expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Manage accounts'));
