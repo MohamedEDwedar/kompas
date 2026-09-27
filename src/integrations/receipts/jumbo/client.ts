@@ -41,13 +41,22 @@ export const orderDay = (o: JumboOrder) => amsterdamDay(new Date(o.delivery?.dat
 // Completed orders only: an open one can still change, a cancelled one was never paid.
 const DONE = new Set(['PICKED_UP', 'DELIVERED', 'COMPLETED']);
 
-/** The first page of orders (20), completed ones since `since`. ponytail: page when > 20 orders since the last sync. */
+const MAX_PAGES = 10;
+
+/**
+ * Completed orders since `since`, newest first: pages of 20 until a page reaches an order older than `since`, or
+ * runs out (a short page), at most 10 pages.
+ */
 export async function listOrders(token: string, since: Date, f: typeof fetch = fetch): Promise<ReceiptSummary[]> {
-  const body = await getJson<{ orders?: { data?: JumboOrder[] } }>(`${JUMBO_API}/users/me/orders?offset=0&count=${PAGE}`, auth(token), f);
   const from = amsterdamDay(since);
-  return (body.orders?.data ?? [])
-    .filter((o) => DONE.has(o.status) && orderDay(o) >= from)
-    .map((o) => ({ externalId: String(o.id), purchasedAt: orderDay(o), totalCents: o.prices?.total?.amount ?? 0, store: 'online' }));
+  const out: ReceiptSummary[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const body = await getJson<{ orders?: { data?: JumboOrder[] } }>(`${JUMBO_API}/users/me/orders?offset=${page * PAGE}&count=${PAGE}`, auth(token), f);
+    const orders = body.orders?.data ?? [];
+    for (const o of orders) if (DONE.has(o.status) && orderDay(o) >= from) out.push({ externalId: String(o.id), purchasedAt: orderDay(o), totalCents: o.prices?.total?.amount ?? 0, store: 'online' });
+    if (orders.length < PAGE || orders.some((o) => orderDay(o) < from)) break;
+  }
+  return out;
 }
 
 export async function getOrder(token: string, id: string, f: typeof fetch = fetch): Promise<JumboOrder> {
