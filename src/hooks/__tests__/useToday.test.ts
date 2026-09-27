@@ -169,3 +169,14 @@ test('payday set with fixed costs to confirm: the confirm banner shows after set
   // The demo's Today (the prototype's data screen) has three candidates and no banner.
   expect(buildToday({ ...base(), demo: true, state: null }).banners).toEqual([]);
 });
+
+// Phase 6b Task 7 (§15.2): outside demo, the pay-yourself-first banner from the real payday nudge.
+test('payday nudge: "Salaris ontvangen" banner that opens the bank app and is dismissed for this cycle', () => {
+  const m = buildToday({ ...base(), demo: false, saveNudge: { cents: 25000, goal: 'Buffer', standingDay: 25 } });
+  expect(m.banners[0]).toEqual({
+    tone: 'brand', title: 'Salaris ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
+    action: 'Open ABN AMRO', openBankApp: true, mutedAction: 'Gedaan', dismissKey: 'paydayBannerDismissed', dismissValue: m.cycle?.start,
+  });
+  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set € 150 aside for Buffer.', sub: 'Standing order on the 1st' });
+  expect(buildToday({ ...base(), demo: false, saveNudge: null }).banners.find((b) => b.dismissKey === 'paydayBannerDismissed')).toBeUndefined();
+});

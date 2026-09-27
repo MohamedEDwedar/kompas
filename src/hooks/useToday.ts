@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { saveNudgeFor } from '@/data/repos/payday';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
@@ -17,7 +18,7 @@ import { formatDay, formatTime } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
-import { expectedOn, foundOnDay, notUpdatedSince, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
+import { expectedOn, foundOnDay, notUpdatedSince, salaryReceivedSetAside, standingOrderOn, toConfirm as toConfirmText, updatedAt } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -35,8 +36,12 @@ export interface BannerModel {
   sheet?: SheetId;
   action?: string;
   mutedAction?: string;
-  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later").
-  dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed';
+  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later");
+  // dismissValue is what it stores (default true; the payday banner stores its cycle's start).
+  dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed' | 'paydayBannerDismissed';
+  dismissValue?: string;
+  // The action opens the bank's app (DECISIONS #11: abnamro://, Play Store fallback).
+  openBankApp?: boolean;
 }
 
 export interface TodayModel {
@@ -108,6 +113,8 @@ export interface TodayInput {
   demo?: boolean;
   // The detected main income before a payday is set ("Gevonden: € 3.300 op de 24e"), if any.
   foundIncome?: { cents: number; day: number } | null;
+  // Phase 6b (§15.2): what to set aside after the salary arrived (engine/payday.ts paydayNudge), outside demo.
+  saveNudge?: { cents: number; goal: string; standingDay: number | null } | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -146,6 +153,18 @@ function backupBanner(lang: Lang, b: TodayInput['backup']): BannerModel[] {
   return b.days >= 7 ? [{ tone: 'tight', ...base }] : [{ tone: 'info', ...base, mutedAction: t('later', lang), dismissKey: 'backupBannerDismissed' }];
 }
 
+// Phase 6b (§15.2): the demo's payday banner on real figures; "Gedaan" hides it for the rest of the cycle.
+const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: Cycle | null): BannerModel => ({
+  tone: 'brand',
+  title: salaryReceivedSetAside(formatCents(n.cents, { whole: true }), n.goal, lang),
+  ...(n.standingDay != null && { sub: standingOrderOn(n.standingDay, lang) }),
+  action: t('open-abn-amro', lang),
+  openBankApp: true,
+  mutedAction: t('gedaan', lang),
+  dismissKey: 'paydayBannerDismissed',
+  ...(cycle && { dismissValue: cycle.start }),
+});
+
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
 // while fixed costs wait for confirmation, bank until Phase 5 links one.
@@ -153,7 +172,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; foundIncome?: TodayInput['foundIncome'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup']; demo?: boolean; foundIncome?: TodayInput['foundIncome']; saveNudge?: TodayInput['saveNudge'] },
 ): BannerModel[] {
   if (state === 'setup') {
     return [importBanner(lang), paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang)), confirmBanner(lang, t('14-gevonden', lang)), bankBanner(lang)];
@@ -187,7 +206,8 @@ function buildBanners(
   }
   const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { whole: true }), data.foundIncome.day, lang) : undefined;
   if (data.noPayday) return [paydayBanner(lang, found), ...backupBanner(lang, data.backup)];
-  return [...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];
+  const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
+  return [...nudge, ...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];
 }
 
 export function buildToday(input: TodayInput): TodayModel {
@@ -262,7 +282,7 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, foundIncome: input.foundIncome }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup, demo: input.demo, foundIncome: input.foundIncome, saveNudge: input.saveNudge }),
     showReview: state === 'payday',
     paydayBanner: noPayday,
   };
@@ -353,6 +373,7 @@ export function useToday() {
         backup: demo || Platform.OS === 'web' ? null : await backupBannerInput(db, now),
         demo,
         foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
+        saveNudge: !demo && cycle ? await saveNudgeFor(db, cycle, now, payday) : null,
         // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
         // days from the cycle's transactions and has no balance history yet.
         dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],

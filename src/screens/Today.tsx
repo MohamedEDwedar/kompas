@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { openBankApp } from '@/lib/bankApp';
+import { log } from '@/lib/log';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -92,7 +94,8 @@ export function Today() {
       actions.push({
         label: b.action,
         onPress: () => {
-          if (b.route) router.push(b.route as Href);
+          if (b.openBankApp && !demo) void openBankApp().catch((e) => log.warn('bank app open failed', String(e)));
+          else if (b.route) router.push(b.route as Href);
           else if (b.sheet) openSheet(b.sheet);
           else showToast(b.action!);
         },
@@ -105,7 +108,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
+          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
           : () => showToast(b.mutedAction!),
       });
     }

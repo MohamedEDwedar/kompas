@@ -336,6 +336,9 @@ export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd op ${d
 export const moreDaysUntil = (n: number, dayLabel: string, lang?: Lang) => tr(`Nog ${n} dagen, tot ${dayLabel}`, lang);
 // Phase 6b wishlist (§15.5): the Wish sheet's toast and WishDecide's Gekocht toast (the category name is translated
 // on its own, the named() placeholder technique).
+// Phase 6b payday banner (§15.2): "Salaris ontvangen. Zet € 250 apart voor Buffer." / "Periodieke overboeking op de 25e".
+export const salaryReceivedSetAside = (amount: string, goal: string, lang?: Lang) => tr(`Salaris ontvangen. Zet ${amount} apart voor ${goal}.`, lang);
+export const standingOrderOn = (day: number, lang?: Lang) => tr(`Periodieke overboeking op de ${day}e`, lang);
 export const parkedUntil = (dayLabel: string, lang?: Lang) => tr(`Geparkeerd tot ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, genoteerd als NAME', lang).replace('NAME', tr(categoryLabel, lang));
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own

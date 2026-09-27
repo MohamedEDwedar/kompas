@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T11:31:34.217Z",
+  "generated": "2026-09-27T11:42:28.585Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 994,
@@ -5466,6 +5466,36 @@
       "source": "/^(€ [\\d.,]+) geparkeerd$/",
       "en": "$1 parked",
       "ar": "$1 مؤجَّلة"
+    },
+    {
+      "source": "/^Salaris ontvangen\\. Zet (€ [\\d.,]+) apart voor Buffer\\.$/",
+      "en": "Salary received. Set $1 aside for Buffer.",
+      "ar": "وصل الراتب. خصّص $1 للاحتياطي."
+    },
+    {
+      "source": "/^Salaris ontvangen\\. Zet (€ [\\d.,]+) apart voor (.+)\\.$/",
+      "en": "Salary received. Set $1 aside for $2.",
+      "ar": "وصل الراتب. خصّص $1 لـ $2."
+    },
+    {
+      "source": "/^Periodieke overboeking op de (1|21|31)e$/",
+      "en": "Standing order on the $1st",
+      "ar": "تحويل دوري في يوم $1"
+    },
+    {
+      "source": "/^Periodieke overboeking op de (2|22)e$/",
+      "en": "Standing order on the $1nd",
+      "ar": "تحويل دوري في يوم $1"
+    },
+    {
+      "source": "/^Periodieke overboeking op de (3|23)e$/",
+      "en": "Standing order on the $1rd",
+      "ar": "تحويل دوري في يوم $1"
+    },
+    {
+      "source": "/^Periodieke overboeking op de (\\d{1,2})e$/",
+      "en": "Standing order on the $1th",
+      "ar": "تحويل دوري في يوم $1"
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",
