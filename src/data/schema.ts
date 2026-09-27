@@ -381,6 +381,77 @@ export const healthScores = sqliteTable('health_scores', {
   computedAt: text('computed_at').notNull(),
 });
 
+// Phase 6c (phone spec §25.5): a connected mailbox (read-only), the senders Kompas reads, the messages it has
+// seen (headers only; bodies are never stored), and the purchases an e-mail announced before the bank posts.
+export const mailAccounts = sqliteTable('mail_accounts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  provider: text('provider', { enum: ['gmail_api', 'graph'] }).notNull(),
+  address: text('address').notNull(),
+  display: text('display').notNull(),
+  status: text('status', { enum: ['connected', 'expired', 'error'] }).notNull(),
+  lastSync: text('last_sync'),
+  lastError: text('last_error'),
+  secretRef: text('secret_ref').notNull(), // SecureStore key holding the token JSON
+  createdAt: text('created_at').notNull(),
+});
+
+export const mailSenders = sqliteTable('mail_senders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  mailAccountId: integer('mail_account_id'),
+  addressPattern: text('address_pattern').notNull(), // 'noreply@bol.com' | '*@klarna.com'
+  displayName: text('display_name').notNull(),
+  kindHint: text('kind_hint'), // 'purchase' | 'bnpl' | 'invoice' | 'receipt'
+  status: text('status', { enum: ['active', 'proposed', 'blocked'] }).notNull(),
+  seeded: integer('seeded').notNull().default(0),
+  sampleSubject: text('sample_subject'),
+  sampleDate: text('sample_date'),
+  messageCount: integer('message_count').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+});
+
+export const mailMessages = sqliteTable('mail_messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  mailAccountId: integer('mail_account_id').notNull(),
+  messageId: text('message_id').notNull(),
+  sender: text('sender').notNull(),
+  subject: text('subject').notNull(),
+  receivedAt: text('received_at').notNull(),
+  classification: text('classification'),
+  processedAt: text('processed_at'),
+  purchaseId: integer('purchase_id'),
+}, (t) => [uniqueIndex('mail_messages_acct_msg').on(t.mailAccountId, t.messageId)]);
+
+// The pending row the owner sees is a manual transaction (transaction_id) until the bank debit merges into it.
+export const purchases = sqliteTable('purchases', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  source: text('source', { enum: ['mail', 'manual', 'store'] }).notNull(),
+  merchant: text('merchant').notNull(),
+  merchantKey: text('merchant_key').notNull(),
+  orderId: text('order_id'),
+  purchasedAt: text('purchased_at').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  currency: text('currency').notNull().default('EUR'),
+  paymentMethod: text('payment_method').notNull().default('unknown'),
+  categoryId: integer('category_id').references(() => categories.id),
+  status: text('status', { enum: ['pending', 'matched', 'refunded', 'needs_review', 'dismissed'] }).notNull(),
+  transactionId: integer('transaction_id'),
+  receiptId: integer('receipt_id'),
+  liabilityId: integer('liability_id'),
+  messageRef: text('message_ref'),
+  rawJson: text('raw_json'),
+  dedupeHash: text('dedupe_hash').unique(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const purchaseItems = sqliteTable('purchase_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  purchaseId: integer('purchase_id').notNull().references(() => purchases.id),
+  name: text('name').notNull(),
+  qty: real('qty').notNull().default(1),
+  lineTotalCents: integer('line_total_cents').notNull(),
+  itemKind: text('item_kind'),
+});
+
 export const cashLog = sqliteTable('cash_log', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   spentAt: text('spent_at').notNull(),
@@ -475,6 +546,11 @@ export const schema = {
   calendarEvents,
   healthScores,
   cashLog,
+  mailAccounts,
+  mailSenders,
+  mailMessages,
+  purchases,
+  purchaseItems,
   settings,
   corrections,
   llmCalls,

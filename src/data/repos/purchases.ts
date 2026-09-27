@@ -1,0 +1,83 @@
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import type { Db } from '../db';
+import { accounts, purchaseItems, purchases, transactions } from '../schema';
+
+// Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase an e-mail (or a store, or the owner) announced before
+// the bank posts it. The owner sees it as the pending row the app already knows — a manual transaction without
+// a bank row (useTransactions' isPendingPurchase) — linked here by transaction_id; the bank debit merges into it.
+export type PurchaseStatus = 'pending' | 'matched' | 'refunded' | 'needs_review' | 'dismissed';
+export interface PurchaseItem { name: string; qty: number; lineTotalCents: number }
+export interface PurchaseRow {
+  id: number;
+  source: 'mail' | 'manual' | 'store';
+  merchant: string;
+  merchantKey: string;
+  orderId: string | null;
+  purchasedAt: string;
+  totalCents: number;
+  paymentMethod: string;
+  categoryId: number | null;
+  status: PurchaseStatus;
+  transactionId: number | null;
+  receiptId: number | null;
+  liabilityId: number | null;
+  messageRef: string | null;
+  rawJson: string | null;
+  dedupeHash: string | null;
+  items: PurchaseItem[];
+}
+export type PurchaseInput = Omit<PurchaseRow, 'id' | 'status' | 'transactionId' | 'receiptId' | 'liabilityId'> & { status?: PurchaseStatus; liabilityId?: number | null };
+
+/** Idempotent on dedupeHash: the same order read twice is one purchase. */
+export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promise<number> {
+  if (p.dedupeHash) {
+    const [known] = await db.select({ id: purchases.id }).from(purchases).where(eq(purchases.dedupeHash, p.dedupeHash));
+    if (known) return known.id;
+  }
+  const [row] = await db.insert(purchases).values({
+    source: p.source, merchant: p.merchant, merchantKey: p.merchantKey, orderId: p.orderId, purchasedAt: p.purchasedAt, totalCents: p.totalCents,
+    paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'pending', liabilityId: p.liabilityId ?? null,
+    messageRef: p.messageRef, rawJson: p.rawJson, dedupeHash: p.dedupeHash, createdAt: now.toISOString(),
+  }).returning({ id: purchases.id });
+  if (p.items.length) await db.insert(purchaseItems).values(p.items.map((i) => ({ purchaseId: row.id, name: i.name, qty: i.qty, lineTotalCents: i.lineTotalCents })));
+  // The pending row on the timeline (needs an account to hang on; without one the purchase still counts).
+  const [account] = await db.select({ id: accounts.id }).from(accounts).limit(1);
+  if (account && (p.status ?? 'pending') === 'pending') {
+    const [tx] = await db.insert(transactions).values({
+      accountId: account.id, bookingDate: p.purchasedAt, valueDate: p.purchasedAt, amountCents: -p.totalCents, currency: 'EUR',
+      descriptionRaw: `${p.merchant}${p.orderId ? ` · ${p.orderId}` : ''}`, merchantKey: p.merchantKey, displayName: p.merchant, categoryId: null,
+      source: 'manual', externalRef: p.messageRef ? `mail:${p.messageRef}` : null, dedupeHash: `purchase:${row.id}`, needsReview: 0, createdAt: now.toISOString(),
+    }).returning({ id: transactions.id });
+    await db.update(purchases).set({ transactionId: tx.id }).where(eq(purchases.id, row.id));
+  }
+  return row.id;
+}
+
+const itemsOf = async (db: Db, id: number) => (await db.select().from(purchaseItems).where(eq(purchaseItems.purchaseId, id)).orderBy(asc(purchaseItems.id))).map((i) => ({ name: i.name, qty: i.qty, lineTotalCents: i.lineTotalCents }));
+const toRow = async (db: Db, r: typeof purchases.$inferSelect): Promise<PurchaseRow> => ({
+  id: r.id, source: r.source, merchant: r.merchant, merchantKey: r.merchantKey, orderId: r.orderId, purchasedAt: r.purchasedAt, totalCents: r.totalCents,
+  paymentMethod: r.paymentMethod, categoryId: r.categoryId, status: r.status, transactionId: r.transactionId, receiptId: r.receiptId, liabilityId: r.liabilityId,
+  messageRef: r.messageRef, rawJson: r.rawJson, dedupeHash: r.dedupeHash, items: await itemsOf(db, r.id),
+});
+
+/** By id, or by dedupe hash (the route /purchases/<hash>). */
+export async function getPurchase(db: Db, idOrHash: number | string): Promise<PurchaseRow | null> {
+  const [r] = await db.select().from(purchases).where(typeof idOrHash === 'number' ? eq(purchases.id, idOrHash) : eq(purchases.dedupeHash, idOrHash));
+  return r ? toRow(db, r) : null;
+}
+
+export async function listPendingPurchases(db: Db, f: { cycleStart?: string; cycleEnd?: string } = {}): Promise<PurchaseRow[]> {
+  const rows = await db.select().from(purchases).where(and(eq(purchases.status, 'pending'), f.cycleStart ? gte(purchases.purchasedAt, f.cycleStart) : undefined, f.cycleEnd ? lte(purchases.purchasedAt, f.cycleEnd) : undefined)).orderBy(asc(purchases.purchasedAt));
+  return Promise.all(rows.map((r) => toRow(db, r)));
+}
+
+export async function setPurchaseStatus(db: Db, id: number, status: PurchaseStatus, patch: Partial<Pick<PurchaseRow, 'transactionId' | 'receiptId' | 'liabilityId'>> = {}): Promise<void> {
+  await db.update(purchases).set({ status, ...patch }).where(eq(purchases.id, id));
+}
+
+/** §11.2: announced purchases count as spent until the bank posts them. */
+export async function pendingPurchaseCents(db: Db, cycleStart: string, cycleEnd: string): Promise<number> {
+  const [r] = await db.select({ v: sql<number>`coalesce(sum(${purchases.totalCents}), 0)`.mapWith(Number) }).from(purchases)
+    .where(and(eq(purchases.status, 'pending'), gte(purchases.purchasedAt, cycleStart), lte(purchases.purchasedAt, cycleEnd)));
+  return r?.v ?? 0;
+}

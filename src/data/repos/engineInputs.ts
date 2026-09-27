@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { pendingPurchaseCents } from './purchases';
 import type { Db } from '../db';
 import { accounts, cashLog, categories, commitments, incomeSources, transactions, wishlist } from '../schema';
 import type { Cycle } from '@/engine/cycle';
@@ -63,7 +64,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     savingsTargetCents: plan.savingsMonthlyCents,
     variableSpentCents: Math.max(0, (variable?.v ?? 0) - (atm?.v ?? 0)),
     cashCents: cash?.v ?? 0,
-    pendingPurchasesCents: boughtWishes?.v ?? 0, // + pay-later purchases with Phase 6c
+    // A wish marked bought (6b) and a purchase an e-mail announced (6c), until their bank debits arrive.
+    pendingPurchasesCents: (boughtWishes?.v ?? 0) + (await pendingPurchaseCents(db, cycle.start, cycle.end)),
     liabilitiesCents: plan.liabilitiesOutstandingCents,
     balanceNowCents: balance?.v == null ? null : Number(balance.v),
   };

@@ -12,6 +12,7 @@ import { states, type DemoState } from './states';
 export const ORDER = [
   'categories', 'subcategories', 'products', 'productAliases', 'bankConnections', 'accounts', 'merchantRules', 'incomeSources', 'commitments', 'provisions', 'budgets', 'goals',
   'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'contracts', 'wishlist', 'alerts',
+  'mailAccounts', 'mailSenders', 'mailMessages', 'purchases', 'purchaseItems',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'syncRuns',
   'settings', 'corrections', 'llmCalls',
 ] as const satisfies readonly (keyof typeof schema)[];
