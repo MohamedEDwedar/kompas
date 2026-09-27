@@ -1,5 +1,5 @@
 import raw from '../../../tests/fixtures/analytics/six-cycles.json';
-import { spendTree, ranked, compare, movers, patterns, discretionarySplit, receiptCoverage, trendOf, median, type AnalyticsInput } from '../itemAnalytics';
+import { spendTree, ranked, compare, movers, patterns, discretionarySplit, receiptCoverage, trendOf, median, dataStart, totalsBy, type AnalyticsInput } from '../itemAnalytics';
 
 const fx = raw as AnalyticsInput;
 
@@ -80,4 +80,15 @@ test('trend and median helpers', () => {
   expect(trendOf([10, 12, 14, 16, 18, 20])).toBe('rising');
   expect(median([3, 1, 2])).toBe(2);
   expect(median([])).toBe(0);
+});
+
+test('cycles before the first data are not history: no zero medians or false rises for a new install', () => {
+  const late = { ...fx, items: fx.items.filter((l) => l.cycleIdx >= 4), transactions: fx.transactions.filter((t) => t.cycleIdx >= 4) };
+  const appel = ranked(late, 'product', 'fruit', 6).find((r) => r.label === 'appel')!;
+  expect(appel.median6Cents).toBe(300); // cycles 4 and 5 only, not four empty cycles before them
+  expect(appel.trend).toBe('stable');
+  const first = ranked(late, 'product', 'fruit', 4).find((r) => r.label === 'appel')!;
+  expect([first.median6Cents, first.deltaMedianPct, first.trend]).toEqual([0, null, 'stable']);
+  expect(dataStart(late)).toBe(4);
+  expect(totalsBy(late, 'category', null, 5)).toEqual({ boodschappen: expect.any(Number), uiteten: 2450 });
 });

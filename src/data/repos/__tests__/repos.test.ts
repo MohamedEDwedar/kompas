@@ -488,7 +488,11 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     expect(await getProducts(db, 'fruit', false)).toEqual([]);
     expect((await getProduct(db, 'fruit', 'banaan', false)).cents).toBe(0);
     expect(await getMovers(db, cycle, false)).toEqual({ up: [], down: [] });
-    expect(await getComparison(db, cycle, 'previous', false)).toEqual({});
+    // Phase 4: the comparison is computed from the rows themselves (here the previous cycle's rent), never
+    // the demo module's per-budget figures.
+    const prev = await getComparison(db, cycle, 'previous', false);
+    expect(prev).not.toEqual(analyticsFor(true).prev);
+    expect(Object.keys(prev).every((k) => !(k in analyticsFor(true).prev) || prev[k] !== analyticsFor(true).prev[k])).toBe(true);
     expect(await getLeaks(db, cycle, false)).toEqual([]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     expect(await getDonut(db, cycle, false)).toEqual([]);

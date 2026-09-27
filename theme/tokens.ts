@@ -1,4 +1,4 @@
-// GENERATED from design/tokens.json on 2026-09-27T06:23:49.067Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
+// GENERATED from design/tokens.json on 2026-09-27T06:43:49.041Z. Do not edit; run: node tools/design-sync/gen-theme.mjs
 export type ThemeName = 'light' | 'dark';
 
 export const color = {

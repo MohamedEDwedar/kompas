@@ -34,6 +34,7 @@ const MODEL: ProductModel = {
     { name: 'Jumbo', fraction: 0.92, perKg: '€ 2,19', colorKey: 'vers' },
     { name: 'Albert Heijn', fraction: 0.85, perKg: '€ 2,35', colorKey: 'vervoer' },
   ],
+  latestItem: null,
 };
 
 function renderScreen() {
@@ -93,4 +94,14 @@ test('header chips sit on their text baselines; the correction link is a 48 px b
   expect(off('product-sub-chip')).toBe(10);
   expect(off('product-delta-chip')).toBe(11);
   expect((StyleSheet.flatten(getByTestId('product-correct').props.style) as { minHeight?: number }).minHeight).toBe(48);
+});
+
+// Phase 4: outside demo the correction link edits the product's most recent receipt line.
+test('outside demo "correct product" opens ItemEdit on the latest line of this product', async () => {
+  useSession.setState({ state: null, lang: 'en', demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseProduct.mockReturnValue({ data: { ...MODEL, latestItem: { id: 31, receiptId: 9, name: 'BANANEN', priceCents: 204, product: 'banaan' } } });
+  const { getByTestId } = await render(<InsightsProduct sub="fruit" product="banaan" />);
+  await fireEvent.press(getByTestId('product-correct'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-edit', props: { itemId: 31, receiptId: 9, name: 'BANANEN', priceCents: 204, product: 'banaan' } });
 });

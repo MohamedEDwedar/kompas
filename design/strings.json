@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T06:23:49.067Z",
+  "generated": "2026-09-27T06:43:49.041Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 920,
+  "count": 950,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4510,6 +4510,156 @@
       "en": "Cycle figures copied",
       "ar": "نُسخت أرقام الفترة"
     },
+    "voorraad": {
+      "nl": "Voorraad",
+      "en": "Pantry",
+      "ar": "مؤن"
+    },
+    "diepvries": {
+      "nl": "Diepvries",
+      "en": "Frozen",
+      "ar": "مجمدات"
+    },
+    "frisdrank-koffie": {
+      "nl": "Frisdrank & koffie",
+      "en": "Soft drinks & coffee",
+      "ar": "مشروبات غازية وقهوة"
+    },
+    "alcohol": {
+      "nl": "Alcohol",
+      "en": "Alcohol",
+      "ar": "كحول"
+    },
+    "verzorging-2": {
+      "nl": "Verzorging",
+      "en": "Personal care",
+      "ar": "عناية شخصية"
+    },
+    "baby-huisdier": {
+      "nl": "Baby & huisdier",
+      "en": "Baby & pet",
+      "ar": "رضّع وحيوانات أليفة"
+    },
+    "non-food-2": {
+      "nl": "Non-food",
+      "en": "Non-food",
+      "ar": "غير غذائية"
+    },
+    "statiegeld-korting": {
+      "nl": "Statiegeld & korting",
+      "en": "Deposit & discount",
+      "ar": "عربون وخصم"
+    },
+    "onbekend": {
+      "nl": "Onbekend",
+      "en": "Unknown",
+      "ar": "غير معروف"
+    },
+    "restaurant": {
+      "nl": "Restaurant",
+      "en": "Restaurant",
+      "ar": "مطعم"
+    },
+    "caf": {
+      "nl": "Café",
+      "en": "Café",
+      "ar": "مقهى"
+    },
+    "fastfood": {
+      "nl": "Fastfood",
+      "en": "Fast food",
+      "ar": "وجبات سريعة"
+    },
+    "bezorging": {
+      "nl": "Bezorging",
+      "en": "Delivery",
+      "ar": "توصيل"
+    },
+    "brandstof": {
+      "nl": "Brandstof",
+      "en": "Fuel",
+      "ar": "وقود"
+    },
+    "ov": {
+      "nl": "OV",
+      "en": "Public transport",
+      "ar": "النقل العام"
+    },
+    "taxi": {
+      "nl": "Taxi",
+      "en": "Taxi",
+      "ar": "سيارة أجرة"
+    },
+    "maandag": {
+      "nl": "maandag",
+      "en": "Monday",
+      "ar": "الاثنين"
+    },
+    "dinsdag": {
+      "nl": "dinsdag",
+      "en": "Tuesday",
+      "ar": "الثلاثاء"
+    },
+    "woensdag": {
+      "nl": "woensdag",
+      "en": "Wednesday",
+      "ar": "الأربعاء"
+    },
+    "donderdag": {
+      "nl": "donderdag",
+      "en": "Thursday",
+      "ar": "الخميس"
+    },
+    "vrijdag": {
+      "nl": "vrijdag",
+      "en": "Friday",
+      "ar": "الجمعة"
+    },
+    "zaterdag": {
+      "nl": "zaterdag",
+      "en": "Saturday",
+      "ar": "السبت"
+    },
+    "zondag": {
+      "nl": "zondag",
+      "en": "Sunday",
+      "ar": "الأحد"
+    },
+    "stijgend": {
+      "nl": "stijgend",
+      "en": "rising",
+      "ar": "صاعد"
+    },
+    "dalend": {
+      "nl": "dalend",
+      "en": "falling",
+      "ar": "هابط"
+    },
+    "stabiel": {
+      "nl": "stabiel",
+      "en": "stable",
+      "ar": "مستقر"
+    },
+    "literprijs-nu": {
+      "nl": "Literprijs nu",
+      "en": "Price per litre now",
+      "ar": "سعر اللتر الآن"
+    },
+    "literprijs-6-periodes-geleden": {
+      "nl": "Literprijs 6 periodes geleden",
+      "en": "Price per litre 6 periods ago",
+      "ar": "سعر اللتر قبل 6 فترات"
+    },
+    "stukprijs-nu": {
+      "nl": "Stukprijs nu",
+      "en": "Price per piece now",
+      "ar": "سعر القطعة الآن"
+    },
+    "stukprijs-6-periodes-geleden": {
+      "nl": "Stukprijs 6 periodes geleden",
+      "en": "Price per piece 6 periods ago",
+      "ar": "سعر القطعة قبل 6 فترات"
+    },
     "bon-opgeslagen": {
       "nl": "Bon opgeslagen",
       "en": "Receipt saved",
@@ -5031,6 +5181,21 @@
       "source": "/^Bon opgeslagen, gekoppeld aan (.+) (€ [\\d.,]+)$/",
       "en": "Receipt saved, linked to $1 $2",
       "ar": "حُفظ الإيصال، مرتبط بـ $1 $2"
+    },
+    {
+      "source": "/^(\\d+)× deze periode · meestal (maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)$/",
+      "en": "$1× this period · usually $2",
+      "ar": "$1× هذه الفترة · غالبًا $2"
+    },
+    {
+      "source": "/^(\\d+)× deze periode$/",
+      "en": "$1× this period",
+      "ar": "$1× هذه الفترة"
+    },
+    {
+      "source": "/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/",
+      "en": "$1 vs last period · $2",
+      "ar": "$1 مقارنة بالفترة السابقة · $2"
     },
     {
       "source": "/^(\\d+) wens te beslissen$/",

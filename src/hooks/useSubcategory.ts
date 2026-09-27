@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getProducts } from '@/data/repos/analytics';
+import { getGroceriesTree, getProducts, getSubcategoryExtras } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
@@ -77,10 +77,9 @@ export function useSubcategory(subSlug: string) {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const products = await getProducts(db, subSlug, demo);
-      const subcatRow = resolveBySlug(analyticsFor(demo).subcats, subSlug);
+      const [products, subcats, extra] = await Promise.all([getProducts(db, subSlug, demo, cycle), getGroceriesTree(db, cycle, demo), getSubcategoryExtras(db, cycle, subSlug, demo)]);
+      const subcatRow = resolveBySlug(subcats, subSlug);
       const sub = subcatRow?.name ?? titleFromSlug(subSlug);
-      const extra = analyticsFor(demo).subcategoryExtras[sub];
       return buildSubcategory({ now, lang, cycle, products, subcatRow, extra }, sub);
     },
   });

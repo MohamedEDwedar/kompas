@@ -2,6 +2,7 @@
 // lists with history, movers, buying patterns and receipt coverage. All outputs are cents and counts; the
 // LLM only narrates. Category-level cycle totals stay in ./analytics.
 import { trend } from './analytics';
+import { slugify } from '@/lib/slug';
 
 export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
 // `subcategoryName`/`discretionary` are set when the transaction's merchant rule names a subcategory.
@@ -19,8 +20,14 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 }
 
-/** A subcategory's key: its name as a slug ("Snacks & zoet" → "snacks-zoet"). */
-export const subKey = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** A subcategory's key: its name as the route slug ("Snacks & zoet" → "snacks-zoet"). */
+export const subKey = slugify;
+
+/** The first cycle with any data: earlier cycles are not history (a new install has no zero-spend past). */
+export function dataStart(i: AnalyticsInput): number {
+  const all = [...i.items.map((l) => l.cycleIdx), ...i.transactions.map((t) => t.cycleIdx)];
+  return all.length ? Math.min(...all) : i.current;
+}
 
 // One spend row per level: a transaction (category, or its own subcategory) or a receipt line.
 interface Row { cycleIdx: number; date: string; key: string; label: string; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
@@ -50,19 +57,20 @@ function unitPrice(rows: Row[]): { cents: number | null; unit: string | null } {
   return { cents: Math.round(q.reduce((a, r) => a + r.cents, 0) / qty), unit: q[0].unit };
 }
 
-function stats(rows: Row[], key: string, cycleIdx: number): Ranked {
+function stats(rows: Row[], key: string, cycleIdx: number, start: number): Ranked {
   const mine = rows.filter((r) => r.key === key);
   const now = mine.filter((r) => r.cycleIdx === cycleIdx);
   const totalCents = totalIn(mine, key, cycleIdx);
   const prevTotalCents = totalIn(mine, key, cycleIdx - 1);
-  const median6Cents = median(Array.from({ length: 6 }, (_, n) => cycleIdx - 1 - n).filter((c) => c >= 0).map((c) => totalIn(mine, key, c)));
+  const median6Cents = median(Array.from({ length: 6 }, (_, n) => cycleIdx - 1 - n).filter((c) => c >= start).map((c) => totalIn(mine, key, c)));
   const sparkline = Array.from({ length: 12 }, (_, n) => totalIn(mine, key, cycleIdx - 11 + n));
+  const history = sparkline.slice(Math.max(0, 12 - (cycleIdx - start + 1)));
   const dates = mine.map((r) => r.date).sort();
   const price = unitPrice(now);
   return {
     key, label: mine[0]?.label ?? key, totalCents, count: now.length, avgUnitPriceCents: price.cents, unit: price.unit,
     prevTotalCents, median6Cents, deltaPrevCents: totalCents - prevTotalCents, deltaMedianPct: median6Cents ? Math.round(((totalCents - median6Cents) / median6Cents) * 1000) / 10 : null,
-    trend: trendOf(sparkline), firstSeen: dates[0] ?? '', lastSeen: dates[dates.length - 1] ?? '', sparkline,
+    trend: trendOf(history), firstSeen: dates[0] ?? '', lastSeen: dates[dates.length - 1] ?? '', sparkline,
     ...(mine.some((r) => r.discretionary) && { discretionary: true }),
   };
 }
@@ -70,8 +78,16 @@ function stats(rows: Row[], key: string, cycleIdx: number): Ranked {
 export function ranked(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number, limit?: number): Ranked[] {
   const rows = rowsOf(i, level, parentKey);
   const keys = [...new Set(rows.filter((r) => r.cycleIdx === cycleIdx).map((r) => r.key))];
-  const out = keys.map((k) => stats(rows, k, cycleIdx)).filter((r) => r.totalCents > 0).sort((a, b) => b.totalCents - a.totalCents || a.label.localeCompare(b.label));
+  const out = keys.map((k) => stats(rows, k, cycleIdx, dataStart(i))).filter((r) => r.totalCents > 0).sort((a, b) => b.totalCents - a.totalCents || a.label.localeCompare(b.label));
   return limit == null ? out : out.slice(0, limit);
+}
+
+/** Spend per key in one cycle (only keys with spend). */
+export function totalsBy(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rowsOf(i, level, parentKey)) if (r.cycleIdx === cycleIdx) out[r.key] = (out[r.key] ?? 0) + r.cents;
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+  return out;
 }
 
 export function compare(i: AnalyticsInput, a: number, b: number, level: Level, parentKey: string | null): { key: string; label: string; aCents: number; bCents: number; deltaCents: number }[] {
@@ -89,7 +105,7 @@ export function movers(i: AnalyticsInput, cycleIdx: number): { up: Ranked[]; dow
   const all = (['subcategory', 'product'] as const).flatMap((level) => {
     const rows = rowsOf(i, level, null);
     const keys = [...new Set(rows.filter((r) => r.cycleIdx === cycleIdx || r.cycleIdx === cycleIdx - 1).map((r) => r.key))];
-    return keys.map((k) => stats(rows, k, cycleIdx));
+    return keys.map((k) => stats(rows, k, cycleIdx, dataStart(i)));
   });
   return {
     up: all.filter((r) => r.deltaPrevCents > 0).sort((a, b) => b.deltaPrevCents - a.deltaPrevCents).slice(0, 10),

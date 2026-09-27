@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getProduct } from '@/data/repos/analytics';
+import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@/data/repos/analytics';
+import { getSetting } from '@/data/repos/settings';
+import { cycleFor } from '@/engine/cycle';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
@@ -19,12 +21,14 @@ export interface ProductModel {
   // instead of the plain translated string pattern[2][1] already carries for the other four rows.
   kiloprijsNuCents: number;
   stores: typeof demoAnalytics.product.stores;
+  // Phase 4: the product's most recent receipt line, for "Product of subcategorie corrigeren" (null in demo).
+  latestItem: ProductDetail['latestItem'] | null;
 }
 
 export interface ProductInput {
   now: Date;
   lang: Lang;
-  product: typeof demoAnalytics.product;
+  product: ProductDetail;
 }
 
 export function buildProduct(i: ProductInput, sub: string, productName: string): ProductModel {
@@ -39,6 +43,7 @@ export function buildProduct(i: ProductInput, sub: string, productName: string):
     pattern: p.pattern.map(([k, v]) => [tr(k, i.lang), tr(v, i.lang)] as [string, string]),
     kiloprijsNuCents: p.kiloprijsNuCents,
     stores: p.stores,
+    latestItem: p.latestItem ?? null,
   };
 }
 
@@ -50,9 +55,11 @@ export function useProduct(subSlug: string, productSlug: string) {
   return useQuery({
     queryKey: ['product', demo, state, lang, subSlug, productSlug],
     queryFn: async (): Promise<ProductModel> => {
-      const product = await getProduct(getDb(), subSlug, productSlug, demo);
-      const sub = resolveBySlug(analyticsFor(demo).subcats, subSlug)?.name ?? titleFromSlug(subSlug);
-      const productName = resolveBySlug(analyticsFor(demo).products, productSlug)?.name ?? titleFromSlug(productSlug);
+      const db = getDb();
+      const cycle = cycleFor((await getSetting<number>(db, 'payday')) ?? 1, now);
+      const [product, subcats, products] = await Promise.all([getProduct(db, subSlug, productSlug, demo, cycle), getGroceriesTree(db, cycle, demo), getProducts(db, subSlug, demo, cycle)]);
+      const sub = resolveBySlug(subcats, subSlug)?.name ?? titleFromSlug(subSlug);
+      const productName = resolveBySlug(products, productSlug)?.name ?? titleFromSlug(productSlug);
       return buildProduct({ now, lang, product }, sub, productName);
     },
   });

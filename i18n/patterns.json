@@ -425,6 +425,21 @@
     "ar": "حُفظ الإيصال، مرتبط بـ $1 $2"
   },
   {
+    "source": "/^(\\d+)× deze periode · meestal (maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)$/",
+    "en": "$1× this period · usually $2",
+    "ar": "$1× هذه الفترة · غالبًا $2"
+  },
+  {
+    "source": "/^(\\d+)× deze periode$/",
+    "en": "$1× this period",
+    "ar": "$1× هذه الفترة"
+  },
+  {
+    "source": "/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/",
+    "en": "$1 vs last period · $2",
+    "ar": "$1 مقارنة بالفترة السابقة · $2"
+  },
+  {
     "source": "/^(\\d+) wens te beslissen$/",
     "en": "$1 wish to decide",
     "ar": "$1 أمنية للبتّ فيها"
