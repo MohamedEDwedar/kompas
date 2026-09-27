@@ -12,6 +12,12 @@ export function receiptPath(now: Date, uuid: string, part?: number): string {
   return `receipts/${now.getFullYear()}/${uuid}${part && part > 1 ? `-${part}` : ''}.jpg`;
 }
 
+/** Every photo file of a receipt from the one it stores (receipts.image_path): the first and a long
+ *  receipt's second part, `<uuid>-2.jpg`. */
+export function receiptImageFiles(firstUri: string): string[] {
+  return /\.jpg$/.test(firstUri) ? [firstUri, firstUri.replace(/\.jpg$/, '-2.jpg')] : [firstUri];
+}
+
 export function targetLongestEdge(estimatedLines: number | null): 1600 | 2000 {
   return estimatedLines != null && estimatedLines > 30 ? 2000 : 1600;
 }

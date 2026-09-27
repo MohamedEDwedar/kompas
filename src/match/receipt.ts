@@ -21,7 +21,7 @@ function merchantMatches(receiptName: string, c: MatchCandidate): boolean {
 }
 
 export function matchReceipt(r: { merchant: string; purchasedAt: string | null; totalCents: number }, candidates: MatchCandidate[], now: Date): MatchResult {
-  const day = r.purchasedAt ?? amsterdamDay(now);
+  const day = r.purchasedAt?.slice(0, 10) ?? amsterdamDay(now);
   const gap = (c: MatchCandidate) => Math.abs(daysBetween(day, c.bookingDate));
   const pool = candidates.filter((c) => c.receiptId == null && c.amountCents < 0 && Math.abs(-c.amountCents - r.totalCents) <= 1 && gap(c) <= MATCH_WINDOW_DAYS);
   const name = normaliseName(r.merchant);

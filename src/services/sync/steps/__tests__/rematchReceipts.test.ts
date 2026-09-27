@@ -41,3 +41,9 @@ test('an unlinked receipt is linked both ways with its confidence; a second run 
   expect(jumbo.transactionId).toBeNull();
   expect(await rematchReceipts(db, now)).toEqual({ linked: 0 });
 });
+
+test('a receipt dated with a time (an imported store receipt) is matched on its day', async () => {
+  const db = await setup();
+  await db.update(receipts).set({ purchasedAt: '2026-09-12T17:41:00.000Z' }).where(eq(receipts.merchant, 'Lidl'));
+  expect(await rematchReceipts(db, now)).toEqual({ linked: 1 });
+});

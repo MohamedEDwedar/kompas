@@ -63,7 +63,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
 
   const liveStep = flow.phase === 'processing' || flow.phase === 'failed' ? flow.step : 'reading';
   const steps: StepItem[] = live
-    ? ORDER.map((step, i) => ({ label: t(LABEL[step], lang), status: i < ORDER.indexOf(liveStep) ? 'done' : i > ORDER.indexOf(liveStep) ? 'pending' : failed ? 'failed' : 'current' }))
+    ? ORDER.map((step, i) => ({ label: t(LABEL[step], lang), status: flow.phase === 'review' || i < ORDER.indexOf(liveStep) ? 'done' : i > ORDER.indexOf(liveStep) ? 'pending' : failed ? 'failed' : 'current' }))
     : failed
     ? [
         { label: t('bon-lezen', lang), status: 'done' },

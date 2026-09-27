@@ -13,8 +13,9 @@ export type ScanState =
   | { phase: 'review'; receiptId: number }
   | { phase: 'failed'; step: ScanStep; reason: string; images: CapturedImage[] };
 
-// A running or failed live scan replaces the camera on /scan (the route and Shell's status strip).
-export const isLiveScanFrame = (phase: ScanState['phase']) => phase === 'processing' || phase === 'failed';
+// A running, failed or just-finished live scan replaces the camera on /scan (the route and Shell's status
+// strip). `review` belongs here too: the processing frame is what carries the owner to the new receipt.
+export const isLiveScanFrame = (phase: ScanState['phase']) => phase === 'processing' || phase === 'failed' || phase === 'review';
 
 // The i18n id for a failed scan: what the owner can do about it.
 export function failureText(e: unknown): string {

@@ -1,4 +1,4 @@
-import { receiptPath, targetLongestEdge, resizeFor } from '../capture';
+import { receiptPath, targetLongestEdge, resizeFor, receiptImageFiles } from '../capture';
 
 jest.mock('expo-file-system', () => ({ Paths: { document: { uri: 'file:///docs/' } }, File: jest.fn(), Directory: jest.fn() }));
 
@@ -15,4 +15,9 @@ test('the longest edge is the one resized, and a small photo is never enlarged',
   expect(resizeFor(3000, 4000, 1600)).toEqual({ height: 1600 });
   expect(resizeFor(4000, 3000, 1600)).toEqual({ width: 1600 });
   expect(resizeFor(900, 1200, 1600)).toBeNull();
+});
+
+test('a receipt stores its first photo; deleting it removes the second photo too', () => {
+  expect(receiptImageFiles('file:///docs/receipts/2026/abc.jpg')).toEqual(['file:///docs/receipts/2026/abc.jpg', 'file:///docs/receipts/2026/abc-2.jpg']);
+  expect(receiptImageFiles('content://media/external/images/12')).toEqual(['content://media/external/images/12']);
 });

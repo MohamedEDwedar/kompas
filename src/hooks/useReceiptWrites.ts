@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import { getDb, type Db } from '@/data/db';
 import { addItem, confirmReceipt, deleteReceipt, insertManualReceipt, linkReceipt, updateItem } from '@/data/repos/receipts';
 import { correctItem } from '@/integrations/receipts/classify';
+import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { subcategoryByName } from '@/data/repos/products';
 import { log } from '@/lib/log';
 
@@ -26,15 +27,16 @@ export const useSaveItem = () =>
     return v.product && subId != null ? correctItem(db, v.id, v.product.canonical, subId) : { reapplied: 0 };
   });
 
-/** The row and its lines go; the photo file too (a missing file is not an error). */
+/** The row and its lines go; its photo files too (a missing file is not an error). */
 export const useDeleteReceipt = () =>
   useReceiptWrite(async (db, id: number) => {
     const { imagePath } = await deleteReceipt(db, id);
-    if (!imagePath) return;
-    try {
-      const f = new File(imagePath);
-      if (f.exists) f.delete();
-    } catch (e) {
-      log.warn('receipt image delete failed', String(e));
+    for (const uri of imagePath ? receiptImageFiles(imagePath) : []) {
+      try {
+        const f = new File(uri);
+        if (f.exists) f.delete();
+      } catch (e) {
+        log.warn('receipt image delete failed', String(e));
+      }
     }
   });
