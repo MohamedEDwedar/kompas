@@ -193,6 +193,9 @@ export function fixtureViews(f: Fixture) {
     currentBalanceCents: l.currentBalanceCents,
     instalmentCents: l.instalmentCents ?? null,
     dueDay: l.dueDay ?? null,
+    provider: l.provider,
+    needsBalance: false,
+    lastPayment: null,
   }));
 
   // PlanLiabilities' "Aankopen" list — the same demo literal src/data/repos/liabilities.ts's

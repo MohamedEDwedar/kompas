@@ -27,6 +27,9 @@ export interface LiabilityModel {
   outstandingCents: number;
   next: { cents: number; date: string } | null;
   last: { cents: number; date: string } | null;
+  // Phase 4: a liability first seen on the bank has no balance yet; Saldo aanpassen edits these values.
+  needsBalance: boolean;
+  edit: { liabilityId: number; label: string; currentBalanceCents: number; instalmentCents: number | null; dueDay: number | null; firstPaymentDate: string | null };
 }
 
 export interface LiabilityPurchaseModel {
@@ -68,15 +71,17 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       id: l.id,
       label: l.label,
       initials: l.initials ?? initialsOf(l.label),
-      // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220): a per-connection status
-      // line with no source columns in the `liabilities` table yet — every demo liability (only Klarna
-      // today) reads the same dictionary id (task-9-brief.md Step 2, missing-field ruling).
-      // Demo-only: outside demo there is no source status to report, so the line is hidden (null).
-      sourcesLabel: i.demo ? t('bank-e-mail-psd2', i.lang) : null,
+      // "bank ✓ · e-mail ✓ · PSD2 –" (prototype/parts/4b-extra-screens.html:220) in demo. Real (Phase 4): a
+      // liability is known from its bank instalments; e-mail arrives in Phase 6c and PSD2 is not offered.
+      sourcesLabel: i.demo ? t('bank-e-mail-psd2', i.lang) : t('bank-e-mail-2', i.lang),
       outstandingCents: l.currentBalanceCents,
       next: nextDate && l.instalmentCents != null ? { cents: l.instalmentCents, date: formatDay(nextDate, i.lang) } : null,
-      // Also demo-only: with no payment ledger a real "last payment" would be invented.
-      last: i.demo && nextDate && l.instalmentCents != null ? { cents: l.instalmentCents, date: formatDay(lastIso, i.lang) } : null,
+      // The demo has no payment ledger (one cadence before `next`); real rows read the latest bank instalment.
+      last: i.demo
+        ? nextDate && l.instalmentCents != null ? { cents: l.instalmentCents, date: formatDay(lastIso, i.lang) } : null
+        : l.lastPayment ? { cents: l.lastPayment.cents, date: formatDay(l.lastPayment.date, i.lang) } : null,
+      needsBalance: l.needsBalance,
+      edit: { liabilityId: l.id, label: l.label, currentBalanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, firstPaymentDate: l.lastPayment?.date ?? null },
     };
   });
   return {

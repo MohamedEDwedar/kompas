@@ -10,6 +10,7 @@ import { getClock } from '@/lib/clock';
 import { detectRecurringCandidates } from './steps/detectRecurring';
 import { rematchReceipts } from './steps/rematchReceipts';
 import { classifyPending } from '@/integrations/receipts/classify';
+import { updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
@@ -17,10 +18,10 @@ const LLM_BATCH = 50;
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
 // (3) the LLM for what is left, in batches; (4) recurring detection; (5) receipts waiting for their bank row; (6) receipt items the LLM
-// could not classify before. Never throws for an unreachable or unconfigured LLM — those
+// could not classify before; (7) buy-now-pay-later instalments (Klarna, Riverty…) update their liability. Never throws for an unreachable or unconfigured LLM — those
 // rows simply stay uncategorised for the next run, and `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0 };
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number; receiptsLinked: number; liabilities: { created: number; payments: number } }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0, receiptsLinked: 0, liabilities: { created: 0, payments: 0 } };
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
@@ -81,6 +82,11 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     await classifyPending(db, opts);
   } catch (e) {
     log.error('classifyPending failed', String(e));
+  }
+  try {
+    out.liabilities = await updateLiabilitiesFromInstalments(db, ids, getClock()());
+  } catch (e) {
+    log.error('updateLiabilities failed', String(e));
   }
   return out;
 }

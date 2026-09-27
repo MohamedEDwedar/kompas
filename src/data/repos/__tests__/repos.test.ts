@@ -386,9 +386,9 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     ['commitment', 'Odido', true], ['commitment', 'Gemeente', false], ['commitment', 'Sportschool', true], ['commitment', 'Disney+', true],
     ['commitment', 'Waterschap Aa en Maas', false], ['income', 'Vakantiegeld', false], ['income', '13e maand', false],
   ]);
-  expect(await listLiabilityPurchases(db, false)).toEqual([
-    { name: 'bol.com', initials: null, categoryKey: 'openstaand', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: null, route: null },
-  ]);
+  // Phase 4: real purchases live in liability_purchases (and bank instalments in liability_payments); the demo
+  // seed has neither, so the real path lists nothing — an uncategorised manual row is no longer a purchase.
+  expect(await listLiabilityPurchases(db, false)).toEqual([]);
   expect(await countIncomeSourcesToConfirm(db)).toBe(0);
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.

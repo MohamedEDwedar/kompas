@@ -81,3 +81,13 @@ test('receipt items the LLM could not classify before are retried after a sync',
   const [item] = await db.select().from(receiptItems);
   expect(item.canonicalName).toBe('tortilla chips');
 });
+
+test('a Klarna instalment in the import creates its liability', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('SEPA Incasso   Naam: KLARNA', -10300, 'k1', acc)]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  expect(r.liabilities).toEqual({ created: 1, payments: 1 });
+  const { listLiabilities } = require('@/data/repos/liabilities');
+  expect((await listLiabilities(db)).map((l: any) => [l.label, l.needsBalance])).toEqual([['Klarna', true]]);
+});

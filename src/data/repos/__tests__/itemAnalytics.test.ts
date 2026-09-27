@@ -106,3 +106,11 @@ test('demo mode keeps the demo analytics', async () => {
   const db = await setup();
   expect((await getGroceriesTree(db, cycle, true))[0].name).toBe('Fruit');
 });
+
+test('buy-now-pay-later instalments are repayments, not spend: never in the analytics input', async () => {
+  const db = await setup();
+  const [openstaand] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
+  const acc = (await db.select().from(require('@/data/schema').accounts))[0].id;
+  await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-10-05', amountCents: -10300, currency: 'EUR', descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', categoryId: openstaand.id, source: 'camt', dedupeHash: 'klarna', needsReview: 0, createdAt: 't' }]);
+  expect((await loadAnalyticsInput(db, cycle)).transactions.some((t) => t.categoryKey === 'openstaand')).toBe(false);
+});

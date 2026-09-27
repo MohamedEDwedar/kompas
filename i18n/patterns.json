@@ -435,6 +435,16 @@
     "ar": "$1× هذه الفترة"
   },
   {
+    "source": "/^(.+) \\(aankoop onbekend\\)$/",
+    "en": "$1 (purchase unknown)",
+    "ar": "$1 (عملية شراء غير معروفة)"
+  },
+  {
+    "source": "/^Eerste betaling gezien op (\\d{1,2} [a-z]{3})\\. Wat staat er nog open\\?$/",
+    "en": "First payment seen on $1. What is still outstanding?",
+    "ar": "شوهدت أول دفعة في $1. كم المتبقي؟"
+  },
+  {
     "source": "/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/",
     "en": "$1 vs last period · $2",
     "ar": "$1 مقارنة بالفترة السابقة · $2"

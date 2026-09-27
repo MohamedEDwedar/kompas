@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
@@ -59,6 +59,8 @@ export function analyticsFor(demo: boolean): typeof demoAnalytics {
 
 const WINDOW = 13; // the current cycle and twelve before it: sparklines, medians and "vorig jaar"
 const SPEND_KINDS = ['variable', 'fixed'] as const;
+// Instalments repay a purchase that already counted as spend when it was bought (§24.3).
+const NOT_SPEND = 'openstaand';
 
 /** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
  *  spend transaction in them, each tagged with its cycle. One query per table, mapped here. */
@@ -80,7 +82,7 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle): Promise<Analytic
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(subcategories, eq(subcategories.id, transactions.subcategoryId))
-    .where(and(gte(transactions.bookingDate, from), lte(transactions.bookingDate, to), inArray(categories.kind, [...SPEND_KINDS])));
+    .where(and(gte(transactions.bookingDate, from), lte(transactions.bookingDate, to), inArray(categories.kind, [...SPEND_KINDS]), ne(categories.key, NOT_SPEND)));
   const itemRows = await db
     .select({ date: day, store: receipts.merchant, transactionId: receipts.transactionId, receiptId: receiptItems.receiptId, categoryKey: categories.key, subcategoryId: receiptItems.subcategoryId, subName: subcategories.name, subDisc: subcategories.discretionary, productId: receiptItems.productId, productName: products.canonicalName, lineTotalCents: receiptItems.lineTotalCents, quantityNorm: receiptItems.quantityNorm, unitNorm: receiptItems.unitNorm })
     .from(receiptItems)

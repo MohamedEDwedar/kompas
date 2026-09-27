@@ -47,6 +47,7 @@ export function PlanLiabilities() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { openSheet } = useOverlay();
+  const demo = useSession((s) => s.demo);
   const { data: model } = useLiabilities();
 
   if (!model) return null;
@@ -67,7 +68,7 @@ export function PlanLiabilities() {
             outstandingCents={l.outstandingCents}
             next={l.next}
             last={l.last}
-            onAdjust={() => openSheet('liability')}
+            onAdjust={() => openSheet('liability', demo ? undefined : l.edit)}
             onAddPurchase={() => openSheet('purchase')}
           />
         ))}
