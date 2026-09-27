@@ -140,7 +140,7 @@ export function TransactionDetail({ id }: { id: string }) {
             Categorie section — only the plain variant is missing one from the code below; the
             pending variant's own tx.categoryKey is already the merchant-rule-suggested category
             (useTransactions.ts's mapTxRow), so this renders identically for every variant. */}
-        <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
+        <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { txId: tx.id, merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
         {tx.categoryKey && (
           <View style={{ flexDirection: 'row' }}>
             <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />

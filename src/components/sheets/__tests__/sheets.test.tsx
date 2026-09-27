@@ -37,6 +37,9 @@ jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday')
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+// Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
+const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
+jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
 // QuietHours calls getDb()/setSetting() directly (D3 Task 7 — the first UI write): expo-sqlite has no
 // native module under jest-expo's test environment, so the db layer is mocked here the same way the
 // data hooks above are, rather than exercising a real database from a component test.
@@ -565,4 +568,14 @@ test('AiTest drops its status chip onto the score baseline', async () => {
   const { getByTestId } = await renderSheet(<AiTest />);
   const chipBox = getByTestId('ai-score').children[1] as unknown as { props: { style: object } };
   expect((StyleSheet.flatten(chipBox.props.style) as { marginTop?: number }).marginTop).toBe(11);
+});
+
+// Phase 1 Task 7: outside demo a pick is a real edit — the row, its merchant's manual rule and (switch on)
+// the merchant's earlier rows — and the toast reports how many earlier rows followed.
+test('outside demo CategoryPicker saves the pick through useSetCategory and toasts the real count', async () => {
+  mockSetCategory.mockClear();
+  const { getByText } = await renderSheet(<CategoryPicker txId={101} merchant="Albert Heijn" selectedKey="boodschappen" applyCount={3} />);
+  await fireEvent.press(getByText('Clothing'));
+  expect(mockSetCategory).toHaveBeenCalledWith({ txId: 101, categoryId: 6, applyToEarlier: true });
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 3 earlier transactions'));
 });

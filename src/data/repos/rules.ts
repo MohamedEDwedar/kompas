@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db';
-import { corrections, merchantRules, transactions } from '../schema';
+import { categories, corrections, merchantRules, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
@@ -37,4 +37,21 @@ export async function applyRuleToRows(db: Db, merchantKey: string, categoryId: n
 // Build spec §27.6: every correction of an LLM output is kept for the next prompt's eval set.
 export async function recordCorrection(db: Db, c: { task: string; input: string; wrongOutput: string; rightOutput: string }): Promise<void> {
   await db.insert(corrections).values({ ...c, createdAt: getClock()().toISOString() });
+}
+
+// The owner changes a row's category (CategoryPicker): the row becomes `manual`, the merchant's rule becomes
+// a manual rule no later seed or LLM answer replaces, and with applyToEarlier the merchant's other rule/LLM
+// rows follow (hand-set and commitment rows keep theirs). Correcting an LLM answer is kept as eval data.
+export async function changeCategory(db: Db, i: { txId: number; categoryId: number; applyToEarlier: boolean }): Promise<{ applied: number }> {
+  const [tx] = await db.select().from(transactions).where(eq(transactions.id, i.txId));
+  if (!tx) return { applied: 0 };
+  const cats = await db.select({ id: categories.id, key: categories.key }).from(categories);
+  const keyOf = (id: number | null) => cats.find((c) => c.id === id)?.key ?? null;
+  await db.update(transactions).set({ categoryId: i.categoryId, categorySource: 'manual', promptVersion: null }).where(eq(transactions.id, i.txId));
+  await upsertRule(db, { merchantKey: tx.merchantKey, displayName: tx.displayName ?? tx.merchantKey, categoryId: i.categoryId, confidence: 1, source: 'manual' });
+  if (tx.categorySource === 'llm') {
+    await recordCorrection(db, { task: 'categorise', input: JSON.stringify({ merchantKey: tx.merchantKey, descriptionRaw: tx.descriptionRaw, promptVersion: tx.promptVersion }), wrongOutput: keyOf(tx.categoryId) ?? '', rightOutput: keyOf(i.categoryId) ?? '' });
+  }
+  const applied = i.applyToEarlier ? await applyRuleToRows(db, tx.merchantKey, i.categoryId, { overwriteManual: false }) : 0;
+  return { applied };
 }

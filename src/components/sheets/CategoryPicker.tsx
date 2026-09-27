@@ -13,6 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { useCategories } from '@/hooks/useCategories';
 import { t, tr } from '@/i18n';
 import { applyToEarlier, categorySaved } from '@/i18n/compose';
+import { useSetCategory } from '@/hooks/useSetCategory';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:83-113 Sheet/CategoryPicker — the real category picker (task-9-brief.md):
@@ -28,7 +29,9 @@ import { useActionToast } from '@/hooks/useActionToast';
 // Opened with no props (the visual gate's bare route, CandidateEdit's "Wijzig") it starts on the
 // prototype's Albert Heijn / Boodschappen / 14 in demo; outside demo nothing is preselected and the
 // "apply to earlier" switch shows only for a real merchant.
-export function CategoryPicker({ merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect }: {
+export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect }: {
+  // The transaction being recategorised (TransactionDetail passes it); without it the pick is demo-only.
+  txId?: number;
   merchant?: string;
   selectedKey?: string | null;
   applyCount?: number;
@@ -40,10 +43,11 @@ export function CategoryPicker({ merchant: merchantProp, selectedKey: selectedKe
   const selectedKey = selectedKeyProp === undefined ? (demo ? 'boodschappen' : null) : selectedKeyProp;
   const applyCount = applyCountProp ?? (demo ? 14 : 0);
   const { color } = useTheme();
-  const { closeSheet, hideToast } = useOverlay();
+  const { closeSheet, hideToast, showToast: toast } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: categories } = useCategories();
+  const setCategory = useSetCategory();
   const [query, setQuery] = useState('');
   const [applyAll, setApplyAll] = useState(true);
 
@@ -65,6 +69,15 @@ export function CategoryPicker({ merchant: merchantProp, selectedKey: selectedKe
   function pick(key: string | null, label: string) {
     if (onSelect) return onSelect(key);
     closeSheet();
+    const categoryId = categories?.find((c) => c.key === key)?.id;
+    // Outside demo with a real row the pick is saved; the toast then reports the earlier rows that followed.
+    if (!demo && txId != null && categoryId != null) {
+      setCategory
+        .mutateAsync({ txId, categoryId, applyToEarlier: applyAll && merchant != null })
+        .then(({ applied }) => toast(categorySaved(label, applyAll && merchant != null ? applied : null, lang)))
+        .catch(() => toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)));
+      return;
+    }
     showToast(categorySaved(label, applyAll && merchant != null ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
   }
 
