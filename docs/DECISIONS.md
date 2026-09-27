@@ -661,3 +661,14 @@ screens that show them are built (the prototype is the source of truth, so the p
   holds the hot queries under 20 ms on 5 000 rows. Transactions draws 100 rows at a time instead of keyset paging,
   so search and the review count still see every row. The visible sync-duration line is not added (sync_runs keeps
   start and finish per run).
+- **The six items left after Phase 9, closed (owner request 27 Sep).**
+  - Jumbo reads orders in pages of 20 back to the last sync, at most 10 pages (4fb7d58).
+  - Diagnose shows the AI calls per task this month (categorise, receipts, item kinds, explain, chat, e-mail) and
+    the last sync's duration; a sync over 5 s logs a warning (c71efe1).
+  - After a sync, the latest "periode gesloten" inbox message gets the first sentence of the closed period's
+    narration in the app's language, kept as flat `narration_<lang>` payload keys (an alert payload holds plain
+    values only). The totals stay the body until then, or without a model; the sync never waits for it (c0d671d).
+  - Android gets the battery-optimisation shortcut under "Achtergrond bijwerken", shown only when that is on: it
+    opens the system list (IGNORE_BATTERY_OPTIMIZATION_SETTINGS), which needs no permission, rather than the direct
+    "allow" dialog, which needs REQUEST_IGNORE_BATTERY_OPTIMIZATIONS and Play review (expo-intent-launcher ~57.0.1).
+  - The basket text names the real staple count, singular and plural, in all three languages (bbf6f06).

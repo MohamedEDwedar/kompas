@@ -459,6 +459,8 @@
   "chat-verandert-alleen-iets-als-jij-het-toestaat": "Chat only changes something if you allow it.",
   "toestaan": "Allow",
   "contant-noteren": "Log cash?",
+  "android-stelt-achtergrondwerk-soms-uit-om-de-bat": "Android sometimes delays background work to save battery.",
+  "batterijoptimalisatie-uitzetten": "Turn off battery optimisation",
   "per-taak-categoriseren-8-chat-3-uitleg-1": "Per task: Categorise 8 · Chat 3 · Explanations 1",
   "achtergrond-bijwerken": "Update in the background",
   "probeert-elke-paar-uur-bij-te-werken-de-app-reke": "Tries to update every few hours; the app never relies on it.",

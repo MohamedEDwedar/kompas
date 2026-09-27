@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T19:41:08.059Z",
+  "generated": "2026-09-27T19:54:03.189Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1060,
+  "count": 1062,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,16 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "android-stelt-achtergrondwerk-soms-uit-om-de-bat": {
+      "nl": "Android stelt achtergrondwerk soms uit om de batterij te sparen.",
+      "en": "Android sometimes delays background work to save battery.",
+      "ar": "قد يؤجّل أندرويد العمل في الخلفية لتوفير البطارية."
+    },
+    "batterijoptimalisatie-uitzetten": {
+      "nl": "Batterijoptimalisatie uitzetten",
+      "en": "Turn off battery optimisation",
+      "ar": "إيقاف تحسين البطارية"
     },
     "per-taak-categoriseren-8-chat-3-uitleg-1": {
       "nl": "Per taak: Categoriseren 8 · Chat 3 · Uitleg 1",

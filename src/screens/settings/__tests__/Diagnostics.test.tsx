@@ -14,6 +14,10 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockAvailable = true;
 const mockSetEnabled = jest.fn(async (db: unknown, on: boolean) => { await require('@/data/repos/settings').setSetting(db, 'backgroundSync', on); });
 jest.mock('@/services/background/task', () => ({ backgroundSyncStatus: async () => ({ registered: false, available: mockAvailable }), setBackgroundSyncEnabled: (db: unknown, on: boolean) => mockSetEnabled(db, on) }));
+// Deferred item 5: the Android battery-optimisation shortcut (src/platform/battery.ts).
+let mockBatteryAvailable = true;
+const mockOpenBattery = jest.fn(async () => true);
+jest.mock('@/platform/battery', () => ({ batteryShortcut: { available: () => mockBatteryAvailable, open: () => mockOpenBattery() } }));
 const renderDiagnostics = () =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } })}><Diagnostics /></QueryClientProvider>);
 
@@ -236,6 +240,33 @@ test('outside demo: "Update in the background" is off by default; switching it o
   expect(sw.props.accessibilityState?.checked ?? sw.props['aria-checked']).toBe(false);
   await act(async () => { fireEvent.press(sw); });
   expect(mockSetEnabled).toHaveBeenCalledWith(mockDb, true);
+});
+
+// Deferred item 5: once the background update is on, Android gets the way to its battery-optimisation list.
+test('outside demo, background update on, Android: the battery hint and the shortcut', async () => {
+  jest.useRealTimers();
+  useSession.setState({ demo: false });
+  await require('@/data/repos/settings').setSetting(mockDb, 'backgroundSync', true);
+  const { findByText, getByText } = await renderDiagnostics();
+  expect(await findByText('Turn off battery optimisation')).toBeTruthy();
+  expect(getByText('Android sometimes delays background work to save battery.')).toBeTruthy();
+  await act(async () => { fireEvent.press(getByText('Turn off battery optimisation')); });
+  expect(mockOpenBattery).toHaveBeenCalledTimes(1);
+});
+
+test('no battery shortcut while the background update is off, or off Android', async () => {
+  jest.useRealTimers();
+  useSession.setState({ demo: false });
+  const off = await renderDiagnostics();
+  expect(await off.findByText('Update in the background')).toBeTruthy();
+  expect(off.queryByText('Turn off battery optimisation')).toBeNull();
+  off.unmount();
+  await require('@/data/repos/settings').setSetting(mockDb, 'backgroundSync', true);
+  mockBatteryAvailable = false;
+  const ios = await renderDiagnostics();
+  expect(await ios.findByText('Update in the background')).toBeTruthy();
+  expect(ios.queryByText('Turn off battery optimisation')).toBeNull();
+  mockBatteryAvailable = true;
 });
 
 test('outside demo on a device without background tasks: says so, no switch', async () => {
