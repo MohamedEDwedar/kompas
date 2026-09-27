@@ -88,3 +88,22 @@ test('an expired or revoked connection is not called', async () => {
   expect((await syncBank(db, { client, now, force: true })).perConnection).toEqual([]);
   expect(calls).toEqual([]);
 });
+
+test('a connection in error (offline on open) is retried on the next sync, and a clean sync clears the error', async () => {
+  const db = await setup();
+  const offline = fakeClient({ fail: { 'demo-abn-1': new EbError(0, {}), 'demo-abn-2': new EbError(0, {}) } });
+  await syncBank(db, { client: offline.client, now, force: true });
+  expect((await db.select().from(bankConnections).where(eq(bankConnections.id, 1)))[0].status).toBe('error');
+  // One account failing again keeps the error, even when the other one succeeds.
+  const half = fakeClient({ fail: { 'demo-abn-2': new EbError(500, {}) } });
+  const later = new Date(now.getTime() + 60_000);
+  const r1 = await syncBank(db, { client: half.client, now: later, force: true });
+  expect(r1.perConnection.find((c) => c.connectionId === 1)!.accounts.map((a) => a.status)).toEqual(['ok', 'error']);
+  expect((await db.select().from(bankConnections).where(eq(bankConnections.id, 1)))[0].status).toBe('error');
+  const { client, calls } = fakeClient();
+  const r2 = await syncBank(db, { client, now: new Date(later.getTime() + 60_000), force: true });
+  expect(calls).toContain('bal demo-abn-1');
+  expect(r2.perConnection.find((c) => c.connectionId === 1)!.accounts.map((a) => a.status)).toEqual(['ok', 'ok']);
+  const [c1] = await db.select().from(bankConnections).where(eq(bankConnections.id, 1));
+  expect([c1.status, c1.lastError]).toEqual(['active', null]);
+});

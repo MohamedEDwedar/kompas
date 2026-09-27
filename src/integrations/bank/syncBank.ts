@@ -29,7 +29,7 @@ function pickBalance(list: EbBalance[]): number | null {
 }
 
 /**
- * Every active or expiring connection, every account: new booked transactions since a week before the
+ * Every connection not expired or revoked, every account: new booked transactions since a week before the
  * newest one (180 days back the first time), following continuation keys, inserted once by dedupe hash;
  * then the balance. One account's failure never stops the loop: 429 → throttled, 401 → the connection has
  * expired, anything else → error kept on the connection.
@@ -38,7 +38,9 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
   const { client, now, force } = deps;
   const out: SyncBankResult = { perConnection: [], newTransactionIds: [] };
   for (const c of await listConnections(db, now)) {
-    if (c.status !== 'active' && c.status !== 'expiring') continue;
+    // A connection in error (a sync that failed, e.g. offline on open) is retried; expired and revoked ones
+    // wait for the owner to renew.
+    if (c.status === 'expired' || c.status === 'revoked') continue;
     const row: SyncBankResult['perConnection'][number] = { connectionId: c.id, accounts: [] };
     out.perConnection.push(row);
     let expired = false;
@@ -94,6 +96,8 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
         }
       }
     }
+    // A run in which every account synced clears an earlier error; one still failing keeps it.
+    if (c.status === 'error' && !expired && row.accounts.length > 0 && row.accounts.every((a) => a.status === 'ok')) await setConnectionStatus(db, c.id, 'active');
   }
   return out;
 }
