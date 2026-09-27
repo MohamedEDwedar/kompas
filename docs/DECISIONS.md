@@ -490,5 +490,11 @@ screens that show them are built (the prototype is the source of truth, so the p
   rollover → banks → post-processing → alerts (`bank_session_expiring` at 14/3 days and expired,
   `stale_data` after 3 days) → backup; `sync_runs` gets a `sync` row and one `bank:<iban>` row per account.
 - **Statements.** Settings → Import reads CAMT.053 and ABN AMRO MT940, recognised by content.
+- **Buffer and the savings account (closes decision #2's Phase 5 part).** The first savings account a bank
+  connection brings becomes the Buffer's balance source when the Buffer has none (a source it already has is
+  kept). The Buffer then shows the balance that account last reported; the manual balance stays the fallback
+  until a balance arrives, and other goals keep their own figure even when they share the account.
+- **Callback on Android.** `app.json` registers the `kompas` scheme, so the build carries the intent filter for
+  `kompas://bank/callback`; whether the browser hands the redirect back on a cold start is still a device check.
 - **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending** (needs the owner's Enable
   Banking application and a network that reaches enablebanking.com).

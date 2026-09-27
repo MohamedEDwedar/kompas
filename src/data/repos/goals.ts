@@ -10,7 +10,18 @@ export interface GoalRow {
   deadline: string | null;
   savingsAccountShort: string;
   manualBalanceCents: number;
+  /** What the goal shows as saved: see savedCentsOf. */
+  savedCents: number;
   isBuffer: boolean;
+}
+
+/**
+ * DECISIONS #2: the Buffer reads the balance its bank-connected savings account last reported; until a bank
+ * reports one (or for any other goal, which may share the account) the owner's own figure stands.
+ */
+export function savedCentsOf(g: { isBuffer: number | boolean; manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }): number {
+  if (g.isBuffer && g.accountConnectionId != null && g.accountBalanceCents != null) return g.accountBalanceCents;
+  return g.manualBalanceCents ?? 0;
 }
 
 export async function listGoals(db: Db): Promise<GoalRow[]> {
@@ -24,6 +35,8 @@ export async function listGoals(db: Db): Promise<GoalRow[]> {
       manualBalanceCents: goals.manualBalanceCents,
       isBuffer: goals.isBuffer,
       accountName: accounts.name,
+      accountConnectionId: accounts.connectionId,
+      accountBalanceCents: accounts.balanceCents,
     })
     .from(goals)
     .leftJoin(accounts, eq(goals.savingsAccountId, accounts.id))
@@ -36,6 +49,7 @@ export async function listGoals(db: Db): Promise<GoalRow[]> {
     deadline: g.deadline,
     savingsAccountShort: g.accountName?.split(' ').pop() ?? '',
     manualBalanceCents: g.manualBalanceCents ?? 0,
+    savedCents: savedCentsOf(g),
     isBuffer: !!g.isBuffer,
   }));
 }

@@ -3,6 +3,7 @@ import type { TxRowRaw } from '@/data/repos/transactions';
 import { CANDIDATES, type CandidateRaw } from '@/data/demo/candidates';
 import { SENDERS } from '@/data/demo/senders';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
+import { savedCentsOf } from '@/data/repos/goals';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 import { HUB_COUNTS } from '@/data/demo/plan';
 import { cycleFor } from '@/engine/cycle';
@@ -127,6 +128,7 @@ export function fixtureViews(f: Fixture) {
     deadline: g.deadline ?? null,
     savingsAccountShort: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.name ?? '').split(' ').pop() ?? '' : '',
     manualBalanceCents: g.manualBalanceCents ?? 0,
+    savedCents: savedCentsOf({ isBuffer: g.isBuffer ?? 0, manualBalanceCents: g.manualBalanceCents ?? null, accountConnectionId: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.connectionId ?? null) : null, accountBalanceCents: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.balanceCents ?? null) : null }),
     isBuffer: !!g.isBuffer,
   }));
 

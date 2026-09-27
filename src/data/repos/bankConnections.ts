@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, bankConnections } from '../schema';
+import { accounts, bankConnections, goals } from '../schema';
 import { maskIban as mask } from './accounts';
 import { getClock } from '@/lib/clock';
 
@@ -60,7 +60,17 @@ export async function upsertAccountsForConnection(db: Db, connectionId: number, 
       ids.push(row.id);
     }
   }
+  await linkBufferToSavings(db, ids, list);
   return ids;
+}
+
+// DECISIONS #2: the savings account in the consent backs the Buffer goal. A Buffer made before the bank was
+// connected (payday confirmed from a CAMT import) has no balance source yet; the first connected savings
+// account becomes it. A source the Buffer already has is never replaced.
+async function linkBufferToSavings(db: Db, ids: number[], list: { accountKind: AccountKind }[]): Promise<void> {
+  const savingsId = ids.find((_, n) => list[n].accountKind === 'savings');
+  if (savingsId == null) return;
+  await db.update(goals).set({ savingsAccountId: savingsId }).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1), isNull(goals.savingsAccountId)));
 }
 
 export async function setAccountInBudget(db: Db, accountId: number, inBudget: boolean): Promise<void> {

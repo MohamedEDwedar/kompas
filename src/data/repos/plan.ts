@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { goals, liabilities, provisions } from '../schema';
+import { accounts, goals, liabilities, provisions } from '../schema';
+import { savedCentsOf } from './goals';
 import { countCommitmentsToConfirm } from './commitments';
 import { countIncomeSourcesToConfirm } from './income';
 import { HUB_COUNTS } from '../demo/plan';
@@ -31,8 +32,12 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
       targetCents: goals.targetCents,
       manualBalanceCents: goals.manualBalanceCents,
       monthlyContributionCents: goals.monthlyContributionCents,
+      isBuffer: goals.isBuffer,
+      accountConnectionId: accounts.connectionId,
+      accountBalanceCents: accounts.balanceCents,
     })
     .from(goals)
+    .leftJoin(accounts, eq(goals.savingsAccountId, accounts.id))
     .where(eq(goals.isBuffer, 1))
     .limit(1);
 
@@ -40,7 +45,7 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     provisionsMonthlyCents: provisionsRow?.v ?? 0,
     savingsMonthlyCents: savingsRow?.v ?? 0,
     liabilitiesOutstandingCents: liabilitiesRow?.v ?? 0,
-    buffer: b ? { targetCents: b.targetCents, savedCents: b.manualBalanceCents ?? 0, monthlyCents: b.monthlyContributionCents } : null,
+    buffer: b ? { targetCents: b.targetCents, savedCents: savedCentsOf(b), monthlyCents: b.monthlyContributionCents } : null,
   };
 }
 
