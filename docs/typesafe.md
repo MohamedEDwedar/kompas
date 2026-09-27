@@ -1,0 +1,97 @@
+# TypeSafe Jev (System One) — API notes
+
+What Kompas relies on for mail triage (spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md` §3).
+docs.typesafe.ai is blocked from the build environment; the facts below were copied from the docs by the owner on
+27 Sep 2026. Each section names the docs page it comes from (paths on `https://docs.typesafe.ai`). No live call has
+been made yet.
+
+Client: `src/integrations/typesafe/client.ts`. Settings: `config/typesafe.json`.
+
+## Request — `/api`, `/concepts/system-one`, `/concepts/state`, `/primitives/*`
+
+```
+POST https://api.typesafe.ai/v1/systemone
+Authorization: Bearer <API_KEY>
+Content-Type: application/json
+
+{ "state": <string | object | array of text>,     // required
+  "model": "jev-latest",                           // required
+  "questions": { "<id>": <question>, ... } }       // required
+```
+
+- Question ids are ours and are **not** sent to the model: the full question goes in `instructions`
+  (`/primitives`). `instructions` is a string, object or array and may reference state fields by path in
+  backticks, e.g. ``"Does `mail.text` ask the recipient to book an appointment?"`` (`/concepts/state`).
+- **Choice** (`/primitives/choice`):
+  `{ "type": "choice", "instructions": ..., "criteria": { "<option>": <description string|object|array|null> } }` —
+  at most 255 options; add an `other`/`none` option.
+- **Score** (`/primitives/score`):
+  `{ "type": "score", "instructions": ..., "criteria": [ <level 0 description>, ..., <level n> ] }` — 2–10 levels,
+  low → high; describe situations, not degrees; one dimension per score.
+- **Noul** (`/primitives/noul`):
+  `{ "type": "noul", "instructions": ..., "criteria"?: { "true": ..., "false": ... } }` — yes/no; phrase it so that
+  high means yes.
+- Criteria descriptions may be structured objects (`{ what, not_for, examples }`) to sharpen boundaries between
+  similar options (`/primitives/advanced`, `/patterns`).
+- All questions in one request run in parallel and independently against the same state; batch them
+  ("speculative fan-out", `/concepts/how-to-build-with-system-one`).
+
+## Response — `/api`, `/primitives/*`, `/confidence`
+
+```
+{ "model": "jev-1.13.0",
+  "answers": {
+    "<id>": { "type": "choice", "choice": "<option>", "confidence": 0..1, "probabilities": { "<option>": p, ... } },
+    "<id>": { "type": "score", "score": <float 0..n>, "confidence": 0..1,
+              "legend": { "0": "<level description>", ... }, "probabilities": { "0": p, ... } },
+    "<id>": { "type": "noul", "noul": 0..1 }
+  },
+  "usage": { "input_tokens": n, "output_tokens": n } }
+```
+
+- Choice probabilities sum to 1. Score `score` is the expected value Σ level × p; the client adds
+  `level = Math.round(score)` for code that needs one outcome (`/primitives/score`). Noul has no `confidence`.
+- `confidence` comes from the shape of the distribution (1.0 = everything on one option). The docs' pattern: act
+  when high, confirm or flag when medium, route elsewhere when low; start conservative (`/confidence`). Kompas
+  bands: act ≥ 0.80, check 0.50–0.80, ignore < 0.50 (`config/typesafe.json`).
+- Forward compatibility (Python SDK usage page): unknown top-level and answer fields are ignored and answers of an
+  unknown `type` are skipped with a warning; an answer to one of our question ids that is missing or of the wrong
+  type fails the call.
+
+Fixture: `src/integrations/typesafe/__fixtures__/systemone-response.json` — **shape from the docs, values made up**.
+
+## Errors — `/api`
+
+JSON body on every error.
+
+| Status | Meaning | Client |
+|---|---|---|
+| 401 | missing or invalid key | `TypeSafeAuthError` |
+| 422 | validation failed; the body names the field | `TypeSafeInvalidRequest` (message carries the field) |
+| 429 | rate limit; may carry `retry-after` (seconds) | retry once after `retry-after` (≤ 5 s) or 1 s, then `TypeSafeRateLimited` |
+| 529 | overloaded | as 429 |
+| other non-2xx | failure | `Error('typesafe <status>')` |
+
+The docs advise exponential backoff; Kompas retries once and then leaves the rest for the next sync (spec §6).
+Timeout: 10 s per attempt (`timeoutMs`), via `AbortController`.
+
+## Limits — `/models`
+
+- 250k tokens/s and 1,200 requests/min (dynamic); over the limit → 429.
+- Context: 64k tokens per request; 32k for the state plus the longest question. Our state (sender, subject,
+  600 characters of text) is far below that.
+- Most queries take about 100 ms (`/concepts/how-to-build-with-system-one`).
+- Price: $0.042 per million input tokens; output tokens are free. Customer requests are not used for training.
+
+## Model and aliases — `/models`
+
+- Current version `jev-1.13.0`; the aliases `jev-latest` and `jev-preview` both point to it. `GET /v1/models` lists
+  them (not used by the app).
+- Kompas sends `jev-latest` and logs the versioned id from `response.model` in `llm_calls.model`: aliases move on
+  release and thresholds tuned against one version may shift.
+
+## Language — `/models`, `/introduction`
+
+Text only. English is the primary training language; other languages are accepted with lower accuracy. So the
+instructions and criteria are written in English; the state (the mail) stays as received. Watch the confidence
+bands on Dutch mail.
