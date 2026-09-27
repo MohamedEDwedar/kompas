@@ -16,13 +16,11 @@ function routeFile(route: string): string | null {
   ];
   return candidates.map((c) => path.join(APP, c)).find((f) => fs.existsSync(f)) ?? null;
 }
-// The Te doen screen is built in Task 8 of the nav-drawer plan; its row is in the registry already.
-const NOT_BUILT_YET = new Set(['/todo']);
 
 const ALL = [...FEATURES, SETTINGS_FEATURE];
 
 test('every non-planned route exists under app/', () => {
-  const missing = ALL.filter((f) => !f.planned && !NOT_BUILT_YET.has(f.route) && routeFile(f.route) === null).map((f) => f.route);
+  const missing = ALL.filter((f) => !f.planned && routeFile(f.route) === null).map((f) => f.route);
   expect(missing).toEqual([]);
 });
 

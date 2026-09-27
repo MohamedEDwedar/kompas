@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T23:05:43.600Z",
+  "generated": "2026-09-27T23:14:36.090Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1102,
+  "count": 1122,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,106 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "vandaag-urgent": {
+      "nl": "Vandaag & urgent",
+      "en": "Today & urgent",
+      "ar": "اليوم والعاجل"
+    },
+    "zonder-datum": {
+      "nl": "Zonder datum",
+      "en": "No date",
+      "ar": "بلا تاريخ"
+    },
+    "tonen": {
+      "nl": "Tonen",
+      "en": "Show",
+      "ar": "إظهار"
+    },
+    "verbergen": {
+      "nl": "Verbergen",
+      "en": "Hide",
+      "ar": "إخفاء"
+    },
+    "urgent": {
+      "nl": "Urgent",
+      "en": "Urgent",
+      "ar": "عاجل"
+    },
+    "klopt-dit": {
+      "nl": "Klopt dit?",
+      "en": "Is this right?",
+      "ar": "هل هذا صحيح؟"
+    },
+    "gewijzigd": {
+      "nl": "Gewijzigd",
+      "en": "Changed",
+      "ar": "تغيّر"
+    },
+    "geannuleerd": {
+      "nl": "Geannuleerd",
+      "en": "Cancelled",
+      "ar": "أُلغي"
+    },
+    "morgen": {
+      "nl": "morgen",
+      "en": "tomorrow",
+      "ar": "غدًا"
+    },
+    "nog-niets-te-doen": {
+      "nl": "Nog niets te doen.",
+      "en": "Nothing to do yet.",
+      "ar": "لا شيء للقيام به بعد."
+    },
+    "e-mailcontrole-aanzetten": {
+      "nl": "E-mailcontrole aanzetten",
+      "en": "Turn on mail check",
+      "ar": "تشغيل فحص البريد"
+    },
+    "afspraak": {
+      "nl": "Afspraak",
+      "en": "Appointment",
+      "ar": "موعد"
+    },
+    "actie": {
+      "nl": "Actie",
+      "en": "Action",
+      "ar": "إجراء"
+    },
+    "wanneer": {
+      "nl": "Wanneer",
+      "en": "When",
+      "ar": "متى"
+    },
+    "locatie": {
+      "nl": "Locatie",
+      "en": "Location",
+      "ar": "المكان"
+    },
+    "uiterlijk": {
+      "nl": "Uiterlijk",
+      "en": "Due",
+      "ar": "آخر موعد"
+    },
+    "ja": {
+      "nl": "Ja",
+      "en": "Yes",
+      "ar": "نعم"
+    },
+    "nee": {
+      "nl": "Nee",
+      "en": "No",
+      "ar": "لا"
+    },
+    "niet-relevant": {
+      "nl": "Niet relevant",
+      "en": "Not relevant",
+      "ar": "غير مهم"
+    },
+    "open-e-mail": {
+      "nl": "Open e-mail",
+      "en": "Open e-mail",
+      "ar": "فتح البريد"
     },
     "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": {
       "nl": "Naar TypeSafe gaan winkel- en artikelnamen, en voor de controle op achteraf betalen opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, e-mails van gekozen afzenders en, voor chat en uitleg, de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
@@ -6181,6 +6281,16 @@
       "source": "/^Uit een mail van (.+)\\.$/",
       "en": "In an e-mail from $1.",
       "ar": "في بريد إلكتروني من $1."
+    },
+    {
+      "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
+      "en": "by $1",
+      "ar": "قبل $1"
+    },
+    {
+      "source": "/^Gedaan \\((\\d+)\\)$/",
+      "en": "Done ($1)",
+      "ar": "تم ($1)"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

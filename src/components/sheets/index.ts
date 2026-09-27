@@ -25,6 +25,7 @@ import { BudgetEdit } from './BudgetEdit';
 import { NibudProfile } from './NibudProfile';
 import { ReceiptStore } from './ReceiptStore';
 import { Menu } from './Menu';
+import { Task } from './Task';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
@@ -58,4 +59,6 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'receipt-store': ReceiptStore,
   // The side navigation's content; OverlayHost draws it in NavDrawer's start-edge frame, not the bottom Sheet.
   'menu': Menu,
+  // Te doen (mail triage spec §5): one item's fields, Gedaan / Niet relevant / Open e-mail, or its "Klopt dit?".
+  'task': Task,
 };

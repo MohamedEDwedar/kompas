@@ -61,4 +61,6 @@ $('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[
 function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }
 function setDrawerGroup(g, open){ $('.drawer-group-title', g).setAttribute('aria-expanded', String(open)); $('.drawer-group-rows', g).hidden = !open; }
 function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getAttribute('aria-expanded') !== 'true'); }
+/* Te doen: the Gedaan group opens and closes from its section header link. */
+function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Tonen' : 'Verbergen'; }
 </script>

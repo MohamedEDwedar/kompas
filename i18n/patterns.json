@@ -665,6 +665,16 @@
     "ar": "في بريد إلكتروني من $1."
   },
   {
+    "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
+    "en": "by $1",
+    "ar": "قبل $1"
+  },
+  {
+    "source": "/^Gedaan \\((\\d+)\\)$/",
+    "en": "Done ($1)",
+    "ar": "تم ($1)"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

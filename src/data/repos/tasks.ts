@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { mailMessages, tasks } from '../schema';
+import { mailAccounts, mailMessages, tasks } from '../schema';
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
 export type TaskRow = typeof tasks.$inferSelect;
@@ -44,6 +44,19 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
     ? [sql`${when} is null`, asc(when), desc(tasks.urgency), asc(tasks.id)]
     : [desc(tasks.doneAt), desc(tasks.id)];
   return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
+}
+
+export interface TaskMailLink { provider: 'gmail_api' | 'graph'; messageId: string }
+/** The mail each task was read from (its message id and mailbox provider), for "Open e-mail"; a task whose mail
+ *  row or mailbox is gone has no entry. */
+export async function taskMailLinks(db: Db, taskIds: number[]): Promise<Map<number, TaskMailLink>> {
+  if (!taskIds.length) return new Map();
+  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider })
+    .from(tasks)
+    .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
+    .where(inArray(tasks.id, taskIds));
+  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId }]));
 }
 
 export async function countOpenTasks(db: Db): Promise<number> {

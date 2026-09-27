@@ -2,11 +2,11 @@ import { createElement, type ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { insertMessage } from '@/data/repos/mail';
-import { insertTask } from '@/data/repos/tasks';
+import { insertMailAccount, insertMessage } from '@/data/repos/mail';
+import { insertTask, setTaskStatus } from '@/data/repos/tasks';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
-import { useOpenTaskCount } from '../useTasks';
+import { loadTaskSources, mailUrl, taskLists, useOpenTaskCount, useTasks } from '../useTasks';
 
 // Nav drawer & mail triage Task 2: the drawer's "Te doen" badge.
 let mockDb: Db;
@@ -35,4 +35,43 @@ test('outside demo: the open tasks in the database', async () => {
   await insertTask(mockDb, { source: 'mail', mailMessageId: m, kind: 'appointment', title: 'Afspraak', sender: 'x@y.nl', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '2026-10-12T08:00:00.000Z' });
   const { result } = await run();
   await waitFor(() => expect(result.current).toBe(1));
+});
+
+// Task 8: "Open e-mail" goes to the message in the mailbox's own web app; a task whose mail row is gone has none.
+test('mailUrl: Gmail by message id, Outlook by the encoded Graph id', () => {
+  expect(mailUrl('gmail_api', '18c2f0a')).toBe('https://mail.google.com/mail/u/0/#all/18c2f0a');
+  expect(mailUrl('graph', 'AAMk/AD+x=')).toBe('https://outlook.live.com/mail/0/inbox/id/AAMk%2FAD%2Bx%3D');
+});
+
+test('loadTaskSources joins each task to its mail row and mailbox; a task without one has no link', async () => {
+  const gmail = await insertMailAccount(mockDb, { provider: 'gmail_api', address: 'me@gmail.com', display: 'me', status: 'connected', secretRef: 'g', createdAt: '2026-10-01T00:00:00.000Z' });
+  const outlook = await insertMailAccount(mockDb, { provider: 'graph', address: 'me@outlook.com', display: 'me', status: 'connected', secretRef: 'o', createdAt: '2026-10-01T00:00:00.000Z' });
+  const m1 = await insertMessage(mockDb, { mailAccountId: gmail, messageId: 'g-1', sender: 'x@y.nl', subject: 'a', receivedAt: '2026-10-12T07:00:00.000Z' });
+  const m2 = await insertMessage(mockDb, { mailAccountId: outlook, messageId: 'o/2', sender: 'x@y.nl', subject: 'b', receivedAt: '2026-10-12T07:00:00.000Z' });
+  const base = { source: 'mail' as const, kind: 'action' as const, sender: 'x@y.nl', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '2026-10-12T08:00:00.000Z' };
+  const a = await insertTask(mockDb, { ...base, mailMessageId: m1, title: 'A', dueAt: '2026-10-13' });
+  const b = await insertTask(mockDb, { ...base, mailMessageId: m2, title: 'B', dueAt: '2026-10-14' });
+  const c = await insertTask(mockDb, { ...base, mailMessageId: null, title: 'C', dueAt: '2026-10-15' });
+  await setTaskStatus(mockDb, c!, 'done', new Date('2026-10-12T09:00:00.000Z'));
+  const { open, done } = await loadTaskSources(mockDb);
+  expect(open.map((t) => [t.id, t.mail])).toEqual([[a, { provider: 'gmail_api', messageId: 'g-1' }], [b, { provider: 'graph', messageId: 'o/2' }]]);
+  expect(done.map((t) => [t.id, t.mail])).toEqual([[c, null]]);
+  const lists = taskLists(open, done, new Date('2026-10-12T10:00:00.000Z'), 'nl');
+  expect(lists.groups.flatMap((g) => g.rows.map((r) => r.openUrl))).toEqual(['https://mail.google.com/mail/u/0/#all/g-1', 'https://outlook.live.com/mail/0/inbox/id/o%2F2']);
+  expect(lists.done[0].openUrl).toBeNull();
+});
+
+test('useTasks in the demo: the prototype\'s four open items and two done', async () => {
+  useSession.setState({ demo: true, lang: 'nl' });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
+  const { result } = await renderHook(useTasks, { wrapper });
+  expect(result.current?.groups.map((g) => [g.key, g.rows.map((r) => r.title)])).toEqual([
+    ['today', ['Paspoort verlengen — afspraak maken']],
+    ['week', ['Tandarts — controle', 'Formulier school terugsturen']],
+    ['nodate', ['Huurverhoging bekijken']],
+  ]);
+  expect(result.current?.groups[0].rows[0].chips).toEqual(['urgent']);
+  expect(result.current?.groups[1].rows[1].chips).toEqual(['check']);
+  expect(result.current?.done).toHaveLength(2);
 });

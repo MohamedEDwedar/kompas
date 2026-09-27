@@ -623,6 +623,15 @@ export const appointmentTomorrow = (title: string, time: string, lang: Lang) => 
 export const appointmentOn = (dayNl: string, title: string, time: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE om ${time}`, title, lang);
 export const todoToday = (title: string, lang: Lang) => verbatim('Vandaag regelen: WAARDE', title, lang);
 export const fromMailOf = (sender: string, lang: Lang) => verbatim('Uit een mail van WAARDE.', sender, lang);
+// Te doen screen and task sheet (spec §5, 4b-extra-screens.html Screen/Todo, 5b-extra-sheets.html Sheet/Task).
+// `dayNl` is "vandaag", "morgen" or a Dutch "17 sep"; the time (or "10:30 – 11:00") keeps Latin digits and sits in
+// an LTR isolate in Arabic. The meta line joins the sender's name, the day and the place; names and places are
+// shown as read from the mail and never go through tr().
+const ltrIsolate = (s: string, lang: Lang) => (lang === 'ar' ? `\u2066${s}\u2069` : s);
+export const taskWhen = (dayNl: string, time: string, lang: Lang) => `${tr(dayNl, lang)} ${ltrIsolate(time, lang)}`;
+export const taskDue = (dayNl: string, lang: Lang) => tr(`uiterlijk ${dayNl}`, lang);
+export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
+export const tasksDone = (n: number, lang?: Lang) => tr(`Gedaan (${n})`, lang);
 /** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
 export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
 

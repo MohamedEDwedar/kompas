@@ -49,6 +49,18 @@
       "group": "Vandaag",
       "label": "Chat"
     },
+    "todo": {
+      "route": "/todo",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "To do"
+    },
+    "todo-empty": {
+      "route": "/todo?state=empty",
+      "status": "planned",
+      "group": "Vandaag",
+      "label": "To do — empty"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",
@@ -407,6 +419,7 @@
     "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
     "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
     "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
-    "sh-menu": { "route": "/?sheet=sh-menu", "status": "planned", "label": "Menu" }
+    "sh-menu": { "route": "/?sheet=sh-menu", "status": "planned", "label": "Menu" },
+    "sh-task": { "route": "/?sheet=sh-task", "status": "planned", "label": "Task" }
   }
 }
