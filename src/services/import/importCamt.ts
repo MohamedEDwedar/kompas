@@ -16,7 +16,7 @@ export type ImportProgress =
 // Settings → Import (phone spec §8.1): read each picked CAMT.053 file, upsert its accounts with the closing
 // balance, insert the entries (INSERT OR IGNORE on the dedupe hash, so a re-import adds nothing), then run
 // the categorisation pipeline over the new rows. One sync_runs row per import, failed or not.
-// `fixedFound` stays 0 until Phase 2's recurring detection.
+// `fixedFound` is the number of new recurring candidates the import produced (Phase 2).
 export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: ImportProgress) => void, opts: { readText?: (uri: string) => Promise<string>; fetchImpl?: typeof fetch } = {}): Promise<void> {
   const readText = opts.readText ?? ((uri: string) => new File(uri).text());
   const startedAt = getClock()().toISOString();
@@ -80,7 +80,7 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
     // The new rows, plus any an earlier run left unfinished (a later file failed, or the LLM was unreachable).
     const pp = await postProcessNew(db, [...new Set([...ids, ...(await listUnfinished(db))])], { fetchImpl: opts.fetchImpl });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount });
-    onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: 0, skippedLlm: pp.skippedLlm });
+    onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: pp.candidates, skippedLlm: pp.skippedLlm });
   } catch (e) {
     // The rows are in; only categorisation failed. They stay uncategorised for the next import or sync.
     return fail('malformed', String(e));

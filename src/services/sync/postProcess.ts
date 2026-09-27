@@ -6,16 +6,18 @@ import { setCategory } from '@/data/repos/transactions';
 import { merchantKey, displayNameFrom } from '@/normalise/merchant';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
+import { getClock } from '@/lib/clock';
+import { detectRecurringCandidates } from './steps/detectRecurring';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
 
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
-// (3) the LLM for what is left, in batches. Never throws for an unreachable or unconfigured LLM — those
+// (3) the LLM for what is left, in batches; (4) recurring detection. Never throws for an unreachable or unconfigured LLM — those
 // rows simply stay uncategorised for the next run, and `skippedLlm` says why.
-export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null }> {
-  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null };
+export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ ruled: number; llm: number; review: number; skippedLlm: string | null; candidates: number }> {
+  const out = { ruled: 0, llm: 0, review: 0, skippedLlm: null as string | null, candidates: 0 };
   if (!ids.length) return out;
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
@@ -57,6 +59,14 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     }
     out.llm += batch.length;
     out.review += r.needsReview;
+  }
+
+  // (4) recurring detection over all transactions (Phase 2): new candidates for Plan → Te bevestigen. A
+  // failing step never blocks the rest of the import.
+  try {
+    out.candidates = (await detectRecurringCandidates(db, getClock()())).inserted;
+  } catch (e) {
+    log.error('detectRecurring failed', String(e));
   }
   return out;
 }

@@ -235,3 +235,13 @@ export async function listUnfinished(db: Db): Promise<number[]> {
     .where(and(isNull(transactions.categoryId), notLike(transactions.merchantKey, 'transfer:%'), or(eq(transactions.merchantKey, ''), eq(transactions.needsReview, 0))));
   return rows.map((r) => r.id);
 }
+
+// Every transaction in the shape the recurring detector reads (src/engine/recurring.ts TxLite). Own
+// transfers are left out: moving money between one's own accounts is not a fixed cost or an income.
+export async function listTransactionsLite(db: Db): Promise<{ merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[]> {
+  const rows = await db
+    .select({ merchantKey: transactions.merchantKey, displayName: transactions.displayName, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, categoryId: transactions.categoryId })
+    .from(transactions)
+    .where(notLike(transactions.merchantKey, 'transfer:%'));
+  return rows.map((r) => ({ ...r, displayName: r.displayName ?? r.merchantKey }));
+}
