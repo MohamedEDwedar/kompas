@@ -1,6 +1,6 @@
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, like, lt } from 'drizzle-orm';
 import type { Db } from '../db';
-import { budgets, categories, commitments, goals, incomeSources, provisions, settings } from '../schema';
+import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { setSetting } from './settings';
 import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
@@ -93,6 +93,7 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
       ...(patch.categoryId != null && { categoryId: patch.categoryId }),
     }).where(eq(commitments.id, id));
     await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
+    await linkRecurringTransactions(db);
     return;
   }
   const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
@@ -107,6 +108,7 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
   }).where(eq(incomeSources.id, id));
   // The detector's main income (or the sheet's "Dit is mijn hoofdinkomen") becomes the payday source.
   if (patch.makePrimary ?? roleOf(before?.detectedJson ?? null) === 'primary-income') await setPrimaryIncome(db, id);
+  await linkRecurringTransactions(db);
 }
 
 const roleOf = (json: string | null) => {
@@ -148,7 +150,10 @@ export async function confirmAllSure(db: Db): Promise<number> {
       if (primary) await setPrimaryIncome(db, primary.id);
     }
   }
-  if (n) await ensureBufferGoal(db);
+  if (n) {
+    await ensureBufferGoal(db);
+    await linkRecurringTransactions(db);
+  }
   return n;
 }
 
@@ -236,4 +241,24 @@ export async function setBudgetLimit(db: Db, categoryId: number, limitCents: num
   const [row] = await db.select({ id: budgets.id }).from(budgets).where(eq(budgets.categoryId, categoryId));
   if (row) await db.update(budgets).set({ limitCents }).where(eq(budgets.id, row.id));
   else await db.insert(budgets).values({ categoryId, limitCents, createdAt: new Date().toISOString() });
+}
+
+// Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
+// matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
+// and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.
+export async function linkRecurringTransactions(db: Db): Promise<number> {
+  let n = 0;
+  const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  for (const c of fixed) {
+    if (!c.key) continue;
+    const rows = await db.update(transactions).set({ commitmentId: c.id }).where(and(eq(transactions.merchantKey, c.key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId))).returning({ id: transactions.id });
+    n += rows.length;
+  }
+  const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
+  for (const s of incomes) {
+    if (!s.key) continue;
+    const rows = await db.update(transactions).set({ incomeSourceId: s.id }).where(and(eq(transactions.merchantKey, s.key), gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId))).returning({ id: transactions.id });
+    n += rows.length;
+  }
+  return n;
 }

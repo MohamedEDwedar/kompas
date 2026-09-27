@@ -1,0 +1,75 @@
+import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import type { Db } from '../db';
+import { accounts, cashLog, categories, commitments, incomeSources, transactions } from '../schema';
+import type { Cycle } from '@/engine/cycle';
+import type { CycleInputs } from '@/engine/budget';
+import type { CategoryActual } from '@/engine/cycleClose';
+import { planTotals } from './plan';
+import { listBudgetsWithSpend } from './budgets';
+import { getClock } from '@/lib/clock';
+
+// Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
+// (phone spec §19), never every transaction into JS.
+
+// Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
+export async function listSalaryDates(db: Db): Promise<string[]> {
+  const [primary] = await db.select({ id: incomeSources.id }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
+  if (!primary) return [];
+  const since = getClock()();
+  since.setMonth(since.getMonth() - 14);
+  const rows = await db
+    .select({ d: transactions.bookingDate })
+    .from(transactions)
+    .where(and(eq(transactions.incomeSourceId, primary.id), gte(transactions.bookingDate, since.toISOString().slice(0, 10))))
+    .orderBy(desc(transactions.bookingDate));
+  return rows.map((r) => r.d);
+}
+
+const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
+
+export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
+  const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
+  const fixed = await db
+    .select({ c: commitments, key: categories.key })
+    .from(commitments)
+    .innerJoin(categories, eq(commitments.categoryId, categories.id))
+    .where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const paid = await db.selectDistinct({ id: transactions.commitmentId }).from(transactions).where(and(inCycle(cycle), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
+  const [received] = await db.select({ v: sql<number>`coalesce(sum(${transactions.amountCents}), 0)`.mapWith(Number) }).from(transactions).where(and(inCycle(cycle), isNotNull(transactions.incomeSourceId)));
+  // Variable spend: debits in variable categories that are not a fixed cost; a refund there lowers it.
+  const [variable] = await db
+    .select({ v: sql<number>`coalesce(-sum(${transactions.amountCents}), 0)`.mapWith(Number) })
+    .from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(and(inCycle(cycle), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
+  const [cash] = await db.select({ v: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) }).from(cashLog).where(and(gte(cashLog.spentAt, cycle.start), lte(cashLog.spentAt, `${cycle.end}T23:59:59`)));
+  const [balance] = await db.select({ v: sql<number | null>`sum(${accounts.balanceCents})` }).from(accounts).where(and(eq(accounts.inBudget, 1), isNotNull(accounts.balanceCents)));
+  const plan = await planTotals(db);
+  return {
+    cycle,
+    incomes: incomes.map((s) => ({ id: s.id, amountCents: s.amountCents, cadence: s.cadence, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: !!s.isPrimary })),
+    commitments: fixed.map(({ c, key }) => ({ id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryKey: key })),
+    paidCommitmentIds: paid.map((r) => r.id!),
+    receivedIncomeCents: received?.v ?? 0,
+    provisionsMonthlyCents: plan.provisionsMonthlyCents,
+    savingsTargetCents: plan.savingsMonthlyCents,
+    variableSpentCents: Math.max(0, variable?.v ?? 0),
+    cashCents: cash?.v ?? 0,
+    pendingPurchasesCents: 0, // pay-later purchases arrive with Phase 6c
+    liabilitiesCents: plan.liabilitiesOutstandingCents,
+    balanceNowCents: balance?.v == null ? null : Number(balance.v),
+  };
+}
+
+// Planned against spent per budgeted category, for the cycle's summary.
+export async function categoryActuals(db: Db, cycle: Cycle): Promise<CategoryActual[]> {
+  return (await listBudgetsWithSpend(db, cycle.start, cycle.end)).map((b) => ({ categoryKey: b.key, label: b.label, limitCents: b.limitCents, spentCents: b.spentCents }));
+}
+
+// Money moved to the owner's own savings accounts in the cycle (debits whose counterparty is one of them).
+export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
+  const savings = (await db.select({ iban: accounts.iban }).from(accounts).where(eq(accounts.role, 'savings'))).map((a) => a.iban).filter((i): i is string => !!i);
+  if (!savings.length) return 0;
+  const rows = await db.select({ amountCents: transactions.amountCents, iban: transactions.counterpartyIban }).from(transactions).where(and(inCycle(cycle), lt(transactions.amountCents, 0)));
+  return rows.filter((r) => r.iban && savings.includes(r.iban)).reduce((a, r) => a - r.amountCents, 0);
+}

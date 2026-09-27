@@ -1,14 +1,25 @@
 import { useGlobalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type PropsWithChildren } from 'react';
-import { Platform, Text } from 'react-native';
+import { AppState, Platform, Text } from 'react-native';
 import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
 import { seedTaxonomyAndRules } from '@/data/seed';
+import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
+import { getClock } from '@/lib/clock';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
+
+// One rollover at a time (cold start and foreground can overlap).
+let rolling: Promise<{ closed: number } | null> | null = null;
+function runRollover(): Promise<{ closed: number } | null> {
+  rolling ??= rolloverCyclesIfNeeded(getDb(), getClock()())
+    .catch((e) => { log.error('rollover', String(e)); return null; })
+    .finally(() => { rolling = null; });
+  return rolling;
+}
 
 export function DbGate({ children }: PropsWithChildren) {
   const { demo, state, demoKnown } = useSession();
@@ -51,11 +62,17 @@ export function DbGate({ children }: PropsWithChildren) {
   // Phase 1: a real database gets the seed taxonomy and merchant rules (idempotent, missing keys only). It
   // runs in the background — the rows are reference data, nothing is lost by rendering first — and the
   // cached queries refetch once it lands so category lists pick the new rows up.
+  // Phase 3: then cycle rollover (link fixed costs and incomes, close past cycles, keep the current row),
+  // again when the app comes back to the foreground. Never blocks rendering.
   useEffect(() => {
     if (!demoKnown || demo || !ready) return;
+    const roll = () => runRollover().then((r) => { if (r?.closed) client.invalidateQueries(); });
     seedTaxonomyAndRules(getDb())
       .then((n) => { if (n.categories || n.rules) client.invalidateQueries(); })
-      .catch((e) => log.error('seedTaxonomy', String(e)));
+      .catch((e) => log.error('seedTaxonomy', String(e)))
+      .then(roll);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void roll(); });
+    return () => sub.remove();
   }, [demo, demoKnown, ready, client]);
 
   // Visual gate for sheets (task-8-brief.md): once the demo db is ready, `?sheet=<id>` opens that sheet

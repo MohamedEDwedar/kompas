@@ -4,13 +4,14 @@ import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
 import { countReceiptsToConfirm, firstReceiptToConfirm } from '@/data/repos/receipts';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
 import { firstImportedAt, listTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { listCandidates } from '@/data/repos/candidates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
-import { paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
+import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { formatDay, formatTime } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
@@ -295,7 +296,11 @@ export function useToday() {
     queryFn: async (): Promise<TodayModel> => {
       const db = getDb();
       const payday = await getSetting<number>(db, 'payday');
-      const cycle = payday != null ? cycleFor(payday, now) : null;
+      // Real data (Phase 3): the cycle snaps to the salary's actual date, and the income and fixed costs come
+      // from the engine — confirmed fixed costs only, each in the cycle it is due. The demo keeps its fixture.
+      const salaryDates = demo ? undefined : await listSalaryDates(db);
+      const cycle = payday != null ? cycleFor(payday, now, salaryDates) : null;
+      const q = !demo && cycle ? cycleQuantities(await loadCycleInputs(db, cycle)) : null;
 
       // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the
       // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
@@ -315,7 +320,10 @@ export function useToday() {
         demo ? Promise.resolve([]) : listLiabilityPurchases(db, false),
       ]);
 
-      const incomeCents = cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
+      const incomeCents = q ? q.incomeExpectedCents : cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
+      const fixedView: FixedDueAndPaid = q
+        ? { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: q.remaining[0] ? { label: q.remaining[0].label, date: q.remaining[0].dueDate, amountCents: q.remaining[0].amountCents } : null }
+        : fixed;
       const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
       const balance = inBudget.length
         ? {
@@ -332,7 +340,7 @@ export function useToday() {
         payday,
         cycle,
         incomeCents,
-        fixed,
+        fixed: fixedView,
         budgets,
         provisionsCents: plan.provisionsMonthlyCents,
         savingsCents: plan.savingsMonthlyCents,

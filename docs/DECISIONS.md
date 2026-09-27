@@ -407,3 +407,31 @@ screens that show them are built (the prototype is the source of truth, so the p
   phone, still to do: import the real months, confirm the detected salary, rent, energy, insurance, phone and
   subscriptions in under 10 minutes, see the queue empty and a re-import add no candidates, and correct any
   detected cadence — _pending_.
+
+## 2026-09-27 — Phase 3: budget engine on real data
+
+- **Cycle.** Payday to the day before the next payday; a salary credited up to three days early (weekend,
+  holiday) starts the cycle on that day and ends the previous one the day before (§11.1). Payday 29–31 clamps
+  to the month's last day. No payday: the calendar month. Days left count today (the demo's "11 dagen" on
+  day 21 of 31).
+- **Safe to spend (§11.2).** Expected income − confirmed fixed costs due in this cycle (quarterly and yearly
+  costs only in the cycle that holds their due date) − potjes − savings target − variable spend (variable
+  categories not linked to a fixed cost, plus cash). Imported rows are linked to their confirmed fixed cost or
+  income by merchant key, so "paid" and "received" are real. Per day = safe ÷ days left, floored to euros for
+  the hero line; never negative.
+- **Pace band.** A category is `krap` when its spent share runs more than 5 points ahead of the elapsed share
+  of the cycle — the prototype's rule, kept over the plan's 10 points.
+- **Rollover.** On app start and when the app returns to the foreground: link fixed costs and incomes, seed
+  the Nibud references, close every past cycle with a stored summary (planned vs actual per category, income
+  variance, fixed paid, savings moved), write each budget's six-cycle median, and keep one row for the
+  current cycle.
+- **Nibud (F17).** `config/nibud.json` holds only the prototype's four single-household amounts (Boodschappen
+  € 420, Uit eten € 60, Vervoer € 110, Kleding € 70); everything else is empty until entered from the current
+  Nibud Budgethandboek (nibud.nl was not reachable from the build container). An empty value shows "—", never
+  a guess. Household type defaults to single; the profile sheet (decision #7) waits until the other amounts
+  exist.
+- **Leaks (F18, §11.10).** A merchant is a leak at ≥ 6 times with a median ≤ € 15, or ≥ 3 times in bezorgd,
+  koffie or uiteten; snacks, drinks, alcohol and ready meals on receipts form one leak; top 5 by total. The
+  mid-cycle leak alert waits for Phase 6a's alert copy and rules.
+- **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending.** The hand check is
+  `docs/superpowers/phase-3-acceptance.md` (Diagnose → Kopieer periodecijfers).

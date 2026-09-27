@@ -116,3 +116,29 @@ test('Today names the detected main income on the payday banner', async () => {
   const m = await dataOf(useToday);
   expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
 });
+
+// Phase 3: Today on real data comes from the engine — only confirmed fixed costs, each in the cycle it is due.
+test('Today\'s hero counts only confirmed fixed costs, and a yearly one only in its own cycle', async () => {
+  jest.useFakeTimers({ now: new Date('2026-09-13T12:00:00+02:00'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask', 'clearTimeout', 'clearInterval'] });
+  try {
+    const { commitments, categories } = require('@/data/schema');
+    const { seedTaxonomyAndRules } = require('@/data/seed');
+    const { eq } = require('drizzle-orm');
+    await seedTaxonomyAndRules(mockDb);
+    const [wonen] = await mockDb.select({ id: categories.id }).from(categories).where(eq(categories.key, 'wonen'));
+    await addTransaction(mockDb);
+    await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: 't' });
+    await mockDb.insert(incomeSources).values({ label: 'Salaris', amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1 });
+    await mockDb.insert(commitments).values([
+      { label: 'Huur', amountCents: 100000, cadence: 'monthly', dueDay: 1, categoryId: wonen.id, confirmed: 1, active: 1 },
+      { label: 'Waterschap', amountCents: 24000, cadence: 'yearly', dueDay: 12, dueMonth: 3, categoryId: wonen.id, confirmed: 1, active: 1 },
+      { label: 'Voorgesteld', amountCents: 5000, cadence: 'monthly', dueDay: 5, categoryId: wonen.id, confirmed: 0, active: 1 },
+    ]);
+    const m = await dataOf(useToday);
+    // 3000 − 1000 (rent; the water board is due in March, the proposal is not confirmed) = 2000, 11 days left
+    expect(m.explain).toMatchObject({ incomeCents: 300000, fixedCents: 100000, freeCents: 200000 });
+    expect(m.fixed.next).toMatchObject({ label: 'Huur' });
+  } finally {
+    jest.useRealTimers();
+  }
+});

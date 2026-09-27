@@ -1,8 +1,8 @@
-import { cycleFor } from '../cycle';
+import { cycleFor, cycleContaining } from '../cycle';
 
 test('13 Sep with payday 24 → 24 Aug–23 Sep, 31 days, 21 elapsed, 11 left', () => {
   const c = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
-  expect(c).toEqual({ start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' });
+  expect(c).toEqual({ start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24', source: 'payday' });
 });
 
 test('on payday the new cycle starts', () => {
@@ -27,4 +27,38 @@ test('on the last day of the cycle', () => {
   const c = cycleFor(24, new Date('2026-09-23T12:00:00+02:00'));
   expect(c.elapsed).toBe(31);
   expect(c.left).toBe(1);
+});
+
+// Phase 3 Task 1: salary-date snapping (§11.1), February clamping, calendar fallback.
+const at = (iso: string) => new Date(`${iso}T12:00:00+02:00`);
+test('weekend payday: salary credited Friday 23 Oct starts the cycle on the 23rd', () => {
+  const c = cycleFor(24, at('2026-10-30'), ['2026-10-23', '2026-09-24']);
+  expect(c.start).toBe('2026-10-23');
+  expect(c.nextPayday).toBe('2026-11-24');
+  expect(c.days).toBe(32);
+  expect(c.source).toBe('payday');
+});
+test('an early salary also ends the previous cycle the day before it', () => {
+  const c = cycleFor(24, at('2026-10-20'), ['2026-10-23', '2026-09-24']);
+  expect(c.start).toBe('2026-09-24');
+  expect(c.nextPayday).toBe('2026-10-23');
+  expect(c.end).toBe('2026-10-22');
+});
+test('a salary date outside D−3..D is ignored', () => {
+  expect(cycleFor(24, at('2026-10-30'), ['2026-10-15']).start).toBe('2026-10-24');
+});
+test('February: payday 31 clamps to 28 Feb 2027 and 29 Feb 2028', () => {
+  expect(cycleFor(31, at('2027-03-05')).start).toBe('2027-02-28');
+  expect(cycleFor(31, at('2028-03-05')).start).toBe('2028-02-29');
+  expect(cycleFor(31, at('2027-02-10')).start).toBe('2027-01-31');
+});
+test('no payday: the calendar month', () => {
+  expect(cycleFor(null, at('2026-09-13'))).toMatchObject({ start: '2026-09-01', end: '2026-09-30', days: 30, elapsed: 13, left: 18, source: 'calendar' });
+});
+test('mid-cycle payday change recomputes from the new day', () => {
+  expect(cycleFor(25, at('2026-09-13')).start).toBe('2026-08-25');
+  expect(cycleFor(10, at('2026-09-13')).start).toBe('2026-09-10');
+});
+test('cycleContaining gives the cycle around a past date', () => {
+  expect(cycleContaining(24, '2026-07-02')).toMatchObject({ start: '2026-06-24', end: '2026-07-23' });
 });

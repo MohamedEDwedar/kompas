@@ -54,6 +54,8 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_booking_date_idx').on(t.bookingDate),
   index('transactions_merchant_key_idx').on(t.merchantKey),
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
+  // Phase 3: paid fixed costs per cycle are found by commitment.
+  index('transactions_commitment_idx').on(t.commitmentId),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -210,7 +212,10 @@ export const cycles = sqliteTable('cycles', {
   closed: integer('closed').notNull().default(0),
   summaryJson: text('summary_json'),
   note: text('note'),
-});
+}, (t) => [
+  // Phase 3: one row per cycle start (rollover is idempotent).
+  uniqueIndex('cycles_start_idx').on(t.startDate),
+]);
 
 export const bankSessions = sqliteTable('bank_sessions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -301,7 +306,10 @@ export const referenceBudgets = sqliteTable('reference_budgets', {
   monthlyCents: integer('monthly_cents').notNull(),
   source: text('source').notNull(),
   validYear: integer('valid_year').notNull(),
-});
+}, (t) => [
+  // Phase 3 (F17): one Nibud amount per household type, category and year.
+  uniqueIndex('reference_budgets_idx').on(t.householdType, t.categoryId, t.validYear),
+]);
 
 export const calendarEvents = sqliteTable('calendar_events', {
   id: integer('id').primaryKey({ autoIncrement: true }),
