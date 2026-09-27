@@ -11,6 +11,9 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
 import { t } from '@/i18n';
+import { mutedUntil } from '@/i18n/compose';
+import { formatTime } from '@/lib/dates';
+import { useAcknowledgeAlert, useMuteNotifications } from '@/hooks/useAlertWrites';
 
 // prototype/parts/4-insights-settings.html Screen/Inbox + 4c-extra-screens.html Screen/Inbox-Empty.
 // The two sections split on `read` (unacknowledged "Vandaag" vs acknowledged "Eerder" — the same field
@@ -24,15 +27,24 @@ export function Inbox() {
   const { color, space } = useTheme();
   const { showToast } = useOverlay();
   const { data } = useInbox();
+  const demo = useSession((s) => s.demo);
+  const ack = useAcknowledgeAlert();
+  const mute = useMuteNotifications();
   const rows = data ?? [];
 
   const unread = rows.filter((a) => !a.read);
   const read = rows.filter((a) => a.read);
 
+  // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
+  // prototype behaviour (links and toasts only).
   function press(row: InboxAlertModel) {
+    if (!demo && !row.read) void ack.mutateAsync(row.id);
     if (row.link) router.push(row.link as Href);
     else if (row.toast) showToast(row.toast);
   }
+  // §5.22: long-press mutes non-critical notifications for 24 hours.
+  const longPress = demo ? undefined : () => { void mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang))); };
+  const pressable = (a: InboxAlertModel) => (a.link || a.toast || (!demo && !a.read) ? () => press(a) : undefined);
 
   const isEmpty = state === 'empty' || data?.length === 0;
 
@@ -50,13 +62,13 @@ export function Inbox() {
             <SectionHeader title={t('vandaag', lang)} marginTop={20} />
             <List card autoHeight>
               {unread.map((a) => (
-                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
+                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} />
               ))}
             </List>
             <SectionHeader title={t('eerder', lang)} />
             <List card autoHeight>
               {read.map((a) => (
-                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={a.link || a.toast ? () => press(a) : undefined} />
+                <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} />
               ))}
             </List>
           </>

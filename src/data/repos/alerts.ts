@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -9,6 +9,7 @@ export interface AlertRow {
   payloadJson: string;
   createdAt: string;
   readAt: string | null;
+  scheduledFor: string | null; // Phase 6a: a notification's local time; the inbox shows the row from then on
   tone: 'default' | 'warn' | 'critical';
 }
 
@@ -24,15 +25,19 @@ export async function listAlerts(db: Db): Promise<AlertRow[]> {
     payloadJson: a.payloadJson,
     createdAt: a.createdAt,
     readAt: a.acknowledgedAt,
+    scheduledFor: a.scheduledFor,
     tone: SEVERITY_TONE[a.severity] ?? 'default',
   }));
 }
 
-/** Today's bell-icon badge count. */
-export async function countUnreadAlerts(db: Db): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(alerts).where(isNull(alerts.acknowledgedAt));
+/** Today's bell-icon badge count: unread rows that are due (a scheduled one counts from its time on). */
+export async function countUnreadAlerts(db: Db, now: Date = new Date()): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(alerts).where(and(isNull(alerts.acknowledgedAt), or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)))));
   return row?.n ?? 0;
 }
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** scheduled_for's own format: device-local 'yyyy-MM-ddTHH:mm:00'. */
+export const localStamp = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
 
 // ---- Phase 6a: evaluation, acknowledgement and scheduling ------------------------------------------------------
 // Local copies of the alert types keep repos free of service imports (repos import nothing above data/).
@@ -71,9 +76,7 @@ export const unreadCount = countUnreadAlerts;
 export interface ScheduledCandidate { id: number; kind: string; severity: Severity; scheduleAt: string; route: string | null; payload: Payload }
 /** Open alerts with a schedule at or after `now` (device-local wall clock, like scheduled_for). */
 export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledCandidate[]> {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const local = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
-  const rows = await db.select().from(alerts).where(and(isNull(alerts.acknowledgedAt), isNotNull(alerts.scheduledFor), gte(alerts.scheduledFor, local)));
+  const rows = await db.select().from(alerts).where(and(isNull(alerts.acknowledgedAt), isNotNull(alerts.scheduledFor), gte(alerts.scheduledFor, localStamp(now))));
   return rows.map((r) => {
     const { route, ...payload } = JSON.parse(r.payloadJson) as Payload & { route?: string | null };
     return { id: r.id, kind: r.kind, severity: (r.severity as Severity) ?? 'info', scheduleAt: r.scheduledFor!, route: route ?? null, payload };

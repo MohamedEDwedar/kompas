@@ -4,13 +4,14 @@ import { Press } from './primitives/Pressable';
 import { Icon } from './Icon';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function AlertRow({ title, sub, time, tone = 'default', read, onPress }: {
+export function AlertRow({ title, sub, time, tone = 'default', read, onPress, onLongPress }: {
   title: string;
   sub: string;
   time: string;
   tone?: 'default' | 'warn' | 'critical';
   read?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void; // Inbox: "Dempen 24 uur" (§5.22)
 }) {
   const { color } = useTheme();
   const toneColor = tone === 'warn' ? statusColor('tight') : tone === 'critical' ? statusColor('over') : { fg: color.brand, bg: color['brand-soft'] };
@@ -30,5 +31,5 @@ export function AlertRow({ title, sub, time, tone = 'default', read, onPress }: 
       <Txt style="small" color={color['ink-3']} textStyle={{ fontSize: 13, lineHeight: 24, paddingTop: 2 }}>{time}</Txt>
     </View>
   );
-  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+  return onPress || onLongPress ? <Press onPress={onPress} onLongPress={onLongPress}>{body}</Press> : body;
 }

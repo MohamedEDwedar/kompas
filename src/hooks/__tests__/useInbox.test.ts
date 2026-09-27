@@ -1,4 +1,4 @@
-import { alertTime, realAlertCopy } from '../useInbox';
+import { alertTime, inboxRows, realAlertCopy } from '../useInbox';
 
 // alertTime buckets by the Europe/Amsterdam day (formatTime's zone), never the host's. The instants
 // straddle Amsterdam midnight but not UTC midnight, so the old host-local `toDateString()` bucket fails
@@ -21,10 +21,26 @@ test('older alerts show their Amsterdam day', () => {
 
 // §5.22 / §12 item 17: a real leak_summary alert reads like the prototype's inbox row and opens Lekken.
 test('a real leak alert: "<leak>: € X deze periode" and "N keer, mediaan € Y. Grootste lek."', () => {
-  const alert = { id: 1, kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', payloadJson: JSON.stringify({ name: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900 }), createdAt: '2026-09-12T08:00:00.000Z', readAt: null, tone: 'default' as const };
+  const alert = { id: 1, kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', payloadJson: JSON.stringify({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/insights/leaks' }), createdAt: '2026-09-12T08:00:00.000Z', readAt: null, scheduledFor: null, tone: 'default' as const };
   expect(realAlertCopy(alert, 'nl')).toEqual({ title: 'Coffee Company: € 81 deze periode', body: '9 keer, mediaan € 9. Grootste lek.', link: '/insights/leaks' });
   expect(realAlertCopy(alert, 'en')).toEqual({ title: 'Coffee Company: € 81 this period', body: '9 times, median € 9. Biggest leak.', link: '/insights/leaks' });
   // The Arabic LTR isolate takes the full stop with the amount, as the prototype's own t() does.
   expect(realAlertCopy(alert, 'ar')?.body).toBe('9 مرات، الوسيط ⁦€ 9.⁩ أكبر تسريب.');
   expect(realAlertCopy({ ...alert, kind: 'something_else' }, 'en')).toBeUndefined();
+});
+
+// Phase 6a Task 9: real alerts read through alertCopy; a scheduled one shows once its time has come.
+const row = (o: Partial<Parameters<typeof inboxRows>[0][number]>) => ({ id: 1, kind: 'leak_summary', dedupeKey: 'k', payloadJson: '{}', createdAt: '2026-09-13T08:00:00.000Z', readAt: null, scheduledFor: null, tone: 'default' as const, ...o });
+test('outside demo: copy and route from the payload; future scheduled rows wait for their time', () => {
+  const now = new Date('2026-09-13T12:00:00');
+  const rows = inboxRows([
+    row({ id: 1, kind: 'new_recurring', payloadJson: JSON.stringify({ label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11', route: '/plan/confirm' }) }),
+    row({ id: 2, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 10, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-14T07:30:00' }),
+    row({ id: 3, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 11, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-13T07:30:00' }),
+  ], { now, lang: 'en', demo: false });
+  expect(rows.map((r) => [r.id, r.title, r.link])).toEqual([
+    [1, 'New fixed cost found: Disney+ € 9', '/plan/confirm'],
+    [3, '€ 23 today', '/'],
+  ]);
+  expect(rows[0].body).toBe('Seen 3×, last 11 Sep. Confirm in Plan.');
 });

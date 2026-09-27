@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { countUnreadAlerts } from '@/data/repos/alerts';
+import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import { inboxUnread as inboxUnreadCopy } from '@/i18n/compose';
@@ -18,6 +19,7 @@ export interface HeaderIcon { name: IconName; onPress: () => void; count?: numbe
 // to the injector's default, bell+chat only. `withSettings` reproduces that split instead of showing
 // settings everywhere.
 export function useHeaderIcons(withSettings = false): HeaderIcon[] {
+  const now = useClock(); // a scheduled alert counts from its time on (Phase 6a)
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
@@ -26,7 +28,7 @@ export function useHeaderIcons(withSettings = false): HeaderIcon[] {
     // [name, demo, state, lang, …] convention (repo-wide): the fetched count itself isn't
     // language-dependent, but `lang` stays in the key for consistency with every other hook here.
     queryKey: ['inboxUnread', demo, state, lang],
-    queryFn: () => countUnreadAlerts(getDb()),
+    queryFn: () => countUnreadAlerts(getDb(), now),
   });
   const unread = data ?? 0;
   return [

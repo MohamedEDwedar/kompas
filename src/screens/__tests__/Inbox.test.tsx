@@ -107,3 +107,21 @@ test('a real empty inbox (no ?state=) shows the empty state, not two empty secti
   expect(getByText('Nothing new.')).toBeTruthy();
   expect(queryByText('Earlier')).toBeNull();
 });
+
+// Phase 6a Task 9: outside demo a press marks the alert read, then opens its screen; a long press mutes (§5.22).
+const mockAck = jest.fn(async (_id: number) => undefined);
+const mockMute = jest.fn(async () => '2026-09-14T12:00:00.000Z');
+jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }) }));
+test('outside demo: a press acknowledges and opens the route; a row without a route is acknowledged too; long press mutes 24 h', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' }), row({ id: 9, title: 'Over budget' })] });
+  const { getByText } = await render(<Inbox />);
+  await fireEvent.press(getByText('New fixed cost'));
+  expect(mockAck).toHaveBeenCalledWith(7);
+  expect(mockPush).toHaveBeenCalledWith('/plan/confirm');
+  await fireEvent.press(getByText('Over budget'));
+  expect(mockAck).toHaveBeenCalledWith(9);
+  await fireEvent(getByText('Over budget'), 'longPress');
+  expect(mockMute).toHaveBeenCalled();
+  useSession.setState({ demo: true });
+});
