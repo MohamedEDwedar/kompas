@@ -2,6 +2,7 @@ import { and, eq, inArray, like } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings } from '../schema';
 import { setSetting } from './settings';
+import { ensureBufferGoal } from './buffer';
 import type { Candidate } from '@/engine/recurring';
 
 // Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
@@ -74,6 +75,8 @@ export interface CandidatePatch {
   day?: number | null;
   month?: number | null;
   categoryId?: number;
+  // Income only: the owner's "Dit is mijn hoofdinkomen" switch; unset follows the detector's role.
+  makePrimary?: boolean;
 }
 
 export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, patch: CandidatePatch = {}): Promise<void> {
@@ -90,6 +93,7 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
     return;
   }
   const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
+  const [before] = await db.select({ detectedJson: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.id, id));
   await db.update(incomeSources).set({
     confirmed: 1,
     ...(patch.label != null && { label: patch.label }),
@@ -98,7 +102,17 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
     ...(patch.day !== undefined && { dayOfMonth: patch.day }),
     ...(patch.month !== undefined && { month: patch.month }),
   }).where(eq(incomeSources.id, id));
+  // The detector's main income (or the sheet's "Dit is mijn hoofdinkomen") becomes the payday source.
+  if (patch.makePrimary ?? roleOf(before?.detectedJson ?? null) === 'primary-income') await setPrimaryIncome(db, id);
 }
+
+const roleOf = (json: string | null) => {
+  try {
+    return (JSON.parse(json ?? '{}') as { role?: string }).role ?? null;
+  } catch {
+    return null;
+  }
+};
 
 export async function dismissCandidate(db: Db, kind: CandidateKind, id: number): Promise<void> {
   const table = kind === 'commitment' ? commitments : incomeSources;
@@ -139,12 +153,14 @@ export interface IncomeInput {
   makePrimary?: boolean;
 }
 
-// The main income sets the payday (phone spec §15.2); only one source is primary.
+// The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal follows
+// as soon as there is a main income (F21).
 export async function setPrimaryIncome(db: Db, id: number): Promise<void> {
   await db.update(incomeSources).set({ isPrimary: 0 });
   await db.update(incomeSources).set({ isPrimary: 1, confirmed: 1 }).where(eq(incomeSources.id, id));
   const [row] = await db.select({ day: incomeSources.dayOfMonth }).from(incomeSources).where(eq(incomeSources.id, id));
   if (row?.day != null) await setSetting(db, 'payday', row.day);
+  await ensureBufferGoal(db);
 }
 
 export async function saveIncome(db: Db, input: IncomeInput): Promise<number> {
