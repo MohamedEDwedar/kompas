@@ -103,6 +103,9 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const rows = useQuery({ queryKey: ['chat', day], queryFn: () => listMessages(getDb(), day), enabled: !demo });
 
   async function send(question: string): Promise<boolean> {
+    // Screen/Chat-Live's send button opens Dialog/chat-confirm for the headphones in its thread
+    // (`openDialog('dlg-chat-confirm')`); both buttons just close it, as in the prototype.
+    if (demo && state === 'live') { openDemoConfirm(lang); return true; }
     if (demo) { showToast(t('vraag-verstuurd', lang)); return true; }
     setLive({ question, tools: [] });
     const db = getDb();
@@ -134,6 +137,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
     }
   }
 
+  if (demo && state === 'live') return { ...demoLiveChat(lang), send, pending: true };
   if (demo || state === 'empty') return { ...demoChat(lang, state === 'empty' || !demo), send, pending: false };
   const thread = threadFromRows(rows.data ?? [], lang);
   if (live) thread.push({ me: live.question, ai: { text: t('kompas-zoekt-het-op', lang), source: lookedUp(live.tools, lang), followups: [], pending: true } });
@@ -187,4 +191,35 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
     // the 4th, "Hoeveel gaf ik uit aan snacks?"); Screen/Chat-Empty has all 4 (nothing asked yet).
     suggestions: suggestionsFor(lang, empty),
   };
+}
+
+// prototype/parts/4c-extra-screens.html Screen/Chat-Live (`/chat?state=live&demo=1`): a model's answer (no
+// figure card) and a question still in progress, its AI bubble showing "Kompas zoekt het op…" with the
+// tool looked up so far. Nothing has answered the running thread's suggestions, so the 3 of Screen/Chat.
+function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
+  return {
+    thread: [
+      {
+        me: t('hoeveel-gaf-ik-vorige-periode-uit-aan-snacks', lang),
+        ai: { text: t('vorige-periode-gaf-je-eur-41-20-uit-aan-snacks-o', lang), source: t('opgezocht-bonnen-deze-periode', lang), followups: [] },
+      },
+      {
+        me: t('zet-een-koptelefoon-van-eur-249-op-mijn-wensenli', lang),
+        ai: { text: t('kompas-zoekt-het-op', lang), source: t('opgezocht-wensenlijst', lang), followups: [], pending: true },
+      },
+    ],
+    suggestions: suggestionsFor(lang, false),
+  };
+}
+
+function openDemoConfirm(lang: Lang) {
+  const { openDialog, closeDialog } = useOverlay.getState();
+  openDialog('chat-confirm', {
+    title: t('op-je-wensenlijst-zetten', lang),
+    body: t('koptelefoon-eur-249-00-chat-verandert-alleen-iet', lang),
+    actions: [
+      { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
+      { label: t('toestaan', lang), variant: 'primary' as const, onPress: closeDialog },
+    ],
+  });
 }
