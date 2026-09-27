@@ -61,3 +61,24 @@ test('a main income seeds the calendar and its provisions once', async () => {
   await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 26, month: null, makePrimary: true });
   expect((await listProvisions(db)).length).toBe(6);
 });
+
+// Final review: the salary is usually confirmed before the fixed costs (the payday banner comes first).
+test('a Buffer made before any fixed cost was confirmed gets its target once fixed costs are confirmed', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, makePrimary: true });
+  expect((await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents).toBe(0);
+  await upsertCandidates(db, [{ ...salary, kind: 'commitment', merchantKey: 'name:HUUR', displayName: 'Huur', medianAmountCents: 150000, role: null }], new Set());
+  const [huur] = await listCandidates(db, false);
+  await confirmCandidate(db, 'commitment', huur.id);
+  expect((await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents).toBe(150000);
+});
+
+test('"Bevestig alles" on a sure main-income candidate sets the payday like a single confirm', async () => {
+  const db = await withFixedCosts();
+  await upsertCandidates(db, [salary], new Set());
+  const { confirmAllSure } = require('../planWrite');
+  expect(await confirmAllSure(db)).toBe(1);
+  expect(await getSetting<number>(db, 'payday')).toBe(24);
+  expect((await db.select().from(goals)).filter((g) => g.isBuffer)).toHaveLength(1);
+});

@@ -17,7 +17,8 @@ jest.mock('@/hooks/usePlanWrites', () => ({
   useSaveProvision: () => ({ mutateAsync: mockSaveProvision }),
   useSaveGoal: () => ({ mutateAsync: mockSaveGoal }),
 }));
-jest.mock('@/hooks/useToday', () => ({ useToday: () => ({ data: undefined }) }));
+const mockToday = jest.fn((): unknown => ({ data: undefined }));
+jest.mock('@/hooks/useToday', () => ({ useToday: () => mockToday() }));
 
 const renderSheet = (node: ReactNode) => render(withQueryClient(withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)));
 
@@ -61,4 +62,13 @@ test('GoalEdit saves target, per month and a "juni 2027" deadline as a date', as
   await fireEvent.changeText(getByTestId('goal-deadline-input'), 'juni 2027');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveGoal).toHaveBeenCalledWith({ id: 9, label: 'Buffer', targetCents: 200000, monthlyContributionCents: 24500, deadline: '2027-06-01', manualBalanceCents: 0 });
+});
+
+test('a new income added when a payday already exists is not the main income unless switched on', async () => {
+  mockToday.mockReturnValue({ data: { payday: 24, explain: null } });
+  const { getByText, getByTestId } = await renderSheet(<IncomeEdit />);
+  await fireEvent.changeText(getByTestId('income-amount-input'), '120');
+  await act(async () => { fireEvent.press(getByText('Confirm')); });
+  expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 12000, makePrimary: false }));
+  mockToday.mockReturnValue({ data: undefined });
 });

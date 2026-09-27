@@ -92,6 +92,7 @@ export async function confirmCandidate(db: Db, kind: CandidateKind, id: number, 
       ...(patch.month !== undefined && { dueMonth: patch.month }),
       ...(patch.categoryId != null && { categoryId: patch.categoryId }),
     }).where(eq(commitments.id, id));
+    await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
     return;
   }
   const cadence = patch.cadence === 'quarterly' ? undefined : patch.cadence;
@@ -137,10 +138,17 @@ export async function confirmAllSure(db: Db): Promise<number> {
   let n = 0;
   for (const table of [commitments, incomeSources] as const) {
     const rows = await db.select({ id: table.id, detectedJson: table.detectedJson }).from(table).where(and(eq(table.confirmed, 0), eq(table.active, 1)));
-    const ids = rows.filter((r) => sureOf(r.detectedJson)).map((r) => r.id);
+    const sure = rows.filter((r) => sureOf(r.detectedJson));
+    const ids = sure.map((r) => r.id);
     if (ids.length) await db.update(table).set({ confirmed: 1 }).where(inArray(table.id, ids));
     n += ids.length;
+    // The main income among them sets the payday, as a single confirm would.
+    if (table === incomeSources) {
+      const primary = sure.find((r) => roleOf(r.detectedJson) === 'primary-income');
+      if (primary) await setPrimaryIncome(db, primary.id);
+    }
   }
+  if (n) await ensureBufferGoal(db);
   return n;
 }
 
@@ -189,11 +197,11 @@ export interface CommitmentInput {
 }
 export async function saveCommitment(db: Db, input: CommitmentInput): Promise<number> {
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1 };
-  if (input.id != null) {
-    await db.update(commitments).set(values).where(eq(commitments.id, input.id));
-    return input.id;
-  }
-  return (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
+  let id = input.id;
+  if (id != null) await db.update(commitments).set(values).where(eq(commitments.id, id));
+  else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
+  await ensureBufferGoal(db);
+  return id;
 }
 // "Niet meer actief": out of the plan; earlier transactions keep their link.
 export async function deactivateCommitment(db: Db, id: number): Promise<void> {

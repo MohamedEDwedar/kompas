@@ -42,8 +42,9 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const [frequency, setFrequency] = useState(edit?.cadence === 'yearly' ? 2 : 0);
   const payday = edit ? edit.dayOfMonth : model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
-  // A new source or the current main income is main; another existing source is not.
-  const [mainIncome, setMainIncome] = useState(edit ? edit.isPrimary || !edit.id : true);
+  // Main by default only for the current main income, or a first income (no payday yet): a second
+  // source added later never moves the payday unless switched on.
+  const [mainIncome, setMainIncome] = useState(edit ? edit.isPrimary : demo || model?.payday == null);
   const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
@@ -70,7 +71,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
       <TextField label={t('naam', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
-        <AmountInput valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
+        <AmountInput testID="income-amount" valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
         {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <FieldShell label={t('frequentie', lang)}>
