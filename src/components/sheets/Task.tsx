@@ -77,7 +77,7 @@ export function Task({ task: given }: { task?: TaskView }) {
       {task.summary && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{task.summary}</Txt>}
       {chips.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {chips.map((c) => <Chip key={c} sm label={t(CHIP_LABEL[c], lang)} variant={c === 'urgent' ? 'status' : 'default'} status={c === 'urgent' ? 'tight' : undefined} />)}
+          {chips.map((c) => <Chip key={c} sm label={t(CHIP_LABEL[c], lang)} />)}
         </View>
       )}
       <View style={{ marginTop: 12 }}>

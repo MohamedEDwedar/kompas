@@ -8,6 +8,8 @@ import { useOverlay } from '@/state/overlay';
 import { withQueryClient } from '@/test-utils/query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { taskLists, type TaskSource } from '@/hooks/useTasks';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { color } from '@theme';
 import { Todo } from '../Todo';
 
 // Mail triage spec §5: the "Te doen" screen. Groups by the Amsterdam day of startsAt ?? dueAt, undated items by
@@ -162,4 +164,26 @@ test('Arabic: times isolated, sender names and places verbatim', async () => {
   expect(r.getByText('Tandarts · غدًا ⁦10:30⁩ · Tandartspraktijk Centrum')).toBeTruthy();
   expect(r.getByText('بريد من Utrecht')).toBeTruthy();
   expect(r.getByText('عاجل')).toBeTruthy();
+});
+
+// AGENTS.md §3: fine/tight/over mean budget status only, so no Te doen chip (Urgent included) takes a status style.
+// A chip's text colour and its box's fill, as rendered: the plain `.chip` is ink-2 on paper; a status chip
+// (fine/tight/over) would take that status's colours.
+type Node = { props: { style?: unknown }; parent: Node | null };
+type Style = StyleProp<TextStyle>;
+const flat = (st: unknown): TextStyle => StyleSheet.flatten(st as Style) ?? {};
+function chipLook(r: { getAllByText: (s: string) => unknown[] }, label: string) {
+  const text = r.getAllByText(label)[0] as Node; // the chip comes before the sheet's "Klopt dit?" question
+  let box: Node | null = text.parent;
+  while (box && !flat(box.props.style).backgroundColor) box = box.parent;
+  return { fg: flat(text.props.style).color, bg: flat(box?.props.style).backgroundColor };
+}
+const PLAIN = { fg: color.light['ink-2'], bg: color.light.paper };
+test('the chips are plain chips, never a budget status colour', async () => {
+  useSession.setState({ theme: 'light' });
+  await add({ title: 'Verplaatst', startsAt: '2026-11-10T09:00', change: 'changed', needsCheck: 1, urgency: 3 });
+  await add({ kind: 'appointment', title: 'Afgezegd', startsAt: '2026-11-12T09:00', change: 'cancelled' });
+  const r = await renderTodo();
+  for (const label of ['Urgent', 'Klopt dit?', 'Gewijzigd', 'Geannuleerd']) expect([label, chipLook(r, label)]).toEqual([label, PLAIN]);
+  expect(chipLook(r, 'Urgent').fg).not.toBe(color.light.tight);
 });

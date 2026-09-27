@@ -273,7 +273,8 @@
       <!-- ================= TE DOEN (mail triage, spec 2026-09-27 §5) =================
            Appointments and actions read out of mail. Groups by the Amsterdam day of startsAt ?? dueAt (Vandaag & urgent:
            today, earlier or urgency 3; Deze week: the next 6 days; Later), undated items by urgency (3 → Vandaag & urgent,
-           2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. A title, a sender's name and a place are shown
+           2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
+           status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
            as read from the mail (translate="no"); times keep Latin digits in an LTR isolate. Demo day: Sun 13 Sep. -->
       <section class="screen" id="s-todo" data-tab="today" data-component="Screen/Todo">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
@@ -281,7 +282,7 @@
           <div class="t-title" style="margin-top:4px">Te doen</div>
           <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag &amp; urgent</span></div>
           <div class="list card">
-            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Paspoort verlengen — afspraak maken</span><span class="chip tight sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Deze week</span></div>
           <div class="list card">

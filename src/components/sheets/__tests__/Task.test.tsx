@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '../../Sheet';
+import { color } from '@theme';
 import { Task } from '../Task';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
@@ -128,4 +129,22 @@ test('Arabic: the time range stays in an LTR isolate', async () => {
   const r = await renderSheet(<Task />);
   expect(r.getByText('غدًا ⁦10:30 – 11:00⁩')).toBeTruthy();
   expect(r.getByText('تم')).toBeTruthy();
+});
+
+// A chip's text colour and its box's fill, as rendered: the plain `.chip` is ink-2 on paper; a status chip
+// (fine/tight/over) would take that status's colours.
+type Node = { props: { style?: unknown }; parent: Node | null };
+type Style = StyleProp<TextStyle>;
+const flat = (st: unknown): TextStyle => StyleSheet.flatten(st as Style) ?? {};
+function chipLook(r: { getAllByText: (s: string) => unknown[] }, label: string) {
+  const text = r.getAllByText(label)[0] as Node; // the chip comes before the sheet's "Klopt dit?" question
+  let box: Node | null = text.parent;
+  while (box && !flat(box.props.style).backgroundColor) box = box.parent;
+  return { fg: flat(text.props.style).color, bg: flat(box?.props.style).backgroundColor };
+}
+const PLAIN = { fg: color.light['ink-2'], bg: color.light.paper };
+test('the sheet\'s chips are plain chips, never a budget status colour', async () => {
+  useSession.setState({ theme: 'light' });
+  const r = await renderSheet(<Task task={task({ needsCheck: true, chips: ['urgent', 'check', 'changed', 'cancelled'] })} />);
+  for (const label of ['Urgent', 'Klopt dit?', 'Gewijzigd', 'Geannuleerd']) expect([label, chipLook(r, label)]).toEqual([label, PLAIN]);
 });

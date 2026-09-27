@@ -20,7 +20,8 @@ import { tasksDone } from '@/i18n/compose';
 // opens Sheet/Task. Empty: one line, and while the mail check is off the button to Settings → AI.
 const GROUP_TITLE: Record<TaskGroupKey, string> = { today: 'vandaag-urgent', week: 'deze-week', later: 'later', nodate: 'zonder-datum' };
 const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'klopt-dit', changed: 'gewijzigd', cancelled: 'geannuleerd' };
-const chipsOf = (v: TaskView, lang: Lang) => v.chips.map((c) => ({ label: t(CHIP_LABEL[c], lang), status: c === 'urgent' ? ('tight' as const) : undefined }));
+// Plain chips (`.chip.sm`): the status colours mean budget status only (AGENTS.md §3), so Urgent is not `tight`.
+const chipsOf = (v: TaskView, lang: Lang) => v.chips.map((c) => ({ label: t(CHIP_LABEL[c], lang) }));
 
 export function Todo() {
   const router = useRouter();
