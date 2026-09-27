@@ -45,3 +45,30 @@ test('narrationFor asks the model once per cycle, language and data; the answer 
   expect(calls).toBe(2);
   expect(await getSetting(db, `narration:${cycle.start}:nl`)).toEqual({ hash: expect.any(String), prose: 'Een rustige periode.' });
 });
+
+// Deferred item 3: at period close the inbox's "periode gesloten" message gets the narration's first sentence —
+// asked after the sync, never during it; the totals stay the body until then, or without a model.
+describe('narrateClosedCycle', () => {
+  const { alerts } = require('@/data/schema') as typeof import('@/data/schema');
+  const { raiseAlert } = require('@/data/repos/alerts') as typeof import('@/data/repos/alerts');
+  const { narrateClosedCycle } = require('../narration') as typeof import('../narration');
+  const payloadOf = async () => JSON.parse((await db.select().from(alerts)).find((a) => a.kind === 'cycle_summary')!.payloadJson);
+
+  test('the first sentence goes into the cycle_summary alert, per language, once', async () => {
+    await raiseAlert(db, { kind: 'cycle_summary', dedupeKey: `cycle_summary:${previous.start}`, severity: 'info', payload: { start: previous.start, end: previous.end, incomeCents: 1, spentCents: 2, savedCents: 3 }, scheduleAt: null, route: '/insights/compare' }, DEMO_NOW);
+    let calls = 0;
+    const llm = async () => { calls++; return 'Een rustige periode. Uit eten daalde.'; };
+    expect(await narrateClosedCycle(db, 'nl', DEMO_NOW, llm)).toBe(true);
+    expect(await payloadOf()).toEqual(expect.objectContaining({ start: previous.start, narration_nl: 'Een rustige periode.' }));
+    expect(await narrateClosedCycle(db, 'nl', DEMO_NOW, llm)).toBe(false);
+    expect(calls).toBe(1);
+    await narrateClosedCycle(db, 'en', DEMO_NOW, async () => 'A quiet period.');
+    expect(await payloadOf()).toEqual(expect.objectContaining({ narration_nl: 'Een rustige periode.', narration_en: 'A quiet period.' }));
+  });
+
+  test('no model, or prose that fails the check: the alert keeps its totals', async () => {
+    expect(await narrateClosedCycle(db, 'ar', DEMO_NOW, async () => { throw new Error('not-configured'); })).toBe(false);
+    expect(await narrateClosedCycle(db, 'ar', DEMO_NOW, async () => 'أنفقت € 99.999.')).toBe(false);
+    expect((await payloadOf()).narration_ar).toBeUndefined();
+  });
+});

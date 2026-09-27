@@ -5,6 +5,9 @@ import { bankClientFromStore } from '@/integrations/bank/credentials';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';
+import { narrateClosedCycle } from '@/integrations/llm/narration';
+import { useSession } from '@/state/session';
+import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { postProcessNew } from './postProcess';
 import { rolloverCyclesIfNeeded } from './rollover';
@@ -47,6 +50,11 @@ export async function runAppSync(trigger: SyncTrigger): Promise<SyncSummary> {
   try {
     const s = await orchestrator.runSync(trigger);
     useSyncState.setState({ last: s });
+    // Deferred item 3: the closed period's narration goes into its inbox message after the sync, never holding
+    // it up; the screens refresh only when the message changed.
+    void narrateClosedCycle(getDb(), useSession.getState().lang, getClock()())
+      .then((changed) => { if (changed) invalidate(); })
+      .catch((e) => log.warn('narration: period close failed', String(e).slice(0, 80)));
     return s;
   } finally {
     useSyncState.setState({ running: false });
