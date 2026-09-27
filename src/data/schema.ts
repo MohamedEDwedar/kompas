@@ -439,7 +439,8 @@ export const tasks = sqliteTable('tasks', {
   mailMessageId: integer('mail_message_id').references(() => mailMessages.id, { onDelete: 'set null' }),
   kind: text('kind', { enum: ['appointment', 'action'] }).notNull(),
   title: text('title').notNull(),
-  sender: text('sender').notNull(),
+  summary: text('summary'),                            // one line ≤ 140 chars from mailTask; null without a model (no mail body is stored)
+  sender: text('sender').notNull(),                     // bare lower-case address (bareAddress)
   startsAt: text('starts_at'),                          // 'YYYY-MM-DDTHH:mm', Amsterdam local
   endsAt: text('ends_at'),                              // 'YYYY-MM-DDTHH:mm', Amsterdam local
   dueAt: text('due_at'),                                // 'YYYY-MM-DD'

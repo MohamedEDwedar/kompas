@@ -9,6 +9,13 @@ test('AI calls per task, in settings order, mail tasks together, empty tasks lef
   expect(aiCallsPerTask({}, 'nl')).toBeNull();
 });
 
+test('the mail check (Jev) has its own label; task extraction counts with the other mail calls', () => {
+  const n = { mailClassify: 1, mailExtract: 1, mailTask: 2, mailTriage: 7 };
+  expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: E-mail 4 · E-mailcontrole 7');
+  expect(aiCallsPerTask(n, 'en')).toBe('Per task: E-mail 4 · Mail check 7');
+  expect(aiCallsPerTask({ mailTriage: 7 }, 'ar')).toBe('لكل مهمة: فحص البريد 7');
+});
+
 test('the last sync\'s duration in seconds, one decimal', () => {
   expect(lastSyncDuration(2800, 'nl')).toBe('Laatste sync: 2,8 s');
   expect(lastSyncDuration(2849, 'en')).toBe('Last sync: 2,8 s');

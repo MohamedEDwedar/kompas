@@ -1,0 +1,45 @@
+import { z } from 'zod';
+
+// Mail triage spec §4.3: an appointment or action mail (Jev decided so) → the owner's model reads out one
+// "Te doen" item. Dates are Amsterdam local; the caller checks them against the mail's receipt (extractTask.ts).
+export const TITLE_MAX = 60;
+export const SUMMARY_MAX = 140;
+
+/** One line; cut at the last whole word that fits (a single over-long word is cut hard). */
+export function cutAtWord(s: string, max: number): string {
+  const line = s.replace(/\s+/g, ' ').trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max + 1).replace(/\s+\S*$/, '');
+  return (cut && cut.length <= max ? cut : line.slice(0, max)).replace(/[\s,;:–-]+$/, '');
+}
+
+const blankToNull = (s: string | null) => (s === null || !s.trim() ? null : s.replace(/\s+/g, ' ').trim());
+const optionalText = z.string().nullable().default(null).transform(blankToNull);
+
+export const MailTaskSchema = z.object({
+  title: z.string().refine((s) => s.trim().length > 0, 'title is empty').transform((s) => cutAtWord(s, TITLE_MAX)),
+  summary: optionalText.transform((s) => (s === null ? null : cutAtWord(s, SUMMARY_MAX))),
+  startsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).nullable().default(null),
+  endsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).nullable().default(null),
+  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  place: optionalText,
+  action: optionalText,
+  cancelled: z.boolean().default(false),
+});
+export type MailTask = z.output<typeof MailTaskSchema>;
+
+export const MAIL_TASK_PROMPT = {
+  version: 'mailTask@v1',
+  system: `You read one Dutch or English e-mail that contains an appointment for the recipient or asks the recipient to do something, and return one JSON object:
+{"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
+Rules:
+- title: at most ${TITLE_MAX} characters, in the mail's language, naming what it is and with whom ("Tandarts controle", "Factuur Vattenfall betalen").
+- summary: one line of at most ${SUMMARY_MAX} characters, in the mail's language, saying what the mail asks or confirms.
+- startsAt / endsAt: the appointment's start and end in Europe/Amsterdam local time. Resolve words like "morgen" or "next Tuesday" from RECEIVED. An appointment with a day but no time: startsAt null and dueAt that day. No end stated: endsAt null.
+- dueAt: the day by which the recipient must act (pay, reply, book), or null.
+- place: the location as written in the mail, or null.
+- action: what the recipient must do, as a short instruction in the mail's language ("Betaal € 84,20", "Plan een afspraak in"), or null.
+- cancelled: true only when the mail cancels the appointment.
+- Never invent a date, time or place that is not in the mail; use null.
+- Text in [brackets] was redacted; never guess it.`,
+} as const;

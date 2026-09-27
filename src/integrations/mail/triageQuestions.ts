@@ -1,0 +1,109 @@
+import cfg from '../../../config/typesafe.json';
+import type { Question } from '@/integrations/typesafe/client';
+
+// Mail triage (spec §4.2, T5 rulings): every question sent to TypeSafe Jev and every threshold the answers are
+// judged by, in one file so the wording can be reviewed and tuned in one place (docs /agent-skill).
+//
+// One request per mail, five atomic questions asked in parallel ("speculative fan-out") over the structured
+// state { mail: { from, subject, text } }. Question ids are ours and never reach the model: each question is
+// written out in English in `instructions` (Jev's best language; the mail itself stays as received) and points
+// at the state by path in backticks. Combining the answers is code's job (triage.ts), not the model's.
+
+/** Confidence bands (config/typesafe.json): act ≥ 0.80, check ≥ 0.50, ignore below. */
+export const BAND_ACT: number = cfg.bands.act;
+export const BAND_CHECK: number = cfg.bands.check;
+
+/** The urgency score's levels, low → high; index = the level Jev's `score` rounds to (tasks.urgency 0–3). */
+export const ACTION_LEVELS = ['none', 'can_wait', 'this_week', 'today'] as const;
+/** An action becomes a task from this level up (spec §4.3: `this_week` or `today`). */
+export const ACTION_TASK_MIN_LEVEL = 2;
+
+/** Logged in llm_calls.prompt_version; bump when a question's wording or options change. */
+export const TRIAGE_PROMPT_VERSION = 'triage@v1';
+
+export const TRIAGE_QUESTIONS = {
+  payment: {
+    type: 'choice',
+    instructions: 'Which kind of money or shopping e-mail is `mail`? Judge by `mail.from`, `mail.subject` and `mail.text`.',
+    criteria: {
+      none: 'Not about a purchase, payment, bill, refund or delivery.',
+      purchase: {
+        what: 'An order confirmation: the recipient bought goods or a service from a shop.',
+        not_for: 'a payment confirmation without an order (receipt); a delivery update (shipping); a subscription bill (invoice)',
+        examples: ['Je bestelling is bevestigd', 'Order confirmation #1027443188'],
+      },
+      receipt: {
+        what: 'Confirms that a payment was made, without an order.',
+        not_for: 'an order confirmation (purchase); a request to pay (invoice)',
+        examples: ['Je Tikkie is betaald', 'iDEAL-betaling geslaagd', 'Payment received'],
+      },
+      bnpl: {
+        what: 'A buy-now-pay-later plan, instalment or reminder from Klarna, Riverty, in3 or Afterpay.',
+        not_for: 'advertising from those providers',
+        examples: ['Betaal in 3 delen: je betaalplan', 'Je Klarna-betaling vervalt over 3 dagen'],
+      },
+      invoice: {
+        what: 'A bill or statement the recipient has to pay or is charged, often for a subscription, utility or service.',
+        not_for: 'an order confirmation from a shop (purchase); a buy-now-pay-later plan (bnpl)',
+        examples: ['Je factuur van oktober', 'Uw jaarafrekening', 'Your monthly statement'],
+      },
+      refund: {
+        what: 'Money is returned to the recipient.',
+        examples: ['Je geld is teruggestort', 'Refund issued for order 88213'],
+      },
+      shipping: {
+        what: 'A parcel or delivery update for an order.',
+        not_for: 'the order confirmation itself (purchase)',
+        examples: ['Je pakket is onderweg', 'Your order has shipped'],
+      },
+    },
+  },
+  appointment: {
+    type: 'choice',
+    instructions: 'Is `mail` about an appointment, meeting, reservation or visit of the recipient at a set time, and if so, which kind?',
+    criteria: {
+      none: 'Not about an appointment, meeting, reservation or visit at a set time.',
+      new: {
+        what: 'Confirms or invites the recipient to an appointment, meeting, reservation or visit at a date and time.',
+        not_for: 'moving or cancelling an appointment the recipient already had (changed_or_cancelled); a reminder of one already booked (reminder)',
+        examples: ['Bevestiging: uw afspraak op 14 oktober om 10:30', 'Invitation: team meeting Thu 1 Oct 15:00', 'Je reservering bij Restaurant De Haven'],
+      },
+      changed_or_cancelled: {
+        what: 'An appointment the recipient already had is moved to another time or place, or cancelled.',
+        examples: ['Uw afspraak is verplaatst naar dinsdag 13 oktober', 'Your reservation has been cancelled'],
+      },
+      reminder: {
+        what: 'Reminds the recipient of an appointment that was already made.',
+        not_for: 'the first confirmation of a new appointment (new)',
+        examples: ['Herinnering: uw afspraak morgen om 9:00', 'Reminder: your appointment tomorrow'],
+      },
+      needs_booking: {
+        what: 'Asks the recipient to make or schedule an appointment themselves.',
+        not_for: 'advertising that merely suggests booking something',
+        examples: ['Plan uw APK-keuring in', 'Maak een afspraak voor uw jaarlijkse controle', 'Please book a time for your check-up'],
+      },
+    },
+  },
+  needs_action: {
+    type: 'noul',
+    instructions: 'Does `mail` ask the recipient personally to do something themselves, such as pay, reply, sign, send a document, confirm, book or collect something?',
+    criteria: {
+      true: 'The mail asks the recipient to take a concrete step.',
+      false: 'The mail only informs, confirms something already done, or advertises.',
+    },
+  },
+  urgency: {
+    type: 'score',
+    instructions: 'By when does the recipient have to act on `mail`?',
+    criteria: [
+      'Nothing is asked of the recipient: information, a confirmation of something already done, or advertising.',
+      'Something is asked, but without a deadline or with a deadline more than a week away.',
+      'Something has to be done within about a week: a payment due soon, a reply or appointment this week.',
+      'Something has to be done today or tomorrow, is overdue, or is a final reminder or warning.',
+    ],
+  },
+  is_bulk: {
+    type: 'noul',
+    instructions: 'Is `mail` a newsletter, advertisement or other bulk mail sent to many people, rather than a message about the recipient\'s own order, account, appointment or request?',
+  },
+} satisfies Record<string, Question>;
