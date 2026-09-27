@@ -69,7 +69,9 @@ export async function complete<T = string>(db: Db, task: LlmTask, messages: Chat
       .catch(() => undefined);
 
   const last = messages[messages.length - 1];
-  let msgs: ChatMessage[] = opts.json && last ? [...messages.slice(0, -1), { ...last, content: `${String(last.content)}\n${JSON_RULE}` }] : messages;
+  // The JSON rule rides on the last message: appended to its text, or as one more text part after images.
+  const withRule = (m: ChatMessage): ChatMessage => (Array.isArray(m.content) ? { ...m, content: [...m.content, { type: 'text', text: JSON_RULE }] } : { ...m, content: `${m.content}\n${JSON_RULE}` });
+  let msgs: ChatMessage[] = opts.json && last ? [...messages.slice(0, -1), withRule(last)] : messages;
   let retried = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     let r: Reply;

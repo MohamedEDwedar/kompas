@@ -1,0 +1,14 @@
+{
+  "merchant": "Lidl",
+  "store": "Veghel",
+  "purchased_at": "12-09-2026",
+  "currency": "EUR",
+  "total_cents": 1047,
+  "items": [
+    { "name": "HV MELK 2L", "qty": 1, "unit": null, "unit_price_cents": 229, "line_total_cents": 229, "discount_cents": 0 },
+    { "name": "BANANEN", "qty": 0.842, "unit": "kg", "unit_price_cents": 249, "line_total_cents": 210, "discount_cents": 0 },
+    { "name": "3 x CHIPS PAPRIKA", "qty": 3, "unit": "pc", "unit_price_cents": 229, "line_total_cents": 687, "discount_cents": 0 },
+    { "name": "Lidl Plus korting", "qty": 1, "unit": null, "unit_price_cents": null, "line_total_cents": -79, "discount_cents": 79 }
+  ],
+  "confidence": 0.93
+}

@@ -30,3 +30,16 @@ test('401 → auth; no config → not-configured', async () => {
   await expect(complete(await db(), 'categorise', [], { promptVersion: 'v', fetchImpl })).rejects.toMatchObject({ code: 'auth' });
   await expect(complete(makeTestDb().db, 'categorise', [], { promptVersion: 'v', fetchImpl })).rejects.toMatchObject({ code: 'not-configured' });
 });
+
+// Phase 4: a message with image parts keeps them; the JSON rule is appended as one more text part.
+test('json mode on an image message appends the rule as a text part', async () => {
+  const calls: any[] = [];
+  const fetchImpl = (async (_u: string, init: any) => { calls.push(JSON.parse(init.body)); return okJson('[{"merchant_key":"k","category":"Groceries","confidence":1}]'); }) as any;
+  const content = [{ type: 'text' as const, text: 'Transcribe this receipt.' }, { type: 'image_url' as const, image_url: { url: 'data:image/jpeg;base64,AAA' } }];
+  await complete(await db(), 'categorise', [{ role: 'user', content }], { json: true, schema: Schema, promptVersion: 'v', fetchImpl });
+  const sent = calls[0].messages.at(-1).content;
+  expect(Array.isArray(sent)).toBe(true);
+  expect(sent.slice(0, 2)).toEqual(content);
+  expect(sent[2].type).toBe('text');
+  expect(JSON.stringify(sent)).not.toContain('[object Object]');
+});
