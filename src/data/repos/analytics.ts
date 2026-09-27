@@ -11,6 +11,8 @@ import { getSetting } from './settings';
 import type { LeakInput } from '@/engine/leaks';
 import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
+import { basketCompare } from '@/engine/basket';
+import { listPricedLines, storeLabel } from './products';
 
 // ponytail: the spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before
 // Phase 4 — in demo mode every function here returns a slice of the demo analytics module regardless of
@@ -136,6 +138,13 @@ function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
 }
 
 /** The groceries level-2 remainder ("Zonder bon"): bank spend no linked receipt explains. */
+/** Phase 9 (F27) Insights → Boodschappen "Mandje vergelijken": the staples basket per chain over 12 months. */
+export async function getBasket(db: Db, now: Date, demo: boolean): Promise<typeof demoAnalytics.basket> {
+  if (demo) return analyticsFor(demo).basket;
+  const lines = await listPricedLines(db, addDays(now.toISOString().slice(0, 10), -400));
+  return basketCompare(lines, now).map((r) => ({ store: storeLabel(r.store), coverage: Math.round(r.coverage * 100), cents: r.totalCents }));
+}
+
 export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean): Promise<{ cents: number; pct: number }> {
   if (demo) return analyticsFor(demo).withoutReceipt;
   return withoutReceiptOf(await loadAnalyticsInput(db, cycle));

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getGroceries } from '@/data/repos/analytics';
+import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -77,8 +77,8 @@ export function useGroceries() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const [{ subcats, withoutReceipt }, budgets] = await Promise.all([getGroceries(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end)]);
-      return buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt } });
+      const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
+      return buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket } });
     },
   });
 }

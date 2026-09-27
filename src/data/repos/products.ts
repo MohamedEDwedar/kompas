@@ -1,6 +1,7 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, productAliases, products, receiptItems, subcategories } from '../schema';
+import { categories, productAliases, products, receiptItems, receipts, subcategories } from '../schema';
+import type { PricedLine } from '@/engine/basket';
 import { countSameNameNorm } from './receipts';
 import { getClock } from '@/lib/clock';
 
@@ -57,4 +58,26 @@ export async function itemEditContext(db: Db, itemId: number): Promise<{ subcate
   if (!item) return { subcategory: null, aliasCount: 0, sameName: 0 };
   const [aliases] = item.productId == null ? [{ n: 0 }] : await db.select({ n: count() }).from(productAliases).where(eq(productAliases.productId, item.productId));
   return { subcategory: item.subcategory, aliasCount: aliases?.n ?? 0, sameName: await countSameNameNorm(db, itemId) };
+}
+
+// Phase 9 (F27): the chain a receipt belongs to — the store source, or a photographed receipt's merchant when it
+// names a chain — so one shop's prices compare across Lidl Plus, a photo of a Lidl receipt and so on.
+const CHAINS: [RegExp, string][] = [[/\blidl\b/i, 'lidl'], [/albert\s*heijn|^ah\b/i, 'ah'], [/\bjumbo\b/i, 'jumbo']];
+function chainOf(source: string, merchant: string): string {
+  if (source === 'lidl' || source === 'ah' || source === 'jumbo') return source;
+  return CHAINS.find(([re]) => re.test(merchant))?.[1] ?? merchant.trim();
+}
+const LABELS: Record<string, string> = { lidl: 'Lidl', ah: 'Albert Heijn', jumbo: 'Jumbo' };
+export const storeLabel = (store: string): string => LABELS[store] ?? store;
+
+/** Receipt lines with a product, bought on or after `since` (yyyy-MM-dd), oldest first. */
+export async function listPricedLines(db: Db, since: string): Promise<PricedLine[]> {
+  const day = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
+  const rows = await db
+    .select({ productId: receiptItems.productId, source: receipts.source, merchant: receipts.merchant, date: day, qty: receiptItems.qty, quantityNorm: receiptItems.quantityNorm, unitNorm: receiptItems.unitNorm, lineTotalCents: receiptItems.lineTotalCents, discountCents: receiptItems.discountCents })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(isNotNull(receiptItems.productId), gte(day, since)))
+    .orderBy(asc(receipts.purchasedAt), asc(receiptItems.id));
+  return rows.map((r) => ({ productId: r.productId!, store: chainOf(r.source, r.merchant), date: r.date, qty: r.qty, quantityNorm: r.quantityNorm, unitNorm: (r.unitNorm as PricedLine['unitNorm']) ?? null, lineTotalCents: r.lineTotalCents, discountCents: r.discountCents }));
 }
