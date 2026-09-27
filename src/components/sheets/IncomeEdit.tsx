@@ -14,28 +14,54 @@ import { useToday } from '@/hooks/useToday';
 import { t } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useSaveIncome } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
+
+// The row the sheet edits (Plan → Inkomen); absent for a new source.
+export interface IncomeEditRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'yearly' | 'once'; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
+// Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so
+// "per 4 weken" is stored as monthly (a four-weekly salary lands on a different day each month anyway).
+const CADENCE_OF = ['monthly', 'monthly', 'yearly'] as const;
 
 // prototype/parts/5-sheets.html:53-63 Sheet/IncomeEdit. Demo mode: Confirm only closes the sheet and
-// toasts (no persistence yet). Name/day default to the detected demo income; the amount comes from
-// useToday()'s own total (€ 3.300, ruling A — not the brief's stale € 2.450).
-export function IncomeEdit() {
+// toasts. Name/day default to the detected demo income; the amount comes from useToday()'s own total
+// (€ 3.300, ruling A — not the brief's stale € 2.450). Outside demo (Phase 2) it saves the source, and the
+// main-income switch sets the payday.
+export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { closeSheet, showToast: toast } = useOverlay();
   const showToast = useActionToast();
+  const save = useSaveIncome();
   const { data: model } = useToday();
   // Outside demo nothing is prefilled from the demo income: the amount and day come from the real
   // data when there is any, the name and the "gevonden" line are the demo's own.
   const demo = useSession((s) => s.demo);
-  const [name, setName] = useState(demo ? t('salaris-werkgever-b-v', lang) : '');
-  const [amountCents, setAmountCents] = useState<number | null>(model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
-  const [frequency, setFrequency] = useState(0);
-  const payday = model?.payday ?? (demo ? 24 : null);
+  const [name, setName] = useState(edit ? edit.label : demo ? t('salaris-werkgever-b-v', lang) : '');
+  const [amountCents, setAmountCents] = useState<number | null>(edit ? edit.amountCents : model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
+  const [frequency, setFrequency] = useState(edit?.cadence === 'yearly' ? 2 : 0);
+  const payday = edit ? edit.dayOfMonth : model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
-  const [mainIncome, setMainIncome] = useState(true);
+  // A new source or the current main income is main; another existing source is not.
+  const [mainIncome, setMainIncome] = useState(edit ? edit.isPrimary || !edit.id : true);
+  const [error, setError] = useState<string | null>(null);
 
-  useSheetSticky(<Button label={t('bevestigen', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('bevestigd', lang)); }} />);
+  async function confirm() {
+    if (demo) { closeSheet(); return showToast(t('bevestigd', lang)); }
+    if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    const d = parseInt(day, 10);
+    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('inkomen', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d >= 1 && d <= 31 ? d : null, month: edit?.month ?? null, makePrimary: mainIncome };
+    closeSheet();
+    try {
+      await save.mutateAsync(input);
+      toast(t('opgeslagen', lang));
+    } catch (e) {
+      log.error('plan.income save failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+
+  useSheetSticky(<Button label={t('bevestigen', lang)} variant="primary" onPress={() => { void confirm(); }} />);
 
   return (
     <>
@@ -44,7 +70,8 @@ export function IncomeEdit() {
       <TextField label={t('naam', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
-        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+        <AmountInput valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
+        {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <FieldShell label={t('frequentie', lang)}>
         <Segmented options={[t('maandelijks', lang), t('per-4-weken', lang), t('jaarlijks', lang)]} value={frequency} onChange={setFrequency} />

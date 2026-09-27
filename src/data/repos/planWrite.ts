@@ -201,14 +201,17 @@ export async function deactivateCommitment(db: Db, id: number): Promise<void> {
 }
 
 // ---- Provisions, goals, budgets ------------------------------------------------------------------
-export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId: number }
+// Without a category a potje goes under 'sparen' (the calendar's potjes do too).
+export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number }
 export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
-  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, categoryId: input.categoryId };
+  const categoryId = input.categoryId ?? (await categoryIdByKey(db, 'sparen')) ?? (await categoryIdByKey(db, 'overig'));
+  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }) };
   if (input.id != null) {
     await db.update(provisions).set(values).where(eq(provisions.id, input.id));
     return input.id;
   }
-  return (await db.insert(provisions).values({ ...values, active: 1 }).returning({ id: provisions.id }))[0].id;
+  if (categoryId == null) throw new Error('no category for a provision');
+  return (await db.insert(provisions).values({ ...values, categoryId, active: 1 }).returning({ id: provisions.id }))[0].id;
 }
 
 export interface GoalInput { id?: number; label: string; targetCents: number; monthlyContributionCents: number; deadline: string | null; manualBalanceCents: number | null; savingsAccountId?: number | null }

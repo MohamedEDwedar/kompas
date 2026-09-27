@@ -79,3 +79,13 @@ test('renders nothing while the model is still loading', async () => {
   const { queryByTestId } = await renderScreen(undefined);
   expect(queryByTestId('screen-plan-income')).toBeNull();
 });
+
+// Phase 2: outside demo the sheet opens on the row it edits.
+test('outside demo a source row opens the income sheet with that source', async () => {
+  const edit = { id: 2, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly' as const, dayOfMonth: null, month: 5, isPrimary: false };
+  const model = { ...MODEL, sources: MODEL.sources.map((s) => (s.id === 2 ? { ...s, edit } : s)) };
+  useSession.setState({ demo: false });
+  const { getByText } = await renderScreen(model);
+  await fireEvent.press(getByText('Holiday allowance'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'income', props: { edit } }));
+});

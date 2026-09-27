@@ -21,6 +21,7 @@ const PRESSABLE_IDS = new Set([1, 3]);
 export function PlanProvisions() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
   const { openSheet } = useOverlay();
   const { data: model } = useProvisions();
@@ -28,7 +29,8 @@ export function PlanProvisions() {
   if (!model) return null;
 
   function row(r: ProvisionModelRow) {
-    const onPress = PRESSABLE_IDS.has(r.id) ? () => openSheet('provision') : undefined;
+    // Demo: only the prototype's two wired rows; real (Phase 2): every potje opens its own sheet.
+    const onPress = demo ? (PRESSABLE_IDS.has(r.id) ? () => openSheet('provision') : undefined) : r.edit ? () => openSheet('provision', { edit: r.edit }) : undefined;
     const body = (
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
         <View style={{ flex: 1, minWidth: 0 }}>

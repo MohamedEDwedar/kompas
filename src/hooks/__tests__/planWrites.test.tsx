@@ -52,3 +52,13 @@ test('saveIncome with makePrimary creates the Buffer; saveGoal stores a goal', a
   await act(() => goal.current.mutateAsync({ label: 'Laptop', targetCents: 140000, monthlyContributionCents: 10000, deadline: null, manualBalanceCents: null }));
   expect((await mockDb.select().from(goals)).map((g) => [g.label, g.isBuffer])).toEqual([['Buffer', 1], ['Laptop', 0]]);
 });
+
+// Phase 2 Task 8: the Plan models carry what their sheets edit.
+test('income, provision and goal models carry their edit rows', () => {
+  const { buildIncome } = require('../useIncome');
+  const m = buildIncome({ now: new Date(), lang: 'nl', payday: 24, incomeSeen: [], incomeSources: [{ id: 4, label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true, confirmed: true, detectedSeen: null, initials: null }] });
+  expect(m.sources[0].edit).toEqual({ id: 4, label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true });
+  const { buildGoals } = require('../useGoals');
+  const g = buildGoals({ now: new Date(), lang: 'nl', goals: [{ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, savingsAccountShort: '', manualBalanceCents: 0, isBuffer: true }] });
+  expect(g.buffer.edit).toEqual({ id: 1, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 });
+});

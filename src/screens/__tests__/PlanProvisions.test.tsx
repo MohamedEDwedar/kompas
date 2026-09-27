@@ -25,8 +25,9 @@ const MODEL: ProvisionsModel = {
   ],
 };
 
-function renderScreen(model: ProvisionsModel | undefined) {
-  useSession.setState({ lang: 'en' });
+// These tests pin the prototype's own wiring (only ids 1 and 3 open the sheet), which is the demo's.
+function renderScreen(model: ProvisionsModel | undefined, demo = true) {
+  useSession.setState({ lang: 'en', demo });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
   mockUseProvisions.mockReturnValue({ data: model });
   return render(<PlanProvisions />);
@@ -67,4 +68,13 @@ test('the income row (Holiday allowance) does not open a sheet', async () => {
   const { getByText } = await renderScreen(MODEL);
   await fireEvent.press(getByText('Holiday allowance'));
   expect(useOverlay.getState().sheet).toBeNull();
+});
+
+// Phase 2: outside demo every potje opens the sheet on itself.
+test('outside demo any potje opens the provision sheet with that row', async () => {
+  const edit = { id: 2, label: 'Eigen risico', annualAmountCents: 38500, nextDue: '2027-01-01' };
+  const model = { ...MODEL!, rows: MODEL!.rows.map((r) => (r.id === 2 && !r.income ? { ...r, edit } : r)) };
+  const { getByText } = await renderScreen(model, false);
+  await fireEvent.press(getByText('Health excess'));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'provision', props: { edit } }));
 });

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
 import { getDb } from '@/data/db';
 import { listIncomeSeen, listIncomeSources, type IncomeSourceRow } from '@/data/repos/income';
 import { getSetting } from '@/data/repos/settings';
@@ -27,6 +28,8 @@ export interface IncomeSourceModel {
   amountMuted: boolean;
   primary: boolean;
   confirmed: boolean;
+  // What the Income sheet edits (Phase 2).
+  edit?: IncomeEditRow;
 }
 
 export interface IncomeModel {
@@ -65,6 +68,7 @@ export function buildIncome(i: IncomeInput): IncomeModel {
       amountMuted: !established,
       primary: s.isPrimary,
       confirmed: s.confirmed,
+      edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
     };
   });
   return {

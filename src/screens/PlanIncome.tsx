@@ -21,6 +21,7 @@ import { formatDay } from '@/lib/dates';
 export function PlanIncome() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
   const { openSheet } = useOverlay();
   const { data: model } = useIncome();
@@ -39,7 +40,7 @@ export function PlanIncome() {
           {model.sources.map((s) => (
             <Press
               key={s.id}
-              onPress={() => openSheet('income')}
+              onPress={() => openSheet('income', demo || !s.edit ? undefined : { edit: s.edit })}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}
             >
               {/* prototype/parts/4b-extra-screens.html:173-175: the primary source's avatar is the
