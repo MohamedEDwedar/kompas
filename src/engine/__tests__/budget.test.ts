@@ -29,3 +29,56 @@ test('pace status with a zero or negative limit', () => {
   expect(paceStatus(100, -500, cycle)).toBe('over');
   expect(paceStatus(0, -500, cycle)).toBe('fine');
 });
+
+// Phase 3 Task 2: §11.2 cycle quantities, due dates, projection and commitment risk.
+import { cycleQuantities, dueDate, projection, commitmentRisks, type CommitmentRow, type CycleInputs } from '../budget';
+const demoCycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
+const monthly = (id: number, label: string, amountCents: number, dueDay: number): CommitmentRow => ({ id, label, amountCents, cadence: 'monthly', dueDay, dueMonth: null, categoryKey: 'wonen' });
+const inputs: CycleInputs = {
+  cycle: demoCycle,
+  incomes: [{ id: 1, amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true }],
+  commitments: [monthly(1, 'Huur', 115000, 24), monthly(2, 'Energie', 14500, 1), monthly(3, 'Zorgverzekering', 14200, 28), monthly(4, 'Odido', 2700, 15), monthly(5, 'Ziggo', 5200, 10), monthly(6, 'Sportschool', 2900, 1), monthly(7, 'Netflix', 1200, 6), monthly(8, 'Spotify', 1100, 9), monthly(9, 'Gemeente', 9500, 28), monthly(10, 'Autoverzekering', 6800, 3)],
+  paidCommitmentIds: [2, 4, 5, 6, 7, 8, 10, 3, 9],
+  receivedIncomeCents: 330000,
+  provisionsMonthlyCents: 16500,
+  savingsTargetCents: 25000,
+  variableSpentCents: 64270,
+  cashCents: 0,
+  pendingPurchasesCents: 0,
+  liabilitiesCents: 41200,
+  balanceNowCents: 181240,
+};
+
+test('§11.2 quantities on the demo cycle', () => {
+  const q = cycleQuantities(inputs);
+  expect(q.incomeExpectedCents).toBe(330000);
+  // The ten rows listed here sum to € 1.731 (the plan's € 1.830 is the demo fixture's 14 commitments).
+  expect(q.fixedDueCents).toBe(173100);
+  expect(q.fixedRemainingCents).toBe(115000);
+  expect(q.remaining.map((r) => [r.label, r.dueDate])).toEqual([['Huur', '2026-08-24']]);
+  expect(q.safeCents).toBe(330000 - 173100 - 16500 - 25000 - 64270); // 51130
+  expect(q.perDayCents).toBe(Math.round(51130 / 11)); // 4648
+});
+test('quarterly and yearly commitments count only in the cycle containing their due date', () => {
+  const y: CommitmentRow = { id: 11, label: 'Waterschap', amountCents: 21200, cadence: 'yearly', dueDay: 12, dueMonth: 3, categoryKey: 'wonen' };
+  expect(dueDate(y, demoCycle)).toBeNull();
+  expect(dueDate(y, cycleFor(24, new Date('2027-03-13T12:00:00+01:00')))).toBe('2027-03-12');
+  expect(dueDate({ ...y, cadence: 'quarterly', dueMonth: 3 }, demoCycle)).toBe('2026-09-12'); // Mar, Jun, Sep, Dec
+  expect(dueDate({ ...y, cadence: 'quarterly', dueMonth: 2 }, demoCycle)).toBe('2026-08-12' < demoCycle.start ? null : '2026-08-12');
+});
+test('cash and pending purchases add to variable spend; the allowance is never negative', () => {
+  const q = cycleQuantities({ ...inputs, cashCents: 2000, pendingPurchasesCents: 10300, variableSpentCents: 300000 });
+  expect(q.variableSpentCents).toBe(312300);
+  expect(q.safeCents).toBeLessThan(0);
+  expect(q.perDayCents).toBe(0);
+});
+test('projection and commitment risk', () => {
+  const q = cycleQuantities(inputs);
+  expect(projection(q, 181240).endBalanceCents).toBe(181240 - 115000 - 4648 * 11);
+  expect(commitmentRisks(q, 181240)).toEqual([]);
+  expect(commitmentRisks(q, 100000)).toEqual([{ id: 1, shortCents: 115000 - (100000 - 4648 * 11) }]);
+});
+test('once-off income is not expected', () => {
+  const q = cycleQuantities({ ...inputs, incomes: [...inputs.incomes, { id: 2, amountCents: 5000, cadence: 'once', dayOfMonth: 1, month: null, isPrimary: false }] });
+  expect(q.incomeExpectedCents).toBe(330000);
+});
