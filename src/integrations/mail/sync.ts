@@ -108,6 +108,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   let stored = 0;
   let tasks = 0;
   const tried = new Set<number>();
+  const own = account.address.toLowerCase();
   for (const h of headers) {
     const sender = active.find((s) => matchesSender(s.addressPattern, h.from));
     if (!sender && !run) continue; // belt and braces: never read a sender the owner did not allow
@@ -122,21 +123,21 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       // Only the spec's drops are marked checked without a call: a bulk tab (known only when the listing was
       // complete), a marketing subject, or mail older than the triage window. Anything else waits for a Jev answer.
       const inBulkTab = !inbox.has(h.id) && !capped;
-      if (inBulkTab || !worthTriage(h, now)) await markTriaged(db, msgId, now);
+      if (inBulkTab || !worthTriage(h, now, own)) await markTriaged(db, msgId, now);
       else if (inbox.has(h.id)) {
         tried.add(msgId);
         t = await triageOne(db, run, msgId, h, mail.text, now, opts);
       } // else past the listing's cap: it waits for the backlog pass
     }
     if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
-    if (t) tasks += await actOnTriage(db, account.id, h, msgId, t, !!sender, mail.text, now, opts);
+    if (t) tasks += await actOnTriage(db, account, h, msgId, t, !!sender, mail.text, now, opts);
   }
   if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, now, opts);
   if (opts.onlySenderId == null) {
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
     if (!last || now.getTime() - Date.parse(last) >= DISCOVERY_EVERY_MS) {
-      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS)).catch((e) => log.warn('mail discovery failed', String(e)));
+      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own).catch((e) => log.warn('mail discovery failed', String(e)));
       await setSetting(db, key, now.toISOString());
     }
     await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
@@ -201,9 +202,10 @@ async function startTriage(db: Db): Promise<TriageRun | null> {
   return key ? { key, left: cfg.maxMailsPerSync, stopped: false } : null;
 }
 
-/** Marketing subjects and mail older than the triage window are dropped before any call (marked checked). */
-const worthTriage = (h: { subject: string; receivedAt: string }, now: Date) =>
-  !isMarketingSubject(h.subject) && Date.parse(h.receivedAt) >= now.getTime() - TRIAGE_BACKLOG_DAYS * DAY_MS;
+/** Marketing subjects, mail older than the triage window and the mailbox's own mail (sent from another client, a
+ *  note to self) are dropped before any call (marked checked). */
+const worthTriage = (h: { from: string; subject: string; receivedAt: string }, now: Date, own: string) =>
+  !isMarketingSubject(h.subject) && Date.parse(h.receivedAt) >= now.getTime() - TRIAGE_BACKLOG_DAYS * DAY_MS && bareAddress(h.from) !== own;
 
 /**
  * One Jev call for one mail. null when it did not happen or failed: out of calls or stopped (the mail waits for the
@@ -239,13 +241,13 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
     if (run.stopped || run.left <= 0) break;
     if (tried.has(r.id)) continue;
     const h: MailHeader = { id: r.messageId, from: r.sender, subject: r.subject, receivedAt: r.receivedAt };
-    if (!worthTriage(h, now)) {
+    if (!worthTriage(h, now, account.address.toLowerCase())) {
       await markTriaged(db, r.id, now);
       continue;
     }
     const mail = lazyMessage(provider, token, h.id);
     const t = await triageOne(db, run, r.id, h, mail.text, now, opts);
-    if (t) tasks += await actOnTriage(db, account.id, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
+    if (t) tasks += await actOnTriage(db, account, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
   }
   return tasks;
 }
@@ -255,9 +257,9 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
  * from it); an appointment or action becomes a task, or updates the open one it changes or cancels. Newsletter-like
  * mail (is_bulk at act) makes no task. Returns 1 when a task was created or changed.
  */
-async function actOnTriage(db: Db, accountId: number, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
+async function actOnTriage(db: Db, account: MailAccountRow, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
   try {
-    if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, accountId, h, now);
+    if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, account, h, now);
     const want = taskWanted(t);
     if (!want || t.bulk >= BAND_ACT) return 0;
     const x = await extractTask(db, h, await text(), opts);
@@ -271,11 +273,13 @@ async function actOnTriage(db: Db, accountId: number, h: MailHeader, msgId: numb
   }
 }
 
-/** Like discovery: proposed for Plan → Te bevestigen, unless a known, proposed or blocked pattern covers it. */
-async function proposeSender(db: Db, accountId: number, h: MailHeader, now: Date): Promise<void> {
-  if ((await listSenders(db)).some((s) => matchesSender(s.addressPattern, h.from))) return;
+/** Like discovery: proposed for Plan → Te bevestigen, unless a known, proposed or blocked pattern covers it, or it
+ *  is the mailbox's own address. */
+async function proposeSender(db: Db, account: MailAccountRow, h: MailHeader, now: Date): Promise<void> {
   const address = bareAddress(h.from);
-  await upsertSender(db, { addressPattern: address, displayName: displayNameFor(address), kindHint: null, status: 'proposed', seeded: 0, mailAccountId: accountId, sampleSubject: h.subject, sampleDate: h.receivedAt.slice(0, 10), messageCount: 1 }, now.toISOString());
+  if (address === account.address.toLowerCase()) return;
+  if ((await listSenders(db)).some((s) => matchesSender(s.addressPattern, h.from))) return;
+  await upsertSender(db, { addressPattern: address, displayName: displayNameFor(address), kindHint: null, status: 'proposed', seeded: 0, mailAccountId: account.id, sampleSubject: h.subject, sampleDate: h.receivedAt.slice(0, 10), messageCount: 1 }, now.toISOString());
 }
 
 type Wanted = NonNullable<ReturnType<typeof taskWanted>>;

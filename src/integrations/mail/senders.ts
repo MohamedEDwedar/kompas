@@ -45,9 +45,10 @@ export async function seedSenders(db: Db, accountId: number): Promise<void> {
   for (const s of cfg.seedSenders) await upsertSender(db, { ...s, status: 'active', seeded: 1, mailAccountId: accountId }, now);
 }
 
-/** Headers only; returns how many new senders were proposed. */
-export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string): Promise<number> {
+/** Headers only; returns how many new senders were proposed. The mailbox's own address is never proposed. */
+export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string, ownAddress?: string): Promise<number> {
   const known = (await listSenders(db)).map((s) => s.addressPattern);
+  if (ownAddress) known.push(ownAddress.toLowerCase());
   const headers = await provider.listHeaders(token, { since, subjectKeywords: DISCOVERY_KEYWORDS, max: 300 });
   const now = new Date().toISOString();
   const proposals = proposalsFrom(headers, known);

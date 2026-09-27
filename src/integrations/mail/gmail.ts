@@ -12,7 +12,8 @@ function qFor(q: MailQuery): string {
   const parts = [`after:${q.since.replace(/-/g, '/')}`];
   if (q.from?.length) parts.push(`(${q.from.map((f) => `from:${f.replace(/^\*@/, '')}`).join(' OR ')})`);
   if (q.subjectKeywords?.length) parts.push(`(${q.subjectKeywords.map((k) => `subject:"${k}"`).join(' OR ')})`);
-  if (q.allMail) parts.push('-category:promotions -category:social -category:forums');
+  // allMail (mail triage): not the bulk tabs, and never the owner's own sent mail, drafts, chats, spam or trash.
+  if (q.allMail) parts.push('-category:promotions -category:social -category:forums -in:sent -in:drafts -in:chats -in:spam -in:trash');
   return parts.join(' ');
 }
 

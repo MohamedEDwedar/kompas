@@ -17,7 +17,11 @@ export const graph: MailProvider = {
     const from = q.from?.map((f) => (f.startsWith('*@') ? `endswith(from/emailAddress/address,'${f.slice(1)}')` : `from/emailAddress/address eq '${f}'`));
     // ponytail: if Graph answers InefficientFilter for endswith, drop the wildcard senders here and post-filter.
     const filter = [`receivedDateTime ge ${q.since}T00:00:00Z`, from?.length ? `(${from.join(' or ')})` : null, q.allMail ? "inferenceClassification eq 'focused'" : null].filter(Boolean).join(' and ');
-    let url: string | undefined = `${BASE}/messages?$filter=${encodeURIComponent(filter)}&$select=id,from,subject,receivedDateTime&$orderby=receivedDateTime desc&$top=100`;
+    // allMail (mail triage) reads the Inbox folder only: /me/messages also spans Sent Items, Drafts, Junk Email and
+    // Deleted Items. The approved senders' listing keeps every folder, so their payment path does not depend on
+    // where the owner filed the mail.
+    const folder = q.allMail ? `${BASE}/mailFolders/inbox/messages` : `${BASE}/messages`;
+    let url: string | undefined = `${folder}?$filter=${encodeURIComponent(filter)}&$select=id,from,subject,receivedDateTime&$orderby=receivedDateTime desc&$top=100`;
     const out: MailHeader[] = [];
     while (url && out.length < (q.max ?? 500)) {
       const page: { value: GraphMessage[]; '@odata.nextLink'?: string } = await get(url, token);

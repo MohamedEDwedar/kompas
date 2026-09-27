@@ -445,6 +445,19 @@ describe('mail triage', () => {
     expect(j.states.map((s) => s.mail.subject)).toEqual([nf.subject]);
   });
 
+  // Review A1: the owner's own mail (sent from another client, a note to self) is never sent to Jev or proposed.
+  test("the mailbox's own address: marked checked without a call and never proposed, also from the backlog", async () => {
+    const { db, account } = await setupTriage();
+    await insertMessage(db, { mailAccountId: account.id, messageId: 'old-own', sender: 'jan@gmail.com', subject: 'Factuur 12', receivedAt: '2026-09-18T08:00:00Z' });
+    const { provider, read } = mailbox([mail('own', 'Jan <Jan@Gmail.com>', 'Re: je factuur', 'x'), mail('other', 'b@y.nl', 'Twee', 'y')]);
+    const j = jev({ 'Re: je factuur': { payment: ['invoice', 0.95], action: 0.9 }, 'Factuur 12': { payment: ['invoice', 0.95] } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f })).tasks).toBe(0);
+    expect(j.states.map((s) => s.mail.subject)).toEqual(['Twee']);
+    expect(read).toEqual(['other']);
+    expect(await listSenders(db, 'proposed')).toEqual([]);
+    expect(await rows(db)).toEqual([{ id: 'old-own', triaged: true, tries: 0 }, { id: 'own', triaged: true, tries: 0 }, { id: 'other', triaged: true, tries: 0 }]);
+  });
+
   test('mail older than 14 days waiting for triage is marked checked without a call', async () => {
     const { db, account } = await setupTriage();
     await insertMessage(db, { mailAccountId: account.id, messageId: 'old', sender: 'a@x.nl', subject: 'Oud', receivedAt: '2026-08-20T08:00:00Z' });

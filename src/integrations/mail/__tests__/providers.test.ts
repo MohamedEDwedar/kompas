@@ -58,6 +58,16 @@ test('gmail.listHeaders drops the promotions, social and forums tabs only for al
   expect(decodeURIComponent(calls[1])).not.toContain('category:');
 });
 
+// Review A1: the owner's own sent mail, drafts, chats, spam and trash are never triaged.
+test('gmail.listHeaders for allMail leaves out sent mail, drafts, chats, spam and trash; the sender listing does not', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ messages: [] }); }) as unknown as typeof fetch;
+  await gmail.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
+  expect(decodeURIComponent(calls[0])).toContain('q=after:2026/09/20 -category:promotions -category:social -category:forums -in:sent -in:drafts -in:chats -in:spam -in:trash');
+  await gmail.listHeaders('tok', { since: '2026-09-20', from: ['noreply@bol.com'] });
+  expect(decodeURIComponent(calls[1])).not.toContain('in:');
+});
+
 test('graph.listHeaders keeps only the Focused inbox for allMail', async () => {
   const calls: string[] = [];
   global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ value: [] }); }) as unknown as typeof fetch;
@@ -65,4 +75,15 @@ test('graph.listHeaders keeps only the Focused inbox for allMail', async () => {
   expect(decodeURIComponent(calls[0])).toContain("$filter=receivedDateTime ge 2026-09-20T00:00:00Z and inferenceClassification eq 'focused'");
   await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
   expect(decodeURIComponent(calls[1])).not.toContain('inferenceClassification');
+});
+
+// Review A1: /me/messages spans every folder (Sent Items, Drafts, Junk, Deleted Items); allMail reads the inbox only,
+// the approved senders' listing keeps every folder so their payment path does not depend on the owner's sorting.
+test('graph.listHeaders lists the inbox folder for allMail and every folder for the sender listing', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ value: [] }); }) as unknown as typeof fetch;
+  await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
+  expect(calls[0].startsWith('https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?')).toBe(true);
+  await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
+  expect(calls[1].startsWith('https://graph.microsoft.com/v1.0/me/messages?')).toBe(true);
 });
