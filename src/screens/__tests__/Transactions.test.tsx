@@ -16,6 +16,9 @@ jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
 // PeriodBar reads the cycle, daily series and budget spend from the Today model.
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 const mockUseTransactions = useTransactions as unknown as jest.Mock;
+// Phase 5: the Rekening chip steps through the accounts (outside demo, with more than one).
+const mockAccounts = jest.fn(() => ({ data: [{ id: 1, short: 'ABN •••• 1234' }, { id: 3, short: 'bunq •••• 9012' }] }));
+jest.mock('@/hooks/useAccounts', () => ({ ...jest.requireActual('@/hooks/useAccounts'), useAccountList: () => mockAccounts() }));
 const mockUseToday = useToday as unknown as jest.Mock;
 const PERIOD = {
   cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' },
@@ -154,4 +157,18 @@ test('no PeriodBar when the search finds nothing or there is no daily series', a
   const noDaily = await renderScreen(ROWS);
   expect(noDaily.queryByTestId('period-bar')).toBeNull();
   mockUseToday.mockReturnValue({ data: PERIOD });
+});
+
+test('outside demo the Rekening chip steps through the accounts and filters the list', async () => {
+  useSession.setState({ demo: false });
+  mockUseTransactions.mockClear();
+  const { getByText } = await renderScreen([row()]);
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({});
+  await fireEvent.press(getByText('Account'));
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 1 });
+  await fireEvent.press(getByText('ABN •••• 1234'));
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 3 });
+  await fireEvent.press(getByText('bunq •••• 9012'));
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({});
+  useSession.setState({ demo: true });
 });

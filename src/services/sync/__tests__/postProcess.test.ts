@@ -91,3 +91,16 @@ test('a Klarna instalment in the import creates its liability', async () => {
   const { listLiabilities } = require('@/data/repos/liabilities');
   expect((await listLiabilities(db)).map((l: any) => [l.label, l.needsBalance])).toEqual([['Klarna', true]]);
 });
+
+// Phase 5 Task 9: a transfer between two owned accounts at different banks is an own transfer, not spend.
+test('a transfer from bunq to the owner\'s ABN AMRO account is an own transfer', async () => {
+  const { db } = makeTestDb(); await seedTaxonomyAndRules(db);
+  await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const bunq = await upsertAccount(db, { iban: 'NL00BUNQ0000009012', provider: 'enablebanking', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [{ ...row('Naar eigen rekening', -20000, 'own1', bunq), counterpartyIban: 'NL00ABNA0000001234' }]);
+  await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  const { transactions, categories } = require('@/data/schema');
+  const { eq } = require('drizzle-orm');
+  const [tx] = await db.select({ key: categories.key, kind: categories.kind, merchantKey: transactions.merchantKey }).from(transactions).innerJoin(categories, eq(categories.id, transactions.categoryId));
+  expect(tx).toEqual({ key: 'overboeking', kind: 'transfer', merchantKey: 'transfer:own' });
+});
