@@ -549,3 +549,24 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Diagnostics** shows the notification permission, how many are scheduled and the next five (real data only).
 - **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: permission prompt, a notification firing
   with the app closed, tap → screen, idempotence on the device, quiet hours and mute, a contract's two entries.
+
+## 2026-09-27 — Phase 6b: behavioural loop
+
+- **Check** (§11.5) was already on real data from D1; `newCommitmentRisk` is not a separate input — safe-to-spend
+  already subtracts every remaining fixed cost, so a purchase that leaves one unfunded reads "Niet nu".
+- **Share target** (Android): text shared from a shop or browser opens the check with its euro amount and title
+  (expo-sharing, SEND text/plain; iOS with Phase 10). The title carries into "Zet op wensenlijst".
+- **Wishlist** (§15.5): 7 days' cooling-off, at least 14 from € 250 (`wishlist.cooloff_days` shortens the 7);
+  "Nog 7 dagen" extends from the later of the decide day and today. A wish marked Gekocht counts as a pending
+  purchase until its debit arrives; a new debit within 2 % sharing a word with the wish closes it at sync.
+  `wish_decide` is keyed by its decide day, and a decision drops the reminder that has not fired.
+- **Cash** (§15.14): counts in its category's budget and in variable spend; in a cycle with cash logs, ATM
+  withdrawals (category contant) leave variable spend so the cash is not counted twice.
+- **Pay-yourself-first** (§15.2): after the salary is booked Today shows "Salaris ontvangen. Zet € X apart voor
+  Buffer." until the amount reaches an own savings account (at most 3 days, then `savings_not_moved`); "Open ABN
+  AMRO" opens the app or its Play Store page (decision #11); "Gedaan" hides it for the cycle.
+- **Weekly review** (§15.6): due on Sunday (Amsterdam day) until "Klaar" for that ISO week; the week's variable
+  spend (with cash) against the budgets' weekly share, top merchants, fixed costs in the next 7 days, and the
+  open housekeeping. "Klaar" keeps the note on the cycle and closes the reminder. The narration waits for Phase 8.
+- **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: share from a browser, a wish reminder at
+  18:00 with the app closed, Sunday 18:00 review, the payday banner and the bank app, cash on Today.

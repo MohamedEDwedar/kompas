@@ -36,3 +36,14 @@ test('a synthetic week of 90 candidates is capped at 56, critical first', () => 
   const p = planNotifications(cands, { now, settings: S });
   expect(p).toHaveLength(CAP); expect(p.slice(0, 10).every((x) => x.severity === 'critical')).toBe(true);
 });
+
+// Phase 6b Task 9: the behavioural loop's reminders reach the schedule once each (6a's rules, 6b's inputs).
+test('wish_decide 18:00, weekly_review Sunday 18:00 and payday_save 08:00 are each planned once', () => {
+  const p = planNotifications([
+    c(1, 'wish_decide', '2026-09-13T18:00:00'),
+    c(2, 'weekly_review', '2026-09-13T18:00:00'),
+    c(3, 'payday_save', '2026-09-18T08:00:00'),
+    c(1, 'wish_decide', '2026-09-13T18:00:00'),
+  ], { now, settings: S });
+  expect(p.map((x) => [x.kind, x.fireAt.getHours()]).sort()).toEqual([['payday_save', 8], ['weekly_review', 18], ['wish_decide', 18]]);
+});
