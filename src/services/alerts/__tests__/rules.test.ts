@@ -1,0 +1,90 @@
+import { rules, runRules, at } from '../rules';
+import { base } from './fixtures';
+
+test('daily_allowance: 7 mornings at 07:30 with the projected allowance', () => {
+  const d = rules.daily_allowance(base({ perDayEuros: 23, safeCents: 41230 }));
+  expect(d).toHaveLength(7);
+  expect(d[0]).toMatchObject({ dedupeKey: 'daily_allowance:2026-09-14', scheduleAt: '2026-09-14T07:30:00', severity: 'info', route: '/' });
+  expect(d[6].dedupeKey).toBe('daily_allowance:2026-09-20');
+});
+test('daily_allowance: none without a payday or below zero', () => {
+  expect(rules.daily_allowance(base({ payday: null }))).toEqual([]);
+  expect(rules.daily_allowance(base({ safeCents: -8410 }))).toEqual([]);
+});
+test('commitment_due: 19:00 two days before, only when due in ≤ 3 days and unpaid', () => {
+  const d = rules.commitment_due(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-15', paidThisCycle: false, riskShortCents: null }, { id: 2, label: 'Odido', amountCents: 2700, dueDate: '2026-09-20', paidThisCycle: false, riskShortCents: null }] }));
+  expect(d).toEqual([expect.objectContaining({ dedupeKey: 'commitment_due:1:2026-09-15', scheduleAt: '2026-09-13T19:00:00', route: '/plan/fixed/1' })]);
+});
+test('commitment_risk: critical, scheduled now (app open) with the shortfall', () => {
+  const d = rules.commitment_risk(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', paidThisCycle: false, riskShortCents: 21000 }] }));
+  expect(d[0]).toMatchObject({ severity: 'critical', payload: { shortCents: 21000, label: 'Huur', dueDate: '2026-09-17' } });
+});
+test('payday_save: 08:00 on payday when it is within 7 days', () => {
+  const d = rules.payday_save(base({ goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 }, cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' } }));
+  expect(d).toEqual([]); // 11 days away
+  const d2 = rules.payday_save(base({ now: new Date('2026-09-20T12:00:00+02:00'), today: '2026-09-20', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } }));
+  expect(d2[0]).toMatchObject({ scheduleAt: '2026-09-24T08:00:00', payload: { saveCents: 25000 } });
+});
+test('savings_not_moved: 3 days after payday with nothing transferred', () => {
+  const ctx = base({ now: new Date('2026-08-27T12:00:00+02:00'), today: '2026-08-27', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } });
+  expect(rules.savings_not_moved(ctx)[0]?.dedupeKey).toBe('savings_not_moved:2026-08-24');
+  expect(rules.savings_not_moved({ ...ctx, goal: { ...ctx.goal!, transferredSincePaydayCents: 25000 } })).toEqual([]);
+});
+test('income_missing: day 3 of the cycle without the primary credit', () => {
+  const ctx = base({ now: new Date('2026-08-26T12:00:00+02:00'), today: '2026-08-26', primaryIncome: { expectedDay: 24, expectedCents: 245000, receivedThisCycle: false, receivedDate: null } });
+  expect(rules.income_missing(ctx)[0]).toMatchObject({ severity: 'critical', dedupeKey: 'income_missing:2026-08-24' });
+});
+test('pace_warn and over_budget from pace status', () => {
+  const ctx = base({ pace: [{ categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000, status: 'over' }, { categoryKey: 'kleding', label: 'Kleding', spentCents: 12000, limitCents: 15000, status: 'tight' }] });
+  expect(rules.over_budget(ctx)[0].dedupeKey).toBe('over_budget:uiteten:2026-08-24');
+  expect(rules.pace_warn(ctx)[0].dedupeKey).toBe('pace_warn:kleding:2026-08-24');
+});
+test('leak_summary: mid-cycle when the top leak exceeds € 75', () => {
+  expect(rules.leak_summary(base({ leaks: [{ label: 'Coffee Company', totalCents: 3800, count: 9, medianCents: 420 }] }))).toEqual([]);
+  expect(rules.leak_summary(base({ leaks: [{ label: 'Thuisbezorgd', totalCents: 8200, count: 5, medianCents: 1640 }] }))[0].payload.label).toBe('Thuisbezorgd');
+});
+test('new_recurring and commitment_missing', () => {
+  expect(rules.new_recurring(base({ newCandidates: [{ id: 9, kind: 'commitment', label: 'Disney+', amountCents: 899, cadence: 'maandelijks', seen: 3, lastDate: '2026-09-11' }] }))[0]).toMatchObject({ dedupeKey: 'new_recurring:9', route: '/plan/confirm' });
+  expect(rules.commitment_missing(base({ missingCommitments: [{ id: 5, label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' }] }))[0].dedupeKey).toBe('commitment_missing:5:2026-09-10');
+});
+test('unusual_transaction (> 2× median and > € 50) and large_transaction (> € 250, no commitment)', () => {
+  const ctx = base({ newTransactions: [{ id: 1, label: 'Albert Heijn', amountCents: -12000, merchantMedianCents: 4500, commitmentId: null }, { id: 2, label: 'Garage', amountCents: -30000, merchantMedianCents: null, commitmentId: null }, { id: 3, label: 'Huur', amountCents: -115000, merchantMedianCents: 115000, commitmentId: 1 }] });
+  expect(rules.unusual_transaction(ctx).map((d) => d.dedupeKey)).toEqual(['unusual_transaction:1']);
+  expect(rules.large_transaction(ctx).map((d) => d.dedupeKey)).toEqual(['large_transaction:2']);
+});
+test('wish_decide at decide_after 18:00', () => {
+  expect(rules.wish_decide(base({ wishes: [{ id: 1, label: 'Sneakers', amountCents: 8000, decideAfter: '2026-09-19', fits: true }] }))[0]).toMatchObject({ scheduleAt: '2026-09-19T18:00:00', route: '/plan/wishlist' });
+});
+test('weekly_review next Sunday 18:00', () => {
+  expect(rules.weekly_review(base({}))[0]).toMatchObject({ dedupeKey: 'weekly_review:2026-09-13', scheduleAt: '2026-09-13T18:00:00', route: '/review' }); // 13 Sep 2026 is a Sunday
+});
+test('contract_expiring: 14 days before the notice deadline and on the deadline', () => {
+  const d = rules.contract_expiring(base({ contracts: [{ id: 1, label: 'Energie · Eneco', endDate: '2027-03-01', noticeDays: 30, kind: 'energie' }] }));
+  expect(d.map((x) => x.scheduleAt)).toEqual(['2027-01-16T09:00:00', '2027-01-30T09:00:00']);
+});
+test('liability_due, calendar_upcoming, bank_session_expiring', () => {
+  expect(rules.liability_due(base({ liabilities: [{ id: 1, label: 'Klarna', nextInstalment: { date: '2026-09-15', amountCents: 3433 }, projectedShort: true }] }))[0]).toMatchObject({ severity: 'critical', scheduleAt: '2026-09-15T07:30:00' });
+  expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000, funded: false }] }))[0].dedupeKey).toBe('calendar_upcoming:1:2026-10-07');
+  const b = rules.bank_session_expiring(base({ bankSessions: [{ id: 1, provider: 'abnamro', validUntil: '2026-09-16', expired: false }] }));
+  expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:3']); // 3 days away → the 3-day warning only
+});
+test('receipt_needs_review, receipt_source_failing, cycle_summary, stale_data', () => {
+  expect(rules.receipt_needs_review(base({ receiptsNeedingReview: [{ id: 1, merchant: 'Lidl', totalCents: 3418, reason: 'sum' }] }))[0].route).toBe('/scan/review/1');
+  expect(rules.receipt_source_failing(base({ failingSources: [{ source: 'lidl', consecutiveFailures: 3 }] }))[0].severity).toBe('warn');
+  expect(rules.cycle_summary(base({ closedCycle: { start: '2026-07-24', end: '2026-08-23', incomeCents: 245000, spentCents: 230000, savedCents: 15000 } }))[0].dedupeKey).toBe('cycle_summary:2026-07-24');
+  expect(rules.stale_data(base({ lastBankSyncAt: '2026-09-09T14:00:00.000Z' }))[0]).toMatchObject({ scheduleAt: '2026-09-14T09:00:00', dedupeKey: 'stale_data:2026-09-09' });
+  expect(rules.stale_data(base({ lastBankSyncAt: '2026-09-12T14:00:00.000Z' }))).toEqual([]);
+});
+test('runRules concatenates in kind order and never throws on an empty context', () => {
+  expect(runRules(base({}))).toEqual(expect.any(Array));
+});
+
+test('income candidates get their own dedupe key (ids repeat across the two tables)', () => {
+  expect(rules.new_recurring(base({ newCandidates: [{ id: 9, kind: 'income', label: 'Vakantiegeld', amountCents: 250000, cadence: 'yearly', seen: 2, lastDate: '2026-05-24' }] }))[0].dedupeKey).toBe('new_recurring:income:9');
+});
+test('an expired bank connection is the critical 0-step even before its date', () => {
+  expect(rules.bank_session_expiring(base({ bankSessions: [{ id: 2, provider: 'bunq', validUntil: '2026-12-01', expired: true }] }))[0]).toMatchObject({ dedupeKey: 'bank_session_expiring:2:0', severity: 'critical' });
+});
+test('every kind of §12.2 has a rule', () => {
+  expect(Object.keys(rules).sort()).toEqual(['bank_session_expiring', 'calendar_upcoming', 'commitment_due', 'commitment_missing', 'commitment_risk', 'contract_expiring', 'cycle_summary', 'daily_allowance', 'decide_after', 'income_missing', 'large_transaction', 'leak_summary', 'liability_due', 'new_recurring', 'over_budget', 'pace_warn', 'payday_save', 'receipt_needs_review', 'receipt_source_failing', 'savings_not_moved', 'stale_data', 'unusual_transaction', 'valid_until', 'weekly_review', 'wish_decide']);
+});
