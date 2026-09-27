@@ -14,7 +14,7 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useGroceries } from '@/hooks/useGroceries';
 import { t } from '@/i18n';
-import { ofLimitOnTrack, withoutReceiptNote, coverage } from '@/i18n/compose';
+import { ofLimitOnTrack, withoutReceiptNote, coverage, basketIntro } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
 // prototype/parts/7b-extra-js.html:43 SUBCATS' own bar-share width is the pct scaled ×7 (a design
@@ -83,7 +83,7 @@ export function InsightsGroceries() {
         {/* Phase 9: the basket is priced from the owner's receipts (engine/basket.ts); without enough prices, "Nog niets". */}
         {m.basket.length > 0 ? (
           <BasketCompare
-            intro={t('je-30-vaste-boodschappen-tegen-de-laatste-prijs-', lang)}
+            intro={basketIntro(m.basketStaples ?? 30, lang)}
             rows={m.basket.map((b) => ({ store: b.store, coverageLabel: coverage(b.coverage, lang), cents: b.cents }))}
           />
         ) : (

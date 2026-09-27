@@ -625,6 +625,16 @@
     "ar": "آخر تشغيل في الخلفية: $1"
   },
   {
+    "source": "/^Je 1 vaste boodschap tegen de laatste prijs per winkel\\.$/",
+    "en": "Your 1 staple grocery at the latest price per store.",
+    "ar": "مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر."
+  },
+  {
+    "source": "/^Je (\\d+) vaste boodschappen tegen de laatste prijs per winkel\\.$/",
+    "en": "Your $1 staple groceries at the latest price per store.",
+    "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

@@ -87,8 +87,9 @@ test('outside demo without enough prices the basket section is "Nothing yet", wi
 // Phase 9 Task 3: outside demo the basket comes from the owner's own receipts (engine/basket.ts).
 test('outside demo the basket shows the stores the owner\'s receipts price', async () => {
   useSession.setState({ state: null, lang: 'en', demo: false });
-  mockUseGroceries.mockReturnValue({ data: { ...MODEL, basket: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 80, cents: 354 }] } });
+  mockUseGroceries.mockReturnValue({ data: { ...MODEL, basketStaples: 12, basket: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 80, cents: 354 }] } });
   const { getByText, queryByText } = await render(<InsightsGroceries />);
+  expect(getByText('Your 12 staple groceries at the latest price per store.')).toBeTruthy(); // deferred item 6
   expect(getByText('Lidl')).toBeTruthy();
   expect(getByText('Albert Heijn')).toBeTruthy();
   expect(queryByText('Nothing yet')).toBeNull();
