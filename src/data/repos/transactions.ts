@@ -100,6 +100,9 @@ export async function listTransactions(
     needsReview?: boolean;
     categoryId?: number;
     accountId?: number;
+    /** Phase 8 (chat): the size of the amount, whatever its sign. */
+    minAbsCents?: number;
+    maxAbsCents?: number;
     limit?: number;
   } = {},
 ): Promise<TxRowRaw[]> {
@@ -109,6 +112,8 @@ export async function listTransactions(
     f.needsReview !== undefined ? eq(transactions.needsReview, f.needsReview ? 1 : 0) : undefined,
     f.categoryId !== undefined ? eq(transactions.categoryId, f.categoryId) : undefined,
     f.accountId !== undefined ? eq(transactions.accountId, f.accountId) : undefined,
+    f.minAbsCents !== undefined ? sql`abs(${transactions.amountCents}) >= ${f.minAbsCents}` : undefined,
+    f.maxAbsCents !== undefined ? sql`abs(${transactions.amountCents}) <= ${f.maxAbsCents}` : undefined,
     f.search
       ? or(like(transactions.displayName, `%${f.search}%`), like(transactions.descriptionRaw, `%${f.search}%`))
       : undefined,

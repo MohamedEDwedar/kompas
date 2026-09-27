@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
@@ -167,4 +167,29 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
 export async function listUnlinkedAround(db: Db, date: string, days: number): Promise<UnlinkedReceipt[]> {
   const near = (await listUnlinkedReceipts(db)).filter((r) => r.purchasedAt.slice(0, 10) >= addDays(date, -days) && r.purchasedAt.slice(0, 10) <= addDays(date, days));
   return near;
+}
+
+// Phase 8 (chat, §13.3): receipt lines in a date range, newest first, and the totals per item kind.
+export type ItemKind = NonNullable<typeof receiptItems.$inferSelect.itemKind>;
+const receiptDay = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
+export async function listReceiptItems(db: Db, f: { from: string; to: string; merchant?: string; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
+  const rows = await db
+    .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: receiptItems.lineTotalCents })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchant ? like(receipts.merchant, `%${f.merchant}%`) : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
+    .orderBy(desc(receipts.purchasedAt), asc(receiptItems.id))
+    .limit(f.limit);
+  return rows.map((r) => ({ ...r, kind: r.kind ?? 'other' }));
+}
+export async function itemKindTotals(db: Db, from: string, to: string): Promise<{ kind: ItemKind; totalCents: number }[]> {
+  const rows = await db
+    .select({ kind: receiptItems.itemKind, totalCents: sql<number>`sum(${receiptItems.lineTotalCents})`.mapWith(Number) })
+    .from(receiptItems)
+    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+    .where(and(gte(receiptDay, from), lte(receiptDay, to)))
+    .groupBy(receiptItems.itemKind);
+  const byKind = new Map<ItemKind, number>();
+  for (const r of rows) byKind.set(r.kind ?? 'other', (byKind.get(r.kind ?? 'other') ?? 0) + r.totalCents);
+  return [...byKind].map(([kind, totalCents]) => ({ kind, totalCents })).sort((a, b) => b.totalCents - a.totalCents || a.kind.localeCompare(b.kind));
 }
