@@ -6,15 +6,28 @@ import { useSession } from '@/state/session';
 const mockRequest = jest.fn();
 jest.mock('expo-camera', () => ({ useCameraPermissions: () => [{ granted: false, canAskAgain: true }, mockRequest] }));
 
-// Final review #9: no CameraView mounts yet, so asking for the camera would be a prompt for nothing.
-test('never requests camera permission, even on native outside demo mode', async () => {
-  const os = Platform.OS;
-  Platform.OS = 'android';
-  useSession.setState({ demo: false });
+async function run(os: typeof Platform.OS, demo: boolean) {
+  const was = Platform.OS;
+  Platform.OS = os;
+  useSession.setState({ demo });
+  mockRequest.mockClear();
   try {
-    await renderHook(() => useScan());
-    expect(mockRequest).not.toHaveBeenCalled();
+    return (await renderHook(() => useScan())).result.current;
   } finally {
-    Platform.OS = os;
+    Platform.OS = was;
   }
+}
+
+// Phase 4: the camera mounts on Android outside demo, so that is the one place the permission is asked for.
+test('asks for the camera on Android outside demo mode', async () => {
+  expect(await run('android', false)).toEqual({ mountCamera: true, granted: false });
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+});
+
+// Final review #9 still holds where no camera mounts: a prompt there would be for nothing.
+test('never asks in demo mode or on web', async () => {
+  await run('android', true);
+  expect(mockRequest).not.toHaveBeenCalled();
+  await run('web', false);
+  expect(mockRequest).not.toHaveBeenCalled();
 });

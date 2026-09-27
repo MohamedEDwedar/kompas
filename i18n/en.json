@@ -899,5 +899,9 @@
   "vul-een-bedrag-in": "Enter an amount.",
   "potje": "Pot",
   "kopieer-periodecijfers": "Copy cycle figures",
-  "periodecijfers-gekopieerd": "Cycle figures copied"
+  "periodecijfers-gekopieerd": "Cycle figures copied",
+  "bon-opgeslagen": "Receipt saved",
+  "wordt-ook-toegepast-op-1-eerder-artikel-met-deze": "Also applied to 1 earlier item with the same name.",
+  "geen-toegang-tot-de-camera-kies-een-foto-uit-de-": "No camera access. Choose a photo from the gallery.",
+  "dit-model-kan-geen-foto-s-lezen-kies-een-ander-m": "This model cannot read photos. Choose another model for receipts."
 }

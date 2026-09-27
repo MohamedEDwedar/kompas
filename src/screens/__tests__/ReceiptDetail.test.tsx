@@ -14,13 +14,17 @@ jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
+const mockDelete = jest.fn(async (_id: number) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useDeleteReceipt: () => ({ mutateAsync: mockDelete }) }));
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test.
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 // The Albert Heijn receipt (id 2): 14 products + 1 discount, prototype/parts/3-scan-plan.html:52-65.
-function receipt(overrides: Partial<ReceiptDetailModel> = {}): ReceiptDetailModel {
+type LooseItem = { name: string; qty: number; kind: string | null; priceCents: number; discount: boolean };
+type Overrides = Omit<Partial<ReceiptDetailModel>, 'items'> & { items?: LooseItem[] };
+function receipt(overrides: Overrides = {}): ReceiptDetailModel {
   const items = [
     { name: 'Halfvolle melk 1,5L', qty: 2, kind: 'staple', priceCents: 258, discount: false },
     { name: 'Komkommer', qty: 1, kind: 'fresh', priceCents: 99, discount: false },
@@ -30,7 +34,8 @@ function receipt(overrides: Partial<ReceiptDetailModel> = {}): ReceiptDetailMode
     { name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -120, discount: true },
     ...Array.from({ length: 9 }, (_, i) => ({ name: `Item ${i}`, qty: 1, kind: 'other', priceCents: 100, discount: false })),
   ];
-  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, items, transactionId: 101, ...overrides };
+  const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, ...it }));
+  return { id: 2, merchant: 'Albert Heijn', store: 'Veghel', purchasedAt: '2026-09-12T12:31:00.000Z', totalCents: 6742, transactionId: 101, status: 'parsed' as const, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
 }
 
 function tx(): TxDetailModel {
@@ -105,3 +110,14 @@ test('nothing renders while the receipt is still loading', async () => {
 
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
+
+test('outside demo Delete removes the stored receipt, goes back and toasts', async () => {
+  useSession.setState({ demo: false });
+  const { getByText } = await renderScreen();
+  await fireEvent.press(getByText('Delete receipt'));
+  const props = useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] };
+  await act(async () => props.actions[1].onPress());
+  expect(mockDelete).toHaveBeenCalledWith(2);
+  expect(mockBack).toHaveBeenCalled();
+  expect(useOverlay.getState().toast?.text).toBe('Receipt deleted');
+});

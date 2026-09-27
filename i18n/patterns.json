@@ -410,6 +410,21 @@
     "ar": "القسط $1 من $2 · $3"
   },
   {
+    "source": "/^Wordt ook toegepast op ([3-9]|10) eerdere artikelen met dezelfde naam\\.$/",
+    "en": "Also applied to $1 earlier items with the same name.",
+    "ar": "يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه."
+  },
+  {
+    "source": "/^Wordt ook toegepast op (\\d+) eerdere artikelen met dezelfde naam\\.$/",
+    "en": "Also applied to $1 earlier items with the same name.",
+    "ar": "يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه."
+  },
+  {
+    "source": "/^Bon opgeslagen, gekoppeld aan (.+) (€ [\\d.,]+)$/",
+    "en": "Receipt saved, linked to $1 $2",
+    "ar": "حُفظ الإيصال، مرتبط بـ $1 $2"
+  },
+  {
     "source": "/^(\\d+) wens te beslissen$/",
     "en": "$1 wish to decide",
     "ar": "$1 أمنية للبتّ فيها"

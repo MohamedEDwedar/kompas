@@ -1,6 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, productAliases, products, subcategories } from '../schema';
+import { categories, productAliases, products, receiptItems, subcategories } from '../schema';
+import { countSameNameNorm } from './receipts';
 import { getClock } from '@/lib/clock';
 
 export type Unit = 'kg' | 'l' | 'pc';
@@ -43,4 +44,17 @@ export async function subcategoryByName(db: Db, categoryKey: string, name: strin
     .innerJoin(categories, eq(categories.id, subcategories.categoryId))
     .where(and(eq(categories.key, categoryKey), eq(subcategories.name, name)));
   return row?.id ?? null;
+}
+
+/** What Sheet/ItemEdit shows for one receipt line: its subcategory, its product's alias count and how
+ *  many other items share its normalised name (a correction applies to them too). */
+export async function itemEditContext(db: Db, itemId: number): Promise<{ subcategory: string | null; aliasCount: number; sameName: number }> {
+  const [item] = await db
+    .select({ productId: receiptItems.productId, subcategory: subcategories.name })
+    .from(receiptItems)
+    .leftJoin(subcategories, eq(subcategories.id, receiptItems.subcategoryId))
+    .where(eq(receiptItems.id, itemId));
+  if (!item) return { subcategory: null, aliasCount: 0, sameName: 0 };
+  const [aliases] = item.productId == null ? [{ n: 0 }] : await db.select({ n: count() }).from(productAliases).where(eq(productAliases.productId, item.productId));
+  return { subcategory: item.subcategory, aliasCount: aliases?.n ?? 0, sameName: await countSameNameNorm(db, itemId) };
 }

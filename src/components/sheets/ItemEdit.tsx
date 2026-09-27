@@ -11,12 +11,21 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
-import { aliases } from '@/i18n/compose';
+import { aliases, alsoAppliedToEarlier } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useItemEditContext } from '@/hooks/useItemEdit';
+import { useSaveItem } from '@/hooks/useReceiptWrites';
+import { log } from '@/lib/log';
 
 // The subcategory chip row's ids, in prototype/parts/5b-extra-sheets.html:36 order.
 const SUBCATEGORIES = ['fruit', 'groente', 'zuivel-eieren', 'vlees-vis', 'brood', 'snacks-zoet', 'dranken', 'kant-en-klaar-2', 'huishouden-2'] as const;
 type SubcategoryKey = (typeof SUBCATEGORIES)[number];
+// Each chip's stored subcategory (src/data/seed/subcategories.ts, Groceries).
+const SUBCATEGORY_NAME: Record<SubcategoryKey, string> = {
+  fruit: 'Fruit', groente: 'Groente', 'zuivel-eieren': 'Zuivel & eieren', 'vlees-vis': 'Vlees & vis', brood: 'Brood',
+  'snacks-zoet': 'Snacks & zoet', dranken: 'Frisdrank & koffie', 'kant-en-klaar-2': 'Kant-en-klaar', 'huishouden-2': 'Huishouden',
+};
+const keyOfSubcategory = (name: string | null | undefined) => (Object.keys(SUBCATEGORY_NAME) as SubcategoryKey[]).find((k) => SUBCATEGORY_NAME[k] === name) ?? null;
 
 // prototype/parts/5b-extra-sheets.html:29-40 Sheet/ItemEdit (task-10-brief.md). Demo mode: saving only
 // closes the sheet and toasts, like every Task 8/9 sheet — no persistence yet. There is no product/
@@ -27,27 +36,52 @@ type SubcategoryKey = (typeof SUBCATEGORIES)[number];
 // opens with no props at all, landing on the same defaults the prototype itself shows).
 // Outside demo none of those seed values apply: the row's own name/price or empty fields, no alias chip,
 // no subcategory picked and no "3 eerdere artikelen" line.
-export function ItemEdit({ name: initialName, priceCents: initialPriceCents, product, aliasCount, subcategoryKey }: {
+// Outside demo with an `itemId` (Phase 4) the sheet edits that stored line: name and price are saved, and a
+// changed product or subcategory becomes a manual alias applied to every item with the same name.
+export function ItemEdit({ name: initialName, priceCents: initialPriceCents, product, aliasCount, subcategoryKey, itemId }: {
   name?: string;
   priceCents?: number;
   product?: string;
   aliasCount?: number;
   subcategoryKey?: SubcategoryKey;
+  itemId?: number;
+  receiptId?: number;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { closeSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { closeSheet, showToast: toast } = useOverlay();
+  // Demo (and the bare sheet): the prototype's toast; a stored line saves first.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
+  const real = !demo && itemId != null;
+  const { data: ctx } = useItemEditContext(real ? itemId : undefined);
+  const save = useSaveItem();
   const [name, setName] = useState(initialName ?? (demo ? t('kipfilet-600g', lang) : ''));
   const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents ?? (demo ? 649 : null));
   const [productText, setProductText] = useState(product ?? (demo ? 'kipfilet' : ''));
-  const [sub, setSub] = useState<SubcategoryKey | null>(subcategoryKey ?? (demo ? 'vlees-vis' : null));
-  const shownAliases = aliasCount ?? (demo ? 2 : null);
+  const [picked, setSub] = useState<SubcategoryKey | null>(subcategoryKey ?? (demo ? 'vlees-vis' : null));
+  // A stored line starts on its own subcategory once the context has loaded.
+  const storedSub = keyOfSubcategory(ctx?.subcategory);
+  const sub = picked ?? storedSub;
+  const shownAliases = aliasCount ?? (demo ? 2 : real && ctx && ctx.aliasCount > 0 ? ctx.aliasCount : null);
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('artikel-opgeslagen', lang)); }} />);
+  async function onSave() {
+    closeSheet();
+    if (!real) return showToast(t('artikel-opgeslagen', lang));
+    const canonical = productText.trim();
+    const changed = canonical !== (product ?? '') || sub !== storedSub;
+    const correction = changed && canonical && sub ? { product: { canonical, subcategory: SUBCATEGORY_NAME[sub] } } : {};
+    try {
+      await save.mutateAsync({ id: itemId!, name: name.trim(), lineTotalCents: priceCents ?? 0, ...correction });
+      toast(t('artikel-opgeslagen', lang));
+    } catch (e) {
+      log.error('receipt.item save failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+
+  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
@@ -76,9 +110,9 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
           ))}
         </View>
       </FieldShell>
-      {demo && (
+      {(demo || (real && ctx && ctx.sameName > 0)) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang)}
+          {demo ? t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang) : alsoAppliedToEarlier(ctx!.sameName, lang)}
         </Txt>
       )}
     </>

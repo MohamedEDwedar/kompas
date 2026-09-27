@@ -3,7 +3,7 @@
 // Each composer builds the Dutch source and hands it to tr(); the matching rule lives in
 // the prototype (prototype/parts/9-i18n.html, 10-extra-i18n.html) and is exported to
 // i18n/patterns.json. Dutch plurals are decided here — a regex replacement cannot.
-import { tr, isolateAmounts } from './index';
+import { t, tr, isolateAmounts } from './index';
 import { useSession, type Lang } from '@/state/session';
 import { formatCents } from '@/lib/money';
 
@@ -203,6 +203,11 @@ export const tapItemToCorrect = (lang?: Lang) => tr('· tik een artikel om te co
 // merchant/amount; degrades to a partial token pass for any other pair, same tradeoff as linkedTo above.
 export const receiptSavedLinked = (merchant: string, cents: number, lang?: Lang) =>
   tr(`Bon opgeslagen, gekoppeld aan ${merchant} ${formatCents(cents)}`, lang);
+
+// Sheet/ItemEdit's note under the product field: the other items with the same normalised name that the
+// correction also changes. One has its own sentence; the demo's "3" is a dictionary literal.
+export const alsoAppliedToEarlier = (n: number, lang?: Lang) =>
+  n === 1 ? t('wordt-ook-toegepast-op-1-eerder-artikel-met-deze', lang) : tr(`Wordt ook toegepast op ${n} eerdere artikelen met dezelfde naam.`, lang);
 
 // Task 11 (Weekly review meta, "7 – 13 sep"). Same-month range: `startDay` is the bare day-of-month
 // (the prototype drops the repeated month name), `endLabel` the full Dutch-source day label

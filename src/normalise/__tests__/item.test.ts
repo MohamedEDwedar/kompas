@@ -6,6 +6,8 @@ test('name normalisation', () => {
   expect(nameNorm('Bananen  1kg')).toBe('bananen');
   expect(nameNorm('Crème fraîche 125 ml')).toBe('creme fraiche');
   expect(nameNorm('VRS SLAGROOM VV 6ST')).toBe('vers slagroom volle');
+  expect(nameNorm('3 x CHIPS PAPRIKA')).toBe('chips paprika');
+  expect(nameNorm('2X Cola zero')).toBe('cola zero');
 });
 test('quantity extraction', () => {
   expect(extractQuantity('Bananen 1kg')).toEqual({ quantity: 1, unit: 'kg' });

@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { useEffect, type PropsWithChildren } from 'react';
 import { useSession, isScanCameraState, type Lang, type ThemeMode } from '@/state/session';
+import { useScanFlow, isLiveScanFrame } from '@/state/scanFlow';
 import { dirOf } from '@/i18n';
 import { useTheme, DIM_35 } from '@/lib/theme';
 import { log } from '@/lib/log';
@@ -131,7 +132,9 @@ export function Shell({ dir, children }: PropsWithChildren<{ dir: 'ltr' | 'rtl' 
   const scanState = useSession((s) => s.state);
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const cameraFullBleed = pathname === '/scan' && isScanCameraState(scanState);
+  const demo = useSession((s) => s.demo);
+  const scanPhase = useScanFlow((s) => s.phase);
+  const cameraFullBleed = pathname === '/scan' && isScanCameraState(scanState) && !(!demo && isLiveScanFrame(scanPhase));
   // The space above the header is the device's safe-area inset, not padding we chose: on this Pixel 7
   // profile it is 51.8dp because the punch-hole camera sits above the 24dp status bar. Android reports
   // StatusBar.currentHeight as the same value, so there is nothing narrower to use — measured, not

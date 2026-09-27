@@ -37,6 +37,12 @@ jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday')
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+// Phase 4: ItemEdit and LinkReceipt store through these outside demo (the repos have their own tests).
+const mockSaveItem = jest.fn(async (_v: unknown) => ({ reapplied: 0 }));
+const mockLink = jest.fn(async (_v: unknown) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }) }));
+const mockItemContext = jest.fn((_id: number | undefined) => ({ data: undefined as unknown }));
+jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | undefined) => mockItemContext(id) }));
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
@@ -614,4 +620,46 @@ test('outside demo CategoryPicker saves the pick through useSetCategory and toas
   await fireEvent.press(getByText('Clothing'));
   expect(mockSetCategory).toHaveBeenCalledWith({ txId: 101, categoryId: 6, applyToEarlier: true });
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 3 earlier transactions'));
+});
+
+// Phase 4: outside demo ItemEdit edits one stored line.
+test('outside demo ItemEdit shows the line, its alias count and the same-named items, and saves a correction', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Vlees & vis', aliasCount: 2, sameName: 3 } });
+  const { getByText, getByLabelText } = await renderSheet(<ItemEdit itemId={7} receiptId={1} name="KIPFILET 600G" priceCents={649} product="kipfilet" />);
+  expect(mockItemContext).toHaveBeenCalledWith(7);
+  expect(getByText('2 aliases')).toBeTruthy();
+  expect(getByText('Also applied to 3 earlier items with the same name.')).toBeTruthy();
+  await fireEvent.changeText(getByLabelText('Product'), 'kippendij');
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 7, name: 'KIPFILET 600G', lineTotalCents: 649, product: { canonical: 'kippendij', subcategory: 'Vlees & vis' } });
+  expect(useOverlay.getState().toast?.text).toBe('Item saved');
+});
+
+test('outside demo ItemEdit without a product change saves only the name and price', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Fruit', aliasCount: 1, sameName: 0 } });
+  const { getByText, queryByText } = await renderSheet(<ItemEdit itemId={8} receiptId={1} name="Bananen" priceCents={179} product="banaan" />);
+  expect(queryByText(/earlier item/)).toBeNull();
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 8, name: 'Bananen', lineTotalCents: 179 });
+});
+
+test('outside demo ItemEdit: picking another subcategory is a correction too', async () => {
+  mockSaveItem.mockClear();
+  mockItemContext.mockReturnValue({ data: { subcategory: 'Fruit', aliasCount: 1, sameName: 0 } });
+  const { getByText } = await renderSheet(<ItemEdit itemId={8} receiptId={1} name="Bananen" priceCents={179} product="banaan" />);
+  await fireEvent.press(getByText('Vegetables'));
+  await fireEvent.press(getByText('Save'));
+  expect(mockSaveItem).toHaveBeenCalledWith({ id: 8, name: 'Bananen', lineTotalCents: 179, product: { canonical: 'banaan', subcategory: 'Groente' } });
+});
+
+test('outside demo LinkReceipt from a transaction lists receipts around its date and links one', async () => {
+  mockLink.mockClear();
+  (useUnlinkedReceipts as jest.Mock).mockClear();
+  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDateNl="24 aug" />);
+  expect(useUnlinkedReceipts).toHaveBeenCalledWith('2026-08-24', 3);
+  await fireEvent.press(getByText('Jumbo, 8 items'));
+  expect(mockLink).toHaveBeenCalledWith({ receiptId: expect.any(Number), transactionId: 5 });
+  expect(useOverlay.getState().toast?.text).toBe('Receipt linked');
 });

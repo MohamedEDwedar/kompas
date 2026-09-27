@@ -147,7 +147,7 @@ test('getReceipt returns the Lidl receipt with its 11 items', async () => {
   const receipt = await getReceipt(db, 1);
   expect(receipt?.merchant).toBe('Lidl');
   expect(receipt?.items).toHaveLength(11);
-  expect(receipt?.items[8]).toEqual({ name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -50, discount: true });
+  expect(receipt?.items[8]).toMatchObject({ name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -50, discount: true });
 });
 
 test('getReceipt returns null for a missing id', async () => {

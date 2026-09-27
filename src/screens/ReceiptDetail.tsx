@@ -13,6 +13,8 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReceipt } from '@/hooks/useReceipt';
+import { useDeleteReceipt } from '@/hooks/useReceiptWrites';
+import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
 import { t, tr } from '@/i18n';
 import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
@@ -34,9 +36,23 @@ export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { openDialog, closeDialog, showToast: toast } = useOverlay();
+  // The demo's toast; outside demo (Phase 4) the receipt is deleted first.
   const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
+  const del = useDeleteReceipt();
+  async function onDelete() {
+    closeDialog();
+    if (demo) return showToast(t('bon-verwijderd', lang));
+    try {
+      await del.mutateAsync(receipt!.id);
+      router.back();
+      toast(t('bon-verwijderd', lang));
+    } catch (e) {
+      log.error('receipt.delete failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
   const { data: receipt } = useReceipt(Number(id));
   const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
 
@@ -116,7 +132,7 @@ export function ReceiptDetail({ id }: { id: string }) {
             body: itemsDisappear(productCount, lang),
             actions: [
               { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('verwijderen', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(t('bon-verwijderd', lang)); } },
+              { label: t('verwijderen', lang), variant: 'danger', onPress: () => { void onDelete(); } },
             ],
           })}
         />

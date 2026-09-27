@@ -22,6 +22,7 @@ export function nameNorm(raw: string): string {
   return raw
     .normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .replace(/^\s*\d+\s*x\s+/, '') // a count prefix: "3 x CHIPS"
     .replace(SIZE_ALL, ' ')
     .replace(/[^a-z0-9&\- ]/g, ' ')
     .split(/\s+/).filter(Boolean)

@@ -13,6 +13,8 @@ import { t } from '@/i18n';
 import { receiptItems, receiptSource, receiptsNear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useLinkReceipt } from '@/hooks/useReceiptWrites';
+import { log } from '@/lib/log';
 
 // A receipt's source enum -> the Dutch word for the row subtitle ("23 aug · foto" / "26 aug · Lidl
 // Plus", prototype/parts/5b-extra-sheets.html:22-23) — the two the demo actually seeds; ah/jumbo fall
@@ -23,16 +25,32 @@ const SOURCE_WORD: Record<string, string> = { photo: 'foto', lidl: 'Lidl Plus', 
 // date. aroundDateNl/days default to the demo's own values (± 3 days around 24 Aug, the Huur commitment's
 // "Koppel bon" button) since the visual gate opens this sheet with no transaction context — in demo only:
 // outside demo, without the transaction's own date the "near" line is left out.
-export function LinkReceipt({ aroundDateNl: aroundProp, days = 3 }: { aroundDateNl?: string; days?: number }) {
+// Outside demo, opened from a transaction (Phase 4): the unlinked receipts within ±days of its date, and a
+// tap links that receipt to it.
+export function LinkReceipt({ aroundDateNl: aroundProp, days = 3, transactionId, aroundDate }: { aroundDateNl?: string; days?: number; transactionId?: number; aroundDate?: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const aroundDateNl = aroundProp ?? (demo ? '24 aug' : null);
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { closeSheet, showToast: toast } = useOverlay();
+  // Demo (and the bare sheet): the prototype's toast; from a real transaction the link is stored first.
   const showToast = useActionToast();
-  const { data: receipts } = useUnlinkedReceipts();
+  const real = !demo && transactionId != null;
+  const link = useLinkReceipt();
+  const { data: receipts } = useUnlinkedReceipts(real ? aroundDate : undefined, days);
+
+  async function onPick(receiptId: number) {
+    closeSheet();
+    if (!real) return showToast(t('bon-gekoppeld', lang));
+    try {
+      await link.mutateAsync({ receiptId, transactionId: transactionId! });
+      toast(t('bon-gekoppeld', lang));
+    } catch (e) {
+      log.error('receipt.link failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
 
   return (
     <>
@@ -42,7 +60,7 @@ export function LinkReceipt({ aroundDateNl: aroundProp, days = 3 }: { aroundDate
         {(receipts ?? []).map((r, i) => (
           <Press
             key={r.id}
-            onPress={() => { closeSheet(); showToast(t('bon-gekoppeld', lang)); }}
+            onPress={() => { void onPick(r.id); }}
             style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }, i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
           >
             <Icon name="receipt" color={color['ink-2']} />
