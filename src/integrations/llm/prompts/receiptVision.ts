@@ -1,3 +1,5 @@
+import type { ChatMessage } from '../types';
+
 // Build spec §27.3, verbatim.
 export const RECEIPT_VISION_PROMPT = {
   version: 'receiptVision@v1',
@@ -14,3 +16,16 @@ Conventions:
 - If any line is unreadable, still include it with name "<onleesbaar>" and your best price guess, and lower confidence.
 Return only JSON matching the schema.`,
 } as const;
+
+// Data minimisation (§4.2): the model gets the image(s) and the instruction, nothing else.
+export function buildVisionMessages(base64Images: string[], retryHint?: string): ChatMessage[] {
+  const text = [
+    'Transcribe this receipt.',
+    base64Images.length > 1 ? 'These are two overlapping photos of one long receipt; merge and dedupe the overlap.' : '',
+    retryHint ?? '',
+  ].filter(Boolean).join(' ');
+  return [
+    { role: 'system', content: RECEIPT_VISION_PROMPT.system },
+    { role: 'user', content: [{ type: 'text', text }, ...base64Images.map((b) => ({ type: 'image_url' as const, image_url: { url: `data:image/jpeg;base64,${b}` } }))] },
+  ];
+}
