@@ -288,3 +288,18 @@ test('slider field does not invert in LTR but inverts in RTL', async () => {
 
   await act(async () => { useSession.setState({ lang: prevLang }); });
 });
+
+// Since the font change (Manrope / Noto Sans Arabic, 24 Sep 2026) CSS `normal` line height measures
+// 19 / 17 px at 14 / 12 px in Latin and 29 / 25 px in Arabic (live prototype, fonts loaded).
+test('table text uses the new fonts\' normal line heights', async () => {
+  const table = <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420' }]]} />;
+  const lh = (el: { props: Record<string, unknown> }) => (StyleSheet.flatten(el.props.style as object) as { lineHeight?: number }).lineHeight;
+  useSession.setState({ lang: 'en' });
+  const en = await render(table);
+  expect(lh(en.getByText('Categorie'))).toBe(17);
+  expect(lh(en.getByText('Boodschappen'))).toBe(19);
+  useSession.setState({ lang: 'ar' });
+  const ar = await render(table);
+  expect(lh(ar.getAllByText(/.+/)[0])).toBe(25);
+  useSession.setState({ lang: 'en' });
+});

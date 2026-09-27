@@ -86,3 +86,9 @@ test('MonthStrip colours the dot by on/income, and leaves off months on the rule
   const dots = getAllByTestId('month-dot').map((el) => el.props.style.backgroundColor);
   expect(new Set(dots).size).toBe(3); // off, on, on+income are all visually distinct
 });
+
+// `.bar-share{width:64px}` since the 24 Sep 2026 redesign.
+test('BarShare is a 64 px track', async () => {
+  const { getByTestId } = await render(<BarShare fraction={0.5} />);
+  expect(StyleSheet.flatten(getByTestId('barshare-fill').parent!.props.style).width).toBe(64);
+});

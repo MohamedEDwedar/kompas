@@ -5,7 +5,9 @@ import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { CycleBars } from '@/components/charts/CycleBars';
 import { List } from '@/components/List';
-import { ListRow } from '@/components/ListRow';
+import { RankedRow } from '@/components/RankedRow';
+import { Card } from '@/components/Card';
+import { initials } from '@/components/Avatar';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -25,41 +27,60 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   if (!model) return null;
 
   const cat = categoryColor(categoryKey);
+  const storesTotal = model.stores.reduce((a, x) => a + x.cents, 0);
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('inzicht', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{model.label}</Txt>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
-          <MoneyText cents={model.spentCents} size="l" whole />
-          <Txt style="meta" color={color['ink-2']}>{thisPeriodDays(model.cycle.elapsed, model.cycle.days, lang)}</Txt>
+        {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: cat }} />
+          <Txt style="title">{model.label}</Txt>
         </View>
+        <View style={{ marginTop: 4, alignItems: 'flex-start' }}>
+          <MoneyText cents={model.spentCents} size="xl" whole />
+        </View>
+        <Txt style="meta" color={color['ink-2']}>{thisPeriodDays(model.cycle.elapsed, model.cycle.days, lang)}</Txt>
 
-        <CycleBars
-          values={model.series}
-          max={model.seriesMax}
-          currentIndex={model.series.length - 1}
-          currentColor={cat}
-          // 1-head.html .bars12 i.cur: the groceries bar ends on --cat-boodschappen-deep; no other category
-          // has a chart in the prototype, so theirs stays a flat bar in their own colour.
-          currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
-          median={model.medianCents != null ? model.medianCents / 100 : undefined}
-          reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
-        />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-          <Txt style="small" color={color['ink-2']}>{tr(model.axisStartNl, lang)}</Txt>
-          <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
-        </View>
-        {model.medianCents != null && model.referenceCents != null && (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{demo ? t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
-        )}
+        <Card padded={false} style={{ marginTop: 16, paddingTop: 6, paddingHorizontal: 16, paddingBottom: 14 }}>
+          <CycleBars
+            values={model.series}
+            max={model.seriesMax}
+            currentIndex={model.series.length - 1}
+            currentColor={cat}
+            // 1-head.html .bars12 i.cur: the groceries bar ends on --cat-boodschappen-deep; no other category
+            // has a chart in the prototype, so theirs stays a flat bar in their own colour.
+            currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
+            median={model.medianCents != null ? model.medianCents / 100 : undefined}
+            medianLabel={model.medianCents != null ? tr(`mediaan ${formatCents(model.medianCents, { whole: true })}`, lang) : undefined}
+            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisStartNl, lang)}</Txt>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
+          </View>
+          {model.medianCents != null && model.referenceCents != null && (
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
+          )}
+        </Card>
 
         <SectionHeader title={t('winkels-deze-periode', lang)} />
         <List card>
-          {model.stores.map((s) => (
-            <ListRow key={s.name} title={s.name} sub={visits(s.visits, lang)} right={<MoneyText cents={s.cents} size="m" />} />
-          ))}
+          {model.stores.map((s) => {
+            const share = storesTotal > 0 ? s.cents / storesTotal : 0;
+            return (
+              <RankedRow
+                key={s.name}
+                name={s.name}
+                avatarInitials={initials(s.name)}
+                avatarKey={categoryKey}
+                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${Math.round(share * 100)} %` }}
+                amountCents={s.cents}
+                chevron={false}
+              />
+            );
+          })}
         </List>
       </ScrollView>
     </View>

@@ -64,3 +64,14 @@ test('in Arabic the composed legend is translated too', async () => {
   const { queryByText } = await renderScreen(baseModel({ medianCents: 31000, referenceCents: 40000 }), 'ar');
   expect(queryByText(/Doorgetrokken/)).toBeNull();
 });
+
+// Redesign (prototype insights-category.html, 24 Sep 2026): the chart on a card with its median chip, and
+// shop rows with an avatar and a share bar ("5 visits · 54 %").
+test('shows the median chip and shop rows with avatars and their share of the category', async () => {
+  const { getByText, getAllByTestId } = await renderScreen(baseModel());
+  expect(getByText('median € 540')).toBeTruthy();
+  expect(getByText('AH')).toBeTruthy();
+  expect(getByText('5 visits · 54 %')).toBeTruthy();
+  expect(getByText('1 visit · 10 %')).toBeTruthy();
+  expect(getAllByTestId('barshare-fill')).toHaveLength(3);
+});

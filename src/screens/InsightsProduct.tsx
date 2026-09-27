@@ -62,8 +62,9 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
             <KvRow
               key={k}
               minHeight={44}
-              k={<Txt style="meta">{k}</Txt>}
-              v={i === KILOPRIJS_NU_INDEX ? <MoneyText cents={m.kiloprijsNuCents} size="m" /> : <Txt style="meta" color={color['ink-2']}>{v}</Txt>}
+              // `.kv .k` (ink-2, KvRow's own key colour) and a `.t-meta` value in ink.
+              k={k}
+              v={i === KILOPRIJS_NU_INDEX ? <MoneyText cents={m.kiloprijsNuCents} size="m" /> : <Txt style="meta">{v}</Txt>}
             />
           ))}
         </Card>
@@ -78,9 +79,10 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
               color={categoryColor(s.colorKey)}
               actualFraction={s.fraction}
               amount={
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                  <LtrText weight="600">{s.perKg}</LtrText>
-                  <Txt style="meta" color={color['ink-2']}>{' /kg'}</Txt>
+                // `.barpair .amt`: 14/20 ink-2, the price bold in ink.
+                <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                  <LtrText weight="600" textStyle={{ fontSize: 14, lineHeight: 20 }}>{s.perKg}</LtrText>
+                  <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{' /kg'}</Txt>
                 </View>
               }
             />
