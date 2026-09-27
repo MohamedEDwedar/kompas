@@ -82,6 +82,10 @@ export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledC
     return { id: r.id, kind: r.kind, severity: (r.severity as Severity) ?? 'info', scheduleAt: r.scheduledFor!, route: route ?? null, payload };
   });
 }
+/** Unshown scheduled alerts whose dedupe key starts with `keyPrefix` (e.g. a contract's reminders after an edit). */
+export async function dropPendingAlerts(db: Db, keyPrefix: string, now: Date): Promise<void> {
+  await db.delete(alerts).where(and(like(alerts.dedupeKey, `${keyPrefix}%`), isNull(alerts.acknowledgedAt), gte(alerts.scheduledFor, localStamp(now))));
+}
 export async function setNotificationIds(db: Db, pairs: { id: number; notificationId: string | null }[]): Promise<void> {
   for (const p of pairs) await db.update(alerts).set({ notificationId: p.notificationId }).where(eq(alerts.id, p.id));
 }

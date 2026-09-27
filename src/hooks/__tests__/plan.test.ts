@@ -223,7 +223,7 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
 });
 test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html Screen/PlanContracts)', () => {
   const v = fixtureViews(fixture);
-  const m = buildContracts({ now: DEMO_NOW, lang: 'nl', contracts: v.contracts, alerts: v.alerts });
+  const m = buildContracts({ now: DEMO_NOW, lang: 'nl', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(m.meta).toBe('5 contracten · 1 loopt binnenkort af');
   expect(m.contracts.map((c) => [c.label, c.kind, c.kindLabel, c.endingChip, c.meta])).toEqual([
     ['Energie · Eneco', 'energie', 'Energie', 'loopt af 1 mrt', '€ 145 per maand · opzegtermijn 30 dagen'],
@@ -234,7 +234,7 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
   ]);
   // R3 fix #2. "Mobiel · Odido" / kind "telefoon" translates to "Phone" (task-5-fix1.md's report wrongly
   // called this a "Phone (en)" test that already existed — task-5-fix2.md fix #2 — this is the real one.
-  const en = buildContracts({ now: DEMO_NOW, lang: 'en', contracts: v.contracts, alerts: v.alerts });
+  const en = buildContracts({ now: DEMO_NOW, lang: 'en', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(en.contracts.map((c) => [c.label, c.kindLabel])).toEqual([
     ['Energy · Eneco', 'Energy'],
     ['Health insurance · CZ', 'Health'],
@@ -243,7 +243,7 @@ test('contracts, in the prototype order (prototype/parts/4b-extra-screens.html S
     ['Car insurance · ANWB', 'Insurance'],
   ]);
   // task-5-fix3.md item 1.
-  const ar = buildContracts({ now: DEMO_NOW, lang: 'ar', contracts: v.contracts, alerts: v.alerts });
+  const ar = buildContracts({ now: DEMO_NOW, lang: 'ar', demo: true, contracts: v.contracts, alerts: v.alerts });
   expect(ar.contracts.map((c) => [c.label, c.kindLabel])).toEqual([
     ['الطاقة · Eneco', 'الطاقة'],
     ['التأمين الصحي · CZ', 'الصحة'],

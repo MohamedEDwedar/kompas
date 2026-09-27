@@ -14,6 +14,9 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 // A real (migrated, non-demo) database: the screen reads and writes its own settings rows.
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+// Outside demo a change asks for a reschedule; the platform adapter is not what this screen test is about.
+const mockReschedule = jest.fn();
+jest.mock('@/services/notifications/Scheduler', () => ({ requestReschedule: (...a: unknown[]) => mockReschedule(...a) }));
 
 beforeEach(() => {
   jest.useFakeTimers();

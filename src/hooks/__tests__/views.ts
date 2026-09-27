@@ -216,6 +216,7 @@ export function fixtureViews(f: Fixture) {
       endDate: c.endDate ?? null,
       noticeDays: c.noticeDays ?? 30, // schema default
       notes: c.notes ?? null,
+      commitmentId: c.commitmentId ?? null,
     };
   });
 

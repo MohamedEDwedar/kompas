@@ -67,7 +67,7 @@ export function PlanContracts() {
         <View style={{ marginTop: 16 }}>
           <List card>
             {model.contracts.map((c) => (
-              <ContractRow key={c.id} c={c} onPress={() => openSheet('contract')} />
+              <ContractRow key={c.id} c={c} onPress={() => openSheet('contract', c.edit ? { edit: c.edit } : undefined)} />
             ))}
           </List>
         </View>

@@ -376,6 +376,15 @@ export const endsOn = (dayLabel: string, lang?: Lang) => tr(`loopt af ${dayLabel
 // "opzegtermijn 30 dagen" / "overstappen 12 nov – 31 dec" / "maandelijks opzegbaar" / "loopt af 1 jun" —
 // each a literal prototype string with no shared formula across all five, task-5-fix1.md ruling R4).
 export const perMonthNote = (amount: string, noteNl: string, lang?: Lang) => tr(`${amount} per maand · ${noteNl}`, lang);
+// Phase 6a Task 10 (F24): a real contract's second line, composed from its own dates (the five shapes above).
+// The amount prefix is left off when no fixed cost is linked. Day labels are Dutch-source (formatDay 'nl').
+const contractLine = (amount: string | null, noteNl: string, lang?: Lang) => tr(amount ? `${amount} per maand · ${noteNl}` : noteNl, lang);
+export const contractNotice = (amount: string | null, days: number, lang?: Lang) => contractLine(amount, `opzegtermijn ${days} dagen`, lang);
+export const contractSwitch = (amount: string | null, from: string, to: string, lang?: Lang) => contractLine(amount, `overstappen ${from} – ${to}`, lang);
+export const contractEndsNotice = (amount: string | null, day: string, days: number, lang?: Lang) => contractLine(amount, days > 0 ? `loopt af ${day}, opzegtermijn ${days} dagen` : `loopt af ${day}`, lang);
+export const contractMonthly = (amount: string | null, lang?: Lang) => contractLine(amount, 'maandelijks opzegbaar', lang);
+// Sheet/ContractEdit's info line (5b-extra-sheets.html): the two reminders of contractAlertDates.
+export const contractReminderLine = (deadlineDay: string, lang?: Lang) => tr(`Melding 14 dagen vóór de opzegdeadline (${deadlineDay}) en op de dag zelf.`, lang);
 
 // PlanIncome's primary-source subtitle ("maandelijks, 24e", prototype/parts/4b-extra-screens.html:173).
 // A dictionary literal for the demo's own day (added via the design-change path, task-5-fix1.md ruling

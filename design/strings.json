@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T11:03:21.304Z",
+  "generated": "2026-09-27T11:18:27.613Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 985,
+  "count": 987,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4495,6 +4495,16 @@
       "en": "Enter an amount.",
       "ar": "أدخل مبلغًا."
     },
+    "vul-een-aanbieder-in": {
+      "nl": "Vul een aanbieder in.",
+      "en": "Enter a provider.",
+      "ar": "أدخل مزوّدًا."
+    },
+    "vul-een-datum-in-als-1-3-2027": {
+      "nl": "Vul een datum in als 1-3-2027.",
+      "en": "Enter a date like 1-3-2027.",
+      "ar": "أدخل تاريخًا مثل 1-3-2027."
+    },
     "potje": {
       "nl": "Potje",
       "en": "Pot",
@@ -5326,6 +5336,81 @@
       "source": "/^Nog (\\d+) dagen tot salaris\\.$/",
       "en": "$1 days to payday.",
       "ar": "متبقٍ $1 يومًا حتى الراتب."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · opzegtermijn ([3-9]|10) dagen$/",
+      "en": "$1 per month · $2 days notice",
+      "ar": "$1 شهريًا · مهلة إلغاء $2 أيام"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · opzegtermijn (\\d+) dagen$/",
+      "en": "$1 per month · $2 days notice",
+      "ar": "$1 شهريًا · مهلة إلغاء $2 يومًا"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · overstappen (\\d{1,2} [a-z]{3}) – (\\d{1,2} [a-z]{3})$/",
+      "en": "$1 per month · switch $2 – $3",
+      "ar": "$1 شهريًا · التبديل $2 – $3"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · loopt af (\\d{1,2} [a-z]{3}), opzegtermijn ([3-9]|10) dagen$/",
+      "en": "$1 per month · ends $2, $3 days notice",
+      "ar": "$1 شهريًا · ينتهي $2، مهلة إلغاء $3 أيام"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · loopt af (\\d{1,2} [a-z]{3}), opzegtermijn (\\d+) dagen$/",
+      "en": "$1 per month · ends $2, $3 days notice",
+      "ar": "$1 شهريًا · ينتهي $2، مهلة إلغاء $3 يومًا"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · loopt af (\\d{1,2} [a-z]{3})$/",
+      "en": "$1 per month · ends $2",
+      "ar": "$1 شهريًا · ينتهي $2"
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per maand · maandelijks opzegbaar$/",
+      "en": "$1 per month · cancel monthly",
+      "ar": "$1 شهريًا · قابل للإلغاء شهريًا"
+    },
+    {
+      "source": "/^opzegtermijn ([3-9]|10) dagen$/",
+      "en": "$1 days notice",
+      "ar": "مهلة إلغاء $1 أيام"
+    },
+    {
+      "source": "/^opzegtermijn (\\d+) dagen$/",
+      "en": "$1 days notice",
+      "ar": "مهلة إلغاء $1 يومًا"
+    },
+    {
+      "source": "/^overstappen (\\d{1,2} [a-z]{3}) – (\\d{1,2} [a-z]{3})$/",
+      "en": "switch $1 – $2",
+      "ar": "التبديل $1 – $2"
+    },
+    {
+      "source": "/^loopt af (\\d{1,2} [a-z]{3}), opzegtermijn ([3-9]|10) dagen$/",
+      "en": "ends $1, $2 days notice",
+      "ar": "ينتهي $1، مهلة إلغاء $2 أيام"
+    },
+    {
+      "source": "/^loopt af (\\d{1,2} [a-z]{3}), opzegtermijn (\\d+) dagen$/",
+      "en": "ends $1, $2 days notice",
+      "ar": "ينتهي $1، مهلة إلغاء $2 يومًا"
+    },
+    {
+      "source": "/^loopt af (\\d{1,2} [a-z]{3})$/",
+      "en": "ends $1",
+      "ar": "ينتهي $1"
+    },
+    {
+      "source": "/^maandelijks opzegbaar$/",
+      "en": "cancel monthly",
+      "ar": "قابل للإلغاء شهريًا"
+    },
+    {
+      "source": "/^Melding 14 dagen vóór de opzegdeadline \\((\\d{1,2} [a-z]{3})\\) en op de dag zelf\\.$/",
+      "en": "Alert 14 days before the notice deadline ($1) and on the day itself.",
+      "ar": "تنبيه قبل 14 يومًا من الموعد النهائي للإلغاء ($1) وفي اليوم نفسه."
     },
     {
       "source": "/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\\d{1,2}:\\d{2})\\.$/",

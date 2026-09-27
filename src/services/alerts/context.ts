@@ -12,6 +12,7 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, paceStatus, projection, type CommitmentRow } from '@/engine/budget';
 import { addDays, daysBetween } from '@/lib/dateMath';
+import { healthInsuranceEnd } from '@/engine/contracts';
 import { amsterdamDay } from '@/lib/dates';
 import type { AlertContext } from './types';
 
@@ -151,7 +152,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     missingCommitments,
     newTransactions,
     wishes,
-    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate, noticeDays: c.noticeDays, kind: c.kind })),
+    // Health insurance without an end date runs to 31 December (§15.10).
+    contracts: contractRows.map((c) => ({ id: c.id, label: c.label, endDate: c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(now) : null), noticeDays: c.noticeDays, kind: c.kind })),
     liabilities: liabilityRows,
     calendar,
     bankSessions,
