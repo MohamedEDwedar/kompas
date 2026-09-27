@@ -22,6 +22,7 @@ import { useSession, type Lang, type ThemeMode } from '@/state/session';
 import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
+import type { BackupEntry } from '@/services/backup/BackupService';
 
 const theme = () => useSession.getState().theme;
 const brand = () => color[theme()].brand;
@@ -440,28 +441,34 @@ export function backupModel(lang: Lang): BackupModel {
 }
 // Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
 // passphrase "ingesteld" once set, the receipts switch the stored choice (off by default, owner decision
-// #6), and the history the last backup made (Phase 1 lists the folder's files). Unset reads "Nog niets".
+// #6). The history is the folder's own backups (Phase 1 Task 10's listBackups, newest first, the last 5 per
+// §5.29); before the folder has been listed, the last backup this phone made. Unset reads "Nog niets".
 const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
-export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang): BackupModel {
+const HISTORY = 5;
+export function backupLabel(iso: string, now: Date, lang: Lang): string {
+  return backupWhen(relativeDay(amsterdamDay(new Date(iso)), now, 'nl'), formatTime(iso), lang);
+}
+export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, backups?: BackupEntry[]): BackupModel {
   const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
   const nothing = t('nog-niets', lang);
-  const day = lastAt ? relativeDay(amsterdamDay(new Date(lastAt)), now, 'nl') : null;
-  const lastNl = lastAt && day ? backupWhen(day, formatTime(lastAt), 'nl') : null;
+  const history = backups?.length
+    ? backups.slice(0, HISTORY).map((b) => ({ label: backupLabel(b.createdAt, now, lang), size: mb(b.bytes) }))
+    : lastAt ? [{ label: backupLabel(lastAt, now, lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [];
   return {
     folder: folderUri ? decodeURIComponent(folderUri).split(/[/:]/).filter(Boolean).pop() ?? folderUri : nothing,
     folderSet: !!folderUri,
     passphrase: passphraseSet ? t('ingesteld', lang) : nothing,
     includeReceipts: includeImages,
-    history: lastAt && day ? [{ label: backupWhen(day, formatTime(lastAt), lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [],
-    restoreFromNl: lastNl,
+    history,
+    restoreFromNl: lastAt ? backupLabel(lastAt, now, 'nl') : null,
   };
 }
-export function useBackup(): BackupModel | undefined {
+export function useBackup(backups?: BackupEntry[]): BackupModel | undefined {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const snap = useSettingsSnapshot();
-  return demo ? backupModel(lang) : snap && realBackupModel(snap, now, lang);
+  return demo ? backupModel(lang) : snap && realBackupModel(snap, now, lang, backups);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -520,7 +527,8 @@ export function useNotificationSettings(): NotificationSettingsModel | undefined
 // Diagnostics (prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics)
 // ---------------------------------------------------------------------------------------------
 // Demo rows only; src/hooks/useDiagnostics.ts serves a real database from `sync_runs` (closeout #57).
-export interface DiagnosticsModel { requestsToday: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
+// `aiCalls`: the AI calls this month (Phase 1 Task 11), real data only — the demo state has none.
+export interface DiagnosticsModel { requestsToday: string; aiCalls?: string; runs: { job: string; sub: string; status: 'ok' | 'error' }[] }
 export function diagnosticsModel(lang: Lang): DiagnosticsModel {
   return {
     requestsToday: t('bankverzoeken-vandaag-2-van-4', lang),

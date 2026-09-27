@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>CAMT053-1</MsgId><CreDtTm>2026-09-13T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>1</Id><Acct><Id><IBAN>NL00ABNA0000001234</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1812.40</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-12</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">8.99</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-11</Dt></BookgDt><ValDt><Dt>2026-09-11</Dt></ValDt>
+        <AddtlNtryInf>DISNEY PLUS AMSTERDAM NLD Apple Pay</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

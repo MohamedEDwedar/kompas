@@ -292,6 +292,17 @@ export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API-sleutel (${p
 // Settings → Diagnose on real data (closeout #57). Both have a patterns.json rule
 // (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
 export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bankverzoeken vandaag: ${used} van ${cap}`, lang);
+// Settings → Import's count line ("1.842 nieuw, 0 dubbel, 2 rekeningen"); the new count takes a thousands dot.
+const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const importCounts = (newCount: number, dupCount: number, accounts: number, lang?: Lang) =>
+  tr(`${thousands(newCount)} nieuw, ${dupCount} dubbel, ${accounts} ${plural(accounts, 'rekening', 'rekeningen')}`, lang);
+// AiTest's summary ("47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100"); no price known → "—".
+export const evalSummary = (correct: number, total: number, avgMs: number, costPer100: number | null, lang?: Lang) =>
+  tr(`${correct} van ${total} juist · ${(avgMs / 1000).toFixed(1).replace('.', ',')} s gemiddeld · ${costPer100 == null ? '—' : `€ ${costPer100.toFixed(3).replace('.', ',')}`} per 100`, lang);
+// Back-up → "Nu back-uppen" toast ("Back-up gemaakt, 4,2 MB"): decimal megabytes, one decimal, Dutch comma.
+export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
+// Diagnose's AI line ("AI-aanroepen deze maand: 12 · 3.400 tokens"); the token count takes a thousands dot.
+export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI-aanroepen deze maand: ${calls} · ${thousands(tokens)} tokens`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
 
 // Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant

@@ -49,9 +49,9 @@ test('Today on an empty database is the first-run state with the data-driven ban
   expect([m.hero, m.cycle]).toEqual([null, null]);
   expect(m.latest).toEqual([]);
   expect(m.sync.state).toBe('never');
-  // import + payday + bank; no "confirm your fixed costs" while nothing waits for confirmation, and none
-  // of the demo's literal subs ("Gevonden: € 3.300 op de 24e", "14 gevonden").
-  expect(m.banners.map((b) => b.route ?? b.sheet)).toEqual(['/settings/import', 'income', '/settings/banks']);
+  // import + payday + bank + backup (phone, Phase 1 Task 10); no "confirm your fixed costs" while nothing
+  // waits for confirmation, and none of the demo's literal subs ("Gevonden: € 3.300 op de 24e", "14 gevonden").
+  expect(m.banners.map((b) => b.route ?? b.sheet)).toEqual(['/settings/import', 'income', '/settings/banks', '/settings/backup']);
   expect(m.banners[1].sub).toBeUndefined();
 });
 
@@ -60,13 +60,19 @@ test('Today with transactions but no payday is the no-payday state; with a payda
   const noPayday = await dataOf(useToday);
   expect(noPayday.setup).toBe(false);
   expect(noPayday.paydayBanner).toBe(true);
-  expect(noPayday.banners.map((b) => [b.sheet, b.sub])).toEqual([['income', undefined]]);
+  expect(noPayday.banners.map((b) => [b.sheet ?? b.route, b.sub])).toEqual([['income', undefined], ['/settings/backup', 'Na 7 dagen verplicht']]);
   expect(noPayday.latest).toHaveLength(1);
 
   await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: '2026-09-01T00:00:00.000Z' });
   const data = await dataOf(useToday);
   expect([data.setup, data.paydayBanner]).toEqual([false, false]);
-  expect(data.banners).toEqual([]);
+  // Only the backup banner stays, until a folder and a passphrase are set.
+  expect(data.banners.map((b) => b.route)).toEqual(['/settings/backup']);
+  await mockDb.insert(settings).values([
+    { key: 'backup.folderUri', value: '"content://x"', updatedAt: 'x' },
+    { key: 'backup.passphraseSet', value: 'true', updatedAt: 'x' },
+  ]);
+  expect((await dataOf(useToday)).banners).toEqual([]);
   expect(data.hero).not.toBeNull();
 });
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>CAMT053-1</MsgId><CreDtTm>2026-09-13T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>1</Id><Acct><Id><IBAN>NL00ABNA0000001234</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1812.40</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-12</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">52.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-10</Dt></BookgDt><ValDt><Dt>2026-09-10</Dt></ValDt>
+        <AcctSvcrRef>ZIGGO0910</AcctSvcrRef>
+        <NtryDtls><TxDtls>
+          <RltdPties><Cdtr><Nm>Ziggo Services BV</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000077777</IBAN></Id></CdtrAcct></RltdPties>
+          <RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Incassant: NL00ZZZ000000000000 Naam: Ziggo Services BV Machtiging: 12345 Omschrijving: Ziggo abonnement september Kenmerk: 2026-09-ZIG</Ustrd></RmtInf>
+        </TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

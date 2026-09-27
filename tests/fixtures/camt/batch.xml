@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>CAMT053-1</MsgId><CreDtTm>2026-09-13T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>1</Id><Acct><Id><IBAN>NL00ABNA0000001234</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1812.40</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-12</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">56.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-10</Dt></BookgDt><ValDt><Dt>2026-09-10</Dt></ValDt>
+        <AcctSvcrRef>BATCH0910</AcctSvcrRef>
+        <NtryDtls>
+          <TxDtls><Amt Ccy="EUR">52.00</Amt><RltdPties><Cdtr><Nm>Ziggo Services BV</Nm></Cdtr></RltdPties><RmtInf><Ustrd>SEPA Incasso Ziggo september</Ustrd></RmtInf></TxDtls>
+          <TxDtls><Amt Ccy="EUR">4.20</Amt><RltdPties><Cdtr><Nm>Coffee Company</Nm></Cdtr></RltdPties><RmtInf><Ustrd>SEPA Incasso Coffee Company</Ustrd></RmtInf></TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

@@ -151,9 +151,27 @@
                  "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. -->
             <div class="t-meta c-over" hidden style="margin-top:6px">Vul een model in.</div>
             <div class="field" hidden><label>Basis-URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Vul een basis-URL in.</div></div>
-            <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label></div>
+            <div class="field"><label>API-sleutel (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label><div class="t-meta c-over" hidden style="margin-top:6px">Sleutel niet geaccepteerd.</div><div class="t-meta c-over" hidden style="margin-top:6px">Aanbieder niet bereikbaar.</div></div>
           </div>
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
+        </div>
+
+        <!-- Phase 1 Task 10 (owner ruling pending, kompas-ui-spec.md §12 #16): §5.29 "passphrase set/change" had no
+             sheet. Set mode (this default state): the passphrase twice and "Onthouden op deze telefoon"; a backup
+             without a remembered passphrase opens this same state with the button "Nu back-uppen". Restore mode shows
+             only the first field with the hidden meta line below, and the button reads "Herstellen". Errors are the `over` inline
+             lines, hidden here. -->
+        <div class="sheet" id="sh-passphrase" hidden data-component="Sheet/Passphrase">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Wachtwoordzin</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.</div>
+            <div class="t-meta ink-2" hidden style="margin-top:4px">Voer de wachtwoordzin van deze back-up in.</div>
+            <div class="field"><label>Wachtwoordzin</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">Minimaal 8 tekens.</div><div class="t-meta c-over" hidden style="margin-top:6px">Verkeerde wachtwoordzin.</div><div class="t-meta c-over" hidden style="margin-top:6px">Dit bestand is geen Kompas-back-up.</div></div>
+            <div class="field"><label>Herhaal wachtwoordzin</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">De wachtwoordzinnen verschillen.</div></div>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Onthouden op deze telefoon</span><span class="switch" role="switch" aria-checked="true"></span></button>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
         </div>
 
         <!-- Dialogs (destructive confirmations, consent) -->

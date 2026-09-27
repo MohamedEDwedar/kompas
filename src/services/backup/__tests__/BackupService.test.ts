@@ -1,0 +1,166 @@
+import Database from 'better-sqlite3';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import type { BackupPlatform } from '../platform';
+import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName } from '../BackupService';
+import { encrypt } from '../crypto';
+import { pack } from '../archive';
+
+// An in-memory folder, keystore and receipts directory stand in for SAF, SecureStore and the app's documents.
+const mockFolder = new Map<string, { bytes: Uint8Array; modifiedAt: number }>();
+const mockSecrets = new Map<string, string>();
+const mockReceipts = new Map<string, Uint8Array>();
+const mockDb: { bytes: Uint8Array | null; replaced: Uint8Array | null; live: Database.Database | null } = { bytes: null, replaced: null, live: null };
+const mockReload = jest.fn();
+let mockClock = 0;
+const mockPlatform: BackupPlatform = {
+  serializeDb: async () => mockDb.bytes!,
+  // Like the real online backup, the live connection ends up holding the backup's settings rows.
+  replaceDb: async (b) => {
+    mockDb.replaced = b;
+    const src = new Database(Buffer.from(b));
+    mockDb.live!.exec('DELETE FROM settings');
+    for (const row of src.prepare('SELECT key, value, updated_at FROM settings').all() as { key: string; value: string; updated_at: string }[]) {
+      mockDb.live!.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)').run(row.key, row.value, row.updated_at);
+    }
+  },
+  pickFolder: async () => 'content://tree/primary%3ADownload%2FKompas',
+  listFolder: () => [...mockFolder].map(([name, f]) => ({ name, uri: `mem://${name}`, bytes: f.bytes.length, modifiedAt: f.modifiedAt })),
+  writeFile: (_folder, name, bytes) => { mockFolder.set(name, { bytes, modifiedAt: ++mockClock }); return `mem://${name}`; },
+  readFile: async (uri) => mockFolder.get(uri.replace('mem://', ''))!.bytes,
+  deleteFile: (uri) => { mockFolder.delete(uri.replace('mem://', '')); },
+  readReceipts: async () => [...mockReceipts].map(([path, bytes]) => ({ path, bytes })),
+  writeReceipts: (files) => { for (const f of files) mockReceipts.set(f.path, f.bytes); },
+  getSecret: async (k) => mockSecrets.get(k) ?? null,
+  setSecret: async (k, v) => { if (v) mockSecrets.set(k, v); else mockSecrets.delete(k); },
+  reload: async () => { mockReload(); },
+};
+jest.mock('../platform', () => ({ get platform() { return mockPlatform; } }));
+
+const NOW = new Date('2026-09-27T12:02:00.000Z'); // 14:02 in Amsterdam
+
+async function ready() {
+  const { raw, db } = makeTestDb();
+  await setSetting(db, 'backup.folderUri', 'content://tree/primary%3ADownload%2FKompas');
+  await setPassphrase(db, 'correct horse', true);
+  mockDb.bytes = new Uint8Array(raw.serialize());
+  mockDb.live = raw;
+  return { raw, db };
+}
+beforeEach(() => { mockFolder.clear(); mockSecrets.clear(); mockReceipts.clear(); mockDb.bytes = null; mockDb.replaced = null; mockReload.mockReset(); });
+
+test('the file name is kompas-backup-yyyyMMdd-HHmm.enc in Amsterdam time', () => {
+  expect(backupName(NOW)).toBe('kompas-backup-20260927-1402.enc');
+});
+
+test('pickFolder stores the chosen folder', async () => {
+  const { db } = makeTestDb();
+  expect(await pickFolder(db)).toBe('content://tree/primary%3ADownload%2FKompas');
+  expect(await getSetting(db, 'backup.folderUri')).toBe('content://tree/primary%3ADownload%2FKompas');
+});
+
+test('setPassphrase keeps it in the keystore only when remembered; the setting just says it is set', async () => {
+  const { db } = makeTestDb();
+  await setPassphrase(db, 'pw one', false);
+  expect(mockSecrets.has('backup.passphrase')).toBe(false);
+  expect(await getSetting(db, 'backup.passphraseSet')).toBe(true);
+  await setPassphrase(db, 'pw two', true);
+  expect(mockSecrets.get('backup.passphrase')).toBe('pw two');
+  expect(await getSetting(db, 'backup.passphraseSet')).toBe(true);
+});
+
+test('export without a folder or without a passphrase fails with its own code', async () => {
+  const { db } = makeTestDb();
+  await expect(exportBackup(db, { includeImages: false, now: NOW })).rejects.toThrow('no-folder');
+  await setSetting(db, 'backup.folderUri', 'content://x');
+  await expect(exportBackup(db, { includeImages: false, now: NOW })).rejects.toThrow('no-passphrase');
+});
+
+test('export writes an encrypted file, records lastAt/lastBytes, and restore round-trips the database', async () => {
+  const { raw, db } = await ready();
+  raw.exec("INSERT INTO settings (key, value, updated_at) VALUES ('probe', '\"before\"', 'x')");
+  mockDb.bytes = new Uint8Array(raw.serialize());
+  const r = await exportBackup(db, { includeImages: false, now: NOW });
+  expect(r.name).toBe('kompas-backup-20260927-1402.enc');
+  expect(r.bytes).toBe(mockFolder.get(r.name)!.bytes.length);
+  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes.slice(0, 4))).toBe('KMP1');
+  expect(await getSetting(db, 'backup.lastAt')).toBe(NOW.toISOString());
+  expect(await getSetting(db, 'backup.lastBytes')).toBe(r.bytes);
+
+  await restoreBackup(db, r.uri, 'correct horse');
+  const restored = new Database(Buffer.from(mockDb.replaced!));
+  expect(restored.prepare("SELECT value FROM settings WHERE key = 'probe'").get()).toEqual({ value: '"before"' });
+  expect(mockReload).toHaveBeenCalledTimes(1);
+});
+
+test('restore with the wrong passphrase touches nothing', async () => {
+  const { db } = await ready();
+  const r = await exportBackup(db, { includeImages: false, now: NOW });
+  await expect(restoreBackup(db, r.uri, 'wrong')).rejects.toThrow('wrong-passphrase');
+  expect(mockDb.replaced).toBeNull();
+  expect(mockReload).not.toHaveBeenCalled();
+});
+
+test('restore keeps this phone\'s backup folder and passphrase settings, not the backup\'s', async () => {
+  const { db } = await ready();
+  // The backup was made on the old phone: its folder, and no passphrase or receipts settings of this phone.
+  const old = new Database(':memory:');
+  old.exec("CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL, updated_at text NOT NULL); INSERT INTO settings VALUES ('backup.folderUri', '\"content://old-phone\"', 'x')");
+  await setSetting(db, 'backup.folderUri', 'content://new-phone-folder');
+  await setSetting(db, 'backup.includeImages', true);
+  const blob = encrypt(pack([{ path: 'db', bytes: new Uint8Array(old.serialize()) }], NOW.toISOString()), 'pw');
+  mockFolder.set('kompas-backup-20260101-0900.enc', { bytes: blob, modifiedAt: 1 });
+  await restoreBackup(db, 'mem://kompas-backup-20260101-0900.enc', 'pw');
+  expect(await getSetting(db, 'backup.folderUri')).toBe('content://new-phone-folder');
+  expect(await getSetting(db, 'backup.passphraseSet')).toBe(true);
+  expect(await getSetting(db, 'backup.includeImages')).toBe(true);
+});
+
+test('an archive without a database is corrupt', async () => {
+  const { db } = await ready();
+  mockFolder.set('x.enc', { bytes: encrypt(pack([], NOW.toISOString()), 'pw'), modifiedAt: 1 });
+  await expect(restoreBackup(db, 'mem://x.enc', 'pw')).rejects.toThrow('corrupt');
+});
+
+test('receipts travel only when includeImages is on', async () => {
+  const { db } = await ready();
+  mockReceipts.set('receipts/a.jpg', new Uint8Array([1, 2, 3]));
+  const without = await exportBackup(db, { includeImages: false, now: NOW });
+  const withImages = await exportBackup(db, { includeImages: true, now: new Date('2026-09-27T12:03:00.000Z') });
+  expect(withImages.bytes - without.bytes).toBeGreaterThanOrEqual(3);
+  mockReceipts.clear();
+  await restoreBackup(db, withImages.uri, 'correct horse');
+  expect([...mockReceipts.get('receipts/a.jpg')!]).toEqual([1, 2, 3]);
+});
+
+test('only the newest 14 backups are kept; other files in the folder are left alone', async () => {
+  const { db } = await ready();
+  mockFolder.set('notes.txt', { bytes: new Uint8Array(1), modifiedAt: 0 });
+  for (let d = 1; d <= 16; d++) await exportBackup(db, { includeImages: false, now: new Date(Date.UTC(2026, 8, d, 10, 0)) });
+  const names = [...mockFolder.keys()].filter((n) => n.startsWith('kompas-backup-')).sort();
+  expect(names).toHaveLength(14);
+  expect(names[0]).toBe('kompas-backup-20260903-1200.enc');
+  expect(mockFolder.has('notes.txt')).toBe(true);
+});
+
+test('a second backup in the same minute replaces the first', async () => {
+  const { db } = await ready();
+  await exportBackup(db, { includeImages: false, now: NOW });
+  await exportBackup(db, { includeImages: false, now: NOW });
+  expect([...mockFolder.keys()]).toEqual(['kompas-backup-20260927-1402.enc']);
+});
+
+test('listBackups lists only backups, newest first', async () => {
+  const { db } = await ready();
+  mockFolder.set('notes.txt', { bytes: new Uint8Array(1), modifiedAt: 0 });
+  await exportBackup(db, { includeImages: false, now: new Date('2026-09-20T10:00:00.000Z') });
+  await exportBackup(db, { includeImages: false, now: NOW });
+  const list = await listBackups(db);
+  expect(list.map((b) => b.name)).toEqual(['kompas-backup-20260927-1402.enc', 'kompas-backup-20260920-1200.enc']);
+  expect(list[0]).toMatchObject({ uri: 'mem://kompas-backup-20260927-1402.enc', createdAt: NOW.toISOString() });
+});
+
+test('listBackups without a folder is empty', async () => {
+  const { db } = makeTestDb();
+  expect(await listBackups(db)).toEqual([]);
+});

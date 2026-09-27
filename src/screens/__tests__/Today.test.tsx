@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
+import { withQueryClient } from '@/test-utils/query';
 import { color as palette } from '@theme';
 import { Today } from '../Today';
 import { useToday, type TodayModel } from '@/hooks/useToday';
@@ -14,6 +15,10 @@ jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 // TabScreen (shared BrandBar+header shell, Task 9) reads this hook for the bell/chat/settings cluster —
 // mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
 jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+// "Later" on the first-run bank banner stores a setting (Phase 1 Task 8).
+const mockSetSetting = jest.fn(async () => undefined);
+jest.mock('@/data/repos/settings', () => ({ setSetting: (...a: unknown[]) => mockSetSetting(...(a as [])) }));
+jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 const mockUseToday = useToday as unknown as jest.Mock;
 
 // A fully-populated "data" state model; each test overrides only what that state changes, mirroring
@@ -55,7 +60,7 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
 function renderState(state: string | null, model: TodayModel) {
   useSession.setState({ state, lang: 'en' });
   mockUseToday.mockReturnValue({ data: model });
-  return render(<Today />);
+  return render(withQueryClient(<Today />));
 }
 
 afterEach(() => useSession.setState({ state: null, lang: 'en' }));
@@ -168,4 +173,11 @@ test('the fixed-costs paid line is two separate items', async () => {
   const { getByText } = await renderState(null, baseModel());
   expect(getByText('€ 680 of € 1.830')).toBeTruthy();
   expect(getByText('paid')).toBeTruthy();
+});
+
+test('outside demo "Later" on the bank banner stores bankBannerDismissed', async () => {
+  const bank = { tone: 'info' as const, title: 'Connect your bank', route: '/settings/banks', action: 'Connect', mutedAction: 'Later', dismissKey: 'bankBannerDismissed' as const };
+  const { getByText } = await renderState(null, baseModel({ setup: true, banners: [bank] }));
+  await fireEvent.press(getByText('Later'));
+  expect(mockSetSetting).toHaveBeenCalledWith({}, 'bankBannerDismissed', true);
 });

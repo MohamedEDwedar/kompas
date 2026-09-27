@@ -19,11 +19,19 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+// The real import (document picker + service) is mocked; the service has its own test.
+const mockImport = jest.fn();
+jest.mock('@/hooks/useImport', () => ({ useImport: () => mockImport() }));
+// Phase 1 Task 10: the backup actions (SAF picker, keystore, service) are mocked; the service has its own test.
+const mockBackupList = jest.fn((): unknown => undefined);
+const mockActions = { chooseFolder: jest.fn(async () => undefined), backupNow: jest.fn(async (_i: boolean) => ({ made: { bytes: 4_200_000 } }) as unknown), pickRestoreFile: jest.fn(async () => null as unknown) };
+jest.mock('@/hooks/useBackup', () => ({ useBackupList: () => mockBackupList(), useBackupActions: () => mockActions }));
 
 beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockClear();
   mockBack.mockClear();
+  mockImport.mockReturnValue({ progress: null, pick: jest.fn() });
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -94,14 +102,38 @@ describe('Import', () => {
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 
-  test('outside demo the button toasts "Not available yet" and shows no demo counts', async () => {
+  // Phase 1 Task 8: outside demo the button runs the real import (useImport, its own service test) and the
+  // screen shows its three stages with the real counts; errors say what went wrong.
+  test('outside demo the button picks files and the screen follows the real import', async () => {
     useSession.setState({ demo: false });
-    const { getByText, queryByText } = await render(withQueryClient(<Import />));
-    await fireEvent.press(getByText('Choose CAMT file'));
-    await act(async () => { jest.advanceTimersByTime(1400); });
-    expect(queryByText('Reading file…')).toBeNull();
-    expect(queryByText('1.842 new, 0 duplicates, 2 accounts')).toBeNull();
-    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+    const pick = jest.fn(async () => undefined);
+    mockImport.mockReturnValue({ progress: null, pick });
+    const view = await render(withQueryClient(<Import />));
+    await fireEvent.press(view.getByText('Choose CAMT file'));
+    expect(pick).toHaveBeenCalled();
+
+    mockImport.mockReturnValue({ progress: { stage: 'reading' }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('Reading file…')).toBeTruthy();
+
+    mockImport.mockReturnValue({ progress: { stage: 'categorising', newCount: 1842, dupCount: 0, accounts: 2 }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('1.842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+    expect(view.getByText('Assigning categories…')).toBeTruthy();
+
+    mockImport.mockReturnValue({ progress: { stage: 'done', newCount: 31, dupCount: 0, accounts: 1, fixedFound: 0, skippedLlm: null }, pick });
+    await view.rerender(withQueryClient(<Import />));
+    expect(view.getByText('31 new, 0 duplicates, 1 account')).toBeTruthy();
+    expect(view.getByText('Categories assigned')).toBeTruthy();
+    await fireEvent.press(view.getByText('To Today'));
+    expect(mockPush).toHaveBeenCalledWith('/');
+  });
+
+  test('outside demo a file that is not CAMT.053 says so', async () => {
+    useSession.setState({ demo: false });
+    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'not-camt053' }, pick: jest.fn() });
+    const { getByText } = await render(withQueryClient(<Import />));
+    expect(getByText('This file is not a CAMT.053 statement.')).toBeTruthy();
   });
 });
 
@@ -183,11 +215,19 @@ describe('Ai outside demo', () => {
   });
 });
 
-// Closeout B: the Backup screen on a real (non-demo) database.
+// Closeout B / Phase 1 Task 10: the Backup screen on a real (non-demo) database.
 describe('Backup outside demo', () => {
-  beforeEach(() => { jest.useRealTimers(); mockDb = makeTestDb().db; useSession.setState({ demo: false }); });
+  beforeEach(() => {
+    jest.useRealTimers();
+    mockDb = makeTestDb().db;
+    useSession.setState({ demo: false });
+    mockBackupList.mockReturnValue(undefined);
+    Object.values(mockActions).forEach((f) => f.mockClear());
+    mockActions.backupNow.mockResolvedValue({ made: { bytes: 4_200_000 } });
+    mockActions.pickRestoreFile.mockResolvedValue(null);
+  });
 
-  test('nothing set up: "Nothing yet" everywhere, receipts off, no demo history; the actions say to choose a folder', async () => {
+  test('nothing set up: "Nothing yet" everywhere, receipts off, no demo history; Back up now asks for a folder first', async () => {
     const { findByText, getAllByText, queryByText, getByText, getByLabelText } = await render(withQueryClient(<Backup />));
     expect(await findByText('Folder')).toBeTruthy();
     expect(getAllByText('Nothing yet')).toHaveLength(3); // folder, passphrase, history
@@ -195,10 +235,15 @@ describe('Backup outside demo', () => {
     for (const demoValue of ['Downloads/Kompas', 'set', 'today 14:02', '4,2 MB']) expect(queryByText(demoValue)).toBeNull();
     await fireEvent.press(getByText('Back up now'));
     expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
-    await act(() => useOverlay.setState({ toast: null }));
-    await fireEvent.press(getByText('Restore'));
-    expect(useOverlay.getState().dialog).toBeNull();
-    expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
+    expect(mockActions.backupNow).not.toHaveBeenCalled();
+  });
+
+  test('the folder row opens the folder picker and the passphrase row the Passphrase sheet', async () => {
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await fireEvent.press(await findByText('Folder'));
+    expect(mockActions.chooseFolder).toHaveBeenCalled();
+    await fireEvent.press(getByText('Passphrase'));
+    expect(useOverlay.getState().sheet).toEqual({ id: 'passphrase', props: { mode: 'set' }, instant: undefined });
   });
 
   test('stored backup settings show through, and the receipts switch is saved', async () => {
@@ -215,33 +260,61 @@ describe('Backup outside demo', () => {
     expect(getByText('4,2 MB')).toBeTruthy();
     await fireEvent.press(getByLabelText('Include receipts'));
     await waitFor(async () => expect(await getSetting<boolean>(mockDb, 'backup.includeImages')).toBe(true));
-    await fireEvent.press(getByText('Restore'));
-    expect((useOverlay.getState().dialog?.props as { body: string }).body).toBe('This replaces all data on this phone with the backup from 1 Mar 09:15.');
   });
 
-  // Review M1: with a folder chosen, the run and the restore (Phase 1 Task 10) say so instead of doing nothing.
-  test('with a folder but no backup yet: Back up now and Restore say "Not available yet"; the restore dialog too', async () => {
+  test('the history is the folder\'s own backups', async () => {
+    await mockDb.insert(settings).values([{ key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' }]);
+    mockBackupList.mockReturnValue([{ name: 'kompas-backup-20250301-0915.enc', uri: 'u', bytes: 3_900_000, createdAt: '2025-03-01T08:15:00.000Z' }]);
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    expect(await findByText('1 Mar 09:15')).toBeTruthy();
+    expect(getByText('3,9 MB')).toBeTruthy();
+  });
+
+  test('Back up now with a remembered passphrase backs up (with the receipts choice) and toasts the size', async () => {
     await mockDb.insert(settings).values([{ key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' }]);
     const { findByText, getByText } = await render(withQueryClient(<Backup />));
     await findByText('Kompas');
-    await fireEvent.press(getByText('Back up now'));
-    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
-    await act(() => useOverlay.setState({ toast: null }));
-    await fireEvent.press(getByText('Restore'));
-    expect(useOverlay.getState().dialog).toBeNull();
-    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+    await act(async () => { fireEvent.press(getByText('Back up now')); });
+    expect(mockActions.backupNow).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB'));
   });
 
-  test('the restore dialog confirm outside demo says "Not available yet", not "Restored"', async () => {
-    await mockDb.insert(settings).values([
-      { key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' },
-      { key: 'backup.lastAt', value: JSON.stringify('2025-03-01T08:15:00.000Z'), updatedAt: 'x' },
-    ]);
+  test('Back up now without a remembered passphrase asks for it in the Passphrase sheet', async () => {
+    await mockDb.insert(settings).values([{ key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' }]);
+    mockActions.backupNow.mockResolvedValue({ needsPassphrase: true });
     const { findByText, getByText } = await render(withQueryClient(<Backup />));
     await findByText('Kompas');
-    await fireEvent.press(getByText('Restore'));
+    await act(async () => { fireEvent.press(getByText('Back up now')); });
+    await waitFor(() => expect(useOverlay.getState().sheet).toEqual({ id: 'passphrase', props: { mode: 'backup', includeImages: false }, instant: undefined }));
+  });
+
+  test('a failed backup says so', async () => {
+    await mockDb.insert(settings).values([{ key: 'backup.folderUri', value: JSON.stringify('content://x/tree/primary%3AKompas'), updatedAt: 'x' }]);
+    mockActions.backupNow.mockRejectedValue(new Error('disk full'));
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Kompas');
+    await act(async () => { fireEvent.press(getByText('Back up now')); });
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Backup failed. Try again.'));
+  });
+
+  test('Restore (no folder needed): pick the file → confirm with its date → its passphrase', async () => {
+    mockActions.pickRestoreFile.mockResolvedValue({ uri: 'content://dl/kompas-backup-20250301-0915.enc', createdAt: '2025-03-01T08:15:00.000Z' });
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Folder');
+    await act(async () => { fireEvent.press(getByText('Restore')); });
+    await waitFor(() => expect(useOverlay.getState().dialog?.id).toBe('restore'));
+    expect((useOverlay.getState().dialog?.props as { body: string }).body).toBe('This replaces all data on this phone with the backup from 1 Mar 09:15.');
     const confirm = (useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] }).actions[1];
     await act(() => confirm.onPress());
-    expect(useOverlay.getState().toast?.text).toBe('Not available yet');
+    expect(useOverlay.getState().sheet).toEqual({ id: 'passphrase', props: { mode: 'restore', fileUri: 'content://dl/kompas-backup-20250301-0915.enc' }, instant: undefined });
+  });
+
+  test('Restore with the picker closed does nothing', async () => {
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Folder');
+    await act(async () => { fireEvent.press(getByText('Restore')); });
+    expect(mockActions.pickRestoreFile).toHaveBeenCalled();
+    expect(useOverlay.getState().dialog).toBeNull();
+    expect(useOverlay.getState().toast).toBeNull();
   });
 });

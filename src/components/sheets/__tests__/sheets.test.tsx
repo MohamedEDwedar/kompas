@@ -37,6 +37,15 @@ jest.mock('@/hooks/useToday', () => ({ ...jest.requireActual('@/hooks/useToday')
 jest.mock('@/hooks/useAccounts', () => ({ useAccountsSheet: jest.fn() }));
 jest.mock('@/hooks/useCategories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn() }));
+// Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
+const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
+jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
+// Phase 1 Task 9: ProviderPicker saves through useAiSettings and AiTest reads useAiTest (both tested on their own).
+const mockSaveProvider = jest.fn(async (_i: unknown) => ({ models: [] as string[] }) as { models: string[] } | { error: string });
+const mockMaskedKey = jest.fn((_id: string) => null as string | null);
+jest.mock('@/hooks/useAiSettings', () => ({ useAiSettings: () => ({ presets: [], maskedKey: (id: string) => mockMaskedKey(id), saveProvider: (i: unknown) => mockSaveProvider(i) }) }));
+const mockAiTest = jest.fn(() => ({ state: 'error', code: 'not-configured' }) as unknown);
+jest.mock('@/hooks/useAiTest', () => ({ useAiTest: () => mockAiTest() }));
 // QuietHours calls getDb()/setSetting() directly (D3 Task 7 — the first UI write): expo-sqlite has no
 // native module under jest-expo's test environment, so the db layer is mocked here the same way the
 // data hooks above are, rather than exercising a real database from a component test.
@@ -91,6 +100,7 @@ function renderSheet(node: ReactNode) {
 // the end of each test (Jest's "did not exit" warning) — fake timers keep every test's run self-contained.
 beforeEach(() => {
   jest.useFakeTimers();
+  mockAiTest.mockReturnValue({ state: 'error', code: 'not-configured' });
   useSession.setState({ lang: 'en', demo: false, state: null });
   useOverlay.setState({ sheet: { id: 'check' }, toast: null });
   mockUseToday.mockReturnValue({ data: model() });
@@ -486,12 +496,12 @@ test('ProviderPicker segment labels are short and single-line; the custom preset
   expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });
 
-// Closeout C: outside demo Opslaan stores the provider and model under Phase 1's `ai.<task>` key and says
-// only that; the key is not stored (SecureStore is Phase 1) and the sheet says so.
-test('ProviderPicker outside demo saves ai.<task> as a TaskConfig, not the key, and says what it saved', async () => {
-  mockSetSetting.mockClear();
-  const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
-  expect(getByText('The key is not stored yet.')).toBeTruthy();
+// Phase 1 Task 9: outside demo Opslaan goes through useAiSettings — a typed key is validated and kept in
+// SecureStore, the choice in `ai.<task>` (saveProviderChoice has its own test).
+test('ProviderPicker outside demo saves the provider, model and typed key through useAiSettings', async () => {
+  mockSaveProvider.mockClear();
+  const { getByText, getByTestId, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(queryByText('The key is not stored yet.')).toBeNull();
   await fireEvent.press(getByText('Gemini'));
   // Review I2: switching provider never carries DeepSeek's model over; the Gemini model is typed.
   expect(getByTestId('provider-model-input').props.value).toBe('');
@@ -499,40 +509,69 @@ test('ProviderPicker outside demo saves ai.<task> as a TaskConfig, not the key, 
   await fireEvent.changeText(getByTestId('provider-api-key-input'), 'AIza-secret');
   await fireEvent.press(getByText('Save'));
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Provider and model saved'));
-  expect(mockSetSetting).toHaveBeenCalledTimes(1);
-  expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' });
-  expect(JSON.stringify(mockSetSetting.mock.calls)).not.toContain('AIza-secret');
+  expect(mockSaveProvider).toHaveBeenCalledWith({ task: 'categorise', providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash', apiKey: 'AIza-secret' });
 });
 
-test('ProviderPicker outside demo refuses an unusable config: no model, or "Other" without a base URL', async () => {
-  mockSetSetting.mockClear();
+test('ProviderPicker outside demo refuses an unusable config: no model and no key, or "Other" without a base URL', async () => {
+  mockSaveProvider.mockClear();
   const { getByText, getByTestId, queryByText } = await renderSheet(<ProviderPicker task="categorise" />);
   await fireEvent.press(getByText('Other'));
   await fireEvent.press(getByText('Save'));
   expect(getByText('Enter a model.')).toBeTruthy();
   expect(getByText('Enter a base URL.')).toBeTruthy();
-  expect(mockSetSetting).not.toHaveBeenCalled();
+  expect(mockSaveProvider).not.toHaveBeenCalled();
   expect(useOverlay.getState().sheet).not.toBeNull(); // stays open to fix the fields
   await fireEvent.changeText(getByTestId('provider-model-input'), 'llama3');
   await fireEvent.changeText(getByTestId('provider-base-url-input'), 'http://192.168.1.5:11434/v1');
   expect(queryByText('Enter a model.')).toBeNull();
   await fireEvent.press(getByText('Save'));
-  await waitFor(() => expect(mockSetSetting).toHaveBeenCalledWith({}, 'ai.categorise', { providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama3' }));
+  await waitFor(() => expect(mockSaveProvider).toHaveBeenCalledWith({ task: 'categorise', providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama3', apiKey: undefined }));
+});
+
+test('ProviderPicker keeps the sheet open with "Key not accepted." when the provider rejects the key', async () => {
+  mockSaveProvider.mockResolvedValueOnce({ error: 'auth' });
+  const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  await fireEvent.changeText(getByTestId('provider-api-key-input'), 'sk-bad');
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(getByText('Key not accepted.')).toBeTruthy());
+  expect(useOverlay.getState().sheet).not.toBeNull();
+});
+
+test('ProviderPicker shows a stored key masked as the placeholder', async () => {
+  mockMaskedKey.mockReturnValueOnce('sk-••••4f2a');
+  const { getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(getByTestId('provider-api-key-input').props.placeholder).toBe('sk-••••4f2a');
 });
 
 test('ProviderPicker says the save failed instead of throwing when the write fails', async () => {
-  mockSetSetting.mockRejectedValueOnce(new Error('disk full'));
+  mockSaveProvider.mockRejectedValueOnce(new Error('disk full'));
   const { getByText } = await renderSheet(<ProviderPicker task="categorise" />);
   await fireEvent.press(getByText('Save'));
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again."));
 });
 
-test('AiTest outside demo shows the not-configured state and never a result', async () => {
+test('AiTest outside demo without a provider shows the not-configured state and never a result', async () => {
   const { getByText, queryByText } = await renderSheet(<AiTest />);
   expect(getByText('Test: categorise')).toBeTruthy();
   expect(getByText('Set up a provider and API key first.')).toBeTruthy();
   expect(queryByText('94 %')).toBeNull();
   expect(queryByText('Misclassified')).toBeNull();
+});
+
+test('AiTest outside demo shows "Testing…" while the eval runs', async () => {
+  mockAiTest.mockReturnValue({ state: 'running' });
+  const { getByText } = await renderSheet(<AiTest />);
+  expect(getByText('Testing…')).toBeTruthy();
+});
+
+test('AiTest outside demo shows the score, the summary and the misses in the owner\'s category names', async () => {
+  mockAiTest.mockReturnValue({ state: 'done', config: { providerId: 'deepseek', model: 'deepseek-chat' }, result: { task: 'categorise', total: 20, correct: 16, avgMs: 1800, costPer100: null, wrong: [{ name: 'Etos', got: 'Groceries', expected: 'Personal care' }] } });
+  const { getByText } = await renderSheet(<AiTest />);
+  expect(getByText('DeepSeek · deepseek-chat')).toBeTruthy();
+  expect(getByText('80 %')).toBeTruthy();
+  expect(getByText('fair')).toBeTruthy();
+  expect(getByText('16 of 20 correct · 1,8 s average · — per 100')).toBeTruthy();
+  expect(getByText('Groceries → expected Personal care')).toBeTruthy();
 });
 
 test('AiTest shows the 94% score, the misclassified rows, and Close', async () => {
@@ -565,4 +604,14 @@ test('AiTest drops its status chip onto the score baseline', async () => {
   const { getByTestId } = await renderSheet(<AiTest />);
   const chipBox = getByTestId('ai-score').children[1] as unknown as { props: { style: object } };
   expect((StyleSheet.flatten(chipBox.props.style) as { marginTop?: number }).marginTop).toBe(11);
+});
+
+// Phase 1 Task 7: outside demo a pick is a real edit — the row, its merchant's manual rule and (switch on)
+// the merchant's earlier rows — and the toast reports how many earlier rows followed.
+test('outside demo CategoryPicker saves the pick through useSetCategory and toasts the real count', async () => {
+  mockSetCategory.mockClear();
+  const { getByText } = await renderSheet(<CategoryPicker txId={101} merchant="Albert Heijn" selectedKey="boodschappen" applyCount={3} />);
+  await fireEvent.press(getByText('Clothing'));
+  expect(mockSetCategory).toHaveBeenCalledWith({ txId: 101, categoryId: 6, applyToEarlier: true });
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 3 earlier transactions'));
 });

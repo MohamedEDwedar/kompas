@@ -7,7 +7,19 @@
     "key_hint": "sk-…",
     "policy_url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
     "models_endpoint": true,
-    "recommended": { "text": ["chat", "flash", "mini"], "vision": ["flash", "vision", "4o"] }
+    "recommended": {
+      "text": [
+        "chat",
+        "flash",
+        "mini"
+      ],
+      "vision": [
+        "flash",
+        "vision",
+        "4o"
+      ]
+    },
+    "price_per_m_tokens": null
   },
   {
     "id": "gemini",
@@ -17,7 +29,19 @@
     "key_hint": "AIza…",
     "policy_url": "https://ai.google.dev/gemini-api/terms",
     "models_endpoint": true,
-    "recommended": { "text": ["chat", "flash", "mini"], "vision": ["flash", "vision", "4o"] }
+    "recommended": {
+      "text": [
+        "chat",
+        "flash",
+        "mini"
+      ],
+      "vision": [
+        "flash",
+        "vision",
+        "4o"
+      ]
+    },
+    "price_per_m_tokens": null
   },
   {
     "id": "openai",
@@ -27,7 +51,19 @@
     "key_hint": "sk-…",
     "policy_url": "https://openai.com/policies/privacy-policy",
     "models_endpoint": true,
-    "recommended": { "text": ["chat", "flash", "mini"], "vision": ["flash", "vision", "4o"] }
+    "recommended": {
+      "text": [
+        "chat",
+        "flash",
+        "mini"
+      ],
+      "vision": [
+        "flash",
+        "vision",
+        "4o"
+      ]
+    },
+    "price_per_m_tokens": null
   },
   {
     "id": "custom",
@@ -36,6 +72,18 @@
     "key_hint": "",
     "policy_url": "",
     "models_endpoint": false,
-    "recommended": { "text": ["chat", "flash", "mini"], "vision": ["flash", "vision", "4o"] }
+    "recommended": {
+      "text": [
+        "chat",
+        "flash",
+        "mini"
+      ],
+      "vision": [
+        "flash",
+        "vision",
+        "4o"
+      ]
+    },
+    "price_per_m_tokens": null
   }
 ]

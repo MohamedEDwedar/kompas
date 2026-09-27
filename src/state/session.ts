@@ -12,7 +12,7 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export interface Session {
   lang: Lang; theme: ThemeName; themeMode: ThemeMode; demo: boolean; state: string | null;
   // True once the native persisted `demo` flag has been read (or, on web, immediately — nothing is
-  // persisted there and ?demo=1 always wins). Fix-round-1 (review of 2b0cd7a): DemoGate must not render
+  // persisted there and ?demo=1 always wins). Fix-round-1 (review of 2b0cd7a): DbGate must not render
   // anything, real or demo, until this is true, or a device relaunch with a persisted demo=true briefly
   // shows the real (possibly empty) database before the async AsyncStorage read resolves and flips it.
   demoKnown: boolean;
@@ -73,7 +73,7 @@ export async function loadPersistedDemo(): Promise<void> {
     // best-effort: falls back to the in-memory default (false)
   } finally {
     // Set in `finally`, after `demo` above — success or failure, the flag is now known either way, and
-    // DemoGate (src/components/DemoGate.tsx) gates its first real render on this, not on `demo` alone.
+    // DbGate (src/components/DbGate.tsx) gates its first real render on this, not on `demo` alone.
     useSession.getState().set({ demoKnown: true });
   }
 }

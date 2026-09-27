@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, like, lte, notLike, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { maskIban, shortName } from './accounts';
@@ -191,4 +191,47 @@ export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantC
     .select({ merchantKey: merchantRules.merchantKey, key: categories.key, label: categories.name })
     .from(merchantRules)
     .innerJoin(categories, eq(merchantRules.categoryId, categories.id));
+}
+
+// Phase 1 categorisation: rows without a category, never own transfers (`transfer:own` goes straight to the
+// transfer category and never to the LLM). `ids` narrows to one import's new rows.
+export async function listUncategorised(db: Db, ids?: number[]): Promise<{ id: number; merchantKey: string; descriptionRaw: string; amountCents: number }[]> {
+  if (ids && !ids.length) return [];
+  return db
+    .select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents })
+    .from(transactions)
+    .where(and(isNull(transactions.categoryId), notLike(transactions.merchantKey, 'transfer:%'), ids ? inArray(transactions.id, ids) : undefined))
+    .orderBy(asc(transactions.id));
+}
+
+// Sets a row's category with where it came from; `promptVersion` is recorded for LLM results only.
+export async function setCategory(db: Db, txId: number, categoryId: number, source: 'manual' | 'rule' | 'llm' | 'commitment', promptVersion?: string): Promise<void> {
+  await db.update(transactions).set({ categoryId, categorySource: source, promptVersion: promptVersion ?? null }).where(eq(transactions.id, txId));
+}
+
+// The "?" chip: set by categorisation when the owner should look (low or middling confidence), cleared when
+// the owner opens a categorised row's detail.
+export async function setNeedsReview(db: Db, ids: number[], on: boolean): Promise<void> {
+  if (!ids.length) return;
+  await db.update(transactions).set({ needsReview: on ? 1 : 0 }).where(inArray(transactions.id, ids));
+}
+export async function clearReview(db: Db, id: number): Promise<void> {
+  await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.id, id), sql`${transactions.categoryId} IS NOT NULL`));
+}
+
+// When the first transaction came in (Today's backup banner counts its 7 days from here); null before any.
+export async function firstImportedAt(db: Db): Promise<string | null> {
+  const [row] = await db.select({ at: sql<string | null>`min(${transactions.createdAt})` }).from(transactions);
+  return row?.at ?? null;
+}
+
+// Rows an earlier run could not finish, for the next import to retry: no category, not an own transfer, and
+// either never normalised (merchant_key '') or not already waiting on the owner's review — a row the model
+// or the owner flagged is not re-sent to the LLM on every import.
+export async function listUnfinished(db: Db): Promise<number[]> {
+  const rows = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(and(isNull(transactions.categoryId), notLike(transactions.merchantKey, 'transfer:%'), or(eq(transactions.merchantKey, ''), eq(transactions.needsReview, 0))));
+  return rows.map((r) => r.id);
 }

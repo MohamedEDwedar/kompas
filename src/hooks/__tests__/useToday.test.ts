@@ -129,3 +129,26 @@ test('buildToday turns the per-day series into DayBars totals with the hero allo
 test('buildToday has no DayBars without a daily series', () => {
   expect(buildToday(base()).daily).toBeNull();
 });
+
+// Phase 1 Task 8: the first-run bank banner stays until Phase 5 links a bank, unless the owner said "Later".
+test('first run: the bank banner offers Later, and is gone once dismissed', () => {
+  const setup = { ...base(), latest: [], payday: null };
+  const bank = buildToday(setup).banners.find((b) => b.route === '/settings/banks');
+  expect(bank).toEqual(expect.objectContaining({ dismissKey: 'bankBannerDismissed' }));
+  expect(buildToday({ ...setup, bankBannerDismissed: true }).banners.find((b) => b.route === '/settings/banks')).toBeUndefined();
+});
+
+// Phase 1 Task 10: first-run banner 6 (§5.1, §12 #16) — phone-only, until a folder and a passphrase are set.
+test('backup banner: info with Later for the first 7 days, then tight without Later; gone once set up', () => {
+  const backup = (b: TodayInput['backup']) => buildToday({ ...base(), backup: b }).banners.find((x) => x.route === '/settings/backup');
+  expect(backup({ set: false, days: 2, dismissed: false })).toEqual({ tone: 'info', title: 'Stel een back-up in', sub: 'Na 7 dagen verplicht', route: '/settings/backup', action: 'Instellen', mutedAction: 'Later', dismissKey: 'backupBannerDismissed' });
+  expect(backup({ set: false, days: 2, dismissed: true })).toBeUndefined();
+  expect(backup({ set: false, days: 7, dismissed: true })).toEqual({ tone: 'tight', title: 'Stel een back-up in', sub: 'Na 7 dagen verplicht', route: '/settings/backup', action: 'Instellen' });
+  expect(backup({ set: true, days: 30, dismissed: false })).toBeUndefined();
+  expect(backup(null)).toBeUndefined();
+});
+
+test('backup banner follows the other first-run banners', () => {
+  const m = buildToday({ ...base(), latest: [], backup: { set: false, days: 0, dismissed: false } });
+  expect(m.banners.map((b) => b.route ?? b.sheet).slice(-2)).toEqual(['/settings/banks', '/settings/backup']);
+});

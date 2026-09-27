@@ -24,6 +24,7 @@ import { useOverlay } from '@/state/overlay';
 import { useTransaction } from '@/hooks/useTransaction';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
+import { useClearReview } from '@/hooks/useClearReview';
 import { t, tr } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
@@ -44,6 +45,7 @@ export function TransactionDetail({ id }: { id: string }) {
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: tx } = useTransaction(id);
+  useClearReview(tx);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
 
@@ -138,7 +140,7 @@ export function TransactionDetail({ id }: { id: string }) {
             Categorie section — only the plain variant is missing one from the code below; the
             pending variant's own tx.categoryKey is already the merchant-rule-suggested category
             (useTransactions.ts's mapTxRow), so this renders identically for every variant. */}
-        <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
+        <SectionHeader title={t('categorie', lang)} link={{ label: t('wijzig', lang), onPress: () => openSheet('category', { txId: tx.id, merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
         {tx.categoryKey && (
           <View style={{ flexDirection: 'row' }}>
             <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />

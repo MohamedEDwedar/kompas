@@ -1,0 +1,242 @@
+[
+  {
+    "merchant_key": "name:BAKKERIJ VAN DIJK",
+    "samples": [
+      "BEA, Betaalpas BAKKERIJ VAN DIJK,PAS123 NR:X, 12.09.26/08:00 VEGHEL"
+    ],
+    "typical_amount_cents": 420,
+    "count": 6,
+    "expected": {
+      "category": "Coffee/Snacks",
+      "display_name": "Bakkerij Van Dijk"
+    }
+  },
+  {
+    "merchant_key": "name:Q-PARK",
+    "samples": [
+      "BEA, Apple Pay Q-PARK EINDHOVEN,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 650,
+    "count": 3,
+    "expected": {
+      "category": "Parking",
+      "display_name": "Q-Park"
+    }
+  },
+  {
+    "merchant_key": "name:ETOS",
+    "samples": [
+      "BEA, Betaalpas ETOS 7720,PAS123 NR:X VEGHEL"
+    ],
+    "typical_amount_cents": 1299,
+    "count": 2,
+    "expected": {
+      "category": "Personal care",
+      "display_name": "Etos"
+    }
+  },
+  {
+    "merchant_key": "name:PICNIC",
+    "samples": [
+      "iDEAL Picnic bestelling 55821"
+    ],
+    "typical_amount_cents": 6420,
+    "count": 4,
+    "expected": {
+      "category": "Groceries",
+      "display_name": "Picnic"
+    }
+  },
+  {
+    "merchant_key": "name:TIKKIE",
+    "samples": [
+      "Tikkie ID 12345 etentje via Tikkie"
+    ],
+    "typical_amount_cents": 1500,
+    "count": 5,
+    "expected": {
+      "category": "Internal transfer",
+      "display_name": "Tikkie"
+    }
+  },
+  {
+    "merchant_key": "name:PAYPAL EUROPE",
+    "samples": [
+      "PayPal Europe S.a.r.l. et Cie S.C.A 1040123 PAYPAL"
+    ],
+    "typical_amount_cents": 2999,
+    "count": 3,
+    "expected": {
+      "category": "unknown",
+      "display_name": "PayPal"
+    }
+  },
+  {
+    "merchant_key": "name:CAFE ZWART",
+    "samples": [
+      "BEA, Betaalpas CAFE ZWART,PAS123 NR:X VEGHEL"
+    ],
+    "typical_amount_cents": 3000,
+    "count": 2,
+    "expected": {
+      "category": "Eating out",
+      "display_name": "Café Zwart"
+    }
+  },
+  {
+    "merchant_key": "name:PIZZERIA NAPOLI",
+    "samples": [
+      "BEA, Betaalpas PIZZERIA NAPOLI,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 2750,
+    "count": 1,
+    "expected": {
+      "category": "Eating out",
+      "display_name": "Pizzeria Napoli"
+    }
+  },
+  {
+    "merchant_key": "name:APOTHEEK DE LINDE",
+    "samples": [
+      "BEA, Betaalpas APOTHEEK DE LINDE,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 1840,
+    "count": 1,
+    "expected": {
+      "category": "Health/Pharmacy",
+      "display_name": "Apotheek De Linde"
+    }
+  },
+  {
+    "merchant_key": "name:KAPSALON ZUID",
+    "samples": [
+      "BEA, Betaalpas KAPSALON ZUID,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 2500,
+    "count": 1,
+    "expected": {
+      "category": "Personal care",
+      "display_name": "Kapsalon Zuid"
+    }
+  },
+  {
+    "merchant_key": "name:BOEKHANDEL VAN PIERE",
+    "samples": [
+      "BEA, Betaalpas BOEKHANDEL VAN PIERE,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 2295,
+    "count": 1,
+    "expected": {
+      "category": "Hobbies",
+      "display_name": "Boekhandel Van Piere"
+    }
+  },
+  {
+    "merchant_key": "name:PATHE EINDHOVEN",
+    "samples": [
+      "BEA, Apple Pay PATHE EINDHOVEN,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 1450,
+    "count": 1,
+    "expected": {
+      "category": "Entertainment",
+      "display_name": "Pathé"
+    }
+  },
+  {
+    "merchant_key": "name:TRANSAVIA",
+    "samples": [
+      "iDEAL Transavia boeking TA8812"
+    ],
+    "typical_amount_cents": 18900,
+    "count": 1,
+    "expected": {
+      "category": "Travel/Holiday",
+      "display_name": "Transavia"
+    }
+  },
+  {
+    "merchant_key": "name:BRUNA",
+    "samples": [
+      "BEA, Betaalpas BRUNA 221,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 899,
+    "count": 2,
+    "expected": {
+      "category": "Gifts",
+      "display_name": "Bruna"
+    }
+  },
+  {
+    "merchant_key": "name:INTRATUIN",
+    "samples": [
+      "BEA, Betaalpas INTRATUIN,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 3450,
+    "count": 1,
+    "expected": {
+      "category": "Household/Home",
+      "display_name": "Intratuin"
+    }
+  },
+  {
+    "merchant_key": "name:VANDEBRON",
+    "samples": [
+      "SEPA Incasso algemeen doorlopend Naam: Vandebron Energie BV Omschrijving: termijnbedrag"
+    ],
+    "typical_amount_cents": 11800,
+    "count": 1,
+    "expected": {
+      "category": "Energy",
+      "display_name": "Vandebron"
+    }
+  },
+  {
+    "merchant_key": "name:UNIVE VERZEKERINGEN",
+    "samples": [
+      "SEPA Incasso algemeen doorlopend Naam: Unive Verzekeringen Omschrijving: autoverzekering"
+    ],
+    "typical_amount_cents": 6100,
+    "count": 1,
+    "expected": {
+      "category": "Other insurance",
+      "display_name": "Univé"
+    }
+  },
+  {
+    "merchant_key": "name:SNS BANK",
+    "samples": [
+      "SEPA Overboeking Naam: SNS Bank Omschrijving: aflossing persoonlijke lening"
+    ],
+    "typical_amount_cents": 15000,
+    "count": 1,
+    "expected": {
+      "category": "Loan repayment",
+      "display_name": "SNS"
+    }
+  },
+  {
+    "merchant_key": "name:J. JANSEN",
+    "samples": [
+      "SEPA Overboeking Naam: [naam] Omschrijving: terugbetaling"
+    ],
+    "typical_amount_cents": 2500,
+    "count": 1,
+    "expected": {
+      "category": "Other",
+      "display_name": "J. Jansen"
+    }
+  },
+  {
+    "merchant_key": "name:SMULLERS",
+    "samples": [
+      "BEA, Betaalpas SMULLERS UTRECHT CS,PAS123 NR:X"
+    ],
+    "typical_amount_cents": 495,
+    "count": 3,
+    "expected": {
+      "category": "Coffee/Snacks",
+      "display_name": "Smullers"
+    }
+  }
+]

@@ -1,12 +1,13 @@
+import { Platform } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
+import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { countReceiptsToConfirm, firstReceiptToConfirm } from '@/data/repos/receipts';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
-import { listTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { firstImportedAt, listTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
@@ -31,6 +32,8 @@ export interface BannerModel {
   sheet?: SheetId;
   action?: string;
   mutedAction?: string;
+  // The muted action persists this setting instead of only toasting (the first-run bank banner's "Later").
+  dismissKey?: 'bankBannerDismissed' | 'backupBannerDismissed';
 }
 
 export interface TodayModel {
@@ -93,6 +96,11 @@ export interface TodayInput {
   toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
+  // The owner pressed "Later" on the first-run bank banner (settings.bankBannerDismissed).
+  bankBannerDismissed?: boolean;
+  // First-run banner 6 (phone only; null on web and in demo): whether a folder and a passphrase are set, the
+  // days since the first import, and whether the owner pressed "Later" (honoured for the first 7 days).
+  backup?: { set: boolean; days: number; dismissed: boolean } | null;
   // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
   dailyCents: number[];
   balanceSeries: number[];
@@ -121,7 +129,15 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
 const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) });
 const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub, sheet: 'income', action: t('instellen', lang) });
 const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub, route: '/plan/confirm', action: t('bekijken', lang) });
-const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang) });
+const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
+
+// §5.1 banner 6 / §12 #16: `info` with "Later" for the first 7 days after the first import, then `tight`
+// and no longer skippable.
+function backupBanner(lang: Lang, b: TodayInput['backup']): BannerModel[] {
+  if (!b || b.set || (b.days < 7 && b.dismissed)) return [];
+  const base = { title: t('stel-een-back-up-in', lang), sub: t('na-7-dagen-verplicht', lang), route: '/settings/backup', action: t('instellen', lang) };
+  return b.days >= 7 ? [{ tone: 'tight', ...base }] : [{ tone: 'info', ...base, mutedAction: t('later', lang), dismissKey: 'backupBannerDismissed' }];
+}
 
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
@@ -130,7 +146,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; toConfirmFixed: number; bankBannerDismissed?: boolean; backup?: TodayInput['backup'] },
 ): BannerModel[] {
   if (state === 'setup') {
     return [importBanner(lang), paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang)), confirmBanner(lang, t('14-gevonden', lang)), bankBanner(lang)];
@@ -158,11 +174,12 @@ function buildBanners(
       importBanner(lang),
       ...(data.payday == null ? [paydayBanner(lang)] : []),
       ...(data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []),
-      bankBanner(lang),
+      ...(data.bankBannerDismissed ? [] : [bankBanner(lang)]),
+      ...backupBanner(lang, data.backup),
     ];
   }
-  if (data.noPayday) return [paydayBanner(lang)];
-  return [];
+  if (data.noPayday) return [paydayBanner(lang), ...backupBanner(lang, data.backup)];
+  return backupBanner(lang, data.backup);
 }
 
 export function buildToday(input: TodayInput): TodayModel {
@@ -237,10 +254,21 @@ export function buildToday(input: TodayInput): TodayModel {
     toConfirm: input.toConfirm,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, toConfirmFixed: input.toConfirm.fixed, bankBannerDismissed: input.bankBannerDismissed, backup: input.backup }),
     showReview: state === 'payday',
     paydayBanner: noPayday,
   };
+}
+
+// Banner 6's input: backups are phone-only (§5.29), and the demo shows the prototype's banners instead.
+async function backupBannerInput(db: Db, now: Date): Promise<TodayInput['backup']> {
+  const [folder, passphraseSet, dismissed, since] = await Promise.all([
+    getSetting<string>(db, 'backup.folderUri'),
+    getSetting<boolean>(db, 'backup.passphraseSet'),
+    getSetting<boolean>(db, 'backupBannerDismissed'),
+    firstImportedAt(db),
+  ]);
+  return { set: !!folder && !!passphraseSet, days: since ? Math.floor((now.getTime() - Date.parse(since)) / 86_400_000) : 0, dismissed: !!dismissed };
 }
 
 export function useToday() {
@@ -300,6 +328,8 @@ export function useToday() {
         toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts, receiptId },
         latest,
         lastSyncAt,
+        bankBannerDismissed: !!(await getSetting<boolean>(db, 'bankBannerDismissed')),
+        backup: demo || Platform.OS === 'web' ? null : await backupBannerInput(db, now),
         // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
         // days from the cycle's transactions and has no balance history yet.
         dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
+import { backupDatabaseAsync, deserializeDatabaseAsync, openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import migrations from './migrations/migrations';
 import * as schema from './schema';
 import { useSession } from '@/state/session';
@@ -31,6 +31,23 @@ function nativeDb(name: DbName): ExpoSQLiteDatabase<typeof schema> {
 
 export function openDb(name: DbName): Db {
   return nativeDb(name) as unknown as Db;
+}
+
+// Backups (src/services/backup): the whole database as bytes — sqlite3_serialize reads through the pager, so
+// rows still in the WAL are included without a checkpoint — and a restore that copies a backup's bytes into
+// the open connection with SQLite's online backup API, so no file is swapped under a live handle.
+export async function serializeDb(name: DbName): Promise<Uint8Array> {
+  nativeDb(name);
+  return raw.get(name)!.serializeAsync();
+}
+export async function replaceDb(name: DbName, bytes: Uint8Array): Promise<void> {
+  nativeDb(name);
+  const source = await deserializeDatabaseAsync(bytes);
+  try {
+    await backupDatabaseAsync({ sourceDatabase: source, destDatabase: raw.get(name)! });
+  } finally {
+    await source.closeAsync();
+  }
 }
 
 export function dbNameFor(demo: boolean): DbName {

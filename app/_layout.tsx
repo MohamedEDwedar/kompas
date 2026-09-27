@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { loadPersistedDemo, sessionPatch, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
-import { DemoGate } from '@/components/DemoGate';
+import { DbGate } from '@/components/DbGate';
 
 export default function RootLayout() {
   const params = useGlobalSearchParams();
@@ -18,9 +18,9 @@ export default function RootLayout() {
   useEffect(() => { set(sessionPatch(params as Record<string, string | string[] | undefined>, useSession.getState().demo)); }, [params, set, demoKnown]);
   return (
     <AppProviders>
-      <DemoGate>
+      <DbGate>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
-      </DemoGate>
+      </DbGate>
       <OverlayHost />
     </AppProviders>
   );

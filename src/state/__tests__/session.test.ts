@@ -49,7 +49,7 @@ describe('demo persistence (native)', () => {
   });
 
   // The persisted-flag read can fail (storage unavailable, corrupted): demoKnown must still flip to true, or
-  // DemoGate would render nothing forever. demo keeps its in-memory default.
+  // DbGate would render nothing forever. demo keeps its in-memory default.
   test('a throwing AsyncStorage.getItem still resolves demoKnown, leaving demo at its default', async () => {
     useSession.setState({ demo: false, demoKnown: false });
     // The async-storage jest mock's methods are already jest.fn()s: queue one rejection on it rather than

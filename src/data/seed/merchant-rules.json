@@ -1,0 +1,537 @@
+[
+  {
+    "merchantKey": "name:ALBERT HEIJN",
+    "displayName": "Albert Heijn",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:AH TO GO",
+    "displayName": "Albert Heijn",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:AH",
+    "displayName": "Albert Heijn",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:JUMBO",
+    "displayName": "Jumbo",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:LIDL",
+    "displayName": "Lidl",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:ALDI",
+    "displayName": "Aldi",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:PLUS",
+    "displayName": "Plus",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:DIRK VD BROEK",
+    "displayName": "Dirk",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:DIRK",
+    "displayName": "Dirk",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:COOP",
+    "displayName": "Coop",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:SPAR",
+    "displayName": "Spar",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:VOMAR",
+    "displayName": "Vomar",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:HOOGVLIET",
+    "displayName": "Hoogvliet",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:PICNIC",
+    "displayName": "Picnic",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:FLINK",
+    "displayName": "Flink",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:EKOPLAZA",
+    "displayName": "Ekoplaza",
+    "categoryKey": "boodschappen"
+  },
+  {
+    "merchantKey": "name:KRUIDVAT",
+    "displayName": "Kruidvat",
+    "categoryKey": "verzorging"
+  },
+  {
+    "merchantKey": "name:ETOS",
+    "displayName": "Etos",
+    "categoryKey": "verzorging"
+  },
+  {
+    "merchantKey": "name:DOUGLAS",
+    "displayName": "Douglas",
+    "categoryKey": "verzorging"
+  },
+  {
+    "merchantKey": "name:RITUALS",
+    "displayName": "Rituals",
+    "categoryKey": "verzorging"
+  },
+  {
+    "merchantKey": "name:TREKPLEISTER",
+    "displayName": "Trekpleister",
+    "categoryKey": "verzorging"
+  },
+  {
+    "merchantKey": "name:ACTION",
+    "displayName": "Action",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:HEMA",
+    "displayName": "HEMA",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:IKEA",
+    "displayName": "IKEA",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:PRAXIS",
+    "displayName": "Praxis",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:GAMMA",
+    "displayName": "Gamma",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:KARWEI",
+    "displayName": "Karwei",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:BLOKKER",
+    "displayName": "Blokker",
+    "categoryKey": "huishouden"
+  },
+  {
+    "merchantKey": "name:NS GROEP",
+    "displayName": "NS",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:NS",
+    "displayName": "NS",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:GVB",
+    "displayName": "GVB",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:RET",
+    "displayName": "RET",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:HTM",
+    "displayName": "HTM",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:OV-CHIPKAART",
+    "displayName": "OV-chipkaart",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:ARRIVA",
+    "displayName": "Arriva",
+    "categoryKey": "ov"
+  },
+  {
+    "merchantKey": "name:SHELL",
+    "displayName": "Shell",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:TINQ",
+    "displayName": "TinQ",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:BP",
+    "displayName": "BP",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:TANGO",
+    "displayName": "Tango",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:ESSO",
+    "displayName": "Esso",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:TOTALENERGIES",
+    "displayName": "TotalEnergies",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:Q8",
+    "displayName": "Q8",
+    "categoryKey": "vervoer"
+  },
+  {
+    "merchantKey": "name:Q-PARK",
+    "displayName": "Q-Park",
+    "categoryKey": "parkeren"
+  },
+  {
+    "merchantKey": "name:YELLOWBRICK",
+    "displayName": "Yellowbrick",
+    "categoryKey": "parkeren"
+  },
+  {
+    "merchantKey": "name:PARKMOBILE",
+    "displayName": "ParkMobile",
+    "categoryKey": "parkeren"
+  },
+  {
+    "merchantKey": "name:BOL.COM",
+    "displayName": "bol.com",
+    "categoryKey": "overig"
+  },
+  {
+    "merchantKey": "name:BOL COM",
+    "displayName": "bol.com",
+    "categoryKey": "overig"
+  },
+  {
+    "merchantKey": "name:AMAZON",
+    "displayName": "Amazon",
+    "categoryKey": "overig"
+  },
+  {
+    "merchantKey": "name:COOLBLUE",
+    "displayName": "Coolblue",
+    "categoryKey": "elektronica"
+  },
+  {
+    "merchantKey": "name:MEDIAMARKT",
+    "displayName": "MediaMarkt",
+    "categoryKey": "elektronica"
+  },
+  {
+    "merchantKey": "name:ZALANDO",
+    "displayName": "Zalando",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:PRIMARK",
+    "displayName": "Primark",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:H&M",
+    "displayName": "H&M",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:ZARA",
+    "displayName": "Zara",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:ZEEMAN",
+    "displayName": "Zeeman",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:C&A",
+    "displayName": "C&A",
+    "categoryKey": "kleding"
+  },
+  {
+    "merchantKey": "name:THUISBEZORGD",
+    "displayName": "Thuisbezorgd",
+    "categoryKey": "bezorgd"
+  },
+  {
+    "merchantKey": "name:THUISBEZORGD.NL",
+    "displayName": "Thuisbezorgd",
+    "categoryKey": "bezorgd"
+  },
+  {
+    "merchantKey": "name:UBER EATS",
+    "displayName": "Uber Eats",
+    "categoryKey": "bezorgd"
+  },
+  {
+    "merchantKey": "name:DOMINOS",
+    "displayName": "Domino’s",
+    "categoryKey": "bezorgd"
+  },
+  {
+    "merchantKey": "name:DELIVEROO",
+    "displayName": "Deliveroo",
+    "categoryKey": "bezorgd"
+  },
+  {
+    "merchantKey": "name:MCDONALDS",
+    "displayName": "McDonald’s",
+    "categoryKey": "uiteten"
+  },
+  {
+    "merchantKey": "name:BURGER KING",
+    "displayName": "Burger King",
+    "categoryKey": "uiteten"
+  },
+  {
+    "merchantKey": "name:KFC",
+    "displayName": "KFC",
+    "categoryKey": "uiteten"
+  },
+  {
+    "merchantKey": "name:STARBUCKS",
+    "displayName": "Starbucks",
+    "categoryKey": "koffie"
+  },
+  {
+    "merchantKey": "name:COFFEE COMPANY",
+    "displayName": "Coffee Company",
+    "categoryKey": "koffie"
+  },
+  {
+    "merchantKey": "name:BAKKERIJ BART",
+    "displayName": "Bakkerij Bart",
+    "categoryKey": "koffie"
+  },
+  {
+    "merchantKey": "name:NETFLIX",
+    "displayName": "Netflix",
+    "categoryKey": "abonnementen"
+  },
+  {
+    "merchantKey": "name:SPOTIFY",
+    "displayName": "Spotify",
+    "categoryKey": "abonnementen"
+  },
+  {
+    "merchantKey": "name:DISNEY PLUS",
+    "displayName": "Disney+",
+    "categoryKey": "abonnementen"
+  },
+  {
+    "merchantKey": "name:VIDEOLAND",
+    "displayName": "Videoland",
+    "categoryKey": "abonnementen"
+  },
+  {
+    "merchantKey": "name:BASIC-FIT",
+    "displayName": "Basic-Fit",
+    "categoryKey": "sportschool"
+  },
+  {
+    "merchantKey": "name:SPORTSCHOOL BASICFIT",
+    "displayName": "Basic-Fit",
+    "categoryKey": "sportschool"
+  },
+  {
+    "merchantKey": "name:ZIGGO SERVICES BV",
+    "displayName": "Ziggo",
+    "categoryKey": "internet-tv"
+  },
+  {
+    "merchantKey": "name:ZIGGO",
+    "displayName": "Ziggo",
+    "categoryKey": "internet-tv"
+  },
+  {
+    "merchantKey": "name:KPN",
+    "displayName": "KPN",
+    "categoryKey": "internet-tv"
+  },
+  {
+    "merchantKey": "name:ODIDO",
+    "displayName": "Odido",
+    "categoryKey": "telefoon"
+  },
+  {
+    "merchantKey": "name:VODAFONE",
+    "displayName": "Vodafone",
+    "categoryKey": "telefoon"
+  },
+  {
+    "merchantKey": "name:LEBARA",
+    "displayName": "Lebara",
+    "categoryKey": "telefoon"
+  },
+  {
+    "merchantKey": "name:ENECO",
+    "displayName": "Eneco",
+    "categoryKey": "energie"
+  },
+  {
+    "merchantKey": "name:VATTENFALL",
+    "displayName": "Vattenfall",
+    "categoryKey": "energie"
+  },
+  {
+    "merchantKey": "name:ESSENT",
+    "displayName": "Essent",
+    "categoryKey": "energie"
+  },
+  {
+    "merchantKey": "name:GREENCHOICE",
+    "displayName": "Greenchoice",
+    "categoryKey": "energie"
+  },
+  {
+    "merchantKey": "name:BUDGET ENERGIE",
+    "displayName": "Budget Energie",
+    "categoryKey": "energie"
+  },
+  {
+    "merchantKey": "name:BRABANT WATER",
+    "displayName": "Brabant Water",
+    "categoryKey": "water"
+  },
+  {
+    "merchantKey": "name:VITENS",
+    "displayName": "Vitens",
+    "categoryKey": "water"
+  },
+  {
+    "merchantKey": "name:EVIDES",
+    "displayName": "Evides",
+    "categoryKey": "water"
+  },
+  {
+    "merchantKey": "name:CZ",
+    "displayName": "CZ",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:CZ ZORGVERZEKERINGEN",
+    "displayName": "CZ",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:VGZ",
+    "displayName": "VGZ",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:MENZIS",
+    "displayName": "Menzis",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:ZILVEREN KRUIS",
+    "displayName": "Zilveren Kruis",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:DSW",
+    "displayName": "DSW",
+    "categoryKey": "zorgverzekering"
+  },
+  {
+    "merchantKey": "name:BELASTINGDIENST",
+    "displayName": "Belastingdienst",
+    "categoryKey": "belastingen"
+  },
+  {
+    "merchantKey": "name:GEMEENTE",
+    "displayName": "Gemeente",
+    "categoryKey": "belastingen"
+  },
+  {
+    "merchantKey": "name:WATERSCHAP",
+    "displayName": "Waterschap",
+    "categoryKey": "belastingen"
+  },
+  {
+    "merchantKey": "name:CJIB",
+    "displayName": "CJIB",
+    "categoryKey": "belastingen"
+  },
+  {
+    "merchantKey": "name:DUO",
+    "displayName": "DUO",
+    "categoryKey": "lening"
+  },
+  {
+    "merchantKey": "name:KLARNA",
+    "displayName": "Klarna",
+    "categoryKey": "openstaand"
+  },
+  {
+    "merchantKey": "name:RIVERTY",
+    "displayName": "Riverty",
+    "categoryKey": "openstaand"
+  },
+  {
+    "merchantKey": "name:AFTERPAY",
+    "displayName": "AfterPay",
+    "categoryKey": "openstaand"
+  },
+  {
+    "merchantKey": "name:IN3",
+    "displayName": "in3",
+    "categoryKey": "openstaand"
+  },
+  {
+    "merchantKey": "name:ICS",
+    "displayName": "ICS",
+    "categoryKey": "openstaand"
+  },
+  {
+    "merchantKey": "name:PATHE",
+    "displayName": "Pathé",
+    "categoryKey": "vermaak"
+  },
+  {
+    "merchantKey": "name:KINEPOLIS",
+    "displayName": "Kinepolis",
+    "categoryKey": "vermaak"
+  },
+  {
+    "merchantKey": "name:TIKKIE",
+    "displayName": "Tikkie",
+    "categoryKey": "overboeking"
+  },
+  {
+    "merchantKey": "name:APOTHEEK",
+    "displayName": "Apotheek",
+    "categoryKey": "gezondheid"
+  }
+]

@@ -9,10 +9,9 @@ import { LogViewer } from '@/components/LogViewer';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useLogLines } from '@/hooks/useDiagnostics';
+import { exportLogToast, useLogLines } from '@/hooks/useDiagnostics';
 import type { LogFilter } from '@/hooks/useSettingsDemo';
 import { t, tr } from '@/i18n';
-import { useActionToast } from '@/hooks/useActionToast';
 
 const FILTERS: { key: LogFilter; label: (lang: 'en' | 'nl' | 'ar') => string }[] = [
   { key: 'all', label: (l) => t('alles', l) },
@@ -27,8 +26,8 @@ export function Log() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
-  const showToast = useActionToast();
+  const demo = useSession((s) => s.demo);
+  const { showToast } = useOverlay();
   const [filter, setFilter] = useState<LogFilter>('all');
   const lines = useLogLines(filter);
 
@@ -51,7 +50,7 @@ export function Log() {
           label={t('exporteer-logboek', lang)}
           variant="secondary"
           style={{ marginTop: 20 }}
-          onPress={() => showToast(t('logboek-ge-xporteerd', lang))}
+          onPress={() => { void exportLogToast(demo, lang, showToast); }}
         />
       </ScrollView>
     </View>
