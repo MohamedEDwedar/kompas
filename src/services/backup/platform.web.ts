@@ -7,6 +7,7 @@ const unsupported = (): never => {
 };
 export const platform: BackupPlatform = {
   serializeDb: unsupported,
+  scrubDb: unsupported,
   replaceDb: unsupported,
   pickFolder: async () => null,
   listFolder: () => [],

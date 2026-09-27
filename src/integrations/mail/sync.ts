@@ -1,4 +1,5 @@
 import type { Db } from '@/data/db';
+import { syncRuns } from '@/data/schema';
 import { hasMessage, insertMessage, listMailAccounts, listSenders, markProcessed, updateMailAccount, type MailAccountRow } from '@/data/repos/mail';
 import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
@@ -128,11 +129,15 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
   for (const a of await listMailAccounts(db)) {
     if (a.status !== 'connected') continue;
     if (!opts.force && a.lastSync && now.getTime() - Date.parse(a.lastSync) < MAIL_THROTTLE_MS) continue;
+    const startedAt = now.toISOString();
     try {
-      stored += (await syncMail(db, a, now, opts)).stored;
+      const r = await syncMail(db, a, now, opts);
+      stored += r.stored;
+      await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'ok', inserted: r.stored, skipped: r.fetched - r.stored, error: null });
     } catch (e) {
       log.error('mail sync failed', { account: a.id, err: String(e).slice(0, 120) });
       if (!(e instanceof MailAuthError)) await updateMailAccount(db, a.id, { lastError: String(e).slice(0, 200) });
+      await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'error', inserted: 0, skipped: 0, error: String(e).slice(0, 200) });
     }
   }
   const { matched } = await rematchPurchases(db);

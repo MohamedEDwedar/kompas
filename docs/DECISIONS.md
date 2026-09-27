@@ -580,3 +580,34 @@ screens that show them are built (the prototype is the source of truth, so the p
   ٠–٩ (converted where all text is drawn, `Txt`); typed input accepts both. Western stays the default, so amounts and
   dates keep the Dutch notation otherwise. Chart axis labels drawn in SVG are not converted yet.
 - **Every screen change is checked in NL/EN/AR × light/dark** (owner, 27 Sep) — prototype and app.
+
+## 2026-09-27 — Phase 6c: mail purchases and Klarna
+
+- **Mailboxes** (decisions #13, #14): Gmail and Microsoft 365, read-only, PKCE without a client secret. The
+  Google OAuth client id and the Entra app registration go in `config/mail.json`; until the owner creates them
+  Settings → E-mail says connecting is not set up yet. Tokens stay in SecureStore on this phone.
+- **Senders**: 20 Dutch shops, BNPL providers and billers are read from the start; discovery reads headers only
+  and proposes the rest in Plan → Te bevestigen → E-mail. Toevoegen reads that sender's last 90 days at once.
+- **Pipeline**: rules classify the obvious mails; an unclear one costs one model call on its first 600 redacted
+  characters; extraction gets the stripped text (quoted replies and unsubscribe footers dropped), with addresses,
+  phone numbers, IBANs and BSN-valid numbers masked and only the sender's domain. PDF attachments are not read
+  (no PDF text layer in the app). Bodies are never stored; `purchases.raw_json` holds the extracted fields.
+- **A pending purchase** is a manual row without a category until its bank debit arrives (±5 days, ±1 cent, the
+  shop's name or a payment service such as Mollie or Adyen, whose row then takes the shop's name). It counts in
+  safe-to-spend from the day it is announced, once. After 30 days without a bank row it asks: gift card or cash
+  (it stays counted, in its category) or dismiss.
+- **Refunds** strike the purchase through (also when the debit arrives after the refund); a partial refund of a
+  purchase not yet on the bank lowers what it counts. **Invoices** more than 2 % off a fixed cost update it and say
+  so in the inbox.
+- **Klarna, Riverty, in3**: a purchase paid with one counts as spend when bought and raises that provider's balance
+  with the mail's instalment table (else pay in 3 at 0/30/60 days, pay later at +30); the bank instalments lower
+  it and never count as spend. The next instalment and its reminder come from that table. Assigning a shop to a
+  bank-only "(aankoop onbekend)" row needs a prototype sheet first (open).
+- **Sync**: the mail step runs every 2 h (a pull-to-refresh forces it), before post-processing; each mailbox
+  run is in Diagnostics. An expired token marks the mailbox Verlopen and raises "E-mailkoppeling verlopen".
+- **Backups** leave out the seen messages and the mailboxes (§25.6); purchases and senders travel. A restored
+  phone reconnects its mailbox.
+- **Recorded fixtures**: the provider and LLM fixtures are hand-made from the documented response shapes and
+  typical Dutch mails (no mailbox or AI key reachable from the build environment); re-record on the owner's data.
+- **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: create the Google/Entra app registrations,
+  connect a mailbox, confirm three senders, check a Mollie row merging, a Klarna order, and disconnect.

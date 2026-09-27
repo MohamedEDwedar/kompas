@@ -93,6 +93,10 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
     .map((f) => ({ name: f.name, uri: f.uri, bytes: f.bytes, createdAt: backupInstant(f.name)! }));
 }
 
+// Phone spec §25.6: nothing from mail travels beyond purchases and senders — not the messages seen (subjects,
+// senders) and not the mailboxes (their tokens stay in this phone's keystore; a restored phone reconnects).
+export const BACKUP_SCRUB = ['DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
+
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
   const folder = await getSetting<string>(db, 'backup.folderUri');
   if (!folder) throw new BackupError('no-folder');
@@ -100,7 +104,7 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   if (!passphrase) throw new BackupError('no-passphrase');
   const now = opts.now ?? new Date();
 
-  const files = [{ path: 'db', bytes: await platform.serializeDb() }, ...(opts.includeImages ? await platform.readReceipts() : [])];
+  const files = [{ path: 'db', bytes: await platform.scrubDb(await platform.serializeDb(), BACKUP_SCRUB) }, ...(opts.includeImages ? await platform.readReceipts() : [])];
   const blob = encrypt(pack(files, now.toISOString()), passphrase);
   const name = backupName(now);
   const existing = platform.listFolder(folder);

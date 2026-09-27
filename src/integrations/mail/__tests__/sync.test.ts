@@ -139,3 +139,13 @@ test('a Klarna order read from mail lands on the Klarna liability with its insta
   expect(l).toMatchObject({ provider: 'klarna', currentBalanceCents: 10300, nextDue: { date: '2026-10-05', cents: 3433 } });
   expect((await db.select().from(purchases))[0]).toMatchObject({ status: 'matched', liabilityId: l.id });
 });
+
+test('each mailbox run is recorded for Diagnostics: stored as inserted, a failure with its error', async () => {
+  const { db, account } = await setup();
+  const { syncRuns } = require('@/data/schema') as typeof import('@/data/schema');
+  const { provider } = fakeProvider([fx('bol-order').message]);
+  await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) });
+  await runMailStep(db, new Date(NOW.getTime() + 3 * 3600_000), { provider: { ...provider, listHeaders: async () => { throw new Error('gmail_api 500'); } }, tokenFor });
+  const runs = await db.select().from(syncRuns);
+  expect(runs.map((r) => [r.job, r.status, r.inserted, r.error])).toEqual([[`mail:${account.id}`, 'ok', 1, null], [`mail:${account.id}`, 'error', 0, 'Error: gmail_api 500']]);
+});
