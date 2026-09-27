@@ -12,6 +12,7 @@ test('status derivation', () => {
   expect(deriveStatus({ status: 'active', validUntil: '2026-09-12' }, now)).toBe('expired');
   expect(deriveStatus({ status: 'revoked', validUntil: '2027-03-12' }, now)).toBe('revoked');
   expect(deriveStatus({ status: 'error', validUntil: '2027-03-12' }, now)).toBe('error');
+  expect(deriveStatus({ status: 'expired', validUntil: '2027-03-12' }, now)).toBe('expired'); // the bank said 401 before the date
   expect(deriveStatus({ status: 'active', validUntil: '2026-09-16T12:00:00.000Z' }, now)).toBe('expiring');
 });
 test('maskIban keeps only the last four digits', () => { expect(maskIban('NL91ABNA0417161234')).toBe('NL•• •••• 1234'); });

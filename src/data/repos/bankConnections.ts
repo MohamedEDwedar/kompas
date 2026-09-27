@@ -14,7 +14,8 @@ const EXPIRING_DAYS = 14;
 
 /** Revoked and error stay as stored; otherwise past validUntil → expired, within 14 days → expiring. */
 export function deriveStatus(c: { status: string; validUntil: string }, now: Date): ConnectionStatus {
-  if (c.status === 'revoked' || c.status === 'error') return c.status;
+  // A stored expiry (the bank answered 401) holds even before the consent's own date.
+  if (c.status === 'revoked' || c.status === 'error' || c.status === 'expired') return c.status;
   const until = c.validUntil.length === 10 ? Date.parse(`${c.validUntil}T23:59:59Z`) : Date.parse(c.validUntil);
   if (until < now.getTime()) return 'expired';
   if (until < now.getTime() + EXPIRING_DAYS * DAY) return 'expiring';
