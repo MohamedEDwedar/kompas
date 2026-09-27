@@ -89,6 +89,9 @@ function migrateOnce(name: DbName): Promise<unknown> {
   return run;
 }
 
+/** Phase 9: a run without the UI (the background task) migrates before it reads, as DbGate does. */
+export const ensureMigrated = (name: DbName): Promise<unknown> => migrateOnce(name);
+
 /**
  * Mirrors the web hook (src/data/db.web.ts): readiness is tracked per database FILE, not once per
  * mount. drizzle's own `useMigrations` runs its effect with an empty dependency array, so it captures

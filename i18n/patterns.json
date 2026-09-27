@@ -620,6 +620,11 @@
     "ar": "يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة."
   },
   {
+    "source": "/^Laatste achtergrondrun: (.+)$/",
+    "en": "Last background run: $1",
+    "ar": "آخر تشغيل في الخلفية: $1"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

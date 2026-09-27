@@ -42,6 +42,7 @@
       "expo-sqlite",
       "expo-font",
       "expo-localization",
+      "expo-background-task",
       "expo-asset",
       [
         "expo-camera",

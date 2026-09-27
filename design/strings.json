@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T16:30:40.845Z",
+  "generated": "2026-09-27T16:59:37.627Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1054,
+  "count": 1059,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,31 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "achtergrond-bijwerken": {
+      "nl": "Achtergrond bijwerken",
+      "en": "Update in the background",
+      "ar": "التحديث في الخلفية"
+    },
+    "probeert-elke-paar-uur-bij-te-werken-de-app-reke": {
+      "nl": "Probeert elke paar uur bij te werken; de app rekent er niet op.",
+      "en": "Tries to update every few hours; the app never relies on it.",
+      "ar": "يحاول التحديث كل بضع ساعات؛ لا يعتمد التطبيق على ذلك."
+    },
+    "laatste-achtergrondrun-nog-niet": {
+      "nl": "Laatste achtergrondrun: nog niet",
+      "en": "Last background run: not yet",
+      "ar": "آخر تشغيل في الخلفية: ليس بعد"
+    },
+    "nog-niet": {
+      "nl": "nog niet",
+      "en": "not yet",
+      "ar": "ليس بعد"
+    },
+    "niet-beschikbaar-op-dit-toestel": {
+      "nl": "Niet beschikbaar op dit toestel",
+      "en": "Not available on this device",
+      "ar": "غير متاح على هذا الجهاز"
     },
     "je-medianen-passen-binnen-wat-er-na-vaste-lasten": {
       "nl": "Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.",
@@ -5896,6 +5921,11 @@
       "source": "/^Er blijft (€ [\\d.,]+) tekort; kijk ook naar je vaste lasten\\.$/",
       "en": "That still leaves $1 short; look at your fixed costs too.",
       "ar": "يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة."
+    },
+    {
+      "source": "/^Laatste achtergrondrun: (.+)$/",
+      "en": "Last background run: $1",
+      "ar": "آخر تشغيل في الخلفية: $1"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

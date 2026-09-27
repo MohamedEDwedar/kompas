@@ -6,7 +6,8 @@ import { syncBank, type SyncBankResult } from '@/integrations/bank/syncBank';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { log } from '@/lib/log';
 
-export type SyncTrigger = 'open' | 'foreground' | 'manual';
+// Phase 9: 'background' is the opt-in OS task — throttled like 'open', never forced.
+export type SyncTrigger = 'open' | 'foreground' | 'manual' | 'background';
 export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[] }
 

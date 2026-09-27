@@ -1,3 +1,5 @@
+// Phase 9: defines the opt-in background sync task at startup, so the OS can start it without the UI.
+import '@/services/background/task';
 import { Stack, useGlobalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { loadPersistedDemo, sessionPatch, useSession } from '@/state/session';

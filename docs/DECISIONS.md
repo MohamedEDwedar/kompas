@@ -635,3 +635,19 @@ screens that show them are built (the prototype is the source of truth, so the p
 - **Phase exit, 27 Sep 2026 — build side done, owner steps pending**: log in to Lidl Plus and AH on the phone,
   check a receipt with items linking to its debit, break Lidl on purpose (`lidl.appVersion` 0.0.0) for the
   alert, and record real fixtures (`docs/stores.md`).
+
+## 2026-09-27 — Phase 9: Jumbo, basket comparison, background sync
+
+- **Jumbo login is e-mail and password, not a login page.** Its app API (python-jumbo-api 0.9.0, jumbo-wrapper 2.1.0,
+  both MIT) takes the credentials in one POST and answers with an `x-jumbo-token` header. The login screen's
+  existing Jumbo frame becomes a real form outside demo; the password goes to Jumbo once and is never stored, only
+  the token (SecureStore `jumbo.token`). No refresh token: a refused token means logging in again. Completed
+  orders only. Fixtures are made up in the documented shapes until the owner records real ones (docs/stores.md).
+- **Basket comparison on real data.** Staples = the 30 most-bought products of the last 12 months; each store is
+  priced at its latest unit price and the product's typical quantity; stores under 60 % coverage are left out. A
+  photographed receipt counts for its chain. The demo keeps its constants, so the references are unchanged.
+- **expo-background-task instead of expo-background-fetch.** The spec (§17) names expo-background-fetch, which Expo
+  deprecated for expo-background-task. Off by default (Diagnose → Achtergrond bijwerken), at most every 3 h, a
+  minimum the OS may stretch; it only runs the normal sync with its own throttles, and nothing the app shows relies
+  on it. The battery-optimisation shortcut (phone spec line 208) is left out: it needs expo-intent-launcher and
+  only matters if the owner finds the runs too rare.

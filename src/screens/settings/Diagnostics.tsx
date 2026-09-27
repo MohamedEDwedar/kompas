@@ -11,7 +11,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { copyCycleFigures, exportLogToast, useDiagnostics, useNotificationDiagnostics } from '@/hooks/useDiagnostics';
+import { copyCycleFigures, exportLogToast, useBackgroundSync, useDiagnostics, useNotificationDiagnostics } from '@/hooks/useDiagnostics';
 import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
@@ -28,6 +28,7 @@ export function Diagnostics() {
   const { showToast } = useOverlay();
   const model = useDiagnostics();
   const notif = useNotificationDiagnostics();
+  const { model: background, setEnabled: setBackground } = useBackgroundSync();
 
   async function onToggleDemo(value: boolean) {
     set({ demo: value });
@@ -59,6 +60,19 @@ export function Diagnostics() {
             />
           ))}
         </List>
+        {/* Phase 9 (F30): the opt-in background sync, real data only (hidden in the prototype's demo frame). */}
+        {!demo && background && (background.available ? (
+          <>
+            <View style={{ marginTop: 16 }}>
+              <List card>
+                <Switch value={background.enabled} onChange={setBackground} label={t('achtergrond-bijwerken', lang)} sub={t('probeert-elke-paar-uur-bij-te-werken-de-app-reke', lang)} />
+              </List>
+            </View>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{background.lastRun}</Txt>
+          </>
+        ) : (
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('niet-beschikbaar-op-dit-toestel', lang)}</Txt>
+        ))}
         {/* Phase 6a Task 11: real data only — the prototype's reference has no such section. */}
         {!demo && notif && (
           <>

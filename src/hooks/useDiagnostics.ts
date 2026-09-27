@@ -1,7 +1,7 @@
 // Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
 // (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
@@ -10,7 +10,8 @@ import { cycleQuantities } from '@/engine/budget';
 import { getDb } from '@/data/db';
 import { listSyncRuns, type SyncRunRow } from '@/data/repos/syncRuns';
 import { llmCallsSince } from '@/data/repos/llmCalls';
-import { t } from '@/i18n';
+import { t, tr } from '@/i18n';
+import { backgroundSyncStatus, setBackgroundSyncEnabled } from '@/services/background/task';
 import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
 import { aiCallsThisMonth, bankRequestsToday, syncResult } from '@/i18n/compose';
@@ -94,6 +95,33 @@ export function useNotificationDiagnostics(): NotificationDiagnostics | undefine
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   return useQuery({ queryKey: ['diagnostics-notifications', lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
+}
+
+// Phase 9 (F30): Diagnose → "Achtergrond bijwerken", real data only (hidden in the prototype's demo frame).
+export function backgroundLastRun(iso: string | null, lang: Lang): string {
+  if (!iso) return t('laatste-achtergrondrun-nog-niet', lang);
+  return tr(`Laatste achtergrondrun: ${formatDay(amsterdamDay(new Date(iso)), 'nl')} ${formatTime(iso)}`, lang);
+}
+export interface BackgroundSyncModel { enabled: boolean; available: boolean; lastRun: string }
+export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; setEnabled: (on: boolean) => void } {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const client = useQueryClient();
+  const q = useQuery({
+    queryKey: ['diagnostics-background', lang],
+    enabled: !demo,
+    queryFn: async (): Promise<BackgroundSyncModel> => {
+      const db = getDb();
+      const [enabled, last, status] = await Promise.all([getSetting<boolean>(db, 'backgroundSync'), getSetting<string>(db, 'lastBackgroundRunAt'), backgroundSyncStatus()]);
+      return { enabled: !!enabled, available: status.available, lastRun: backgroundLastRun(last, lang) };
+    },
+  });
+  const m = useMutation({
+    mutationFn: (on: boolean) => setBackgroundSyncEnabled(getDb(), on),
+    onError: (e) => log.error('background toggle failed', String(e)),
+    onSettled: () => client.invalidateQueries({ queryKey: ['diagnostics-background'] }),
+  });
+  return { model: q.data, setEnabled: (on) => m.mutate(on) };
 }
 
 export function useDiagnostics(): DiagnosticsModel | undefined {
