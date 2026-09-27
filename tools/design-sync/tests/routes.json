@@ -406,6 +406,7 @@
     "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" },
     "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
     "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
-    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" }
+    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
+    "sh-menu": { "route": "/?sheet=sh-menu", "status": "planned", "label": "Menu" }
   }
 }

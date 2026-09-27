@@ -56,4 +56,6 @@ const moverRow = m => `<div class="row two" data-component="MoverRow"><span clas
 $('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
 const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
 $('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Totaal</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
+/* Side navigation (sh-menu): it opens from a tab root, so the row of that screen's tab is the current one. */
+function markMenu(){ const tab = $('#s-'+current)?.dataset.tab; $$('#sh-menu .drawer-row').forEach(r => { if (r.dataset.screen === tab) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); }
 </script>

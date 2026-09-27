@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T19:54:03.189Z",
+  "generated": "2026-09-27T21:15:23.378Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1062,
+  "count": 1068,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2304,6 +2304,36 @@
       "nl": "Contant noteren?",
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
+    },
+    "menu": {
+      "nl": "Menu",
+      "en": "Menu",
+      "ar": "القائمة"
+    },
+    "geld": {
+      "nl": "Geld",
+      "en": "Money",
+      "ar": "المال"
+    },
+    "te-doen-berichten": {
+      "nl": "Te doen & berichten",
+      "en": "To do & messages",
+      "ar": "المهام والرسائل"
+    },
+    "hulpmiddelen": {
+      "nl": "Hulpmiddelen",
+      "en": "Tools",
+      "ar": "الأدوات"
+    },
+    "te-doen": {
+      "nl": "Te doen",
+      "en": "To do",
+      "ar": "المهام"
+    },
+    "scannen": {
+      "nl": "Scannen",
+      "en": "Scan",
+      "ar": "مسح"
     },
     "android-stelt-achtergrondwerk-soms-uit-om-de-bat": {
       "nl": "Android stelt achtergrondwerk soms uit om de batterij te sparen.",

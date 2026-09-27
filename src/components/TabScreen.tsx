@@ -22,7 +22,8 @@ export function TabScreen({ testID, title, sync, settings, sky, children, onRefr
       {/* Today's icon cluster (settings) is static prototype markup with a text space between the buttons;
           the other tabs' bell/chat pair is built without one (BrandBar.tsx). */}
       <BrandBar icons={icons} iconGap={settings ? 4 : 0} light={!!sky} />
-      <ScreenHeader title={title} sync={sync} afterBrandBar sky={!!sky} />
+      {/* Every tab root (Today, Transactions, Plan, Insights and their states) has the side navigation's menu button. */}
+      <ScreenHeader title={title} sync={sync} afterBrandBar sky={!!sky} menu />
       <ScrollView
         testID="tab-scroll"
         style={sky ? { backgroundColor: color.paper } : undefined}

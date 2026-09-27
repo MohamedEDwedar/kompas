@@ -1,7 +1,7 @@
       <!-- ================= TODAY: payday + Sunday ================= -->
       <section class="screen sky" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -26,7 +26,7 @@
       <!-- ================= TODAY: negative / income missing / stale ================= -->
       <section class="screen sky negative" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -55,7 +55,7 @@
       <!-- ================= TODAY: no payday ================= -->
       <section class="screen sky" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -81,7 +81,7 @@
 
       <!-- ================= TRANSACTIONS: empty ================= -->
       <section class="screen" id="s-transactions-empty" data-tab="transactions" data-component="Screen/Transactions-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
           <label class="input search"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label>
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Nog geen transacties</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
@@ -154,7 +154,7 @@
 
       <!-- ================= PLAN: empty ================= -->
       <section class="screen" id="s-plan-empty" data-tab="plan" data-component="Screen/Plan-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Plan</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>
         <div class="scroll">
           <div class="section-header" style="margin-top:8px"><span class="t-section">Te bevestigen</span></div>
           <div class="empty" style="padding:24px 16px" data-component="EmptyState"><svg class="i"><use href="#i-upload"/></svg><div>Na het importeren vind ik hier je vaste lasten.</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>

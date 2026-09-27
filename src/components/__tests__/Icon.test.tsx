@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { Icon } from '../Icon';
 import { ICONS } from '../icons.gen';
-test('all 33 prototype icons exist', () => { expect(Object.keys(ICONS)).toHaveLength(33); expect(ICONS.bell.viewBox).toBe('0 0 24 24'); });
+test('all 37 prototype icons exist (menu, calendar, flag, todo: the side navigation)', () => { expect(Object.keys(ICONS)).toHaveLength(37); expect(ICONS).toEqual(expect.objectContaining({ menu: expect.anything(), calendar: expect.anything(), flag: expect.anything(), todo: expect.anything() })); expect(ICONS.bell.viewBox).toBe('0 0 24 24'); });
 test('renders an svg with the requested size, viewBox, colour, stroke and body', async () => {
   const { getByTestId } = await render(<Icon name="bell" size={32} color="#000" strokeWidth={2} />); // eslint-disable-line design
   const { width, height, xml } = getByTestId('icon-bell').props;

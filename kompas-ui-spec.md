@@ -199,6 +199,8 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
             kompas://plan/wishlist/{id} · kompas://review · kompas://inbox · kompas://settings/bank
 ```
 
+**Side navigation (Sheet/Menu, `sh-menu`, 27 Sep 2026 — spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md` §2).** The four tab roots (and their states) put a menu button (`i-menu`, `.icon-btn`, label "Menu") first in the header, before the title / sync line; pushed screens keep their back button. It opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and sheet shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide. Content: mark + wordmark; group titles (13/18 semibold `ink-2`) **Geld** (Vandaag, Transacties, Plan, Inzicht), **Te doen & berichten** (Te doen with the open-item count, Inbox with the unread count), **Hulpmiddelen** (Chat, Scannen, Wensenlijst, Wat als…); footer row Instellingen above a rule. Rows are 48 px, icon + label, `radius.button`; the current screen's row is `brand-soft` with `brand` text and icon; counts are `brand` pills with `on-brand` digits. The rows come from one registry (`src/navigation/features.ts`).
+
 Tab bar labels are always visible (no icon‑only tabs). The Scan FAB is a 56‑px circle in `ink` with a white "+" (camera on long‑press shows "Kies uit galerij").
 
 ---
