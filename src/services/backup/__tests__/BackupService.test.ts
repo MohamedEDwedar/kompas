@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import type { BackupPlatform } from '../platform';
-import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup } from '../BackupService';
+import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup, BACKUP_SCRUB } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';
 
@@ -110,6 +110,20 @@ test('a backup leaves out the seen mail messages and the mailboxes; purchases an
   expect([count('mail_messages'), count('mail_accounts'), count('mail_senders'), count('purchases')]).toEqual([0, 0, 1, 1]);
   expect((raw.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(1); // this phone keeps its own
   expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes)).not.toContain('accessToken');
+});
+
+// Mail triage (T6 ruling): tasks travel like purchases, without their link to the scrubbed mail messages — also
+// where foreign keys are not enforced, so a dangling id can never point at a later message.
+test('a backup keeps the tasks but drops their mail message id', async () => {
+  const { raw } = await ready();
+  raw.exec(`INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'm1', 'praktijk@tandarts.nl', 'Uw afspraak', 't');
+    INSERT INTO tasks (source, mail_message_id, kind, title, sender, confidence, created_at) VALUES ('mail', 1, 'appointment', 'Tandarts', 'praktijk@tandarts.nl', 0.9, 't');`);
+  const copy = new Database(raw.serialize());
+  copy.pragma('foreign_keys = OFF');
+  copy.exec(BACKUP_SCRUB.join(';\n'));
+  expect(copy.prepare('SELECT title, mail_message_id AS m FROM tasks').all()).toEqual([{ title: 'Tandarts', m: null }]);
+  expect((copy.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(0);
+  copy.close();
 });
 
 test('restore with the wrong passphrase touches nothing', async () => {

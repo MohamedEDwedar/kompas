@@ -95,7 +95,9 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
 
 // Phone spec §25.6: nothing from mail travels beyond purchases and senders — not the messages seen (subjects,
 // senders) and not the mailboxes (their tokens stay in this phone's keystore; a restored phone reconnects).
-export const BACKUP_SCRUB = ['DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
+// Tasks from mail travel like purchases, but lose their message id first: a dangling id could block a later
+// message's task (unique) or open the wrong mail (mail triage, T6 ruling).
+export const BACKUP_SCRUB = ['UPDATE tasks SET mail_message_id = NULL', 'DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
 
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
   const folder = await getSetting<string>(db, 'backup.folderUri');

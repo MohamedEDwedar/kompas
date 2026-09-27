@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
 import { systemOne, type Answer, type SystemOneRequest } from '@/integrations/typesafe/client';
+import { amsterdamDay } from '@/lib/dates';
 import { redact } from './redact';
 import { ACTION_LEVELS, ACTION_TASK_MIN_LEVEL, BAND_ACT, BAND_CHECK, TRIAGE_PROMPT_VERSION, TRIAGE_QUESTIONS } from './triageQuestions';
 
@@ -22,11 +23,11 @@ export interface Triage {
   appointment: { kind: AppointmentKind; band: Band; confidence: number };
   /** `needed` is the needs_action Noul (0–1) and sets the band; `level` is the urgency score rounded. */
   action: { needed: number; band: Band; level: ActionLevel };
-  /** The is_bulk Noul (newsletter / marketing), kept for tuning; no decision uses it yet. */
+  /** The is_bulk Noul (newsletter / marketing): at act (≥ 0.80) the mail makes no task (T6 ruling). */
   bulk: number;
 }
 
-export type TriageState = { mail: { from: string; subject: string; text: string } };
+export type TriageState = { mail: { from: string; subject: string; received: string; text: string }; today: string };
 
 /** "Name <jan@shop.nl>" → "Name (shop.nl)"; "jan@shop.nl" → "shop.nl": Jev never sees the local part. */
 function senderLabel(from: string): string {
@@ -37,9 +38,12 @@ function senderLabel(from: string): string {
   return name ? `${name} (${domain})` : domain;
 }
 
-/** The structured state Jev reads: sender without the address's local part, redacted subject, the first 600 redacted characters. */
-export function triageState(h: { from: string; subject: string }, text: string): TriageState {
-  return { mail: { from: senderLabel(h.from), subject: redact(h.subject), text: redact(text).slice(0, 600) } };
+/**
+ * The structured state Jev reads: sender without the address's local part, redacted subject, the Amsterdam day
+ * the mail arrived, the first 600 redacted characters, and today's Amsterdam day (urgency is judged against it).
+ */
+export function triageState(h: { from: string; subject: string; receivedAt: string }, text: string, now: Date): TriageState {
+  return { mail: { from: senderLabel(h.from), subject: redact(h.subject), received: amsterdamDay(new Date(h.receivedAt)), text: redact(text).slice(0, 600) }, today: amsterdamDay(now) };
 }
 
 type ChoiceAnswer = Extract<Answer, { type: 'choice' }>;
@@ -47,8 +51,8 @@ type ScoreAnswer = Extract<Answer, { type: 'score' }>;
 type NoulAnswer = Extract<Answer, { type: 'noul' }>;
 
 /** One Jev call (the client validates every answer against its question); errors propagate to the mail step. */
-export async function triageMail(db: Db, key: string, h: { from: string; subject: string }, text: string, f?: typeof fetch): Promise<Triage> {
-  const req: SystemOneRequest = { state: triageState(h, text), questions: TRIAGE_QUESTIONS };
+export async function triageMail(db: Db, key: string, h: { from: string; subject: string; receivedAt: string }, text: string, now: Date, f?: typeof fetch): Promise<Triage> {
+  const req: SystemOneRequest = { state: triageState(h, text, now), questions: TRIAGE_QUESTIONS };
   const a = await systemOne(db, key, req, f, { promptVersion: TRIAGE_PROMPT_VERSION });
   const payment = a.payment as ChoiceAnswer;
   const appointment = a.appointment as ChoiceAnswer;

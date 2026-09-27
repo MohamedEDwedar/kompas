@@ -5,7 +5,7 @@ import type { Question } from '@/integrations/typesafe/client';
 // judged by, in one file so the wording can be reviewed and tuned in one place (docs /agent-skill).
 //
 // One request per mail, five atomic questions asked in parallel ("speculative fan-out") over the structured
-// state { mail: { from, subject, text } }. Question ids are ours and never reach the model: each question is
+// state { mail: { from, subject, received, text }, today }. Question ids are ours and never reach the model: each question is
 // written out in English in `instructions` (Jev's best language; the mail itself stays as received) and points
 // at the state by path in backticks. Combining the answers is code's job (triage.ts), not the model's.
 
@@ -19,7 +19,11 @@ export const ACTION_LEVELS = ['none', 'can_wait', 'this_week', 'today'] as const
 export const ACTION_TASK_MIN_LEVEL = 2;
 
 /** Logged in llm_calls.prompt_version; bump when a question's wording or options change. */
-export const TRIAGE_PROMPT_VERSION = 'triage@v1';
+// v2 (T6 ruling): the state carries `mail.received` and `today`, and urgency is judged against them.
+export const TRIAGE_PROMPT_VERSION = 'triage@v2';
+
+/** Mail received longer ago than this is never sent to Jev (switching on, a first read, a confirmed sender's 90 days). */
+export const TRIAGE_BACKLOG_DAYS = 14;
 
 export const TRIAGE_QUESTIONS = {
   payment: {
@@ -94,7 +98,7 @@ export const TRIAGE_QUESTIONS = {
   },
   urgency: {
     type: 'score',
-    instructions: 'By when does the recipient have to act on `mail`?',
+    instructions: 'By when does the recipient have to act on `mail`, as seen from `today`? `mail.received` is the day the mail arrived and `today` is the current day (both YYYY-MM-DD); relative words in the mail ("tomorrow", "within 5 days") count from `mail.received`.',
     criteria: [
       'Nothing is asked of the recipient: information, a confirmation of something already done, or advertising.',
       'Something is asked, but without a deadline or with a deadline more than a week away.',

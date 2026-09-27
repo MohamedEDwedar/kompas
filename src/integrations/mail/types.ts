@@ -2,7 +2,8 @@
 export interface MailHeader { id: string; from: string; subject: string; receivedAt: string } // from = bare address, lower-case
 export interface MailAttachment { name: string; mime: string; data: () => Promise<Uint8Array> }
 export interface MailMessage extends MailHeader { text: string; html: string | null; attachments: MailAttachment[] }
-export interface MailQuery { since: string; from?: string[]; subjectKeywords?: string[]; max?: number }
+/** `allMail` (mail triage, spec §4.1): every sender, minus Gmail's Promotions/Social/Forums tabs and Outlook's "Other". */
+export interface MailQuery { since: string; from?: string[]; subjectKeywords?: string[]; max?: number; allMail?: boolean }
 export interface MailProvider {
   id: 'gmail_api' | 'graph';
   listHeaders(token: string, q: MailQuery): Promise<MailHeader[]>; // paginates internally

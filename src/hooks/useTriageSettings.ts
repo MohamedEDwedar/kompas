@@ -10,11 +10,12 @@ import { setApiKey } from '@/integrations/llm/secrets';
 import { normalizeKey, systemOne, typesafeKey, TypeSafeAuthError, type SystemOneRequest } from '@/integrations/typesafe/client';
 import { getClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
+import { TRIAGE_BACKLOG_DAYS } from '@/integrations/mail/triageQuestions';
 
 export type TriageTestResult = 'ok' | 'auth' | 'network';
 
 // Switching the check on leaves older mail alone: the first pass reads only the last 14 days.
-export const TRIAGE_BACKLOG_DAYS = 14;
+export { TRIAGE_BACKLOG_DAYS };
 const DAY_MS = 86_400_000;
 
 // The smallest request that proves the key and the endpoint: one yes/no question about one word.

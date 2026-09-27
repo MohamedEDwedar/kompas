@@ -98,6 +98,8 @@ test('pendingTriage skips triaged mail and mail at the try limit; tries count up
   expect(pending.map((p) => p.id)).toEqual([fresh, failing]);
   expect(pending[0]).toEqual({ id: fresh, mailAccountId: 1, messageId: expect.any(String), sender: 'praktijk@tandarts.nl', subject: expect.any(String), receivedAt: '2026-10-12T07:00:00.000Z' });
   expect(await pendingTriage(db, 3, 1)).toHaveLength(1);
+  expect(await pendingTriage(db, 3, 10, 1)).toHaveLength(2); // one mailbox's
+  expect(await pendingTriage(db, 3, 10, 2)).toEqual([]);
   const rows = await db.select().from(mailMessages);
   expect(rows.find((r) => r.id === triaged)?.triagedAt).toBe(NOW.toISOString());
   expect(rows.find((r) => r.id === failing)?.triageTries).toBe(1);

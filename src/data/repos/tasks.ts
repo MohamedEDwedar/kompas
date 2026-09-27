@@ -55,11 +55,11 @@ export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'w
   await db.update(tasks).set({ feedback }).where(eq(tasks.id, id));
 }
 
-/** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries). */
-export async function pendingTriage(db: Db, maxTries: number, limit: number): Promise<{ id: number; mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }[]> {
+/** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */
+export async function pendingTriage(db: Db, maxTries: number, limit: number, accountId?: number): Promise<{ id: number; mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }[]> {
   return db.select({ id: mailMessages.id, mailAccountId: mailMessages.mailAccountId, messageId: mailMessages.messageId, sender: mailMessages.sender, subject: mailMessages.subject, receivedAt: mailMessages.receivedAt })
     .from(mailMessages)
-    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.triageTries, maxTries)))
+    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.triageTries, maxTries), accountId === undefined ? undefined : eq(mailMessages.mailAccountId, accountId)))
     .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.id))
     .limit(limit);
 }

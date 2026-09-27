@@ -1,28 +1,39 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
-import { hasMessage, insertMessage, listMailAccounts, listSenders, markProcessed, updateMailAccount, type MailAccountRow } from '@/data/repos/mail';
+import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
 import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
+import { bumpTriageTries, findChangeTarget, insertTask, markTriaged, pendingTriage, updateTask } from '@/data/repos/tasks';
+import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
+import { typesafeKey, TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName } from '@/normalise/merchant';
-import { classify, classifyByRules, EXTRACTABLE } from './classify';
+import cfg from '../../../config/typesafe.json';
+import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './classify';
 import { extract, type Extraction } from './extract';
+import { extractTask, type ExtractedTask } from './extractTask';
+import { htmlToText } from './htmlToText';
 import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from './match';
 import { providers } from './index';
 import { tokenFor as defaultTokenFor } from './oauth';
-import { discoverSenders, matchesSender } from './senders';
-import { MailAuthError, type MailProvider } from './types';
+import { discoverSenders, displayNameFor, matchesSender } from './senders';
+import { taskWanted, triageMail, type Triage } from './triage';
+import { BAND_ACT, TRIAGE_BACKLOG_DAYS } from './triageQuestions';
+import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
+// Mail triage (spec §4, §6): with the check on and a TypeSafe key, all new mail (minus bulk tabs and marketing
+// subjects) also goes past Jev for payments, appointments and actions; off, the step is exactly as before.
 export const MAIL_THROTTLE_MS = 2 * 3600_000;
 const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
+const DAY_MS = 24 * 3600_000;
 
 export interface MailSyncDeps {
   provider?: MailProvider;
@@ -30,6 +41,10 @@ export interface MailSyncDeps {
   fetchImpl?: typeof fetch; // the LLM's
   /** Task 7: a BNPL purchase feeds its liability. */
   onBnpl?: (db: Db, purchaseId: number, e: Extraction) => Promise<void>;
+  /** Mail triage: TypeSafe Jev's fetch (the client's default is the global one). */
+  triageFetch?: typeof fetch;
+  /** Mail triage: a task was created, or changed by a later mail (alerts hook in here). */
+  onTask?: (db: Db, taskId: number, now: Date) => Promise<void>;
 }
 
 const merchantKeyOf = (merchant: string) => `name:${normaliseName(merchant)}`;
@@ -52,7 +67,7 @@ async function expire(db: Db, account: MailAccountRow, err: unknown, now: Date) 
 }
 
 /** Reads one mailbox. `onlySenderId` (a sender just confirmed) reads that sender's last 90 days. */
-export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts: { onlySenderId?: number; since?: string } & MailSyncDeps = {}): Promise<{ fetched: number; stored: number }> {
+export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts: { onlySenderId?: number; since?: string; triage?: TriageRun | null } & MailSyncDeps = {}): Promise<{ fetched: number; stored: number; tasks: number }> {
   const provider = opts.provider ?? providers[account.provider];
   let token: string;
   try {
@@ -64,49 +79,52 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   const today = amsterdamDay(now);
   const since = opts.since ?? (opts.onlySenderId != null ? addDays(today, -FIRST_READ_DAYS) : account.lastSync?.slice(0, 10) ?? addDays(today, -FIRST_READ_DAYS));
   const active = (await listSenders(db, 'active')).filter((s) => opts.onlySenderId == null || s.id === opts.onlySenderId);
-  if (!active.length) return { fetched: 0, stored: 0 };
-  let headers;
+  // Mail triage (spec §4): off, without a key, or for a confirmed sender's first read, everything below is as before.
+  const run = opts.onlySenderId != null ? null : opts.triage !== undefined ? opts.triage : await startTriage(db);
+  if (!active.length && !run) return { fetched: 0, stored: 0, tasks: 0 };
+  let headers: MailHeader[];
+  const inbox = new Set<string>(); // what the allMail listing returned: mail outside the bulk tabs
   try {
-    headers = await provider.listHeaders(token, { since, from: active.map((s) => s.addressPattern) });
+    headers = active.length ? await provider.listHeaders(token, { since, from: active.map((s) => s.addressPattern) }) : [];
+    if (run) {
+      // All senders' mail, never further back than the triage window; approved senders' mail in a bulk tab still
+      // comes from the listing above, so their payment path does not depend on Gmail's or Outlook's sorting.
+      const floor = addDays(today, -TRIAGE_BACKLOG_DAYS);
+      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsPerSync });
+      const listed = new Set(headers.map((h) => h.id));
+      for (const h of all) {
+        inbox.add(h.id);
+        if (!listed.has(h.id)) headers.push(h);
+      }
+    }
   } catch (e) {
     if (e instanceof MailAuthError) await expire(db, account, e, now);
     throw e;
   }
   let stored = 0;
+  let tasks = 0;
+  const tried = new Set<number>();
   for (const h of headers) {
     const sender = active.find((s) => matchesSender(s.addressPattern, h.from));
-    if (!sender) continue; // belt and braces: never read a sender the owner did not allow
-    if (await hasMessage(db, account.id, h.id)) continue;
-    const msgId = await insertMessage(db, { mailAccountId: account.id, messageId: h.id, sender: h.from, subject: h.subject, receivedAt: h.receivedAt });
-    try {
-      const byRules = classifyByRules({ ...h, kindHint: sender.kindHint });
-      let message = byRules ? null : await provider.getMessage(token, h.id);
-      const cls = byRules ?? await classify(db, { ...h, kindHint: sender.kindHint }, message!.html ?? message!.text, opts);
-      if (!EXTRACTABLE.includes(cls)) {
-        await markProcessed(db, msgId, cls, null, now.toISOString());
-        continue;
+    if (!sender && !run) continue; // belt and braces: never read a sender the owner did not allow
+    // Seen before: read for payments already, or an unknown sender's mail that waits for the backlog pass. An
+    // unknown sender's row stays unread (processedAt null), so confirming that sender later still reads it.
+    const row = await findMessage(db, account.id, h.id);
+    if (row && (row.processedAt !== null || !sender)) continue;
+    const msgId = row?.id ?? await insertMessage(db, { mailAccountId: account.id, messageId: h.id, sender: h.from, subject: h.subject, receivedAt: h.receivedAt });
+    const mail = lazyMessage(provider, token, h.id);
+    let t: Triage | null = null;
+    if (run && !row) {
+      if (!inbox.has(h.id) || !worthTriage(h, now)) await markTriaged(db, msgId, now);
+      else {
+        tried.add(msgId);
+        t = await triageOne(db, run, msgId, h, mail.text, now, opts);
       }
-      message ??= await provider.getMessage(token, h.id);
-      let purchaseId: number | null = null;
-      for (const e of await extract(db, message, cls, opts)) {
-        if (e.kind === 'refund') await applyRefund(db, e, now);
-        else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
-        else {
-          purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
-          // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
-          const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
-          if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
-          else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);
-          stored++;
-        }
-      }
-      await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
-    } catch (e) {
-      // One unreadable mail never stops the rest; the body is gone, only the reference and the error class stay.
-      log.warn('mail message failed', { id: h.id, err: String(e).slice(0, 120) });
-      await markProcessed(db, msgId, 'error', null, now.toISOString());
     }
+    if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
+    if (t) tasks += await actOnTriage(db, account.id, h, msgId, t, !!sender, mail.text, now, opts);
   }
+  if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, now, opts);
   if (opts.onlySenderId == null) {
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
@@ -116,7 +134,164 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     }
     await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
   }
-  return { fetched: headers.length, stored };
+  return { fetched: headers.length, stored, tasks };
+}
+
+/** One message body per mail at most, fetched only when something needs it; `text` is HTML turned into text. */
+function lazyMessage(provider: MailProvider, token: string, id: string) {
+  let message: Promise<MailMessage> | null = null;
+  const get = () => (message ??= provider.getMessage(token, id));
+  const text = async () => {
+    const m = await get();
+    return m.html ? htmlToText(m.html) : m.text;
+  };
+  return { get, text };
+}
+
+/** Today's payment path for an approved sender's mail; Jev's payment answer, when there is one, replaces the model's classification. */
+async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, sender: MailSenderRow, msgId: number, body: () => Promise<MailMessage>, t: Triage | null, now: Date, opts: MailSyncDeps): Promise<number> {
+  let stored = 0;
+  try {
+    const byRules = classifyByRules({ ...h, kindHint: sender.kindHint });
+    let message = byRules ? null : await body();
+    const cls = byRules ?? await classify(db, { ...h, kindHint: sender.kindHint }, message!.html ?? message!.text, { ...opts, payment: t?.payment });
+    if (!EXTRACTABLE.includes(cls)) {
+      await markProcessed(db, msgId, cls, null, now.toISOString());
+      return 0;
+    }
+    message ??= await body();
+    let purchaseId: number | null = null;
+    for (const e of await extract(db, message, cls, opts)) {
+      if (e.kind === 'refund') await applyRefund(db, e, now);
+      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
+      else {
+        purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
+        // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
+        const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
+        if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);
+        else if (bnpl) await bnpl.onMailPurchase(db, purchaseId, e, now);
+        stored++;
+      }
+    }
+    await markProcessed(db, msgId, cls, purchaseId, now.toISOString());
+  } catch (e) {
+    // One unreadable mail never stops the rest; the body is gone, only the reference and the error class stay.
+    log.warn('mail message failed', { id: h.id, err: String(e).slice(0, 120) });
+    await markProcessed(db, msgId, 'error', null, now.toISOString());
+  }
+  return stored;
+}
+
+// ─── Mail triage (spec §4, §6) ───
+
+/** One mail step's triage, shared by its mailboxes: the key, the Jev calls left, and whether Jev said stop. */
+export interface TriageRun { key: string; left: number; stopped: boolean }
+
+/** The check is on and has a key Jev has not refused; otherwise null and the mail step is exactly as before. */
+async function startTriage(db: Db): Promise<TriageRun | null> {
+  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await getSetting<boolean>(db, 'mailTriage.keyRefused'))) return null;
+  const key = await typesafeKey().catch(() => null);
+  return key ? { key, left: cfg.maxMailsPerSync, stopped: false } : null;
+}
+
+/** Marketing subjects and mail older than the triage window are dropped before any call (marked checked). */
+const worthTriage = (h: { subject: string; receivedAt: string }, now: Date) =>
+  !isMarketingSubject(h.subject) && Date.parse(h.receivedAt) >= now.getTime() - TRIAGE_BACKLOG_DAYS * DAY_MS;
+
+/**
+ * One Jev call for one mail. null when it did not happen or failed: out of calls or stopped (the mail waits for the
+ * next sync), 401 (the key is refused; no more calls until it changes), 429 (stop for this sync), anything else
+ * (one try counted; after `maxTriageTries` the mail is no longer retried).
+ */
+async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<Triage | null> {
+  if (run.stopped || run.left <= 0) return null;
+  run.left--;
+  try {
+    const t = await triageMail(db, run.key, h, await text(), now, opts.triageFetch);
+    await markTriaged(db, msgId, now);
+    return t;
+  } catch (e) {
+    if (e instanceof TypeSafeAuthError) {
+      run.stopped = true;
+      await setSetting(db, 'mailTriage.keyRefused', true);
+    } else if (e instanceof TypeSafeRateLimited) {
+      run.stopped = true;
+    } else {
+      // A 422 is our bug (the message names the field); a timeout, network error or 5xx is Jev's. Either way: one try.
+      log.warn('mail triage failed', { id: h.id, err: String(e).slice(0, 160) });
+      await bumpTriageTries(db, msgId);
+    }
+    return null;
+  }
+}
+
+/** Mail stored earlier and not yet triaged (a failed try, a stopped sync, the 200 limit), newest first. */
+async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, now: Date, opts: MailSyncDeps): Promise<number> {
+  let tasks = 0;
+  for (const r of await pendingTriage(db, cfg.maxTriageTries, run.left + tried.size, account.id)) {
+    if (run.stopped || run.left <= 0) break;
+    if (tried.has(r.id)) continue;
+    const h: MailHeader = { id: r.messageId, from: r.sender, subject: r.subject, receivedAt: r.receivedAt };
+    if (!worthTriage(h, now)) {
+      await markTriaged(db, r.id, now);
+      continue;
+    }
+    const mail = lazyMessage(provider, token, h.id);
+    const t = await triageOne(db, run, r.id, h, mail.text, now, opts);
+    if (t) tasks += await actOnTriage(db, account.id, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
+  }
+  return tasks;
+}
+
+/**
+ * What Jev's answers do (spec §4.3): an unknown sender's payment mail at act proposes the sender (nothing is read
+ * from it); an appointment or action becomes a task, or updates the open one it changes or cancels. Newsletter-like
+ * mail (is_bulk at act) makes no task. Returns 1 when a task was created or changed.
+ */
+async function actOnTriage(db: Db, accountId: number, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
+  try {
+    if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, accountId, h, now);
+    const want = taskWanted(t);
+    if (!want || t.bulk >= BAND_ACT) return 0;
+    const x = await extractTask(db, h, await text(), opts);
+    const id = await saveTask(db, msgId, h, want, x, now);
+    if (id === null) return 0;
+    if (opts.onTask) await opts.onTask(db, id, now);
+    return 1;
+  } catch (e) {
+    log.warn('mail task failed', { id: h.id, err: String(e).slice(0, 120) });
+    return 0;
+  }
+}
+
+/** Like discovery: proposed for Plan → Te bevestigen, unless a known, proposed or blocked pattern covers it. */
+async function proposeSender(db: Db, accountId: number, h: MailHeader, now: Date): Promise<void> {
+  if ((await listSenders(db)).some((s) => matchesSender(s.addressPattern, h.from))) return;
+  const address = bareAddress(h.from);
+  await upsertSender(db, { addressPattern: address, displayName: displayNameFor(address), kindHint: null, status: 'proposed', seeded: 0, mailAccountId: accountId, sampleSubject: h.subject, sampleDate: h.receivedAt.slice(0, 10), messageCount: 1 }, now.toISOString());
+}
+
+type Wanted = NonNullable<ReturnType<typeof taskWanted>>;
+
+/** Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6). */
+async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, x: ExtractedTask | null, now: Date): Promise<number | null> {
+  const sender = bareAddress(h.from);
+  const change = want.change ? (x?.cancelled ? 'cancelled' : 'changed') : null;
+  if (change) {
+    // The open task this mail moves or cancels: same sender, same day ± 1.
+    const day = x?.startsAt?.slice(0, 10) ?? x?.dueAt ?? null;
+    const target = day ? await findChangeTarget(db, sender, day) : null;
+    if (target) {
+      const moved = x && change === 'changed' && x.startsAt ? { startsAt: x.startsAt, endsAt: x.endsAt, place: x.place ?? target.place } : {};
+      await updateTask(db, target.id, { change, ...moved, summary: x?.summary ?? target.summary, needsCheck: want.needsCheck ? 1 : target.needsCheck });
+      return target.id;
+    }
+  }
+  return insertTask(db, {
+    source: 'mail', mailMessageId: msgId, kind: want.kind, title: x?.title ?? cutAtWord(h.subject, TITLE_MAX), summary: x?.summary ?? null, sender,
+    startsAt: x?.startsAt ?? null, endsAt: x?.endsAt ?? null, dueAt: x?.dueAt ?? null, place: x?.place ?? null,
+    urgency: want.urgency, confidence: want.confidence, needsCheck: want.needsCheck ? 1 : 0, change, createdAt: now.toISOString(),
+  });
 }
 
 /**
@@ -124,15 +299,18 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
  * the purchases meet the bank rows already there and the old unmatched ones go to review — also without a
  * mailbox, for purchases added by hand.
  */
-export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; stale: number }> {
+export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; stale: number; tasks: number }> {
   let stored = 0;
+  let tasks = 0;
+  const triage = await startTriage(db); // one budget and one stop for all mailboxes of this step
   for (const a of await listMailAccounts(db)) {
     if (a.status !== 'connected') continue;
     if (!opts.force && a.lastSync && now.getTime() - Date.parse(a.lastSync) < MAIL_THROTTLE_MS) continue;
     const startedAt = now.toISOString();
     try {
-      const r = await syncMail(db, a, now, opts);
+      const r = await syncMail(db, a, now, { ...opts, triage });
       stored += r.stored;
+      tasks += r.tasks;
       await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'ok', inserted: r.stored, skipped: r.fetched - r.stored, error: null });
     } catch (e) {
       log.error('mail sync failed', { account: a.id, err: String(e).slice(0, 120) });
@@ -142,7 +320,7 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
   }
   const { matched } = await rematchPurchases(db);
   const stale = await flagStalePurchases(db, now);
-  return { stored, matched, stale };
+  return { stored, matched, stale, tasks };
 }
 
 /** "Toevoegen" on a proposed sender: read that sender's recent orders in every connected mailbox now. */

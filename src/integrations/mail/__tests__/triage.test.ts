@@ -1,5 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { bandOf, taskWanted, triageMail, triageState, TRIAGE_QUESTIONS, type Triage } from '../triage';
+import { TRIAGE_PROMPT_VERSION } from '../triageQuestions';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 
@@ -38,26 +39,36 @@ describe('bandOf', () => {
 });
 
 describe('triageState', () => {
+  // 23:30 UTC on 27 Sep is already 28 Sep in Amsterdam (CEST); both days are Amsterdam days (T6 ruling).
+  const NOW = new Date('2026-09-29T08:00:00Z');
+  const RECEIVED = '2026-09-27T23:30:00Z';
+
   test('keeps the display name and domain, drops the local part, and masks IBAN and phone in the text', () => {
-    const s = triageState({ from: 'Energie Direct <jan.jansen@energiedirect.nl>', subject: 'Uw factuur' }, 'Betaal op NL91ABNA0417164300 of bel 06-12345678.');
+    const s = triageState({ from: 'Energie Direct <jan.jansen@energiedirect.nl>', subject: 'Uw factuur', receivedAt: RECEIVED }, 'Betaal op NL91ABNA0417164300 of bel 06-12345678.', NOW);
     expect(s.mail.from).toBe('Energie Direct (energiedirect.nl)');
     expect(JSON.stringify(s)).not.toContain('jan.jansen');
     expect(s.mail.subject).toBe('Uw factuur');
     expect(s.mail.text).toBe('Betaal op [iban] of bel [tel].');
   });
 
+  test('carries the Amsterdam day the mail arrived and today, so urgency is judged against dates', () => {
+    const s = triageState({ from: 'a@b.nl', subject: 's', receivedAt: RECEIVED }, 't', NOW);
+    expect(s.mail.received).toBe('2026-09-28');
+    expect(s.today).toBe('2026-09-29');
+  });
+
   test('a bare address keeps only its domain; the text is cut at 600 characters', () => {
-    const s = triageState({ from: 'noreply@tandarts.nl', subject: 'Afspraak' }, 'a'.repeat(900));
+    const s = triageState({ from: 'noreply@tandarts.nl', subject: 'Afspraak', receivedAt: RECEIVED }, 'a'.repeat(900), NOW);
     expect(s.mail.from).toBe('tandarts.nl');
     expect(s.mail.text).toHaveLength(600);
   });
 
   test('a display name that is itself an address is masked', () => {
-    expect(triageState({ from: '"jan@x.nl" <jan@x.nl>', subject: '' }, '').mail.from).toBe('[email] (x.nl)');
+    expect(triageState({ from: '"jan@x.nl" <jan@x.nl>', subject: '', receivedAt: RECEIVED }, '', NOW).mail.from).toBe('[email] (x.nl)');
   });
 
   test('a mail with no text body keeps an empty text', () => {
-    expect(triageState({ from: 'a@b.nl', subject: 'Uitnodiging' }, '').mail).toEqual({ from: 'b.nl', subject: 'Uitnodiging', text: '' });
+    expect(triageState({ from: 'a@b.nl', subject: 'Uitnodiging', receivedAt: RECEIVED }, '', NOW)).toEqual({ mail: { from: 'b.nl', subject: 'Uitnodiging', received: '2026-09-28', text: '' }, today: '2026-09-29' });
   });
 });
 
@@ -73,6 +84,10 @@ describe('TRIAGE_QUESTIONS', () => {
     expect(q.is_bulk.type).toBe('noul');
     // Every question points at the structured state by path.
     for (const [, v] of Object.entries(q)) expect(JSON.stringify(v.instructions)).toMatch(/`mail(\.\w+)?`/);
+    // Urgency is judged against the dates in the state, not the model's own idea of today.
+    expect(q.urgency.instructions).toContain('`mail.received`');
+    expect(q.urgency.instructions).toContain('`today`');
+    expect(TRIAGE_PROMPT_VERSION).toBe('triage@v2');
   });
 });
 
@@ -81,9 +96,9 @@ describe('triageMail', () => {
     const { db } = makeTestDb();
     const sent: any[] = [];
     const f = (async (_u: string, init: any) => { sent.push(JSON.parse(init.body)); return reply(FIXTURE); }) as unknown as typeof fetch;
-    const t = await triageMail(db, 'k', { from: 'Energie Direct <klant@energiedirect.nl>', subject: 'Uw factuur' }, 'Betaal € 84,20 voor 3 oktober.', f);
+    const t = await triageMail(db, 'k', { from: 'Energie Direct <klant@energiedirect.nl>', subject: 'Uw factuur', receivedAt: '2026-09-28T08:00:00Z' }, 'Betaal € 84,20 voor 3 oktober.', new Date('2026-09-28T09:00:00Z'), f);
     expect(sent).toHaveLength(1);
-    expect(sent[0].state).toEqual({ mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', text: 'Betaal € 84,20 voor 3 oktober.' } });
+    expect(sent[0].state).toEqual({ mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', received: '2026-09-28', text: 'Betaal € 84,20 voor 3 oktober.' }, today: '2026-09-28' });
     expect(sent[0].questions).toEqual(JSON.parse(JSON.stringify(TRIAGE_QUESTIONS)));
     expect(t).toEqual<Triage>({
       payment: { cls: 'invoice', band: 'act', confidence: 0.91 },
@@ -100,7 +115,7 @@ describe('triageMail', () => {
       sent.push(JSON.parse(init.body));
       return reply({ answers: { ...FIXTURE.answers, payment: choice('none', 0.95), appointment: choice('new', 0.62), needs_action: noul(0.2), urgency: score(0.6) } });
     }) as unknown as typeof fetch;
-    const t = await triageMail(db, 'k', { from: 'agenda@kapper.nl', subject: 'Uitnodiging: knippen do 1 okt 10:00' }, '', f);
+    const t = await triageMail(db, 'k', { from: 'agenda@kapper.nl', subject: 'Uitnodiging: knippen do 1 okt 10:00', receivedAt: '2026-09-28T08:00:00Z' }, '', new Date('2026-09-28T09:00:00Z'), f);
     expect(sent[0].state.mail.text).toBe('');
     expect(t.appointment).toEqual({ kind: 'new', band: 'check', confidence: 0.62 });
     expect(t.action).toEqual({ needed: 0.2, band: 'ignore', level: 'can_wait' });
@@ -109,7 +124,7 @@ describe('triageMail', () => {
   test('a Jev failure propagates (the mail step decides what to do)', async () => {
     const { db } = makeTestDb();
     const f = (async () => ({ ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) })) as unknown as typeof fetch;
-    await expect(triageMail(db, 'k', { from: 'a@b.nl', subject: 's' }, 't', f)).rejects.toThrow('typesafe 500');
+    await expect(triageMail(db, 'k', { from: 'a@b.nl', subject: 's', receivedAt: '2026-09-28T08:00:00Z' }, 't', new Date('2026-09-28T09:00:00Z'), f)).rejects.toThrow('typesafe 500');
   });
 });
 

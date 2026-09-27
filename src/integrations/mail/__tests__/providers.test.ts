@@ -47,3 +47,22 @@ test('a 401 is an auth error (the caller refreshes once)', async () => {
 test('htmlToText keeps table rows on one line and decodes entities', () => {
   expect(htmlToText('<table><tr><td>A</td><td>&euro; 1,00</td></tr></table><p>B&amp;C</p>')).toBe('A € 1,00\nB&C');
 });
+
+// Mail triage spec §4.1: with the check on, all new mail is listed, minus Gmail's bulk tabs / Outlook's "Other".
+test('gmail.listHeaders drops the promotions, social and forums tabs only for allMail', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ messages: [] }); }) as unknown as typeof fetch;
+  await gmail.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
+  expect(decodeURIComponent(calls[0])).toContain('q=after:2026/09/20 -category:promotions -category:social -category:forums');
+  await gmail.listHeaders('tok', { since: '2026-09-20', from: ['noreply@bol.com'] });
+  expect(decodeURIComponent(calls[1])).not.toContain('category:');
+});
+
+test('graph.listHeaders keeps only the Focused inbox for allMail', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ value: [] }); }) as unknown as typeof fetch;
+  await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
+  expect(decodeURIComponent(calls[0])).toContain("$filter=receivedDateTime ge 2026-09-20T00:00:00Z and inferenceClassification eq 'focused'");
+  await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
+  expect(decodeURIComponent(calls[1])).not.toContain('inferenceClassification');
+});

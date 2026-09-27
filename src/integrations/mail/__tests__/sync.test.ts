@@ -2,12 +2,18 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
-import { insertMailAccount, listMailAccounts, updateMailAccount, upsertSender } from '@/data/repos/mail';
-import { alerts, categories, commitments, mailMessages, purchaseItems, purchases } from '@/data/schema';
+import { insertMailAccount, insertMessage, listMailAccounts, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { insertTask } from '@/data/repos/tasks';
+import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
+import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { readSender, runMailStep, syncMail } from '../sync';
-import { MailAuthError, type MailHeader, type MailMessage, type MailProvider } from '../types';
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+import { matchesSender } from '../senders';
+import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
+// The TypeSafe key can be taken away mid-test (mail triage, Review Focus 4); every other key is always there.
+const mockKeys = { typesafe: 'ts-test-key-1234' as string | null };
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKeys.typesafe : 'sk') }));
 
 // Phase 6c Task 6: syncMail over a fake provider and recorded LLM replies.
 const NOW = new Date('2026-09-20T10:00:00Z');
@@ -53,7 +59,7 @@ test('reads allow-listed mail only: an order becomes a pending purchase, a shipp
   const shipping: MailMessage = { ...bol, id: 'ship', subject: 'Je pakket is onderweg' };
   const stranger: MailMessage = { ...bol, id: 'x', from: 'deals@elders.example' };
   const { provider, read } = fakeProvider([bol, shipping, stranger]);
-  expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).toEqual({ fetched: 3, stored: 1 });
+  expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).toEqual({ fetched: 3, stored: 1, tasks: 0 });
   expect(read).toEqual([bol.id]); // no body fetched for the shipping mail or the stranger
   const [p] = await db.select().from(purchases);
   expect(p).toEqual(expect.objectContaining({ merchant: 'bol.com', totalCents: 10300, status: 'pending', orderId: '1027443188', paymentMethod: 'ideal', messageRef: `gmail_api:${account.id}:${bol.id}` }));
@@ -62,7 +68,7 @@ test('reads allow-listed mail only: an order becomes a pending purchase, a shipp
   expect(msgs.map((m) => [m.messageId, m.classification, m.purchaseId])).toEqual([[bol.id, 'purchase', p.id], ['ship', 'shipping', null]]);
   expect((await listMailAccounts(db))[0].lastSync).toBe(NOW.toISOString());
   // A second run skips what it has seen.
-  expect(await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) })).toEqual({ fetched: 3, stored: 0 });
+  expect(await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider, tokenFor, fetchImpl: llmFetch(llm('bol-order')) })).toEqual({ fetched: 3, stored: 0, tasks: 0 });
 });
 
 test('an invoice from a fixed cost updates it; one failing mail is marked and the rest go on', async () => {
@@ -148,4 +154,301 @@ test('each mailbox run is recorded for Diagnostics: stored as inserted, a failur
   await runMailStep(db, new Date(NOW.getTime() + 3 * 3600_000), { provider: { ...provider, listHeaders: async () => { throw new Error('gmail_api 500'); } }, tokenFor });
   const runs = await db.select().from(syncRuns);
   expect(runs.map((r) => [r.job, r.status, r.inserted, r.error])).toEqual([[`mail:${account.id}`, 'ok', 1, null], [`mail:${account.id}`, 'error', 0, 'Error: gmail_api 500']]);
+});
+
+
+// ─── Mail triage (spec §4, §6; T6 rulings): with the check on and a key, all new mail goes past TypeSafe Jev ───
+
+/**
+ * The mailbox as the providers answer it: a `from` query lists the allowed senders' mail (every tab), an
+ * `allMail` query the Primary / Focused mail (not the ids in `bulkTab`), discovery nothing. Records each query.
+ */
+function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
+  const read: string[] = [];
+  const queries: MailQuery[] = [];
+  const provider: MailProvider = {
+    id: 'gmail_api',
+    profile: async () => ({ address: 'jan@gmail.com' }),
+    listHeaders: async (_t, q) => {
+      queries.push(q);
+      if (q.subjectKeywords) return [];
+      if (q.allMail) return messages.filter((m) => !bulkTab.includes(m.id)).map(header);
+      return messages.filter((m) => q.from?.some((p) => matchesSender(p, m.from))).map(header);
+    },
+    getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
+  };
+  return { provider, read, queries };
+}
+
+const mail = (id: string, from: string, subject: string, text = '', more: Partial<MailMessage> = {}): MailMessage =>
+  ({ id, from, subject, receivedAt: '2026-09-19T08:00:00Z', text, html: null, attachments: [], ...more });
+
+const choice = (c: string, confidence: number) => ({ type: 'choice', choice: c, confidence, probabilities: { [c]: confidence } });
+interface Verdict { payment?: [string, number]; appointment?: [string, number]; action?: number; urgency?: number; bulk?: number }
+const jevReply = (v: Verdict) => ({
+  model: 'jev-1.13.0',
+  answers: {
+    payment: choice(...(v.payment ?? ['none', 0.95])),
+    appointment: choice(...(v.appointment ?? ['none', 0.95])),
+    needs_action: { type: 'noul', noul: v.action ?? 0.05 },
+    urgency: { type: 'score', score: v.urgency ?? 0, confidence: 0.8, probabilities: {} },
+    is_bulk: { type: 'noul', noul: v.bulk ?? 0.05 },
+  },
+});
+/** Jev answers each mail by its subject: a verdict, or an HTTP status (retry-after 0). Keeps the states it was sent. */
+function jev(bySubject: Record<string, Verdict | number> = {}) {
+  const states: { mail: { from: string; subject: string; received: string; text: string }; today: string }[] = [];
+  const f = (async (_u: string, init: { body: string }) => {
+    const { state } = JSON.parse(init.body);
+    states.push(state);
+    const v = bySubject[state.mail.subject] ?? {};
+    const status = typeof v === 'number' ? v : 200;
+    return { ok: status < 300, status, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => (typeof v === 'number' ? {} : jevReply(v)) };
+  }) as unknown as typeof fetch;
+  return { f, states };
+}
+/** The owner's model: answers in turn and keeps each call's system prompt. */
+function model(...replies: unknown[]) {
+  const systems: string[] = [];
+  const f = (async (_u: string, init: { body: string }) => {
+    systems.push(JSON.parse(init.body).messages[0].content);
+    const r = replies[Math.min(systems.length - 1, replies.length - 1)];
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(r) } }] }) };
+  }) as unknown as typeof fetch;
+  return { f, systems };
+}
+const TASK = { title: 'Tandarts controle', summary: 'Controle woensdag 23 september om 14:30.', startsAt: '2026-09-23T14:30', endsAt: null, dueAt: null, place: 'Tandartspraktijk Zuid', action: null, cancelled: false };
+
+async function setupTriage() {
+  const s = await setup();
+  await setSetting(s.db, 'mailTriage', true);
+  return s;
+}
+afterEach(() => { mockKeys.typesafe = 'ts-test-key-1234'; });
+const fresh = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await listMailAccounts(db))[0];
+const rows = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await db.select().from(mailMessages)).map((m) => ({ id: m.messageId, triaged: m.triagedAt !== null, tries: m.triageTries }));
+
+describe('mail triage', () => {
+  test('switch off: the same listing as before (no allMail) and no Jev call, even with a key', async () => {
+    const { db, account } = await setup();
+    const { provider, queries } = mailbox([fx('bol-order').message, mail('appt', 'afspraken@tandarts-zuid.nl', 'Uw afspraak')]);
+    const j = jev();
+    expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()), triageFetch: j.f })).toEqual({ fetched: 1, stored: 1, tasks: 0 });
+    expect(queries[0]).toEqual({ since: '2026-06-22', from: ['noreply@bol.com', 'info@account.netflix.com'] });
+    expect(queries.some((q) => 'allMail' in q)).toBe(false);
+    expect(j.states).toHaveLength(0);
+  });
+
+  test("an unknown sender's appointment mail (HTML only) becomes one task with the extracted fields", async () => {
+    const { db } = await setupTriage();
+    const m = mail('appt', 'Afspraken@Tandarts-Zuid.nl', 'Uw afspraak op woensdag', '', { html: '<p>Uw controle is <b>woensdag 23 september</b> om 14:30.</p>' });
+    const { provider, queries } = mailbox([m]);
+    const j = jev({ 'Uw afspraak op woensdag': { appointment: ['new', 0.9], action: 0.3, urgency: 1 } });
+    const onTask = jest.fn(async () => undefined);
+    const r = await runMailStep(db, NOW, { provider, tokenFor, fetchImpl: model(TASK).f, triageFetch: j.f, onTask });
+    expect(r).toMatchObject({ stored: 0, tasks: 1 });
+    expect(queries).toContainEqual({ since: '2026-09-06', allMail: true, max: 200 }); // never further back than 14 days
+    expect(j.states[0]).toEqual({ mail: { from: 'tandarts-zuid.nl', subject: 'Uw afspraak op woensdag', received: '2026-09-19', text: 'Uw controle is woensdag 23 september om 14:30.' }, today: '2026-09-20' });
+    const [msg] = await db.select().from(mailMessages);
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({
+      source: 'mail', mailMessageId: msg.id, kind: 'appointment', title: 'Tandarts controle', summary: TASK.summary, sender: 'afspraken@tandarts-zuid.nl',
+      startsAt: '2026-09-23T14:30', endsAt: null, dueAt: null, place: 'Tandartspraktijk Zuid', urgency: 1, confidence: 0.9, needsCheck: 0, change: null, status: 'open', createdAt: NOW.toISOString(),
+    });
+    expect(msg).toMatchObject({ triagedAt: NOW.toISOString(), triageTries: 0, classification: null, purchaseId: null });
+    expect(onTask).toHaveBeenCalledWith(db, all[0].id, NOW);
+    expect(await listSenders(db, 'proposed')).toEqual([]);
+  });
+
+  test('an action to check whose extraction fails is still a task, titled by the subject and flagged "Klopt dit?"', async () => {
+    const { db, account } = await setupTriage();
+    const subject = 'Laatste herinnering: stuur uw meterstanden vandaag nog aan ons door';
+    const { provider } = mailbox([mail('act', 'service@netbeheer.nl', subject, 'Geef de standen door.')]);
+    const j = jev({ [subject]: { action: 0.6, urgency: 3 } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: j.f })).tasks).toBe(1);
+    expect((await db.select().from(tasks))[0]).toMatchObject({ kind: 'action', title: 'Laatste herinnering: stuur uw meterstanden vandaag nog aan', summary: null, urgency: 3, confidence: 0.6, needsCheck: 1 });
+  });
+
+  test("an unknown sender's bill at 0.9 is proposed, not read; below 0.8 nothing; confirming it reads that mail", async () => {
+    const { db, account } = await setupTriage();
+    const bol = fx('bol-order').message;
+    const order = { ...bol, id: 'nw', from: 'orders@nieuwewinkel.nl', receivedAt: '2026-09-19T08:00:00Z' };
+    const unsure = mail('low', 'info@twijfel.nl', 'Uw overzicht', 'Zie bijlage.');
+    const { provider, read } = mailbox([order, unsure]);
+    const j = jev({ [order.subject]: { payment: ['purchase', 0.9] }, 'Uw overzicht': { payment: ['invoice', 0.7] } });
+    const m = model();
+    expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: m.f, triageFetch: j.f })).toEqual({ fetched: 2, stored: 0, tasks: 0 });
+    expect(m.systems).toHaveLength(0); // no classification or extraction for a sender the owner has not approved
+    expect(await db.select().from(purchases)).toHaveLength(0);
+    const proposed = await listSenders(db, 'proposed');
+    expect(proposed.map((p) => [p.addressPattern, p.displayName, p.sampleSubject, p.sampleDate, p.mailAccountId])).toEqual([['orders@nieuwewinkel.nl', 'Nieuwewinkel', order.subject, '2026-09-19', account.id]]);
+    expect((await db.select().from(mailMessages)).map((r) => [r.classification, r.processedAt, r.triagedAt])).toEqual([[null, null, NOW.toISOString()], [null, null, NOW.toISOString()]]);
+    // "Toevoegen": the stored row does not hide the order from the sender's first read.
+    await setSenderStatus(db, proposed[0].id, 'active');
+    expect(await readSender(db, proposed[0].id, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()) })).toBe(1);
+    expect(read).toEqual(['nw', 'low', 'nw']);
+    expect((await db.select().from(mailMessages))[0]).toMatchObject({ classification: 'purchase' });
+  });
+
+  test("an approved sender's bill: Jev's class replaces the model's classification (rules would still go first)", async () => {
+    const { db, account } = await setupTriage();
+    const nf = { ...fx('netflix-invoice-price-change').message, subject: 'Je lidmaatschap wordt duurder', receivedAt: '2026-09-19T04:00:00Z' };
+    const { provider } = mailbox([nf]);
+    const j = jev({ [nf.subject]: { payment: ['invoice', 0.9] } });
+    const m = model(llm('netflix-invoice-price-change'));
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: m.f, triageFetch: j.f });
+    expect(j.states).toHaveLength(1);
+    expect(m.systems).toHaveLength(1); // the extraction only
+    expect(m.systems[0]).not.toBe(MAIL_CLASSIFY_PROMPT.system);
+    expect((await db.select().from(mailMessages))[0]).toMatchObject({ classification: 'invoice', triagedAt: NOW.toISOString() });
+  });
+
+  test.each([
+    ['a payment answer under 0.50', { payment: ['invoice', 0.4] } as Verdict],
+    ['Jev failing (500)', 500],
+  ])("an approved sender's mail with %s falls back to the model classifier", async (_n, verdict) => {
+    const { db, account } = await setupTriage();
+    const nf = { ...fx('netflix-invoice-price-change').message, subject: 'Je lidmaatschap wordt duurder', receivedAt: '2026-09-19T04:00:00Z' };
+    const { provider } = mailbox([nf]);
+    const m = model({ class: 'invoice' }, llm('netflix-invoice-price-change'));
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: m.f, triageFetch: jev({ [nf.subject]: verdict }).f });
+    expect(m.systems[0]).toBe(MAIL_CLASSIFY_PROMPT.system);
+    expect((await db.select().from(mailMessages))[0].classification).toBe('invoice');
+  });
+
+  test('marketing subjects and bulk tabs are dropped before any call; an approved order in a bulk tab still becomes a purchase', async () => {
+    const { db, account } = await setupTriage();
+    const bol = { ...fx('bol-order').message, receivedAt: '2026-09-19T08:00:00Z' };
+    const news = mail('news', 'hallo@winkel.nl', 'Nieuwsbrief: de beste aanbiedingen', 'x');
+    const { provider, read } = mailbox([bol, news], ['bol-order']);
+    const j = jev();
+    expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()), triageFetch: j.f })).toMatchObject({ stored: 1 });
+    expect(j.states).toHaveLength(0);
+    expect(read).toEqual(['bol-order']);
+    expect(await rows(db)).toEqual([{ id: 'bol-order', triaged: true, tries: 0 }, { id: 'news', triaged: true, tries: 0 }]);
+  });
+
+  test('a mail without a text body (an invite with only an .ics) is triaged on sender and subject', async () => {
+    const { db, account } = await setupTriage();
+    const { provider } = mailbox([mail('ics', 'agenda@kapper.nl', 'Uitnodiging: knippen do 1 okt 10:00', '')]);
+    const j = jev();
+    expect(await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f })).toEqual({ fetched: 1, stored: 0, tasks: 0 });
+    expect(j.states[0].mail.text).toBe('');
+    expect(await rows(db)).toEqual([{ id: 'ics', triaged: true, tries: 0 }]);
+  });
+
+  test('newsletter-like mail (is_bulk ≥ 0.80) makes no task; its payment answer still proposes the sender', async () => {
+    const { db, account } = await setupTriage();
+    const { provider } = mailbox([mail('a', 'events@zaal.nl', 'Kom naar ons open huis', 'x'), mail('b', 'bill@abonnement.nl', 'Je nota', 'x')]);
+    const j = jev({ 'Kom naar ons open huis': { appointment: ['new', 0.9], bulk: 0.85 }, 'Je nota': { payment: ['invoice', 0.9], bulk: 0.9 } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f })).tasks).toBe(0);
+    expect(await db.select().from(tasks)).toHaveLength(0);
+    expect((await listSenders(db, 'proposed')).map((p) => p.addressPattern)).toEqual(['bill@abonnement.nl']);
+  });
+
+  test('Jev 500: not triaged, one try; the next syncs retry until 3 tries; one failing mail never stops the rest', async () => {
+    const { db, account } = await setupTriage();
+    const { provider } = mailbox([mail('bad', 'a@x.nl', 'Kapot', 'x'), mail('ok', 'b@y.nl', 'Heel', 'y')]);
+    const j = jev({ Kapot: 500 });
+    await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f });
+    expect(await rows(db)).toEqual([{ id: 'bad', triaged: false, tries: 1 }, { id: 'ok', triaged: true, tries: 0 }]);
+    expect(j.states).toHaveLength(2);
+    for (const [tries, calls] of [[2, 3], [3, 4], [3, 4]]) {
+      await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: j.f });
+      expect((await rows(db))[0]).toEqual({ id: 'bad', triaged: false, tries });
+      expect(j.states).toHaveLength(calls);
+    }
+  });
+
+  test('401: the key is refused (Settings → AI shows it), no more calls this sync, and the next sync is back to today\'s', async () => {
+    const { db, account } = await setupTriage();
+    const { provider, queries } = mailbox([mail('a', 'a@x.nl', 'Een', 'x'), mail('b', 'b@y.nl', 'Twee', 'y')]);
+    const j = jev({ Een: 401, Twee: 401 });
+    await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f });
+    expect(j.states).toHaveLength(1);
+    expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
+    expect(await rows(db)).toEqual([{ id: 'a', triaged: false, tries: 0 }, { id: 'b', triaged: false, tries: 0 }]);
+    queries.length = 0;
+    await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: j.f });
+    expect(j.states).toHaveLength(1);
+    expect(queries.some((q) => q.allMail)).toBe(false);
+  });
+
+  test('429: triage stops for this sync (also for the next mailbox); the rest waits and goes next time', async () => {
+    const { db, account } = await setupTriage();
+    const second = await insertMailAccount(db, { provider: 'gmail_api', address: 'piet@gmail.com', display: 'p•••@gmail.com', status: 'connected', secretRef: 'mail.token.2', createdAt: 't' });
+    const { provider, read } = mailbox([mail('a', 'a@x.nl', 'Een', 'x'), mail('b', 'b@y.nl', 'Twee', 'y'), mail('c', 'c@z.nl', 'Drie', 'z')]);
+    const busy = jev({ Een: 429, Twee: 429, Drie: 429 });
+    await runMailStep(db, NOW, { provider, tokenFor, triageFetch: busy.f });
+    expect(busy.states).toHaveLength(2); // the first mail, and the client's one retry
+    expect(read).toEqual(['a']);
+    expect((await rows(db)).every((r) => !r.triaged && r.tries === 0)).toBe(true);
+    expect((await rows(db))).toHaveLength(6); // both mailboxes stored their headers
+    const ok = jev();
+    await runMailStep(db, new Date(NOW.getTime() + 3 * 3600_000), { provider, tokenFor, triageFetch: ok.f });
+    expect(ok.states).toHaveLength(6);
+    expect((await rows(db)).every((r) => r.triaged)).toBe(true);
+    expect(second).toBeGreaterThan(account.id);
+  });
+
+  test.each([
+    [true, 'cancelled', '2026-09-23T10:00'],
+    [false, 'changed', '2026-09-24T11:00'],
+  ] as const)('changed_or_cancelled (cancelled: %s) updates the matching open task → %s', async (cancelled, change, startsAt) => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Uw afspraak is gewijzigd', 'x')]);
+    const j = jev({ 'Uw afspraak is gewijzigd': { appointment: ['changed_or_cancelled', 0.9] } });
+    const onTask = jest.fn(async () => undefined);
+    const r = await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Kapper', startsAt, place: null, cancelled }).f, triageFetch: j.f, onTask });
+    expect(r.tasks).toBe(1);
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, change, startsAt, status: 'open' });
+    expect(onTask).toHaveBeenCalledWith(db, id, NOW);
+  });
+
+  test('at most 200 mails per sync; the rest go next time', async () => {
+    const { db, account } = await setupTriage();
+    const many = Array.from({ length: 205 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));
+    const { provider, queries } = mailbox(many);
+    const j = jev();
+    await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f });
+    expect(queries.find((q) => q.allMail)?.max).toBe(200);
+    expect(j.states).toHaveLength(200);
+    expect((await rows(db)).filter((r) => !r.triaged)).toHaveLength(5);
+    await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: j.f });
+    expect(j.states).toHaveLength(205);
+  });
+
+  test('mail older than 14 days waiting for triage is marked checked without a call', async () => {
+    const { db, account } = await setupTriage();
+    await insertMessage(db, { mailAccountId: account.id, messageId: 'old', sender: 'a@x.nl', subject: 'Oud', receivedAt: '2026-08-20T08:00:00Z' });
+    const j = jev();
+    await syncMail(db, account, NOW, { provider: mailbox([]).provider, tokenFor, triageFetch: j.f });
+    expect(j.states).toHaveLength(0);
+    expect(await rows(db)).toEqual([{ id: 'old', triaged: true, tries: 0 }]);
+  });
+
+  test.each(['the key is forgotten', 'the switch goes off'])('mid-backlog, %s: no more calls, tasks stay, the payment path is today\'s', async (how) => {
+    const { db, account } = await setupTriage();
+    const msgs = [mail('a', 'afspraken@tandarts-zuid.nl', 'Uw afspraak', 'x'), mail('b', 'b@y.nl', 'Twee', 'y'), mail('c', 'c@z.nl', 'Drie', 'z')];
+    const { provider, queries } = mailbox(msgs);
+    const j = jev({ 'Uw afspraak': { appointment: ['new', 0.9] }, Twee: 429 });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model(TASK).f, triageFetch: j.f });
+    const calls = j.states.length;
+    expect(await rows(db)).toEqual([{ id: 'a', triaged: true, tries: 0 }, { id: 'b', triaged: false, tries: 0 }, { id: 'c', triaged: false, tries: 0 }]);
+    if (how === 'the key is forgotten') mockKeys.typesafe = null;
+    else await setSetting(db, 'mailTriage', false);
+    msgs.push({ ...fx('netflix-invoice-price-change').message, id: 'nf', subject: 'Je lidmaatschap wordt duurder', receivedAt: '2026-09-20T04:00:00Z' });
+    queries.length = 0;
+    const m = model({ class: 'invoice' }, llm('netflix-invoice-price-change'));
+    await syncMail(db, await fresh(db), NOW, { provider, tokenFor, fetchImpl: m.f, triageFetch: j.f });
+    expect(j.states).toHaveLength(calls);
+    expect(queries.some((q) => q.allMail)).toBe(false);
+    expect(m.systems[0]).toBe(MAIL_CLASSIFY_PROMPT.system);
+    expect(await db.select().from(tasks)).toHaveLength(1);
+    expect((await rows(db)).filter((r) => !r.triaged).map((r) => r.id)).toEqual(['b', 'c', 'nf']);
+  });
 });

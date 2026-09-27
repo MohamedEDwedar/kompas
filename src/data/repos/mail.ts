@@ -37,6 +37,12 @@ export async function hasMessage(db: Db, accountId: number, messageId: string): 
   const [r] = await db.select({ id: mailMessages.id }).from(mailMessages).where(and(eq(mailMessages.mailAccountId, accountId), eq(mailMessages.messageId, messageId)));
   return !!r;
 }
+/** The stored row of a message, if seen: `processedAt` says whether the payment path read it (mail triage stores
+ *  unknown senders' mail too, unread, so a sender confirmed later still gets its mail read). */
+export async function findMessage(db: Db, accountId: number, messageId: string): Promise<{ id: number; processedAt: string | null } | null> {
+  const [r] = await db.select({ id: mailMessages.id, processedAt: mailMessages.processedAt }).from(mailMessages).where(and(eq(mailMessages.mailAccountId, accountId), eq(mailMessages.messageId, messageId)));
+  return r ?? null;
+}
 export async function insertMessage(db: Db, m: { mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }): Promise<number> {
   const [r] = await db.insert(mailMessages).values(m).returning({ id: mailMessages.id });
   return r.id;
