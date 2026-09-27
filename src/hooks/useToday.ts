@@ -18,6 +18,10 @@ import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
+import { analyticsFor } from '@/data/repos/analytics';
+import { listLiabilityPurchases } from '@/data/repos/liabilities';
+import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
+import { dailySpendCents } from '@/engine/daily';
 
 export interface BannerModel {
   tone: 'info' | 'tight' | 'over' | 'brand';
@@ -42,6 +46,11 @@ export interface TodayModel {
   };
   liabilitiesCents: number;
   rulers: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: PaceStatus }[];
+  // kompas-ui-spec.md §4 (24 Sep 2026): Today's DayBars (variable spend per cycle day so far), the Saldo
+  // sparkline, the Vaste lasten paid-so-far track and the Openstaand split.
+  daily: { valuesCents: number[]; totalCents: number; averageCents: number; allowanceCents: number } | null;
+  balanceSeries: number[];
+  liabilityParts: { name: string; cents: number }[];
   // All variable-category budgets (not just the 3 Today rulers) — HeroExplain's breakdown and Check's
   // category picker (Task 8) need the full set, e.g. "Kleding"/"Overig" which aren't Today rulers.
   categories: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
@@ -84,10 +93,14 @@ export interface TodayInput {
   toConfirm: { fixed: number; receipts: number; receiptId?: number | null };
   latest: TxRowRaw[];
   lastSyncAt: string | null;
+  // Per-day variable spend from the cycle start to today (engine/daily.ts, or the demo series).
+  dailyCents: number[];
+  balanceSeries: number[];
+  liabilityParts: { name: string; cents: number }[];
 }
 
-// Today shows exactly these three PaceRulers (Task 7 brief), in this order.
-const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer'] as const;
+// Today shows these four budgets as CategoryTiles (kompas-ui-spec.md §5.2, 24 Sep 2026), in this order.
+const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer', 'kleding'] as const;
 
 // 'payday' always shows the spinner (Screen/Today-Payday is mid-sync in the prototype); its
 // lastSyncAt is otherwise indistinguishable from 'ok' (the demo overlay syncs it seconds before "now").
@@ -209,6 +222,16 @@ export function buildToday(input: TodayInput): TodayModel {
     fixed: { remainingCents: input.fixed.dueCents, foundCents: input.fixed.dueCents + input.fixed.paidCents, next },
     liabilitiesCents: input.liabilitiesCents,
     rulers,
+    daily: cycle && hero && input.dailyCents.length
+      ? {
+          valuesCents: input.dailyCents,
+          totalCents: input.dailyCents.reduce((a, v) => a + v, 0),
+          averageCents: Math.round(input.dailyCents.reduce((a, v) => a + v, 0) / input.dailyCents.length),
+          allowanceCents: hero.perDayEuros * 100,
+        }
+      : null,
+    balanceSeries: input.balanceSeries,
+    liabilityParts: input.liabilityParts,
     categories: input.budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
     explain,
     toConfirm: input.toConfirm,
@@ -237,7 +260,7 @@ export function useToday() {
       // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
       // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
       // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
-      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest, receiptId] = await Promise.all([
+      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest, receiptId, liabilityPurchases] = await Promise.all([
         listAccounts(db),
         cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
         fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
@@ -248,6 +271,7 @@ export function useToday() {
         cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
         listTransactions(db, { limit: 2 }),
         firstReceiptToConfirm(db),
+        demo ? Promise.resolve([]) : listLiabilityPurchases(db, false),
       ]);
 
       const incomeCents = cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
@@ -276,6 +300,11 @@ export function useToday() {
         toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts, receiptId },
         latest,
         lastSyncAt,
+        // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
+        // days from the cycle's transactions and has no balance history yet.
+        dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],
+        balanceSeries: analyticsFor(demo).balance7,
+        liabilityParts: demo ? TODAY_LIABILITY_PARTS : liabilityPurchases.map((p) => ({ name: p.name, cents: Math.abs(p.amountCents) })),
       });
     },
   });

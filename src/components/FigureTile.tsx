@@ -15,8 +15,9 @@ import { useSession } from '@/state/session';
 export function FigureTile({ kicker, cents, wide, side, onPress, children }: { kicker: string; cents: number; wide?: boolean; side?: ReactNode; onPress?: () => void; children?: ReactNode }) {
   const { color } = useTheme();
   const body = (
-    <Card padded={false} testID="figure-tile" style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 16, gap: 2, ...(wide && { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }) }}>
-      <View style={{ flexShrink: 1 }}>
+    <Card padded={false} testID="figure-tile" style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 16, ...(wide && { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }) }}>
+      {/* `.fig.wide > div` is a plain block (no gap); a narrow `.fig` is itself the 2 px gapped column. */}
+      <View style={{ flexShrink: 1, gap: wide ? 0 : 2 }}>
         <Txt style="kicker" color={color['ink-2']}>{kicker}</Txt>
         <View style={{ marginTop: 2, alignItems: 'flex-start' }}><MoneyText cents={cents} size="figure" color={color.ink} /></View>
         {children}

@@ -1,4 +1,6 @@
-import { render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { render, fireEvent } from '@testing-library/react-native';
+import { color as palette } from '@theme';
 import { Today } from '../Today';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useSession } from '@/state/session';
@@ -43,6 +45,9 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
     banners: [],
     showReview: false,
     paydayBanner: false,
+    daily: null,
+    balanceSeries: [],
+    liabilityParts: [],
     ...overrides,
   };
 }
@@ -101,4 +106,50 @@ test('negative state shows the below-zero meta and no Klarna row', async () => {
   expect(getByTestId('screen-today-negative')).toBeTruthy();
   expect(getByText(belowZero(8410, 'en'))).toBeTruthy();
   expect(queryByText('Klarna')).toBeNull();
+});
+
+// Redesign (prototype today.html, 24 Sep 2026): the sky, the flat hero with its CompassRing, figure tiles,
+// DayBars and a 2 × 2 grid of CategoryTiles.
+const H = { includeHiddenElements: true };
+
+test('data state draws the sky, the hero ring, three figure tiles, DayBars and a tile per ruler', async () => {
+  const daily = { valuesCents: [1000, 3000, 2000], totalCents: 6000, averageCents: 2000, allowanceCents: 2300 };
+  const { getByTestId, getAllByTestId, getByText } = await renderState(null, baseModel({ daily, liabilityParts: [{ name: 'Zalando', cents: 10300 }, { name: 'Coolblue', cents: 30900 }] }));
+  expect(getByTestId('sky', H)).toBeTruthy();
+  expect(getByTestId('hero-ring', H)).toBeTruthy();
+  expect(getAllByTestId('figure-tile')).toHaveLength(3);
+  expect(getByTestId('day-bars')).toBeTruthy();
+  expect(getAllByTestId('category-tile')).toHaveLength(3);
+  expect(getByText('Klarna · Zalando € 103 · Coolblue € 309')).toBeTruthy();
+  expect(getByText('11 days left')).toBeTruthy();
+});
+
+test('data state without a daily series has no DayBars', async () => {
+  const { queryByTestId } = await renderState(null, baseModel());
+  expect(queryByTestId('day-bars')).toBeNull();
+});
+
+test('nopayday state has no hero ring and two figure tiles', async () => {
+  const { queryByTestId, getAllByTestId } = await renderState(
+    'nopayday',
+    baseModel({ payday: null, cycle: null, hero: null, rulers: [], paydayBanner: true, banners: [] }),
+  );
+  expect(queryByTestId('hero-ring', H)).toBeNull();
+  expect(getAllByTestId('figure-tile')).toHaveLength(2);
+});
+
+test('negative state paints the negative sky', async () => {
+  const { getByTestId } = await renderState('negative', baseModel({ hero: { safeCents: -8410, perDayEuros: 0, negative: true }, banners: [] }));
+  expect(StyleSheet.flatten(getByTestId('screen-today-negative').props.style).backgroundColor).toBe(palette.light['hero-negative-1']);
+  expect(getByTestId('sky', H)).toBeTruthy();
+});
+
+test('the sky ends 44 px under the hero, 12 px when the Budgets header follows on first run', async () => {
+  const layout = { nativeEvent: { layout: { x: 0, y: 300, width: 370, height: 104 } } };
+  const data = await renderState(null, baseModel());
+  await fireEvent(data.getByTestId('hero-slot'), 'layout', layout);
+  expect(StyleSheet.flatten(data.getByTestId('sky', H).props.style).height).toBe(448);
+  const setup = await renderState('setup', baseModel({ setup: true, payday: null, cycle: null, hero: null, balance: null, rulers: [], banners: [] }));
+  await fireEvent(setup.getByTestId('hero-slot'), 'layout', layout);
+  expect(StyleSheet.flatten(setup.getByTestId('sky', H).props.style).height).toBe(416);
 });

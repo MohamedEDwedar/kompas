@@ -18,7 +18,7 @@ import { fixtureViews } from './views';
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 
-const base = (): TodayInput => ({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
+const base = (): TodayInput => ({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl', dailyCents: [], balanceSeries: [], liabilityParts: [] });
 
 test('buildToday reproduces the Today reference figures', () => {
   const m = buildToday(base());
@@ -27,7 +27,8 @@ test('buildToday reproduces the Today reference figures', () => {
   // HeroExplain's breakdown (Task 8): the same figures safeToSpend() already combines into `hero`.
   expect(m.explain).toEqual({ incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 });
   expect(m.categories.find((c) => c.categoryKey === 'kleding')).toEqual({ categoryKey: 'kleding', label: 'Kleding', spentCents: 9600, limitCents: 15000 });
-  expect(m.rulers.map((r) => r.status)).toEqual(['fine', 'over', 'fine']);
+  // The redesigned Today shows four CategoryTiles (prototype today.html, 24 Sep 2026).
+  expect(m.rulers.map((r) => [r.categoryKey, r.status])).toEqual([['boodschappen', 'fine'], ['uiteten', 'over'], ['vervoer', 'fine'], ['kleding', 'fine']]);
   expect(m.latest).toHaveLength(2);
   expect(m.toConfirm).toEqual({ fixed: 3, receipts: 2 });
 });
@@ -118,4 +119,13 @@ describe('useToday against a seeded database', () => {
     expect(m.fixed.foundCents).toBe(183000);
     expect(m.rulers).toEqual([]);
   });
+});
+
+test('buildToday turns the per-day series into DayBars totals with the hero allowance', () => {
+  const m = buildToday({ ...base(), dailyCents: [1000, 3000, 2000] });
+  expect(m.daily).toEqual({ valuesCents: [1000, 3000, 2000], totalCents: 6000, averageCents: 2000, allowanceCents: m.hero!.perDayEuros * 100 });
+});
+
+test('buildToday has no DayBars without a daily series', () => {
+  expect(buildToday(base()).daily).toBeNull();
 });

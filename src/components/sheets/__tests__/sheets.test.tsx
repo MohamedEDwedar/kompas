@@ -69,6 +69,9 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     banners: [],
     showReview: false,
     paydayBanner: false,
+    daily: null,
+    balanceSeries: [],
+    liabilityParts: [],
     ...overrides,
   };
 }

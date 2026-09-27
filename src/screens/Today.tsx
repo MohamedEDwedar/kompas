@@ -1,27 +1,28 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { View, Text } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
+import { Sky } from '@/components/Sky';
 import { SyncStatus } from '@/components/SyncStatus';
 import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
 import { QuickAction } from '@/components/QuickAction';
-import { Card } from '@/components/Card';
+import { FigureTile, FigureMeta, FigureMetaText, FigureLink, MiniTrack } from '@/components/FigureTile';
+import { Sparkline } from '@/components/charts/Sparkline';
+import { DayBars } from '@/components/DayBars';
+import { CategoryTile } from '@/components/CategoryTile';
 import { Chip } from '@/components/Chip';
-import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
-import { PaceRuler } from '@/components/PaceRuler';
 import { EmptyState } from '@/components/EmptyState';
 import { ReviewCard } from '@/components/ReviewCard';
 import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
 import { TransactionRow } from '@/components/TransactionRow';
-import { Txt } from '@/components/primitives/Txt';
-import { Press } from '@/components/primitives/Pressable';
-import { useTheme, fontFamily, categoryColor } from '@/lib/theme';
+import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
-import { useToday, type BannerModel } from '@/hooks/useToday';
+import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
 import { relativeDay, formatDay } from '@/lib/dates';
 import { daysBetween, toIso } from '@/lib/dateMath';
@@ -31,54 +32,23 @@ import {
   belowZero,
   commitmentDue,
   daysAgo,
+  daysLeftLower,
   dayOfCycle,
   fixedCostsCount,
-  paydayOn,
+  paidOf,
+  perDayAverage,
   perDayUntilPayday,
   receiptCount,
   shortfall,
+  todayLower,
 } from '@/i18n/compose';
 
-// The figures card's key text: a bold word (16px, weight 400, ink) followed by an optional plain
-// suffix (14px, ink-2) — prototype/parts/1-head.html's ".kv .k" / ".kv .k b" rule, which isn't any
-// existing Txt style, so it's built locally rather than adding a one-off preset just for this screen.
-function FigureKey({ bold, rest }: { bold: string; rest?: string }) {
-  const { color } = useTheme();
-  const lang = useSession((s) => s.lang);
-  // prototype/parts/1-head.html:123 `.phone[dir="rtl"] .kv .k{font-size:15px}` bumps only the plain
-  // (rest) part in Arabic; `.kv .k b` (the bold part) has no RTL override and stays 16px.
-  const restSize = lang === 'ar' ? 15 : 14;
-  return (
-    // prototype's `.kv .k` / `.kv .k b` set only font-size; line-height inherits .phone's body 24px.
-    <Text style={{ fontFamily: fontFamily(lang, '400') }}>
-      <Text style={{ fontSize: 16, lineHeight: 24, color: color.ink }}>{bold}</Text>
-      {rest ? <Text style={{ fontSize: restSize, lineHeight: 24, color: color['ink-2'] }}>{` ${rest}`}</Text> : null}
-    </Text>
-  );
-}
+// prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
+// run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
+const SKY_PAD = { default: 44, beforeSection: 12 } as const;
+const SKY_FALLBACK = 214;
 
-function FigureRow({ children, value, right, onPress }: { children: ReactNode; value?: number; right?: ReactNode; onPress?: () => void }) {
-  const { color } = useTheme();
-  const body = (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 40 }}>
-      {children}
-      {right ?? (value !== undefined && <MoneyText cents={value} size="m" color={color.ink} />)}
-    </View>
-  );
-  return onPress ? <Press onPress={onPress}>{body}</Press> : body;
-}
-
-function Figures({ children }: { children: ReactNode }) {
-  const { color } = useTheme();
-  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean);
-  return (
-    <Card padded={false} style={{ marginTop: 16, paddingHorizontal: 16, paddingVertical: 10, gap: 2 }}>
-      {rows.map((row, i) => (
-        <View key={i} style={i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined}>{row}</View>
-      ))}
-    </Card>
-  );
-}
+const whole = (cents: number) => formatCents(cents, { whole: true });
 
 export function Today() {
   const router = useRouter();
@@ -88,6 +58,7 @@ export function Today() {
   const now = useClock();
   const { data: model } = useToday();
   const { openSheet, showToast } = useOverlay();
+  const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
 
@@ -96,6 +67,7 @@ export function Today() {
   const isPayday = model.showReview;
   const isNegative = model.hero?.negative ?? false;
   const isData = !isSetup && !isNoPayday && !isPayday && !isNegative;
+  const cycle = isSetup || isNoPayday ? null : model.cycle;
 
   function bannerActions(b: BannerModel) {
     const actions: { label: string; onPress: () => void; muted?: boolean }[] = [];
@@ -120,149 +92,204 @@ export function Today() {
       : isNegative && model.hero
         ? belowZero(Math.abs(model.hero.safeCents), lang)
         : model.hero
-          ? perDayUntilPayday(formatCents(model.hero.perDayEuros * 100, { whole: true }), model.cycle?.left ?? 0, lang)
+          ? perDayUntilPayday(whole(model.hero.perDayEuros * 100), model.cycle?.left ?? 0, lang)
           : undefined;
 
-  const progress = model.cycle && !isSetup && !isNoPayday
-    ? {
-        fraction: model.cycle.elapsed / model.cycle.days,
-        tick: model.cycle.elapsed / model.cycle.days,
-        start: formatDay(model.cycle.start, lang),
-        middle: dayOfCycle(model.cycle.elapsed, model.cycle.days, lang),
-        end: paydayOn(formatDay(model.cycle.nextPayday, 'nl'), lang),
-      }
+  const ring = cycle
+    ? { fraction: cycle.elapsed / cycle.days, days: cycle.left, daysLabel: t('dagen', lang), caption: dayOfCycle(cycle.elapsed, cycle.days, lang) }
     : undefined;
 
-  const showBudgets = !isNoPayday;
-  const showLatest = isData || isNoPayday;
   const next = model.fixed.next;
+  const nextLine = next && (
+    <FigureMeta>
+      <FigureMetaText>{commitmentDue(next.label, formatDay(next.date, 'nl'), lang)}</FigureMetaText>
+      <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('op-schema', lang) : shortfall(next.shortCents ?? 0, lang)} />
+    </FigureMeta>
+  );
+  const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + (isSetup ? SKY_PAD.beforeSection : SKY_PAD.default);
 
   return (
-    <TabScreen testID={state ? `screen-today-${state}` : 'screen-today'} title={t('vandaag', lang)} sync={<SyncStatus state={model.sync.state} text={model.sync.text} />} settings>
-        {model.banners.map((b, i) => (
-          <Banner key={i} title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
-        ))}
+    <TabScreen
+      testID={state ? `screen-today-${state}` : 'screen-today'}
+      title={t('vandaag', lang)}
+      sync={<SyncStatus state={model.sync.state} text={model.sync.text} light />}
+      settings
+      sky={isNegative ? 'negative' : 'on'}
+    >
+      <Sky height={skyHeight} negative={isNegative} />
+      {model.banners.map((b, i) => (
+        <Banner key={i} onSky title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
+      ))}
 
+      <View testID="hero-slot" onLayout={(e) => setHeroBottom(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
         <HeroNumber
-          safeCents={model.hero?.safeCents ?? null}
+          flat
+          safeCents={model.hero && !isSetup && !isNoPayday ? model.hero.safeCents : null}
           negative={isNegative}
           meta={heroMeta}
           metaLink={isNoPayday ? { label: t('stel-je-salarisdag-in', lang), onPress: () => openSheet('income') } : undefined}
-          progress={progress}
+          ring={ring}
           onPress={isSetup || isNoPayday ? undefined : () => openSheet('explain')}
         />
+      </View>
 
-        {isData && (
-          <QuickAction
-            items={[
-              { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
-              { icon: 'bookmark', label: t('wens', lang), onPress: () => openSheet('wish') },
-              { icon: 'cash', label: t('contant', lang), onPress: () => openSheet('cash') },
-            ]}
+      {isData && (
+        <QuickAction
+          items={[
+            { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
+            { icon: 'bookmark', label: t('wens', lang), onPress: () => openSheet('wish') },
+            { icon: 'cash', label: t('contant', lang), onPress: () => openSheet('cash') },
+          ]}
+        />
+      )}
+
+      {isData && model.balance && <DataFigures model={model} nextLine={nextLine} now={now} />}
+
+      {isNegative && model.balance && (
+        <FigureRow>
+          <FigureTile kicker={t('saldo', lang)} cents={model.balance.cents}>
+            <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, toIso(now)), lang)}</FigureMeta>
+          </FigureTile>
+          <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('nog-te-betalen', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
+            {nextLine}
+          </FigureTile>
+        </FigureRow>
+      )}
+
+      {isNoPayday && model.balance && (
+        <FigureRow>
+          <FigureTile kicker={t('saldo', lang)} cents={model.balance.cents}>
+            <FigureMeta>{relativeDay(model.balance.asOf, now, lang)}</FigureMeta>
+          </FigureTile>
+          <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('gevonden', lang)}`} cents={model.fixed.foundCents} />
+        </FigureRow>
+      )}
+
+      {isData && model.daily && cycle && (
+        <DayBars
+          valuesCents={model.daily.valuesCents}
+          days={cycle.days}
+          allowanceCents={model.daily.allowanceCents}
+          totalCents={model.daily.totalCents}
+          averageLabel={perDayAverage(whole(model.daily.averageCents), lang)}
+          startLabel={formatDay(cycle.start, lang)}
+          todayLabel={todayLower(lang)}
+          endLabel={formatDay(cycle.end, lang)}
+        />
+      )}
+
+      {isPayday && (
+        <View style={{ marginTop: 16 }}>
+          <ReviewCard title={t('weekoverzicht-klaar', lang)} sub={t('2-minuten-4-transacties-om-in-te-delen', lang)} onPress={() => router.push('/review')} />
+        </View>
+      )}
+
+      {!isNoPayday && (
+        <>
+          <SectionHeader
+            title={t('budgetten', lang)}
+            note={isData && cycle ? daysLeftLower(cycle.left, lang) : undefined}
+            link={isSetup ? undefined : { label: t('alles', lang), onPress: () => router.push('/plan/budgets') }}
           />
-        )}
-
-        {isData && model.balance && (
-          <Figures>
-            <FigureRow onPress={() => openSheet('accounts')} value={model.balance.cents}>
-              <FigureKey bold={t('saldo', lang)} rest={accountsCount(model.balance.accounts, relativeDay(model.balance.asOf, now, 'nl'), lang)} />
-            </FigureRow>
-            <FigureRow value={model.fixed.remainingCents}>
-              <FigureKey bold={t('vaste-lasten', lang)} rest={t('nog-te-betalen', lang)} />
-            </FigureRow>
-            {next && (
-              <FigureRow
-                onPress={() => router.push('/plan/fixed')}
-                right={<Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('op-schema', lang) : shortfall(next.shortCents ?? 0, lang)} />}
-              >
-                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{commitmentDue(next.label, formatDay(next.date, 'nl'), lang)}</Txt>
-              </FigureRow>
-            )}
-            <FigureRow value={model.liabilitiesCents}>
-              <FigureKey bold={t('openstaand', lang)} rest={t('klarna', lang)} />
-            </FigureRow>
-          </Figures>
-        )}
-
-        {isNegative && model.balance && (
-          <Figures>
-            <FigureRow value={model.balance.cents}>
-              <FigureKey bold={t('saldo', lang)} rest={daysAgo(daysBetween(model.balance.asOf, toIso(now)), lang)} />
-            </FigureRow>
-            <FigureRow value={model.fixed.remainingCents}>
-              <FigureKey bold={t('vaste-lasten', lang)} rest={t('nog-te-betalen', lang)} />
-            </FigureRow>
-            {next && (
-              <FigureRow
-                onPress={() => router.push('/plan/fixed')}
-                right={<Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('op-schema', lang) : shortfall(next.shortCents ?? 0, lang)} />}
-              >
-                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{commitmentDue(next.label, formatDay(next.date, 'nl'), lang)}</Txt>
-              </FigureRow>
-            )}
-          </Figures>
-        )}
-
-        {isNoPayday && model.balance && (
-          <Figures>
-            <FigureRow value={model.balance.cents}>
-              <FigureKey bold={t('saldo', lang)} rest={relativeDay(model.balance.asOf, now, lang)} />
-            </FigureRow>
-            <FigureRow value={model.fixed.foundCents}>
-              <FigureKey bold={t('vaste-lasten', lang)} rest={t('gevonden', lang)} />
-            </FigureRow>
-          </Figures>
-        )}
-
-        {isPayday && (
-          <>
-            <SectionHeader title={t('weekoverzicht', lang)} />
-            <ReviewCard title={t('weekoverzicht-klaar', lang)} sub={t('2-minuten-4-transacties-om-in-te-delen', lang)} onPress={() => router.push('/review')} />
-          </>
-        )}
-
-        {showBudgets && (
-          <>
-            <SectionHeader title={t('budgetten', lang)} link={isSetup ? undefined : { label: t('alles', lang), onPress: () => router.push('/plan/budgets') }} />
-            {isSetup ? (
-              <EmptyState icon="plan" text={t('na-het-importeren-stel-ik-budgetten-voor', lang)} />
-            ) : (
-              model.rulers.map((r) => (
-                <PaceRuler
-                  key={r.categoryKey}
-                  categoryKey={r.categoryKey}
-                  label={r.label}
-                  spentCents={r.spentCents}
-                  limitCents={r.limitCents}
-                  status={r.status}
-                  elapsed={model.cycle ? model.cycle.elapsed / model.cycle.days : 0}
-                  onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
-                />
-              ))
-            )}
-          </>
-        )}
-
-        {isData && (
-          <>
-            <SectionHeader title={t('te-bevestigen', lang)} />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip variant="count" icon="bank" label={fixedCostsCount(model.toConfirm.fixed, lang)} onPress={() => router.push('/plan/confirm')} />
-              <Chip variant="count" icon="receipt" label={receiptCount(model.toConfirm.receipts, lang)} onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')} />
-            </View>
-          </>
-        )}
-
-        {showLatest && (
-          <>
-            <SectionHeader title={t('laatste-transacties', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/transactions') }} />
-            <List card>
-              {model.latest.map((tx) => (
-                <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/transactions/${tx.id}`)} />
+          {isSetup ? (
+            <EmptyState icon="plan" text={t('na-het-importeren-stel-ik-budgetten-voor', lang)} />
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {model.rulers.map((r) => (
+                <View key={r.categoryKey} style={{ width: '48.5%', flexGrow: 1, flexBasis: '40%' }}>
+                  <CategoryTile
+                    categoryKey={r.categoryKey}
+                    label={r.label}
+                    spentCents={r.spentCents}
+                    limitCents={r.limitCents}
+                    status={r.status}
+                    elapsed={cycle ? cycle.elapsed / cycle.days : 0}
+                    onPress={() => router.push(`/insights/category/${r.categoryKey}`)}
+                  />
+                </View>
               ))}
-            </List>
-          </>
-        )}
+            </View>
+          )}
+        </>
+      )}
+
+      {isData && (
+        <>
+          <SectionHeader title={t('te-bevestigen', lang)} />
+          <List card>
+            <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
+            <ListRow
+              title={receiptCount(model.toConfirm.receipts, lang)}
+              tile={{ icon: 'receipt', color: categoryColor('uiteten') }}
+              chevron
+              onPress={() => router.push(model.toConfirm.receiptId != null ? `/scan/review/${model.toConfirm.receiptId}` : '/scan')}
+            />
+          </List>
+        </>
+      )}
+
+      {(isData || isNoPayday) && (
+        <>
+          <SectionHeader title={t('laatste-transacties', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/transactions') }} />
+          <List card>
+            {model.latest.map((tx) => (
+              <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/transactions/${tx.id}`)} />
+            ))}
+          </List>
+        </>
+      )}
     </TabScreen>
+  );
+}
+
+// `.figs`: a two-column grid of FigureTiles, 10 px apart, 14 px under the hero or quick actions.
+function FigureRow({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>{children}</View>;
+}
+
+// The data state's three tiles: Saldo across the grid (balance sparkline + accounts link), Vaste lasten
+// (paid track, next commitment), Openstaand (Klarna purchases as track segments).
+function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: ReactNode; now: Date }) {
+  const router = useRouter();
+  const { color } = useTheme();
+  const lang = useSession((s) => s.lang);
+  const { openSheet } = useOverlay();
+  const balance = model.balance!;
+  const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
+  const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
+  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name} ${whole(p.cents)}`)].join(' · ');
+  return (
+    <>
+      <View style={{ marginTop: 14 }}>
+        <FigureTile
+          wide
+          kicker={t('saldo', lang)}
+          cents={balance.cents}
+          onPress={() => openSheet('accounts')}
+          side={
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <Sparkline points={model.balanceSeries} width={96} height={30} color={color.brand} />
+              <FigureLink label={accountsCount(balance.accounts, undefined, lang)} />
+            </View>
+          }
+        >
+          <FigureMeta>{relativeDay(balance.asOf, now, lang)}</FigureMeta>
+        </FigureTile>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('nog-te-betalen', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
+          <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
+          <FigureMeta>{paidOf(whole(paidCents), whole(model.fixed.foundCents), lang)}</FigureMeta>
+          {nextLine}
+        </FigureTile>
+        <FigureTile kicker={t('openstaand', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
+          <MiniTrack
+            color={categoryColor('openstaand')}
+            segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}
+          />
+          {model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
+        </FigureTile>
+      </View>
+    </>
   );
 }

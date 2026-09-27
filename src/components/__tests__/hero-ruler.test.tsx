@@ -63,3 +63,15 @@ test('hero glow is the prototype ::after layer: last child, .45 opaque, glow to 
   const parent = nodes.find((n) => n.children?.includes(glow))!;
   expect(parent.children![parent.children!.length - 1]).toBe(glow);
 });
+
+// prototype 1-head.html `.phone[dir="rtl"] .t-hero{display:inline-block}`: in Arabic the flat hero's dash and
+// the "set your payday" link share one line (Screen/Today-NoPayday ar); in LTR the link is its own line.
+test('flat hero puts the dash and the payday link on one row only in Arabic', async () => {
+  const link = { label: 'x', onPress: () => {} };
+  useSession.setState({ lang: 'ar' });
+  const ar = await render(<HeroNumber flat safeCents={null} metaLink={link} />);
+  expect(ar.queryByTestId('hero-inline-link')).toBeTruthy();
+  useSession.setState({ lang: 'en' });
+  const en = await render(<HeroNumber flat safeCents={null} metaLink={link} />);
+  expect(en.queryByTestId('hero-inline-link')).toBeNull();
+});

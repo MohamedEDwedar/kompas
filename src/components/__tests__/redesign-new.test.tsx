@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native';
+import { FigureTile, FigureMeta } from '../FigureTile';
 import { StyleSheet } from 'react-native';
 import { CompassRing } from '../CompassRing';
 import { CategoryTile } from '../CategoryTile';
@@ -47,6 +48,12 @@ test('DayBars draws one bar per cycle day: days above the allowance in tight, to
   expect(bars[5].height).toBe(3);
 });
 
+// prototype `.daybars i.hi` comes after `.today` in the stylesheet: a today above the allowance is amber.
+test('DayBars paints today in tight when it is above the allowance', async () => {
+  const { getAllByTestId } = await render(<DayBarsChart valuesCents={[1000, 4790]} days={4} allowanceCents={3700} startLabel="a" todayLabel="t" endLabel="z" />);
+  expect(flat(getAllByTestId('day-bar')[1].props.style).backgroundColor).toBe(color.light.tight);
+});
+
 test('StackBar legend lists the three biggest categories, biggest first', async () => {
   const items = [
     { key: 'a', label: 'A', cents: 100, color: category.light.overig },
@@ -61,4 +68,17 @@ test('StackBar legend lists the three biggest categories, biggest first', async 
 test('MiniBars scales every bar against the largest value', async () => {
   const { getAllByTestId } = await render(<MiniBars rows={[{ label: 'Lidl', cents: 3800, color: category.light.boodschappen }, { label: 'AH', cents: 1900, color: category.light.boodschappen }]} />);
   expect(getAllByTestId('mini-bar-fill').map((b) => flat(b.props.style).width)).toEqual(['100%', '50%']);
+});
+
+// `.fig{display:flex;flex-direction:column;gap:2px}`: the kicker, figure and meta lines are the gapped column.
+test('FigureTile spaces its lines 2 px apart', async () => {
+  const { getByTestId } = await render(<FigureTile kicker="Saldo" cents={100}><FigureMeta>gisteren</FigureMeta></FigureTile>);
+  const column = getByTestId('figure-tile').children[0] as unknown as { props: { style: object } };
+  expect(flat(column.props.style).gap).toBe(2);
+});
+
+test('a wide FigureTile keeps its text lines ungapped, like the prototype block', async () => {
+  const { getByTestId } = await render(<FigureTile wide kicker="Saldo" cents={100} />);
+  const column = getByTestId('figure-tile').children[0] as unknown as { props: { style: object } };
+  expect(flat(column.props.style).gap).toBe(0);
 });

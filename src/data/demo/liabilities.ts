@@ -29,3 +29,10 @@ export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
   { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', plan: null, chip: 'e-mail', route: null },
   { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', plan: null, chip: 'unknown', route: null },
 ];
+
+// Today's Openstaand tile (kompas-ui-spec.md §11.2 Liabilities): Klarna € 412 = Zalando € 103 + Coolblue
+// € 309. The Plan → Openstaand purchase list above predates that spec line and keeps its own rows.
+export const TODAY_LIABILITY_PARTS = [
+  { name: 'Zalando', cents: 10300 },
+  { name: 'Coolblue', cents: 30900 },
+];

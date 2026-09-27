@@ -4,6 +4,8 @@ import { Chip } from '../Chip';
 import { IconButton } from '../IconButton';
 import { PaceRuler } from '../PaceRuler';
 import { BarPair } from '../charts/BarPair';
+import { Card } from '../Card';
+import { Txt } from '../primitives/Txt';
 import { mix } from '@/lib/theme';
 import { color } from '@theme';
 
@@ -44,4 +46,14 @@ test('BarPair over budget shows the + € n chip and fills the planned track', a
   const { getByText, getByTestId } = await render(<BarPair label="Uit eten" color={color.light.brand} plannedFraction={90 / 96} actualFraction={1} over overLabel="+ € 6" amount={null} />);
   expect(getByText('+ € 6')).toBeTruthy();
   expect(flat(getByTestId('barpair-actual').props.style)).toEqual(expect.objectContaining({ height: 10, backgroundColor: color.light.over }));
+});
+
+// Found by the visual gate: Card's own `paddingVertical: 0` outranked a caller's `padding: 6` (the more
+// specific key wins in React Native), so QuickAction, CategoryTile and Breakdown lost their padding.
+test('an unpadded Card leaves padding to the caller', async () => {
+  const { getByTestId } = await render(<Card padded={false} testID="c" style={{ padding: 6 }}><Txt>x</Txt></Card>);
+  const s = StyleSheet.flatten(getByTestId('c').props.style);
+  expect(s.padding).toBe(6);
+  expect(s.paddingVertical).toBeUndefined();
+  expect(s.paddingHorizontal).toBeUndefined();
 });

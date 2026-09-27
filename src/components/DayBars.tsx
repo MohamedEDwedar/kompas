@@ -24,7 +24,7 @@ export function DayBarsChart({ valuesCents, days, allowanceCents, startLabel, to
           {Array.from({ length: days }, (_, i) => {
             const v = valuesCents[i];
             const stub = v === undefined || v === 0;
-            const bg = stub ? color.rule : i === today ? color.brand : allowanceCents && v > allowanceCents ? color.tight : tint(color.brand, 0.42);
+            const bg = stub ? color.rule : allowanceCents && v > allowanceCents ? color.tight : i === today ? color.brand : tint(color.brand, 0.42);
             return <View key={i} testID="day-bar" style={{ flex: 1, height: stub ? 3 : (`${Math.max(4, (v / mx) * 100)}%` as `${number}%`), backgroundColor: bg, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />;
           })}
         </View>

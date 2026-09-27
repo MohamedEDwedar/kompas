@@ -4,7 +4,8 @@ import { Button } from './Button';
 import { useTheme, statusColor } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Banner({ title, sub, tone = 'brand', actions }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[] }) {
+// `onSky`: `.screen.sky .banner{margin-top:8px}` (kompas-ui-spec.md §4 Sky).
+export function Banner({ title, sub, tone = 'brand', actions, onSky }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[]; onSky?: boolean }) {
   const { color, shadow } = useTheme();
   const borderColor = tone === 'brand' ? color.brand : statusColor(tone).fg;
   const bg = tone === 'over' ? statusColor('over').bg : color.sheet;
@@ -18,7 +19,7 @@ export function Banner({ title, sub, tone = 'brand', actions }: { title: string;
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginTop: 12,
+        marginTop: onSky ? 8 : 12,
         borderStartWidth: 4,
         borderStartColor: borderColor,
         ...boxShadow(shadow.card.slice(0, 1)),
