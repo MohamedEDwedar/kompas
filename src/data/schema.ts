@@ -566,6 +566,7 @@ export const schema = {
   mailMessages,
   purchases,
   purchaseItems,
+  receiptSources,
   settings,
   corrections,
   llmCalls,
