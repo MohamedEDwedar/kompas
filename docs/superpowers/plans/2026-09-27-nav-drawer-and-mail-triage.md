@@ -252,6 +252,52 @@
 - [ ] **Step 5: Run** — Expected: PASS; visual `settings-ai` in en/nl/ar.
 - [ ] **Step 6: Commit** "Settings → AI: TypeSafe Jev key and mail check switch".
 
+### Task 4b: Two AI choices across the app (owner request, 27 Sep)
+
+**Goal:** Settings → AI shows only two choices: **Fast sorting (TypeSafe Jev)** for every classification task, and **Smart assistant (your AI model)** for everything else. The per-task and per-provider configuration stays in the backend (`ai.<task>` overrides, `ai.default`) for later use, with no UI.
+
+**Files:**
+- Modify: prototype `settings-ai` frame (`prototype/parts/4-insights-settings.html`) + `10-extra-i18n.html`, `src/screens/settings/Ai.tsx`, `src/integrations/llm/settings.ts`, `src/integrations/llm/tasks/categorise.ts`, the item-kinds task (`src/integrations/receipts/classify.ts` / `src/integrations/llm/tasks/*itemKinds*`), `docs/DECISIONS.md`
+- Create: `src/integrations/ai/route.ts`, `src/integrations/ai/classifyQuestions.ts` (category and item-kind Jev questions + thresholds), tests `src/integrations/ai/__tests__/route.test.ts`, `src/integrations/ai/__tests__/classifiers.test.ts`, updated `src/screens/settings/__tests__/Ai.test.tsx`
+
+**Interfaces:**
+- Consumes: `systemOne`, `typesafeKey` (Task 1); `getTaskConfig`, `setTaskConfig` (existing); the provider list (`config/providers.json`).
+- Produces:
+  ```ts
+  export type Engine = 'jev' | 'model' | 'rules';
+  export const JEV_TASKS = ['mailClassify', 'categorise', 'itemKinds', 'mailTriage', 'storeMatch', 'payeeType', 'storeName', 'storeLabel', 'listWord', 'productEquivalence'] as const;
+  export async function engineFor(db: Db, task: string): Promise<Engine>; // JEV task: jev when a TypeSafe key is set, else model when a model is configured and the task has a model prompt, else rules; other tasks: model when configured, else rules
+  export async function visionReady(db: Db): Promise<{ ok: boolean; suggestion: { providerId: string; model: string } | null }>; // the default model can read images, else the provider's recommended vision model
+  ```
+  Category and item kinds on Jev:
+  - **Category:** one Choice over the taxonomy categories per merchant batch, as one fan-out request.
+  - **Item kinds:** one Choice over the 10 item kinds per receipt line, as one fan-out request per receipt.
+  - **Bands:** ≥ 0.80 applied; 0.50–0.80 applied with `needs_review`; < 0.50 falls back to the model prompt when configured, else stays unset (to review).
+  - New merchant **names** stay with the model.
+- **Screen:**
+  - **Fast sorting (TypeSafe Jev):** key, Test connection, the mail-check switch, and a "Used for: …" line.
+  - **Smart assistant (your AI model):** provider, model and key via the existing provider sheet (writes `ai.default`), Test, a "Used for: …" line, and — when the model can't read images — a note with a one-tap button that sets `ai.receiptVision` to the suggestion.
+  - Remove the "Per task" and "Providers" sections from the screen.
+  - Existing setups keep their `ai.default`; old per-task entries remain as hidden overrides.
+- [ ] **Step 1: Prototype** the simplified `settings-ai` frame (English/Dutch/Arabic, light/dark); regenerate.
+- [ ] **Step 2: Write failing tests.**
+  - `route.test.ts`:
+    - every `JEV_TASKS` entry → jev with a key; without it → model when configured, else rules;
+    - chat, explain, receiptVision, narration and mailExtract → model;
+    - an `ai.<task>` override still wins for model tasks.
+  - `classifiers.test.ts`:
+    - the category and item-kind bands at 0.49 / 0.50 / 0.79 / 0.80;
+    - the fallback to the model below 0.50;
+    - the request holds merchant and item names only.
+  - `Ai.test.tsx`:
+    - only the two sections render;
+    - the vision note appears for a text-only model, and its button sets `ai.receiptVision`;
+    - it renders in English, Dutch and Arabic.
+- [ ] **Step 3: Run.** Expected: FAIL.
+- [ ] **Step 4: Implement.** Every existing call site asks `engineFor` instead of reading per-task settings directly.
+- [ ] **Step 5: Run.** Expected: PASS; full gate.
+- [ ] **Step 6: Commit** "AI settings: two choices; Jev for classification app-wide".
+
 ### Task 5: Triage decisions and task extraction
 
 **Files:**
