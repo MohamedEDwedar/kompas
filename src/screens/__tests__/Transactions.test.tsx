@@ -6,13 +6,25 @@ import { listTransactions } from '@/data/repos/transactions';
 import { mapTxRow } from '@/hooks/useTransactions';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useSession } from '@/state/session';
+import { useToday } from '@/hooks/useToday';
 import type { TxRowModel } from '@/components/TransactionRow';
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/useTransactions'), useTransactions: jest.fn() }));
 jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
+// PeriodBar reads the cycle, daily series and budget spend from the Today model.
+jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 const mockUseTransactions = useTransactions as unknown as jest.Mock;
+const mockUseToday = useToday as unknown as jest.Mock;
+const PERIOD = {
+  cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' },
+  daily: { valuesCents: [1000, 3000, 2000], totalCents: 6000, averageCents: 2000, allowanceCents: 3700 },
+  categories: [
+    { categoryKey: 'boodschappen', label: 'Groceries', spentCents: 31200, limitCents: 48000 },
+    { categoryKey: 'uiteten', label: 'Eating out', spentCents: 9600, limitCents: 9000 },
+  ],
+};
 
 function row(overrides: Partial<TxRowModel> = {}): TxRowModel {
   return {
@@ -35,6 +47,7 @@ const ROWS: TxRowModel[] = [
 function renderScreen(rows: TxRowModel[] | undefined, state: string | null = null) {
   useSession.setState({ state, lang: 'en' });
   mockUseTransactions.mockReturnValue({ data: rows });
+  if (!mockUseToday.getMockImplementation()) mockUseToday.mockReturnValue({ data: PERIOD });
   return render(<Transactions />);
 }
 
@@ -124,4 +137,21 @@ test('the review filter excludes reviewed rows of a real (non-demo) database', a
   expect(filterRows(rows, '', false)).toHaveLength(4);
   // Same rule as the repository's own filter.
   expect((await listTransactions(db, { needsReview: true })).map((r) => r.id).sort()).toEqual([2, 4]);
+});
+
+// Redesign (prototype transactions.html, 24 Sep 2026): a PeriodBar card above the list, each day on a card.
+test('shows the PeriodBar with the budgets as the stack legend', async () => {
+  const { getByTestId, getAllByTestId } = await renderScreen(ROWS);
+  expect(getByTestId('period-bar')).toBeTruthy();
+  expect(getAllByTestId('stack-legend-label').map((e) => e.props.children)).toEqual(['Groceries', 'Eating out']);
+});
+
+test('no PeriodBar when the search finds nothing or there is no daily series', async () => {
+  const empty = await renderScreen(ROWS);
+  await fireEvent.changeText(empty.getByPlaceholderText('Search shop or description'), 'zzz');
+  expect(empty.queryByTestId('period-bar')).toBeNull();
+  mockUseToday.mockReturnValue({ data: { ...PERIOD, daily: null } });
+  const noDaily = await renderScreen(ROWS);
+  expect(noDaily.queryByTestId('period-bar')).toBeNull();
+  mockUseToday.mockReturnValue({ data: PERIOD });
 });
