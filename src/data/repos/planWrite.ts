@@ -260,6 +260,18 @@ export async function setBudgetLimit(db: Db, categoryId: number, limitCents: num
   else await db.insert(budgets).values({ categoryId, limitCents, createdAt: new Date().toISOString() });
 }
 
+/**
+ * Phase 8 (Wat als… "Maak dit mijn plan"): the goals' monthly total becomes `cents`, through the Buffer (goals
+ * other than the Buffer keep theirs; the Buffer never goes below 0). Without a Buffer nothing changes.
+ */
+export async function setMonthlySavings(db: Db, cents: number): Promise<void> {
+  const active = await db.select().from(goals).where(eq(goals.active, 1));
+  const buffer = active.find((g) => g.isBuffer);
+  if (!buffer) return;
+  const others = active.filter((g) => g.id !== buffer.id).reduce((a, g) => a + g.monthlyContributionCents, 0);
+  await db.update(goals).set({ monthlyContributionCents: Math.max(0, cents - others) }).where(eq(goals.id, buffer.id));
+}
+
 /** Phase 8 (Plan → Voorstel "Toepassen"): the accepted proposal's limits, by category key. */
 export async function applyBudgetLimits(db: Db, changes: { key: string; limitCents: number }[]): Promise<void> {
   const cats = await db.select({ id: categories.id, key: categories.key }).from(categories);

@@ -11,7 +11,7 @@ import { WhatIfResult } from '@/components/WhatIfResult';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useWhatIf, type WhatIfOverrides } from '@/hooks/useWhatIf';
+import { useSaveWhatIf, useWhatIf, type WhatIfOverrides } from '@/hooks/useWhatIf';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -26,6 +26,9 @@ export function PlanWhatIf() {
   const showToast = useActionToast();
   const [overrides, setOverrides] = useState<WhatIfOverrides>({});
   const { data: model } = useWhatIf(overrides);
+  const save = useSaveWhatIf();
+  const demo = useSession((s) => s.demo);
+  const plainToast = useOverlay((s) => s.showToast);
 
   if (!model) return null;
 
@@ -89,7 +92,15 @@ export function PlanWhatIf() {
           label={t('maak-dit-mijn-plan', lang)}
           variant="primary"
           style={{ marginTop: 24 }}
-          onPress={() => {
+          onPress={async () => {
+            // Phase 8: outside demo the sliders' limits and the savings become the plan first.
+            if (!demo) {
+              if (save.isPending) return;
+              const v = (key: string) => model.sliders.find((s) => s.key === key)?.valueCents ?? 0;
+              await save.mutateAsync({ uitetenCents: v('uiteten'), kledingCents: v('kleding'), bezorgdCents: v('bezorgd'), saveCents: v('save') });
+              router.push('/plan/budgets');
+              return plainToast(t('plan-opgeslagen', lang));
+            }
             router.push('/plan/budgets');
             showToast(t('plan-opgeslagen', lang));
           }}
