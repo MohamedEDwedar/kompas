@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T07:39:50.660Z",
+  "generated": "2026-09-27T09:44:57.092Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 957,
@@ -5251,6 +5251,11 @@
       "source": "/^(.+) vs vorige periode · (stijgend|dalend|stabiel)$/",
       "en": "$1 vs last period · $2",
       "ar": "$1 مقارنة بالفترة السابقة · $2"
+    },
+    {
+      "source": "/^Dit vervangt alle gegevens op deze telefoon met het back-upbestand (.+)\\.$/",
+      "en": "This replaces all data on this phone with the backup file $1.",
+      "ar": "هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1."
     },
     {
       "source": "/^(\\d+) wens te beslissen$/",

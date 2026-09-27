@@ -17,6 +17,16 @@ export const REDIRECT_URL = 'kompas://bank/callback';
 const CONSENT_DAYS = 180;
 const PENDING = 'eb.pendingConnect';
 interface Pending { state: string; aspsp: { name: string; country: string }; startedAt: string; connectionId: number | null }
+// Every consent still open, by its state: starting a second bank before the first one's callback arrives
+// keeps both completable. One older than a day is dropped when the next one starts.
+type PendingByState = Record<string, Pending>;
+const PENDING_TTL_MS = 86_400_000;
+async function readPending(db: Db): Promise<PendingByState> {
+  return (await getSetting<PendingByState>(db, PENDING)) ?? {};
+}
+async function writePending(db: Db, all: PendingByState): Promise<void> {
+  await setSetting(db, PENDING, Object.keys(all).length ? all : null);
+}
 
 /** Checks the application with GET /application first; only a working id + key pair is stored. */
 export async function saveApplication(i: { applicationId: string; privateKeyPem: string }, deps: { fetch: typeof fetch; now: () => Date }): Promise<void> {
@@ -37,7 +47,8 @@ export async function startConnect(db: Db, client: EbClient, aspsp: { name: stri
   const state = b64url(randomBytes(16));
   const validUntil = new Date(now.getTime() + CONSENT_DAYS * 86_400_000).toISOString();
   const r = await client.auth({ aspsp, redirectUrl: REDIRECT_URL, validUntil, state });
-  await setSetting<Pending>(db, PENDING, { state, aspsp, startedAt: now.toISOString(), connectionId });
+  const open = Object.fromEntries(Object.entries(await readPending(db)).filter(([, p]) => now.getTime() - Date.parse(p.startedAt) < PENDING_TTL_MS));
+  await writePending(db, { ...open, [state]: { state, aspsp, startedAt: now.toISOString(), connectionId } });
   return { authorizationUrl: r.url, state };
 }
 
@@ -61,10 +72,12 @@ export function kindOf(cashAccountType: string | null): AccountKind {
 /** The bank's redirect: checks the state, turns the code into a session, stores the connection and accounts. */
 export async function completeConnect(db: Db, client: EbClient, callbackUrl: string, now: Date): Promise<{ connectionId: number; accounts: number; aspspName: string }> {
   const { code, state, error } = parseCallback(callbackUrl);
-  const pending = await getSetting<Pending>(db, PENDING);
-  if (!pending || !state || state !== pending.state) throw new Error('state mismatch');
+  const all = await readPending(db);
+  const pending = state ? all[state] : undefined;
+  if (!pending || !state) throw new Error('state mismatch');
+  const { [state]: _done, ...rest } = all;
   if (!code) {
-    await setSetting(db, PENDING, null);
+    await writePending(db, rest);
     throw new Error(`consent refused: ${error ?? 'no code'}`);
   }
   const s = await client.session(code);
@@ -79,7 +92,7 @@ export async function completeConnect(db: Db, client: EbClient, callbackUrl: str
   }
   await setSecret(sessionIdRef, s.session_id);
   await upsertAccountsForConnection(db, connectionId, s.accounts.map((a) => ({ externalId: a.uid, iban: a.iban ?? '', name: a.name ?? a.product ?? pending.aspsp.name, accountKind: kindOf(a.cash_account_type) })));
-  await setSetting(db, PENDING, null);
+  await writePending(db, rest);
   log.info('bank connected', { aspsp: pending.aspsp.name, accounts: s.accounts.length });
   return { connectionId, accounts: s.accounts.length, aspspName: pending.aspsp.name };
 }

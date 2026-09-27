@@ -297,6 +297,8 @@ export const expectedCategory = (got: string, expected: string, lang?: Lang) => 
 // 14:00."). `when` is the raw Dutch backup-label source (like accountsCount's dayLabel); only the demo's
 // own "gisteren 14:00" is a literal dictionary entry.
 export const restoreBody = (when: string, lang?: Lang) => tr(`Dit vervangt alle gegevens op deze telefoon met de back-up van ${when}.`, lang);
+// The same dialog for a backup file whose name carries no date (renamed by the owner): it names the file.
+export const restoreBodyFile = (fileName: string, lang?: Lang) => tr(`Dit vervangt alle gegevens op deze telefoon met het back-upbestand ${fileName}.`, lang);
 
 // Sheet/ProviderPicker's API-key field label ("API-sleutel (DeepSeek)"). `provider` is the provider's
 // displayName (config/providers.json, not translated); only "DeepSeek" is a literal dictionary entry —

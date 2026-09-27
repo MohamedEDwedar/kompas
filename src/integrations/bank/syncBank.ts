@@ -55,6 +55,7 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
         continue;
       }
       await setSetting(db, logKey, recordCall(calls, now));
+      let reached = false;
       try {
         const [newest] = await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.accountId, a.id)).orderBy(desc(transactions.bookingDate)).limit(1);
         const from = newest ? addDays(newest.d, -OVERLAP_DAYS) : addDays(toIso(now), -HISTORY_DAYS);
@@ -63,6 +64,7 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
         let key: string | undefined;
         for (let page = 0; page < MAX_PAGES; page++) {
           const r = await client.transactions(a.externalId, from, key);
+          reached = true;
           const rows = r.transactions.map((t) => mapEbTransaction(t, { id: a.id, iban: a.iban, aspspName: c.aspspName }, now)).filter((x): x is NonNullable<typeof x> => x != null);
           skipped += r.transactions.length - rows.length;
           for (const x of rows) {
@@ -83,6 +85,9 @@ export async function syncBank(db: Db, deps: { client: EbClient; now: Date; forc
       } catch (e) {
         const status = e instanceof EbError ? e.status : 0;
         log.warn('bank sync failed', { connectionId: c.id, accountId: a.id, status });
+        // No answer at all (offline, DNS) before any call got through: the bank was never accessed, so the
+        // attempt does not count toward the daily cap.
+        if (e instanceof EbError && e.status === 0 && !reached) await setSetting(db, logKey, calls);
         if (status === 429) {
           row.accounts.push({ accountId: a.id, inserted: 0, skipped: 0, status: 'throttled' });
         } else if (status === 401) {

@@ -115,7 +115,17 @@ const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number
 
 export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
   if (demo) return analyticsFor(demo).subcats;
+  return groceriesTreeOf(await loadAnalyticsInput(db, cycle));
+}
+
+/** Insights → Boodschappen: the tree and the "zonder bon" remainder from one load of the analytics input. */
+export async function getGroceries(db: Db, cycle: Cycle, demo: boolean): Promise<{ subcats: typeof demoAnalytics.subcats; withoutReceipt: { cents: number; pct: number } }> {
+  if (demo) return { subcats: analyticsFor(demo).subcats, withoutReceipt: analyticsFor(demo).withoutReceipt };
   const i = await loadAnalyticsInput(db, cycle);
+  return { subcats: groceriesTreeOf(i), withoutReceipt: withoutReceiptOf(i) };
+}
+
+function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
   const g = spendTree(i).find((n) => n.key === 'boodschappen');
   const r = ranked(i, 'subcategory', 'boodschappen', i.current);
   return (g?.children ?? []).filter((c) => !c.noReceipt).map((c) => {
@@ -127,7 +137,11 @@ export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Pro
 /** The groceries level-2 remainder ("Zonder bon"): bank spend no linked receipt explains. */
 export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean): Promise<{ cents: number; pct: number }> {
   if (demo) return analyticsFor(demo).withoutReceipt;
-  const g = spendTree(await loadAnalyticsInput(db, cycle)).find((n) => n.key === 'boodschappen');
+  return withoutReceiptOf(await loadAnalyticsInput(db, cycle));
+}
+
+function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
+  const g = spendTree(i).find((n) => n.key === 'boodschappen');
   const rest = g?.children?.find((c) => c.noReceipt);
   return rest ? { cents: rest.totalCents, pct: Math.round(rest.shareOfParent * 100) } : { cents: 0, pct: 0 };
 }

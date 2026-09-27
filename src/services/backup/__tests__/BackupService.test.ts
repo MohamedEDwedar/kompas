@@ -201,3 +201,13 @@ describe('automatic backup', () => {
     spy.mockRestore();
   });
 });
+
+test('restore writes only plain receipts/<file> names; a path that climbs out or into a folder is skipped', async () => {
+  const { raw, db } = await ready();
+  const dbBytes = new Uint8Array(raw.serialize());
+  const one = new Uint8Array([7]);
+  const files = [{ path: 'db', bytes: dbBytes }, ...['receipts/ok.jpg', 'receipts/../kompas.db', 'receipts/sub/x.jpg', 'receipts/..', 'receipts/', 'receipts\\..\\y.jpg'].map((path) => ({ path, bytes: one }))];
+  mockFolder.set('t.enc', { bytes: encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
+  await restoreBackup(db, 'mem://t.enc', 'pw');
+  expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg']);
+});

@@ -57,7 +57,8 @@ export async function complete<T = string>(db: Db, task: LlmTask, messages: Chat
       const t = await res.text().catch(() => '');
       throw new LlmError(/image|vision/i.test(t) ? 'no-vision' : 'network', `${res.status} ${t.slice(0, 120)}`);
     }
-    const j = (await res.json()) as { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
+    // A 200 that is not JSON is a captive portal or a proxy page: the provider was not reached.
+    const j = (await res.json().catch((e: unknown) => { throw new LlmError('network', `non-JSON reply: ${String(e).slice(0, 80)}`); })) as { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
     return { content: String(j.choices?.[0]?.message?.content ?? ''), usage: j.usage ? { input: j.usage.prompt_tokens, output: j.usage.completion_tokens } : undefined };
   };
 

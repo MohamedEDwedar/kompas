@@ -460,6 +460,11 @@
     "ar": "$1 مقارنة بالفترة السابقة · $2"
   },
   {
+    "source": "/^Dit vervangt alle gegevens op deze telefoon met het back-upbestand (.+)\\.$/",
+    "en": "This replaces all data on this phone with the backup file $1.",
+    "ar": "هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1."
+  },
+  {
     "source": "/^(\\d+) wens te beslissen$/",
     "en": "$1 wish to decide",
     "ar": "$1 أمنية للبتّ فيها"

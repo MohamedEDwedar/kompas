@@ -34,7 +34,11 @@ async function grocerySubcategories(db: Db): Promise<Subs> {
 }
 
 async function writeItem(db: Db, id: number, rawName: string, v: { productId: number | null; canonicalName: string | null; subcategory: string; subcategoryId: number; source: 'alias' | 'llm'; review: boolean; unit?: Unit | null; quantity?: number | null }) {
-  const q = extractQuantity(rawName) ?? (v.quantity != null && v.unit ? { quantity: v.quantity, unit: v.unit } : null);
+  // The pack size from the printed name (else the model's reading of it), times the line's count: the
+  // quantity the line total pays for, so a price per kilo or litre stays right on "2 × …" lines.
+  const size = extractQuantity(rawName) ?? (v.quantity != null && v.unit ? { quantity: v.quantity, unit: v.unit } : null);
+  const [line] = await db.select({ qty: receiptItems.qty }).from(receiptItems).where(eq(receiptItems.id, id));
+  const q = size && { quantity: Math.round(size.quantity * (line?.qty ?? 1) * 1000) / 1000, unit: size.unit };
   await db.update(receiptItems).set({
     productId: v.productId, canonicalName: v.canonicalName, subcategoryId: v.subcategoryId, itemKind: itemKindOf(v.subcategory), kindSource: v.source,
     quantityNorm: q?.quantity ?? null, unitNorm: q?.unit ?? null, needsReview: v.review ? 1 : 0,

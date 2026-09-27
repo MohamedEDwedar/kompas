@@ -8,7 +8,7 @@ import { setSetting } from '../settings';
 import { subcategoryByName, upsertProduct } from '../products';
 import { cycleFor } from '@/engine/cycle';
 import { receiptItems } from '../../schema';
-import { getComparison, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, getWithoutReceipt, loadAnalyticsInput } from '../analytics';
+import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, getWithoutReceipt, loadAnalyticsInput } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep – 23 Oct
 
@@ -58,6 +58,8 @@ test('the groceries tree: subcategories with share, delta and trend, then the sp
     { name: 'Zuivel & eieren', cents: 400, pct: 17, delta: 'nieuw', trend: 'up', discretionary: false },
   ]);
   expect(await getWithoutReceipt(db, cycle, false)).toEqual({ cents: 500, pct: 22 });
+  // The groceries screen reads both from one load of the analytics input.
+  expect(await getGroceries(db, cycle, false)).toEqual({ subcats: await getGroceriesTree(db, cycle, false), withoutReceipt: { cents: 500, pct: 22 } });
   expect(await getSubcategoryExtras(db, cycle, 'fruit', false)).toEqual({ visits: 2, medianCents: 179 });
 });
 
@@ -105,6 +107,7 @@ test('comparison per category: previous cycle, same cycle last year, median of e
 test('demo mode keeps the demo analytics', async () => {
   const db = await setup();
   expect((await getGroceriesTree(db, cycle, true))[0].name).toBe('Fruit');
+  expect((await getGroceries(db, cycle, true)).subcats[0].name).toBe('Fruit');
 });
 
 test('buy-now-pay-later instalments are repayments, not spend: never in the analytics input', async () => {

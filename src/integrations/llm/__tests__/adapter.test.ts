@@ -43,3 +43,9 @@ test('json mode on an image message appends the rule as a text part', async () =
   expect(sent[2].type).toBe('text');
   expect(JSON.stringify(sent)).not.toContain('[object Object]');
 });
+
+// A 200 whose body is not JSON (a captive portal's login page, a proxy's error page) is "not reachable", not a crash.
+test('a 200 reply that is not JSON → network', async () => {
+  const fetchImpl = (async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } })) as any;
+  await expect(complete(await db(), 'categorise', [{ role: 'user', content: 'hi' }], { promptVersion: 'v', fetchImpl })).rejects.toMatchObject({ code: 'network' });
+});

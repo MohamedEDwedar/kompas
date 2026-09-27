@@ -116,3 +116,17 @@ test('helpers: account kinds and callback parsing', () => {
   expect(['CACC', 'SVGS', 'CARD', 'LOAN', null].map(kindOf)).toEqual(['current', 'savings', 'card', 'other', 'current']);
   expect(parseCallback('kompas://bank/callback?code=a%2Bb&state=s1')).toEqual({ code: 'a+b', state: 's1', error: null });
 });
+
+test('starting a second bank before finishing the first keeps both consents completable; stale ones expire', async () => {
+  const { db } = makeTestDb();
+  const { client } = fakeClient();
+  const ing = await startConnect(db, client, { name: 'ING', country: 'NL' }, now);
+  const abn = await startConnect(db, client, { name: 'ABN AMRO', country: 'NL' }, new Date(now.getTime() + 60_000));
+  expect((await completeConnect(db, client, `kompas://bank/callback?code=a&state=${ing.state}`, now)).aspspName).toBe('ING');
+  expect((await completeConnect(db, client, `kompas://bank/callback?code=b&state=${abn.state}`, now)).aspspName).toBe('ABN AMRO');
+  expect(await getSetting(db, 'eb.pendingConnect')).toBeNull();
+  // A consent started more than a day ago is forgotten when the next one starts.
+  const old = await startConnect(db, client, { name: 'bunq', country: 'NL' }, now);
+  await startConnect(db, client, { name: 'ING', country: 'NL' }, new Date(now.getTime() + 25 * 3_600_000));
+  await expect(completeConnect(db, client, `kompas://bank/callback?code=c&state=${old.state}`, now)).rejects.toThrow(/state/);
+});

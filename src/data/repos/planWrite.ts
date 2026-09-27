@@ -30,6 +30,19 @@ export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
 }
 
+const sameName = (a: string, b: string) => {
+  const n = (x: string) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const [x, y] = [n(a), n(b)];
+  return x.length > 0 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))));
+};
+async function adoptManual(db: Db, c: Candidate) {
+  const manual = await db.select().from(commitments).where(and(isNull(commitments.merchantKey), eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const hit = manual.find((m) => sameName(m.label, c.displayName));
+  if (!hit) return undefined;
+  await db.update(commitments).set({ merchantKey: c.merchantKey }).where(eq(commitments.id, hit.id));
+  return { ...hit, merchantKey: c.merchantKey };
+}
+
 // Unconfirmed rows follow the newest detection; a confirmed row keeps the owner's values and only learns
 // when it was last seen. New keys become unconfirmed rows; dismissed keys are skipped.
 export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<string>): Promise<{ inserted: number; updated: number }> {
@@ -40,7 +53,10 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
     if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
     const detectedJson = detectedJsonOf(c);
     if (c.kind === 'commitment') {
-      const [row] = await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey));
+      let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey)))[0];
+      // A fixed cost the owner entered by hand has no merchant key; one with the same name takes this
+      // merchant's key instead of the merchant being proposed next to it.
+      if (!row) row = await adoptManual(db, c);
       if (!row) {
         const categoryId = c.suggestedCategoryId ?? overig;
         if (categoryId == null) continue;
@@ -248,11 +264,21 @@ export async function setBudgetLimit(db: Db, categoryId: number, limitCents: num
 // and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.
 export async function linkRecurringTransactions(db: Db): Promise<number> {
   let n = 0;
-  const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
-  for (const c of fixed) {
-    if (!c.key) continue;
-    const rows = await db.update(transactions).set({ commitmentId: c.id }).where(and(eq(transactions.merchantKey, c.key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId))).returning({ id: transactions.id });
-    n += rows.length;
+  const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey, amountCents: commitments.amountCents }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const byKey = new Map<string, typeof fixed>();
+  for (const c of fixed) if (c.key) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
+  for (const [key, cs] of byKey) {
+    const open = and(eq(transactions.merchantKey, key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId));
+    if (cs.length === 1) {
+      n += (await db.update(transactions).set({ commitmentId: cs[0].id }).where(open).returning({ id: transactions.id })).length;
+      continue;
+    }
+    // Several fixed costs at one merchant (two policies at one insurer): each debit goes to the nearest amount.
+    for (const t of await db.select({ id: transactions.id, amountCents: transactions.amountCents }).from(transactions).where(open)) {
+      const best = cs.reduce((a, b) => (Math.abs(-t.amountCents - b.amountCents) < Math.abs(-t.amountCents - a.amountCents) ? b : a));
+      await db.update(transactions).set({ commitmentId: best.id }).where(eq(transactions.id, t.id));
+      n++;
+    }
   }
   const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   for (const s of incomes) {

@@ -122,6 +122,10 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   return { uri, bytes: blob.length, name };
 }
 
+// A receipt photo is one plain file directly under receipts/: a name that climbs out ("..") or into a
+// folder, or uses a backslash, is skipped so a tampered archive cannot write outside the receipts directory.
+export const isReceiptPath = (path: string) => /^receipts\/[^/\\]+$/.test(path) && !/^receipts\/\.{1,2}$/.test(path);
+
 // Replaces this phone's data with the backup's, then reloads the app. Nothing is touched until the file has
 // decrypted and unpacked. This phone's own backup settings (its folder grant, whether a passphrase is set,
 // the receipts switch) are kept: the backup's may name a folder this install has no permission for. API
@@ -134,7 +138,7 @@ export async function restoreBackup(db: Db, fileUri: string, passphrase: string)
 
   await platform.replaceDb(dbFile.bytes);
   for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
-  platform.writeReceipts(files.filter((f) => f.path.startsWith('receipts/')));
+  platform.writeReceipts(files.filter((f) => isReceiptPath(f.path)));
   log.info('backup.restore', { files: files.length });
   await platform.reload();
 }
