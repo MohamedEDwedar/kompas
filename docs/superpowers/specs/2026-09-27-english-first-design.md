@@ -11,14 +11,14 @@ Dutch (`tr('Laatste sync: 2,8 s')`), and English and Arabic are translations of 
 feature therefore starts in Dutch.
 
 Success: every piece of user-facing text is authored in English first; Dutch and Arabic are complete translations
-of it; English mode uses English number and date formats; nothing a user sees in Dutch or Arabic changes.
+of it; every language formats numbers, amounts, dates and times by its own rules; no wording changes.
 
 ### Decisions taken with the owner (27 Sep)
 
 | Question | Answer |
 |---|---|
 | Source language | English. Dutch and Arabic are full translations. |
-| Number and date format | Per language: English `€1.19`, `€1,284.50`, `24 Sep 2026`; Dutch unchanged `€ 1,19`, `1.284,50`, `24 sep`; Arabic unchanged (Latin digits by default, Arabic-Indic optional). |
+| Number and date format | Each language follows its own rules: English `€1.19`, `€1,284.50`, `24 Sep 2026`, `14:02`; Dutch `€ 1,19`, `€ 1.284,50`, `24 sep 2026` (today's output — unchanged); Arabic: Arabic-Indic digits and Arabic separators by default (`١٬٢٨٤٫٥٠ €`, `٢٤ سبتمبر ٢٠٢٦`), amounts kept intact inside right-to-left text; the existing digits setting still lets a user choose Latin digits in Arabic. |
 | Internal identifiers | Unchanged: category keys (`boodschappen`), setting keys, database values are never shown to users; renaming them would need migrations for no visible gain. |
 | When | Right after the side-nav/mail-triage plan's implementation PR; before Winkels and Boodschappenlijst, so those are written English-first. Own plan, own PR. |
 
@@ -48,9 +48,14 @@ of it; English mode uses English number and date formats; nothing a user sees in
   call site gets the English id. `tr('Dutch text')` / `` tr(`Dutch ${x}`) `` become their English source text.
 - `src/i18n/index.ts`: the dictionaries are keyed by English ids; `tr()` translates from English; `DICT.en` is the
   source and final fallback.
-- **Formatting per language** in `src/lib/money.ts` and `src/lib/dates.ts` (`formatCents(cents, { lang })`,
-  `formatDay`, month names): English uses `€1.19` / `€1,284.50` / `24 Sep 2026`; Dutch and Arabic keep today's
-  output. Composed sentences take already-formatted values, so the regex rules match per-language number shapes.
+- **Formatting per language, each by its own rules**, in `src/lib/money.ts` and `src/lib/dates.ts`
+  (`formatCents(cents, { lang, digits })`, `formatDay`, `formatTime`, month names), implemented as our own
+  per-language tables with tests — not the runtime's `Intl`, which Hermes on Android supports unevenly:
+  - English: `€1.19`, `-€12.50`, `€1,284.50`, `24 Sep 2026`, `14:02`;
+  - Dutch: `€ 1,19`, `-€ 12,50`, `€ 1.284,50`, `24 sep 2026`, `14:02` (unchanged);
+  - Arabic: Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`), decimal `٫`, grouping `٬`, amount then `€`, Arabic month names;
+    with the digits setting on Latin: the same layout with Latin digits. Amounts stay isolated (LRI/PDI) as today.
+  Composed sentences take already-formatted values; each language's regex rules match its own number shapes.
 - LLM prompts that produce user-facing text (narration, explanations, chat, insights, mail task titles) already
   take the app's language; their few-shot examples switch to English with Dutch/Arabic variants where they exist.
 
@@ -63,9 +68,9 @@ of it; English mode uses English number and date formats; nothing a user sees in
 ## 3. Verification (the proof nothing broke)
 - Full jest suite green; tests that assert English text with Dutch number formats are updated to the English
   formats — no other test assertion changes.
-- **Dutch and Arabic reference screenshots pixel-identical before and after** (captured with the repo's capture
-  workflow before and after the change).
-- English reference screenshots differ **only** in number/date formatting; a reviewer checks the diff images.
+- **Dutch reference screenshots pixel-identical before and after** (captured with the repo's capture workflow).
+- English and Arabic reference screenshots differ **only** in number, date and time formatting; a reviewer checks
+  every diff image, and a script confirms the changed regions contain only numbers and dates.
 - A generated report lists every string id change (old → new) and any string without a translation.
 
 ## 4. Out of scope
