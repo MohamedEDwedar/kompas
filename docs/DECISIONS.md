@@ -526,3 +526,26 @@ screens that show them are built (the prototype is the source of truth, so the p
   (nibud.nl is not reachable from the build container; empty stays "—"). Inbox copy for the other real alert
   kinds (Phase 5's `bank_session_expiring`, `stale_data`) arrives with Phase 6a's alert copy; until then they
   show their kind. The Figma frames for the new sheets need the owner's Figma session.
+
+## 2026-09-27 — Phase 6a: alerts, local notifications, inbox, contracts
+
+- **One pass per sync.** `evaluateAlerts(db, now)` keeps Phase 5's signature: it builds an `AlertContext`
+  from the repos and the Phase 3 engine, runs the pure rules (one per §12.2 kind, each unit-tested) and stores
+  new drafts. A dedupe key ever stored (open or acknowledged) never fires again.
+- **Fixed costs in alerts** use the next occurrence on or after today; paid = a linked debit within 7 days of
+  an occurrence; missing = the last occurrence 4–31 days ago without one (the payday rent debited the day
+  before stays paid, ruling C).
+- **Notifications.** A pure planner (quiet hours shift to their end, 24 h mute, per-group switches, rolling kinds
+  7 days ahead, at most 56, critical first) and an idempotent scheduler: cancel every Kompas notification,
+  schedule the plan, store each id on its alert row. It runs after every sync and after a settings change, and
+  only outside demo (the demo's alerts never reach the phone). Android channels kompas-info / -warn / -critical.
+- **Inbox.** Real alerts read through `alertCopy` in the app language; a scheduled alert shows from its time on.
+  A press marks it read and opens its screen; a long press mutes for 24 hours (§5.22).
+- **Contracts (F24).** Stored and edited in Sheet/ContractEdit (typed end date, notice days, linked fixed cost,
+  remove); reminders 14 days before the notice deadline and on it; health insurance without an end date runs
+  to 31 Dec with the 12 Nov – 31 Dec switch window. An edit drops the contract's unshown reminders and
+  re-evaluates. The contracts group stays off by default (prototype), so its reminders reach the inbox but
+  not the lock screen until it is switched on in Meldingen.
+- **Diagnostics** shows the notification permission, how many are scheduled and the next five (real data only).
+- **Phase exit, 27 Sep 2026 — build side done, phone checks pending**: permission prompt, a notification firing
+  with the app closed, tap → screen, idempotence on the device, quiet hours and mute, a contract's two entries.
