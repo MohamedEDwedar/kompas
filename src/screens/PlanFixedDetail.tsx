@@ -20,6 +20,8 @@ import { useOverlay } from '@/state/overlay';
 import { useFixedDetail } from '@/hooks/useFixedDetail';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useDeactivateCommitment } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
 
 // prototype/parts/4b-extra-screens.html:188-209 Screen/PlanFixedDetail (Huur, the only commitment
 // with a detail-screen reference so far).
@@ -28,10 +30,23 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet, openDialog, closeDialog } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { openSheet, openDialog, closeDialog, showToast: toast } = useOverlay();
   const showToast = useActionToast();
+  const deactivate = useDeactivateCommitment();
   const { data: model } = useFixedDetail(id);
+
+  // Demo: the prototype's toast. Real (Phase 2): out of the plan, then back to the list it came from.
+  async function setInactive() {
+    if (demo) return showToast(model!.inactiveToast);
+    try {
+      await deactivate.mutateAsync(id);
+      toast(model!.inactiveToast);
+      router.back();
+    } catch (e) {
+      log.error('plan.fixed deactivate failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
 
   if (model === undefined) return null; // still loading
   // An unknown id (a NaN or stale route param, a deleted commitment): the header stays so there is always
@@ -53,7 +68,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
     <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }}
-        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : model.candidate)} />}
+        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, kind: 'commitment', id, confirmed: true })} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
@@ -105,7 +120,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
             body: t('de-vaste-last-wordt-uit-je-plan-gehaald-eerdere-', lang),
             actions: [
               { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('niet-meer-actief', lang), variant: 'danger', onPress: () => { closeDialog(); showToast(model.inactiveToast); } },
+              { label: t('niet-meer-actief', lang), variant: 'danger', onPress: () => { closeDialog(); void setInactive(); } },
             ],
           })}
         />

@@ -48,3 +48,13 @@ test('the seen list shows real dates as days', async () => {
   expect(getByText('10 Sep')).toBeTruthy();
   expect(getByText('10 Aug')).toBeTruthy();
 });
+
+test('editing a confirmed fixed cost saves under "Save" and "Cancel" never forgets it', async () => {
+  const { getByText, queryByText } = await renderSheet({ ...row, confirmed: true });
+  expect(queryByText('Dismiss')).toBeNull();
+  await act(async () => { fireEvent.press(getByText('Cancel')); });
+  expect(mockDismiss).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'commitment', id: 4 }));
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
+});

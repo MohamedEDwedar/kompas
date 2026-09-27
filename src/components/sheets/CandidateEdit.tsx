@@ -38,6 +38,7 @@ const DEFAULT_SEEN = [
 export function CandidateEdit({
   kind,
   id,
+  confirmed = false,
   name: initialName = 'Disney+',
   amountCents: initialAmountCents = 899,
   cadence = 'monthly',
@@ -48,6 +49,8 @@ export function CandidateEdit({
 }: {
   kind?: 'commitment' | 'income';
   id?: number;
+  // Editing an already confirmed fixed cost (Vaste last → Bewerken): "Opslaan" / "Annuleren", never a dismiss.
+  confirmed?: boolean;
   name?: string;
   amountCents?: number;
   cadence?: 'monthly' | 'quarterly' | 'yearly';
@@ -84,7 +87,7 @@ export function CandidateEdit({
     if (!real) { closeSheet(); return showToast(t('bevestigd', lang)); }
     const parsedDay = parseInt(day, 10);
     const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay };
-    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), 'bevestigd');
+    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'opgeslagen' : 'bevestigd');
   }
   async function onDismiss() {
     if (!real) return closeSheet();
@@ -93,8 +96,8 @@ export function CandidateEdit({
 
   useSheetSticky(
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: 1 }}><Button label={t('bevestigen', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t('negeren', lang)} variant="secondary" onPress={() => { void onDismiss(); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'opslaan' : 'bevestigen', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'annuleren' : 'negeren', lang)} variant="secondary" onPress={real && confirmed ? closeSheet : () => { void onDismiss(); }} /></View>
     </View>,
   );
 
