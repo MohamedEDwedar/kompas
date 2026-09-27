@@ -468,6 +468,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .switch{width:44px;height:26px;border-radius:13px;background:var(--color-rule);position:relative;flex:none;transition:background var(--dur-row)}
 .switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:var(--shadow-knob)}
 .switch[aria-checked="true"]{background:var(--color-brand)} .switch[aria-checked="true"]::after{inset-inline-start:21px}
+.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}
 .seg{display:flex;border-radius:var(--radius-button);padding:3px;background:var(--color-paper)}
 .seg button{flex:1;height:36px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
 .seg button[aria-pressed="true"]{color:var(--color-brand);font-weight:600;background:var(--color-sheet);box-shadow:var(--shadow-card)}
@@ -1372,6 +1373,18 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="section-header"><span class="t-section">Aanbieders</span></div>
           <div class="field"><label>DeepSeek API-sleutel</label><label class="input"><input value="sk-••••••••••••••••4f2a" readonly></label></div>
           <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
+          <!-- Mail triage (spec §3.3): the TypeSafe Jev key, a connection test and the opt-in mail check. The demo has
+               no key ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key
+               with "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not
+               a key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
+          <div class="section-header"><span class="t-section">Snelle e-mailcontrole (TypeSafe Jev)</span></div>
+          <div class="list card">
+            <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
+            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+          </div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>
+          <button class="btn text" style="margin-top:8px" onclick="toast('Plak eerst een sleutel')">Test verbinding</button>
         </div>
       </section>
 
@@ -3187,6 +3200,8 @@ Object.assign(EN, {
 /* Phase 8 chat: the "opgezocht: …" source line joins these per tool; the loop's stop message. */
 'opgezocht':'looked up','periodeoverzicht':'period overview','categoriegeschiedenis':'category history','bonregels':'receipt lines','bonnen deze periode':'receipts this period','wat eraan komt':'what is coming','doelen':'goals','terugkerende betalingen':'recurring payments','aankoopcheck':'purchase check','Nibud-referentie':'Nibud reference','kalender':'calendar','uitgavenboom':'spend tree','grootste uitgaven':'biggest spends','patronen':'patterns','bondekking':'receipt coverage','simulatie':'simulation','Te veel stappen nodig. Stel de vraag kleiner.':'Too many steps needed. Ask a smaller question.',
 'Hoeveel gaf ik vorige periode uit aan snacks?':'How much did I spend on snacks last period?','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.','Zet een koptelefoon van € 249 op mijn wensenlijst':'Put headphones of € 249 on my wishlist','Kompas zoekt het op…':'Kompas is looking it up…','opgezocht: wensenlijst':'looked up: wishlist','Op je wensenlijst zetten?':'Add to your wishlist?','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'Headphones · € 249,00. Chat only changes something if you allow it.','Chat verandert alleen iets als jij het toestaat.':'Chat only changes something if you allow it.','Toestaan':'Allow','Contant noteren?':'Log cash?',
+/* Settings → AI: the TypeSafe Jev mail check. */
+'Snelle e-mailcontrole (TypeSafe Jev)':'Quick mail check (TypeSafe Jev)','Sleutel':'Key','niet ingesteld':'not set','Plakken':'Paste','Vergeten':'Forget','Test verbinding':'Test connection','Alle e-mail controleren op afspraken en acties':'Check all mail for appointments and actions','Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.':'Sender, subject and the start of the text (without personal details) go to TypeSafe.','Sleutel geweigerd':'Key refused','Deze sleutel klopt niet':'This key is not valid','Verbinding werkt':'Connection works','Geen verbinding':'No connection','Plak eerst een sleutel':'Paste a key first',
 /* Side navigation (sh-menu). */
 'Menu':'Menu','Geld':'Money','Te doen & berichten':'To do & messages','Hulpmiddelen':'Tools','Te doen':'To do','Scannen':'Scan',
 'Android stelt achtergrondwerk soms uit om de batterij te sparen.':'Android sometimes delays background work to save battery.','Batterijoptimalisatie uitzetten':'Turn off battery optimisation',
@@ -3280,6 +3295,8 @@ Object.assign(AR, {
 /* Phase 8 chat: the "opgezocht: …" source line joins these per tool; the loop's stop message. */
 'opgezocht':'تم البحث','periodeoverzicht':'ملخص الفترة','categoriegeschiedenis':'سجل الفئة','bonregels':'بنود الإيصالات','bonnen deze periode':'إيصالات هذه الفترة','wat eraan komt':'ما هو قادم','doelen':'الأهداف','terugkerende betalingen':'المدفوعات المتكررة','aankoopcheck':'فحص الشراء','Nibud-referentie':'مرجع Nibud','kalender':'التقويم','uitgavenboom':'شجرة الإنفاق','grootste uitgaven':'أكبر النفقات','patronen':'الأنماط','bondekking':'تغطية الإيصالات','simulatie':'محاكاة','Te veel stappen nodig. Stel de vraag kleiner.':'تحتاج خطوات كثيرة. اطرح سؤالًا أصغر.',
 'Hoeveel gaf ik vorige periode uit aan snacks?':'كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات.','Zet een koptelefoon van € 249 op mijn wensenlijst':'ضع سماعات بقيمة € 249 في قائمة أمنياتي','Kompas zoekt het op…':'كومباس يبحث…','opgezocht: wensenlijst':'تم البحث: قائمة الأمنيات','Op je wensenlijst zetten?':'إضافة إلى قائمة أمنياتك؟','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Chat verandert alleen iets als jij het toestaat.':'لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Toestaan':'سماح','Contant noteren?':'تسجيل مبلغ نقدي؟',
+/* Settings → AI: the TypeSafe Jev mail check. */
+'Snelle e-mailcontrole (TypeSafe Jev)':'فحص سريع للبريد (TypeSafe Jev)','Sleutel':'المفتاح','niet ingesteld':'غير مُعدّ','Plakken':'لصق','Vergeten':'نسيان','Test verbinding':'اختبار الاتصال','Alle e-mail controleren op afspraken en acties':'فحص كل البريد بحثًا عن المواعيد والمهام','Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.':'يُرسَل المرسل والموضوع وبداية النص (دون بيانات شخصية) إلى TypeSafe.','Sleutel geweigerd':'رُفض المفتاح','Deze sleutel klopt niet':'هذا المفتاح غير صالح','Verbinding werkt':'الاتصال يعمل','Geen verbinding':'لا يوجد اتصال','Plak eerst een sleutel':'الصق مفتاحًا أولًا',
 /* Side navigation (sh-menu). */
 'Menu':'القائمة','Geld':'المال','Te doen & berichten':'المهام والرسائل','Hulpmiddelen':'الأدوات','Te doen':'المهام','Scannen':'مسح',
 'Android stelt achtergrondwerk soms uit om de batterij te sparen.':'قد يؤجّل أندرويد العمل في الخلفية لتوفير البطارية.','Batterijoptimalisatie uitzetten':'إيقاف تحسين البطارية',

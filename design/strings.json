@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T21:15:23.378Z",
+  "generated": "2026-09-27T21:32:54.285Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1068,
+  "count": 1080,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2305,6 +2305,71 @@
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
     },
+    "snelle-e-mailcontrole-typesafe-jev": {
+      "nl": "Snelle e-mailcontrole (TypeSafe Jev)",
+      "en": "Quick mail check (TypeSafe Jev)",
+      "ar": "فحص سريع للبريد (TypeSafe Jev)"
+    },
+    "sleutel": {
+      "nl": "Sleutel",
+      "en": "Key",
+      "ar": "المفتاح"
+    },
+    "niet-ingesteld": {
+      "nl": "niet ingesteld",
+      "en": "not set",
+      "ar": "غير مُعدّ"
+    },
+    "plakken": {
+      "nl": "Plakken",
+      "en": "Paste",
+      "ar": "لصق"
+    },
+    "vergeten": {
+      "nl": "Vergeten",
+      "en": "Forget",
+      "ar": "نسيان"
+    },
+    "test-verbinding": {
+      "nl": "Test verbinding",
+      "en": "Test connection",
+      "ar": "اختبار الاتصال"
+    },
+    "alle-e-mail-controleren-op-afspraken-en-acties": {
+      "nl": "Alle e-mail controleren op afspraken en acties",
+      "en": "Check all mail for appointments and actions",
+      "ar": "فحص كل البريد بحثًا عن المواعيد والمهام"
+    },
+    "afzender-onderwerp-en-het-begin-van-de-tekst-zon": {
+      "nl": "Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.",
+      "en": "Sender, subject and the start of the text (without personal details) go to TypeSafe.",
+      "ar": "يُرسَل المرسل والموضوع وبداية النص (دون بيانات شخصية) إلى TypeSafe."
+    },
+    "sleutel-geweigerd": {
+      "nl": "Sleutel geweigerd",
+      "en": "Key refused",
+      "ar": "رُفض المفتاح"
+    },
+    "deze-sleutel-klopt-niet": {
+      "nl": "Deze sleutel klopt niet",
+      "en": "This key is not valid",
+      "ar": "هذا المفتاح غير صالح"
+    },
+    "verbinding-werkt": {
+      "nl": "Verbinding werkt",
+      "en": "Connection works",
+      "ar": "الاتصال يعمل"
+    },
+    "geen-verbinding": {
+      "nl": "Geen verbinding",
+      "en": "No connection",
+      "ar": "لا يوجد اتصال"
+    },
+    "plak-eerst-een-sleutel": {
+      "nl": "Plak eerst een sleutel",
+      "en": "Paste a key first",
+      "ar": "الصق مفتاحًا أولًا"
+    },
     "menu": {
       "nl": "Menu",
       "en": "Menu",
@@ -3984,11 +4049,6 @@
       "nl": "Termijn",
       "en": "Instalment",
       "ar": "القسط"
-    },
-    "test-verbinding": {
-      "nl": "Test verbinding",
-      "en": "Test connection",
-      "ar": "اختبار الاتصال"
     },
     "test-categoriseren": {
       "nl": "Test: categoriseren",

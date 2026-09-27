@@ -242,6 +242,18 @@
           <div class="section-header"><span class="t-section">Aanbieders</span></div>
           <div class="field"><label>DeepSeek API-sleutel</label><label class="input"><input value="sk-••••••••••••••••4f2a" readonly></label></div>
           <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
+          <!-- Mail triage (spec §3.3): the TypeSafe Jev key, a connection test and the opt-in mail check. The demo has
+               no key ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key
+               with "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not
+               a key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
+          <div class="section-header"><span class="t-section">Snelle e-mailcontrole (TypeSafe Jev)</span></div>
+          <div class="list card">
+            <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
+            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+          </div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>
+          <button class="btn text" style="margin-top:8px" onclick="toast('Plak eerst een sleutel')">Test verbinding</button>
         </div>
       </section>
 

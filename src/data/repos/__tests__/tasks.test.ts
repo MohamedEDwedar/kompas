@@ -5,7 +5,7 @@ import { mailMessages } from '@/data/schema';
 import type { Db } from '@/data/db';
 import { insertMessage } from '../mail';
 import {
-  bumpTriageTries, countOpenTasks, findChangeTarget, insertTask, listTasks, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
+  bumpTriageTries, countOpenTasks, findChangeTarget, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
 } from '../tasks';
 
 // Nav drawer & mail triage Task 2 (spec §4.4): the "Te doen" items read out of mail, and the triage columns.
@@ -101,6 +101,21 @@ test('pendingTriage skips triaged mail and mail at the try limit; tries count up
   const rows = await db.select().from(mailMessages);
   expect(rows.find((r) => r.id === triaged)?.triagedAt).toBe(NOW.toISOString());
   expect(rows.find((r) => r.id === failing)?.triageTries).toBe(1);
+});
+
+// Task 4: switching the mail check on leaves the backlog before the last 14 days alone (marked triaged).
+test('markOldMailTriaged marks untriaged mail received before the cut-off, and nothing newer', async () => {
+  const { db } = makeTestDb();
+  const old = await mail(db, { receivedAt: '2026-09-01T07:00:00.000Z' });
+  const oldDone = await mail(db, { receivedAt: '2026-09-02T07:00:00.000Z' });
+  const recent = await mail(db, { receivedAt: '2026-10-05T07:00:00.000Z' });
+  const earlier = new Date('2026-09-03T00:00:00.000Z');
+  await markTriaged(db, oldDone, earlier);
+  expect(await markOldMailTriaged(db, '2026-09-28T08:00:00.000Z', NOW)).toBe(1);
+  const rows = await db.select().from(mailMessages);
+  expect(rows.find((r) => r.id === old)?.triagedAt).toBe(NOW.toISOString());
+  expect(rows.find((r) => r.id === oldDone)?.triagedAt).toBe(earlier.toISOString());
+  expect(rows.find((r) => r.id === recent)?.triagedAt).toBeNull();
 });
 
 test('the migration applies on an empty database and on one at 0016 with mail rows', () => {

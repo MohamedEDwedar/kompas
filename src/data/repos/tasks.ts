@@ -71,3 +71,12 @@ export async function markTriaged(db: Db, mailMessageId: number, now: Date): Pro
 export async function bumpTriageTries(db: Db, mailMessageId: number): Promise<void> {
   await db.update(mailMessages).set({ triageTries: sql`${mailMessages.triageTries} + 1` }).where(eq(mailMessages.id, mailMessageId));
 }
+
+/** Switching the mail check on (Settings → AI): untriaged mail received before `before` is marked triaged, so the
+ *  first pass only checks recent mail. Returns how many rows it marked. */
+export async function markOldMailTriaged(db: Db, before: string, now: Date): Promise<number> {
+  const rows = await db.update(mailMessages).set({ triagedAt: now.toISOString() })
+    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.receivedAt, before)))
+    .returning({ id: mailMessages.id });
+  return rows.length;
+}
