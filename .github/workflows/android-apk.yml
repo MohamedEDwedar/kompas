@@ -24,7 +24,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,9 +41,15 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           # The template's 512 MB Metaspace cap runs the Gradle and Kotlin daemons out of Metaspace on this
-          # app's native modules and the build then hangs; the runner has 16 GB.
-          sed -i '/^org\.gradle\.jvmargs=/d;/^kotlin\.daemon\.jvmargs=/d' android/gradle.properties
-          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g\n' >> android/gradle.properties
+          # app's native modules and the build then hangs. A private repo's runner has 7 GB and 2 cores, so
+          # the JVMs are sized to fit it (with the swap below) instead of overcommitting and getting killed.
+          sed -i '/^org\.gradle\.jvmargs=/d;/^kotlin\.daemon\.jvmargs=/d;/^org\.gradle\.workers\.max=/d' android/gradle.properties
+          printf '\norg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m\norg.gradle.workers.max=2\n' >> android/gradle.properties
+      - name: Add swap (7 GB runner)
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          free -h
       - name: Signing key (optional)
         id: key
         env:
@@ -57,6 +63,7 @@ jobs:
         working-directory: android
         env:
           NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=2048
           KEYSTORE_FILE: ${{ steps.key.outputs.file }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
