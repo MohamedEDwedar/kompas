@@ -49,7 +49,11 @@ const SKY_PAD = { default: 44, beforeSection: 12 } as const;
 const SKY_FALLBACK = 214;
 
 const whole = (cents: number) => formatCents(cents, { whole: true });
-const pairs = <T,>(xs: T[]): T[][] => xs.reduce<T[][]>((acc, x, i) => (i % 2 ? acc[acc.length - 1].push(x) : acc.push([x]), acc), []);
+function pairs<T>(xs: T[]): T[][] {
+  const rows: T[][] = [];
+  xs.forEach((x, i) => (i % 2 ? rows[rows.length - 1].push(x) : rows.push([x])));
+  return rows;
+}
 
 export function Today() {
   const router = useRouter();
