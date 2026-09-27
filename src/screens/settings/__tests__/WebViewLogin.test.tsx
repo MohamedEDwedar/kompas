@@ -13,7 +13,7 @@ let mockWebView: Record<string, (...a: never[]) => unknown> & { source?: { uri: 
 jest.mock('react-native-webview', () => ({ WebView: (p: typeof mockWebView) => { mockWebView = p; return null; } }));
 jest.mock('@/state/webviewLogin', () => {
   let cur: unknown = null;
-  return { webviewLogin: { current: () => cur, resolve: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
+  return { webviewLogin: { current: () => cur, resolve: jest.fn(), resolveCredentials: jest.fn(), reject: jest.fn(), __set: (c: unknown) => { cur = c; } } };
 });
 
 beforeEach(() => {
@@ -85,5 +85,26 @@ test('leaving the screen any other way (system back, web) cancels a pending logi
   const { unmount } = await render(<WebViewLogin source="ah" />);
   await act(async () => { unmount(); });
   expect(webviewLogin.reject).toHaveBeenCalledWith(new Error('cancelled'));
+  webviewLogin.__set(null);
+});
+
+// Phase 9: Jumbo has no login page to open — the prototype's own form takes the e-mail and password, which go to
+// Jumbo once and are never stored.
+test('a pending Jumbo login: the frame\'s fields take the e-mail and password, "Sign in" hands them over', async () => {
+  const { webviewLogin } = require('@/state/webviewLogin');
+  webviewLogin.__set({ title: 'Jumbo', sourceId: 'jumbo', credentials: true });
+  useSession.setState({ demo: false });
+  const { getByPlaceholderText, getByText } = await render(<WebViewLogin source="jumbo" />);
+  expect(getByText("Sign in at Jumbo; you'll return here automatically.")).toBeTruthy();
+  const password = getByPlaceholderText('Password');
+  expect(password.props.secureTextEntry).toBe(true);
+  await fireEvent.press(getByText('Sign in'));
+  expect(webviewLogin.resolveCredentials).not.toHaveBeenCalled(); // nothing typed yet
+  await fireEvent.changeText(getByPlaceholderText('Email address'), ' me@example.com ');
+  await fireEvent.changeText(password, 'secret');
+  await fireEvent.press(getByText('Sign in'));
+  expect(webviewLogin.resolveCredentials).toHaveBeenCalledWith({ username: 'me@example.com', password: 'secret' });
+  expect(mockBack).toHaveBeenCalled();
+  expect(useOverlay.getState().toast).toBeNull(); // the source says whether it worked
   webviewLogin.__set(null);
 });

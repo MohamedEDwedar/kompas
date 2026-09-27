@@ -12,8 +12,8 @@ export class StoreAuthError extends Error { constructor(public sourceId: string)
 /** Any other refusal: counted as a failure, never retried in a loop. */
 export class StoreHttpError extends Error { constructor(public sourceId: string, public status: number) { super(`${sourceId}: HTTP ${status}`); } }
 
-export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; db: () => Db; refresh: (refreshToken: string) => Promise<Tokens> }) {
-  const key = `${o.sourceId}.refreshToken`;
+export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; db: () => Db; refresh: (refreshToken: string) => Promise<Tokens>; secretKey?: string }) {
+  const key = o.secretKey ?? `${o.sourceId}.refreshToken`;
   let cache: { access: string; expiresAt: number } | null = null;
   const loggedOut = async () => {
     cache = null;

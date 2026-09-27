@@ -381,10 +381,10 @@ export function receiptSourcesModel(lang: Lang): ReceiptSourceRow[] {
 // what it would read, without a count or a "verbonden" chip.
 export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now: Date): ReceiptSourceRow[] {
   // Phase 7: a logged-in store shows its last sync (a time today, else the day) and this period's receipts; a
-  // failing one the "fout" chip. Jumbo stays the prototype's row until Phase 9.
-  const store = (source: 'lidl' | 'ah', name: string): ReceiptSourceRow => {
+  // failing one the "fout" chip. Jumbo (Phase 9) logged out keeps the prototype's "alleen online bestellingen".
+  const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
-    if (!s) return { name, sub: t('niet-ingelogd', lang), action: { label: t('inloggen', lang), kind: 'login' }, source };
+    if (!s) return { name, sub: t(source === 'jumbo' ? 'alleen-online-bestellingen' : 'niet-ingelogd', lang), action: { label: t('inloggen', lang), kind: 'login' }, source };
     const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync) : formatDay(amsterdamDay(new Date(s.lastSync)), 'nl');
     return {
       name, status: s.status === 'error' ? t('fout', lang) : t('ingelogd', lang), tone: s.status === 'error' ? 'tight' : 'fine',
@@ -395,7 +395,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   return [
     store('lidl', 'Lidl Plus'),
     store('ah', 'Albert Heijn'),
-    { name: 'Jumbo', sub: t('alleen-online-bestellingen', lang), action: { label: t('inloggen', lang), kind: 'login' }, source: 'jumbo' },
+    store('jumbo', 'Jumbo'),
     { name: t('foto', lang), status: t('altijd-aan', lang), sub: photoReceipts(snap.photoReceipts, lang) },
     mail.connected
       ? { name: t('e-mail-2', lang), status: t('verbonden', lang), tone: 'fine', sub: mailOrders(mail.orders, lang), action: { label: t('beheer', lang), kind: 'manage' } }

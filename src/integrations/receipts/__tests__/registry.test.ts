@@ -4,8 +4,8 @@ import { insertReceipt } from '@/data/repos/receipts';
 import { receiptSources, sourceById } from '../registry';
 
 // Phase 7 Task 1 (phone spec §9, §24.2): one registry of receipt sources; the photo path is always on.
-test('registry ships photo, lidl, ah, mail in that order', () => {
-  expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'mail']);
+test('registry ships photo, lidl, ah, jumbo (Phase 9), mail in that order', () => {
+  expect(receiptSources.map((s) => s.id)).toEqual(['photo', 'lidl', 'ah', 'jumbo', 'mail']);
 });
 test('photo is always on and never syncs', async () => {
   const photo = sourceById('photo')!;

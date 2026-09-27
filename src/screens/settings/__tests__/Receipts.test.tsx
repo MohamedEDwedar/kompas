@@ -83,7 +83,7 @@ describe('outside demo', () => {
 // Phase 7 Task 7: outside demo the stores' buttons log in (the WebView, then a sync) and out.
 const mockLogin = jest.fn(async (_ctx: unknown) => undefined);
 const mockLogout = jest.fn(async () => undefined);
-jest.mock('@/integrations/receipts/registry', () => ({ sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : 'Albert Heijn', login: mockLogin, logout: mockLogout }) }));
+jest.mock('@/integrations/receipts/registry', () => ({ sourceById: (id: string) => ({ id, displayName: id === 'lidl' ? 'Lidl Plus' : id === 'jumbo' ? 'Jumbo' : 'Albert Heijn', login: mockLogin, logout: mockLogout }) }));
 const mockSync = jest.fn(async (_t: string) => ({}));
 jest.mock('@/services/sync/appSync', () => ({ runAppSync: (t: string) => mockSync(t) }));
 
@@ -106,6 +106,16 @@ describe('store logins outside demo', () => {
     expect(await findByText('last sync 5 Sep · 0 receipts')).toBeTruthy();
     await act(async () => { fireEvent.press(await findByText('Sign out')); });
     expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  // Phase 9: Jumbo logs in through its form (askCredentials) instead of a page, then syncs like the others.
+  test('"Sign in" on Jumbo runs its login with the credentials form, syncs and says it is connected', async () => {
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
+    expect(mockLogin).toHaveBeenCalledTimes(1);
+    expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function), askCredentials: expect.any(Function) }));
+    expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
   });
 
   test('a cancelled login says nothing', async () => {

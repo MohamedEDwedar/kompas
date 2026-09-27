@@ -1,0 +1,69 @@
+{
+ "orders": {
+  "data": [
+   {
+    "id": "jumbo-fixture-1",
+    "status": "PICKED_UP",
+    "type": "homeDelivery",
+    "created": 1788645600000,
+    "delivery": {
+     "date": 1788818400000,
+     "time": "18:00 - 20:00"
+    },
+    "prices": {
+     "total": {
+      "amount": 2390,
+      "currency": "EUR"
+     }
+    }
+   },
+   {
+    "id": "jumbo-fixture-2",
+    "status": "CANCELLED",
+    "type": "homeDelivery",
+    "created": 1788213600000,
+    "delivery": {
+     "date": 1788386400000
+    },
+    "prices": {
+     "total": {
+      "amount": 4120,
+      "currency": "EUR"
+     }
+    }
+   },
+   {
+    "id": "jumbo-fixture-3",
+    "status": "OPEN",
+    "type": "collection",
+    "created": 1789164000000,
+    "delivery": {
+     "date": 1789423200000
+    },
+    "prices": {
+     "total": {
+      "amount": 1875,
+      "currency": "EUR"
+     }
+    }
+   },
+   {
+    "id": "jumbo-fixture-4",
+    "status": "PICKED_UP",
+    "type": "homeDelivery",
+    "created": 1784325600000,
+    "delivery": {
+     "date": 1784498400000
+    },
+    "prices": {
+     "total": {
+      "amount": 3310,
+      "currency": "EUR"
+     }
+    }
+   }
+  ],
+  "total": 4,
+  "offset": 0
+ }
+}

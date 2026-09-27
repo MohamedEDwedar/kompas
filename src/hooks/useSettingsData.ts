@@ -29,11 +29,11 @@ export interface SettingsSnapshot {
   ai: Record<AiTask, AiTaskConfig | null>;
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
-  receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; mail: { connected: boolean; orders: number } };
+  receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
 }
 export interface StoreSourceState { status: 'ok' | 'error'; lastSync: string | null; receipts: number }
 
-async function storeState(db: Db, id: 'lidl' | 'ah', cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
+async function storeState(db: Db, id: 'lidl' | 'ah' | 'jumbo', cycle: { start: string; end: string }): Promise<StoreSourceState | null> {
   const row = await getSourceRow(db, id);
   if (!row || row.status === 'not_logged_in') return null;
   return { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) };
@@ -80,7 +80,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       lastAt: lastAt as string | null,
       lastBytes: lastBytes as number | null,
     },
-    receiptSources: { lidl: await storeState(db, 'lidl', cycle), ah: await storeState(db, 'ah', cycle), mail: await mailState(db, cycle) },
+    receiptSources: { lidl: await storeState(db, 'lidl', cycle), ah: await storeState(db, 'ah', cycle), jumbo: await storeState(db, 'jumbo', cycle), mail: await mailState(db, cycle) },
   };
 }
 

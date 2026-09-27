@@ -186,7 +186,7 @@ describe('loadSettingsSnapshot on a real database', () => {
       quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null },
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
-      receiptSources: { lidl: null, ah: null, mail: { connected: false, orders: 0 } },
+      receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } },
     });
   });
 });
@@ -194,7 +194,7 @@ describe('loadSettingsSnapshot on a real database', () => {
 // Phase 7 Task 7: Settings → Bonnen from the store sources' state, in the prototype's row order.
 describe('real receipt sources', () => {
   const NOW = new Date('2026-09-13T12:00:00Z');
-  const base = { photoReceipts: 3, receiptSources: { lidl: null, ah: null, mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
+  const base = { photoReceipts: 3, receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
   test('nothing logged in: log in to Lidl Plus and Albert Heijn, e-mail without a count', () => {
     const rows = realReceiptSourcesModel(base, 'nl', NOW);
     expect(rows.map((r) => [r.name, r.status ?? null, r.sub, r.action?.kind ?? null])).toEqual([
@@ -218,6 +218,11 @@ describe('real receipt sources', () => {
     expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'orders from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
     expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة 13:58 · 12 إيصالًا', 'آخر مزامنة 5 سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · 4 هذه الفترة']);
+  });
+  // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "alleen online bestellingen".
+  test('Jumbo logged in: its last sync and receipts, log out', () => {
+    const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
+    expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });
   });
   test('logged in but not synced yet: no last-sync time', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, lidl: { status: 'ok', lastSync: null, receipts: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
