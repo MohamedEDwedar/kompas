@@ -299,6 +299,8 @@ export const importCounts = (newCount: number, dupCount: number, accounts: numbe
 // AiTest's summary ("47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100"); no price known → "—".
 export const evalSummary = (correct: number, total: number, avgMs: number, costPer100: number | null, lang?: Lang) =>
   tr(`${correct} van ${total} juist · ${(avgMs / 1000).toFixed(1).replace('.', ',')} s gemiddeld · ${costPer100 == null ? '—' : `€ ${costPer100.toFixed(3).replace('.', ',')}`} per 100`, lang);
+// Back-up → "Nu back-uppen" toast ("Back-up gemaakt, 4,2 MB"): decimal megabytes, one decimal, Dutch comma.
+export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} nieuw, ${dupCount} dubbel`, lang);
 
 // Meldingen → "Demp 24 uur" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T02:05:12.358Z",
+  "generated": "2026-09-27T02:20:05.889Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 895,
+  "count": 906,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4405,6 +4405,61 @@
       "en": "Couldn't save. Try again.",
       "ar": "تعذّر الحفظ. حاول مرة أخرى."
     },
+    "zonder-wachtwoordzin-is-een-back-up-niet-te-open": {
+      "nl": "Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.",
+      "en": "Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.",
+      "ar": "لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك."
+    },
+    "voer-de-wachtwoordzin-van-deze-back-up-in": {
+      "nl": "Voer de wachtwoordzin van deze back-up in.",
+      "en": "Enter the passphrase of this backup.",
+      "ar": "أدخل عبارة المرور لهذه النسخة الاحتياطية."
+    },
+    "herhaal-wachtwoordzin": {
+      "nl": "Herhaal wachtwoordzin",
+      "en": "Repeat passphrase",
+      "ar": "أعد إدخال عبارة المرور"
+    },
+    "onthouden-op-deze-telefoon": {
+      "nl": "Onthouden op deze telefoon",
+      "en": "Remember on this phone",
+      "ar": "تذكّرها على هذا الهاتف"
+    },
+    "minimaal-8-tekens": {
+      "nl": "Minimaal 8 tekens.",
+      "en": "At least 8 characters.",
+      "ar": "ثمانية أحرف على الأقل."
+    },
+    "de-wachtwoordzinnen-verschillen": {
+      "nl": "De wachtwoordzinnen verschillen.",
+      "en": "The passphrases differ.",
+      "ar": "عبارتا المرور مختلفتان."
+    },
+    "verkeerde-wachtwoordzin": {
+      "nl": "Verkeerde wachtwoordzin.",
+      "en": "Wrong passphrase.",
+      "ar": "عبارة مرور خاطئة."
+    },
+    "dit-bestand-is-geen-kompas-back-up": {
+      "nl": "Dit bestand is geen Kompas-back-up.",
+      "en": "This file is not a Kompas backup.",
+      "ar": "هذا الملف ليس نسخة احتياطية من كومباس."
+    },
+    "back-up-mislukt-probeer-het-opnieuw": {
+      "nl": "Back-up mislukt. Probeer het opnieuw.",
+      "en": "Backup failed. Try again.",
+      "ar": "فشل النسخ الاحتياطي. حاول مرة أخرى."
+    },
+    "stel-een-back-up-in": {
+      "nl": "Stel een back-up in",
+      "en": "Set up a backup",
+      "ar": "اضبط النسخ الاحتياطي"
+    },
+    "na-7-dagen-verplicht": {
+      "nl": "Na 7 dagen verplicht",
+      "en": "Required after 7 days",
+      "ar": "إلزامي بعد 7 أيام"
+    },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
       "en": null,
@@ -4821,6 +4876,11 @@
       "source": "/^(€ [\\d.,]+) per dag gemiddeld$/",
       "en": "$1 per day on average",
       "ar": "$1 في اليوم في المتوسط"
+    },
+    {
+      "source": "/^Back-up gemaakt, ([\\d,]+) MB$/",
+      "en": "Backup made, $1 MB",
+      "ar": "أُنشئت النسخة الاحتياطية، $1 MB"
     },
     {
       "source": "/^(\\d+) van (\\d+) juist · ([\\d,]+) s gemiddeld · (€ [\\d.,]+|—) per 100$/",

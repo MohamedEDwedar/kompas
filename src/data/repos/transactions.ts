@@ -218,3 +218,9 @@ export async function setNeedsReview(db: Db, ids: number[], on: boolean): Promis
 export async function clearReview(db: Db, id: number): Promise<void> {
   await db.update(transactions).set({ needsReview: 0 }).where(and(eq(transactions.id, id), sql`${transactions.categoryId} IS NOT NULL`));
 }
+
+// When the first transaction came in (Today's backup banner counts its 7 days from here); null before any.
+export async function firstImportedAt(db: Db): Promise<string | null> {
+  const [row] = await db.select({ at: sql<string | null>`min(${transactions.createdAt})` }).from(transactions);
+  return row?.at ?? null;
+}

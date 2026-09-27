@@ -14,14 +14,17 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
+import { backupLabel, useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
+import { useBackupActions, useBackupList } from '@/hooks/useBackup';
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
+import { useClock } from '@/lib/clock';
+import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { restoreBody } from '@/i18n/compose';
+import { backupMade, restoreBody } from '@/i18n/compose';
 
 export function Backup() {
-  const backup = useBackup();
+  const backup = useBackup(useBackupList());
   return backup ? <BackupScreen backup={backup} /> : null;
 }
 
@@ -30,19 +33,65 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
-  // The backup run and restore are Phase 1 Task 10: outside demo they say "Nog niet beschikbaar", never a
-  // silent no-op and never a result they did not produce.
+  const { openDialog, closeDialog, showToast, openSheet } = useOverlay();
+  const now = useClock();
+  // The demo keeps the prototype's canned toasts; outside demo every action runs the real backup service
+  // (Phase 1 Task 10) and says what happened.
   const actionToast = useActionToast();
+  const actions = useBackupActions();
   const [includeReceipts, setIncludeReceipts] = useState(backup.includeReceipts);
-  // Outside demo the switch is the stored choice (Phase 1 reads backup.includeImages when backing up).
+  // Outside demo the switch is the stored choice (exportBackup takes it when backing up).
   const onIncludeReceipts = (v: boolean) => {
     setIncludeReceipts(v);
     if (!demo) void setSetting(getDb(), 'backup.includeImages', v);
   };
-  // The backup run and restore arrive with Phase 1 (exportBackup/restoreBackup); outside demo, until a
-  // folder is chosen there is nothing to back up to or restore from, and the toast says so.
+  // Until a folder is chosen there is nothing to back up to, and the toast says so.
   const noFolder = !demo && !backup.folderSet;
+
+  const chooseFolder = demo ? undefined : () => { actions.chooseFolder().catch((e) => log.error('backup.pickFolder failed', e)); };
+  const choosePassphrase = () => openSheet('passphrase', { mode: 'set' });
+
+  async function backupNow() {
+    if (demo) return actionToast(t('back-up-gemaakt-4-2-mb', lang));
+    if (noFolder) return showToast(t('kies-eerst-een-map', lang));
+    try {
+      const r = await actions.backupNow(includeReceipts);
+      if ('needsPassphrase' in r) openSheet('passphrase', { mode: 'backup', includeImages: includeReceipts });
+      else showToast(backupMade(r.made.bytes, lang));
+    } catch (e) {
+      log.error('backup.export failed', e);
+      showToast(t('back-up-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+
+  const confirmRestore = (whenNl: string, onConfirm: () => void) =>
+    openDialog('restore', {
+      title: t('back-up-herstellen', lang),
+      body: restoreBody(whenNl, lang),
+      actions: [
+        { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },
+      ],
+    });
+
+  // Restore: pick the backup file → confirm (the dialog names the backup's date) → its passphrase. A fresh
+  // install has no folder yet, so restoring does not need one.
+  async function restore() {
+    if (demo) {
+      if (!backup.restoreFromNl) return actionToast(t('hersteld', lang));
+      return confirmRestore(backup.restoreFromNl, () => actionToast(t('hersteld', lang)));
+    }
+    let file: Awaited<ReturnType<typeof actions.pickRestoreFile>>;
+    try {
+      file = await actions.pickRestoreFile();
+    } catch (e) {
+      log.error('backup.pickFile failed', e);
+      return showToast(t('kon-het-bestand-niet-lezen', lang));
+    }
+    if (!file) return;
+    const { uri, createdAt } = file;
+    confirmRestore(createdAt ? backupLabel(createdAt, now, 'nl') : uri.split('/').pop() ?? uri, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
+  }
 
   return (
     <View testID="screen-settings-backup" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -56,6 +105,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
                 not a plain (bidi-reorderable) value, same treatment as the history rows' sizes below. */}
             <ListRow
               title={t('map', lang)}
+              onPress={chooseFolder}
               right={
                 <>
                   <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{backup.folder}</LtrText>
@@ -63,20 +113,12 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
                 </>
               }
             />
-            <ListRow title={t('wachtwoordzin', lang)} value={backup.passphrase} chevron />
+            <ListRow title={t('wachtwoordzin', lang)} value={backup.passphrase} chevron onPress={choosePassphrase} />
             <Switch value={includeReceipts} onChange={onIncludeReceipts} label={t('bonnen-meenemen', lang)} />
           </List>
         </View>
 
-        <Button
-          label={t('nu-back-uppen', lang)}
-          variant="primary"
-          style={{ marginTop: 24 }}
-          onPress={() => {
-            if (noFolder) showToast(t('kies-eerst-een-map', lang));
-            else actionToast(t('back-up-gemaakt-4-2-mb', lang));
-          }}
-        />
+        <Button label={t('nu-back-uppen', lang)} variant="primary" style={{ marginTop: 24 }} onPress={() => { void backupNow(); }} />
 
         <SectionHeader title={t('laatste-back-ups', lang)} />
         <List card>
@@ -90,23 +132,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
           ))}
         </List>
 
-        <Button
-          label={t('herstellen', lang)}
-          variant="secondary"
-          style={{ marginTop: 24 }}
-          onPress={() => {
-            if (noFolder) return showToast(t('kies-eerst-een-map', lang));
-            if (!backup.restoreFromNl) return actionToast(t('hersteld', lang));
-            openDialog('restore', {
-              title: t('back-up-herstellen', lang),
-              body: restoreBody(backup.restoreFromNl, lang),
-              actions: [
-                { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-                { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); actionToast(t('hersteld', lang)); } },
-              ],
-            });
-          }}
-        />
+        <Button label={t('herstellen', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => { void restore(); }} />
       </ScrollView>
     </View>
   );

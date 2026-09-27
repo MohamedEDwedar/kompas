@@ -340,6 +340,11 @@
     "ar": "$1 في اليوم في المتوسط"
   },
   {
+    "source": "/^Back-up gemaakt, ([\\d,]+) MB$/",
+    "en": "Backup made, $1 MB",
+    "ar": "أُنشئت النسخة الاحتياطية، $1 MB"
+  },
+  {
     "source": "/^(\\d+) van (\\d+) juist · ([\\d,]+) s gemiddeld · (€ [\\d.,]+|—) per 100$/",
     "en": "$1 of $2 correct · $3 s average · $4 per 100",
     "ar": "$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100"

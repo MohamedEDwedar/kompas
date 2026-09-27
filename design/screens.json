@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T02:05:12.358Z",
+  "generated": "2026-09-27T02:20:05.889Z",
   "size": {
     "width": 412,
     "height": 915
@@ -793,6 +793,11 @@
       "id": "sh-provider",
       "component": "Sheet/ProviderPicker",
       "file": "reference/en/sh-provider.png"
+    },
+    {
+      "id": "sh-passphrase",
+      "component": "Sheet/Passphrase",
+      "file": "reference/en/sh-passphrase.png"
     }
   ],
   "dialogs": [

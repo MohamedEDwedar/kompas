@@ -1309,7 +1309,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="t-title" style="margin-top:4px">Back-up</div>
           <div class="list card" style="margin-top:16px">
             <button class="row"><div class="main"><div class="l1"><span class="name">Map</span></div></div><span class="val">Downloads/Kompas</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Wachtwoordzin</span></div></div><span class="val">ingesteld</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-passphrase')"><div class="main"><div class="l1"><span class="name">Wachtwoordzin</span></div></div><span class="val">ingesteld</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bonnen meenemen</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
           <button class="btn primary" style="margin-top:24px" onclick="toast('Back-up gemaakt, 4,2 MB')">Nu back-uppen</button>
@@ -2202,6 +2202,24 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
         </div>
 
+        <!-- Phase 1 Task 10 (owner ruling pending, kompas-ui-spec.md §12 #16): §5.29 "passphrase set/change" had no
+             sheet. Set mode (this default state): the passphrase twice and "Onthouden op deze telefoon"; a backup
+             without a remembered passphrase opens this same state with the button "Nu back-uppen". Restore mode shows
+             only the first field with the hidden meta line below, and the button reads "Herstellen". Errors are the `over` inline
+             lines, hidden here. -->
+        <div class="sheet" id="sh-passphrase" hidden data-component="Sheet/Passphrase">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Wachtwoordzin</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.</div>
+            <div class="t-meta ink-2" hidden style="margin-top:4px">Voer de wachtwoordzin van deze back-up in.</div>
+            <div class="field"><label>Wachtwoordzin</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">Minimaal 8 tekens.</div><div class="t-meta c-over" hidden style="margin-top:6px">Verkeerde wachtwoordzin.</div><div class="t-meta c-over" hidden style="margin-top:6px">Dit bestand is geen Kompas-back-up.</div></div>
+            <div class="field"><label>Herhaal wachtwoordzin</label><label class="input"><input type="password" value="correct horse"></label><div class="t-meta c-over" hidden style="margin-top:6px">De wachtwoordzinnen verschillen.</div></div>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Onthouden op deze telefoon</span><span class="switch" role="switch" aria-checked="true"></span></button>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
+        </div>
+
         <!-- Dialogs (destructive confirmations, consent) -->
         <div class="dialog" id="dlg-inactive" hidden data-component="Dialog"><div class="t-section">Huur niet meer actief?</div><p>De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Huur op niet actief gezet')">Niet meer actief</button></div></div>
         <div class="dialog" id="dlg-restore" hidden data-component="Dialog"><div class="t-section">Back-up herstellen?</div><p>Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren 14:00.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Hersteld')">Herstellen</button></div></div>
@@ -2910,8 +2928,9 @@ Object.assign(EN, {
 'Kompas':'Kompas','Inbox':'Inbox','Chat':'Chat','Check':'Check',
 'terugbetaald':'refunded',
 '1 koppeling':'1 connection','1 rekening':'1 account','scan met de camera · 1 bon deze periode':'scan with the camera · 1 receipt this period','niet ingelogd':'not signed in','bestellingen van goedgekeurde afzenders':'orders from approved senders','Kies eerst een map':'Choose a folder first','verlopen':'expired','Nog niet beschikbaar':'Not available yet','Aanbieder en model opgeslagen':'Provider and model saved','De sleutel wordt nog niet bewaard.':'The key is not stored yet.','Stel eerst een aanbieder en API-sleutel in.':'Set up a provider and API key first.','Basis-URL':'Base URL','Vul een model in.':'Enter a model.','Vul een basis-URL in.':'Enter a base URL.','Opslaan mislukt. Probeer het opnieuw.':"Couldn't save. Try again.",
+'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'Without the passphrase a backup cannot be opened. Kompas cannot recover it for you.','Voer de wachtwoordzin van deze back-up in.':'Enter the passphrase of this backup.','Herhaal wachtwoordzin':'Repeat passphrase','Onthouden op deze telefoon':'Remember on this phone','Minimaal 8 tekens.':'At least 8 characters.','De wachtwoordzinnen verschillen.':'The passphrases differ.','Verkeerde wachtwoordzin.':'Wrong passphrase.','Dit bestand is geen Kompas-back-up.':'This file is not a Kompas backup.','Back-up mislukt. Probeer het opnieuw.':'Backup failed. Try again.','Stel een back-up in':'Set up a backup','Na 7 dagen verplicht':'Required after 7 days',
 });
-RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 per day on average'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 of $2 correct · $3 s average · $4 per 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 new, $2 duplicates, $3 accounts'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 new, $2 duplicates, 1 account'], [/^(€ [\d.,]+) per dag$/, '$1 per day'], [/^nog (\d+) dagen$/, '$1 days left'], [/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
+RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 per day on average'], [/^Back-up gemaakt, ([\d,]+) MB$/, 'Backup made, $1 MB'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 of $2 correct · $3 s average · $4 per 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 new, $2 duplicates, $3 accounts'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 new, $2 duplicates, 1 account'], [/^(€ [\d.,]+) per dag$/, '$1 per day'], [/^nog (\d+) dagen$/, '$1 days left'], [/^(\d+)× gekocht$/, '$1× bought'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · next $3'], [/^termijn (\d) van (\d) · (.+)$/, 'instalment $1 of $2 · $3'],
   /* Families the string audit (decision 8) found without a pattern. Anchored sentences first,
      then the global fragments, so the specific rule wins where both could match.
      Counted nouns come as a pair: the 3-10 rule first (Arabic takes the plural there), then the
@@ -2980,8 +2999,9 @@ Object.assign(AR, {
 'Klarna':'Klarna',
 'terugbetaald':'مُسترد',
 '1 koppeling':'ربط واحد','1 rekening':'حساب واحد','scan met de camera · 1 bon deze periode':'مسح بالكاميرا · إيصال واحد هذه الفترة','niet ingelogd':'غير مسجّل الدخول','bestellingen van goedgekeurde afzenders':'طلبات من مرسلين معتمدين','Kies eerst een map':'اختر مجلدًا أولًا','verlopen':'منتهية','Nog niet beschikbaar':'غير متاح بعد','Aanbieder en model opgeslagen':'حُفظ المزوّد والنموذج','De sleutel wordt nog niet bewaard.':'لا يُحفظ المفتاح بعد.','Stel eerst een aanbieder en API-sleutel in.':'اضبط مزوّدًا ومفتاح API أولًا.','Basis-URL':'عنوان URL الأساسي','Vul een model in.':'أدخل نموذجًا.','Vul een basis-URL in.':'أدخل عنوان URL الأساسي.','Opslaan mislukt. Probeer het opnieuw.':'تعذّر الحفظ. حاول مرة أخرى.',
+'Zonder wachtwoordzin is een back-up niet te openen. Kompas kan hem niet voor je terughalen.':'لا يمكن فتح النسخة الاحتياطية دون عبارة المرور. لا يستطيع كومباس استعادتها لك.','Voer de wachtwoordzin van deze back-up in.':'أدخل عبارة المرور لهذه النسخة الاحتياطية.','Herhaal wachtwoordzin':'أعد إدخال عبارة المرور','Onthouden op deze telefoon':'تذكّرها على هذا الهاتف','Minimaal 8 tekens.':'ثمانية أحرف على الأقل.','De wachtwoordzinnen verschillen.':'عبارتا المرور مختلفتان.','Verkeerde wachtwoordzin.':'عبارة مرور خاطئة.','Dit bestand is geen Kompas-back-up.':'هذا الملف ليس نسخة احتياطية من كومباس.','Back-up mislukt. Probeer het opnieuw.':'فشل النسخ الاحتياطي. حاول مرة أخرى.','Stel een back-up in':'اضبط النسخ الاحتياطي','Na 7 dagen verplicht':'إلزامي بعد 7 أيام',
 });
-AR_RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 في اليوم في المتوسط'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per dag$/, '$1 في اليوم'], [/^nog (\d+) dagen$/, 'متبقٍ $1 يومًا'], [/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
+AR_RULES.push([/^(€ [\d.,]+) per dag gemiddeld$/, '$1 في اليوم في المتوسط'], [/^Back-up gemaakt, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) van (\d+) juist · ([\d,]+) s gemiddeld · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) nieuw, (\d+) dubbel, (\d+) rekeningen$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) nieuw, (\d+) dubbel, 1 rekening$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per dag$/, '$1 في اليوم'], [/^nog (\d+) dagen$/, 'متبقٍ $1 يومًا'], [/^(\d+)× gekocht$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · volgende (.+)$/, '$1 × $2 · التالي $3'], [/^termijn (\d) van (\d) · (.+)$/, 'القسط $1 من $2 · $3'],
   [/^(\d+) wens te beslissen$/, '$1 أمنية للبتّ فيها'],
   [/^([3-9]|10) wensen te beslissen$/, '$1 أمنيات للبتّ فيها'], [/^(\d+) wensen te beslissen$/, '$1 أمنيةً للبتّ فيها'],
   [/^([3-9]|10) vaste lasten te bevestigen$/, '$1 تكاليف ثابتة للتأكيد'], [/^(\d+) vaste lasten te bevestigen$/, '$1 تكلفةً ثابتةً للتأكيد'],

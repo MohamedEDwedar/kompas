@@ -25,7 +25,7 @@ export function backupName(now: Date): string {
 }
 
 // The instant a backup name stands for (its Amsterdam wall-clock time), for the history list.
-function nameToInstant(name: string): string | null {
+export function backupInstant(name: string): string | null {
   const m = NAME.exec(name);
   if (!m) return null;
   const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
@@ -63,7 +63,7 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
     .listFolder(folder)
     .filter((f) => NAME.test(f.name))
     .sort((a, b) => b.name.localeCompare(a.name))
-    .map((f) => ({ name: f.name, uri: f.uri, bytes: f.bytes, createdAt: nameToInstant(f.name)! }));
+    .map((f) => ({ name: f.name, uri: f.uri, bytes: f.bytes, createdAt: backupInstant(f.name)! }));
 }
 
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
