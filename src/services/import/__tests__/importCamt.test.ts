@@ -45,3 +45,35 @@ test('an unreadable file → error read', async () => {
   await importCamtFiles(db, ['gone.xml'], (p) => seen.push(p), { readText: async () => { throw new Error('ENOENT'); } });
   expect(seen.at(-1)).toEqual({ stage: 'error', code: 'read' });
 });
+
+// Final review: rows a run could not finish (a later file in the same pick failed, or the LLM was
+// unreachable) are picked up by the next import instead of waiting for the owner to save a key again.
+test('rows left unprocessed by a failed multi-file import are finished by the next import', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  const failed: ImportProgress[] = [];
+  await importCamtFiles(db, ['full-month.xml', 'broken.xml'], (p) => failed.push(p), {
+    readText: async (uri) => (uri === 'broken.xml' ? '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt>' : readText(uri)),
+    fetchImpl: offline,
+  });
+  expect(failed.at(-1)?.stage).toBe('error');
+  expect((await db.select().from(transactions)).filter((r) => r.merchantKey === '').length).toBeGreaterThan(0);
+  await run(db, ['bea.xml']);
+  const rows = await db.select().from(transactions);
+  expect(rows.filter((r) => r.merchantKey === '')).toEqual([]);
+  expect(rows.find((r) => r.displayName === 'Albert Heijn')?.categorySource).toBe('rule');
+});
+
+test('merchants the LLM could not reach last time are offered to it again on the next import', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  await run(db, ['full-month.xml']);
+  const open = (await db.select().from(transactions)).filter((r) => r.categoryId == null && !r.merchantKey.startsWith('transfer:')).map((r) => r.merchantKey);
+  expect(open.length).toBeGreaterThan(0);
+  const task = require('@/integrations/llm/tasks/categorise');
+  const spy = jest.spyOn(task, 'categoriseMerchants');
+  await run(db, ['bea.xml']);
+  const offered = spy.mock.calls.flatMap((c) => c[1] as string[]);
+  for (const k of open) expect(offered).toContain(k);
+  spy.mockRestore();
+});

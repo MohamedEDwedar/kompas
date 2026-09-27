@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import type { Db } from '@/data/db';
 import { upsertAccount, insertTransactions, recordSyncRun, type NewTransaction } from '@/data/repos/import';
+import { listUnfinished } from '@/data/repos/transactions';
 import { parseCamt, dedupeHash, CamtError } from '@/integrations/camt/parser';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { getClock } from '@/lib/clock';
@@ -76,7 +77,8 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
 
   onProgress({ stage: 'categorising', newCount, dupCount, accounts: ibans.size });
   try {
-    const pp = await postProcessNew(db, ids, { fetchImpl: opts.fetchImpl });
+    // The new rows, plus any an earlier run left unfinished (a later file failed, or the LLM was unreachable).
+    const pp = await postProcessNew(db, [...new Set([...ids, ...(await listUnfinished(db))])], { fetchImpl: opts.fetchImpl });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount });
     onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: 0, skippedLlm: pp.skippedLlm });
   } catch (e) {
