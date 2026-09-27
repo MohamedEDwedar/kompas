@@ -77,7 +77,7 @@
       "route": "/chat?state=live",
       "status": "done",
       "group": "Vandaag",
-      "label": "Chat — live (model answer, pending question; needs a configured AI provider)"
+      "label": "Chat — live (demo: a model answer and a question in progress)"
     },
     "transactions": {
       "route": "/transactions",
