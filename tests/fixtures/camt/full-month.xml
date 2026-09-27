@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 31 entries across two IBANs (every fifth on bunq); amounts and dates from the Stage 0 fixture's 24 Aug - 13 Sep rows. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>CAMT053-FULL</MsgId><CreDtTm>2026-09-13T06:00:00</CreDtTm></GrpHdr>
+    <Stmt>
+      <Id>1</Id><Acct><Id><IBAN>NL00ABNA0000001234</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">1812.40</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-12</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">3300.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-24</Dt></BookgDt><ValDt><Dt>2026-08-24</Dt></ValDt>
+        <AcctSvcrRef>FM0000</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Dbtr><Nm>Werkgever B.V.</Nm></Dbtr><DbtrAcct><Id><IBAN>NL00RABO0000055555</IBAN></Id></DbtrAcct></RltdPties><RmtInf><Ustrd>SEPA Overboeking Salaris augustus</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">1150.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-23</Dt></BookgDt><ValDt><Dt>2026-08-23</Dt></ValDt>
+        <AcctSvcrRef>FM0001</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Woningstichting</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000001</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Overboeking Naam: Woningstichting Kenmerk: FM0001</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">142.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-28</Dt></BookgDt><ValDt><Dt>2026-08-28</Dt></ValDt>
+        <AcctSvcrRef>FM0002</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>CZ Zorgverzekeringen</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000002</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: CZ Zorgverzekeringen Kenmerk: FM0002</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">145.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-01</Dt></BookgDt><ValDt><Dt>2026-09-01</Dt></ValDt>
+        <AcctSvcrRef>FM0003</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Eneco</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000003</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Eneco Kenmerk: FM0003</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">95.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-01</Dt></BookgDt><ValDt><Dt>2026-09-01</Dt></ValDt>
+        <AcctSvcrRef>FM0005</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Gemeente Veghel</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000005</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Gemeente Veghel Kenmerk: FM0005</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">68.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-03</Dt></BookgDt><ValDt><Dt>2026-09-03</Dt></ValDt>
+        <AcctSvcrRef>FM0006</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>ANWB Autoverzekering</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000006</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: ANWB Autoverzekering Kenmerk: FM0006</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">29.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-05</Dt></BookgDt><ValDt><Dt>2026-09-05</Dt></ValDt>
+        <AcctSvcrRef>FM0007</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Brabant Water</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000007</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Brabant Water Kenmerk: FM0007</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">43.34</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-05</Dt></BookgDt><ValDt><Dt>2026-09-05</Dt></ValDt>
+        <AcctSvcrRef>FM0008</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Inboedelverzekering</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000008</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Inboedelverzekering Kenmerk: FM0008</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">17.67</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-08</Dt></BookgDt><ValDt><Dt>2026-09-08</Dt></ValDt>
+        <AcctSvcrRef>FM0010</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Waterschap Aa en Maas</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000010</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Waterschap Aa en Maas Kenmerk: FM0010</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">27.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-08</Dt></BookgDt><ValDt><Dt>2026-09-08</Dt></ValDt>
+        <AcctSvcrRef>FM0011</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Odido</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000011</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Odido Kenmerk: FM0011</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">11.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-09</Dt></BookgDt><ValDt><Dt>2026-09-09</Dt></ValDt>
+        <AcctSvcrRef>FM0012</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Spotify</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000012</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Spotify Kenmerk: FM0012</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">52.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-10</Dt></BookgDt><ValDt><Dt>2026-09-10</Dt></ValDt>
+        <AcctSvcrRef>FM0013</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Ziggo Services BV</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000013</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Ziggo Services BV Kenmerk: FM0013</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">34.18</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-12</Dt></BookgDt><ValDt><Dt>2026-09-12</Dt></ValDt>
+        <AcctSvcrRef>FM0015</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   LIDL 512 VEGHEL,PAS123   NR:FM0015, 12.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">23.90</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-08</Dt></BookgDt><ValDt><Dt>2026-09-08</Dt></ValDt>
+        <AcctSvcrRef>FM0016</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   JUMBO VEGHEL VEGHEL,PAS123   NR:FM0016, 08.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">41.10</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-04</Dt></BookgDt><ValDt><Dt>2026-09-04</Dt></ValDt>
+        <AcctSvcrRef>FM0017</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   LIDL 512 VEGHEL,PAS123   NR:FM0017, 04.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">45.30</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-01</Dt></BookgDt><ValDt><Dt>2026-09-01</Dt></ValDt>
+        <AcctSvcrRef>FM0018</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:FM0018, 01.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">58.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-25</Dt></BookgDt><ValDt><Dt>2026-08-25</Dt></ValDt>
+        <AcctSvcrRef>FM0020</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:FM0020, 25.08.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">30.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-09</Dt></BookgDt><ValDt><Dt>2026-09-09</Dt></ValDt>
+        <AcctSvcrRef>FM0021</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   CAFE ZWART VEGHEL,PAS123   NR:FM0021, 09.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">27.50</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-05</Dt></BookgDt><ValDt><Dt>2026-09-05</Dt></ValDt>
+        <AcctSvcrRef>FM0022</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   PIZZERIA NAPOLI VEGHEL,PAS123   NR:FM0022, 05.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">38.50</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-29</Dt></BookgDt><ValDt><Dt>2026-08-29</Dt></ValDt>
+        <AcctSvcrRef>FM0023</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   EETCAFE DE KEI VEGHEL,PAS123   NR:FM0023, 29.08.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">13.05</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-27</Dt></BookgDt><ValDt><Dt>2026-08-27</Dt></ValDt>
+        <AcctSvcrRef>FM0025</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Thuisbezorgd.nl</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00ADYB0000011111</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>iDEAL Thuisbezorgd.nl bestelling 25</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">4.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-07</Dt></BookgDt><ValDt><Dt>2026-09-07</Dt></ValDt>
+        <AcctSvcrRef>FM0026</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   BAKKERIJ VAN DIJK VEGHEL,PAS123   NR:FM0026, 07.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">10.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-03</Dt></BookgDt><ValDt><Dt>2026-09-03</Dt></ValDt>
+        <AcctSvcrRef>FM0027</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   KIOSK NS VEGHEL VEGHEL,PAS123   NR:FM0027, 03.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">4.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-02</Dt></BookgDt><ValDt><Dt>2026-09-02</Dt></ValDt>
+        <AcctSvcrRef>FM0028</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   COFFEE COMPANY VEGHEL,PAS123   NR:FM0028, 02.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">4.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-26</Dt></BookgDt><ValDt><Dt>2026-08-26</Dt></ValDt>
+        <AcctSvcrRef>FM0030</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   COFFEE COMPANY VEGHEL,PAS123   NR:FM0030, 26.08.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+    <Stmt>
+      <Id>2</Id><Acct><Id><IBAN>NL00BUNQ0000009012</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">240.15</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2026-09-12</Dt></Dt></Bal>
+      <Ntry>
+        <Amt Ccy="EUR">29.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-01</Dt></BookgDt><ValDt><Dt>2026-09-01</Dt></ValDt>
+        <AcctSvcrRef>FM0004</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Sportschool BasicFit</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000004</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Sportschool BasicFit Kenmerk: FM0004</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">12.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-06</Dt></BookgDt><ValDt><Dt>2026-09-06</Dt></ValDt>
+        <AcctSvcrRef>FM0009</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Netflix</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00INGB0000000009</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>SEPA Incasso algemeen doorlopend Naam: Netflix Kenmerk: FM0009</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">67.42</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-12</Dt></BookgDt><ValDt><Dt>2026-09-12</Dt></ValDt>
+        <AcctSvcrRef>FM0014</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:FM0014, 12.09.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">42.10</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-28</Dt></BookgDt><ValDt><Dt>2026-08-28</Dt></ValDt>
+        <AcctSvcrRef>FM0019</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   JUMBO VEGHEL VEGHEL,PAS123   NR:FM0019, 28.08.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">30.95</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-09-11</Dt></BookgDt><ValDt><Dt>2026-09-11</Dt></ValDt>
+        <AcctSvcrRef>FM0024</AcctSvcrRef>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Thuisbezorgd.nl</Nm></Cdtr><CdtrAcct><Id><IBAN>NL00ADYB0000011111</IBAN></Id></CdtrAcct></RltdPties><RmtInf><Ustrd>iDEAL Thuisbezorgd.nl bestelling 24</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">4.20</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-08-31</Dt></BookgDt><ValDt><Dt>2026-08-31</Dt></ValDt>
+        <AcctSvcrRef>FM0029</AcctSvcrRef>
+        <NtryDtls><TxDtls><RmtInf><Ustrd>BEA, Betaalpas   COFFEE COMPANY VEGHEL,PAS123   NR:FM0029, 31.08.26/12:00   VEGHEL</Ustrd></RmtInf></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
