@@ -1,0 +1,35 @@
+{
+ "kind": "purchase",
+ "merchant": "Thuisbezorgd",
+ "order_id": "88213",
+ "purchased_at": "2026-09-09",
+ "total_cents": 2450,
+ "currency": "EUR",
+ "payment_method": "ideal",
+ "items": [
+  {
+   "name": "Pizza Margherita",
+   "qty": 1,
+   "line_total_cents": 1250
+  },
+  {
+   "name": "Tiramisu",
+   "qty": 1,
+   "line_total_cents": 650
+  },
+  {
+   "name": "Bezorgkosten",
+   "qty": 1,
+   "line_total_cents": 250
+  },
+  {
+   "name": "Servicekosten",
+   "qty": 1,
+   "line_total_cents": 99
+  }
+ ],
+ "bnpl": null,
+ "subscription": null,
+ "refund_of_order_id": null,
+ "confidence": 0.95
+}

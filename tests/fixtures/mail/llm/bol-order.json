@@ -1,0 +1,43 @@
+[
+ {
+  "kind": "purchase",
+  "merchant": "bol.com",
+  "order_id": "1027443188",
+  "purchased_at": "2026-09-11",
+  "total_cents": 10300,
+  "currency": "EUR",
+  "payment_method": "klarna",
+  "items": [
+   {
+    "name": "Sneakers wit, maat 43",
+    "qty": 1,
+    "line_total_cents": 8995
+   },
+   {
+    "name": "Sokken 3-pack",
+    "qty": 1,
+    "line_total_cents": 1305
+   }
+  ],
+  "bnpl": {
+   "plan": "pay_in_3",
+   "instalments": [
+    {
+     "due": "2026-09-11",
+     "amount_cents": 3434
+    },
+    {
+     "due": "2026-10-05",
+     "amount_cents": 3433
+    },
+    {
+     "due": "2026-11-05",
+     "amount_cents": 3433
+    }
+   ]
+  },
+  "subscription": null,
+  "refund_of_order_id": null,
+  "confidence": 0.95
+ }
+]

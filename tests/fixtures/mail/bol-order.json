@@ -1,0 +1,54 @@
+{
+ "_source": "handwritten from typical NL messages; LLM reply recorded by hand (no key in the build env)",
+ "class": "purchase",
+ "message": {
+  "id": "bol-order",
+  "from": "noreply@bol.com",
+  "subject": "Je bestelling 1027443188 is bevestigd",
+  "receivedAt": "2026-09-11T09:12:00Z",
+  "text": "",
+  "html": "<html><head><style>.x{color:red}</style></head><body><img src=\"https://t.bol.com/open.gif\" width=\"1\" height=\"1\"><p>Hoi Jan,</p><p>Bedankt voor je bestelling 1027443188 van 11 september 2026. Vragen? Mail klantenservice@bol.com of bel 030-3103018.</p>\n<table><tr><td>Sneakers wit, maat 43</td><td>1 x</td><td>&euro; 89,95</td></tr><tr><td>Sokken 3-pack</td><td>1 x</td><td>&euro; 13,05</td></tr><tr><td>Verzendkosten</td><td></td><td>&euro; 0,00</td></tr><tr><td><b>Totaal</b></td><td></td><td><b>&euro; 103,00</b></td></tr></table>\n<p>Je betaalt met Klarna in 3 delen:</p><table><tr><td>11-09-2026</td><td>&euro; 34,34</td></tr><tr><td>05-10-2026</td><td>&euro; 33,33</td></tr><tr><td>05-11-2026</td><td>&euro; 33,33</td></tr></table>\n<p>Wil je geen e-mails meer? <a href=\"https://bol.com/unsub\">Afmelden</a></p><p>Unsubscribe from these mails</p></body></html>",
+  "attachments": []
+ },
+ "expected": {
+  "kind": "purchase",
+  "merchant": "bol.com",
+  "order_id": "1027443188",
+  "purchased_at": "2026-09-11",
+  "total_cents": 10300,
+  "currency": "EUR",
+  "payment_method": "klarna",
+  "items": [
+   {
+    "name": "Sneakers wit, maat 43",
+    "qty": 1,
+    "line_total_cents": 8995
+   },
+   {
+    "name": "Sokken 3-pack",
+    "qty": 1,
+    "line_total_cents": 1305
+   }
+  ],
+  "bnpl": {
+   "plan": "pay_in_3",
+   "instalments": [
+    {
+     "due": "2026-09-11",
+     "amount_cents": 3434
+    },
+    {
+     "due": "2026-10-05",
+     "amount_cents": 3433
+    },
+    {
+     "due": "2026-11-05",
+     "amount_cents": 3433
+    }
+   ]
+  },
+  "subscription": null,
+  "refund_of_order_id": null,
+  "confidence": 0.95
+ }
+}
