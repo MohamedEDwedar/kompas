@@ -711,3 +711,50 @@ screens that show them are built (the prototype is the source of truth, so the p
   model; README "What leaves the phone" lists TypeSafe as its own host.
 - **Jest ignores agent worktrees** (`<rootDir>/.claude/` in testPathIgnorePatterns and modulePathIgnorePatterns), so a
   plain `npx jest` runs while other worktrees exist.
+
+## 2026-09-27 — Side navigation and the mail check (TypeSafe Jev)
+
+Spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md`; plan of the same name.
+
+- **Drawer.** The menu button on the four tab roots opens Sheet/Menu. Its rows come from one registry,
+  `src/navigation/features.ts`. The rows are grouped by purpose: Overzicht, Uitgaven, Plan, Vaste verplichtingen,
+  Boodschappen, Te doen & berichten, Assistent, with Instellingen as the footer. The bottom tab bar stays. A group
+  title collapses its group, and a collapsed group shows the sum of its counts. The current screen's group always
+  opens. There are no receipts or purchases list screens, so Uitgaven lists Scan and the insight screens. Rows
+  whose screen comes with a later plan (Boodschappenlijst, Winkels) are marked `planned` and hidden until then.
+- **Wire shape.** `POST https://api.typesafe.ai/v1/systemone` with `model: jev-latest`. The version that answered
+  (`response.model`) is logged in `llm_calls.model`, so drift in the thresholds after an alias move can be traced.
+  Error handling:
+  - 401: the key is refused and the check counts as off.
+  - 422: our own bug; it is logged with the field and counts as a try.
+  - 429 or 529: one retry after `retry-after` (capped at 5 s), then triage stops for this sync.
+
+  The response schema ignores unknown fields. Details are in `docs/typesafe.md`.
+- **Questions and bands.** One fan-out request per mail over `{ mail: { from, subject, text, received }, today }`:
+  - payment (Choice);
+  - appointment (Choice);
+  - needs_action (Noul);
+  - urgency (Score);
+  - is_bulk (Noul).
+
+  All question texts are in English and live in `src/integrations/mail/triageQuestions.ts`. The bands are in
+  `config/typesafe.json`:
+  - act at 0.80 or more;
+  - "Klopt dit?" from 0.50 to 0.80;
+  - ignore below 0.50.
+
+  Bulk mail (0.80 or more) never becomes a task.
+- **What is kept.** No mail body is stored. A task keeps its title, a summary of at most 140 characters, the day,
+  time, place and sender (bare address; the screens show the display name). It also keeps the provider's message
+  id for "Open e-mail". Backups carry tasks but scrub `mail_message_id`, because mail messages are scrubbed.
+- **Backlog.** When the check is switched on, stored mail older than 14 days is marked triaged and never reaches
+  Jev. At most 200 mails are triaged per sync; the rest wait for the next one, so none are lost.
+- **Alerts.** An urgent task shows in the Inbox at once. Its notification fires a minute later and respects quiet
+  hours. An appointment gets an evening-before reminder. Done or dismissed tasks drop their alerts.
+- **Chips.** Urgent, Klopt dit?, Gewijzigd and Geannuleerd are plain chips. Status colours stay reserved for budget
+  status (AGENTS.md).
+- **Pay-later question (8b).** A pay-later guess between 0.50 and 0.80 asks "Is <payee> a pay-later provider?" in
+  the Inbox. The guess keeps its category until the owner answers Yes; only Yes moves it to Openstaand. The
+  liability is named after the provider on every path.
+- **References.** CI captures the committed references on Windows Chromium. A local check runs with
+  `KOMPAS_CHROMIUM` (tools/design-sync/README.md), and its PNGs are never committed.
