@@ -51,3 +51,13 @@ test('confirming a non-primary income candidate leaves payday alone', async () =
   await confirmCandidate(db, 'income', c.id);
   expect(await getSetting(db, 'payday')).toBeNull();
 });
+
+// Phase 2 Task 6: once there is a payday, the Dutch calendar and its potjes follow.
+test('a main income seeds the calendar and its provisions once', async () => {
+  const db = await withFixedCosts();
+  await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
+  const { listProvisions } = require('../provisions');
+  expect((await listProvisions(db)).length).toBe(6);
+  await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 26, month: null, makePrimary: true });
+  expect((await listProvisions(db)).length).toBe(6);
+});

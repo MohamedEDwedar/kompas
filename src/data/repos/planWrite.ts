@@ -3,6 +3,8 @@ import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings } from '../schema';
 import { setSetting } from './settings';
 import { ensureBufferGoal } from './buffer';
+import { provisionsFromCalendar, seedCalendar } from './calendar';
+import { getClock } from '@/lib/clock';
 import type { Candidate } from '@/engine/recurring';
 
 // Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
@@ -153,14 +155,17 @@ export interface IncomeInput {
   makePrimary?: boolean;
 }
 
-// The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal follows
-// as soon as there is a main income (F21).
+// The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal (F21)
+// and the calendar's provisions (F22) follow as soon as there is a main income.
 export async function setPrimaryIncome(db: Db, id: number): Promise<void> {
   await db.update(incomeSources).set({ isPrimary: 0 });
   await db.update(incomeSources).set({ isPrimary: 1, confirmed: 1 }).where(eq(incomeSources.id, id));
   const [row] = await db.select({ day: incomeSources.dayOfMonth }).from(incomeSources).where(eq(incomeSources.id, id));
   if (row?.day != null) await setSetting(db, 'payday', row.day);
   await ensureBufferGoal(db);
+  // F22: with a payday the Dutch calendar and its potjes follow (both idempotent).
+  await seedCalendar(db);
+  await provisionsFromCalendar(db, getClock()());
 }
 
 export async function saveIncome(db: Db, input: IncomeInput): Promise<number> {

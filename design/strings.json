@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T02:31:35.157Z",
+  "generated": "2026-09-27T05:13:56.856Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 907,
+  "count": 912,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -4464,6 +4464,31 @@
       "nl": "AI-aanroepen deze maand: 12 · 3.400 tokens",
       "en": "AI calls this month: 12 · 3.400 tokens",
       "ar": "استدعاءات الذكاء الاصطناعي هذا الشهر: 12 · 3.400 رمز"
+    },
+    "zorgpremie-wijzigt": {
+      "nl": "Zorgpremie wijzigt",
+      "en": "Health insurance premium changes",
+      "ar": "يتغيّر قسط التأمين الصحي"
+    },
+    "gemeentelijke-belastingen": {
+      "nl": "Gemeentelijke belastingen",
+      "en": "Municipal taxes",
+      "ar": "الضرائب البلدية"
+    },
+    "waterschapsbelasting": {
+      "nl": "Waterschapsbelasting",
+      "en": "Water board tax",
+      "ar": "ضريبة مجلس المياه"
+    },
+    "belastingaangifte": {
+      "nl": "Belastingaangifte",
+      "en": "Tax return",
+      "ar": "الإقرار الضريبي"
+    },
+    "sinterklaas-kerst": {
+      "nl": "Sinterklaas & kerst",
+      "en": "Sinterklaas & Christmas",
+      "ar": "سينتركلاس وعيد الميلاد"
     },
     "betaald-1-sep": {
       "nl": "betaald 1 sep",
