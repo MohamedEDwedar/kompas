@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listAlerts, localStamp, type AlertRow } from '@/data/repos/alerts';
+import { inInbox, INBOX_AT_ONCE, listAlerts, type AlertRow } from '@/data/repos/alerts';
 import { alertCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
@@ -57,11 +57,13 @@ export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: s
   return copy ? { title: copy.title, body: copy.body, link: typeof route === 'string' ? route : null } : undefined;
 }
 
-/** The inbox rows (pure, for the hook and its tests). Outside demo a scheduled alert shows once its time has come. */
+/**
+ * The inbox rows (pure, for the hook and its tests). Outside demo a scheduled alert shows once its time has come —
+ * except a kind in INBOX_AT_ONCE (task_urgent), which shows from when it was raised, with that time.
+ */
 export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: boolean }): InboxAlertModel[] {
-  const due = localStamp(o.now);
   return rows
-    .filter((a) => o.demo || a.scheduledFor == null || a.scheduledFor <= due)
+    .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
       const copy = o.demo ? ALERT_COPY[a.dedupeKey] : undefined;
       const real = o.demo ? undefined : realAlertCopy(a, o.lang);
@@ -75,7 +77,7 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
         link: real?.link ?? copy?.link ?? null,
         toast: copy?.toastId ? t(copy.toastId, o.lang) : null,
         read: a.readAt != null,
-        time: alertTime(a.scheduledFor && !o.demo ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang),
+        time: alertTime(a.scheduledFor && !o.demo && !INBOX_AT_ONCE.includes(a.kind) ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang),
       };
     });
 }

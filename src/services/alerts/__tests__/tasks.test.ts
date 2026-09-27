@@ -1,5 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { localStamp, raiseAlert, scheduledCandidates } from '@/data/repos/alerts';
+import { countUnreadAlerts, listAlerts, localStamp, raiseAlert, scheduledCandidates } from '@/data/repos/alerts';
+import { alertTime, inboxRows } from '@/hooks/useInbox';
 import { planNotifications } from '@/services/notifications/plan';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '@/services/notifications/settings';
 import { getTask, insertTask, setTaskStatus, updateTask, type NewTask, type TaskRow } from '@/data/repos/tasks';
@@ -55,6 +56,35 @@ test('a new urgent task is one notification candidate; in quiet hours it waits f
   await alertsForTask(db, u, noon);
   const p2 = planNotifications((await scheduledCandidates(db, noon)).filter((c) => c.payload.taskId === u.id).map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: noon, settings: DEFAULT_NOTIFICATION_SETTINGS });
   expect(p2.map((x) => x.fireAt)).toEqual([new Date(2026, 9, 13, 12, 1)]);
+});
+
+// Task 8b: the notification waits a minute (and for quiet hours), the inbox row does not.
+test('task_urgent raised at 12:00 is in the inbox (and the unread count) at 12:00; its notification is still 12:01', async () => {
+  const { db } = makeTestDb();
+  const noon = new Date(2026, 9, 13, 12, 0);
+  const t = await add(db, { kind: 'action', urgency: 3, title: 'Machtiging terugsturen' });
+  await alertsForTask(db, t, noon);
+  // Another kind scheduled in the future keeps waiting for its time.
+  await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: 'appointment_soon:99:2026-10-14', severity: 'info', payload: {}, scheduleAt: '2026-10-13T18:00:00', route: '/todo' }, noon);
+  const shown = inboxRows(await listAlerts(db), { now: noon, lang: 'nl', demo: false });
+  expect(shown.map((r) => [r.kind, r.title])).toEqual([['task_urgent', 'Vandaag regelen: Machtiging terugsturen']]);
+  // Its time is when it was raised, not the notification's minute.
+  expect(shown[0].time).toBe(alertTime(noon.toISOString(), noon, 'nl'));
+  expect(await countUnreadAlerts(db, noon)).toBe(1);
+  const cands = await scheduledCandidates(db, noon);
+  expect(cands.filter((c) => c.kind === 'task_urgent').map((c) => c.scheduleAt)).toEqual([localStamp(new Date(2026, 9, 13, 12, 1))]);
+  const planned = planNotifications(cands.filter((c) => c.kind === 'task_urgent').map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: noon, settings: DEFAULT_NOTIFICATION_SETTINGS });
+  expect(planned.map((x) => x.fireAt)).toEqual([new Date(2026, 9, 13, 12, 1)]);
+});
+
+test('in quiet hours task_urgent is in the inbox at once; the notification still waits for their end', async () => {
+  const { db } = makeTestDb();
+  const late = new Date(2026, 9, 12, 23, 30);
+  const t = await add(db, { kind: 'action', urgency: 3 });
+  await alertsForTask(db, t, late);
+  expect(inboxRows(await listAlerts(db), { now: late, lang: 'en', demo: false }).map((r) => r.kind)).toEqual(['task_urgent']);
+  const [planned] = planNotifications((await scheduledCandidates(db, late)).map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: late, settings: DEFAULT_NOTIFICATION_SETTINGS });
+  expect(planned.fireAt).toEqual(new Date(2026, 9, 13, 7, 0));
 });
 
 test('an action due this week (urgency 2) raises nothing', async () => {

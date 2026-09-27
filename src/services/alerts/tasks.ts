@@ -11,7 +11,7 @@ import type { AlertPayload } from './types';
 //   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox message and
 //                     notification, once per task (raiseAlert dedupes on every key ever stored): scheduled a minute
 //                     ahead in device-local time, because the scheduler only takes future times and applies quiet
-//                     hours to them (a row in the inbox shows from its scheduled time on).
+//                     hours to them; its inbox row shows at once all the same (INBOX_AT_ONCE, repos/alerts.ts).
 //   appointment_soon  18:00 Amsterdam time the evening before the appointment's day; dropped while still pending
 //                     when the item is done, dismissed, cancelled or moved (a move gets the new day's reminder).
 // tasks.starts_at is Amsterdam wall-clock time, like scheduled_for; the 48 h are real hours across a DST change.
