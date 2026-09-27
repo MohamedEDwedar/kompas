@@ -498,3 +498,31 @@ screens that show them are built (the prototype is the source of truth, so the p
   `kompas://bank/callback`; whether the browser hands the redirect back on a cold start is still a device check.
 - **Phase exit, 27 Sep 2026 — build side done, phone acceptance pending** (needs the owner's Enable
   Banking application and a network that reaches enablebanking.com).
+
+## 2026-09-27 — Follow-ups after Phase 5 (owner request: close every open item code can close)
+
+- **Deferred review items, closed.** Restore writes only plain `receipts/<file>` names; an AI or model-list reply
+  that is a 200 without JSON (a captive portal) is "network"; categorising failing after an import's rows are in
+  reports the import done with its counts; a renamed backup's restore dialog names the decoded file in every
+  language; detection adopts a fixed cost entered by hand with the same name instead of proposing it again; two
+  confirmed fixed costs at one merchant each take the debits nearest their amount; a receipt line's normalised
+  quantity is pack size × line count; Insights → Boodschappen loads its input once; a bank sync attempt that
+  never reached the bank does not count toward the daily cap; starting a second bank's consent keeps the first
+  one completable (open consents expire after a day).
+- **Compare stays on transactions (ruling).** Compare reads earlier cycles from the transactions, not from each
+  closed cycle's stored summary: a summary is a snapshot taken at close, so the owner's later category
+  corrections, and history imported from before the first rollover, would be missing from it. Phone spec
+  F35/§26 names no source.
+- **Owner-requested UI (kompas-ui-spec.md §12 item 17).** Prototype first, then code: the candidate's category
+  is picked among the fixed-cost categories and comes back with the edits; a yearly income has a month; a
+  potje's Soort is stored (`provisions.kind`, migration 0010); Budgetten has the Nibud profile line and sheet
+  (decision #7: `householdType` and `nibud.incomeBand`; saving seeds that household's reference rows) and a
+  limit editor; the receipt review's store title opens a store sheet; "voor op schema" has EN/AR.
+- **Leaks on real data.** Insights → Lekken outside demo showed nothing: `getLeaks` returned the empty demo slice
+  and the Phase 3 leak engine was never called on real rows. It now computes this cycle's leaks (§11.10) with
+  each one's last six cycles. The mid-cycle alert `leak_summary` (phone spec §12.2: from mid-cycle, top leak
+  over € 75, once a cycle, inbox only) uses the same computation and the prototype inbox's wording.
+- **Still open.** Nibud amounts for couple/family and the other income bands need the Budgethandboek
+  (nibud.nl is not reachable from the build container; empty stays "—"). Inbox copy for the other real alert
+  kinds (Phase 5's `bank_session_expiring`, `stale_data`) arrives with Phase 6a's alert copy; until then they
+  show their kind. The Figma frames for the new sheets need the owner's Figma session.

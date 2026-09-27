@@ -3,6 +3,8 @@ import { getDb } from '@/data/db';
 import { listAlerts, type AlertRow } from '@/data/repos/alerts';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
+import { leakAlertBody, leakAlertTitle } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
 import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
@@ -42,6 +44,16 @@ function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: L
   return { title: t(known.titleId, lang), body: known.bodyId ? t(known.bodyId, lang) : '' };
 }
 
+// Copy for alerts the app raises on real data, from their payload (the demo keeps its own table above). Kinds
+// without copy yet fall back to the kind (Phase 6a writes the rest).
+export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
+  if (a.kind === 'leak_summary') {
+    const p = JSON.parse(a.payloadJson) as { name: string; totalCents: number; count: number; medianCents: number };
+    return { title: leakAlertTitle(p.name, formatCents(p.totalCents, { whole: true }), lang), body: leakAlertBody(p.count, formatCents(p.medianCents, { whole: true }), lang), link: '/insights/leaks' };
+  }
+  return undefined;
+}
+
 export function useInbox() {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -53,14 +65,15 @@ export function useInbox() {
       const rows = await listAlerts(getDb());
       return rows.map((a) => {
         const copy = demo ? ALERT_COPY[a.dedupeKey] : undefined;
-        const { title, body } = resolveCopy(copy, a, lang);
+        const real = demo ? undefined : realAlertCopy(a, lang);
+        const { title, body } = real ?? resolveCopy(copy, a, lang);
         return {
           id: a.id,
           kind: a.kind,
           title,
           body,
           tone: a.tone,
-          link: copy?.link ?? null,
+          link: real?.link ?? copy?.link ?? null,
           toast: copy?.toastId ? t(copy.toastId, lang) : null,
           read: a.readAt != null,
           time: alertTime(a.createdAt, now, lang),

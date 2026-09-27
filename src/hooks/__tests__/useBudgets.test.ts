@@ -21,3 +21,16 @@ test('buildBudgets reproduces the reference order, medians and pace statuses', (
   expect(m.rows.map((r) => r.limit)).toEqual(['€ 480', '€ 90', '€ 60', '€ 40', '€ 120', '€ 150', '€ 80']);
   expect(m.total).toBe('€ 1.120 per periode · 24 aug – 23 sep');
 });
+
+// §5.11 / §12 item 17: the Nibud line under the meta opens the profile sheet; a row opens its limit sheet.
+test('the Nibud line names the household and income band; each row carries what the limit sheet edits', () => {
+  const v = fixtureViews(fixture);
+  const base = { now: DEMO_NOW, demo: v.demo, payday: v.payday, budgets: v.budgets, cycle: v.cycle };
+  expect(buildBudgets({ ...base, lang: 'nl' }).nibudLine).toBe('Nibud: alleen, € 2.000–2.750');
+  expect(buildBudgets({ ...base, lang: 'en', profile: { household: 'couple', band: 'meer-3500' } }).nibudLine).toBe('Nibud: couple, more than € 3.500');
+  expect(buildBudgets({ ...base, lang: 'ar', profile: { household: 'family-2', band: 'tot-2000' } }).nibudLine).toBe('Nibud: عائلة، حتى ⁦€ 2.000⁩');
+  const m = buildBudgets({ ...base, lang: 'en' });
+  expect(m.profile).toEqual({ household: 'single', band: '2000-2750' });
+  const g = m.rows[0];
+  expect([g.categoryId, g.referenceCents, g.medianCents, g.limitCents]).toEqual([v.budgets[0].categoryId, 42000, 54000, 48000]);
+});

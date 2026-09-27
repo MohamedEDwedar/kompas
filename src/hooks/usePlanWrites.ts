@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
+import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import {
   confirmAllSure, confirmCandidate, deactivateCommitment, dismissCandidate, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
   type CandidateKind, type CandidatePatch, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
@@ -22,3 +23,4 @@ export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => de
 export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents));
+export const useSaveNibudProfile = () => usePlanWrite((db, v: NibudProfile) => saveNibudProfile(db, v));

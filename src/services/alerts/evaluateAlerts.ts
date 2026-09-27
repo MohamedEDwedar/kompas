@@ -6,8 +6,10 @@ import { getSetting } from '@/data/repos/settings';
 import { dayKey } from '@/services/sync/throttle';
 import { daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
+import { cycleFor } from '@/engine/cycle';
+import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 
-// Phase 5's two rules (phone spec §12.2). Phase 6 replaces the registry with its rule engine and keeps
+// Phase 5's two rules and the mid-cycle leak summary (phone spec §12.2). Phase 6 replaces the registry with its rule engine and keeps
 // evaluateAlerts' signature; until then these alerts show in the Inbox only (no notification).
 type Rule = (db: Db, now: Date) => Promise<{ kind: string; dedupeKey: string; severity: 'info' | 'warn' | 'critical'; payload: unknown }[]>;
 
@@ -30,7 +32,19 @@ export const staleData: Rule = async (db, now) => {
   return [{ kind: 'stale_data', dedupeKey: `stale_data:${dayKey(now)}`, severity: 'info', payload: { lastSyncAt: last } }];
 };
 
-const RULES: Rule[] = [bankSessionExpiring, staleData];
+/** Phone spec §12.2 `leak_summary`: from mid-cycle, the top leak (§11.10) when it is over € 75; once a cycle. */
+export const leakSummary: Rule = async (db, now) => {
+  const cycle = cycleFor((await getSetting<number>(db, 'payday')) ?? null, now);
+  if (cycle.elapsed * 2 < cycle.days) return [];
+  const [top] = await cycleLeaks(db, cycle);
+  if (!top || top.totalCents <= 7500) return [];
+  const count = 'count' in top.meta ? top.meta.count : top.meta.receipts;
+  const medianCents = 'medianCents' in top.meta ? top.meta.medianCents : Math.round(top.totalCents / Math.max(1, count));
+  const name = top.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : top.label;
+  return [{ kind: 'leak_summary', dedupeKey: `leak_summary:${cycle.start}`, severity: 'info', payload: { name, totalCents: top.totalCents, count, medianCents } }];
+};
+
+const RULES: Rule[] = [bankSessionExpiring, staleData, leakSummary];
 
 /** Runs the rules and stores each new alert once (by dedupe key); returns how many were new. */
 export async function evaluateAlerts(db: Db, now: Date): Promise<number> {

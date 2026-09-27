@@ -20,6 +20,9 @@ import { LiabilityEdit } from './LiabilityEdit';
 import { PurchaseAdd } from './PurchaseAdd';
 import { ContractEdit } from './ContractEdit';
 import { Passphrase } from './Passphrase';
+import { BudgetEdit } from './BudgetEdit';
+import { NibudProfile } from './NibudProfile';
+import { ReceiptStore } from './ReceiptStore';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
@@ -47,4 +50,7 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'ai-test': AiTest,
   'provider': ProviderPicker,
   'passphrase': Passphrase,
+  'budget': BudgetEdit,
+  'nibud': NibudProfile,
+  'receipt-store': ReceiptStore,
 };

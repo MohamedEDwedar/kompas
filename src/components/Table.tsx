@@ -1,3 +1,4 @@
+import { Press } from './primitives/Pressable';
 import type { ReactNode } from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, View, type LayoutChangeEvent } from 'react-native';
@@ -42,7 +43,8 @@ export function columnWidth(maxW: number[], minW: number[], rowWidth: number, i:
   return { width: minW[i] + (maxW[i] - minW[i]) * f };
 }
 
-type TableProps = { head: string[]; rows: Cell[][]; rulers?: (ReactNode | null)[] };
+// onRowPress: a tappable row (PlanBudgets → its limit sheet); no visual change.
+type TableProps = { head: string[]; rows: Cell[][]; rulers?: (ReactNode | null)[]; onRowPress?: (row: number) => void };
 
 // The measured widths only ever grow (below), so a new language or new content must start from zero: the
 // body is keyed by the language and every text it shows (review m3 — a cached query switching en → ar or
@@ -53,7 +55,7 @@ export function Table(props: TableProps) {
   return <TableBody key={sig} {...props} />;
 }
 
-function TableBody({ head, rows, rulers }: TableProps) {
+function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const headLineHeight = normalLineHeight(12, lang);
@@ -168,7 +170,7 @@ function TableBody({ head, rows, rulers }: TableProps) {
         <View key={ri}>
           {/* `.tbl td` sets no vertical-align, so cells take the table default (middle): in a row where
               one cell wraps, the others centre on it (reference ar insights-compare). */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
+          <Press disabled={!onRowPress} onPress={() => onRowPress?.(ri)} accessibilityRole={onRowPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 4, borderTopWidth: 1, borderTopColor: color.rule }}>
             {row.map((cell, ci) =>
               ci === 0 ? (
                 // prototype/parts/1-head.html:377 `.tbl td:first-child{text-align:start}` has no
@@ -188,7 +190,7 @@ function TableBody({ head, rows, rulers }: TableProps) {
                 </View>
               ),
             )}
-          </View>
+          </Press>
           {rulers?.[ri] != null && (
             <View testID={`table-ruler-${ri}`} style={{ paddingBottom: 8 }}>
               {rulers[ri]}

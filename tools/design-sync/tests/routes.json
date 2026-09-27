@@ -396,6 +396,9 @@
     "sh-quiet": { "route": "/?sheet=sh-quiet", "status": "done", "label": "QuietHours" },
     "sh-ai-test": { "route": "/?sheet=sh-ai-test", "status": "done", "label": "AiTest" },
     "sh-provider": { "route": "/?sheet=sh-provider", "status": "done", "label": "ProviderPicker" },
-    "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" }
+    "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" },
+    "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
+    "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
+    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" }
   }
 }

@@ -5,6 +5,8 @@ import { categories, receiptItems, receipts } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { cycleFor } from '@/engine/cycle';
 import { merchantStats, receiptKindTotals } from '../leaks';
+import { setSetting } from '../settings';
+import { getLeaks } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
 
@@ -28,4 +30,21 @@ test('receipt kind totals over the cycle', async () => {
     { receiptId: r.id, name: 'Brood', lineTotalCents: 300, itemKind: 'staple' } as any,
   ]);
   expect(await receiptKindTotals(db, cycle)).toEqual([{ kind: 'drink', totalCents: 180, receipts: 1 }, { kind: 'snack', totalCents: 250, receipts: 1 }]);
+});
+
+// §11.10 on real data: Insights → Lekken and the mid-cycle alert read the same computation.
+test('outside demo getLeaks gives this cycle\'s leaks with their last six cycles, oldest first', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  await setSetting(db, 'payday', 24);
+  const koffie = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'koffie')))[0].id;
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  let n = 0;
+  const visit = (d: string, cents: number) => ({ accountId: acc, bookingDate: d, amountCents: -cents, currency: 'EUR', descriptionRaw: 'COFFEE', merchantKey: 'name:COFFEE', displayName: 'Coffee Company', categoryId: koffie, source: 'camt' as const, dedupeHash: `v${n++}`, needsReview: 0, createdAt: 't' });
+  // This cycle (24 aug – 23 sep): 4 visits; the one before (24 jul – 23 aug): 3; earlier: none.
+  await insertTransactions(db, [visit('2026-08-25', 420), visit('2026-09-01', 380), visit('2026-09-05', 500), visit('2026-09-10', 400), visit('2026-07-30', 420), visit('2026-08-02', 420), visit('2026-08-10', 420)]);
+  expect(await getLeaks(db, cycle, false)).toEqual([
+    { key: 'name:COFFEE', name: 'Coffee Company', visits: 4, medianCents: 410, totalCents: 1700, series: [0, 0, 0, 0, 1260, 1700] },
+  ]);
+  expect(await getLeaks(db, cycle, true)).toHaveLength(5); // demo keeps its own list
 });

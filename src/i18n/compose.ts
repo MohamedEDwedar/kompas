@@ -515,3 +515,16 @@ export const connectionsSummary = (connections: number, accounts: number, lang?:
 export const leaksIntro = (amount: string, lang?: Lang) => tr(`Kleine, vaak terugkerende uitgaven. Samen ${amount} deze periode.`, lang);
 // InsightsCategory's chart legend over the real median and Nibud reference.
 export const medianLegend = (median: string, reference: string, lang?: Lang) => tr(`Doorgetrokken lijn: jouw mediaan ${median} · gestippeld: Nibud ${reference}`, lang);
+
+// Plan → Budgetten's Nibud line ("Nibud: alleen, € 2.000–2.750", §5.11). The band is its own dictionary entry
+// ("tot € 2.000", "meer dan € 3.500"), so it is translated apart and put in the rule's place.
+const HOUSEHOLD_NL = { single: 'alleen', couple: 'samen', 'family-2': 'gezin' } as const;
+export const INCOME_BAND_NL = { 'tot-2000': 'tot € 2.000', '2000-2750': '€ 2.000–2.750', '2750-3500': '€ 2.750–3.500', 'meer-3500': 'meer dan € 3.500' } as const;
+export const nibudProfileLine = (household: keyof typeof HOUSEHOLD_NL, band: keyof typeof INCOME_BAND_NL, lang?: Lang) =>
+  tr(`Nibud: ${HOUSEHOLD_NL[household]}, BAND`, lang).replace('BAND', tr(INCOME_BAND_NL[band], lang));
+// Sheet/BudgetEdit's meta ("Nibud € 420 · jouw mediaan € 540"); "—" where either is unknown.
+export const nibudAndMedian = (nibud: string, median: string, lang?: Lang) => tr(`Nibud ${nibud} · jouw mediaan ${median}`, lang);
+// The mid-cycle leak alert (§5.22, phone spec §12.2 leak_summary): the prototype inbox's own two lines. The leak's
+// name is translated apart (the receipt-kinds leak has a Dutch name) and put in the rule's place.
+export const leakAlertTitle = (name: string, amount: string, lang?: Lang) => tr(`NAME: ${amount} deze periode`, lang).replace('NAME', tr(name, lang));
+export const leakAlertBody = (count: number, median: string, lang?: Lang) => tr(`${count} keer, mediaan ${median}. Grootste lek.`, lang);

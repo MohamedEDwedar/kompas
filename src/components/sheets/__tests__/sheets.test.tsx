@@ -22,6 +22,7 @@ import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
 import { ProvisionEdit } from '../ProvisionEdit';
+import { ReceiptStore } from '../ReceiptStore';
 import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
@@ -41,7 +42,8 @@ jest.mock('@/hooks/useUnlinkedReceipts', () => ({ useUnlinkedReceipts: jest.fn()
 // Phase 4: ItemEdit and LinkReceipt store through these outside demo (the repos have their own tests).
 const mockSaveItem = jest.fn(async (_v: unknown) => ({ reapplied: 0 }));
 const mockLink = jest.fn(async (_v: unknown) => undefined);
-jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }) }));
+const mockSaveStore = jest.fn(async (_v: unknown) => undefined);
+jest.mock('@/hooks/useReceiptWrites', () => ({ useSaveItem: () => ({ mutateAsync: mockSaveItem }), useLinkReceipt: () => ({ mutateAsync: mockLink }), useSaveReceiptStore: () => ({ mutateAsync: mockSaveStore }) }));
 const mockItemContext = jest.fn((_id: number | undefined) => ({ data: undefined as unknown }));
 jest.mock('@/hooks/useItemEdit', () => ({ useItemEditContext: (id: number | undefined) => mockItemContext(id) }));
 const mockSetBalance = jest.fn(async (_v: unknown) => undefined);
@@ -716,4 +718,13 @@ test('pick mode for a candidate lists the fixed-cost categories under Vaste last
   expect(queryByText('Outstanding')).toBeNull();
   await fireEvent.press(getByText('Insurance'));
   expect(onSelect).toHaveBeenCalledWith('verzekeringen', 2, 'Verzekeringen');
+});
+
+// §5.35 / §12 item 17: the receipt review's store title → Sheet/ReceiptStore.
+test('ReceiptStore saves the store name and town for that receipt', async () => {
+  useSession.setState({ demo: false });
+  const { getByDisplayValue, getByText } = await renderSheet(<ReceiptStore receiptId={9} merchant="Bon" store={null} />);
+  await fireEvent.changeText(getByDisplayValue('Bon'), 'Bakkerij Van Dijk');
+  await act(async () => { fireEvent.press(getByText('Save')); });
+  expect(mockSaveStore).toHaveBeenCalledWith({ receiptId: 9, merchant: 'Bakkerij Van Dijk', store: null });
 });

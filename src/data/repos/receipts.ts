@@ -121,6 +121,11 @@ export async function insertManualReceipt(db: Db, imagePath: string | null, purc
   return id;
 }
 
+// Sheet/ReceiptStore (§5.35): the store name and town; an empty name leaves the receipt unnamed ("Bon").
+export async function setReceiptStore(db: Db, id: number, v: { merchant: string; store: string | null }): Promise<void> {
+  await db.update(receipts).set({ merchant: v.merchant.trim(), store: v.store?.trim() || null }).where(eq(receipts.id, id));
+}
+
 // A receipt typed in by hand has no printed total (raw_json is null): its total is the sum of its lines.
 async function syncManualTotal(db: Db, receiptId: number): Promise<void> {
   const [r] = await db.select({ rawJson: receipts.rawJson, source: receipts.source }).from(receipts).where(eq(receipts.id, receiptId));

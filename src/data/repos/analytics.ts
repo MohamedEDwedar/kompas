@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db';
+import { leakInputs } from './leaks';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
@@ -247,8 +248,9 @@ export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'ye
   return out;
 }
 
-export async function getLeaks(_db: Db, _cycle: Cycle, demo: boolean): Promise<LeakInput[]> {
-  return analyticsFor(demo).leaks;
+export async function getLeaks(db: Db, cycle: Cycle, demo: boolean): Promise<LeakInput[]> {
+  if (demo) return analyticsFor(demo).leaks;
+  return leakInputs(db, (await getSetting<number>(db, 'payday')) ?? null, cycle);
 }
 
 export async function getHealthSeries(_db: Db, demo: boolean): Promise<typeof demoAnalytics.health> {
