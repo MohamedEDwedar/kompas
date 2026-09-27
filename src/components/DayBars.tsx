@@ -1,0 +1,74 @@
+import { View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
+import { Txt } from './primitives/Txt';
+import { Card } from './Card';
+import { MoneyText } from './MoneyText';
+import { useTheme, tint } from '@/lib/theme';
+import { t } from '@/i18n';
+import { perDay } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
+
+// kompas-ui-spec.md §4 DayBars (24 Sep 2026): one bar per cycle day — brand 42 %, today solid brand,
+// days above the daily allowance in `tight`, zero days and the days still to come as 3 px rule stubs —
+// under a dashed brand allowance line with its label, a brand needle over today, and an axis of
+// cycle start · "vandaag" (under today) · cycle end. Heights scale to max(values, allowance × 1.15).
+export function DayBarsChart({ valuesCents, days, allowanceCents, startLabel, todayLabel, endLabel }: { valuesCents: number[]; days: number; allowanceCents?: number; startLabel: string; todayLabel: string; endLabel: string }) {
+  const { color } = useTheme();
+  const mx = Math.max(1, ...valuesCents, allowanceCents ? allowanceCents * 1.15 : 0);
+  const today = valuesCents.length - 1;
+  const x = `${(((valuesCents.length - 0.5) / days) * 100).toFixed(1)}%` as `${number}%`;
+  return (
+    <View>
+      <View style={{ marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 72 }}>
+          {Array.from({ length: days }, (_, i) => {
+            const v = valuesCents[i];
+            const stub = v === undefined || v === 0;
+            const bg = stub ? color.rule : allowanceCents && v > allowanceCents ? color.tight : i === today ? color.brand : tint(color.brand, 0.42);
+            return <View key={i} testID="day-bar" style={{ flex: 1, height: stub ? 3 : (`${Math.max(4, (v / mx) * 100)}%` as `${number}%`), backgroundColor: bg, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />;
+          })}
+        </View>
+        {allowanceCents ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: `${((allowanceCents / mx) * 100).toFixed(1)}%` as `${number}%`, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: color.brand, opacity: 0.75 }}>
+            <View style={{ position: 'absolute', end: 0, top: -20, backgroundColor: color['brand-soft'], paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8 }}>
+              <Txt weight="500" color={color.brand} textStyle={{ fontSize: 11, lineHeight: 14 }}>{perDay(formatCents(allowanceCents, { whole: true }))}</Txt>
+            </View>
+          </View>
+        ) : null}
+        <View testID="day-needle" pointerEvents="none" style={{ position: 'absolute', top: -6, start: x, marginStart: -4.5, width: 9, height: 13 }}>
+          <Svg width={9} height={13} viewBox="0 0 9 13"><Polygon points="4.5,0 9,6.5 4.5,13 0,6.5" fill={color.brand} /></Svg>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, borderTopWidth: 1, borderTopColor: color.rule, paddingTop: 6 }}>
+        <Txt color={color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>{startLabel}</Txt>
+        <Txt color={color['ink-2']} textStyle={{ fontSize: 12, lineHeight: 16 }}>{endLabel}</Txt>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 6, start: x, width: 80, marginStart: -40, alignItems: 'center' }}>
+          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 12, lineHeight: 16 }}>{todayLabel}</Txt>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// The head the DayBars card and PeriodBar share: kicker, period total, the per-day average on the right.
+export function SpendHead({ totalCents, averageLabel }: { totalCents: number; averageLabel: string }) {
+  const { color } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+      <View>
+        <Txt style="kicker" color={color['ink-2']}>{t('uitgaven-deze-periode')}</Txt>
+        <MoneyText cents={totalCents} size="figure" color={color.ink} />
+      </View>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'right' }}>{averageLabel}</Txt>
+    </View>
+  );
+}
+
+export function DayBars(p: { valuesCents: number[]; days: number; allowanceCents?: number; startLabel: string; todayLabel: string; endLabel: string; totalCents: number; averageLabel: string }) {
+  return (
+    <Card padded={false} testID="day-bars" style={{ paddingTop: 14, paddingHorizontal: 16, paddingBottom: 12, marginTop: 10 }}>
+      <SpendHead totalCents={p.totalCents} averageLabel={p.averageLabel} />
+      <DayBarsChart {...p} />
+    </Card>
+  );
+}

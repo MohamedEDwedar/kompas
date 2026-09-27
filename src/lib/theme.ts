@@ -12,6 +12,13 @@ export function statusColor(status: 'fine' | 'tight' | 'over', theme: ThemeName 
   const c = color[theme] as Record<string, string>;
   return { fg: c[status], bg: c[`${status}-bg`] };
 }
+// color-mix(in srgb, a w, b) for two #RRGGBB tokens — the prototype's chip/avatar labels mix the category
+// colour 70 % with ink so lighter category blues stay readable on their tint (kompas-ui-spec.md §2.1).
+export function mix(a: string, b: string, w: number): string {
+  const p = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [x, y] = [p(a), p(b)];
+  return '#' + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, '0')).join('');
+}
 export function tint(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; // eslint-disable-line design
@@ -22,7 +29,14 @@ export function tint(hex: string, alpha: number): string {
 // strip above scan-camera (AppProviders.tsx) composites this same overlay over `color.camera` so the
 // strip reads as the screen's own dimmed top region, not the raw camera token.
 export const DIM_35 = 'rgba(0,0,0,0.35)'; // eslint-disable-line design
-export function fontFamily(lang: Lang, weight: '400' | '500' | '600' | '700'): string {
-  const base = lang === 'ar' ? 'IBMPlexSansArabic' : 'IBMPlexSans';
-  return `${base}_${weight}${{ '400': 'Regular', '500': 'Medium', '600': 'SemiBold', '700': 'Bold' }[weight]}`;
+// kompas-ui-spec.md §2.2 (identity refresh, 24 Sep 2026): display styles in font.display, the rest in
+// font.family; Arabic words in font.displayArabic / font.familyArabic. Figures (numeric display text) keep
+// font.display in every language — digits are Western and never mirror. The @expo-google-fonts asset
+// names are the family with its spaces removed plus `_<weight><Style>` ("Noto Sans Arabic" →
+// "NotoSansArabic_400Regular"), which is how AppProviders registers them.
+export type FontRole = 'display' | 'sans';
+export function fontFamily(lang: Lang, weight: '400' | '500' | '600' | '700', role: FontRole = 'sans', numeric = false): string {
+  const ar = lang === 'ar';
+  const family = role === 'display' ? (ar && !numeric ? font.displayArabic : font.display) : ar ? font.familyArabic : font.family;
+  return `${family.replace(/\s+/g, '')}_${weight}${{ '400': 'Regular', '500': 'Medium', '600': 'SemiBold', '700': 'Bold' }[weight]}`;
 }

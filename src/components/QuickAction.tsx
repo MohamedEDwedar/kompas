@@ -6,43 +6,22 @@ import type { IconName } from './icons.gen';
 import { Card } from './Card';
 import { useTheme, tint } from '@/lib/theme';
 
-type Item = { icon: IconName; label: string; color: string; onPress: () => void };
+type Item = { icon: IconName; label: string; onPress: () => void };
 
-// prototype/parts/1-head.html:175 `.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}`:
-// rows of three equal columns (a short last row keeps its cells one column wide, never stretched), and a
-// grid row's cells stretch to its tallest one. RN has no grid, so each row is a flex row of `flex:1`
-// cells, padded with empty cells to three.
-const COLUMNS = 3;
-
+// kompas-ui-spec.md §4 QuickAction (24 Sep 2026): one Card of equal segments split by hairlines; each is a
+// 40 px brand-tinted icon tile over a 13 px label. Icons are brand blue only, never a category colour.
 export function QuickAction({ items }: { items: Item[] }) {
-  const rows: (Item | null)[][] = [];
-  for (let i = 0; i < items.length; i += COLUMNS) {
-    const row: (Item | null)[] = items.slice(i, i + COLUMNS);
-    while (row.length < COLUMNS) row.push(null);
-    rows.push(row);
-  }
+  const { color } = useTheme();
   return (
-    <View style={{ gap: 10, marginTop: 16 }}>
-      {rows.map((row, r) => (
-        <View key={r} testID="quick-row" style={{ flexDirection: 'row', gap: 10 }}>
-          {row.map((item, c) => (item ? <Cell key={item.label} item={item} /> : <View key={`empty-${c}`} style={{ flex: 1 }} />))}
-        </View>
+    <Card padded={false} testID="quick-row" style={{ flexDirection: 'row', marginTop: 14, padding: 6 }}>
+      {items.map((item, i) => (
+        <Press key={item.label} testID="quick-item" onPress={item.onPress} style={[{ flex: 1, alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 4 }, i > 0 && { borderStartWidth: 1, borderStartColor: color.rule }]}>
+          <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: tint(color.brand, 0.12), alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={item.icon} color={color.brand} strokeWidth={2} />
+          </View>
+          <Txt weight="500" color={color.ink} textStyle={{ fontSize: 13, lineHeight: 18, textAlign: 'center' }}>{item.label}</Txt>
+        </Press>
       ))}
-    </View>
-  );
-}
-
-function Cell({ item }: { item: Item }) {
-  const { color, size } = useTheme();
-  return (
-    <Press onPress={item.onPress} style={{ flex: 1 }}>
-      <Card padded={false} style={{ flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: tint(item.color, 0.14), alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={item.icon} size={size.icon} color={item.color} strokeWidth={2} />
-        </View>
-        {/* prototype's `.quick button` sets only font-size:13px; line-height inherits .phone's body 24px. */}
-        <Txt weight="500" color={color.ink} textStyle={{ fontSize: 13, lineHeight: 24, textAlign: 'center' }}>{item.label}</Txt>
-      </Card>
-    </Press>
+    </Card>
   );
 }

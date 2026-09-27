@@ -108,6 +108,8 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityLabel={t(tab.labelId)}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
           >
+            {/* kompas-ui-spec.md §12 item 14: the active tab carries a 3-px brand north index on the bar's top edge. */}
+            {isFocused && <View testID="tab-north" style={{ position: 'absolute', top: -1, width: 18, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: color.brand }} />}
             <View
               style={{
                 width: 48,

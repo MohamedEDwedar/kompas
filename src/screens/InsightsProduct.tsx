@@ -42,13 +42,16 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
     <View testID="screen-insights-product" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32, marginTop: 4 }}>
+        {/* `.kv{align-items:baseline}`: each sm chip sits on its row's text baseline — 10 px below the title row's
+            top and 11 px below the amount row's (measured in the prototype; react-native-web does not align a
+            chip View to a text baseline, so the offsets are set directly). */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32, marginTop: 4 }}>
           <Txt style="title">{m.name}</Txt>
-          <Chip label={m.sub} variant="category" categoryKey="boodschappen" sm />
+          <View testID="product-sub-chip" style={{ marginTop: 10 }}><Chip label={m.sub} variant="category" categoryKey="boodschappen" sm /></View>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
           <MoneyText cents={m.cents} size="l" />
-          <Chip label={m.delta} variant="status" status="fine" sm />
+          <View testID="product-delta-chip" style={{ marginTop: 11 }}><Chip label={m.delta} variant="status" status="fine" sm /></View>
         </View>
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
@@ -62,34 +65,37 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
             <KvRow
               key={k}
               minHeight={44}
-              k={<Txt style="meta">{k}</Txt>}
-              v={i === KILOPRIJS_NU_INDEX ? <MoneyText cents={m.kiloprijsNuCents} size="m" /> : <Txt style="meta" color={color['ink-2']}>{v}</Txt>}
+              // `.kv .k` (ink-2, KvRow's own key colour) and a `.t-meta` value in ink.
+              k={k}
+              v={i === KILOPRIJS_NU_INDEX ? <MoneyText cents={m.kiloprijsNuCents} size="m" /> : <Txt style="meta">{v}</Txt>}
             />
           ))}
         </Card>
 
         <SectionHeader title={t('per-winkel', lang)} />
         <Card>
-          {m.stores.map((s) => (
+          {m.stores.map((s, i) => (
             <BarPair
               key={s.name}
+              divider={i > 0}
               label={s.name}
               color={categoryColor(s.colorKey)}
               actualFraction={s.fraction}
               amount={
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                  <LtrText weight="600">{s.perKg}</LtrText>
-                  <Txt style="meta" color={color['ink-2']}>{' /kg'}</Txt>
+                // `.barpair .amt`: 14/20 ink-2, the price bold in ink.
+                <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                  <LtrText weight="600" textStyle={{ fontSize: 14, lineHeight: 20 }}>{s.perKg}</LtrText>
+                  <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{' /kg'}</Txt>
                 </View>
               }
             />
           ))}
         </Card>
 
-        {/* prototype/parts/1-head.html:237,240 `.btn`/`.btn.text`: font stays 16/24 (only colour/weight/
-            padding change for the text variant) — Press + Txt at the body default, never Button variant
-            "text" (fixed 48px row, controller ruling 4). */}
-        <Press onPress={() => openSheet('item-edit')} style={{ alignSelf: 'flex-start', marginTop: 20 }}>
+        {/* prototype/parts/1-head.html `.btn`/`.btn.text`: font stays 16/24 in a 48 px box with the text
+            centred (measured: the button is 48 tall, its text 12 px below the top) — Press + Txt at the body
+            default rather than Button variant "text" (controller ruling 4). */}
+        <Press testID="product-correct" onPress={() => openSheet('item-edit')} style={{ alignSelf: 'flex-start', marginTop: 20, minHeight: 48, justifyContent: 'center' }}>
           <Txt weight="500" color={color.brand}>{t('product-of-subcategorie-corrigeren', lang)}</Txt>
         </Press>
       </ScrollView>

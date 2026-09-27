@@ -4,6 +4,7 @@ import { KvRow } from '../KvRow';
 import { Brand } from '../Brand';
 import { StatusCard } from '../StatusCard';
 import { SectionHeader } from '../SectionHeader';
+import { radius } from '@theme';
 
 test('Field shows its label and forwards changes', async () => {
   const onChange = jest.fn();
@@ -36,7 +37,7 @@ test('StatusCard block variant uses radius.input, padding 14 16, no shadow', asy
   );
   expect(getByText('ABN AMRO')).toBeTruthy();
   const style = getByTestId('sc').props.style[0];
-  expect(style).toEqual(expect.objectContaining({ borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16 }));
+  expect(style).toEqual(expect.objectContaining({ borderRadius: radius.input, paddingVertical: 14, paddingHorizontal: 16 }));
   expect(style.boxShadow).toBeUndefined();
 });
 
@@ -45,7 +46,7 @@ test('StatusCard card variant uses radius.card, padding 12 16, shadow.card', asy
     <StatusCard testID="sc" variant="card" title="Verbinding" chip={{ label: 'ok · 42 ms', status: 'fine' }} meta="Kompas.Api 0.8 · laatste sync 14:02" />
   );
   const style = getByTestId('sc').props.style[0];
-  expect(style).toEqual(expect.objectContaining({ borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16 }));
+  expect(style).toEqual(expect.objectContaining({ borderRadius: radius.card, paddingVertical: 12, paddingHorizontal: 16 }));
   expect(style.boxShadow).toBeDefined();
 });
 

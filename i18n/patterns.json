@@ -335,6 +335,21 @@
     "ar": "(function)"
   },
   {
+    "source": "/^(€ [\\d.,]+) per dag gemiddeld$/",
+    "en": "$1 per day on average",
+    "ar": "$1 في اليوم في المتوسط"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per dag$/",
+    "en": "$1 per day",
+    "ar": "$1 في اليوم"
+  },
+  {
+    "source": "/^nog (\\d+) dagen$/",
+    "en": "$1 days left",
+    "ar": "متبقٍ $1 يومًا"
+  },
+  {
     "source": "/^(\\d+)× gekocht$/",
     "en": "$1× bought",
     "ar": "$1× مشتراة"

@@ -1,3 +1,4 @@
+import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
@@ -33,6 +34,9 @@ export interface InsightsModel {
   online: { cents: number; pct: number; breakdown: string };
   leaks: LeaksModel['rows'];
   health: HealthCardModel[];
+  // Trend card: the last twelve cycles' variable spend in euros, its median line and the month axis
+  // (Dutch source labels, translated at render like InsightsCategory's). Null without history.
+  trend: { values: number[]; max: number; median: number; axisStartNl: string; axisEndNl: string } | null;
 }
 
 export interface InsightsInput {
@@ -87,6 +91,9 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: tr(i.analytics.online.breakdown, i.lang) },
     leaks,
     health,
+    trend: i.analytics.variable12.length
+      ? { values: i.analytics.variable12, max: i.analytics.variableMax, median: i.analytics.variableMedian, axisStartNl: rawMonthYear(i.cycle.end, i.analytics.variable12.length - 1), axisEndNl: rawMonthYear(i.cycle.end) }
+      : null,
   };
 }
 

@@ -35,6 +35,16 @@ export const daysAgo = (n: number, lang?: Lang) => tr(`${n} dagen geleden`, lang
 export const expiresInDays = (n: number, lang?: Lang) => tr(`verloopt over ${n} dagen`, lang);
 export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'beslis' : 'Beslis'} over ${n} dagen`, lang);
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`Nog ${n} dagen tot salaris. Vaste lasten zijn gedekt.`, lang);
+// kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
+export const perDayAverage = (amount: string, lang?: Lang) => tr(`${amount} per dag gemiddeld`, lang);
+export const perDay = (amount: string, lang?: Lang) => tr(`${amount} per dag`, lang);
+export const daysLeftLower = (n: number, lang?: Lang) => tr(`nog ${n} dagen`, lang);
+export const todayLower = (lang?: Lang) => tr('vandaag', lang);
+export const paceWord = (status: 'fine' | 'tight', lang?: Lang) => tr(status === 'fine' ? 'op schema' : 'voor op schema', lang);
+// Breakdown's delta sentence ("+ € 120 ten opzichte van vorige periode"); `amount` is already signed.
+export const deltaVsLastPeriod = (amount: string, lang?: Lang) => `${tr(amount, lang)} ${tr('ten opzichte van vorige periode', lang)}`;
+// The two wrap items of `.fig .m`: "€ 680 van € 1.830" and "betaald".
+export const paidOf = (paid: string, total: string, lang?: Lang): [string, string] => [tr(`${paid} van ${total}`, lang), tr('betaald', lang)];
 export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
 export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);
 // dayLabel is the Dutch day label from formatDay()/relativeDay() (src/lib/dates.ts), e.g. "24 sep" —

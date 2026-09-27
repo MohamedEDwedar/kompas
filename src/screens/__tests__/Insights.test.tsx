@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Insights } from '../Insights';
 import { useInsights, type InsightsModel } from '@/hooks/useInsights';
@@ -43,6 +44,7 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
       { value: '75 %', label: 'Fixed costs', meaning: 'share of income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 74, 75, 75, 75], colorKey: 'wonen' },
       { value: '18 %', label: 'Discretionary', meaning: 'share of income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 21, 19, 18], colorKey: 'uiteten' },
     ],
+    trend: { values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStartNl: "okt '25", axisEndNl: "sep '26" },
     ...overrides,
   };
 }
@@ -72,13 +74,14 @@ test('renders the headline, tab-root testID and section links', async () => {
   const { getByTestId, getByText } = await renderScreen(baseModel());
   expect(getByTestId('screen-insights')).toBeTruthy();
   expect(getByText('€ 642')).toBeTruthy();
-  expect(getByText('+ € 120')).toBeTruthy();
+  expect(getByText('+ € 120 compared with last period')).toBeTruthy();
 });
 
 test('bar pairs render in the model order (Staples, Eating out, Delivery)', async () => {
   const { getAllByText } = await renderScreen(baseModel());
   const found = getAllByText(/^(Staples|Eating out|Delivery)$/).map((el) => el.children[0]);
-  expect(found).toEqual(['Staples', 'Eating out', 'Delivery']);
+  // Once in the Breakdown legend, then once in the bar pairs: both in model order.
+  expect(found).toEqual(['Staples', 'Eating out', 'Delivery', 'Staples', 'Eating out', 'Delivery']);
 });
 
 test('leak preview renders the first three rows in the model order', async () => {
@@ -98,7 +101,23 @@ test('health figure renders the four cards in the model order', async () => {
 test('in Arabic the delta chip and donut centre keep their amounts in reading order', async () => {
   useSession.setState({ lang: 'ar' });
   mockUseInsights.mockReturnValue({ data: baseModel() });
-  const { getByText } = await render(<Insights />);
-  expect(getByText('⁦+ € 120⁩')).toBeTruthy();
-  expect(getByText('⁦€ 312⁩')).toBeTruthy();
+  const { getByText, getAllByText } = await render(<Insights />);
+  expect(getByText(/^⁦\+ € 120⁩ /)).toBeTruthy();
+  // The donut centre is a display-face figure (LtrText, direction ltr) since 24 Sep 2026: no isolate needed.
+  for (const el of getAllByText('€ 312')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
+});
+
+// Redesign (prototype insights.html, 24 Sep 2026): a Breakdown card of every budget, then the Trend card.
+test('Breakdown ranks every budget under the period total; Trend shows twelve bars with the median chip', async () => {
+  const { getByTestId, getAllByTestId, getByText } = await renderScreen(baseModel());
+  expect(getByTestId('breakdown')).toBeTruthy();
+  expect(getAllByTestId('breakdown-row')).toHaveLength(3);
+  expect(getByText('This period')).toBeTruthy();
+  expect(getByText('median € 594')).toBeTruthy();
+  expect(getByText("Oct '25")).toBeTruthy();
+});
+
+test('no Trend card without history', async () => {
+  const { queryByText } = await renderScreen(baseModel({ trend: null }));
+  expect(queryByText('Trend')).toBeNull();
 });

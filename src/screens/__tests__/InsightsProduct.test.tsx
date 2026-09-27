@@ -1,4 +1,6 @@
 import { render, fireEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { color } from '@theme';
 import { InsightsProduct } from '../InsightsProduct';
 import { useProduct, type ProductModel } from '@/hooks/useProduct';
 import { useSession } from '@/state/session';
@@ -72,4 +74,23 @@ test('the text link opens the item-edit sheet, not a Button (controller ruling 4
 test('the sparkline is pinned to the boodschappen category colour (ruling AD: prototype spark() dedupe fix)', async () => {
   await renderScreen();
   expect(mockSparkline.mock.calls[0][0]).toEqual(expect.objectContaining({ color: categoryColor('boodschappen') }));
+});
+
+// prototype `.kv .k` is ink-2 and the `.t-meta` value ink; `.barpair .amt b` is 14 px (redesign, 24 Sep 2026).
+test('pattern keys are ink-2 with ink values, and store prices are 14 px', async () => {
+  const { getByText } = await renderScreen();
+  const style = (t: string) => StyleSheet.flatten(getByText(t).props.style);
+  expect(style('Bought').color).toBe(color.light['ink-2']);
+  expect(style('6× this period · usually Saturday').color).toBe(color.light.ink);
+  expect(style('€ 1,99').fontSize).toBe(14);
+});
+
+// Windows visual gate (insights-product): `.kv{align-items:baseline}` puts the sm chips 10 px (title row) and
+// 11 px (amount row) below their row tops, and the correction link is a 48 px `.btn.text` with centred text.
+test('header chips sit on their text baselines; the correction link is a 48 px button', async () => {
+  const { getByTestId } = await renderScreen();
+  const off = (id: string) => (StyleSheet.flatten((getByTestId(id).props as { style: object }).style) as { marginTop?: number }).marginTop;
+  expect(off('product-sub-chip')).toBe(10);
+  expect(off('product-delta-chip')).toBe(11);
+  expect((StyleSheet.flatten(getByTestId('product-correct').props.style) as { minHeight?: number }).minHeight).toBe(48);
 });

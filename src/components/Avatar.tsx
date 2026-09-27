@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
-import { useTheme, categoryColor, tint } from '@/lib/theme';
+import { useTheme, categoryColor, tint, mix } from '@/lib/theme';
 import { color as palette } from '@theme';
 export function initials(name: string): string {
   return name.replace(/[·,].*$/, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -10,10 +10,10 @@ export function initials(name: string): string {
 export function Avatar({ initials: text, categoryKey, income, neutral }: { initials: string; categoryKey?: string | null; income?: boolean; neutral?: string }) {
   const { color, size } = useTheme();
   const c = categoryKey ? categoryColor(categoryKey) : neutral ?? color['ink-2'];
-  const fg = income ? palette.light['on-brand'] : c; // prototype .avatar.income is always white
+  const fg = income ? palette.light['on-brand'] : mix(c, color.ink, 0.7); // prototype .avatar.income is always white
   const bg = income ? categoryColor('inkomen') : tint(c, 0.14);
   return (
-    <View style={{ width: size.avatar, height: size.avatar, borderRadius: 13, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size.avatar, height: size.avatar, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Txt style="small" weight="600" color={fg} textStyle={{ fontSize: 13, lineHeight: 13, letterSpacing: 0.26 }}>{text}</Txt>
     </View>
   );

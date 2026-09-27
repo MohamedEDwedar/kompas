@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native';
+import { tint } from '@/lib/theme';
 import { render } from '@testing-library/react-native';
 import { sparkPoints } from '../Sparkline';
 import { Donut } from '../Donut';
@@ -42,14 +44,14 @@ test('the donut ring never mirrors in RTL', async () => {
 test('cycle bars scale heights against max and mark the current cycle', async () => {
   const { getAllByTestId } = await render(<CycleBars values={[310, 620]} max={620} currentIndex={1} currentColor="#000" />); // eslint-disable-line design
   const bars = getAllByTestId('cycle-bar');
-  expect(bars[0].props.style).toEqual(expect.objectContaining({ height: '50%', opacity: 0.55 }));
-  expect(bars[1].props.style).toEqual(expect.objectContaining({ height: '100%', opacity: 1 }));
+  expect(StyleSheet.flatten(bars[0].props.style)).toEqual(expect.objectContaining({ height: '50%', backgroundColor: tint(color.light.brand, 0.24) }));
+  expect(StyleSheet.flatten(bars[1].props.style)).toEqual(expect.objectContaining({ height: '100%' }));
 });
-test('the current cycle bar draws its two-stop gradient; the others use the brand gradient', async () => {
+test('the current cycle bar draws its two-stop gradient; the others are flat brand at 24 %', async () => {
   const { getAllByTestId } = await render(<CycleBars values={[310, 620]} max={620} currentIndex={1} currentColor={category.light.boodschappen} currentColorEnd={category.light['boodschappen-deep']} />);
   const bars = getAllByTestId('cycle-bar');
   expect(bars[1].props.colors).toEqual([category.light.boodschappen, category.light['boodschappen-deep']].map((x) => processColor(x)));
-  expect(bars[0].props.colors).toEqual([color.light['hero-2'], color.light['brand-deep']].map((x) => processColor(x)));
+  expect(bars[0].props.colors).toBeUndefined();
 });
 test('cycle bars render the median and reference lines when given', async () => {
   const { getByTestId } = await render(
@@ -83,4 +85,10 @@ test('MonthStrip colours the dot by on/income, and leaves off months on the rule
   const { getAllByTestId } = await render(<MonthStrip months={[{ label: 'jan', on: false }, { label: 'feb', on: true }, { label: 'mrt', on: true, income: true }]} />);
   const dots = getAllByTestId('month-dot').map((el) => el.props.style.backgroundColor);
   expect(new Set(dots).size).toBe(3); // off, on, on+income are all visually distinct
+});
+
+// `.bar-share{width:64px}` since the 24 Sep 2026 redesign.
+test('BarShare is a 64 px track', async () => {
+  const { getByTestId } = await render(<BarShare fraction={0.5} />);
+  expect(StyleSheet.flatten(getByTestId('barshare-fill').parent!.props.style).width).toBe(64);
 });

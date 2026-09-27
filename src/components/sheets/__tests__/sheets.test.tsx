@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { OverlayHost } from '../../OverlayHost';
 import { withSafeArea } from '@/test-utils/safeArea';
@@ -69,6 +70,9 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
     banners: [],
     showReview: false,
     paydayBanner: false,
+    daily: null,
+    balanceSeries: [],
+    liabilityParts: [],
     ...overrides,
   };
 }
@@ -300,6 +304,8 @@ test('Accounts lists every account with its balance and totals the in-budget one
   // Triage #14: the prototype's sub lines — the balance day, and the savings goal with its own words.
   expect(getByText('NL•• •••• 1234 · yesterday')).toBeTruthy();
   expect(getByText('NL•• •••• 5678 · savings goal Buffer')).toBeTruthy();
+  // In Manrope the savings line no longer fits on one line; the prototype wraps it (sh-accounts, 24 Sep 2026).
+  expect(getByText('NL•• •••• 5678 · savings goal Buffer').props.numberOfLines).toBeUndefined();
   expect(getByText('not counted')).toBeTruthy();
   expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Manage accounts'));
@@ -544,4 +550,19 @@ test('AiTest shows the 94% score, the misclassified rows, and Close', async () =
   expect(getByText('Other → expected Transport')).toBeTruthy();
   await fireEvent.press(getByText('Close'));
   expect(useOverlay.getState().sheet).toBeNull();
+});
+
+// prototype 5b-extra-sheets.html sh-provider: `<div class="sticky btn-row" style="margin-top:0">` — unlike
+// Cash/Check, this sticky row has no extra 16 px above it.
+test('ProviderPicker sticky buttons sit right under the sticky padding (no btn-row margin)', async () => {
+  const { getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
+  expect(StyleSheet.flatten(getByTestId('provider-actions').props.style).marginTop).toBe(0);
+});
+
+// Visual gate (sh-ai-test): the chip sits on the amount's baseline, 11 px below the score row's top.
+test('AiTest drops its status chip onto the score baseline', async () => {
+  useSession.setState({ demo: true });
+  const { getByTestId } = await renderSheet(<AiTest />);
+  const chipBox = getByTestId('ai-score').children[1] as unknown as { props: { style: object } };
+  expect((StyleSheet.flatten(chipBox.props.style) as { marginTop?: number }).marginTop).toBe(11);
 });

@@ -42,7 +42,8 @@ ts += `} as const;
 const F = tokens.font || {};
 ts += `export const font = { family: '${F.sans?.$value || 'IBM Plex Sans'}', familyArabic: '${F['sans-ar']?.$value || 'IBM Plex Sans Arabic'}', display: '${F.display?.$value || F.sans?.$value || 'IBM Plex Sans'}', displayArabic: '${F['display-ar']?.$value || F['sans-ar']?.$value || 'IBM Plex Sans Arabic'}' } as const;\n\n`;
 ts += `export const text = {\n`;
-for (const [k, v] of Object.entries(tokens.text)) ts += `  '${k}': { fontSize: ${px(v.$value.fontSize)}, lineHeight: ${px(v.$value.lineHeight)}, fontWeight: '${v.$value.fontWeight}' as const, letterSpacing: ${v.$value.letterSpacing === 'normal' ? 0 : px(v.$value.letterSpacing)} },\n`;
+// role: 'display' styles are set in font.display (Fraunces) — kompas-ui-spec.md §2.2 — the rest in font.family.
+for (const [k, v] of Object.entries(tokens.text)) ts += `  '${k}': { fontSize: ${px(v.$value.fontSize)}, lineHeight: ${px(v.$value.lineHeight)}, fontWeight: '${v.$value.fontWeight}' as const, letterSpacing: ${v.$value.letterSpacing === 'normal' ? 0 : px(v.$value.letterSpacing)}, role: '${v.$value.role === 'display' ? 'display' : 'sans'}' as const },\n`;
 ts += `} as const;\n\n`;
 // Shadows per theme, like colours: light is the token's $value, dark its $extensions.dark (extract.mjs keeps the
 // prototype's [data-theme="dark"] shadows there); a token with no dark variant uses the light one in both.

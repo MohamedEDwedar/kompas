@@ -15,7 +15,7 @@ export function Verdict({ word, lines }: { word: 'fits' | 'tight' | 'notNow'; li
   const { fg, bg } = statusColor(WORD_STATUS[word]);
   return (
     <View testID="verdict" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: 20, padding: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: bg }}>
-      <Txt weight="700" color={fg} textStyle={{ fontSize: 22, lineHeight: 28 }}>{t(WORD_ID[word], lang)}</Txt>
+      <Txt style="title" color={fg} textStyle={{ fontSize: 26, lineHeight: 30, letterSpacing: 0 }}>{t(WORD_ID[word], lang)}</Txt>
       {lines.map((line, i) => (
         <Txt key={i} color={i === lines.length - 1 ? color['ink-2'] : color.ink} textStyle={{ fontSize: 15, marginTop: 4 }}>{line}</Txt>
       ))}

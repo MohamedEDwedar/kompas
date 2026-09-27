@@ -20,15 +20,18 @@ export function sparkPoints(pts: number[], w: number, h: number): { line: string
   return { line, area: `${p[0][0].toFixed(1)},${h} ${line} ${last[0].toFixed(1)},${h}`, last: { x: last[0], y: last[1] } };
 }
 
-export function Sparkline({ points, width = 80, height = 28, color, fill = true }: { points: number[]; width?: number; height?: number; color: string; fill?: boolean }) {
+// `box`: the displayed size when it differs from the drawing's own width × height — `.spark{width:80px;
+// height:28px}` shows spark(pts,120,36) scaled into 80 × 28 (the SVG's default xMidYMid meet).
+export function Sparkline({ points, width = 80, height = 28, color, fill = true, box }: { points: number[]; width?: number; height?: number; color: string; fill?: boolean; box?: { width: number; height: number } }) {
   const { color: c } = useTheme();
   // No series yet (non-demo, final review I2): draw nothing rather than index an empty point list.
-  if (!points.length) return <View style={{ width, height }} />;
+  const shown = box ?? { width, height };
+  if (!points.length) return <View style={{ width: shown.width, height: shown.height }} />;
   const { line, area, last } = sparkPoints(points, width, height);
   return (
     // direction: 'ltr' — a trend line reads left-to-right (oldest to newest) regardless of app
     // language, same reasoning as MoneyText's digit isolation.
-    <View style={{ width, height, direction: 'ltr' }}>
+    <View testID="sparkline" style={{ width: shown.width, height: shown.height, direction: 'ltr' }}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         {fill && <Polygon points={area} fill={color} opacity={0.14} />}
         <Polyline points={line} stroke={color} strokeWidth={1.75} fill="none" strokeLinecap="round" strokeLinejoin="round" />

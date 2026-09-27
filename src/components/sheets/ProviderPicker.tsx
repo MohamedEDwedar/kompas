@@ -87,10 +87,9 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
   }
 
   useSheetSticky(
-    // prototype/parts/5-sheets.html's `.sticky btn-row` — Sheet.tsx's own wrapper already supplies the
-    // sticky's 16px padding-top; `.btn-row{margin-top:16px}` is a second, additive 16px (Cash.tsx/Check.tsx
-    // carry the same comment).
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
+    // prototype/parts/5b-extra-sheets.html sh-provider: `.sticky btn-row` with an inline `margin-top:0` —
+    // only Sheet.tsx's 16px sticky padding-top, not the extra 16px Cash.tsx/Check.tsx's btn-row carries.
+    <View testID="provider-actions" style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
       <View style={{ flex: 1 }}>
         <Button label={t('opslaan', lang)} variant="primary" onPress={save} />
       </View>

@@ -14,7 +14,7 @@ export function Txt({ style = 'body', color, weight, numeric, textStyle, childre
   // prototype/parts/1-head.html's RTL rules bump only body/meta text by 1px (16->17, 14->15);
   // title/section/small/amount styles are untouched.
   const rtlBump = lang === 'ar' && (style === 'body' || style === 'meta') ? 1 : 0;
-  const flat = StyleSheet.flatten<TextStyle>([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w), color: color ?? c.ink }, lang === 'ar' && { direction: 'rtl' as const }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] as TextStyle['fontVariant'] }, textStyle]);
+  const flat = StyleSheet.flatten<TextStyle>([{ fontSize: t.fontSize + rtlBump, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontFamily: fontFamily(lang, w, t.role, numeric), color: color ?? c.ink }, lang === 'ar' && { direction: 'rtl' as const }, numeric && { fontVariant: ['tabular-nums', 'lining-nums'] as TextStyle['fontVariant'] }, textStyle]);
   // prototype/parts/9-i18n.html:56 — t() LTR-isolates every amount in every Arabic text node. In an RTL
   // paragraph a bare "+ € 6" otherwise reorders to "6 € +". Strings that went through tr()/t() are already
   // isolated (isolateAmounts is idempotent); LtrText/MoneyText override to ltr and need none.

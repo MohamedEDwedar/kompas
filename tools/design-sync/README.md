@@ -68,7 +68,11 @@ from the Windows Chromium the references were captured on to push text-heavy scr
 diff threshold with no real regression, and Metro wedges under CI load. `npm ci` there uses
 `--ignore-scripts` — `better-sqlite3` (a devDependency, used by the fixture seeding test) tries to
 build from source on that runner and fails; it ships win32 prebuilds, so skipping install scripts
-is the fix, same as in local worktrees. The `drift` job still runs on `ubuntu-latest`, which builds
+is the fix, same as in local worktrees. References therefore come from Windows Chromium too: the
+`Capture references` workflow (`.github/workflows/capture-references.yml`) runs `npm run capture` on
+`windows-latest` for every pull request that touches `prototype/` (or on demand) and uploads
+`design/reference` as the `references-windows` artifact; commit those files rather than a Linux or
+macOS capture. The `drift` job still runs on `ubuntu-latest`, which builds
 `better-sqlite3` from source fine (Python and build tools are preinstalled there).
 
 ## Review ritual

@@ -20,7 +20,21 @@ export const donut = [
   { key: 'huishouden', label: 'huishouden', cents: 1700, colorKey: 'huishouden' },
 ];
 
+// Redesign (24 Sep 2026, prototype/parts/7-js.html): Today's DayBars, the Saldo sparkline and Insights'
+// Trend card. `daily` is the prototype's DAILY in cents — it sums to the € 642,70 variable spent of §11.2
+// (the demo seed's own transactions don't spread that total over the cycle's days). `balance7` is the
+// balance on the seven days up to yesterday; `variable12` / `variableMedian` the last 12 cycles' variable
+// spend in euros with its median line (Trend card), `variableMax` its chart maximum.
+export const daily = [3120, 1850, 0, 4410, 1290, 940, 5830, 2390, 3560, 0, 1420, 5200, 2640, 890, 4170, 1930, 0, 3090, 10300, 6450, 4790];
+export const balance7 = [221000, 218400, 215100, 209800, 207000, 206100, 205255];
+export const variable12 = [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642];
+export const variableMedian = 594;
+export const variableMax = 700;
+
 // prototype/parts/7-js.html renderInsights() `vals`/`mx` (InsightsCategory's 12-cycle bars).
+// Chat's second demo answer (prototype chat.html): snacks & drink on receipts this period, per store.
+export const snacks = { cents: 7100, stores: [{ label: 'Lidl', cents: 3800 }, { label: 'Albert Heijn', cents: 2200 }, { label: 'Jumbo', cents: 1100 }] };
+
 export const groceries12 = [452, 489, 510, 533, 498, 571, 544, 520, 602, 556, 538, 312];
 export const groceriesMax = 620;
 
@@ -181,6 +195,7 @@ export const productSeries = [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.
 export const demoAnalytics = {
   donut,
   groceries12,
+  snacks,
   groceriesMax,
   stores,
   subcats,
@@ -200,4 +215,9 @@ export const demoAnalytics = {
   online,
   fixedSeries,
   productSeries,
+  daily,
+  balance7,
+  variable12,
+  variableMedian,
+  variableMax,
 };

@@ -1,16 +1,15 @@
 import { View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
 import { Txt } from './primitives/Txt';
 import { MoneyText } from './MoneyText';
 import { Press } from './primitives/Pressable';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
-import { tr, dirOf } from '@/i18n';
-import { useSession } from '@/state/session';
+import { tr } from '@/i18n';
 import { rulerLabel } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
 export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, elapsed, compact, onPress }: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over'; elapsed: number; compact?: boolean; onPress?: () => void }) {
   const { color } = useTheme();
-  const rtl = dirOf(useSession((s) => s.lang)) === 'rtl';
   const cat = categoryColor(categoryKey);
   const pct = status === 'over' ? 100 : Math.min(100, (spentCents / limitCents) * 100);
   const fill = status === 'fine' ? cat : statusColor(status).fg;
@@ -19,11 +18,11 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
   const limitEuros = Math.round(limitCents / 100);
   const a11yLabel = rulerLabel(label, spentEuros, limitEuros, status);
   return (
-    <Press onPress={onPress} style={{ paddingVertical: 10 }} accessibilityLabel={a11yLabel}>
+    <Press onPress={onPress} style={{ paddingVertical: 12 }} accessibilityLabel={a11yLabel}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         {!compact && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: cat }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: cat }} />
             <Txt weight="500">{tr(label)}</Txt>
           </View>
         )}
@@ -42,12 +41,14 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
           )}
         </View>
       </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: track, marginTop: 8 }}>
-        <View testID="ruler-fill" style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 4, backgroundColor: fill }} />
-        {/* prototype/parts/7-js.html:91 `inset-inline-start:<tick>%` + 1-head.html:128 `.phone[dir="rtl"] .ruler .tick
-            {transform:translateX(100%)}`: measured from the inline start, and in RTL shifted one tick width (2px)
-            toward the end. RN transforms never mirror, so the +2 is the same physical shift as the CSS. */}
-        <View testID="ruler-tick" style={{ position: 'absolute', top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: color.ink, start: `${(elapsed * 100).toFixed(1)}%` as `${number}%`, ...(rtl && { transform: [{ translateX: 2 }] }) }} />
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: track, marginTop: 8 }}>
+        <View testID="ruler-fill" style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 5, backgroundColor: fill }} />
+        {/* The pace needle (kompas-ui-spec.md §4 PaceRuler, 24 Sep 2026): the logo's diamond, 9 × 18, centred on
+            the elapsed fraction. `start` + a half-width negative marginStart centres it in both directions
+            (the prototype's translateX(∓50%) per direction). */}
+        <View testID="ruler-tick" style={{ position: 'absolute', top: -4, width: 9, height: 18, start: `${(elapsed * 100).toFixed(1)}%` as `${number}%`, marginStart: -4.5 }}>
+          <Svg width={9} height={18} viewBox="0 0 9 18"><Polygon points="4.5,0 9,9 4.5,18 0,9" fill={color.ink} /></Svg>
+        </View>
       </View>
     </Press>
   );

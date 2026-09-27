@@ -3,9 +3,8 @@ import { View } from 'react-native';
 import { TabScreen } from '@/components/TabScreen';
 import { CycleSelector } from '@/components/CycleSelector';
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
-import { KvRow } from '@/components/KvRow';
-import { MoneyText } from '@/components/MoneyText';
+import { Breakdown } from '@/components/Breakdown';
+import { CycleBars } from '@/components/charts/CycleBars';
 import { SectionHeader } from '@/components/SectionHeader';
 import { BarPair } from '@/components/charts/BarPair';
 import { Donut } from '@/components/charts/Donut';
@@ -20,7 +19,7 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useInsights } from '@/hooks/useInsights';
 import { t, tr } from '@/i18n';
-import { cycleRange, pctOfVariable } from '@/i18n/compose';
+import { cycleRange, deltaVsLastPeriod, pctOfVariable } from '@/i18n/compose';
 import { rawDayMonth } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 
@@ -48,36 +47,57 @@ export function Insights() {
         onNext={() => {}}
       />
 
-      <Card style={{ marginTop: 12, paddingVertical: 14 }}>
-        {/* 4-insights-settings.html:6 `.kv` with only a `.k b` label: KvRow's `bold` slot, no plain `k` text. */}
-        <KvRow bold={t('variabel-deze-periode', lang)} k={null} v={<MoneyText cents={model.variableCents} size="l" whole />} />
-        {/* deltaCents is 0 only outside demo, where there is no previous period yet (final review I2). */}
-        {model.deltaCents !== 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Chip variant="status" status="over" sm label={formatCents(model.deltaCents, { sign: 'plus', whole: true })} />
-            <Txt style="meta" color={color['ink-2']}>{t('ten-opzichte-van-vorige-periode', lang)}</Txt>
-          </View>
-        )}
-      </Card>
+      <Breakdown
+        title={t('verdeling', lang)}
+        // deltaCents is 0 only outside demo, where there is no previous period yet (final review I2).
+        delta={model.deltaCents !== 0 ? deltaVsLastPeriod(formatCents(model.deltaCents, { sign: 'plus', whole: true }), lang) : undefined}
+        centerLabel={t('deze-periode', lang)}
+        totalCents={model.variableCents}
+        items={model.barPairs.map((b) => ({ key: b.key, label: b.label, cents: b.spentCents, color: categoryColor(b.colorKey) }))}
+      />
+
+      {model.trend && (
+        <>
+          <SectionHeader title={t('trend', lang)} link={{ label: t('vergelijk', lang), onPress: () => router.push('/insights/compare') }} />
+          {/* `.card` padding 4 16 12 around `.bars12#trend12` (height 96) and its month axis. The current
+              bar is `.bars12 i.cur`: the groceries gradient (7-js.html renderInsights' duplicate style
+              attribute keeps only the height, so the class colour wins). */}
+          <Card padded={false} style={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 12 }}>
+            <CycleBars
+              values={model.trend.values}
+              max={model.trend.max}
+              currentIndex={model.trend.values.length - 1}
+              currentColor={categoryColor('boodschappen')}
+              currentColorEnd={categoryColor('boodschappen-deep')}
+              median={model.trend.median}
+              medianLabel={tr(`mediaan ${formatCents(model.trend.median * 100, { whole: true })}`, lang)}
+              height={96}
+            />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisStartNl, lang)}</Txt>
+              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisEndNl, lang)}</Txt>
+            </View>
+          </Card>
+        </>
+      )}
 
       <SectionHeader title={t('gepland-vs-werkelijk', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/category/boodschappen') }} />
-      <Card padded={false} style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
-        {model.barPairs.map((b) => (
+      <Card padded={false} style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
+        {model.barPairs.map((b, i) => (
           <BarPair
             key={b.key}
+            divider={i > 0}
             label={b.label}
             color={categoryColor(b.colorKey)}
             plannedFraction={b.plannedFraction}
             actualFraction={b.actualFraction}
             over={b.over}
+            overLabel={b.over ? formatCents(b.spentCents - b.limitCents, { sign: 'plus', whole: true }) : undefined}
             amount={
-              // Same "bold spent + plain van-limit" run as PaceRuler.tsx (7-js.html's own ruler() and
-              // renderInsights() barpair both build this shape) — reused verbatim. `.barpair .amt` is
-              // its own class (not `.t-meta`), so — like `.lbl` in BarPair.tsx — it gets neither the
-              // inherited 24px line-height nor the Arabic 15px bump; both pinned explicitly here.
+              // `.barpair .amt`: 14/20 ink-2 with the spent amount bold in ink.
               <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <LtrText style="meta" weight="600" color={color.ink} textStyle={{ lineHeight: 24, fontSize: 14 }}>{formatCents(b.spentCents, { whole: true })}</LtrText>
-                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24, fontSize: 14 }}>{` ${tr(`van ${formatCents(b.limitCents, { whole: true })}`, lang)}`}</Txt>
+                <LtrText style="meta" weight="600" color={color.ink} textStyle={{ lineHeight: 20, fontSize: 14 }}>{formatCents(b.spentCents, { whole: true })}</LtrText>
+                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 20, fontSize: 14 }}>{` ${tr(`van ${formatCents(b.limitCents, { whole: true })}`, lang)}`}</Txt>
               </View>
             }
           />

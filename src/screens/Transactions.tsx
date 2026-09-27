@@ -9,11 +9,14 @@ import { List } from '@/components/List';
 import { TransactionRow, type TxRowModel } from '@/components/TransactionRow';
 import { Txt } from '@/components/primitives/Txt';
 import { LtrText } from '@/components/primitives/LtrText';
-import { useTheme } from '@/lib/theme';
+import { PeriodBar } from '@/components/PeriodBar';
+import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useTransactions } from '@/hooks/useTransactions';
-import { t } from '@/i18n';
-import { tabBadge, nothingFoundFor } from '@/i18n/compose';
+import { useToday } from '@/hooks/useToday';
+import { t, tr } from '@/i18n';
+import { tabBadge, nothingFoundFor, perDayAverage, todayLower } from '@/i18n/compose';
+import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 
 interface DayGroup { label: string; subtotalCents: number; rows: TxRowModel[] }
@@ -47,6 +50,9 @@ export function Transactions() {
   const state = useSession((s) => s.state);
   const { color, space } = useTheme();
   const { data: rows } = useTransactions();
+  // PeriodBar (kompas-ui-spec.md §4): the cycle's day bars and budget spend, from the Today model.
+  const { data: today } = useToday();
+  const period = today?.cycle && today.daily ? { cycle: today.cycle, daily: today.daily } : null;
   const [query, setQuery] = useState('');
   const { review } = useLocalSearchParams<{ review?: string }>();
   const [reviewOnly, setReviewOnly] = useState(review === '1');
@@ -96,23 +102,38 @@ export function Transactions() {
       ) : rows === undefined ? null : groups.length === 0 ? (
         <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
       ) : (
-        groups.map((g) => (
+        <>
+        {period && (
+          <PeriodBar
+            valuesCents={period.daily.valuesCents}
+            days={period.cycle.days}
+            allowanceCents={period.daily.allowanceCents}
+            totalCents={period.daily.totalCents}
+            averageLabel={perDayAverage(formatCents(period.daily.averageCents, { whole: true }), lang)}
+            startLabel={formatDay(period.cycle.start, lang)}
+            todayLabel={todayLower(lang)}
+            endLabel={formatDay(period.cycle.end, lang)}
+            items={(today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: tr(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }))}
+          />
+        )}
+        {groups.map((g) => (
           <View key={g.label}>
-            {/* prototype/parts/1-head.html:227-228 .day-head: 13px/500/ink-2, padding 20 4 6 (first: 8
+            {/* prototype/parts/1-head.html .day-head: 13px/500/ink-2, padding 20 4 8 (first: 8
                 top). No line-height is set on `.day-head` itself, so it inherits `.phone`'s 24px
                 (a length, not a unitless multiplier) rather than scaling with the 13px font — task-9
                 fix-round-4: 18 here made every day-head (and so every row below it) 6px short. */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 8 }}>
               <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{g.label}</Txt>
               {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
             </View>
-            <List>
+            <List card>
               {g.rows.map((tx) => (
                 <TransactionRow key={tx.id} tx={tx} onPress={() => openRow(tx)} hideDate />
               ))}
             </List>
           </View>
-        ))
+        ))}
+        </>
       )}
     </TabScreen>
   );

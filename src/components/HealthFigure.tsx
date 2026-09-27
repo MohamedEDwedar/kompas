@@ -14,7 +14,7 @@ export function HealthFigure({ items }: { items: { value: string; label: string;
         <View key={i} style={[{ flexBasis: '48%', flexGrow: 1, backgroundColor: color.sheet, borderRadius: radius.card, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: 3, borderTopColor: item.color }, boxShadow(shadow.card)]}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {/* `.phone[dir="rtl"] .health .n{direction:ltr;unicode-bidi:isolate}` — the figure never mirrors. */}
-            <LtrText weight="600" textStyle={{ fontSize: 26, lineHeight: 32 }}>{item.value}</LtrText>
+            <LtrText style="figure" textStyle={{ fontSize: 28, lineHeight: 32 }}>{item.value}</LtrText>
             <Arrow dir={item.glyph} tone={item.tone} />
           </View>
           <Txt style="meta" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{item.label}</Txt>

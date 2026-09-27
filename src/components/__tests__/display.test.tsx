@@ -288,3 +288,27 @@ test('slider field does not invert in LTR but inverts in RTL', async () => {
 
   await act(async () => { useSession.setState({ lang: prevLang }); });
 });
+
+// Since the font change (Manrope / Noto Sans Arabic, 24 Sep 2026) CSS `normal` line height measures
+// 19 / 17 px at 14 / 12 px in Latin and 29 / 25 px in Arabic (live prototype, fonts loaded).
+test('table text uses the new fonts\' normal line heights', async () => {
+  const table = <Table head={['Categorie', 'Nibud']} rows={[[{ text: 'Boodschappen' }, { text: '€ 420' }]]} />;
+  const lh = (el: { props: Record<string, unknown> }) => (StyleSheet.flatten(el.props.style as object) as { lineHeight?: number }).lineHeight;
+  useSession.setState({ lang: 'en' });
+  const en = await render(table);
+  expect(lh(en.getByText('Categorie'))).toBe(17);
+  expect(lh(en.getByText('Boodschappen'))).toBe(19);
+  useSession.setState({ lang: 'ar' });
+  const ar = await render(table);
+  expect(lh(ar.getAllByText(/.+/)[0])).toBe(25);
+  useSession.setState({ lang: 'en' });
+});
+
+// `.spark{width:80px;height:28px}`: the prototype draws spark(pts,120,36) into an 80 × 28 box, and the `.kv`
+// row is 34 px (the amount 2 px down, the arrow 8 px under it) with the title straight after.
+test('HealthBlock scales its 120 × 36 sparkline into 80 × 28 and lays the value row out at 34 px', async () => {
+  const { getByTestId } = await render(<HealthBlock value="6 %" glyph="up" tone="up" title="Spaarquote" meaning="m" points={[1, 2, 3]} color={color.light.brand} />);
+  const box = StyleSheet.flatten(getByTestId('sparkline').props.style) as { width?: number; height?: number };
+  expect([box.width, box.height]).toEqual([80, 28]);
+  expect((StyleSheet.flatten(getByTestId('health-value').props.style) as { marginTop?: number }).marginTop).toBe(2);
+});

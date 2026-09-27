@@ -21,15 +21,12 @@ export type Cell = { text: string; tone?: 'ink' | 'ink-2' | 'tight' | 'fine' | '
 //
 // `.tbl{font-size:14px}` / `.tbl th{font-size:12px}` set only font-size, not line-height — unlike
 // `.t-meta`/`.t-small` (14/20, 12/16), which this table does NOT use. The inherited line-height is CSS
-// `normal`, which depends on the loaded font's own metrics (task-8-brief.md: verified live against the
-// prototype via getComputedStyle): IBM Plex Sans measures 18px at 14px / 15px at 12px (a 1000px probe
-// gives an exact 1.3 ratio, rounded to whole pixels at small sizes), but IBM Plex Sans Arabic — loaded
-// for `lang==='ar'` — measures 21px / 18px (its own, taller, ratio). Using the meta/small tokens' 20/16
-// made every table row ~2.5px taller than the reference in en/nl; using the Latin 18/15 unconditionally
-// left ar ~2.5-3px short per row instead — same compounding-down-the-column failure, opposite sign.
+// `normal`, which depends on the loaded font's own metrics (measured live against the prototype with
+// the fonts loaded): Manrope gives 19px at 14px / 17px at 12px, Noto Sans Arabic (lang==='ar') 29px /
+// 25px. Using the meta/small tokens' 20/16 instead would make every row drift against the reference.
 function normalLineHeight(fontSize: 14 | 12, lang: string): number {
-  if (lang === 'ar') return fontSize === 14 ? 21 : 18;
-  return fontSize === 14 ? 18 : 15;
+  if (lang === 'ar') return fontSize === 14 ? 29 : 25;
+  return fontSize === 14 ? 19 : 17;
 }
 
 type OnLayout = (e: LayoutChangeEvent) => void;
