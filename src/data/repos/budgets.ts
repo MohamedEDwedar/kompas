@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { budgets, categories, referenceBudgets, transactions } from '../schema';
+import { budgets, cashLog, categories, referenceBudgets, transactions } from '../schema';
 import { getSetting } from './settings';
 import { DISCRETIONARY_KEYS, PROPOSED_CENTS } from '../demo/proposal';
 
@@ -46,6 +46,10 @@ export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd:
     )
     .groupBy(transactions.categoryId);
   const spentByCategory = new Map(spendRows.map((r) => [r.categoryId, r.spentCents]));
+  // Phase 6b (§15.14): cash noted by hand counts in its own category.
+  const cashRows = await db.select({ categoryId: cashLog.categoryId, cents: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) })
+    .from(cashLog).where(and(gte(cashLog.spentAt, cycleStart), lte(cashLog.spentAt, `${cycleEnd}T23:59:59`))).groupBy(cashLog.categoryId);
+  for (const c of cashRows) spentByCategory.set(c.categoryId, (spentByCategory.get(c.categoryId) ?? 0) + c.cents);
 
   // F17 (Phase 3): the Nibud line comes from reference_budgets for the owner's household type (default
   // single), falling back to the budget row's own reference.

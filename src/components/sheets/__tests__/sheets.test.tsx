@@ -310,13 +310,6 @@ test('in demo the plan edit sheets keep the prototype values', async () => {
 });
 
 // Closeout C: nothing stores a cash entry yet, so outside demo Save never claims one.
-test('outside demo Cash Save closes and says "Not available yet", not "Cash recorded"', async () => {
-  const { getByText } = await renderSheet(<Cash />);
-  await fireEvent.press(getByText('Save'));
-  expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Not available yet');
-});
-
 test('Accounts lists every account with its balance and totals the in-budget ones', async () => {
   // The fixed demo clock (DEMO_NOW, 13 Sep), not the wall clock: the balance day then reads "yesterday".
   useSession.setState({ demo: true, state: null });

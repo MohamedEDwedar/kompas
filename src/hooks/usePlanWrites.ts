@@ -3,6 +3,7 @@ import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { deactivateContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
 import { addWish, decideWish } from '@/data/repos/wishlist';
+import { addCashLog } from '@/data/repos/cashLog';
 import { categories, wishlist } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
@@ -59,4 +60,11 @@ export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outc
   const next = await decideWish(db, v.id, v.outcome, new Date());
   await afterAlertInputChange(db);
   return next;
+});
+
+// Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
+export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {
+  const [cat] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, v.categoryKey));
+  if (!cat) throw new Error(`unknown category ${v.categoryKey}`);
+  return addCashLog(db, { amountCents: v.amountCents, categoryId: cat.id, note: v.note, source: 'manual' }, new Date());
 });

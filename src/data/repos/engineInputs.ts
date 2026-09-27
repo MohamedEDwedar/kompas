@@ -43,6 +43,11 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(inCycle(cycle), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
   const [cash] = await db.select({ v: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) }).from(cashLog).where(and(gte(cashLog.spentAt, cycle.start), lte(cashLog.spentAt, `${cycle.end}T23:59:59`)));
+  // §15.14: once the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable
+  // spend — the logs say where the cash went; without logs the withdrawal is the only trace and stays.
+  const [atm] = cash?.v ? await db.select({ v: sql<number>`coalesce(-sum(${transactions.amountCents}), 0)`.mapWith(Number) }).from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(and(inCycle(cycle), eq(categories.key, 'contant'), isNull(transactions.commitmentId))) : [];
   // Phase 6b (§15.5): a wish marked "Gekocht" this cycle whose debit has not arrived yet is spent already.
   const [boughtWishes] = await db.select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) }).from(wishlist)
     .where(and(eq(wishlist.status, 'bought'), isNull(wishlist.transactionId), gte(wishlist.decidedAt, cycle.start), lte(wishlist.decidedAt, `${cycle.end}T23:59:59`)));
@@ -56,7 +61,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     receivedIncomeCents: received?.v ?? 0,
     provisionsMonthlyCents: plan.provisionsMonthlyCents,
     savingsTargetCents: plan.savingsMonthlyCents,
-    variableSpentCents: Math.max(0, variable?.v ?? 0),
+    variableSpentCents: Math.max(0, (variable?.v ?? 0) - (atm?.v ?? 0)),
     cashCents: cash?.v ?? 0,
     pendingPurchasesCents: boughtWishes?.v ?? 0, // + pay-later purchases with Phase 6c
     liabilitiesCents: plan.liabilitiesOutstandingCents,

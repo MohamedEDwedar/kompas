@@ -10,6 +10,9 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
+import { useCategories } from '@/hooks/useCategories';
+import { useAddCash } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
@@ -22,27 +25,47 @@ import { useActionToast } from '@/hooks/useActionToast';
 const CASH_CATEGORY_KEYS = ['boodschappen', 'koffie', 'uiteten', 'vervoer', 'overig'];
 
 // Sheet/Cash: amount, that category filter (Boodschappen pressed by default, matching the prototype),
-// an optional note. Demo mode: Save only closes the sheet and toasts.
+// an optional note. Demo mode: Save only closes the sheet and toasts. Outside demo (Phase 6b, §15.14) the five
+// come from the taxonomy (a cash category needs no budget) and Save notes the purchase as variable spend.
 export function Cash() {
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
-  // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
+  const { closeSheet, showToast: toast } = useOverlay();
   const showToast = useActionToast();
+  const add = useAddCash();
   const { data: model } = useToday();
-  const allCategories = model?.categories ?? [];
+  const { data: taxonomy } = useCategories();
+  const allCategories = demo
+    ? model?.categories ?? []
+    : (taxonomy ?? []).map((c) => ({ categoryKey: c.key, label: c.label }));
   const categories = CASH_CATEGORY_KEYS.flatMap((key) => allCategories.filter((c) => c.categoryKey === key));
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [categoryKey, setCategoryKey] = useState('boodschappen');
   const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { closeSheet(); showToast(t('contant-genoteerd', lang)); }} />);
+  async function onSave() {
+    if (demo) { closeSheet(); return showToast(t('contant-genoteerd', lang)); }
+    if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    closeSheet();
+    try {
+      await add.mutateAsync({ amountCents, categoryKey, note: note.trim() || null });
+      toast(t('contant-genoteerd', lang));
+    } catch (e) {
+      log.error('cash.add failed', String(e));
+      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+    }
+  }
+
+  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
       <Txt style="title">{t('contant', lang)}</Txt>
       <View style={{ marginTop: 16 }}>
-        <AmountInput valueCents={amountCents} onChange={setAmountCents} />
+        <AmountInput valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
+        {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('categorie', lang)}</Txt>
