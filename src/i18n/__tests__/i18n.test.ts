@@ -225,6 +225,8 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'en'), '2 income'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'en'), 'Sender added, 6 orders read'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'en'), 'Sender added, 3 orders read'],
+  ['senderAdded any count', () => compose.senderAdded(12, 'en'), 'Sender added, 12 orders read'],
+  ['senderAdded one', () => compose.senderAdded(1, 'en'), 'Sender added, 1 order read'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],
@@ -390,6 +392,8 @@ test.each([
   ['incomeCount (demo)', () => compose.incomeCount(2, 'ar'), '2 دخل'],
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت 6 طلبات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت 3 طلبات'],
+  ['senderAdded any count', () => compose.senderAdded(12, 'ar'), 'أُضيف المرسل، الطلبات المقروءة: 12'],
+  ['senderAdded one', () => compose.senderAdded(1, 'ar'), 'أُضيف المرسل، قُرئ طلب واحد'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'ar'), '24 أغسطس – 23 سبتمبر مقابل الفترة السابقة'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'ar'), 'من ⁦€ 480⁩ · على المسار'],

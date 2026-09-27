@@ -350,9 +350,8 @@ export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, gen
 // SenderCard's title ("Afzender toevoegen? bol.com" / "... Thuisbezorgd"): literal for the demo's own
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
-// SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): literal for the demo's own two order
-// counts (bol.com 6, Thuisbezorgd 3); any other n degrades to a partial token pass.
-export const senderAdded = (n: number, lang?: Lang) => tr(`Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
+// SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): any count (10-extra-i18n.html rule), one singular.
+export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Afzender toegevoegd, 1 bestelling gelezen' : `Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
 // LiabilityCard's "Volgende termijn"/"Laatste betaling" values ("€ 103,00 · 5 okt"): amount is an

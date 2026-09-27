@@ -530,6 +530,11 @@
     "ar": "$1، $2"
   },
   {
+    "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
+    "en": "Sender added, $1 orders read",
+    "ar": "أُضيف المرسل، الطلبات المقروءة: $1"
+  },
+  {
     "source": "/^(\\d) van (\\d)$/",
     "en": "$1 of $2",
     "ar": "$1 من $2"

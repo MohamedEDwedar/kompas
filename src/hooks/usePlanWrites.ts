@@ -5,6 +5,7 @@ import { deactivateContract, upsertContract, type ContractInput } from '@/data/r
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
+import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { categories, wishlist } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
@@ -75,3 +76,7 @@ export const useCompleteReview = () => usePlanWrite(async (db, note: string | nu
   await markReviewCompleted(db, new Date(), note);
   requestReschedule(getDb);
 });
+
+// Phase 6c (§25.3): a proposed sender from Plan → Te bevestigen → E-mail is read from now on, or never proposed again.
+export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id));
+export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id));

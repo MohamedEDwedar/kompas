@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, goals, liabilities, provisions } from '../schema';
+import { accounts, goals, liabilities, mailSenders, provisions } from '../schema';
 import { savedCentsOf } from './goals';
 import { countCommitmentsToConfirm } from './commitments';
 import { countIncomeSourcesToConfirm } from './income';
@@ -58,9 +58,9 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
 // countIncomeSourcesToConfirm), not every active row.
 export async function getHubCounts(db: Db, demo: boolean): Promise<{ fixed: number; income: number; senders: number }> {
   if (demo) return HUB_COUNTS;
-  const [fixed, income] = await Promise.all([countCommitmentsToConfirm(db), countIncomeSourcesToConfirm(db)]);
-  // ponytail: no inbox/sender ingestion table yet (Phase 2) — real "afzenders" count lands with it.
-  return { fixed, income, senders: 0 };
+  const [fixed, income, proposed] = await Promise.all([countCommitmentsToConfirm(db), countIncomeSourcesToConfirm(db), db.select({ id: mailSenders.id }).from(mailSenders).where(eq(mailSenders.status, 'proposed'))]);
+  // Phase 6c: the mail senders discovery proposed.
+  return { fixed, income, senders: proposed.length };
 }
 
 /**

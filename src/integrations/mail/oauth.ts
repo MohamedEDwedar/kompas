@@ -10,6 +10,7 @@ import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
 import { providers } from './index';
 import { MailAuthError, type MailProvider } from './types';
+import { seedSenders } from './senders';
 
 // Phase 6c Task 3 (phone spec §25.2): read-only mailbox access through OAuth 2 with PKCE (no client secret).
 // Tokens live in SecureStore, one key per mailbox; the access token is refreshed a minute before it expires.
@@ -45,6 +46,7 @@ export function useConnectMailbox(provider: ProviderId) {
     const accountId = await insertMailAccount(db, { provider, address, display: maskAddress(address), status: 'connected', secretRef: '', createdAt: new Date().toISOString() });
     await setSecret(storedTokenKey(accountId), JSON.stringify(stored));
     await updateMailAccount(db, accountId, { secretRef: storedTokenKey(accountId) });
+    await seedSenders(db, accountId);
     return { accountId };
   }, [provider]);
 }

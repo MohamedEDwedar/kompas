@@ -16,7 +16,7 @@ import { useConfirmQueue } from '@/hooks/useConfirmQueue';
 import { t } from '@/i18n';
 import { toConfirm, sendersFound, senderAdded, tabBadge } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useConfirmAllSure, useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
+import { useBlockSender, useConfirmAllSure, useConfirmCandidate, useConfirmSender, useDismissCandidate } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 import type { CandidateModel } from '@/components/ConfirmCard';
 
@@ -34,18 +34,22 @@ export function PlanConfirm() {
   const { color, space } = useTheme();
   const { data: model } = useConfirmQueue();
   const { openSheet, showToast: toast } = useOverlay();
-  // The mail senders' actions still store nothing (Phase 6c): outside demo their toast says so.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
   const confirmMut = useConfirmCandidate();
   const dismissMut = useDismissCandidate();
   const confirmAllMut = useConfirmAllSure();
+  const confirmSenderMut = useConfirmSender();
+  const blockSenderMut = useBlockSender();
   const [goneKeys, setGoneKeys] = useState<Set<string>>(new Set());
   // Outside demo the chips filter the queue (fixed costs or income); the demo shows the prototype's list.
   const [only, setOnly] = useState<'commitment' | 'income'>('commitment');
   const hide = (keys: string[]) => setGoneKeys((prev) => { const next = new Set(prev); keys.forEach((k) => next.add(k)); return next; });
 
   if (!model) return null;
+
+  // Phase 6c: outside demo a proposed sender is confirmed (read from now on) or blocked (never proposed again).
+  const mailAction = (run: () => Promise<string>) => run().then(toast, (e) => { log.error('mail.sender failed', String(e)); toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
 
   // Demo: the prototype's collapse and toast. Real (Phase 2): the choice is stored first; the row collapses
   // right away and the list refetches after the write.
@@ -99,8 +103,8 @@ export function PlanConfirm() {
                 initials={s.initials}
                 avatarKey={s.avatarKey}
                 meta={s.meta}
-                onAdd={() => showToast(senderAdded(s.ordersRead, lang))}
-                onBlock={() => showToast(t('afzender-geblokkeerd', lang))}
+                onAdd={() => (demo ? showToast(senderAdded(s.ordersRead, lang)) : void mailAction(() => confirmSenderMut.mutateAsync(s.id).then((r) => senderAdded(r.parsed, lang))))}
+                onBlock={() => (demo ? showToast(t('afzender-geblokkeerd', lang)) : void mailAction(() => blockSenderMut.mutateAsync(s.id).then(() => t('afzender-geblokkeerd', lang))))}
               />
             ))}
           </>
