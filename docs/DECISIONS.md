@@ -651,3 +651,13 @@ screens that show them are built (the prototype is the source of truth, so the p
   minimum the OS may stretch; it only runs the normal sync with its own throttles, and nothing the app shows relies
   on it. The battery-optimisation shortcut (phone spec line 208) is left out: it needs expo-intent-launcher and
   only matters if the owner finds the runs too rare.
+- **Deferred items (Phase 9 Task 6), closed.** Camera colour token: `camera` in theme/tokens.ts, used by
+  ScanCamera (done in D1). Negative-hero token and the per-day rule: Stage 0 commit 8773e61; `heroPerDayEuros` no
+  longer exists. Rolling log file: `src/lib/logStore.ts` (Phase 1 Task 11). Call counter: Diagnose shows "AI-aanroepen
+  deze maand" from `llm_calls` (Phase 1), which counts chat and explain calls too. The demo's bol.com pending
+  purchase stays a manual transaction row on purpose (moving it to `purchases` would change the demo figures the
+  references show); real purchases use `purchases` since Phase 6c.
+- **Performance (Phase 9 Task 5).** Two indexes added (account + booking date, receipt item product); a seeded test
+  holds the hot queries under 20 ms on 5 000 rows. Transactions draws 100 rows at a time instead of keyset paging,
+  so search and the review count still see every row. The visible sync-duration line is not added (sync_runs keeps
+  start and finish per run).
