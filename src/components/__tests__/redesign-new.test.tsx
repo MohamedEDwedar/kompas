@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native';
+import { Breakdown } from '../Breakdown';
 import { FigureTile, FigureMeta } from '../FigureTile';
 import { StyleSheet } from 'react-native';
 import { CompassRing } from '../CompassRing';
@@ -82,4 +83,13 @@ test('a wide FigureTile keeps its text lines ungapped, like the prototype block'
   const { getByTestId } = await render(<FigureTile wide kicker="Saldo" cents={100} />);
   const column = getByTestId('figure-tile').children[0] as unknown as { props: { style: object } };
   expect(flat(column.props.style).gap).toBe(0);
+});
+
+// `.kv{min-height:32px}` heads the card; `.legend2` rows take the 24 px body line height.
+test('Breakdown rows are 24 px tall and the head at least 32', async () => {
+  const items = [{ key: 'a', label: 'A', cents: 100, color: color.light.brand }];
+  const { getAllByTestId, getByTestId } = await render(<Breakdown title="T" centerLabel="C" items={items} />);
+  expect(flat(getAllByTestId('breakdown-row')[0].props.style).minHeight).toBe(24);
+  const head = getByTestId('breakdown').children[0] as unknown as { props: { style: object } };
+  expect(flat(head.props.style).minHeight).toBe(32);
 });

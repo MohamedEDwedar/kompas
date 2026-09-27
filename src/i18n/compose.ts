@@ -41,6 +41,8 @@ export const perDay = (amount: string, lang?: Lang) => tr(`${amount} per dag`, l
 export const daysLeftLower = (n: number, lang?: Lang) => tr(`nog ${n} dagen`, lang);
 export const todayLower = (lang?: Lang) => tr('vandaag', lang);
 export const paceWord = (status: 'fine' | 'tight', lang?: Lang) => tr(status === 'fine' ? 'op schema' : 'voor op schema', lang);
+// Breakdown's delta sentence ("+ € 120 ten opzichte van vorige periode"); `amount` is already signed.
+export const deltaVsLastPeriod = (amount: string, lang?: Lang) => `${tr(amount, lang)} ${tr('ten opzichte van vorige periode', lang)}`;
 export const paidOf = (paid: string, total: string, lang?: Lang) => `${tr(`${paid} van ${total}`, lang)} ${tr('betaald', lang)}`;
 export const perDayUntilPayday = (amount: string, days: number, lang?: Lang) => tr(`${amount} per dag, nog ${days} dagen tot salaris`, lang);
 export const updatedAt = (time: string, lang?: Lang) => tr(`bijgewerkt ${time}`, lang);

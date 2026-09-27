@@ -210,3 +210,10 @@ test('category chart axis labels come from the current cycle, not the demo liter
   expect([at('2027-03-23').axisStartNl, at('2027-03-23').axisEndNl]).toEqual(["apr '26", "mrt '27"]);
   expect([at('2027-01-05').axisStartNl, at('2027-01-05').axisEndNl]).toEqual(["feb '26", "jan '27"]);
 });
+
+// Redesign (prototype insights.html, 24 Sep 2026): the Trend card's twelve cycles of variable spend.
+test('overview trend: twelve cycles, the median line and the month axis; none without history', () => {
+  const m = buildInsights(input);
+  expect(m.trend).toEqual({ values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStartNl: "okt '25", axisEndNl: "sep '26" });
+  expect(buildInsights({ ...input, demo: false, analytics: { ...demoAnalytics, variable12: [] } }).trend).toBeNull();
+});

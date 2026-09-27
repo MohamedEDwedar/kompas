@@ -10,7 +10,9 @@ import { formatCents } from '@/lib/money';
 // kompas-ui-spec.md §4 Breakdown (24 Sep 2026): the Insights card — title and the delta sentence (plain
 // ink-2, never a status colour), a 172 px donut of every variable category (stroke 6.5, round caps, the
 // compass bezel) with the total in the centre, and a ranked legend: dot · name · share bar · amount · %.
-export function Breakdown({ title, delta, centerLabel, items }: { title: string; delta?: string; centerLabel: string; items: { key: string; label: string; cents: number; color: string }[] }) {
+// `totalCents` is the centre figure when the period headline differs from the budgets' sum (Insights shows
+// the variable-spend headline, € 642, over budgets that add up to € 643).
+export function Breakdown({ title, delta, centerLabel, totalCents, items }: { title: string; delta?: string; centerLabel: string; totalCents?: number; items: { key: string; label: string; cents: number; color: string }[] }) {
   const { color: c } = useTheme();
   const total = items.reduce((a, i) => a + i.cents, 0) || 1;
   const max = Math.max(1, ...items.map((i) => i.cents));
@@ -18,7 +20,8 @@ export function Breakdown({ title, delta, centerLabel, items }: { title: string;
   const arcs = items.map((i) => { const len = (i.cents / total) * 100; const off = cum; cum += len; return { ...i, len, off }; });
   return (
     <Card padded={false} testID="breakdown" style={{ marginTop: 14, padding: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      {/* `.kv`: min-height 32, centred. */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 }}>
         <Txt style="section">{title}</Txt>
         {delta ? <Txt style="meta" color={c['ink-2']} textStyle={{ flexShrink: 1, textAlign: 'right' }}>{delta}</Txt> : null}
       </View>
@@ -33,13 +36,14 @@ export function Breakdown({ title, delta, centerLabel, items }: { title: string;
             </Svg>
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <LtrText style="figure" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(total, { whole: true })}</LtrText>
+            <LtrText style="figure" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(totalCents ?? total, { whole: true })}</LtrText>
             <Txt color={c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 16 }}>{centerLabel}</Txt>
           </View>
         </View>
+        {/* `.legend2` rows inherit the 24 px body line height; 9 px apart. */}
         <View style={{ width: '100%', gap: 9 }}>
           {items.map((i) => (
-            <View key={i.key} testID="breakdown-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View key={i.key} testID="breakdown-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 }}>
               <View style={{ width: 9, height: 9, borderRadius: 4.5, backgroundColor: i.color }} />
               <Txt numberOfLines={1} textStyle={{ width: 112, fontSize: 14, lineHeight: 20 }}>{i.label}</Txt>
               <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: tint(i.color, 0.14), overflow: 'hidden' }}>
