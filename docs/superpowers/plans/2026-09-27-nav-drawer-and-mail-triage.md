@@ -159,6 +159,68 @@
 - [ ] **Step 5: Run** the tests — Expected: PASS. Set the routes.json entry to `"done"`; run `node tools/design-sync/capture-run.mjs` for the new references; run the visual test for `sh-menu` and the four tab screens (static export per CLAUDE.md) in en/nl/ar.
 - [ ] **Step 6: Commit** "Add the side navigation drawer".
 
+### Task 3b: Side panel categories (owner request, 27 Sep)
+
+**Files:**
+- Modify: `prototype/parts/5b-extra-sheets.html` (`sh-menu`), `prototype/parts/1-head.html` (group header + chevron + collapsed state), `prototype/parts/7-js.html` / `7b-extra-js.html` (toggle), `prototype/parts/2-shell.html` (icons as needed: `i-heart` health, `i-drop` leaks, `i-trend` movers, `i-compare`, `i-wallet` budgets, `i-target` goals, `i-coins` income, `i-shield` provisions reuse, `i-list` lists, `i-store` stores, `i-cart` groceries — reuse existing symbols where one fits), `prototype/parts/10-extra-i18n.html`, `src/navigation/features.ts`, `src/components/sheets/Menu.tsx`, `src/components/NavDrawer.tsx`
+- Test: `src/navigation/__tests__/features.test.ts`, `src/components/__tests__/NavDrawer.test.tsx`
+
+**Interfaces:**
+- Consumes: `FEATURES`, `SETTINGS_FEATURE`, `GROUP_LABEL`, `Feature`, `FeatureGroup` (Task 3).
+- Produces:
+  ```ts
+  export type FeatureGroup = 'overview' | 'spending' | 'plan' | 'commitments' | 'shopping' | 'todo' | 'assistant';
+  export const GROUP_ORDER: FeatureGroup[];                 // the table order below
+  export const GROUP_DEFAULT_OPEN: FeatureGroup[] = ['overview', 'spending', 'todo'];
+  // Feature gains `planned?: true` for entries whose route is built by a later plan (hidden until the route exists).
+  ```
+  Groups and rows, in order (route → labelId):
+
+  | Group (labelId) | Rows |
+  |---|---|
+  | overview (`overzicht`) | `/` vandaag · `/insights` inzicht · `/insights/health` financiele-gezondheid |
+  | spending (`uitgaven`) | `/transactions` transacties · `/scan` bonnen-scannen · `/insights/leaks` lekken · `/insights/movers` stijgers-dalers · `/insights/compare` vergelijken |
+  | plan (`plannen-sparen`) | `/plan` plan · `/plan/budgets` budgetten · `/plan/income` inkomen · `/plan/fixed` vaste-lasten · `/plan/provisions` reserveringen · `/plan/goals` doelen · `/plan/what-if` wat-als |
+  | commitments (`verplichtingen`) | `/plan/contracts` contracten · `/plan/outstanding` openstaand |
+  | shopping (`winkelen`) | `/lists` boodschappenlijst (planned) · `/stores` winkels (planned) · `/insights/groceries` boodschappen · `/plan/wishlist` wensenlijst |
+  | todo (`te-doen-berichten`) | `/todo` te-doen (badge openTasks) · `/inbox` inbox (badge unreadAlerts) |
+  | assistant (`assistent`) | `/chat` chat |
+  | footer | `/settings` instellingen |
+
+  Reuse existing i18n ids where the label already exists (check `i18n/nl.json` first); new labels only where none exists.
+- Behaviour:
+  - Each group title is a button with a chevron. It toggles the group, persists the state in setting `drawer.groups` (JSON of open groups; default `GROUP_DEFAULT_OPEN`), and has `accessibilityState.expanded`.
+  - The group containing the current route is always open.
+  - A collapsed group shows the sum of its rows' badges next to its title.
+  - `planned` rows are not rendered.
+
+- [ ] **Step 1: Prototype.** Implement the table above in `sh-menu`:
+  - collapsible group headers with a chevron (rotating 90° when open; mirrored in RTL);
+  - the default open state per `GROUP_DEFAULT_OPEN`, with Uitgaven's "Transacties" as the current row in the frame;
+  - a collapsed Plannen & sparen group;
+  - the Te doen & berichten badges (4, 3).
+
+  Then: EN/AR strings, regenerate, run gen-icons.
+- [ ] **Step 2: Write failing tests.**
+  - `features.test.ts`:
+    - every non-planned route exists under `app/`;
+    - every group in `GROUP_ORDER` has at least one non-planned row;
+    - every labelId exists in nl, en and ar;
+    - no route appears twice.
+  - `NavDrawer.test.tsx`:
+    - the groups render in `GROUP_ORDER`;
+    - the default-open groups show their rows and the others don't;
+    - tapping a group title toggles it and persists `drawer.groups`;
+    - the current route's group opens even when saved closed;
+    - a collapsed group shows the badge sum (4 + 3 = 7 on Te doen & berichten);
+    - planned rows are hidden;
+    - Arabic: the chevron is mirrored and the labels are in Arabic;
+    - the group title has `accessibilityRole="button"` with `expanded`.
+- [ ] **Step 3: Run** `npx jest src/navigation src/components/__tests__/NavDrawer.test.tsx`. Expected: FAIL.
+- [ ] **Step 4: Implement.** Menu rows are 48 px; group titles follow the prototype. Tokens only.
+- [ ] **Step 5: Run.** Expected: PASS; full gate green. References via the capture workflow (routes.json `sh-menu` stays as ruled in Task 3).
+- [ ] **Step 6: Commit** "Side panel: categories per purpose, collapsible".
+
 ### Task 4: Settings → AI: the Jev section
 
 **Files:**
