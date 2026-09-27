@@ -44,12 +44,14 @@ jobs:
           # app's native modules and the build then hangs. A private repo's runner has 7 GB and 2 cores, so
           # the JVMs are sized to fit it (with the swap below) instead of overcommitting and getting killed.
           sed -i '/^org\.gradle\.jvmargs=/d;/^kotlin\.daemon\.jvmargs=/d;/^org\.gradle\.workers\.max=/d' android/gradle.properties
-          printf '\norg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m\norg.gradle.workers.max=2\n' >> android/gradle.properties
-      - name: Add swap (7 GB runner)
+          printf '\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError\nkotlin.daemon.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m\norg.gradle.workers.max=2\n' >> android/gradle.properties
+      # A private repo's runner has 7 GB of RAM and ~14 GB free on /: free the preinstalled toolchains this
+      # build never uses, and put the swap on the separate /mnt disk so it cannot fill the root disk.
+      - name: Free disk and add swap
         run: |
-          sudo swapoff -a || true
-          sudo fallocate -l 10G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
-          free -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules/@aws-cdk "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo fallocate -l 8G /mnt/kompas.swap && sudo chmod 600 /mnt/kompas.swap && sudo mkswap /mnt/kompas.swap && sudo swapon /mnt/kompas.swap || true
+          df -h / /mnt; free -h
       - name: Signing key (optional)
         id: key
         env:
@@ -74,6 +76,9 @@ jobs:
             SIGN=(-Pandroid.injected.signing.store.file="$KEYSTORE_FILE" -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD")
           fi
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon "${SIGN[@]}"
+      - name: Disk and memory after the build
+        if: always()
+        run: df -h / /mnt; free -h
       - name: Name the APK
         id: apk
         run: |
