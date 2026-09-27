@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { loadPersistedDemo, sessionPatch, useSession } from '@/state/session';
 import { AppProviders } from '@/components/AppProviders';
 import { OverlayHost } from '@/components/OverlayHost';
+import { OverlayRouteGuard } from '@/components/OverlayRouteGuard';
 import { DbGate } from '@/components/DbGate';
 import { NotificationTaps } from '@/components/NotificationTaps';
 import { ShareTarget } from '@/components/ShareTarget';
@@ -26,6 +27,7 @@ export default function RootLayout() {
         <ShareTarget />
       </DbGate>
       <OverlayHost />
+      <OverlayRouteGuard />
     </AppProviders>
   );
 }
