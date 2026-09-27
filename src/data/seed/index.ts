@@ -1,5 +1,6 @@
 import { schema } from '../schema';
 import type { Db } from '../db';
+import { SUBCATEGORIES } from './subcategories';
 import taxonomy from './taxonomy.json';
 import rules from './merchant-rules.json';
 import { getClock } from '@/lib/clock';
@@ -27,5 +28,13 @@ export async function seedTaxonomyAndRules(db: Db): Promise<{ categories: number
     return have.has(r.merchantKey) || categoryId == null ? [] : [{ merchantKey: r.merchantKey, displayName: r.displayName, categoryId, confidence: 1, source: 'seed' as const, createdAt: now, updatedAt: now }];
   });
   for (const batch of chunks(newRules)) await db.insert(schema.merchantRules).values(batch).onConflictDoNothing();
+
+  // Phase 4: the §26.1 subcategories (unique on category + name, so a re-run adds nothing).
+  const haveSub = new Set((await db.select({ c: schema.subcategories.categoryId, n: schema.subcategories.name }).from(schema.subcategories)).map((r) => `${r.c}:${r.n}`));
+  const newSubs = SUBCATEGORIES.flatMap((s) => {
+    const categoryId = byKey.get(s.category);
+    return categoryId == null || haveSub.has(`${categoryId}:${s.name}`) ? [] : [{ categoryId, name: s.name, discretionary: s.discretionary ? 1 : 0, seeded: 1 }];
+  });
+  for (const batch of chunks(newSubs)) await db.insert(schema.subcategories).values(batch).onConflictDoNothing();
   return { categories: newCategories.length, rules: newRules.length };
 }

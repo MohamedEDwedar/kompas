@@ -10,7 +10,7 @@ import { states, type DemoState } from './states';
  * table in the schema exactly once, so a new table cannot be silently left unseeded.
  */
 export const ORDER = [
-  'categories', 'accounts', 'merchantRules', 'incomeSources', 'commitments', 'provisions', 'budgets', 'goals',
+  'categories', 'subcategories', 'products', 'productAliases', 'accounts', 'merchantRules', 'incomeSources', 'commitments', 'provisions', 'budgets', 'goals',
   'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'contracts', 'wishlist', 'alerts',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'bankSessions', 'syncRuns',
   'settings', 'corrections', 'llmCalls',

@@ -50,6 +50,13 @@
       "when": 1790487886276,
       "tag": "0006_high_dreadnoughts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1790489002151,
+      "tag": "0007_remarkable_sersi",
+      "breakpoints": true
     }
   ]
 }
