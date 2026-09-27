@@ -44,6 +44,18 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 3. Pick your bank, sign in there, choose the accounts. Kompas syncs when it opens, when you return to it
    and when you pull down on Vandaag — at most once per 3 hours per account, 4 times a day.
 
+## Connecting Gmail
+
+1. Set up the fixed signing key first (see "Keeping data across builds"): Google ties the app to its SHA-1,
+   and an unsigned build gets a new key every time.
+2. Google Cloud console → APIs & Services: enable the **Gmail API**; on the **OAuth consent screen** add your
+   address as a user, scope `gmail.readonly`, then **Publish app** (in "Testing" the login expires after 7 days;
+   for your own use Google shows an "unverified app" warning you can pass).
+3. Credentials → Create credentials → **OAuth client ID**, type **Android**: package `nl.kompas.app`, and the
+   SHA-1 from `keytool -list -v -keystore kompas.jks -alias kompas`. Under Advanced settings, enable the custom
+   URI scheme. The app returns on `nl.kompas.app:/auth/mail-callback`.
+4. Put the client ID in `config/mail.json` → `gmail_api.clientId` (not a secret), push, and install the new APK.
+
 ## If the phone is lost
 
 1. Wipe it with Google's Find My Device.

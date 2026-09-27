@@ -1,7 +1,8 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage, listMailAccounts } from '@/data/repos/mail';
 import { mailMessages } from '@/data/schema';
-import { disconnectMailbox, maskAddress, mailConfigured, needsRefresh, storedTokenKey, tokenFor } from '../oauth';
+import { disconnectMailbox, maskAddress, mailConfigured, needsRefresh, redirectFor, storedTokenKey, tokenFor } from '../oauth';
+import appJson from '../../../../app.json';
 import { MailAuthError } from '../types';
 
 // Phase 6c Task 3: tokens live in SecureStore per mailbox; refresh a minute before expiry; disconnect wipes.
@@ -63,4 +64,12 @@ test('disconnect revokes (Google), deletes the token, the seen messages and the 
   expect(mockSecrets.has('mail.token.1')).toBe(false);
   expect(await db.select().from(mailMessages)).toEqual([]);
   expect(await listMailAccounts(db)).toEqual([]);
+});
+
+// Google's Android OAuth clients only take a redirect whose scheme is the app's package name
+// ("nl.kompas.app:/…"); Microsoft keeps the app's own "kompas" scheme. Both schemes open the app.
+test('Gmail returns on the package-name scheme, Outlook on kompas://; the app registers both', () => {
+  expect(redirectFor('gmail_api')).toEqual({ native: 'nl.kompas.app:/auth/mail-callback', scheme: 'nl.kompas.app', path: 'auth/mail-callback' });
+  expect(redirectFor('graph')).toEqual({ scheme: 'kompas', path: 'auth/mail-callback' });
+  expect(appJson.expo.scheme).toEqual(expect.arrayContaining(['kompas', appJson.expo.android.package]));
 });
