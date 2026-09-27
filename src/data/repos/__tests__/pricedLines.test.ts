@@ -39,5 +39,6 @@ test('getBasket: the stores with enough coverage, labelled, coverage in whole pe
   await receipt('lidl', 'Lidl', '2026-09-01', [[banana, 199, 1], [milk, 109, 1]]);
   await receipt('ah', 'Albert Heijn', '2026-09-02', [[banana, 235, 1], [milk, 119, 1]]);
   await receipt('jumbo', 'Jumbo', '2026-09-03', [[banana, 219, 1]]);
-  expect(await getBasket(db, new Date('2026-09-13T12:00:00Z'), false)).toEqual([{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 100, cents: 354 }]);
+  expect(await getBasket(db, new Date('2026-09-13T12:00:00Z'), false)).toEqual({ staples: 2, rows: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 100, cents: 354 }] });
+  expect((await getBasket(db, new Date('2026-09-13T12:00:00Z'), true)).staples).toBe(30); // the demo's own basket
 });

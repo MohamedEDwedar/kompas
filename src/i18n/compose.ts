@@ -483,6 +483,8 @@ export const withoutReceiptNote = (amount: string, lang?: Lang) => tr(`${amount}
 // demo's own three coverage values (83/70/90) each have a literal dictionary id, so this fully
 // translates for the demo and degrades to a partial token pass otherwise.
 export const coverage = (pct: number, lang?: Lang) => tr(`dekking ${pct} %`, lang);
+// Deferred item 6: "Mandje vergelijken"'s intro with the real number of staples (the prototype's 30 in the demo).
+export const basketIntro = (n: number, lang?: Lang) => tr(n === 1 ? 'Je 1 vaste boodschap tegen de laatste prijs per winkel.' : `Je ${n} vaste boodschappen tegen de laatste prijs per winkel.`, lang);
 
 // InsightsSubcategory's headline meta ("13 % van boodschappen · 9 bezoeken"). parentLabel is Dutch-source
 // (the parent category's own name). i18n/patterns.json has no generic rule for this shape, but the demo's

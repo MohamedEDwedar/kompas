@@ -33,6 +33,8 @@ export interface GroceriesModel {
   withoutReceipt: { cents: number; pct: number };
   coveragePct: number;
   basket: typeof demoAnalytics.basket;
+  /** Deferred item 6: how many staples the basket prices (the demo's 30). */
+  basketStaples?: number;
 }
 
 export interface GroceriesInput {
@@ -78,7 +80,7 @@ export function useGroceries() {
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
       const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
-      return buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket } });
+      return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples };
     },
   });
 }
