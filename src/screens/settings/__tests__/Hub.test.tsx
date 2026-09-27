@@ -3,7 +3,7 @@ import { Hub } from '../Hub';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { accounts, bankSessions, settings } from '@/data/schema';
+import { accounts, bankConnections, settings } from '@/data/schema';
 import type { Db } from '@/data/db';
 
 let mockDb: Db;
@@ -80,7 +80,8 @@ describe('outside demo, values come from the real database', () => {
       { key: 'backup.lastAt', value: JSON.stringify('2025-03-01T08:15:00.000Z'), updatedAt: 'x' },
     ]);
     await mockDb.insert(accounts).values({ provider: 'abnamro', externalId: 'uid-1', iban: 'NL00ABNA0123456789', name: 'ABN AMRO betaal', createdAt: 'x' });
-    await mockDb.insert(bankSessions).values({ provider: 'enablebanking', sessionId: 's', validUntil: '2027-01-01T00:00:00.000Z', accountUidsJson: '["uid-1"]', createdAt: 'x' });
+    await mockDb.insert(bankConnections).values({ id: 1, aspspName: 'ABN AMRO', sessionIdRef: 's', validUntil: '2027-01-01T00:00:00.000Z', createdAt: 'x' });
+    await mockDb.update(accounts).set({ connectionId: 1 }).where(require('drizzle-orm').eq(accounts.externalId, 'uid-1'));
     const { findByText, getByText } = await renderScreen(false, 'nl');
     await act(() => useSession.setState({ themeMode: 'dark' }));
     expect(await findByText('1 koppeling')).toBeTruthy();

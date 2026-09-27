@@ -3,7 +3,7 @@ import { Banks } from '../Banks';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { accounts, bankSessions } from '@/data/schema';
+import { accounts, bankConnections } from '@/data/schema';
 import type { Db } from '@/data/db';
 import { loadSettingsSnapshot } from '@/hooks/useSettingsData';
 import { realBanksModel } from '@/hooks/useSettingsDemo';
@@ -35,17 +35,18 @@ test('outside demo an empty database shows "Nothing yet" and no demo banks', asy
 });
 
 test('real sessions and CAMT-only accounts build the rows, statuses and summary (EN/AR)', async () => {
+  await mockDb.insert(bankConnections).values([
+    { id: 1, aspspName: 'ABN AMRO', sessionIdRef: 'a', validUntil: '2027-03-12T00:00:00.000Z', createdAt: 'x' },
+    { id: 2, aspspName: 'bunq', sessionIdRef: 'b', validUntil: '2026-09-16T12:00:00.000Z', createdAt: 'x' },
+    { id: 3, aspspName: 'ING', sessionIdRef: 'c', validUntil: '2026-01-01T00:00:00.000Z', createdAt: 'x', status: 'revoked' },
+  ]);
   await mockDb.insert(accounts).values([
-    { provider: 'abnamro', externalId: 'uid-1', iban: 'NL00ABNA0000000001', name: 'ABN AMRO betaal', createdAt: 'x' },
-    { provider: 'abnamro', externalId: 'uid-2', iban: 'NL00ABNA0000000002', name: 'ABN AMRO spaar', createdAt: 'x' },
-    { provider: 'bunq', externalId: 'uid-3', iban: 'NL00BUNQ0000000003', name: 'bunq', createdAt: 'x' },
+    { provider: 'abnamro', externalId: 'uid-1', iban: 'NL00ABNA0000000001', name: 'ABN AMRO betaal', createdAt: 'x', connectionId: 1 },
+    { provider: 'abnamro', externalId: 'uid-2', iban: 'NL00ABNA0000000002', name: 'ABN AMRO spaar', createdAt: 'x', connectionId: 1 },
+    { provider: 'bunq', externalId: 'uid-3', iban: 'NL00BUNQ0000000003', name: 'bunq', createdAt: 'x', connectionId: 2 },
     { provider: 'camt', iban: 'NL00INGB0000000004', name: 'Rekening •••• 0004', createdAt: 'x' },
   ]);
-  await mockDb.insert(bankSessions).values([
-    { provider: 'enablebanking', sessionId: 'a', validUntil: '2027-03-12T00:00:00.000Z', accountUidsJson: '["uid-1","uid-2"]', createdAt: 'x' },
-    { provider: 'enablebanking', sessionId: 'b', validUntil: '2026-09-16T12:00:00.000Z', accountUidsJson: '["uid-3"]', createdAt: 'x' },
-    { provider: 'enablebanking', sessionId: 'c', validUntil: '2026-01-01T00:00:00.000Z', accountUidsJson: '[]', createdAt: 'x', revoked: 1 },
-  ]);
+
   const now = new Date('2026-09-13T12:00:00Z');
   const snap = await loadSettingsSnapshot(mockDb, now);
   const en = realBanksModel(snap, now, 'en');

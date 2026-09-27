@@ -1,36 +1,31 @@
-import { eq, isNull, count } from 'drizzle-orm';
+import { count, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, bankSessions } from '../schema';
-
-// ponytail: reads Phase 0's bank_sessions; Phase 5 Task 1 drops that table and ports both functions to
-// bank_connections (unlinked = accounts.connection_id IS NULL).
+import { accounts, bankConnections } from '../schema';
 
 export interface BankConnectionRow {
   id: number;
-  // accounts.provider of the session's accounts ('abnamro', 'bunq', …), null when none is stored yet.
+  // accounts.provider of the connection's accounts ('abnamro', 'bunq', …), null when none is stored yet.
   bankKey: string | null;
   validUntil: string;
   accountCount: number;
 }
 
-// Settings → Banken on real data (closeout B): one row per live (not revoked) aggregator session. A session
-// names its accounts by aggregator uid (accounts.external_id), which is also how the bank is found.
+// Settings → Banken on real data: one row per connection that is not revoked (Phase 5: bank_connections),
+// with its accounts through accounts.connection_id.
 export async function listBankConnections(db: Db): Promise<BankConnectionRow[]> {
-  const [sessions, accs] = await Promise.all([
-    db.select().from(bankSessions).where(eq(bankSessions.revoked, 0)),
-    db.select({ externalId: accounts.externalId, provider: accounts.provider }).from(accounts),
+  const [rows, accs] = await Promise.all([
+    db.select().from(bankConnections).where(ne(bankConnections.status, 'revoked')),
+    db.select({ connectionId: accounts.connectionId, provider: accounts.provider }).from(accounts),
   ]);
-  return sessions.map((s) => {
-    let uids: string[] = [];
-    try { uids = JSON.parse(s.accountUidsJson) as string[]; } catch { uids = []; }
-    const bankKey = accs.find((a) => a.externalId != null && uids.includes(a.externalId))?.provider ?? null;
-    return { id: s.id, bankKey, validUntil: s.validUntil, accountCount: uids.length };
+  return rows.map((c) => {
+    const mine = accs.filter((a) => a.connectionId === c.id);
+    return { id: c.id, bankKey: mine[0]?.provider ?? null, validUntil: c.validUntil, accountCount: mine.length };
   });
 }
 
-// Accounts with no aggregator id have no live link: they came from a CAMT import (the prototype's
-// "Geïmporteerd (CAMT)" row).
+// Accounts with no connection have no live link: they came from a CAMT import (the prototype's
+// "Geïmporteerd (CAMT)" row), or their connection was removed.
 export async function countUnlinkedAccounts(db: Db): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(accounts).where(isNull(accounts.externalId));
+  const [row] = await db.select({ n: count() }).from(accounts).where(isNull(accounts.connectionId));
   return row?.n ?? 0;
 }
