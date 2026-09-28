@@ -116,7 +116,7 @@ confidence overwrites them; a split stays split.
 
 The perf seed (`src/data/__tests__/perf.test.ts`: 5 000 transactions plus a store with 300 purchases and 150
 receipts) holds each screen's one query path under 50 ms: `listStores` and `storeDetail`, the list hook
-(`loadStoreRows`, about 14 ms, with a search about 17 ms) and the store hook (`loadStoreDetail`, about 26 ms) on the
+(`loadStoreRows`, about 13 ms, with a search about 16 ms) and the store hook (`loadStoreDetail`, about 23 ms; each the median of 7 runs) on the
 development machine.
 
 ### What leaves the phone

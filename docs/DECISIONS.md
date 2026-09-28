@@ -836,7 +836,7 @@ Details: `docs/stores.md` (Winkels), `docs/typesafe.md` (store questions).
   (a manual "not the same") is never undone by a later link or an AI match at any confidence. Merge is refused into
   its own store; split never takes the store's own key.
 - **Performance.** Each screen reads one query path, under 50 ms on the perf seed with a 300-purchase store: the
-  list hook about 14 ms (17 ms with a search), the store hook about 26 ms. Both lists are virtualised with memoised
+  list hook about 13 ms (16 ms with a search), the store hook about 23 ms (medians of 7 runs). Both lists are virtualised with memoised
   rows of one fixed height; the card is drawn once behind the rows; a store page draws at most 100 purchases a
   month until "Show more". Writes refresh only `['stores']` and `['store', key]`.
 - **UI rulings made while building** (prototype first, no spec change needed):
