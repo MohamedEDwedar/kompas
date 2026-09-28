@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { budgets, categories, transactions } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '../import';
 import { addCashLog } from '../cashLog';
@@ -14,7 +14,7 @@ const NOW = new Date('2026-09-13T10:00:00+02:00');
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const id = async (key: string) => (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key)))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const row = (cents: number, hash: string) => ({ accountId: acc, bookingDate: '2026-09-01', amountCents: cents, currency: 'EUR', descriptionRaw: hash, merchantKey: '', source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T06:45:50.891Z",
+  "generated": "2026-09-28T08:30:12.288Z",
   "size": {
     "width": 412,
     "height": 915
@@ -724,6 +724,39 @@
         "nl": "reference/nl/settings-about.png",
         "ar": "reference/ar/settings-about.png"
       }
+    },
+    {
+      "id": "stores",
+      "label": "Shops",
+      "group": "Winkels",
+      "component": "Screen/Stores",
+      "files": {
+        "en": "reference/en/stores.png",
+        "nl": "reference/nl/stores.png",
+        "ar": "reference/ar/stores.png"
+      }
+    },
+    {
+      "id": "stores-empty",
+      "label": "Shops — empty",
+      "group": "Winkels",
+      "component": "Screen/Stores-Empty",
+      "files": {
+        "en": "reference/en/stores-empty.png",
+        "nl": "reference/nl/stores-empty.png",
+        "ar": "reference/ar/stores-empty.png"
+      }
+    },
+    {
+      "id": "store-detail",
+      "label": "Shop detail",
+      "group": "Winkels",
+      "component": "Screen/StoreDetail",
+      "files": {
+        "en": "reference/en/store-detail.png",
+        "nl": "reference/nl/store-detail.png",
+        "ar": "reference/ar/store-detail.png"
+      }
     }
   ],
   "sheets": [
@@ -858,6 +891,21 @@
       "file": "reference/en/sh-task.png"
     },
     {
+      "id": "sh-store-rename",
+      "component": "Sheet/StoreRename",
+      "file": "reference/en/sh-store-rename.png"
+    },
+    {
+      "id": "sh-store-merge",
+      "component": "Sheet/StoreMerge",
+      "file": "reference/en/sh-store-merge.png"
+    },
+    {
+      "id": "sh-store-split",
+      "component": "Sheet/StoreSplit",
+      "file": "reference/en/sh-store-split.png"
+    },
+    {
       "id": "sh-menu",
       "component": "Sheet/Menu",
       "file": "reference/en/sh-menu.png"
@@ -910,6 +958,8 @@
     "reference/en-dark/plan.png",
     "reference/en-dark/insights.png",
     "reference/en-dark/transactions.png",
-    "reference/en-dark/settings.png"
+    "reference/en-dark/settings.png",
+    "reference/en-dark/stores.png",
+    "reference/en-dark/store-detail.png"
   ]
 }

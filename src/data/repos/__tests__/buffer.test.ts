@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { accounts, categories, goals } from '@/data/schema';
 import { getSetting } from '../settings';
 import { listCandidates } from '../candidates';
@@ -12,7 +12,7 @@ const salary: Candidate = { kind: 'income', merchantKey: 'iban:NL01', displayNam
 
 async function withFixedCosts() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const [wonen] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'wonen'));
   await saveCommitment(db, { label: 'Huur', amountCents: 150000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: wonen.id });
   await saveCommitment(db, { label: 'Gemeente', amountCents: 9000, cadence: 'quarterly', dueDay: 1, dueMonth: null, categoryId: wonen.id });
@@ -65,7 +65,7 @@ test('a main income seeds the calendar and its provisions once', async () => {
 // Final review: the salary is usually confirmed before the fixed costs (the payday banner comes first).
 test('a Buffer made before any fixed cost was confirmed gets its target once fixed costs are confirmed', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, makePrimary: true });
   expect((await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents).toBe(0);
   await upsertCandidates(db, [{ ...salary, kind: 'commitment', merchantKey: 'name:HUUR', displayName: 'Huur', medianAmountCents: 150000, role: null }], new Set());

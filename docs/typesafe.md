@@ -95,3 +95,22 @@ Timeout: 10 s per attempt (`timeoutMs`), via `AbortController`.
 Text only. English is the primary training language; other languages are accepted with lower accuracy. So the
 instructions and criteria are written in English; the state (the mail) stays as received. Watch the confidence
 bands on Dutch mail.
+
+## Store questions (Winkels)
+
+Spec `docs/superpowers/specs/2026-09-27-stores-design.md` §2.5. Every question text, option and threshold is in
+`src/services/stores/storeQuestions.ts`; the sync step `stores` (`src/services/stores/storeAi.ts`) sends one request
+per kind per sync, each logged in `llm_calls` under its own task.
+
+| Task | Primitive | Asked about | Acts at ≥ 0.80 | 0.50–0.80 | Below 0.50 |
+|---|---|---|---|---|---|
+| `storeMatch` (`match_<i>`) | Noul, one per candidate pair (at most 60) | two payees: names as written, sources, category, one recent date and amount | a link as the AI (`merchant_aliases` source `ai`) | a "same shop?" card on the store page (Yes / No, the owner's answer for good) | nothing |
+| `payeeType` (`type_<key>`) | Choice: shop, service, person, bill, own_or_savings | an ambiguous payee (a transfer with no card payment, receipt or order, or Overig) and a few recent payments | person, bill or own money take it out of Winkels | kept | kept |
+| `storeName` (`name_<key>`) | Choice over the store's own spellings | each spelling with its source and count | the display name (never over the owner's) | the store app's or receipt's spelling, else the most seen | same |
+| `storeLabel` (`label_<key>`) | Choice over the category keys | the store's spellings and its top item kinds | the category (never over the owner's), re-applied to its rows | the rule stands | the rule stands |
+
+Candidates for matching are names sharing their first word, a Jaro-Winkler similarity of 0.85 or more, or a
+document and an unlinked bank row on the same day and amount. A judged pair (by the AI or the owner) is never asked
+again; the owner's "not the same" (a No, or a split) blocks every later link and AI match. Without a key, or on a
+refused key or rate limit, nothing is sent and the rules stand. The state carries names, categories, dates, amounts
+and item kinds only; a name that may be a private person's is replaced by a placeholder.

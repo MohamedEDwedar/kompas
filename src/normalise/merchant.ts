@@ -1,7 +1,6 @@
 // Merchant identity from a bank row (phone spec §10.1): a stable key for rules and a display name. Pure —
 // nothing from src/data, React or Expo. `transfer:own` rows get category `transfer` and never reach the LLM.
 const CITIES = ['VEGHEL', 'AMSTERDAM', 'ROTTERDAM', 'DEN HAAG', 'UTRECHT', 'EINDHOVEN', 'TILBURG', 'GRONINGEN', 'BREDA', 'NIJMEGEN', 'DEN BOSCH', 'S-HERTOGENBOSCH', 'UDEN', 'OSS', 'HELMOND']; // ponytail: small list; extend from the owner's data when a city leaks into a key
-const ALIASES: Record<string, string> = { 'AH': 'Albert Heijn', 'AH TO GO': 'Albert Heijn', 'ALBERT HEIJN': 'Albert Heijn', 'JUMBO': 'Jumbo', 'LIDL': 'Lidl', 'ALDI': 'Aldi', 'KRUIDVAT': 'Kruidvat', 'ETOS': 'Etos', 'HEMA': 'HEMA', 'NS': 'NS', 'THUISBEZORGD': 'Thuisbezorgd', 'BOL COM': 'bol.com', 'BOL.COM': 'bol.com' };
 
 export interface MerchantInput { counterpartyIban: string | null; counterpartyName: string | null; descriptionRaw: string; ownIbans: string[] }
 
@@ -16,6 +15,14 @@ export function rawName(i: MerchantInput): string | null {
   if (naam) return naam[1];
   return i.counterpartyName ?? null;
 }
+/**
+ * The bank row's name comes from a SEPA transfer's or direct debit's "Naam:" line, not from a card payment: such a
+ * name may be a private person's, like an `iban:` key's counterparty (stores follow-up, privacy).
+ */
+export function isTransferNamed(descriptionRaw: string): boolean {
+  const d = descriptionRaw.replace(/\s+/g, ' ').trim();
+  return !/^(GEA|BEA),/i.test(d) && /Naam:\s*\S/i.test(d);
+}
 export function normaliseName(s: string): string {
   let n = s.toUpperCase().replace(/[^A-Z0-9&.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
   n = n.split(' ').filter((tok) => !/^\d+$/.test(tok) && !/^\d{3,5}$/.test(tok)).join(' ');
@@ -29,13 +36,17 @@ export function merchantKey(i: MerchantInput): string {
   if (r === 'atm') return 'atm';
   return r ? `name:${normaliseName(r)}` : `name:${normaliseName(i.descriptionRaw).slice(0, 40) || 'UNKNOWN'}`;
 }
+/** The store key of a name from a receipt, an e-mail or a pay-later purchase: keyed like a bank row's name. */
+export const storeKeyForName = (name: string): string => `name:${normaliseName(name)}`;
+
 const title = (s: string) => s.toLowerCase().replace(/(^|\s|-)([a-z])/g, (_, p, c) => p + c.toUpperCase());
+// Winkels (stores spec §2.1): no preset spellings. A new store starts as the title case of its own spelling;
+// the owner's model and Jev then pick a better name from the owner's own variants (src/services/stores).
 export function displayNameFrom(i: MerchantInput): string {
   if (i.counterpartyName) return i.counterpartyName.trim();
   const r = rawName(i);
   if (!r || r === 'atm') return r === 'atm' ? 'Geldautomaat' : title(normaliseName(i.descriptionRaw).slice(0, 40));
-  const n = normaliseName(r);
-  return ALIASES[n] ?? title(n);
+  return title(normaliseName(r));
 }
 export function stripPii(description: string): string {
   return description.replace(/\s+/g, ' ').replace(/\b[A-Z]{2}\d{2}[A-Z]{4}\d{10}\b/g, 'IBAN').replace(/Naam:\s*[A-Z]\.?\s?(?:de |van |der |den )?[A-Za-z-]+/g, 'Naam: [naam]').trim();

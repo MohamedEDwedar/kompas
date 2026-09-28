@@ -1,5 +1,5 @@
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions, type NewTransaction } from '@/data/repos/import';
 import { listCandidates } from '@/data/repos/candidates';
 import { dismissCandidate } from '@/data/repos/planWrite';
@@ -12,7 +12,8 @@ const now = new Date('2026-09-13T12:00:00+02:00');
 
 async function imported() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const series = [...monthly('name:ZIGGO', 5200, 10), ...monthly('iban:NL00RABO0000077777', 245000, 24).map((t) => ({ ...t, amountCents: -t.amountCents, displayName: 'Werkgever B.V.' }))];
   const rows: NewTransaction[] = series.map((t, i) => ({

@@ -55,6 +55,9 @@ jest.mock('@/hooks/useLiabilityWrites', () => ({ useSetBalance: () => ({ mutateA
 // Phase 1: CategoryPicker saves through this mutation outside demo (the repo has its own test).
 const mockSetCategory = jest.fn(async (_v: { txId: number; categoryId: number; applyToEarlier: boolean }) => ({ applied: 3 }));
 jest.mock('@/hooks/useSetCategory', () => ({ useSetCategory: () => ({ mutateAsync: mockSetCategory }) }));
+// Winkels Task 8: a whole store's category (the service has its own test, src/services/stores/__tests__/manual.test.ts).
+const mockSetStoreCategory = jest.fn(async (_v: { storeKey: string; categoryId: number }) => 2);
+jest.mock('@/hooks/useStoreWrites', () => ({ useSetStoreCategory: () => ({ mutateAsync: mockSetStoreCategory }) }));
 // Phase 1 Task 9: ProviderPicker saves through useAiSettings and AiTest reads useAiTest (both tested on their own).
 const mockSaveProvider = jest.fn(async (_i: unknown) => ({ models: [] as string[] }) as { models: string[] } | { error: string });
 const mockMaskedKey = jest.fn((_id: string) => null as string | null);
@@ -359,6 +362,17 @@ test('CategoryPicker groups by kind, marks the selected row and saves + toasts o
   await fireEvent.press(getByText('Clothing'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Category Clothing saved, also applied to 14 earlier transactions');
+});
+
+test('Winkels: CategoryPicker for a whole store has no "apply to earlier" switch and saves the store\'s category', async () => {
+  const { getByText, queryByRole } = await renderSheet(<CategoryPicker storeKey="name:ALBERT HEIJN" merchant="Albert Heijn" selectedKey="overig" />);
+  expect(queryByRole('switch')).toBeNull();
+  await fireEvent.press(getByText('Groceries'));
+  await act(async () => { await Promise.resolve(); });
+  expect(mockSetStoreCategory).toHaveBeenCalledWith({ storeKey: 'name:ALBERT HEIJN', categoryId: expect.any(Number) });
+  expect(mockSetCategory).not.toHaveBeenCalled();
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Category Groceries saved');
 });
 
 test('CategoryPicker with onSelect is a plain picker: "—" plus the variable categories, no switch, hands the key back', async () => {

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories, liabilities, liabilityPayments, liabilityPurchases, transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '../import';
 import { getSetting } from '../settings';
@@ -10,7 +10,7 @@ const now = new Date('2026-09-13T12:00:00+02:00');
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const [openstaand] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
   let n = 0;
@@ -87,11 +87,11 @@ test('liabilities stay inactive-proof: a deactivated one is not listed', async (
 describe('assigning a shop to an unknown purchase', () => {
   async function bankOnly(paidCents: number) {
     const { db } = makeTestDb();
-    const { seedTaxonomyAndRules } = require('@/data/seed') as typeof import('@/data/seed');
+    const { seedTaxonomy } = require('@/data/seed') as typeof import('@/data/seed');
     const { insertTransactions, upsertAccount } = require('../import') as typeof import('../import');
     const { categories } = require('@/data/schema') as typeof import('@/data/schema');
     const { eq } = require('drizzle-orm') as typeof import('drizzle-orm');
-    await seedTaxonomyAndRules(db);
+    await seedTaxonomy(db);
     const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
     const [openstaand] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
     const { inserted } = await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-08-05', amountCents: -paidCents, currency: 'EUR', counterpartyName: 'Klarna', descriptionRaw: 'Klarna', merchantKey: 'name:KLARNA', displayName: 'Klarna', categoryId: openstaand.id, categorySource: 'rule', source: 'camt', dedupeHash: 'k1', needsReview: 0, createdAt: 't' }]);
