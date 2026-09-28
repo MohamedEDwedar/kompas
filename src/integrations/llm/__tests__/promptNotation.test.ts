@@ -47,8 +47,8 @@ test('the mail task examples write an amount in each mail language\'s own notati
 });
 
 test('each changed prompt has a new version', () => {
-  expect(CHAT_PROMPT_VERSION).toBe('chat@v2');
-  expect(NARRATION_PROMPT_VERSION).toBe('narration@v2');
-  expect(EXPLAIN_PROMPT_VERSION).toBe('explain@v2');
+  expect(CHAT_PROMPT_VERSION).toBe('chat@v3');
+  expect(NARRATION_PROMPT_VERSION).toBe('narration@v3');
+  expect(EXPLAIN_PROMPT_VERSION).toBe('explain@v3');
   expect(MAIL_TASK_PROMPT.version).toBe('mailTask@v4');
 });
