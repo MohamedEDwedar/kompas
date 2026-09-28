@@ -5,7 +5,7 @@ import { transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { PROMPT_VERSION } from '@/integrations/llm/prompts/categorise.v1';
-import { jevFetch } from '@/test-utils/jevFetch';
+import { classifierFetch } from '@/test-utils/classifierFetch';
 import { CATEGORISE_JEV_VERSION, PAYLATER_JEV_VERSION } from '../classifyQuestions';
 import { descriptionSamples, maskHolderBeforeIban } from '../samples';
 
@@ -35,7 +35,7 @@ test('the cleaner masks the name before a masked IBAN', () => {
 test('categorise on Jev: neither the category nor the pay-later request carries the housemate\'s name', async () => {
   const db = await tikkieDb();
   const sent: any[] = [];
-  await categoriseMerchants(db, ['name:AAB INZ TIKKIE'], { fetchImpl: jevFetch(() => undefined, sent) });
+  await categoriseMerchants(db, ['name:AAB INZ TIKKIE'], { fetchImpl: classifierFetch(() => undefined, sent) });
   expect(sent).toHaveLength(2);
   for (const b of sent) expect(JSON.stringify(b)).not.toMatch(LEAK);
   expect(JSON.stringify(sent)).toContain('[naam], IBAN');

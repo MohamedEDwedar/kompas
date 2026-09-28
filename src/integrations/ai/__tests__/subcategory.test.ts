@@ -6,7 +6,7 @@ import { subcategoryByName } from '@/data/repos/products';
 import { llmCalls, merchantRules, subcategories, transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { SUBCATEGORY_OPTIONS } from '../classifyQuestions';
 import type { Db } from '@/data/db';
 
@@ -32,7 +32,7 @@ const subId = async (db: Db, cat: string, name: string) => (await subcategoryByN
 test('a restaurant gets the subcategory Restaurant; the rule keeps it for the next rows', async () => {
   const db = await bankDb([HAVEN]);
   const sent: any[] = [];
-  await categoriseMerchants(db, [HAVEN.key], { fetchImpl: jevFetch(answers(['uiteten', 0.95], ['restaurant', 0.9]), sent) });
+  await categoriseMerchants(db, [HAVEN.key], { fetchImpl: classifierFetch(answers(['uiteten', 0.95], ['restaurant', 0.9]), sent) });
   const [tx] = await db.select().from(transactions);
   expect(tx.subcategoryId).toBe(await subId(db, 'uiteten', 'Restaurant'));
   const [rule] = await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, HAVEN.key));
@@ -40,13 +40,13 @@ test('a restaurant gets the subcategory Restaurant; the rule keeps it for the ne
   // The subcategory request: the same state as the category (the name), the category's own options.
   const req = sent.find((b) => 'm0_sub' in b.questions);
   expect(req.state).toEqual({ m0: 'Restaurant De Haven' });
-  expect(Object.keys(req.questions.m0_sub.criteria)).toEqual([...Object.keys(SUBCATEGORY_OPTIONS.uiteten), 'unknown']);
+  expect(Object.keys(req.questions.m0_sub.options)).toEqual([...Object.keys(SUBCATEGORY_OPTIONS.uiteten), 'unknown']);
   expect((await db.select().from(llmCalls)).map((c) => c.promptVersion)).toContain('subcategory.jev@v1');
 });
 
 test('the eating-out split fills in: a fast-food chain lands on the discretionary Fastfood', async () => {
   const db = await bankDb([{ ...HAVEN, key: 'name:MCDONALDS', name: "McDonald's" }]);
-  await categoriseMerchants(db, ['name:MCDONALDS'], { fetchImpl: jevFetch(answers(['uiteten', 0.95], ['fast_food', 0.92]), []) });
+  await categoriseMerchants(db, ['name:MCDONALDS'], { fetchImpl: classifierFetch(answers(['uiteten', 0.95], ['fast_food', 0.92]), []) });
   const [tx] = await db.select().from(transactions);
   const [sub] = await db.select().from(subcategories).where(eq(subcategories.id, tx.subcategoryId!));
   expect([sub.name, sub.discretionary]).toEqual(['Fastfood', 1]);
@@ -59,20 +59,20 @@ test.each([
   [0.49, false],
 ] as const)('band edge %s: subcategory set %s', async (confidence, set) => {
   const db = await bankDb([HAVEN]);
-  await categoriseMerchants(db, [HAVEN.key], { fetchImpl: jevFetch(answers(['uiteten', 0.95], ['restaurant', confidence]), []) });
+  await categoriseMerchants(db, [HAVEN.key], { fetchImpl: classifierFetch(answers(['uiteten', 0.95], ['restaurant', confidence]), []) });
   expect((await db.select().from(transactions))[0].subcategoryId).toBe(set ? await subId(db, 'uiteten', 'Restaurant') : null);
 });
 
 test('a category without subcategories asks nothing more', async () => {
   const db = await bankDb([{ ...HAVEN, key: 'name:KAPSALON', name: 'Kapsalon Zuid' }]);
   const sent: any[] = [];
-  await categoriseMerchants(db, ['name:KAPSALON'], { fetchImpl: jevFetch(answers(['verzorging', 0.95]), sent) });
+  await categoriseMerchants(db, ['name:KAPSALON'], { fetchImpl: classifierFetch(answers(['verzorging', 0.95]), sent) });
   expect(sent.filter((b) => Object.keys(b.questions).some((k) => k.endsWith('_sub')))).toEqual([]);
 });
 
 test('a failed subcategory call keeps the category and leaves the subcategory empty', async () => {
   const db = await bankDb([HAVEN]);
-  const inner = jevFetch(answers(['uiteten', 0.95]), []);
+  const inner = classifierFetch(answers(['uiteten', 0.95]), []);
   const f = (async (url: string, init: { body: string }) => {
     if (Object.keys(JSON.parse(init.body).questions).some((k) => k.endsWith('_sub'))) throw new Error('offline');
     return inner(url, init as RequestInit);

@@ -6,14 +6,14 @@ import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
 import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
 import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
-import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
-import { BAND_ACT, BAND_CHECK, ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
-import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
-import { buildBatch, STATE_TOKEN_LIMIT } from '@/integrations/typesafe/batch';
-import { BAND_ACT as PRODUCT_ACT, BAND_CHECK as PRODUCT_CHECK, MAX_KNOWN_PRODUCTS, NEW_PRODUCT, PRODUCT_JEV_VERSION, productQuestion } from './productQuestions';
-import { setSetting } from '@/data/repos/settings';
+import { engineFor, modelReady } from '@/integrations/ai/route';
+import { ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
+import { band, buildBatch, classifierLimits, classifierReady, classify, type ChoiceAnswer } from '@/integrations/classifier';
+import { MAX_KNOWN_PRODUCTS, NEW_PRODUCT, PRODUCT_JEV_VERSION, productQuestion } from './productQuestions';
 import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
 import { log } from '@/lib/log';
+
+const PRODUCT_TASK = 'receiptProduct';
 
 export interface ClassifiedItem { nameNorm: string; productId: number; subcategoryId: number; confidence: number; source: 'alias' | 'llm' }
 // `receiptId` keeps Jev's requests to one receipt (its shared `lines` state never mixes receipts); without it the
@@ -102,18 +102,18 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
   // today's per-store batches.
   const groups = new Map<string, { store: string; items: Miss[] }>();
   for (const m of misses) {
-    const k = engine === 'jev' ? `${m.store ?? ''}\u0000${m.receiptId ?? ''}` : m.store ?? '';
+    const k = engine === 'classifier' ? `${m.store ?? ''}\u0000${m.receiptId ?? ''}` : m.store ?? '';
     const g = groups.get(k) ?? { store: m.store ?? '', items: [] };
     g.items.push(m);
     groups.set(k, g);
   }
   for (const { store, items: group } of groups.values()) {
-    for (let i = 0; i < group.length; i += engine === 'jev' ? MAX_QUESTIONS : BATCH) {
-      const batch = group.slice(i, i + (engine === 'jev' ? MAX_QUESTIONS : BATCH));
+    for (let i = 0; i < group.length; i += engine === 'classifier' ? MAX_QUESTIONS : BATCH) {
+      const batch = group.slice(i, i + (engine === 'classifier' ? MAX_QUESTIONS : BATCH));
       let fixed: Fixed | undefined;
       let lines = batch;
       let exact: Set<number> | undefined;
-      if (engine === 'jev') {
+      if (engine === 'classifier') {
         const r = await jevBatch(db, store, batch, subs, out, opts);
         if (r === null) {
           // Jev failed (refused, network, timeout, 5xx, 422, 429): the model takes this and every later batch when
@@ -152,29 +152,30 @@ type Fixed = Map<number, { sub: string; subId: number; review: boolean }>;
  * in `low`. null when the call failed (a refused key is marked, so later runs skip Jev).
  */
 async function jevBatch(db: Db, store: string, batch: Miss[], subs: Subs, out: Out, opts: { fetchImpl?: typeof fetch }): Promise<{ fixed: Fixed; low: Miss[] } | null> {
-  const key = await jevKey(db);
-  if (!key) return null;
+  if (!(await classifierReady(db))) return null;
   const names = [...new Map(batch.map((b) => [b.norm, b.name])).entries()];
   const idOf = new Map(names.map(([norm], n) => [norm, `i${n}`]));
-  let answers: Record<string, Answer>;
+  let answers: Record<string, ChoiceAnswer>;
   try {
-    answers = await systemOne(db, key, {
+    answers = await classify(db, {
+      task: 'itemKinds',
+      promptVersion: ITEMS_JEV_VERSION,
       state: { store: store || 'unknown', ...Object.fromEntries(names.map(([norm, name]) => [idOf.get(norm)!, name])) },
       questions: Object.fromEntries(names.map(([norm]) => [idOf.get(norm)!, itemQuestion(idOf.get(norm)!)])),
-    }, opts.fetchImpl, { task: 'itemKinds', promptVersion: ITEMS_JEV_VERSION });
+    }, { fetch: opts.fetchImpl });
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('itemKinds: jev failed', String(e).slice(0, 120));
     return null;
   }
   const low: Miss[] = [];
   const fixed: Fixed = new Map();
   for (const it of batch) {
-    const a = answers[idOf.get(it.norm)!] as Extract<Answer, { type: 'choice' }>;
+    const a = answers[idOf.get(it.norm)!];
     const sub = a.choice === 'unknown' ? undefined : ITEM_OPTIONS[a.choice]?.sub;
     const subId = sub ? subs.get(sub) : undefined;
-    if (!sub || subId == null || a.confidence < BAND_CHECK) { low.push(it); continue; }
-    const review = a.confidence < BAND_ACT;
+    const b = band('itemKinds', a.confidence);
+    if (!sub || subId == null || b === 'ignore') { low.push(it); continue; }
+    const review = b !== 'act';
     await writeItem(db, it.receiptItemId, it.name, { productId: null, canonicalName: null, subcategory: sub, subcategoryId: subId, source: 'jev', review });
     fixed.set(it.receiptItemId, { sub, subId, review });
     out.classified++;
@@ -219,30 +220,29 @@ async function jevProducts(db: Db, store: string, batch: Miss[], fixed: Fixed, o
     .filter((l) => known.get(l.subId)!.length)
     .map((l) => ({ ...l, state: { line: l.it.name, price: eur(l.it.priceCents) }, questions: (path: string) => ({ [path]: productQuestion(path, l.sub, known.get(l.subId)!.map((p) => p.canonicalName)) }) }));
   if (!items.length) return picked;
-  const key = await jevKey(db);
-  if (!key) return null;
+  if (!(await classifierReady(db))) return null;
   const pathOf = (_: unknown, i: number) => `p${i}`;
   const shared = { store: store || 'unknown', lines: [...new Set(batch.map((b) => b.name))] };
-  const answers: Record<string, Answer> = {};
+  const answers: Record<string, ChoiceAnswer> = {};
   try {
-    for (const req of buildBatch(items, pathOf, STATE_TOKEN_LIMIT, { shared, maxQuestions: MAX_QUESTIONS })) {
-      Object.assign(answers, await systemOne(db, key, req, opts.fetchImpl, { task: 'receiptProduct', promptVersion: PRODUCT_JEV_VERSION }));
+    for (const req of buildBatch(items, pathOf, classifierLimits().maxStateTokens, { shared, maxQuestions: MAX_QUESTIONS })) {
+      Object.assign(answers, await classify(db, { task: PRODUCT_TASK, promptVersion: PRODUCT_JEV_VERSION, ...req }, { fetch: opts.fetchImpl }));
     }
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('receiptProduct: jev failed', String(e).slice(0, 120));
     return null;
   }
   for (const [i, l] of items.entries()) {
-    const a = answers[pathOf(l, i)] as Extract<Answer, { type: 'choice' }>;
+    const a = answers[pathOf(l, i)];
     const same = batch.filter((b) => b.norm === l.it.norm && fixed.has(b.receiptItemId));
     for (const b of same) picked.asked.add(b.receiptItemId);
-    const product = a.choice === NEW_PRODUCT || a.confidence < PRODUCT_CHECK ? undefined : known.get(l.subId)!.find((p) => p.canonicalName === a.choice);
+    const sure = band(PRODUCT_TASK, a.confidence);
+    const product = a.choice === NEW_PRODUCT || sure === 'ignore' ? undefined : known.get(l.subId)!.find((p) => p.canonicalName === a.choice);
     if (!product) continue;
-    if (a.confidence >= PRODUCT_ACT) await upsertAlias(db, l.it.norm, product.id, l.it.store, 'llm');
+    if (sure === 'act') await upsertAlias(db, l.it.norm, product.id, l.it.store, 'llm');
     for (const b of same) {
       const j = fixed.get(b.receiptItemId)!;
-      const review = j.review || a.confidence < PRODUCT_ACT;
+      const review = j.review || sure !== 'act';
       await writeItem(db, b.receiptItemId, b.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: j.sub, subcategoryId: j.subId, source: 'jev', review });
       if (review && !j.review) out.needsReview++;
       picked.reused.add(b.receiptItemId);

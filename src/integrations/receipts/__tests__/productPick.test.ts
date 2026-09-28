@@ -4,11 +4,12 @@ import { findAlias, listProducts, subcategoryByName, upsertProduct } from '@/dat
 import { getSetting } from '@/data/repos/settings';
 import { llmCalls, receiptItems, receipts } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
-import { JEV_TASKS } from '@/integrations/ai/route';
+import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { aiCallsPerTask } from '@/i18n/compose';
-import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/typesafe/eval/run';
+import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
 import { nameNorm } from '@/normalise/item';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
+import { fakeClassifierFetch } from '@/integrations/classifier/testing';
 import { classifyItems, classifyPending } from '../classify';
 import { MAX_PRODUCT_OPTIONS, NEW_PRODUCT, productQuestion } from '../productQuestions';
 import h3 from '../../../../tests/fixtures/jev/h3-products.set.json';
@@ -51,7 +52,7 @@ describe('H3: reuse a known product', () => {
     const sent: any[] = [];
     const modelBodies: any[] = [];
     const model = (body: any) => { modelBodies.push(body); return [{ name_norm: nameNorm('BANANEN'), product_canonical: 'banaan', subcategory: 'Fruit', confidence: 0.95 }]; };
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), sent, model) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), sent, model) });
     expect(r).toEqual({ classified: 2, needsReview: 0, llmCalls: 1 });
     const [milk, banana] = await db.select().from(receiptItems).orderBy(receiptItems.id);
     expect([milk.productId, milk.canonicalName, milk.subcategoryId, milk.kindSource, milk.needsReview]).toEqual([melk, 'halfvolle melk', await sub(db, 'Zuivel & eieren'), 'jev', 0]);
@@ -62,7 +63,7 @@ describe('H3: reuse a known product', () => {
     const [req] = productRequests(sent);
     expect(req.state).toEqual({ store: 'Lidl', lines: ['BIO HV MELK', 'BANANEN'], p0: { line: 'BIO HV MELK', price: 1.29 } });
     expect(Object.keys(req.questions)).toEqual(['p0']);
-    expect(Object.keys(req.questions.p0.criteria)).toEqual(['halfvolle melk', NEW_PRODUCT]);
+    expect(Object.keys(req.questions.p0.options)).toEqual(['halfvolle melk', NEW_PRODUCT]);
     // A sure reuse is remembered: the next receipt maps the line without Jev.
     expect(await findAlias(db, nameNorm('BIO HV MELK'))).toMatchObject({ productId: melk, source: 'llm' });
   });
@@ -74,7 +75,7 @@ describe('H3: reuse a known product', () => {
     [0.49, false, 0],
   ] as const)('band edge %s: reused %s, review %s (no model set up)', async (confidence, reused, review) => {
     const { db, melk, items } = await lidl(['BIO HV MELK']);
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence } }), []) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence } }), []) });
     const [row] = await db.select().from(receiptItems);
     expect([row.productId, row.needsReview, row.subcategoryId]).toEqual([reused ? melk : null, review, await sub(db, 'Zuivel & eieren')]);
     expect(r).toEqual({ classified: 1, needsReview: review, llmCalls: 0 });
@@ -84,7 +85,7 @@ describe('H3: reuse a known product', () => {
 
   test('a line flagged by its subcategory stays flagged once, whatever the product answer', async () => {
     const { db, melk, items } = await lidl(['BIO HV MELK']);
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.6 } }, 0.6), []) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.6 } }, 0.6), []) });
     expect(r).toEqual({ classified: 1, needsReview: 1, llmCalls: 0 });
     expect((await db.select().from(receiptItems))[0]).toMatchObject({ productId: melk, needsReview: 1 });
   });
@@ -92,7 +93,7 @@ describe('H3: reuse a known product', () => {
   test('`new` goes to the model, whose name is kept as it is: no edit-distance merge', async () => {
     const { db, melk, items } = await lidl(['BIO HV MELK'], { model: true });
     const model = () => [{ name_norm: nameNorm('BIO HV MELK'), product_canonical: 'halfvole melk', subcategory: 'Zuivel & eieren', confidence: 0.9 }];
-    await classifyItems(db, items, { fetchImpl: jevFetch(answer({ 'BIO HV MELK': { choice: NEW_PRODUCT, confidence: 0.92 } }), [], model) });
+    await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: NEW_PRODUCT, confidence: 0.92 } }), [], model) });
     const [row] = await db.select().from(receiptItems);
     expect(row.productId).not.toBe(melk);
     expect(row.canonicalName).toBe('halfvole melk');
@@ -108,8 +109,8 @@ describe('H3: reuse a known product', () => {
     const bought = ids.slice(46).flatMap((id, i) => (i === ids.length - 47 ? [id, id, id] : [id]));
     await db.insert(receiptItems).values(bought.map((productId) => ({ receiptId: old.id, name: 'x', lineTotalCents: 1, productId })));
     const sent: any[] = [];
-    await classifyItems(db, items, { fetchImpl: jevFetch(answer({}), sent) });
-    const options = Object.keys(productRequests(sent)[0].questions.p0.criteria);
+    await classifyItems(db, items, { fetchImpl: classifierFetch(answer({}), sent) });
+    const options = Object.keys(productRequests(sent)[0].questions.p0.options);
     expect(options).toHaveLength(MAX_PRODUCT_OPTIONS);
     expect(options[0]).toBe('zuivel 299');
     expect(options[options.length - 1]).toBe(NEW_PRODUCT);
@@ -120,7 +121,7 @@ describe('H3: reuse a known product', () => {
   test('no product question for a deposit line or a subcategory with nothing known', async () => {
     const { db, items } = await lidl(['STATIEGELD', 'BANANEN']);
     const sent: any[] = [];
-    await classifyItems(db, items, { fetchImpl: jevFetch(answer({}), sent) });
+    await classifyItems(db, items, { fetchImpl: classifierFetch(answer({}), sent) });
     expect(sent).toHaveLength(1);
     expect(productRequests(sent)).toEqual([]);
   });
@@ -133,7 +134,7 @@ describe('H3: one receipt per request', () => {
     await db.insert(receiptItems).values([{ receiptId: second.id, name: 'BIO HV MELK 1L', lineTotalCents: 139 }, { receiptId: second.id, name: 'KARNEMELK', lineTotalCents: 99 }]);
     const sent: any[] = [];
     const pick: Pick = (id, _q, state) => (/^i\d+$/.test(id) ? { choice: 'dairy_eggs', confidence: 0.95 } : /^p\d+$/.test(id) ? { choice: 'new', confidence: 0.9 } : undefined);
-    await classifyPending(db, { fetchImpl: jevFetch(pick, sent) });
+    await classifyPending(db, { fetchImpl: classifierFetch(pick, sent) });
     const products = productRequests(sent);
     expect(products.map((b) => b.state.lines)).toEqual([['BIO HV MELK', 'BANANEN'], ['BIO HV MELK 1L', 'KARNEMELK']]);
     // The subcategory requests are per receipt as well.
@@ -147,7 +148,7 @@ describe('H3: one receipt per request', () => {
     const [second] = await db.insert(receipts).values({ source: 'photo', merchant: 'Lidl', purchasedAt: '2026-09-28', totalCents: 300, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
     await db.insert(receiptItems).values([{ receiptId: second.id, name: 'KARNEMELK', lineTotalCents: 99 }]);
     const bodies: any[] = [];
-    await classifyPending(db, { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    await classifyPending(db, { fetchImpl: classifierFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
     expect(modelSaw(bodies)).toEqual([['BIO HV MELK', 'KARNEMELK']]);
   });
 });
@@ -159,7 +160,7 @@ describe('H3: without Jev, or when it fails', () => {
     mockKey = null;
     const { db, melk, items } = await lidl(['BIO HV MELK'], { model: true });
     const sent: any[] = [];
-    expect(await classifyItems(db, items, { fetchImpl: jevFetch(() => undefined, sent, typo) })).toEqual({ classified: 1, needsReview: 0, llmCalls: 1 });
+    expect(await classifyItems(db, items, { fetchImpl: classifierFetch(() => undefined, sent, typo) })).toEqual({ classified: 1, needsReview: 0, llmCalls: 1 });
     expect(sent).toEqual([]);
     const [row] = await db.select().from(receiptItems);
     expect([row.productId, row.canonicalName, row.kindSource]).toEqual([melk, 'halfvolle melk', 'llm']);
@@ -168,15 +169,13 @@ describe('H3: without Jev, or when it fails', () => {
 
   test.each(['network', 503, 401] as const)('the product call fails (%s): the model names the product as before (edit distance kept)', async (failure) => {
     const { db, melk, items } = await lidl(['BIO HV MELK'], { model: true });
-    const inner = jevFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), [], typo);
-    const f = (async (url: string, init: { body: string }) => {
-      const body = JSON.parse(init.body);
-      if (String(url).includes('typesafe') && Object.keys(body.questions).some((k) => k.startsWith('p'))) {
-        if (failure === 'network') throw new Error('offline');
-        return { ok: false, status: failure, headers: { get: () => null }, json: async () => ({}) };
-      }
-      return inner(url, init as RequestInit);
-    }) as unknown as typeof fetch;
+    const pick = answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } });
+    const outcome = failure === 'network' ? 'network' : failure === 401 ? 'auth' : 'unavailable';
+    // The subcategory call answers; the product call (questions `p<n>`) fails.
+    const f = fakeClassifierFetch(
+      (req) => (Object.keys(req.questions).some((k) => k.startsWith('p')) ? { fail: outcome } : Object.fromEntries(Object.entries(req.questions).map(([id, q]) => [id, pick(id, q, req.state)]))),
+      classifierFetch(() => undefined, [], typo),
+    );
     await classifyItems(db, items, { fetchImpl: f });
     const [row] = await db.select().from(receiptItems);
     expect([row.productId, row.canonicalName, row.kindSource, row.subcategoryId]).toEqual([melk, 'halfvolle melk', 'jev', await sub(db, 'Zuivel & eieren')]);
@@ -185,7 +184,7 @@ describe('H3: without Jev, or when it fails', () => {
 
   test('the product call fails without a model: the line keeps Jev\'s subcategory and no product, as before', async () => {
     const { db, items } = await lidl(['BIO HV MELK']);
-    const inner = jevFetch(answer({}), []);
+    const inner = classifierFetch(answer({}), []);
     const f = (async (url: string, init: { body: string }) => {
       if (Object.keys(JSON.parse(init.body).questions).some((k) => k.startsWith('p'))) throw new Error('offline');
       return inner(url, init as RequestInit);
@@ -198,9 +197,9 @@ describe('H3: without Jev, or when it fails', () => {
 describe('H3: questions and logging', () => {
   test('logged as receiptProduct, a Jev task, counted in Diagnose with the other item calls', async () => {
     const { db, items } = await lidl(['BIO HV MELK']);
-    await classifyItems(db, items, { fetchImpl: jevFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), []) });
+    await classifyItems(db, items, { fetchImpl: classifierFetch(answer({ 'BIO HV MELK': { choice: 'halfvolle melk', confidence: 0.9 } }), []) });
     expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['itemKinds', 'itemKinds.jev@v1'], ['receiptProduct', 'receiptProduct.jev@v1']]);
-    expect(JEV_TASKS).toContain('receiptProduct');
+    expect(CLASSIFIER_TASKS).toContain('receiptProduct');
     expect(aiCallsPerTask({ itemKinds: 1, receiptProduct: 2 }, 'en')).toBe('Per task: Classify items 3');
   });
 
@@ -211,7 +210,7 @@ describe('H3: questions and logging', () => {
   });
 
   test('a known product named "new" is never offered (it is the none-option)', () => {
-    expect(Object.keys((productQuestion('p0', 'Zuivel & eieren', ['halfvolle melk', 'new']) as any).criteria)).toEqual(['halfvolle melk', 'new']);
-    expect((productQuestion('p0', 'Zuivel & eieren', ['new']) as any).criteria.new).toMatch(/None of the known products/);
+    expect(Object.keys((productQuestion('p0', 'Zuivel & eieren', ['halfvolle melk', 'new']) as any).options)).toEqual(['halfvolle melk', 'new']);
+    expect((productQuestion('p0', 'Zuivel & eieren', ['new']) as any).options.new).toMatch(/None of the known products/);
   });
 });
