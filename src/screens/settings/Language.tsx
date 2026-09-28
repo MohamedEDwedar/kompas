@@ -104,7 +104,7 @@ export function Language() {
           </>
         )}
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 20, marginHorizontal: 4 }}>
-          {t('amounts-and-dates-always-use-dutch-notation-eur-', lang)}
+          {t('amounts-and-dates-follow-the-language-you-choose', lang)}
         </Txt>
       </ScrollView>
     </View>
