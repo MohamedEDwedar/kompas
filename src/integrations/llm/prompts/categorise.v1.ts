@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ChatMessage } from '../types';
+import { system, user, type ModelMessage } from '@/integrations/model/types';
 
 // Merchant categorisation (build spec §27.2). Every result stored from it carries PROMPT_VERSION.
 // v2 (Task 4b review, 27 Sep): Buy-now-pay-later (`openstaand`) is offered and Klarna, Riverty, in3, AfterPay,
@@ -99,10 +99,10 @@ Return only JSON matching the schema.`;
 
 const SCHEMA = '[{"merchant_key":string,"display_name":string,"category":string,"subcategory":string|null,"confidence":number}]';
 
-export function buildCategoriseMessages(i: { categories: { name: string; key: string; definition: string }[]; merchants: { merchant_key: string; samples: string[]; typical_amount_cents: number; count: number }[]; examples: CategoriseRow[] }): ChatMessage[] {
+export function buildCategoriseMessages(i: { categories: { name: string; key: string; definition: string }[]; merchants: { merchant_key: string; samples: string[]; typical_amount_cents: number; count: number }[]; examples: CategoriseRow[] }): ModelMessage[] {
   const categories = i.categories.map((c) => ({ name: c.name, definition: c.definition }));
   return [
-    { role: 'system', content: SYSTEM },
-    { role: 'user', content: `CATEGORIES: ${JSON.stringify(categories)}\nMERCHANTS: ${JSON.stringify(i.merchants)}\nEXAMPLES: ${JSON.stringify(i.examples)}\nSCHEMA: ${SCHEMA}` },
+    system(SYSTEM),
+    user(`CATEGORIES: ${JSON.stringify(categories)}\nMERCHANTS: ${JSON.stringify(i.merchants)}\nEXAMPLES: ${JSON.stringify(i.examples)}\nSCHEMA: ${SCHEMA}`),
   ];
 }
