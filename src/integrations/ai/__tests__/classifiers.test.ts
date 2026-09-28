@@ -46,8 +46,8 @@ describe('category bands', () => {
     const [tx] = await db.select().from(transactions);
     expect([tx.categoryId, tx.needsReview]).toEqual([key ? await catId(db, key) : null, review]);
     const rules = await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, KAPSALON.key));
-    expect(rules.map((x) => [x.source, x.promptVersion, x.confidence, x.displayName])).toEqual(key ? [['llm', 'categorise.jev@v1', confidence, 'Kapsalon Zuid']] : []);
-    if (key) expect(tx).toMatchObject({ categorySource: 'llm', promptVersion: 'categorise.jev@v1' });
+    expect(rules.map((x) => [x.source, x.promptVersion, x.confidence, x.displayName])).toEqual(key ? [['llm', 'categorise.jev@v2', confidence, 'Kapsalon Zuid']] : []);
+    if (key) expect(tx).toMatchObject({ categorySource: 'llm', promptVersion: 'categorise.jev@v2' });
   });
 
   test('"unknown" at any confidence is never applied', async () => {
@@ -70,7 +70,7 @@ describe('category bands', () => {
     expect(JSON.stringify(modelBodies[0].messages)).not.toContain('KAPSALON');
     const rules = await db.select().from(merchantRules);
     expect(rules.find((x) => x.merchantKey === 'name:ALBERTO')).toMatchObject({ promptVersion: 'categorise@v2', categoryId: await catId(db, 'uiteten') });
-    expect(rules.find((x) => x.merchantKey === KAPSALON.key)).toMatchObject({ promptVersion: 'categorise.jev@v1' });
+    expect(rules.find((x) => x.merchantKey === KAPSALON.key)).toMatchObject({ promptVersion: 'categorise.jev@v2' });
   });
 
   test('credits are asked over the income categories; the calls are logged as categorise', async () => {
@@ -81,7 +81,7 @@ describe('category bands', () => {
     expect(Object.keys(sent[0].questions.m0.criteria)).toEqual(expect.arrayContaining(['inkomen', 'toeslagen', 'terugbetaling', 'unknown']));
     expect(Object.keys(sent[0].questions.m0.criteria)).not.toContain('boodschappen');
     expect((await db.select().from(transactions))[0].categoryId).toBe(await catId(db, 'inkomen'));
-    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion])).toEqual([['categorise', 'typesafe', 'categorise.jev@v1']]);
+    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion])).toEqual([['categorise', 'typesafe', 'categorise.jev@v2']]);
   });
 
   test('the category request holds merchant names only; no request carries an IBAN', async () => {

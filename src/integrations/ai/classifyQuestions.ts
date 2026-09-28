@@ -14,8 +14,10 @@ export const BAND_ACT: number = cfg.bands.act;
 export const BAND_CHECK: number = cfg.bands.check;
 
 /** Logged in llm_calls.prompt_version and on every category or rule set from the answers; bump when wording changes. */
-export const CATEGORISE_JEV_VERSION = 'categorise.jev@v1';
-export const PAYLATER_JEV_VERSION = 'paylater.jev@v1';
+// v2 (28 Sep): an `iban:` merchant without a legal form is sent as NAME_WITHHELD with its cleaned descriptions,
+// and its category question points at the descriptions.
+export const CATEGORISE_JEV_VERSION = 'categorise.jev@v2';
+export const PAYLATER_JEV_VERSION = 'paylater.jev@v2';
 export const ITEMS_JEV_VERSION = 'itemKinds.jev@v1';
 
 type Criterion = string | { what: string; not_for?: string; examples?: string[] };

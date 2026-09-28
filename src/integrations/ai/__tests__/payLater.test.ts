@@ -48,7 +48,7 @@ test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its l
   const r = await postProcessNew(db, inserted, { fetchImpl: f });
   const [tx] = await db.select().from(transactions);
   expect([tx.merchantKey, tx.categoryId, tx.needsReview, tx.displayName]).toEqual([`iban:${KLARNA_IBAN}`, await openstaand(db), 0, 'Klarna']);
-  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ displayName: 'Klarna', source: 'llm', promptVersion: 'paylater.jev@v1', confidence: 0.9 });
+  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ displayName: 'Klarna', source: 'llm', promptVersion: 'paylater.jev@v2', confidence: 0.9 });
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
 
   // The pay-later request for an iban: key: the counterparty name only when it is clearly a business ("AB"), the

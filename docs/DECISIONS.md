@@ -705,7 +705,7 @@ screens that show them are built (the prototype is the source of truth, so the p
   is set up, one model request still names every line's product, keeping Jev's subcategory and review flag where
   Jev decided (≥ 0.50) and deciding the rest itself. Without a model, Jev lines have no product until one is set up.
 - **Logging.** `systemOne` takes `opts.task`; Jev calls are logged as `categorise` (`categorise.jev@v1`,
-  `paylater.jev@v1`) and `itemKinds` (`itemKinds.jev@v1`). A 401 marks the key refused (as the mail step does), so
+  `paylater.jev@v1`; v2 since 28 Sep, when `iban:` payees without a legal form went out as "(name withheld)") and `itemKinds` (`itemKinds.jev@v1`). A 401 marks the key refused (as the mail step does), so
   the next run uses the model.
 - **Privacy copy (review fix).** The paragraph under Settings → AI names what goes to TypeSafe and what to the
   model; README "What leaves the phone" lists TypeSafe as its own host.
