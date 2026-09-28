@@ -107,6 +107,15 @@ export async function taskMailLinks(db: Db, taskIds: number[]): Promise<Map<numb
   return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId }]));
 }
 
+/** Review B6: open appointments whose day (start, else due day) is before `today` (Amsterdam) are done as of `now`.
+ *  Actions stay open when overdue. Returns the ids closed, so their pending alerts can be dropped. */
+export async function closePastAppointments(db: Db, today: string, now: Date): Promise<number[]> {
+  const rows = await db.update(tasks).set({ status: 'done', doneAt: now.toISOString() })
+    .where(and(eq(tasks.status, 'open'), eq(tasks.kind, 'appointment'), lt(taskDay, today)))
+    .returning({ id: tasks.id });
+  return rows.map((r) => r.id);
+}
+
 export async function countOpenTasks(db: Db): Promise<number> {
   const [r] = await db.select({ n: count() }).from(tasks).where(eq(tasks.status, 'open'));
   return r?.n ?? 0;

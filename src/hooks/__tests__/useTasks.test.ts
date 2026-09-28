@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage } from '@/data/repos/mail';
 import { insertTask, setTaskStatus } from '@/data/repos/tasks';
+import { raiseAlert } from '@/data/repos/alerts';
+import { alerts } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
 import { loadTaskSources, mailUrl, taskLists, taskView, useOpenTaskCount, useTasks, type TaskSource } from '../useTasks';
@@ -86,4 +88,26 @@ test('taskView: a day-only appointment reads "op <day>" (vandaag / morgen when n
   expect(taskView({ ...base, dueAt: '2026-10-13' }, today, 'nl')).toMatchObject({ meta: 'Garage · morgen', when: 'morgen' });
   expect(taskView({ ...base, kind: 'action' }, today, 'nl')).toMatchObject({ meta: 'Garage · uiterlijk 14 okt', when: null, due: '14 okt' });
   expect(taskView({ ...base, kind: 'action' }, today, 'en').meta).toBe('Garage · by 14 Oct');
+});
+
+// Review B6: a past appointment closes itself when the list or the badge is read, and loses its pending reminders.
+test('a past appointment is done when the tasks are read: under Gedaan, out of the badge, its reminder gone', async () => {
+  useSession.setState({ demo: false });
+  const now = new Date('2026-10-12T08:00:00.000Z');
+  jest.useFakeTimers({ now, doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });
+  try {
+    const base = { source: 'mail' as const, mailMessageId: null, kind: 'appointment' as const, sender: 'x@y.nl', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '2026-10-01T08:00:00.000Z' };
+    const past = (await insertTask(mockDb, { ...base, title: 'Gisteren', startsAt: '2026-10-11T10:00' }))!;
+    await insertTask(mockDb, { ...base, title: 'Morgen', startsAt: '2026-10-13T10:00' });
+    await raiseAlert(mockDb, { kind: 'appointment_soon', dedupeKey: `appointment_soon:${past}:2026-10-11`, severity: 'info', payload: {}, scheduleAt: '2026-10-20T18:00:00', route: '/todo' }, now);
+    const { result } = await run();
+    await waitFor(() => expect(result.current).toBe(1));
+    const { open, done } = await loadTaskSources(mockDb, now);
+    expect(open.map((t) => t.title)).toEqual(['Morgen']);
+    expect(done.map((t) => t.title)).toEqual(['Gisteren']);
+    expect((await mockDb.query.tasks.findFirst({ where: (t, { eq }) => eq(t.id, past) }))?.doneAt).toBe(now.toISOString());
+    expect(await mockDb.select().from(alerts)).toEqual([]);
+  } finally {
+    jest.useRealTimers();
+  }
 });

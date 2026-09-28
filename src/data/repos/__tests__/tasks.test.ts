@@ -6,7 +6,7 @@ import { sha256Hex } from '@/lib/hash';
 import type { Db } from '@/data/db';
 import { insertMailAccount, insertMessage } from '../mail';
 import {
-  backfillSourceRefs, bumpTriageTries, countOpenTasks, findChangeTarget, taskSourceRef, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
+  backfillSourceRefs, bumpTriageTries, closePastAppointments, countOpenTasks, findChangeTarget, taskSourceRef, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
 } from '../tasks';
 
 // Nav drawer & mail triage Task 2 (spec §4.4): the "Te doen" items read out of mail, and the triage columns.
@@ -217,4 +217,22 @@ test('migration 0019 adds tasks.source_ref (unique) to a database at 0018 with t
   expect(old.prepare('SELECT source_ref AS r FROM tasks').all()).toEqual([{ r: null }, { r: null }]);
   old.exec("UPDATE tasks SET source_ref = 'r1' WHERE title = 'a'");
   expect(() => old.exec("UPDATE tasks SET source_ref = 'r1' WHERE title = 'b'")).toThrow(/UNIQUE/);
+});
+
+// Review B6: an appointment whose day has passed is done; it leaves "Vandaag & urgent" and the badge.
+test('closePastAppointments closes open appointments before today (by start or day), and nothing else', async () => {
+  const { db } = makeTestDb();
+  const today = '2026-10-12';
+  const past = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-11T23:30' })))!;
+  const pastDay = (await insertTask(db, task(await mail(db), { dueAt: '2026-10-10' })))!;
+  const todays = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-12T08:00' })))!;
+  const overdue = (await insertTask(db, task(await mail(db), { kind: 'action', dueAt: '2026-10-01' })))!;
+  const undated = (await insertTask(db, task(await mail(db))))!;
+  const dismissed = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-01T10:00' })))!;
+  await setTaskStatus(db, dismissed, 'dismissed', NOW);
+  expect((await closePastAppointments(db, today, NOW)).sort()).toEqual([past, pastDay].sort());
+  expect((await listTasks(db, 'open')).map((t) => t.id).sort()).toEqual([todays, overdue, undated].sort());
+  expect((await listTasks(db, 'done')).map((t) => [t.id, t.doneAt])).toEqual(expect.arrayContaining([[past, NOW.toISOString()], [pastDay, NOW.toISOString()]]));
+  expect((await db.select().from(tasks)).find((t) => t.id === dismissed)?.status).toBe('dismissed');
+  expect(await closePastAppointments(db, today, NOW)).toEqual([]);
 });

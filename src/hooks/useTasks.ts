@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { countOpenTasks, listTasks, setTaskFeedback, setTaskStatus, taskMailLinks, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
+import { closePastAppointments, countOpenTasks, listTasks, setTaskFeedback, setTaskStatus, taskMailLinks, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
 import { DEMO_TASKS } from '@/data/demo/tasks';
 import { dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
@@ -106,7 +106,14 @@ export function taskLists(open: TaskSource[], done: TaskSource[], now: Date, lan
   return { groups, done: done.map((t) => taskView(t, today, lang)) };
 }
 
-export async function loadTaskSources(db: Db): Promise<{ open: TaskSource[]; done: TaskSource[] }> {
+/** Review B6: an appointment whose Amsterdam day has passed is done (it shows under Gedaan) and loses its pending
+ *  reminders; run whenever the list or the badge is read. */
+export async function closePastTasks(db: Db, now: Date): Promise<void> {
+  for (const id of await closePastAppointments(db, amsterdamDay(now), now)) await dropTaskAlerts(db, id, now);
+}
+
+export async function loadTaskSources(db: Db, now: Date = new Date()): Promise<{ open: TaskSource[]; done: TaskSource[] }> {
+  await closePastTasks(db, now);
   const [open, done] = await Promise.all([listTasks(db, 'open'), listTasks(db, 'done')]);
   const links = await taskMailLinks(db, [...open, ...done].map((t) => t.id));
   const withMail = (t: TaskRow): TaskSource => ({ ...t, mail: links.get(t.id) ?? null });
@@ -127,7 +134,11 @@ export function useTasks(): TaskLists | undefined {
 
 export function useOpenTaskCount(): number {
   const demo = useSession((s) => s.demo);
-  const q = useQuery({ queryKey: ['tasks-open-count'], enabled: !demo, queryFn: () => countOpenTasks(getDb()) });
+  const q = useQuery({ queryKey: ['tasks-open-count'], enabled: !demo, queryFn: async () => {
+    const db = getDb();
+    await closePastTasks(db, new Date());
+    return countOpenTasks(db);
+  } });
   return demo ? DEMO_TASKS.open.length : q.data ?? 0;
 }
 
