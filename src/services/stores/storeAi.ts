@@ -8,7 +8,8 @@ import { jevKey } from '@/integrations/ai/route';
 import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
-import { isBusinessName, normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { maySendName, transferNamedKeys } from './identity';
 import { jaroWinkler } from '@/normalise/similarity';
 import { aliasMap } from './purchases';
 import { excludedSettingKey, nameBySettingKey, storeCatalog, type CatalogRow } from './queries';
@@ -101,13 +102,15 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   const cats = await db.select({ id: categories.id, key: categories.key, name: categories.name, kind: categories.kind }).from(categories);
   const catName = (k: string | null) => cats.find((c) => c.key === k)?.name ?? null;
   const live = catalog.filter((r) => !r.excluded);
-  // A transfer payee's bank name may be a private person's: it is sent only when it carries a legal form.
-  const withheld = (storeOrKey: string, name: string) => storeOrKey.startsWith('iban:') && !isBusinessName(name);
+  // A transfer payee's name (an `iban:` key, or a `name:` key from a "Naam:" line) may be a private person's: it
+  // leaves only with a legal form, as a spelling, a match side, a payee type or a label question.
+  const transferNamed = await transferNamedKeys(db);
+  const withheld = (key: string, name: string) => !maySendName(key, name, transferNamed);
 
   // Every spelling per store, the private ones left out.
   const spellings = new Map<string, { name: string; source: string; seen: number }[]>();
   for (const v of await db.select({ key: storeVariants.aliasKey, name: storeVariants.rawName, source: storeVariants.source, seen: storeVariants.seenCount }).from(storeVariants)) {
-    if (v.source === 'bank' && withheld(v.key, v.name)) continue;
+    if (withheld(v.key, v.name)) continue;
     const s = resolve(v.key);
     const list = spellings.get(s) ?? [];
     const same = list.find((x) => x.name === v.name && x.source === v.source);
@@ -151,7 +154,7 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
     const latest = await db.select({ date: transactions.bookingDate, amount: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, members(r.key))).orderBy(desc(transactions.bookingDate)).limit(PAYEE_PAYMENTS_SHOWN);
     asked.type.push({
       id: `type_${i}`, question: payeeTypeQuestion(`type_${i}`),
-      state: { name: withheld(r.key, r.name) ? NAME_WITHHELD : r.name, paid_by: r.key.startsWith('iban:') ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
+      state: { name: withheld(r.key, r.name) ? NAME_WITHHELD : r.name, paid_by: r.key.startsWith('iban:') || transferNamed.has(r.key) ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
     });
   }
 

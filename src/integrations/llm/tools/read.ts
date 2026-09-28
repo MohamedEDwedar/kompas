@@ -20,6 +20,8 @@ import { listCategories, listTransactions } from '@/data/repos/transactions';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
+import { maySendName, transferNamedKeys } from '@/services/stores/identity';
+import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
@@ -355,7 +357,8 @@ defineTool({
 
 // Winkels (stores spec §2.5.4): the spend at one store the owner names ("hoeveel bij de AH deze maand?"), resolved
 // through the store identity (name, spellings, fuzzy name) and summed as the store screen sums it: each purchase
-// once across bank, receipts, orders and pay-later, refunds subtracted. Read-only; no IBAN in the key or link.
+// once across bank, receipts, orders and pay-later, refunds subtracted. Read-only; no IBAN or possibly private
+// name (a transfer payee's without a legal form) in the name, key or link.
 defineTool({
   name: 'store_spend',
   description: 'Spend at one shop or service, named as the owner says it (e.g. "ah", "bol.com", "Kruidvat"), between from and to (yyyy-MM-dd, inclusive; default the current pay cycle). total_cents is integer cents spent there with refunds subtracted, each purchase counted once across the bank, receipts, order e-mails and pay-later; count is the number of purchases. link opens the store in the app (null when there is none). An unknown store gives error not_found with up to 3 suggestions.',
@@ -366,9 +369,12 @@ defineTool({
     if ('suggestions' in found) return envelope(ctx, 0, { error: 'not_found', suggestions: found.suggestions });
     const range = { from: a.from ?? c.start, to: a.to ?? c.end };
     const ps = await storePurchases(ctx.db, found.store.key, range);
-    const key = await linkKeyFor(ctx.db, found.store.key);
+    const transferNamed = await transferNamedKeys(ctx.db);
+    const key = await linkKeyFor(ctx.db, found.store.key, transferNamed);
+    // A transfer payee's name without a legal form may be a person's: it is not named back (stores follow-up 2).
+    const name = maySendName(found.store.key, found.store.name, transferNamed) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
-      store: { key, name: found.store.name }, from: range.from, to: range.to,
+      store: { key, name }, from: range.from, to: range.to,
       total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/stores/${encodeURIComponent(key)}` : null,
     });
   },

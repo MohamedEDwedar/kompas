@@ -145,6 +145,17 @@ describe('store_spend', () => {
     expect(cool).toMatchObject({ store: { key: null, name: 'Coolblue B.V.' }, total_cents: 24900, link: null });
     expect(JSON.stringify(cool)).not.toMatch(/NL00RABO/);
   });
+
+  // Stores follow-up 2: a store named by a transfer's "Naam:" line (a possible private person) is not named back.
+  test('a transfer-named store without a legal form comes back withheld, with no key or link naming it', async () => {
+    const { c, bank, rule } = await setup();
+    await rule('name:J. DE VRIES', 'J. de Vries', 'hobby');
+    await bank('name:J. DE VRIES', '2026-09-03', -4500, { descriptionRaw: 'SEPA Overboeking   Naam: J. de Vries   Omschrijving: les', displayName: 'J. de Vries' });
+    const j = await run(c, { store: 'de vries' });
+    expect(j).toMatchObject({ store: { key: null, name: '(name withheld)' }, total_cents: 4500, link: null });
+    expect(JSON.stringify(j)).not.toMatch(/Vries|VRIES/);
+    expect(JSON.stringify(await run(c, { store: 'zzz qqq' }))).not.toMatch(/Vries/);
+  });
 });
 
 // Final review: the merchant filter matches the shown name only, so the model cannot probe raw descriptions.

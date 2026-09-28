@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, like, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receipts, transactions } from '@/data/schema';
 import { resolveStore, setAlias } from '@/data/repos/stores';
 import { isIntermediary } from '@/normalise/intermediary';
-import { storeKeyForName } from '@/normalise/merchant';
+import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
 
 // Winkels (stores spec §2.1–§2.2): which merchant keys are stores, and the alias a link writes. Rules only — no
 // brand list; the ambiguous cases are for Jev's payee-type question (storeAi.ts).
@@ -41,6 +41,27 @@ export async function linkAlias(db: Db, docKey: string, txKey: string, now: Date
   const store = await resolveStore(db, txKey);
   if (store === docKey || (await resolveStore(db, docKey)) === store) return;
   await setAlias(db, docKey, store, 'link', null, now);
+}
+
+/**
+ * Privacy (stores follow-up 2): the `name:` keys whose every bank row is named by a SEPA transfer's or direct
+ * debit's "Naam:" line (no card payment). Such a name may be a private person's, like an `iban:` counterparty.
+ */
+export async function transferNamedKeys(db: Db): Promise<Set<string>> {
+  const rows = await db.select({ key: transactions.merchantKey, description: transactions.descriptionRaw }).from(transactions)
+    .where(and(like(transactions.merchantKey, 'name:%'), ne(transactions.source, 'manual')));
+  const card = new Set<string>();
+  const transfer = new Set<string>();
+  for (const r of rows) (isTransferNamed(r.description) ? transfer : card).add(r.key);
+  return new Set([...transfer].filter((k) => !card.has(k)));
+}
+
+/**
+ * Whether a key's name may leave the phone (to Jev or the owner's model): always for a card, receipt or order
+ * name; for an `iban:` key or a transfer-named `name:` key only when it carries a legal form (isBusinessName).
+ */
+export function maySendName(key: string, name: string, transferNamed: ReadonlySet<string>): boolean {
+  return !(key.startsWith('iban:') || transferNamed.has(key)) || isBusinessName(name);
 }
 
 /** linkAlias for a receipt the owner linked to a bank row by hand (LinkReceipt): the keys are read from both rows. */

@@ -21,6 +21,7 @@ export interface StoreInsightInput {
 
 export function storeInsightSystem(lang: Lang): string {
   return `Write one sentence in ${LANGUAGE[lang]} about the owner's spending at the store in the input: compare this period's spend with the store's own monthly average, and name the item kind with the most spend when the input lists any.
+When the store is "(name withheld)", do not name it; say "this payee" instead, in that language.
 Use only numbers present in the input, written as euros (12345 cents → € 123,45, or rounded to whole euros). No advice, no praise or blame, no exclamation marks. At most ${STORE_INSIGHT_MAX_CHARS} characters.`;
 }
 

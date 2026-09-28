@@ -8,7 +8,8 @@ import { countSentences } from '@/integrations/llm/narration';
 import { buildStoreInsightMessages, STORE_INSIGHT_MAX_CHARS, STORE_INSIGHT_VERSION, type StoreInsightInput } from '@/integrations/llm/prompts/storeInsight';
 import { validateNumbers } from '@/integrations/llm/validateNumbers';
 import { log } from '@/lib/log';
-import { isBusinessName } from '@/normalise/merchant';
+import { maySendName, transferNamedKeys } from './identity';
+import { NAME_WITHHELD } from './storeQuestions';
 import type { Lang } from '@/state/session';
 import { aliasMap, buildLedgers } from './purchases';
 import { storeDetail } from './queries';
@@ -23,10 +24,12 @@ export type StoreInsightLlm = (system: string, user: string) => Promise<string>;
 const TOP_KINDS = 3;
 const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
-/** The model's input for one store and period; null for an unknown store or one whose name may be a person's. */
+/** The model's input for one store and period (a possibly private name withheld); null for an unknown store. */
 export async function storeInsightInput(db: Db, key: string, o: { cycle: { start: string; end: string }; today: string }): Promise<StoreInsightInput | null> {
   const d = await storeDetail(db, key, o);
-  if (!d || !d.purchases.length || (d.key.startsWith('iban:') && !isBusinessName(d.name))) return null;
+  if (!d || !d.purchases.length) return null;
+  // A transfer payee's name (an `iban:` key, or a `name:` key from a "Naam:" line) goes out only with a legal form.
+  const name = maySendName(d.key, d.name, await transferNamedKeys(db)) ? d.name : NAME_WITHHELD;
   const { resolve } = await aliasMap(db);
   const ledger = (await buildLedgers(db, resolve(key))).get(d.key);
   const kinds = new Map<string, number>();
@@ -42,7 +45,7 @@ export async function storeInsightInput(db: Db, key: string, o: { cycle: { start
   }
   const average = Math.round(d.yearCents / 12);
   return {
-    store: d.name, cycle_start: o.cycle.start, cycle_end: o.cycle.end,
+    store: name, cycle_start: o.cycle.start, cycle_end: o.cycle.end,
     this_period_cents: d.cycleCents, monthly_average_cents: average, difference_cents: d.cycleCents - average,
     item_kinds_this_period: [...kinds].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, TOP_KINDS).map(([kind, cents]) => ({ kind, cents })),
   };

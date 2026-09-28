@@ -15,6 +15,14 @@ export function rawName(i: MerchantInput): string | null {
   if (naam) return naam[1];
   return i.counterpartyName ?? null;
 }
+/**
+ * The bank row's name comes from a SEPA transfer's or direct debit's "Naam:" line, not from a card payment: such a
+ * name may be a private person's, like an `iban:` key's counterparty (stores follow-up, privacy).
+ */
+export function isTransferNamed(descriptionRaw: string): boolean {
+  const d = descriptionRaw.replace(/\s+/g, ' ').trim();
+  return !/^(GEA|BEA),/i.test(d) && /Naam:\s*\S/i.test(d);
+}
 export function normaliseName(s: string): string {
   let n = s.toUpperCase().replace(/[^A-Z0-9&.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
   n = n.split(' ').filter((tok) => !/^\d+$/.test(tok) && !/^\d{3,5}$/.test(tok)).join(' ');

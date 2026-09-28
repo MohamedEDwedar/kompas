@@ -251,6 +251,51 @@ describe('best label', () => {
   });
 });
 
+// Stores follow-up 2: a `name:` key built from a SEPA transfer's "Naam:" line may be a private person's, like an
+// `iban:` key: its name leaves the phone only when it carries a legal form (isBusinessName).
+describe('names from a transfer\'s "Naam:" line', () => {
+  async function payees() {
+    const s = await storeDb();
+    const { bank, rule, db } = s;
+    const sepa = (name: string) => ({ descriptionRaw: `SEPA Overboeking   Naam: ${name}   Omschrijving: fiets`, counterpartyName: null, displayName: name });
+    await rule('name:J. DE VRIES', 'J. de Vries', 'overig');
+    await bank('name:J. DE VRIES', '2026-09-03', -4500, sepa('J. de Vries'));
+    await recordVariant(db, 'name:J. DE VRIES', 'J. de Vries', 'bank', '2026-09-03');
+    await recordVariant(db, 'name:J. DE VRIES', 'J DE VRIES', 'bank', '2026-09-04');
+    await rule('name:J. DE WIT', 'J. De Wit', 'overig'); // a card payment: shares the first word
+    await bank('name:J. DE WIT', '2026-09-05', -1200, { descriptionRaw: 'BEA, Betaalpas   J. DE WIT,PAS1   NR:X, 05.09.26/10:00', displayName: 'J. De Wit' });
+    await rule('name:ZIGGO SERVICES B.V.', 'Ziggo Services B.V.', 'overig');
+    await bank('name:ZIGGO SERVICES B.V.', '2026-09-01', -5200, { descriptionRaw: 'SEPA Incasso algemeen doorlopend   Naam: Ziggo Services B.V.   Machtiging: 1', displayName: 'Ziggo Services B.V.' });
+    await rule('name:AH TO GO', 'Ah To Go', 'overig');
+    await bank('name:AH TO GO', '2026-09-06', -645, { descriptionRaw: 'BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 06.09.26/12:00', displayName: 'Ah To Go' });
+    return s;
+  }
+  const typeState = (sent: any[]) => sent.filter((b) => Object.keys(b.questions)[0]?.startsWith('type_')).flatMap((b) => Object.values<any>(b.state));
+
+  test('a transfer-derived "J. de Vries" is withheld in every kind of question', async () => {
+    const { db } = await payees();
+    const sent: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({}, sent) });
+    expect(JSON.stringify(sent)).not.toMatch(/Vries|VRIES/);
+    expect(typeState(sent).map((s) => s.name)).toContain('(name withheld)');
+    expect(questionsOf(sent, 'match_').length).toBe(0); // the only candidate pair had the withheld name in it
+  });
+  test('a transfer-derived "Ziggo Services B.V." and a card payment "Ah To Go" are sent', async () => {
+    const { db } = await payees();
+    const sent: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({}, sent) });
+    const names = typeState(sent).map((s) => s.name);
+    expect(names).toEqual(expect.arrayContaining(['Ziggo Services B.V.', 'Ah To Go', 'J. De Wit']));
+  });
+  test('the insight input withholds a transfer-derived private name', async () => {
+    const { db, rule } = await payees();
+    await rule('name:J. DE VRIES', 'J. de Vries', 'hobby');
+    const { storeInsightInput } = require('../insight');
+    expect((await storeInsightInput(db, 'name:J. DE VRIES', { cycle: CYCLE, today: TODAY })).store).toBe('(name withheld)');
+    expect((await storeInsightInput(db, 'name:AH TO GO', { cycle: CYCLE, today: TODAY })).store).toBe('Ah To Go');
+  });
+});
+
 test('no key: no call and no change', async () => {
   mockKey = null;
   const { db } = await shops();

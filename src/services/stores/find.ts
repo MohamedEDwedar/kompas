@@ -2,6 +2,7 @@ import type { Db } from '@/data/db';
 import { storeVariants } from '@/data/schema';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { jaroWinkler } from '@/normalise/similarity';
+import { maySendName, transferNamedKeys } from './identity';
 import { aliasMap } from './purchases';
 import { listStores, type StoreRow } from './queries';
 
@@ -37,15 +38,16 @@ export async function findStore(db: Db, query: string, o: { cycle: { start: stri
   });
   const best = scored.filter((x) => x.tier > 0).sort((a, b) => b.tier - a.tier || b.fuzzy - a.fuzzy || b.s.yearCents - a.s.yearCents)[0];
   if (best) return { store: best.s };
-  return { suggestions: scored.filter((x) => x.fuzzy > 0).sort((a, b) => b.fuzzy - a.fuzzy).slice(0, SUGGESTIONS).map((x) => x.s.name) };
+  // Suggestions name only stores whose names may leave the phone.
+  const transferNamed = await transferNamedKeys(db);
+  return { suggestions: scored.filter((x) => x.fuzzy > 0 && maySendName(x.s.key, x.s.name, transferNamed)).sort((a, b) => b.fuzzy - a.fuzzy).slice(0, SUGGESTIONS).map((x) => x.s.name) };
 }
 
 /**
- * The key a link to the store may carry: the store key, or for a store keyed by an IBAN one of its `name:` keys (the
- * detail resolves any key of a store); null when it has none, so no IBAN ever leaves in a link.
+ * The key a link to the store may carry: the store key, or another key of the store (the detail resolves any key of
+ * a store); never an `iban:` key or a transfer-named `name:` key (it may spell a person's name); null when none.
  */
-export async function linkKeyFor(db: Db, store: string): Promise<string | null> {
-  if (!store.startsWith('iban:')) return store;
+export async function linkKeyFor(db: Db, store: string, transferNamed: ReadonlySet<string>): Promise<string | null> {
   const { members } = await aliasMap(db);
-  return members(store).find((k) => k.startsWith('name:')) ?? null;
+  return members(store).find((k) => !k.startsWith('iban:') && !transferNamed.has(k)) ?? null;
 }
