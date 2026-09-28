@@ -9,7 +9,7 @@ import { aiCallsPerTask } from '@/i18n/compose';
 import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/typesafe/eval/run';
 import { nameNorm } from '@/normalise/item';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
-import { classifyItems } from '../classify';
+import { classifyItems, classifyPending } from '../classify';
 import { MAX_PRODUCT_OPTIONS, NEW_PRODUCT, productQuestion } from '../productQuestions';
 import h3 from '../../../../tests/fixtures/jev/h3-products.set.json';
 import h3Answers from '../../../../tests/fixtures/jev/h3-products.answers.json';
@@ -123,6 +123,32 @@ describe('H3: reuse a known product', () => {
     await classifyItems(db, items, { fetchImpl: jevFetch(answer({}), sent) });
     expect(sent).toHaveLength(1);
     expect(productRequests(sent)).toEqual([]);
+  });
+});
+
+describe('H3: one receipt per request', () => {
+  test('classifyPending: two receipts from the same store never share `lines` (or a request)', async () => {
+    const { db } = await lidl(['BIO HV MELK', 'BANANEN']);
+    const [second] = await db.insert(receipts).values({ source: 'photo', merchant: 'Lidl', purchasedAt: '2026-09-28', totalCents: 300, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+    await db.insert(receiptItems).values([{ receiptId: second.id, name: 'BIO HV MELK 1L', lineTotalCents: 139 }, { receiptId: second.id, name: 'KARNEMELK', lineTotalCents: 99 }]);
+    const sent: any[] = [];
+    const pick: Pick = (id, _q, state) => (/^i\d+$/.test(id) ? { choice: 'dairy_eggs', confidence: 0.95 } : /^p\d+$/.test(id) ? { choice: 'new', confidence: 0.9 } : undefined);
+    await classifyPending(db, { fetchImpl: jevFetch(pick, sent) });
+    const products = productRequests(sent);
+    expect(products.map((b) => b.state.lines)).toEqual([['BIO HV MELK', 'BANANEN'], ['BIO HV MELK 1L', 'KARNEMELK']]);
+    // The subcategory requests are per receipt as well.
+    const subs = sent.filter((b) => !productRequests([b]).length).map((b) => Object.values(b.state).filter((v) => v !== 'Lidl'));
+    expect(subs).toEqual([['BIO HV MELK', 'BANANEN'], ['BIO HV MELK 1L', 'KARNEMELK']]);
+  });
+
+  test('no key: classifyPending still sends one model request per store, as before', async () => {
+    mockKey = null;
+    const { db } = await lidl(['BIO HV MELK'], { model: true });
+    const [second] = await db.insert(receipts).values({ source: 'photo', merchant: 'Lidl', purchasedAt: '2026-09-28', totalCents: 300, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+    await db.insert(receiptItems).values([{ receiptId: second.id, name: 'KARNEMELK', lineTotalCents: 99 }]);
+    const bodies: any[] = [];
+    await classifyPending(db, { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    expect(modelSaw(bodies)).toEqual([['BIO HV MELK', 'KARNEMELK']]);
   });
 });
 

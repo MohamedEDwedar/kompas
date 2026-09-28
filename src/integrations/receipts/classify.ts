@@ -16,7 +16,9 @@ import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow
 import { log } from '@/lib/log';
 
 export interface ClassifiedItem { nameNorm: string; productId: number; subcategoryId: number; confidence: number; source: 'alias' | 'llm' }
-export interface ItemInput { receiptItemId: number; name: string; store: string | null; priceCents: number }
+// `receiptId` keeps Jev's requests to one receipt (its shared `lines` state never mixes receipts); without it the
+// items are taken as one receipt per store, as the pipeline sends them.
+export interface ItemInput { receiptItemId: number; name: string; store: string | null; priceCents: number; receiptId?: number }
 
 // Build spec §26.2 / §27.1: below REVIEW the item asks the owner; ≤ 100 names per request.
 const REVIEW = 0.7;
@@ -96,9 +98,16 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
   let engine = await engineFor(db, 'itemKinds');
   if (engine === 'rules') return out;
 
-  const byStore = new Map<string, Miss[]>();
-  for (const m of misses) byStore.set(m.store ?? '', [...(byStore.get(m.store ?? '') ?? []), m]);
-  for (const [store, group] of byStore) {
+  // Batches per store; on Jev per receipt too, so a request's state holds one receipt's lines (H3). The model keeps
+  // today's per-store batches.
+  const groups = new Map<string, { store: string; items: Miss[] }>();
+  for (const m of misses) {
+    const k = engine === 'jev' ? `${m.store ?? ''}\u0000${m.receiptId ?? ''}` : m.store ?? '';
+    const g = groups.get(k) ?? { store: m.store ?? '', items: [] };
+    g.items.push(m);
+    groups.set(k, g);
+  }
+  for (const { store, items: group } of groups.values()) {
     for (let i = 0; i < group.length; i += engine === 'jev' ? MAX_QUESTIONS : BATCH) {
       const batch = group.slice(i, i + (engine === 'jev' ? MAX_QUESTIONS : BATCH));
       let fixed: Fixed | undefined;
@@ -313,11 +322,11 @@ async function productForJevLine(db: Db, it: Miss, a: ItemMapRow, jev: { sub: st
 /** Items never classified (an LLM that was away): retried after each sync. Items waiting on review are left. */
 export async function classifyPending(db: Db, opts: { fetchImpl?: typeof fetch } = {}): Promise<void> {
   const rows = await db
-    .select({ id: receiptItems.id, name: receiptItems.name, price: receiptItems.lineTotalCents, store: receipts.merchant })
+    .select({ id: receiptItems.id, name: receiptItems.name, price: receiptItems.lineTotalCents, store: receipts.merchant, receiptId: receiptItems.receiptId })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
     .where(and(isNull(receiptItems.subcategoryId), eq(receiptItems.needsReview, 0), ne(receipts.status, 'needs_review')));
-  await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price })), opts);
+  await classifyItems(db, rows.map((r) => ({ receiptItemId: r.id, name: r.name, store: r.store, priceCents: r.price, receiptId: r.receiptId })), opts);
 }
 
 /** §26.2 step 5: the owner picks the product; the alias becomes `manual` and every item with that name follows. */
