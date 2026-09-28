@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { schema } from '../schema';
 import type { Db } from '../db';
 import migrations from '../migrations/migrations';
-import testRules from '../seed/merchant-rules.json';
+import testRules from './fixtures/merchant-rules.fixture.json';
 
 /*
  * Shared test database: the same migrations the app runs, against better-sqlite3 with foreign keys on.
