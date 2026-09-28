@@ -1,5 +1,5 @@
 // English first (Task 3, Review Focus 5): every string id the app hands to t() is a key of i18n/en.json. The type
-// checker follows each t() argument back to its literals, the way tools/english-first/codemod.ts converted them:
+// checker follows each t() argument back to its literals, the way the English-first codemod (Task 3, now in git history) converted them:
 //   - a literal argument, and each branch of `c ? 'x' : 'y'`, `a ?? 'x'`, `a || 'x'`;
 //   - t(x) with x a const: its initializer; t(k) with k a parameter of a named function: the literals at its call sites;
 //   - t(MAP[k]): every string value of the object literal MAP (also through an import);

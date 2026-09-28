@@ -88,7 +88,7 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/tools/(?!design-sync/english-first/)",
+      "/tools/",
       "/data/__tests__/testDb.ts",
       "/hooks/__tests__/views.ts",
       "<rootDir>/.claude/"

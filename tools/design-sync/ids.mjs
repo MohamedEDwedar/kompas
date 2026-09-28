@@ -1,4 +1,4 @@
-// String ids for design/strings.json (extract.mjs) and the English-first id map (english-first/convert.mjs).
+// String ids for design/strings.json (extract.mjs). (The one-off English-first conversion also used them; it is in git history.)
 //
 // An id is the slug of the English source text. A key "<English>@2" (the English-first collision rule: a second
 // Dutch or Arabic translation of the same English) gets the slug plus "-2". Two different keys that slug the same
