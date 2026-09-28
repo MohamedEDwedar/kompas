@@ -6,6 +6,8 @@ import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAc
 import { backfillSourceRefs } from '@/data/repos/tasks';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { log } from '@/lib/log';
+import { deleteSetting, setSetting } from '@/data/repos/settings';
+import { base64ToText } from './base64';
 import cfg from '../../../config/mail.json';
 import { providers } from './index';
 import { MailAuthError, type MailProvider } from './types';
@@ -35,6 +37,37 @@ export function redirectFor(provider: ProviderId): { native?: string; scheme: st
   return provider === 'gmail_api' ? { native: `${scheme}:/${path}`, scheme, path } : { scheme, path };
 }
 
+// Personal or work/school Microsoft account (review B8 follow-up): "Open e-mail" needs outlook.live.com for the one
+// and Outlook on the web (outlook.office.com) for the other. The sign-in says which: the tokens' `tid` (tenant) claim
+// is this fixed id for personal accounts. Only the payload is decoded — a display choice, nothing is trusted on it.
+export const MS_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+export type MailAccountKind = 'consumer' | 'work';
+/** The settings key holding a Microsoft mailbox's kind; mailboxes connected before it was stored have none. */
+export const accountKindKey = (accountId: number) => `mail.accountKind.${accountId}`;
+
+function jwtTenant(token: string | null | undefined): string | null {
+  const part = token?.split('.')[1];
+  if (!part) return null;
+  try {
+    const tid = (JSON.parse(base64ToText(part)) as { tid?: unknown }).tid;
+    return typeof tid === 'string' && tid ? tid : null;
+  } catch {
+    return null;
+  }
+}
+
+/** From the id token (openid), else the access token (a personal account's is often opaque); null when neither says. */
+export function graphAccountKind(t: { idToken?: string | null; accessToken?: string | null }): MailAccountKind | null {
+  const tid = jwtTenant(t.idToken) ?? jwtTenant(t.accessToken);
+  return tid === null ? null : tid === MS_CONSUMER_TENANT ? 'consumer' : 'work';
+}
+
+/** At connect: a Microsoft mailbox's kind, when the tokens tell it. */
+export async function recordAccountKind(db: Db, accountId: number, provider: ProviderId, t: { idToken?: string | null; accessToken?: string | null }): Promise<void> {
+  const kind = provider === 'graph' ? graphAccountKind(t) : null;
+  if (kind) await setSetting(db, accountKindKey(accountId), kind);
+}
+
 const authSession = () => require('expo-auth-session') as typeof import('expo-auth-session');
 
 /** Opens the provider's consent page; on success stores the mailbox and its tokens. Null when cancelled. */
@@ -56,6 +89,7 @@ export function useConnectMailbox(provider: ProviderId) {
     const accountId = await insertMailAccount(db, { provider, address, display: maskAddress(address), status: 'connected', secretRef: '', createdAt: new Date().toISOString() });
     await setSecret(storedTokenKey(accountId), JSON.stringify(stored));
     await updateMailAccount(db, accountId, { secretRef: storedTokenKey(accountId) });
+    await recordAccountKind(db, accountId, provider, { idToken: tok.idToken, accessToken: tok.accessToken });
     await seedSenders(db, accountId);
     return { accountId };
   }, [provider]);
@@ -95,5 +129,6 @@ export async function disconnectMailbox(db: Db, accountId: number): Promise<void
   await deleteSecret(acct.secretRef);
   await backfillSourceRefs(db); // the tasks keep their source once the mail rows are gone (review B3)
   await deleteMailboxMessages(db, accountId);
+  await deleteSetting(db, accountKindKey(accountId));
   await deleteMailAccount(db, accountId);
 }

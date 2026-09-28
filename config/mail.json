@@ -18,7 +18,8 @@
     "scopes": [
       "Mail.Read",
       "offline_access",
-      "User.Read"
+      "User.Read",
+      "openid"
     ]
   },
   "seedSenders": [

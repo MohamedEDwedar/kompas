@@ -55,6 +55,28 @@ test('mailUrl: Gmail by mailbox address; Outlook.com on outlook.live.com, a work
   expect(mailUrl('graph', 'AAMk/AD+x=', 'j.devries@bedrijf.nl')).toBe('https://outlook.office.com/mail/deeplink/read/AAMk%2FAD%2Bx%3D');
 });
 
+// Follow-up to B8: the kind read from the Microsoft sign-in decides; without one (connected earlier), the domain guess.
+test('mailUrl for Outlook: the stored account kind decides; without one, the address domain', () => {
+  expect(mailUrl('graph', 'AAMk/AD+x=', 'gezin@devries.nl', 'consumer')).toBe('https://outlook.live.com/mail/0/inbox/id/AAMk%2FAD%2Bx%3D');
+  expect(mailUrl('graph', 'AAMk/AD+x=', 'me@outlook.com', 'work')).toBe('https://outlook.office.com/mail/deeplink/read/AAMk%2FAD%2Bx%3D');
+  expect(mailUrl('graph', 'AAMk/AD+x=', 'j@bedrijf.nl', null)).toBe('https://outlook.office.com/mail/deeplink/read/AAMk%2FAD%2Bx%3D');
+  expect(mailUrl('graph', 'AAMk/AD+x=', 'me@hotmail.com', null)).toBe('https://outlook.live.com/mail/0/inbox/id/AAMk%2FAD%2Bx%3D');
+});
+
+test('loadTaskSources carries each Microsoft mailbox\'s stored kind', async () => {
+  const { setSetting } = require('@/data/repos/settings') as typeof import('@/data/repos/settings');
+  const work = await insertMailAccount(mockDb, { provider: 'graph', address: 'me@outlook.com', display: 'me', status: 'connected', secretRef: 'w', createdAt: '2026-10-01T00:00:00.000Z' });
+  const old = await insertMailAccount(mockDb, { provider: 'graph', address: 'j@bedrijf.nl', display: 'j', status: 'connected', secretRef: 'o', createdAt: '2026-10-01T00:00:00.000Z' });
+  await setSetting(mockDb, `mail.accountKind.${work}`, 'work');
+  const base = { source: 'mail' as const, kind: 'action' as const, sender: 'x@y.nl', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '2026-10-12T08:00:00.000Z' };
+  const a = await insertTask(mockDb, { ...base, mailMessageId: await insertMessage(mockDb, { mailAccountId: work, messageId: 'w-1', sender: 'x@y.nl', subject: 'a', receivedAt: 't' }), title: 'A', dueAt: '2026-10-13' });
+  const b = await insertTask(mockDb, { ...base, mailMessageId: await insertMessage(mockDb, { mailAccountId: old, messageId: 'o-1', sender: 'x@y.nl', subject: 'b', receivedAt: 't' }), title: 'B', dueAt: '2026-10-14' });
+  const { open } = await loadTaskSources(mockDb, new Date('2026-10-12T10:00:00.000Z'));
+  expect(open.map((t) => [t.id, t.mail?.kind])).toEqual([[a, 'work'], [b, null]]);
+  const rows = taskLists(open, [], new Date('2026-10-12T10:00:00.000Z'), 'nl').groups.flatMap((g) => g.rows.map((r) => r.openUrl));
+  expect(rows).toEqual(['https://outlook.office.com/mail/deeplink/read/w-1', 'https://outlook.office.com/mail/deeplink/read/o-1']);
+});
+
 test('loadTaskSources joins each task to its mail row and mailbox; a task without one has no link', async () => {
   const gmail = await insertMailAccount(mockDb, { provider: 'gmail_api', address: 'me@gmail.com', display: 'me', status: 'connected', secretRef: 'g', createdAt: '2026-10-01T00:00:00.000Z' });
   const outlook = await insertMailAccount(mockDb, { provider: 'graph', address: 'me@outlook.com', display: 'me', status: 'connected', secretRef: 'o', createdAt: '2026-10-01T00:00:00.000Z' });
@@ -66,7 +88,7 @@ test('loadTaskSources joins each task to its mail row and mailbox; a task withou
   const c = await insertTask(mockDb, { ...base, mailMessageId: null, title: 'C', dueAt: '2026-10-15' });
   await setTaskStatus(mockDb, c!, 'done', new Date('2026-10-12T09:00:00.000Z'));
   const { open, done } = await loadTaskSources(mockDb);
-  expect(open.map((t) => [t.id, t.mail])).toEqual([[a, { provider: 'gmail_api', messageId: 'g-1', address: 'me@gmail.com' }], [b, { provider: 'graph', messageId: 'o/2', address: 'me@outlook.com' }]]);
+  expect(open.map((t) => [t.id, t.mail])).toEqual([[a, { provider: 'gmail_api', messageId: 'g-1', address: 'me@gmail.com', kind: null }], [b, { provider: 'graph', messageId: 'o/2', address: 'me@outlook.com', kind: null }]]);
   expect(done.map((t) => [t.id, t.mail])).toEqual([[c, null]]);
   const lists = taskLists(open, done, new Date('2026-10-12T10:00:00.000Z'), 'nl');
   expect(lists.groups.flatMap((g) => g.rows.map((r) => r.openUrl))).toEqual(['https://mail.google.com/mail/?authuser=me%40gmail.com#all/g-1', 'https://outlook.live.com/mail/0/inbox/id/o%2F2']);

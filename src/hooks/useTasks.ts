@@ -47,14 +47,16 @@ const WEEK_DAYS = 6;
 const CONSUMER_MS = /@(outlook|hotmail|live|msn|passport|windowslive)\.[a-z.]+$/i;
 
 /**
- * "Open e-mail" (review B8): Gmail in the mailbox the mail is in (`authuser`, not whichever account is /u/0); Outlook.com
- * on outlook.live.com; a work or school account on Outlook on the web's deeplink (it cannot open outlook.live.com).
- * Without the mailbox's address, the old links.
+ * "Open e-mail" (review B8): Gmail in the mailbox the mail is in (`authuser`, not whichever account is /u/0); a
+ * personal Microsoft account on outlook.live.com; a work or school one on Outlook on the web's deeplink (it cannot
+ * open outlook.live.com). The kind comes from the sign-in (`kind`); a mailbox connected before that was stored falls
+ * back to its address's domain. Without the mailbox's address, the old links.
  */
-export function mailUrl(provider: TaskMailLink['provider'], messageId: string, address?: string | null): string {
+export function mailUrl(provider: TaskMailLink['provider'], messageId: string, address?: string | null, kind?: TaskMailLink['kind']): string {
   if (provider === 'gmail_api') return address ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#all/${messageId}` : `https://mail.google.com/mail/u/0/#all/${messageId}`;
   const id = encodeURIComponent(messageId);
-  return address && !CONSUMER_MS.test(address) ? `https://outlook.office.com/mail/deeplink/read/${id}` : `https://outlook.live.com/mail/0/inbox/id/${id}`;
+  const work = kind ? kind === 'work' : !!address && !CONSUMER_MS.test(address);
+  return work ? `https://outlook.office.com/mail/deeplink/read/${id}` : `https://outlook.live.com/mail/0/inbox/id/${id}`;
 }
 
 // startsAt ('YYYY-MM-DDTHH:mm') and dueAt ('YYYY-MM-DD') are Amsterdam dates already; `today` is the Amsterdam day.
@@ -97,7 +99,7 @@ export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
     title: taskTitle(t.title, from, lang),
     meta: taskMeta([from, dateMeta, t.place]),
     chips,
-    openUrl: t.mail ? mailUrl(t.mail.provider, t.mail.messageId, t.mail.address) : null,
+    openUrl: t.mail ? mailUrl(t.mail.provider, t.mail.messageId, t.mail.address, t.mail.kind) : null,
     summary: t.summary,
     from,
     when: day && range ? taskWhen(dayWord(day, today), range, lang) : onlyDay ? taskDay(onlyDay, lang) : null,

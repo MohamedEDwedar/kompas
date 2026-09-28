@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { sha256Hex } from '@/lib/hash';
 import type { Db } from '../db';
-import { mailAccounts, mailMessages, tasks } from '../schema';
+import { mailAccounts, mailMessages, settings, tasks } from '../schema';
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
 export type TaskRow = typeof tasks.$inferSelect;
@@ -97,17 +97,26 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
   return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
 }
 
-export interface TaskMailLink { provider: 'gmail_api' | 'graph'; messageId: string; /** the mailbox's own address (null in the demo) */ address: string | null }
+export interface TaskMailLink {
+  provider: 'gmail_api' | 'graph';
+  messageId: string;
+  /** the mailbox's own address (null in the demo) */
+  address: string | null;
+  /** a Microsoft mailbox's kind as its sign-in told it (settings `mail.accountKind.<id>`); null when not known */
+  kind: 'consumer' | 'work' | null;
+}
 /** The mail each task was read from (its message id and mailbox provider), for "Open e-mail"; a task whose mail
  *  row or mailbox is gone has no entry. */
 export async function taskMailLinks(db: Db, taskIds: number[]): Promise<Map<number, TaskMailLink>> {
   if (!taskIds.length) return new Map();
-  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider, address: mailAccounts.address })
+  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider, address: mailAccounts.address, kind: settings.value })
     .from(tasks)
     .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
     .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
+    .leftJoin(settings, eq(settings.key, sql`'mail.accountKind.' || ${mailAccounts.id}`))
     .where(inArray(tasks.id, taskIds));
-  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId, address: r.address }]));
+  const kindOf = (v: string | null) => (v === '"consumer"' ? 'consumer' : v === '"work"' ? 'work' : null);
+  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId, address: r.address, kind: kindOf(r.kind) }]));
 }
 
 /** Review B6: open appointments whose day (start, else due day) is before `today` (Amsterdam) are done as of `now`.
