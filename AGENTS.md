@@ -57,5 +57,23 @@ source, storage or cloud, notifications, secrets, a platform API — sits behind
 - **Adding or swapping a vendor is one adapter file plus config.** Changing behaviour needs no feature edits.
 - New integrations are born this way. A plan that adds one names its interface, its adapters and its boundary test.
 
-## 7. When unsure
+## 7. Performance (owner rule, 28 Sep 2026)
+A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range Android phone with five years of data
+(the perf seeds: ~20 000 transactions, ~1 500 receipts):
+- **Cold start** to the first real screen: under 2 s. Nothing heavy runs before first paint: no migrations beyond the
+  pending ones, no sync, and no AI calls on the start path.
+- **Interaction:** a tap, a sheet opening or a tab switch shows within 100 ms. Data a screen needs comes from one indexed
+  query per view (under 50 ms on the perf seed), never from N+1 loops or a scan in JS.
+- **Lists** are virtualised (FlatList/FlashList with stable keys and fixed or estimated item heights), page or cap
+  long histories, and do no formatting, translating or sorting work per render that could be done once per data change.
+- **Rendering:** no work in render that belongs in a query or a memo. Translations and number formatting are cheap
+  (dictionary lookups are O(1); rule matching is cached). Animations use the native driver / Reanimated worklets.
+- **Background work** (sync, AI, backups, price checks) never blocks input. It runs off the render path, is throttled
+  and bounded (time budgets, batch caps), and updates screens by invalidating their queries.
+- **Network and AI calls** are batched, cached where the answer is stable, and never awaited on a tap unless the tap
+  asks for them.
+- **Proof:** a feature with a data path adds a perf test on the perf seed (see `src/services/stores/__tests__/perf.test.ts`)
+  with its budget. A change that makes an existing perf test slower than its budget is not done.
+
+## 8. When unsure
 Do not guess a colour, spacing, string or state. Look at the reference image and the spec section. If the spec and prototype are silent, ask the owner and record the answer in `kompas-ui-spec.md` §12 before building.
