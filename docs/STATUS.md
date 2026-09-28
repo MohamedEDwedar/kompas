@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 28 Sep 2026 (end of session). This file records where every piece of work stands so it can be
+Last updated: 28 Sep 2026 (release 0.2.0 prepared). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -22,16 +22,21 @@ usually points there.
 | #25 | Backups include the receipt photos in year folders (they were skipped) |
 | #26 | English first: English source, full Dutch and Arabic, numbers/amounts/dates per language, AGENTS §6 and §7 |
 | #27 | Winkels (stores): store identity across every source, no preset lists, AI names/labels/insight, list + detail + rename/merge/split, privacy for private names (plan Tasks 1–10 complete) |
+| #30 | Jev everywhere: the central classifier layer (`src/integrations/classifier/`, `config/classifier.json`, Jev as one adapter, boundary test, byte-identical requests) and Jev for recurring payments/income, receipt products, payment method, refunds, wishes, sender discovery, subcategories, tone guard, chat routing; Winkels' store checks on the layer; transfer-named payees withheld like IBAN payees. |
+| #31 | AI model layer (`src/integrations/model/`: one `generate()`, provider adapters chosen by the preset's `api`, boundary test, byte-identical requests incl. the store insight) and the app version 0.2.0. |
 | #28 | Performance A: keyset pages + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), SQL search, per-write/per-sync refresh (query-key registry `src/hooks/queryKeys.ts`), 15-min foreground sync throttle, indexes (migration 0021), Today 11 statements (was 52) + Outstanding bar fix, shared Insights input, batched rollover, selector re-renders, permanent perf suite (5-year seed, budgets, query-plan and render guards). Transactions first page 1.2 s → 2.5 ms; Inbox 0.3 s → 4 ms. |
 
 ## In progress
 Nothing. Every running piece is merged; no agents are running.
 
-## Parked (built, pushed, not merged; pick up later)
-| Branch | What | What is left |
-|---|---|---|
-| `claude/jev-everywhere` | Jev everywhere (`docs/superpowers/plans/2026-09-27-jev-everywhere.md`) **plus the central classifier layer** (`src/integrations/classifier/`, Jev behind one neutral interface; requests byte-identical). Done: Task 0 (layer), 1 (eval harness), 2 (recurring), 4 (receipt products), 6 (payment method, refunds, wishes), 7 (sender discovery, subcategories), 8 (tone guard, chat routing), privacy fixes. English first is already merged into it; Winkels and Performance A are not. | Merge `main` in (Winkels #27 and Performance A #28 are new there; note migration numbers). Migrate the stores' `storeAi`/`storeQuestions` onto `classify()`. Task 3 (invoice → fixed cost), Task 5 (payments ↔ orders, uses the stores payee type `payeeTypeOf`), the deferred strings (Inbox questions `payment_method_question`, `refund_match_question`, `wish_match_question`; Diagnose labels for recurringKind, paymentMethod/refundMatch, wishMatch, senderDiscovery), Task 9 (thresholds from live evals, docs). Categorise should apply the stores' `maySendName` to transfer-named keys. |
-| `claude/model-layer` | Central AI model layer (`src/integrations/model/`, one `generate()`, provider adapters; requests byte-identical; settings unchanged). Based on the same commit as `claude/jev-everywhere`. | Merge after `claude/jev-everywhere` (both touch route/categorise/receipts). Migrate `storeInsight` onto `generate()`. Update `kompas-phone-spec.md`'s architecture sketch. |
+## Parked
+Nothing. All built work is in `main`.
+
+## Remaining Jev everywhere work (not built)
+- Task 3: invoice → fixed cost (a new Inbox question when an invoice differs from the fixed cost).
+- Task 5: payments ↔ orders (uses the stores payee type `payeeTypeOf`).
+- The three Inbox questions for the 0.50–0.80 band (`payment_method_question`, `refund_match_question`, `wish_match_question`) and the Diagnose labels for recurringKind, paymentMethod/refundMatch, wishMatch and senderDiscovery (they count under "Other" today). Copy is English-first with Dutch and Arabic.
+- Task 9: thresholds from live evals — needs the owner's TypeSafe key; the current eval answers are hand-made.
 
 ## Not started (decided order)
 1. **Performance B**: first the Winkels store hooks on the five-year seed (`useStores` ~75 ms and `useStoreDetail`
@@ -44,7 +49,7 @@ Nothing. Every running piece is merged; no agents are running.
    (Enable Banking) → receipt-source de-hard-coding (lidl/ah/jumbo ids in UI/i18n/schema) → one pay-later provider
    registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
    notifications copy → statement importers + bank app launcher.
-3. Version bump (`app.json` 0.1.0 → 0.2.0) with the release build.
+3. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
 4. Later, on the owner's word only: Boodschappenlijst (shopping list), Sharing S1/S2, iOS.
 
 ## Where the details are
