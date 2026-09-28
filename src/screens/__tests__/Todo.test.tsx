@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage } from '@/data/repos/mail';
-import { insertTask, type NewTask } from '@/data/repos/tasks';
+import { insertTask, setTaskStatus, type NewTask } from '@/data/repos/tasks';
 import type { Db } from '@/data/db';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -145,7 +145,7 @@ test('the empty state and the scroll keep the prototype paddings', async () => {
   useSession.setState({ demo: true, state: 'empty' });
   const r = await renderTodo();
   expect(StyleSheet.flatten(r.getByText('Nog niets te doen.').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
-  expect(StyleSheet.flatten(r.getByText('Te doen').parent!.parent!.props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the ScrollView
+  expect(StyleSheet.flatten(r.getByTestId('todo-list').props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the (virtualised) list scrolls
 });
 
 test('empty on real data with the mail check off: the button', async () => {
@@ -194,4 +194,19 @@ test('the chips are plain chips, never a budget status colour', async () => {
   const r = await renderTodo();
   for (const label of ['Urgent', 'Klopt dit?', 'Gewijzigd', 'Geannuleerd']) expect([label, chipLook(r, label)]).toEqual([label, PLAIN]);
   expect(chipLook(r, 'Urgent').fg).not.toBe(color.light.tight);
+});
+
+// Performance A: the done group reads its rows a page at a time; the list counts them all.
+test('real data: "Gedaan (n)" counts every done item; opening the group shows the newest page', async () => {
+  useSession.setState({ demo: false, lang: 'nl' });
+  for (let i = 0; i < 60; i++) {
+    const id = (await add({ title: `Klaar ${i}`, dueAt: '2026-10-01' }))!;
+    await setTaskStatus(mockDb, id, 'done', new Date(Date.UTC(2026, 9, 1, 0, i)));
+  }
+  const r = await renderTodo();
+  expect(r.getByText('Gedaan (60)')).toBeTruthy();
+  await act(async () => { fireEvent.press(r.getByText('Tonen')); });
+  await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
+  expect(r.getByText('Klaar 59')).toBeTruthy(); // the newest first
+  expect(r.queryByText('Klaar 0')).toBeNull(); // not in the first page (or not mounted)
 });

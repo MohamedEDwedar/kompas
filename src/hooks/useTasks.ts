@@ -2,9 +2,9 @@
 // by day; the task sheet marks one done, not relevant, or answers its "Klopt dit?". The demo shows the prototype's
 // made-up items (src/data/demo/tasks.ts).
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { closePastAppointments, countOpenTasks, listTasks, setTaskFeedback, setTaskStatus, taskMailLinks, updateTask, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
+import { closePastAppointments, countOpenTasks, countTasks, listDoneTasks, listTasks, setTaskFeedback, setTaskStatus, taskMailLinks, updateTask, type DoneCursor, type TaskMailLink, type TaskRow } from '@/data/repos/tasks';
 import { DEMO_TASKS } from '@/data/demo/tasks';
 import { dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
@@ -37,7 +37,8 @@ export interface TaskView {
   place: string | null;
   needsCheck: boolean;
 }
-export interface TaskLists { groups: { key: TaskGroupKey; rows: TaskView[] }[]; done: TaskView[] }
+/** `done`: the newest done items (a page, useDoneTasks has the rest); `doneCount`: all of them, for "Gedaan (n)". */
+export interface TaskLists { groups: { key: TaskGroupKey; rows: TaskView[] }[]; done: TaskView[]; doneCount: number }
 /** What the lists are built from: the task row plus the mail it came from. */
 export type TaskSource = Pick<TaskRow, 'id' | 'kind' | 'title' | 'summary' | 'sender' | 'startsAt' | 'endsAt' | 'dueAt' | 'place' | 'urgency' | 'needsCheck' | 'change'> & { mail: TaskMailLink | null };
 
@@ -111,45 +112,83 @@ export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
 }
 
 /** The screen's groups (in order, empty ones left out) and the done items, for `now` in Amsterdam time. */
-export function taskLists(open: TaskSource[], done: TaskSource[], now: Date, lang: Lang): TaskLists {
+export function taskLists(open: TaskSource[], done: TaskSource[], now: Date, lang: Lang, doneCount = done.length): TaskLists {
   const today = amsterdamDay(now);
   const groups = GROUP_ORDER
     .map((key) => ({ key, rows: open.filter((t) => taskGroup(t, today) === key).sort(byWhen).map((t) => taskView(t, today, lang)) }))
     .filter((g) => g.rows.length > 0);
-  return { groups, done: done.map((t) => taskView(t, today, lang)) };
+  return { groups, done: done.map((t) => taskView(t, today, lang)), doneCount };
 }
 
 /** Review B6: an appointment whose Amsterdam day has passed is done (it shows under Gedaan) and loses its pending
- *  reminders; run whenever the list or the badge is read. */
+ *  reminders. */
 export async function closePastTasks(db: Db, now: Date): Promise<void> {
   for (const id of await closePastAppointments(db, amsterdamDay(now), now)) await dropTaskAlerts(db, id, now);
 }
 
-export async function loadTaskSources(db: Db, now: Date = new Date()): Promise<{ open: TaskSource[]; done: TaskSource[] }> {
+// Performance A: reading the list or the badge closed past appointments with a write every time; now once per
+// Amsterdam day per database (the first read of the day), which is all the rule needs.
+const closedOn = new WeakMap<Db, string>();
+export async function closePastTasksDaily(db: Db, now: Date): Promise<void> {
+  const day = amsterdamDay(now);
+  if (closedOn.get(db) === day) return;
+  closedOn.set(db, day);
   await closePastTasks(db, now);
-  const [open, done] = await Promise.all([listTasks(db, 'open'), listTasks(db, 'done')]);
-  const links = await taskMailLinks(db, [...open, ...done].map((t) => t.id));
-  const withMail = (t: TaskRow): TaskSource => ({ ...t, mail: links.get(t.id) ?? null });
-  return { open: open.map(withMail), done: done.map(withMail) };
+}
+
+const withMailOf = (links: Map<number, TaskMailLink>) => (t: TaskRow): TaskSource => ({ ...t, mail: links.get(t.id) ?? null });
+
+/** The open items, the first page of done ones and how many are done. */
+export async function loadTaskSources(db: Db, now: Date = new Date()): Promise<{ open: TaskSource[]; done: TaskSource[]; doneCount: number }> {
+  await closePastTasksDaily(db, now);
+  const [open, done, doneCount] = await Promise.all([listTasks(db, 'open'), listDoneTasks(db, null), countTasks(db, 'done')]);
+  const links = await taskMailLinks(db, [...open, ...done.rows].map((t) => t.id));
+  return { open: open.map(withMailOf(links)), done: done.rows.map(withMailOf(links)), doneCount };
 }
 
 export function useTasks(): TaskLists | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
-  const q = useQuery({ queryKey: [qk.tasks, demo, lang], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
-  const src = demo ? DEMO_TASKS : q.data;
+  // The rows are translated below, per render pass of the data, so the key needs no language.
+  const q = useQuery({ queryKey: [qk.tasks, demo], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
+  const src: { open: TaskSource[]; done: TaskSource[]; doneCount?: number } | undefined = demo ? DEMO_TASKS : q.data;
   // Regrouped when the Amsterdam day changes, not on every render.
   const today = amsterdamDay(now);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => (src ? taskLists(src.open, src.done, now, lang) : undefined), [src, today, lang]);
+  return useMemo(() => (src ? taskLists(src.open, src.done, now, lang, src.doneCount ?? src.done.length) : undefined), [src, today, lang]);
+}
+
+/** The done items, a page (50) at a time, for the open "Gedaan" group; the demo's two. */
+export function useDoneTasks(enabled: boolean): { data: TaskView[] | undefined; fetchNextPage: () => void } {
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const now = useClock();
+  const q = useInfiniteQuery({
+    queryKey: [qk.tasksDone, demo],
+    enabled: enabled && !demo,
+    initialPageParam: null as DoneCursor | null,
+    queryFn: async ({ pageParam }) => {
+      const db = getDb();
+      const page = await listDoneTasks(db, pageParam);
+      const links = await taskMailLinks(db, page.rows.map((t) => t.id));
+      return { rows: page.rows.map(withMailOf(links)), next: page.next };
+    },
+    getNextPageParam: (last: { next: DoneCursor | null }) => last.next ?? undefined,
+  });
+  const today = amsterdamDay(now);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => (demo ? DEMO_TASKS.done : q.data?.pages.flatMap((p) => p.rows))?.map((t) => taskView(t, today, lang)), [demo, q.data, today, lang]);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
+  const more = useMemo(() => () => { if (hasNextPage && !isFetchingNextPage) void fetchNextPage(); }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  return { data, fetchNextPage: more };
 }
 
 export function useOpenTaskCount(): number {
   const demo = useSession((s) => s.demo);
   const q = useQuery({ queryKey: [qk.tasksOpenCount], enabled: !demo, queryFn: async () => {
     const db = getDb();
-    await closePastTasks(db, new Date());
+    await closePastTasksDaily(db, new Date());
     return countOpenTasks(db);
   } });
   return demo ? DEMO_TASKS.open.length : q.data ?? 0;

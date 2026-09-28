@@ -9,13 +9,11 @@ import { qk } from './queryKeys';
 // (one cache entry), so the two never disagree.
 export function useUnreadAlertCount(): number {
   const now = useClock(); // a scheduled alert counts from its time on (Phase 6a)
-  const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const { data } = useQuery({
-    // [name, demo, state, lang, …] convention (repo-wide): the fetched count itself isn't
-    // language-dependent, but `lang` stays in the key for consistency with every other hook here.
-    queryKey: [qk.inboxUnread, demo, state, lang],
+    // Performance A: a count, the same in every language — no `lang` in the key (a language switch refetched it).
+    queryKey: [qk.inboxUnread, demo, state],
     queryFn: () => countUnreadAlerts(getDb(), now),
   });
   return data ?? 0;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { Animated, Easing, ScrollView, View } from 'react-native';
+import { Animated, Easing, ScrollView, View, Platform } from 'react-native';
 import { useRouter, usePathname, type Href } from 'expo-router';
 import { Txt } from '../primitives/Txt';
 import { Press } from '../primitives/Pressable';
@@ -112,8 +112,8 @@ function GroupTitle({ group, label, expanded, count, rtl, onPress }: { group: Fe
       quarter.setValue(target);
       return;
     }
-    // JS driver, like Switch: a 16 px icon for 180 ms, and web (the visual gate) has no native driver anyway.
-    const anim = Animated.timing(quarter, { toValue: target, duration, easing: CSS_EASE, useNativeDriver: false });
+    // Performance A: a transform, so the native driver turns it off the JS thread (web has none: the JS driver there).
+    const anim = Animated.timing(quarter, { toValue: target, duration, easing: CSS_EASE, useNativeDriver: Platform.OS !== 'web' });
     anim.start();
     return () => anim.stop();
   }, [quarter, target, duration]);
