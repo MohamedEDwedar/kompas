@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
@@ -9,6 +9,7 @@ import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { analyticsInput } from './analyticsInput';
 
 export interface ProductModel {
   name: string;
@@ -53,12 +54,16 @@ export function useProduct(subSlug: string, productSlug: string) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const client = useQueryClient();
   return useQuery({
     queryKey: [qk.product, demo, state, lang, subSlug, productSlug],
     queryFn: async (): Promise<ProductModel> => {
       const db = getDb();
-      const cycle = cycleFor((await getSetting<number>(db, 'payday')) ?? 1, now);
-      const [product, subcats, products] = await Promise.all([getProduct(db, subSlug, productSlug, demo, cycle), getGroceriesTree(db, cycle, demo), getProducts(db, subSlug, demo, cycle)]);
+      const stored = await getSetting<number>(db, 'payday');
+      const cycle = cycleFor(stored ?? 1, now);
+      // One load of the analytics input for the three reads below (it was loaded three times).
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const [product, subcats, products] = await Promise.all([getProduct(db, subSlug, productSlug, demo, cycle, input), getGroceriesTree(db, cycle, demo, input), getProducts(db, subSlug, demo, cycle, input)]);
       const sub = resolveBySlug(subcats, subSlug)?.name ?? titleFromSlug(subSlug);
       const productName = resolveBySlug(products, productSlug)?.name ?? titleFromSlug(productSlug);
       return buildProduct({ now, lang, product }, sub, productName);

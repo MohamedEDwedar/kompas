@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getComparison } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
@@ -12,6 +12,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { analyticsInput } from './analyticsInput';
 
 export type CompareMode = 'previous' | 'year' | 'median';
 
@@ -81,16 +82,19 @@ export function useCompare(mode: CompareMode = 'previous') {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const client = useQueryClient();
   return useQuery({
     queryKey: [qk.compare, demo, state, lang, mode],
     queryFn: async (): Promise<CompareModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const stored = await getSetting<number>(db, 'payday');
+      const payday = stored ?? 1;
       const cycle = cycleFor(payday, now);
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
       // One calendar month back from the current cycle's own start — same clamped-payday math cycleFor
       // already applies, just anchored a month earlier (see engine/cycle.ts's clampedDate).
       const previousCycle = cycleFor(payday, new Date(now.getFullYear(), now.getMonth() - 1, now.getDate()));
-      const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode, demo)]);
+      const [budgets, prev] = await Promise.all([listBudgetsWithSpend(db, cycle.start, cycle.end), getComparison(db, cycle, mode, demo, input)]);
       return buildCompare({ now, lang, demo, cycle, previousCycle, budgets, analytics: { ...analyticsFor(demo), prev } }, mode);
     },
   });
