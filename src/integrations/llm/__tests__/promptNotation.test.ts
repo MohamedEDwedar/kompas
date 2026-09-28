@@ -10,8 +10,8 @@ import type { Digits, Lang } from '@/state/session';
 const CASES: [Lang, Digits, string, string][] = [
   ['en', 'latn', '€123.45', '€46'],
   ['nl', 'latn', '€ 123,45', '€ 46'],
-  ['ar', 'arab', '١٢٣٫٤٥ يورو', '٤٦ يورو'],
-  ['ar', 'latn', '123٫45 يورو', '46 يورو'],
+  ['ar', 'arab', '١٢٣٫٤٥\u00a0يورو', '٤٦\u00a0يورو'],
+  ['ar', 'latn', '123٫45\u00a0يورو', '46\u00a0يورو'],
 ];
 
 describe.each(CASES)('%s (%s digits)', (lang, digits, cents12345, whole46) => {

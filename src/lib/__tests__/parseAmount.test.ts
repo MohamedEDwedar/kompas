@@ -29,7 +29,7 @@ describe.each(LANGS)('in %s', (lang) => {
     expect(p('1,234,567')).toBe(123456700);
     expect(p('1.234.567')).toBe(123456700);
     expect(p('1 284,50')).toBe(128450);
-    expect(p('1 284.50')).toBe(128450);
+    expect(p('1\u00a0284.50')).toBe(128450);
   });
 
   test('Arabic-Indic digits with ٫ and ٬, and Persian digits', () => {
@@ -46,11 +46,11 @@ describe.each(LANGS)('in %s', (lang) => {
   test('a sign, the currency and bidi marks around the number', () => {
     expect(p('-12,50')).toBe(-1250);
     expect(p('−12.50')).toBe(-1250);
-    expect(p('؜−١٢٫٥٠')).toBe(-1250);
+    expect(p('\u061c−١٢٫٥٠')).toBe(-1250);
     expect(p('€ 12,50')).toBe(1250);
     expect(p('€12.50')).toBe(1250);
-    expect(p('١٢٫٥٠ يورو')).toBe(1250);
-    expect(p('⁦١٢٫٥٠ يورو⁩')).toBe(1250);
+    expect(p('١٢٫٥٠\u00a0يورو')).toBe(1250);
+    expect(p('\u2066١٢٫٥٠ يورو\u2069')).toBe(1250);
   });
 
   test('not an amount: empty, a lone sign, letters, more than two decimals, broken groups', () => {
