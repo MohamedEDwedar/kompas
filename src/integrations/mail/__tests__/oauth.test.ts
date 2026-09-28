@@ -1,6 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage, listMailAccounts } from '@/data/repos/mail';
-import { mailMessages } from '@/data/schema';
+import { mailMessages, tasks } from '@/data/schema';
+import { insertTask, taskSourceRef } from '@/data/repos/tasks';
 import { disconnectMailbox, maskAddress, mailConfigured, needsRefresh, redirectFor, storedTokenKey, tokenFor } from '../oauth';
 import appJson from '../../../../app.json';
 import { MailAuthError } from '../types';
@@ -64,6 +65,25 @@ test('disconnect revokes (Google), deletes the token, the seen messages and the 
   expect(mockSecrets.has('mail.token.1')).toBe(false);
   expect(await db.select().from(mailMessages)).toEqual([]);
   expect(await listMailAccounts(db)).toEqual([]);
+});
+
+// Review B9: native runs with foreign keys off, so ON DELETE SET NULL does not fire there; the mailbox's tasks lose
+// their mail link explicitly (and keep their source reference), while other mailboxes' tasks keep theirs.
+test('disconnect with foreign keys off: the mailbox\'s tasks stay, without their mail link; another mailbox\'s keep it', async () => {
+  const { raw, db } = makeTestDb();
+  raw.pragma('foreign_keys = OFF');
+  const id = await insertMailAccount(db, { provider: 'gmail_api', address: 'mo@gmail.com', display: 'm', status: 'connected', secretRef: 'mail.token.1', createdAt: '' });
+  const other = await insertMailAccount(db, { provider: 'graph', address: 'mo@outlook.com', display: 'm', status: 'connected', secretRef: 'mail.token.2', createdAt: '' });
+  const mine = await insertMessage(db, { mailAccountId: id, messageId: 'x', sender: 's', subject: 's', receivedAt: '' });
+  const theirs = await insertMessage(db, { mailAccountId: other, messageId: 'y', sender: 's', subject: 's', receivedAt: '' });
+  const base = { source: 'mail' as const, kind: 'action' as const, title: 't', sender: 's', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '' };
+  const a = (await insertTask(db, { ...base, mailMessageId: mine }))!;
+  const b = (await insertTask(db, { ...base, mailMessageId: theirs }))!;
+  await disconnectMailbox(db, id);
+  const rows = new Map((await db.select().from(tasks)).map((t) => [t.id, t]));
+  expect(rows.get(a)).toMatchObject({ mailMessageId: null, sourceRef: taskSourceRef('gmail_api', 'x') });
+  expect(rows.get(b)).toMatchObject({ mailMessageId: theirs });
+  expect((await db.select().from(mailMessages)).map((m) => m.id)).toEqual([theirs]);
 });
 
 // Google's Android OAuth clients only take a redirect whose scheme is the app's package name

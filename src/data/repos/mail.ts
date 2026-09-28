@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
-import { mailAccounts, mailMessages, mailSenders } from '../schema';
+import { mailAccounts, mailMessages, mailSenders, tasks } from '../schema';
 
 // Phase 6c Task 3 (phone spec §25.5): mailboxes, the senders Kompas reads, and the messages it has seen.
 export type MailAccountRow = typeof mailAccounts.$inferSelect;
@@ -17,6 +17,16 @@ export async function updateMailAccount(db: Db, id: number, patch: Partial<Omit<
 }
 export async function deleteMailAccount(db: Db, id: number): Promise<void> {
   await db.delete(mailAccounts).where(eq(mailAccounts.id, id));
+}
+
+/**
+ * A removed mailbox's seen messages go; its tasks stay, without their mail link. Cleared here rather than left to
+ * ON DELETE SET NULL, which does not fire on native (foreign keys are off there, review B9).
+ */
+export async function deleteMailboxMessages(db: Db, accountId: number): Promise<void> {
+  const ids = db.select({ id: mailMessages.id }).from(mailMessages).where(eq(mailMessages.mailAccountId, accountId));
+  await db.update(tasks).set({ mailMessageId: null }).where(inArray(tasks.mailMessageId, ids));
+  await db.delete(mailMessages).where(eq(mailMessages.mailAccountId, accountId));
 }
 
 export const listSenders = (db: Db, status?: SenderStatus) =>
