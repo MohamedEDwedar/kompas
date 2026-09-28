@@ -21,6 +21,7 @@ import { formatDayWithWeekday, relativeDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useAddItem, useConfirmReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
+import { formatCount } from '@/lib/money';
 
 // prototype/parts/3-scan-plan.html:31-38 Screen/ReceiptReview (task-10-brief.md; Controller ruling #1:
 // the real route is /scan/review/<receipt id>, e.g. /scan/review/1 for the demo's linked Lidl receipt —
@@ -116,7 +117,7 @@ export function ReceiptReview({ id }: { id: string }) {
               <ReceiptItemRow
                 key={`${item.name}-${i}`}
                 name={trName(item.name, lang)}
-                qty={item.qty > 1 ? `${item.qty}×` : undefined}
+                qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
                 kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
                 kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
                 priceCents={item.priceCents}

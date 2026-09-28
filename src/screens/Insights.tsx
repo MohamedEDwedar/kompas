@@ -54,7 +54,7 @@ export function Insights() {
       <Breakdown
         title={t('breakdown', lang)}
         // deltaCents is 0 only outside demo, where there is no previous period yet (final review I2).
-        delta={model.deltaCents !== 0 ? deltaVsLastPeriod(formatCents(model.deltaCents, { sign: 'plus', whole: true }), lang) : undefined}
+        delta={model.deltaCents !== 0 ? deltaVsLastPeriod(formatCents(model.deltaCents, { lang, sign: 'plus', whole: true }), lang) : undefined}
         centerLabel={t('this-period', lang)}
         totalCents={model.variableCents}
         items={model.barPairs.map((b) => ({ key: b.key, label: b.label, cents: b.spentCents, color: categoryColor(b.colorKey) }))}
@@ -74,7 +74,7 @@ export function Insights() {
               currentColor={categoryColor('boodschappen')}
               currentColorEnd={categoryColor('boodschappen-deep')}
               median={model.trend.median}
-              medianLabel={tr(`median ${formatCents(model.trend.median * 100, { whole: true })}`, lang)}
+              medianLabel={tr(`median ${formatCents(model.trend.median * 100, { lang, whole: true })}`, lang)}
               height={96}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
@@ -96,12 +96,12 @@ export function Insights() {
             plannedFraction={b.plannedFraction}
             actualFraction={b.actualFraction}
             over={b.over}
-            overLabel={b.over ? formatCents(b.spentCents - b.limitCents, { sign: 'plus', whole: true }) : undefined}
+            overLabel={b.over ? formatCents(b.spentCents - b.limitCents, { lang, sign: 'plus', whole: true }) : undefined}
             amount={
               // `.barpair .amt`: 14/20 ink-2 with the spent amount bold in ink.
               <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <LtrText style="meta" weight="600" color={color.ink} textStyle={{ lineHeight: 20, fontSize: 14 }}>{formatCents(b.spentCents, { whole: true })}</LtrText>
-                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 20, fontSize: 14 }}>{` ${tr(`of ${formatCents(b.limitCents, { whole: true })}`, lang)}`}</Txt>
+                <LtrText style="meta" weight="600" color={color.ink} textStyle={{ lineHeight: 20, fontSize: 14 }}>{formatCents(b.spentCents, { lang, whole: true })}</LtrText>
+                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 20, fontSize: 14 }}>{` ${tr(`of ${formatCents(b.limitCents, { lang, whole: true })}`, lang)}`}</Txt>
               </View>
             }
           />

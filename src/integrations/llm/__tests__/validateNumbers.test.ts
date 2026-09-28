@@ -7,6 +7,13 @@ test('reads Dutch and English euro amounts as cents, sign dropped', () => {
   expect(amountsIn('geen bedragen')).toEqual([]);
 });
 
+// English first (Task 4): the model is given amounts in the owner's language notation and quotes them back that way.
+test('reads Arabic amounts, Arabic-Indic or Latin digits, as cents', () => {
+  expect(amountsIn('الفجوة ٤٦ يورو، وتنخفض ١٬٢٣٤٫٥٦ يورو و−14٫50\u00a0يورو.')).toEqual([4600, 123456, 1450]);
+  expect(validateNumbers('الفجوة ٤٧ يورو.', { gap_cents: 4600 })).toBe(false);
+  expect(validateNumbers('الفجوة ٤٦ يورو.', { gap_cents: 4600 })).toBe(true);
+});
+
 test('passes when every amount is in the input (exact, or the app\'s whole-euro rounding)', () => {
   const input = { gap_cents: 4600, cut: [{ key: 'uiteten', delta_cents: -1450 }], label: 'Kleding', income: '€ 3.200' };
   expect(validateNumbers('Het gat is € 46; uit eten gaat € 14,50 omlaag.', input)).toBe(true);

@@ -126,8 +126,8 @@ test('mail counts compose for any number, with the Arabic 3-10 plural', () => {
   const en = mailModel('en', { mailboxes: [], senders, proposed: 0 });
   expect([en.activeMeta, en.more]).toEqual(['8 active', '… 3 more']);
   const ar = mailModel('ar', { mailboxes: [], senders, proposed: 0 });
-  expect([ar.activeMeta, ar.more]).toEqual(['8 نشطة', '… 3 أخرى']);
-  expect(mailModel('ar', { mailboxes: [], senders: [...senders, ...senders], proposed: 0 }).activeMeta).toBe('16 نشطًا');
+  expect([ar.activeMeta, ar.more]).toEqual(['٨ نشطة', '… ٣ أخرى']);
+  expect(mailModel('ar', { mailboxes: [], senders: [...senders, ...senders], proposed: 0 }).activeMeta).toBe('١٦ نشطًا');
 });
 
 test('AI: per-task values and the four provider presets', () => {
@@ -217,7 +217,7 @@ describe('real receipt sources', () => {
     const en = realReceiptSourcesModel(snap, 'en', NOW);
     expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'orders from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
-    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة 13:58 · 12 إيصالًا', 'آخر مزامنة 5 سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · 4 هذه الفترة']);
+    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'طلبات من مرسلين معتمدين · ٤ هذه الفترة']);
   });
   // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "alleen online bestellingen".
   test('Jumbo logged in: its last sync and receipts, log out', () => {

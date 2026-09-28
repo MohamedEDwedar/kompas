@@ -18,6 +18,7 @@ import { useAiTest } from '@/hooks/useAiTest';
 import { presets } from '@/integrations/llm/providers';
 import { keyForCategoryName } from '@/integrations/llm/prompts/categorise.v1';
 import taxonomy from '@/data/seed/taxonomy.json';
+import { formatPercent } from '@/lib/money';
 
 // prototype/parts/5b-extra-sheets.html:119-131 Sheet/AiTest's three misclassified rows — its own fixed
 // demo content, not derived from useAiSettings (no misclassified-rows shape there).
@@ -98,7 +99,7 @@ function AiTestResult({ meta, pct, summary, wrong }: { meta: string; pct: number
             (measured in the prototype), which also makes the row 33 px. react-native-web does not align a
             chip View to a text baseline, so the offset is set directly. */}
         <View testID="ai-score" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
-          <LtrText style="amount-l">{`${pct} %`}</LtrText>
+          <LtrText style="amount-l">{formatPercent(pct, { lang })}</LtrText>
           <View style={{ marginTop: 11 }}><Chip variant="status" status={status} sm label={t(status === 'fine' ? 'good' : status === 'tight' ? 'fair' : 'poor', lang)} /></View>
         </View>
         <Txt style="meta" color={color['ink-2']}>{summary}</Txt>

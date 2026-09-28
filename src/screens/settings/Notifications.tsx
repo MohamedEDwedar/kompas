@@ -20,7 +20,7 @@ import { requestReschedule } from '@/services/notifications/Scheduler';
 import { useClock } from '@/lib/clock';
 import { formatTime } from '@/lib/dates';
 import { mutedUntil } from '@/i18n/compose';
-import { t } from '@/i18n';
+import { t, localizeText } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html:256-284, Screen/SettingsNotifications. Quiet hours ("Stille
 // uren") opens the QuietHours sheet and shows the stored hours; the six kind toggles read and write
@@ -59,7 +59,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
 
         <View style={{ marginTop: 16 }}>
           <List card>
-            <ListRow title={t('quiet-hours', lang)} value={`${model.quiet.from} – ${model.quiet.to}`} valueLtr chevron onPress={() => openSheet('quiet')} />
+            <ListRow title={t('quiet-hours', lang)} value={localizeText(`${model.quiet.from} – ${model.quiet.to}`, lang)} valueLtr chevron onPress={() => openSheet('quiet')} />
           </List>
         </View>
 
@@ -79,7 +79,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
             if (!demo) requestReschedule(getDb);
             // Demo keeps the prototype's own figure ("Gedempt tot morgen 14:02", the demo's last sync time)
             // rather than the demo clock's 14:10.
-            showToast(demo ? t('muted-until-tomorrow-14-02', lang) : mutedUntil(formatTime(until), lang));
+            showToast(demo ? t('muted-until-tomorrow-14-02', lang) : mutedUntil(formatTime(until, lang), lang));
           }}
         />
 

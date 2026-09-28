@@ -758,3 +758,59 @@ Spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md`; p
   liability is named after the provider on every path.
 - **References.** CI captures the committed references on Windows Chromium. A local check runs with
   `KOMPAS_CHROMIUM` (tools/design-sync/README.md), and its PNGs are never committed.
+
+## 2026-09-28 — English first
+
+Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the same name.
+
+- **English is the source.** Copy is written in English in the prototype. Dutch and Arabic are full translations:
+  the `NL` and `AR` dictionaries are keyed by the English, and composed sentences have English-anchored rules
+  (`RULES` → Dutch, `AR_RULES` → Arabic, paired by index). New entries go above the anchor lines in
+  `prototype/parts/10-extra-i18n.html` (AGENTS.md §3). String ids are slugs of the English (`t('view-log')`);
+  `tr()` takes the English sentence; `i18n/en.json` is the source and the last fallback. `gen-strings --check` fails
+  when a string has no Dutch or no Arabic (brand names identical in all three are exempt).
+- **Collision marker.** When one English text needs a second Dutch or Arabic wording, its key is `'<English>@2'`
+  (`@3`, …). English shows it without the marker; the id gets `-2`. The first wording in dictionary order keeps the
+  plain key. The markers stay visible in the prototype source (ruling T2).
+- **Formats per language, one table.** `NUMBER_FORMATS` in `prototype/parts/9-i18n.html` → `i18n/numbers.json` holds
+  each language's decimal and group marks, currency label and its place, sign spacing and bidi mark, and default
+  digits. The prototype's `t()` and the app's `src/lib/format.ts` read the same table (a parity test keeps them
+  equal); a new currency or language is one entry. English `€1,284.50` / `−€12.50` / `24 Sep 2026`; Dutch
+  `€ 1.284,50` / `− € 12,50` / `24 sep 2026` (unchanged); Arabic `١٬٢٨٤٫٥٠ يورو` / `−١٢٫٥٠ يورو` / `٢٤ سبتمبر ٢٠٢٦`.
+  Our own tables, not `Intl` (Hermes on Android supports it unevenly). Code formats through `src/lib/money.ts` and
+  `src/lib/dates.ts` with the language, never by hand.
+- **Source notation.** Dictionaries, rules and the prototype's text write every number in one notation, Dutch's own
+  (`€ 1.234,56`, `2,8 s`). `t()` / `tr()` show it in the language's own; `sourceNotation()` reads any language's
+  amounts back so a composed sentence built from formatted values still meets its entry. A new rule is written in the
+  source notation (ruling T4).
+- **Digits.** The setting is `auto | latn | arab`, default `auto`: each language's own (Arabic-Indic in Arabic).
+  Only Arabic offers the choice (Settings → Language & theme); a value is stored only when the owner picks. The
+  Language note now says "Amounts and dates follow the language you choose."
+- **Arabic bidi.** An amount, its sign and `يورو` sit in one LRI…PDI isolate, so right-to-left text never splits
+  them or moves the sign. The sign is U+2212 with the Arabic letter mark (ALM, U+061C) before it, so it stays with
+  the number even inside an LTR field. A no-break space joins the number to `يورو`.
+- **Identifiers keep Latin digits.** IBANs, raw bank descriptions, URLs and order numbers are not numbers to format
+  (ruling T4).
+- **Internal keys stay Dutch.** Category keys (`boodschappen`), setting keys and enum values are never shown and are
+  not renamed (no migrations for no visible gain).
+- **Stored labels stay Dutch.** The demo fixture and the category and calendar seed labels are data, not copy. They
+  are shown through `trStored()` (a label that is a dictionary value) and `trName()` (a merchant or product name,
+  only its Dutch reading translated) in every language. Converting them would need a label migration, and
+  `seedCalendar` dedupes by label (ruling T3).
+- **Model prompts.** Prompts that produce user-facing amounts show the model the owner's notation, built by the
+  formatter: chat@v2, narration@v2, explain@v2 use `formatCents(…, { lang, digits })`; mailTask@v4 shows each mail
+  language's own. `validateNumbers` reads every language's notation back. A kept narration is keyed by its prompt, so
+  a new version or another digits choice asks again.
+- **Amount fields read every convention.** `src/lib/parseAmount.ts`: `12.50` or `12,50`; thousands grouped either
+  way; Arabic-Indic or Persian digits with `٫` (always decimal) and `٬` (always group); a sign, `€` or `يورو` and bidi
+  marks are ignored. When both `.` and `,` appear, the last one is the decimal. One mark used more than once groups
+  thousands. One mark used once and followed by anything but three digits is the decimal. A lone `.` or `,` followed
+  by exactly three digits (`1.284`, `1,284`) is read by the app language. Its group mark groups thousands: English
+  and Arabic `,`, Dutch `.`. Its decimal mark would give three decimals, which is not an amount, so the field stays
+  empty (null) rather than guess. Arabic reads Latin marks as English does. More than two decimals, letters or broken
+  groups are refused, never rounded. A pre-filled value is in the owner's notation without the currency or grouping
+  (`prefillAmount`: English `3300.00`, Dutch `3300,00` as before, Arabic `٣٣٠٠٫٠٠` with the digits setting; the
+  prototype's `amountInputText` shows the same), so `parseAmount` reads it back unchanged; the placeholder follows the
+  language too. Ungrouped in English as well, so a pre-filled value reads the same way as one typed.
+- **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
+  (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).

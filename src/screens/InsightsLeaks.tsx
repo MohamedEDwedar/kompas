@@ -27,7 +27,7 @@ export function InsightsLeaks() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('leaks', lang)}</Txt>
         {/* The demo keeps the prototype's literal; outside demo the intro is composed over the real total. */}
-        <Txt color={color['ink-2']} textStyle={{ marginTop: 8 }}>{demo ? t('small-frequently-recurring-expenses-eur-214-toge', lang) : leaksIntro(formatCents(model.totalCents, { whole: true }), lang)}</Txt>
+        <Txt color={color['ink-2']} textStyle={{ marginTop: 8 }}>{demo ? t('small-frequently-recurring-expenses-eur-214-toge', lang) : leaksIntro(formatCents(model.totalCents, { lang, whole: true }), lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           {model.rows.length === 0 ? (
             <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>

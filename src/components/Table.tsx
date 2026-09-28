@@ -134,7 +134,9 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
       ...(cell.sub ? [{ ci, text: cell.sub, render: (x: string, on: OnLayout) => subText(x, on) }] : []),
     ])),
   ];
-  const words = (text: string) => text.split(/\s+/).filter(Boolean);
+  // Min-content breaks where the browser may break a line: at ordinary white space, never at a no-break space (Arabic's
+  // "٤٢٠ يورو" is one unbreakable amount).
+  const words = (text: string) => text.split(/[ \t\n]+/).filter(Boolean);
 
   return (
     <View>

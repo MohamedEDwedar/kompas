@@ -71,9 +71,9 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
       meta: ids
         ? t(ids.metaId, i.lang)
         : nextMonth
-          ? provisionAnnual(MONTH_NAMES[nextMonth - 1], formatCents(p.annualAmountCents, { whole: true }), i.lang)
+          ? provisionAnnual(MONTH_NAMES[nextMonth - 1], formatCents(p.annualAmountCents, { lang: i.lang, whole: true }), i.lang)
           : '',
-      amountText: ids ? t(ids.monthlyId, i.lang) : perMonthSetAside(formatCents(p.monthlySetAsideCents, { whole: true }), i.lang),
+      amountText: ids ? t(ids.monthlyId, i.lang) : perMonthSetAside(formatCents(p.monthlySetAsideCents, { lang: i.lang, whole: true }), i.lang),
       coveredLabel: t(p.covered ? 'covered' : 'not-covered', i.lang),
       covered: p.covered,
       income: false,
@@ -90,7 +90,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
         label: trStored(e.label, i.lang),
         meta: metaId ? t(metaId, i.lang) : `${monthAbbr(e.month - 1, i.lang)} · ${t('income-3', i.lang)}`,
         // Amounts never mirror per language (AGENTS.md §3).
-        amountText: `+ ${formatCents(e.typicalAmountCents ?? 0, { whole: true })}`,
+        amountText: formatCents(e.typicalAmountCents ?? 0, { lang: i.lang, sign: 'plus', whole: true }),
         coveredLabel: null,
         covered: null,
         income: true,
@@ -98,7 +98,7 @@ export function buildProvisions(i: ProvisionsInput): ProvisionsModel {
     });
 
   return {
-    meta: setAsideMonthly(formatCents(i.provisionsCents, { whole: true }), i.lang),
+    meta: setAsideMonthly(formatCents(i.provisionsCents, { lang: i.lang, whole: true }), i.lang),
     months: months_,
     rows: [...costRows, ...incomeRows],
   };

@@ -6,6 +6,7 @@ import { healthTrend, type HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { trStored } from '@/i18n';
 import { useClock } from '@/lib/clock';
+import { sourceNumber } from '@/lib/format';
 import { useSession, type Lang } from '@/state/session';
 
 export interface HealthCardModel {
@@ -35,7 +36,7 @@ export function buildHealth(i: HealthInput): HealthCardModel[] {
 // share of fixed or discretionary spend is.
 const METRICS: { pick: (r: HealthRow) => number; scale: number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
   { pick: (r) => r.savingsRateBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
-  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${v.toFixed(1).replace('.', ',')} mo`, lowerIsBetter: false },
+  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${sourceNumber(v, 1)} mo`, lowerIsBetter: false },
   { pick: (r) => r.fixedRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
   { pick: (r) => r.discretionaryRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
 ];

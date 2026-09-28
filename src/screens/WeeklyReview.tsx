@@ -84,9 +84,9 @@ export function WeeklyReview() {
 
         <ReviewSection title={t('next-7-days', lang)}>
           {review.upcoming.map((row) => (
-            <Kv key={row.label} label={row.label} value={formatCents(row.cents)} />
+            <Kv key={row.label} label={row.label} value={formatCents(row.cents, { lang })} />
           ))}
-          {review.balanceAfter && <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents)} />}
+          {review.balanceAfter && <Kv label={review.balanceAfter.label} value={formatCents(review.balanceAfter.cents, { lang })} />}
         </ReviewSection>
 
         {/* Real weeks show the cycle's checked narration (Phase 8); without a model the section waits for one. */}

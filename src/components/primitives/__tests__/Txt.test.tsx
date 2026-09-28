@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 // The pixel gate is blind to amount order (final review I1): in an RTL paragraph a bare "+ € 6" reorders
 // to "6 € +" unless the amount sits in an LTR isolate, as the prototype's t() puts it (9-i18n.html:56).
 const LRI = '⁦', PDI = '⁩';
-afterEach(() => useSession.setState({ lang: 'en' }));
+afterEach(() => useSession.setState({ lang: 'en', digits: 'auto' }));
 
 test('in Arabic a plain Txt LTR-isolates bare amounts: signed delta and bare amount', async () => {
   useSession.setState({ lang: 'ar' });
@@ -44,10 +44,17 @@ test('display styles use Fraunces and UI styles use Manrope', async () => {
   expect(getByTestId('t').props.style.fontFamily).toBe('Fraunces_600SemiBold');
 });
 
-test('in Arabic words use Noto Naskh / Noto Sans Arabic while numeric display text stays Fraunces', async () => {
-  useSession.setState({ lang: 'ar' });
+test('in Arabic words use Noto Naskh / Noto Sans Arabic while numeric display text with Latin digits stays Fraunces', async () => {
+  useSession.setState({ lang: 'ar', digits: 'latn' });
   const { getByTestId } = await render(<><Txt testID="t" style="title">T</Txt><Txt testID="m" style="meta">m</Txt><LtrText testID="f" style="figure">€ 1</LtrText></>);
   expect(getByTestId('t').props.style.fontFamily).toBe('NotoNaskhArabic_600SemiBold');
   expect(getByTestId('m').props.style.fontFamily).toBe('NotoSansArabic_400Regular');
   expect(getByTestId('f').props.style.fontFamily).toBe('Fraunces_600SemiBold');
+});
+
+// Arabic-Indic digits (Arabic's default) have no glyphs in Fraunces: numeric text takes the Arabic display face.
+test('in Arabic with Arabic-Indic digits numeric display text takes the Arabic face', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByTestId } = await render(<LtrText testID="f" style="figure">١٢ يورو</LtrText>);
+  expect(getByTestId('f').props.style.fontFamily).toBe('NotoNaskhArabic_600SemiBold');
 });

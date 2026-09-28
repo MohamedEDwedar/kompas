@@ -13,6 +13,7 @@ import { boxShadow } from '@/lib/shadow';
 import { formatCents } from '@/lib/money';
 import { color as palette } from '@theme';
 import type { ChatAnswer } from '@/hooks/useChat';
+import { useSession } from '@/state/session';
 
 type StackItem = { key: string; label: string; cents: number; color: string };
 
@@ -22,6 +23,7 @@ type StackItem = { key: string; label: string; cents: number; color: string };
 // follow-up pills. Corner and alignment follow the writing direction on their own (end/start keys).
 export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answer: ChatAnswer; stackItems: StackItem[]; onFollowup: (f: ChatAnswer['followups'][number]) => void }) {
   const { color, radius, shadow } = useTheme();
+  const lang = useSession((s) => s.lang);
 
   if (p.from === 'me') {
     return (
@@ -43,7 +45,7 @@ export function ChatBubble(p: { from: 'me'; text: string } | { from: 'ai'; answe
         {a.figureCents != null && (
           <Card padded={false} testID="answer-fig" style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 2, borderRadius: radius.card }}>
             <View style={{ alignItems: 'flex-start' }}>
-              <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { whole: true })}</LtrText>
+              <LtrText style="amount-l" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(a.figureCents, { lang, whole: true })}</LtrText>
             </View>
             <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{a.meta}</Txt>
             {a.chart?.kind === 'stack'

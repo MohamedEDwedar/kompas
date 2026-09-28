@@ -90,8 +90,8 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
     ],
     // A commitment the owner doesn't have (0 cents) gets no "zonder …" toggle.
     toggles: ([
-      { key: 'gym', label: t('without-gym', i.lang), sub: perMonth(formatCents(i.base.gymCents, { whole: true }), i.lang), cents: i.base.gymCents, off: gymOff },
-      { key: 'netflix', label: t('without-netflix', i.lang), sub: perMonth(formatCents(i.base.netflixCents, { whole: true }), i.lang), cents: i.base.netflixCents, off: netflixOff },
+      { key: 'gym', label: t('without-gym', i.lang), sub: perMonth(formatCents(i.base.gymCents, { lang: i.lang, whole: true }), i.lang), cents: i.base.gymCents, off: gymOff },
+      { key: 'netflix', label: t('without-netflix', i.lang), sub: perMonth(formatCents(i.base.netflixCents, { lang: i.lang, whole: true }), i.lang), cents: i.base.netflixCents, off: netflixOff },
     ] as WhatIfToggle[]).filter((tg) => tg.cents > 0),
   };
 }

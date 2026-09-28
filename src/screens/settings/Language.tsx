@@ -18,6 +18,8 @@ import { useSession, type Digits, type Lang, type ThemeMode } from '@/state/sess
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
 import { t, dirOf } from '@/i18n';
+import { formatCents } from '@/lib/money';
+import { resolveDigits } from '@/lib/format';
 
 const THEME_MODES: ThemeMode[] = ['light', 'dark', 'system'];
 const THEME_LABEL: Record<ThemeMode, string> = { light: 'light', dark: 'dark', system: 'system' };
@@ -27,10 +29,10 @@ const LANG_ROWS: { lang: Lang; native: string; nameId: string }[] = [
   { lang: 'en', native: 'English', nameId: 'english' },
   { lang: 'ar', native: 'العربية', nameId: 'arabic' },
 ];
-// Digit shapes and a sample amount: figures, not prose (AGENTS.md §3).
+// Digit shapes and a sample amount in Arabic's own notation with those digits: figures, not prose (AGENTS.md §3).
 const DIGIT_ROWS: { digits: Digits; sample: string; amount: string }[] = [
-  { digits: 'latn', sample: '0 1 2 3', amount: '€ 1.234,56' },
-  { digits: 'arab', sample: '٠ ١ ٢ ٣', amount: '€ ١.٢٣٤,٥٦' },
+  { digits: 'latn', sample: '0 1 2 3', amount: formatCents(123456, { lang: 'ar', digits: 'latn' }) },
+  { digits: 'arab', sample: '٠ ١ ٢ ٣', amount: formatCents(123456, { lang: 'ar', digits: 'arab' }) },
 ];
 
 // prototype/parts/4c-extra-screens.html Screen/SettingsLanguage (redesigned 27 Sep 2026) — "this one is real"
@@ -60,8 +62,11 @@ export function Language() {
     useSession.getState().set({ themeMode: next, theme });
   }
 
+  // The row shown ticked is the digits in use: Arabic-Indic until the owner picks (the 'auto' default, src/state/session.ts).
+  // A pick is stored only when it changes what is shown, so a stored value is always a choice the owner made.
+  const shownDigits = resolveDigits('ar', session.digits);
   function onDigits(next: Digits) {
-    if (next === session.digits) return;
+    if (next === shownDigits) return;
     setSetting(getDb(), 'digits', next);
     useSession.getState().set({ digits: next });
   }
@@ -91,15 +96,15 @@ export function Language() {
             <SectionHeader title={t('digits', lang)} />
             <List card>
               {DIGIT_ROWS.map((d) => (
-                <PickRow key={d.digits} testID={`digits-${d.digits}`} selected={session.digits === d.digits} onPress={() => onDigits(d.digits)}
-                  title={<LtrText weight="500" color={session.digits === d.digits ? color.brand : color.ink} textStyle={{ fontSize: 16, lineHeight: 22, alignSelf: 'flex-start' }}>{d.sample}</LtrText>}
+                <PickRow key={d.digits} testID={`digits-${d.digits}`} selected={shownDigits === d.digits} onPress={() => onDigits(d.digits)}
+                  title={<LtrText weight="500" color={shownDigits === d.digits ? color.brand : color.ink} textStyle={{ fontSize: 16, lineHeight: 22, alignSelf: 'flex-start' }}>{d.sample}</LtrText>}
                   sub={d.amount} ltrSub />
               ))}
             </List>
           </>
         )}
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 20, marginHorizontal: 4 }}>
-          {t('amounts-and-dates-always-use-dutch-notation-eur-', lang)}
+          {t('amounts-and-dates-follow-the-language-you-choose', lang)}
         </Txt>
       </ScrollView>
     </View>

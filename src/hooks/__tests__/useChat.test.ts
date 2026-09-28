@@ -15,12 +15,12 @@ test('a demo session has the two demo exchanges and 3 suggestions', async () => 
   const { result } = await renderHook(() => useChat());
   const [money, snacks] = result.current.thread!;
   expect(money.me).toBe('Where did my money go this period?');
-  expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64200, meta: 'Variable this period · + € 120 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
+  expect(money.ai).toEqual(expect.objectContaining({ figureCents: 64200, meta: 'Variable this period · +€120 compared with last period', chart: { kind: 'stack' }, source: 'looked up: period overview' }));
   expect(money.ai.followups).toEqual([{ label: 'Movers up and down', route: '/insights/movers' }, { label: 'Compare with last period' }]);
   expect(snacks.me).toBe('How much did I spend on snacks?');
   expect(snacks.ai).toEqual(expect.objectContaining({
     figureCents: 7100,
-    text: '€ 71 on snacks and drink across 3 receipts this period, of which € 38 at Lidl. That is 23 % of your groceries.',
+    text: '€71 on snacks and drink across 3 receipts this period, of which €38 at Lidl. That is 23 % of your groceries.',
     source: 'looked up: receipts this period',
     chart: { kind: 'mini', rows: [{ label: 'Lidl', cents: 3800, colorKey: 'boodschappen' }, { label: 'Albert Heijn', cents: 2200, colorKey: 'boodschappen' }, { label: 'Jumbo', cents: 1100, colorKey: 'boodschappen' }] },
   }));

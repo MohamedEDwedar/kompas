@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the app's string tables from design/strings.json (English is the source: records are { en, nl, ar }).
-//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json, i18n/months.json
+//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json, i18n/months.json, i18n/numbers.json
 //   node tools/design-sync/gen-strings.mjs --check   → exits 1 when the generated files are stale or a Dutch or Arabic entry is missing
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,11 +19,13 @@ for (const [id, v] of Object.entries(src.strings)) {
   // (a brand or name, e.g. "Bakkerij Van Dijk"): English stands in for the missing one.
   if ((v.nl == null || v.ar == null) && ![v.nl, v.ar].every(x => x == null || x === v.en)) missing.push(id);
 }
-const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months }; // months: full names for the date rules, which are JS functions in the prototype
+const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months, 'numbers.json': src.numbers }; // months: full names for the date rules, which are JS functions in the prototype; numbers: each language's number notation (9-i18n.html NUMBER_FORMATS)
 
 let stale = false;
 for (const [name, obj] of Object.entries(files)) {
-  const content = JSON.stringify(obj, null, 2) + '\n';
+  // numbers.json's invisible marks (Arabic's no-break space and letter mark) are written as \u escapes, so a reader sees them.
+  const json = JSON.stringify(obj, null, 2) + '\n';
+  const content = name === 'numbers.json' ? json.replace(/[\u00a0\u061c]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) : json;
   const file = path.join(outDir, name);
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   if (check) { if (current !== content) { console.error(`stale: i18n/${name}`); stale = true; } }

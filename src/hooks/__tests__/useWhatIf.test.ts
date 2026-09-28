@@ -42,5 +42,5 @@ test('buildWhatIf applies slider/toggle overrides', () => {
 
 test('buildWhatIf translates the toggle sub text', () => {
   const m = buildWhatIf({ now: DEMO_NOW, lang: 'en', base: demoBase() });
-  expect(m.toggles.map((tg) => tg.sub)).toEqual(['€ 29 per month', '€ 12 per month']);
+  expect(m.toggles.map((tg) => tg.sub)).toEqual(['€29 per month', '€12 per month']);
 });

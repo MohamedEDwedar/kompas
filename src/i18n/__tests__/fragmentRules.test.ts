@@ -7,6 +7,7 @@ import patterns from '@i18n/patterns.json';
 import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
+import { arText } from '@/test-utils/arabic';
 
 const EN = en as Record<string, string>, NL = nl as Record<string, string>, AR = ar as Record<string, string>;
 const RULES = (patterns as { source: string; nl: unknown; ar: unknown }[]).filter((p) => p.nl !== '(function)' && p.ar !== '(function)');
@@ -35,8 +36,9 @@ test('there are dictionary sentences with each word to check', () => {
   for (const w of ['Other', 'Income', 'today', 'paid']) expect(withEntry.some(([v]) => new RegExp(`\\b${w}\\b`).test(v))).toBe(true);
 });
 
+// English shows the entry as written, its numbers in English notation ("€ 23 today" reads "€23 today", Task 4).
 test.each(withEntry)('"%s" stays itself in English and reads its own entry in Dutch and Arabic', (english, id) => {
-  expect(tr(english, 'en')).toBe(english);
+  expect(tr(english, 'en')).toBe(t(id, 'en'));
   expect(tr(english, 'nl')).toBe(NL[id]);
   expect(tr(english, 'ar')).toBe(t(id, 'ar'));
   expect(AR[id]).toBeTruthy();
@@ -55,17 +57,18 @@ test.each([
 });
 
 // The words the fragment rules used to rewrite, where they do belong: a whole dictionary value or its own rule.
+// Each row: the English source, how English shows it (numbers in English notation), its Dutch and its Arabic.
 test.each([
-  ['Other', 'Overig', 'أخرى'],
-  ['Income', 'Inkomen', 'الدخل'],
-  ['today', 'vandaag', 'اليوم'],
-  ['paid', 'betaald', 'مدفوع'],
-  ['paid 3 Sep', 'betaald 3 sep', 'مدفوع 3 سبتمبر'],
-  ['€ 12 today', '€ 12 vandaag', '⁦€ 12⁩ اليوم'],
-  ['Albert Heijn, yesterday', 'Albert Heijn, gisteren', 'Albert Heijn, أمس'],
-  ['monthly · seen 3×, last 11 Sep', 'maandelijks · gezien 3×, laatste 11 sep', 'شهريًا · شوهد 3×، آخر مرة 11 سبتمبر'],
-])('"%s" translates in its own place', (english, dutch, arabic) => {
-  expect(tr(english, 'en')).toBe(english);
+  ['Other', 'Other', 'Overig', 'أخرى'],
+  ['Income', 'Income', 'Inkomen', 'الدخل'],
+  ['today', 'today', 'vandaag', 'اليوم'],
+  ['paid', 'paid', 'betaald', 'مدفوع'],
+  ['paid 3 Sep', 'paid 3 Sep', 'betaald 3 sep', 'مدفوع ٣ سبتمبر'],
+  ['€ 12 today', '€12 today', '€ 12 vandaag', arText('⁦١٢ يورو⁩ اليوم')],
+  ['Albert Heijn, yesterday', 'Albert Heijn, yesterday', 'Albert Heijn, gisteren', 'Albert Heijn, أمس'],
+  ['monthly · seen 3×, last 11 Sep', 'monthly · seen 3×, last 11 Sep', 'maandelijks · gezien 3×, laatste 11 sep', 'شهريًا · شوهد ٣×، آخر مرة ١١ سبتمبر'],
+])('"%s" translates in its own place', (english, shown, dutch, arabic) => {
+  expect(tr(english, 'en')).toBe(shown);
   expect(tr(english, 'nl')).toBe(dutch);
   expect(tr(english, 'ar')).toBe(arabic);
 });

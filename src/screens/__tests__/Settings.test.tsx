@@ -85,7 +85,7 @@ describe('Import', () => {
     expect(getByText('Reading file…')).toBeTruthy();
 
     await act(async () => { jest.advanceTimersByTime(700); });
-    expect(getByText('1.842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+    expect(getByText('1,842 new, 0 duplicates, 2 accounts')).toBeTruthy();
     expect(getByText('Assigning categories…')).toBeTruthy();
     expect(queryByText('Reading file…')).toBeNull();
 
@@ -113,7 +113,7 @@ describe('Import', () => {
 
     mockImport.mockReturnValue({ progress: { stage: 'categorising', newCount: 1842, dupCount: 0, accounts: 2 }, pick });
     await view.rerender(withQueryClient(<Import />));
-    expect(view.getByText('1.842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+    expect(view.getByText('1,842 new, 0 duplicates, 2 accounts')).toBeTruthy();
     expect(view.getByText('Assigning categories…')).toBeTruthy();
 
     mockImport.mockReturnValue({ progress: { stage: 'done', newCount: 31, dupCount: 0, accounts: 1, fixedFound: 0, skippedLlm: null }, pick });
@@ -142,7 +142,7 @@ describe('Backup', () => {
     expect(getByText('set')).toBeTruthy();
     expect(getByText('Include receipts')).toBeTruthy();
     expect(getByText('today 14:02')).toBeTruthy();
-    expect(getByText('4,2 MB')).toBeTruthy();
+    expect(getByText('4.2 MB')).toBeTruthy();
     expect(getByText('yesterday 14:00')).toBeTruthy();
     expect(getByText('11 Sep')).toBeTruthy();
   });
@@ -158,7 +158,7 @@ describe('Backup', () => {
   test('Back up now toasts', async () => {
     const { getByText } = await render(withQueryClient(<Backup />));
     await fireEvent.press(getByText('Back up now'));
-    expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB');
+    expect(useOverlay.getState().toast?.text).toBe('Backup made, 4.2 MB');
   });
 
   test('Restore opens the confirm dialog; confirming closes it and toasts', async () => {
@@ -224,7 +224,7 @@ describe('Backup outside demo', () => {
     expect(await findByText('Folder')).toBeTruthy();
     expect(getAllByText('Nothing yet')).toHaveLength(3); // folder, passphrase, history
     expect(getByLabelText('Include receipts').props.accessibilityState.checked).toBe(false);
-    for (const demoValue of ['Downloads/Kompas', 'set', 'today 14:02', '4,2 MB']) expect(queryByText(demoValue)).toBeNull();
+    for (const demoValue of ['Downloads/Kompas', 'set', 'today 14:02', '4.2 MB']) expect(queryByText(demoValue)).toBeNull();
     await fireEvent.press(getByText('Back up now'));
     expect(useOverlay.getState().toast?.text).toBe('Choose a folder first');
     expect(mockActions.backupNow).not.toHaveBeenCalled();
@@ -249,7 +249,7 @@ describe('Backup outside demo', () => {
     expect(await findByText('Kompas')).toBeTruthy();
     expect(getByText('set')).toBeTruthy();
     expect(getByText('1 Mar 09:15')).toBeTruthy();
-    expect(getByText('4,2 MB')).toBeTruthy();
+    expect(getByText('4.2 MB')).toBeTruthy();
     await fireEvent.press(getByLabelText('Include receipts'));
     await waitFor(async () => expect(await getSetting<boolean>(mockDb, 'backup.includeImages')).toBe(true));
   });
@@ -259,7 +259,7 @@ describe('Backup outside demo', () => {
     mockBackupList.mockReturnValue([{ name: 'kompas-backup-20250301-0915.enc', uri: 'u', bytes: 3_900_000, createdAt: '2025-03-01T08:15:00.000Z' }]);
     const { findByText, getByText } = await render(withQueryClient(<Backup />));
     expect(await findByText('1 Mar 09:15')).toBeTruthy();
-    expect(getByText('3,9 MB')).toBeTruthy();
+    expect(getByText('3.9 MB')).toBeTruthy();
   });
 
   test('Back up now with a remembered passphrase backs up (with the receipts choice) and toasts the size', async () => {
@@ -268,7 +268,7 @@ describe('Backup outside demo', () => {
     await findByText('Kompas');
     await act(async () => { fireEvent.press(getByText('Back up now')); });
     expect(mockActions.backupNow).toHaveBeenCalledWith(false);
-    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Backup made, 4.2 MB'));
   });
 
   test('Back up now without a remembered passphrase asks for it in the Passphrase sheet', async () => {

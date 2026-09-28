@@ -22,8 +22,8 @@ test('four cards with the latest value, the series and the trend; falling fixed 
 });
 
 test('English and Arabic', () => {
-  expect(buildHealthCards(rows, 'en').map((c) => [c.value, c.label])).toEqual([['6 %', 'Savings rate'], ['0,4 mo', 'Buffer'], ['75 %', 'Fixed costs'], ['18 %', 'Discretionary']]);
-  expect(buildHealthCards([{ ...rows[3], bufferMonthsX100: 120 }], 'ar')[1].value).toBe('1,2 شهر');
+  expect(buildHealthCards(rows, 'en').map((c) => [c.value, c.label])).toEqual([['6 %', 'Savings rate'], ['0.4 mo', 'Buffer'], ['75 %', 'Fixed costs'], ['18 %', 'Discretionary']]);
+  expect(buildHealthCards([{ ...rows[3], bufferMonthsX100: 120 }], 'ar')[1].value).toBe('١٫٢ شهر');
 });
 
 test('no closed cycle yet: no cards', () => {

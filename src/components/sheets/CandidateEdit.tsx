@@ -16,6 +16,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
+import { parseDayOfMonth } from '@/lib/parseDay';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
 import { formatDay } from '@/lib/dates';
@@ -88,15 +89,14 @@ export function CandidateEdit({
   }
   async function onConfirm() {
     if (!real) { closeSheet(); return showToast(t('confirmed', lang)); }
-    const parsedDay = parseInt(day, 10);
-    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay, ...(categoryId != null && { categoryId }) };
+    // Any digits ("15", "١٥", "۱۵", "the 15th"): src/lib/parseDay.ts.
+    const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, ...(categoryId != null && { categoryId }) };
     await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'saved' : 'confirmed');
   }
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const parsedDay = parseInt(day, 10);
-    const current = { kind, id, confirmed, name, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) ? parsedDay : initialDay, categoryLabel, categoryKey, categoryId, seen };
+    const current = { kind, id, confirmed, name, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, categoryLabel, categoryKey, categoryId, seen };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,

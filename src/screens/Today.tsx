@@ -27,7 +27,7 @@ import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { TransactionRow } from '@/components/TransactionRow';
 import { useTheme, categoryColor } from '@/lib/theme';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
@@ -56,7 +56,7 @@ import {
 const SKY_PAD = { default: 44 } as const;
 const SKY_FALLBACK = 214;
 
-const whole = (cents: number) => formatCents(cents, { whole: true });
+const whole = (cents: number, lang: Lang) => formatCents(cents, { lang, whole: true });
 function pairs<T>(xs: T[]): T[][] {
   const rows: T[][] = [];
   xs.forEach((x, i) => (i % 2 ? rows[rows.length - 1].push(x) : rows.push([x])));
@@ -124,7 +124,7 @@ export function Today() {
       : isNegative && model.hero
         ? belowZero(Math.abs(model.hero.safeCents), lang)
         : model.hero
-          ? perDayUntilPayday(whole(model.hero.perDayEuros * 100), model.cycle?.left ?? 0, lang)
+          ? perDayUntilPayday(whole(model.hero.perDayEuros * 100, lang), model.cycle?.left ?? 0, lang)
           : undefined;
 
   const ring = cycle
@@ -214,7 +214,7 @@ export function Today() {
           days={cycle.days}
           allowanceCents={model.daily.allowanceCents}
           totalCents={model.daily.totalCents}
-          averageLabel={perDayAverage(whole(model.daily.averageCents), lang)}
+          averageLabel={perDayAverage(whole(model.daily.averageCents, lang), lang)}
           startLabel={formatDay(cycle.start, lang)}
           todayLabel={todayLower(lang)}
           endLabel={formatDay(cycle.end, lang)}
@@ -306,7 +306,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
-  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name} ${whole(p.cents)}`)].join(' · ');
+  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name} ${whole(p.cents, lang)}`)].join(' · ');
   return (
     <>
       <View style={{ marginTop: 14 }}>
@@ -328,7 +328,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
         <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
           <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
-          <FigureMeta>{paidOf(whole(paidCents), whole(model.fixed.foundCents), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
+          <FigureMeta>{paidOf(whole(paidCents, lang), whole(model.fixed.foundCents, lang), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
         <FigureTile kicker={t('outstanding', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>

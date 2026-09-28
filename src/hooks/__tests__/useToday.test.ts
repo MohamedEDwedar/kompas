@@ -177,8 +177,8 @@ test('no payday: the banner says what was found for the main income', () => {
   const m = buildToday({ ...base(), payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
   expect(m.banners[0]).toEqual(expect.objectContaining({ sheet: 'income', sub: 'Gevonden: € 2.450 op de 24e' }));
   const en = buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 24 } });
-  expect(en.banners[0].sub).toBe('Found: € 2.450 on the 24th');
-  expect(buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 1 } }).banners[0].sub).toBe('Found: € 2.450 on the 1st');
+  expect(en.banners[0].sub).toBe('Found: €2,450 on the 24th');
+  expect(buildToday({ ...base(), lang: 'en', payday: null, cycle: null, state: null, foundIncome: { cents: 245000, day: 1 } }).banners[0].sub).toBe('Found: €2,450 on the 1st');
 });
 
 test('payday set with fixed costs to confirm: the confirm banner shows after setup too', () => {
@@ -196,7 +196,7 @@ test('payday nudge: "Salaris ontvangen" banner that opens the bank app and is di
     tone: 'brand', title: 'Salaris ontvangen. Zet € 250 apart voor Buffer.', sub: 'Periodieke overboeking op de 25e',
     action: 'Open ABN AMRO', openBankApp: true, mutedAction: 'Gedaan', dismissKey: 'paydayBannerDismissed', dismissValue: m.cycle?.start,
   });
-  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set € 150 aside for Buffer.', sub: 'Standing order on the 1st' });
+  expect(buildToday({ ...base(), lang: 'en', demo: false, saveNudge: { cents: 15000, goal: 'Buffer', standingDay: 1 } }).banners[0]).toMatchObject({ title: 'Salary received. Set €150 aside for Buffer.', sub: 'Standing order on the 1st' });
   expect(buildToday({ ...base(), demo: false, saveNudge: null }).banners.find((b) => b.dismissKey === 'paydayBannerDismissed')).toBeUndefined();
 });
 

@@ -13,9 +13,13 @@ function toCents(raw: string): number {
   return Math.round(Number(euros) * 100);
 }
 
-/** Every "€ …" amount in a text, in cents, without its sign. */
+// Arabic's own notation (src/lib/format.ts): the amount, then يورو; Arabic-Indic or Latin digits, ٬ groups and ٫ decimals.
+const ARABIC = /([0-9\u0660-\u0669][0-9\u0660-\u0669\u066c]*(?:\u066b[0-9\u0660-\u0669]+)?)[\s\u00a0]*يورو/g;
+const arabicAsEuro = (text: string) => text.replace(ARABIC, (_, n: string) => `€ ${n.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\u066c/g, '').replace('\u066b', ',')}`);
+
+/** Every euro amount in a text ("€ …", or Arabic's "… يورو"), in cents, without its sign. */
 export function amountsIn(text: string): number[] {
-  return [...text.matchAll(EURO)].map((m) => toCents(m[1])).filter((c) => Number.isFinite(c));
+  return [...arabicAsEuro(text).matchAll(EURO)].map((m) => toCents(m[1])).filter((c) => Number.isFinite(c));
 }
 
 function allowed(input: unknown, out = new Set<number>(), key = ''): Set<number> {

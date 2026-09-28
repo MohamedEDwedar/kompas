@@ -42,7 +42,7 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
       decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, categoryKey: w.categoryKey, createdAt: w.createdAt },
     };
   });
-  return { meta: parkedAmount(formatCents(parkedCents, { whole: true }), i.lang), items };
+  return { meta: parkedAmount(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items };
 }
 
 export function useWishlist() {

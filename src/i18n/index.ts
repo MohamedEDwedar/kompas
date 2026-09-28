@@ -3,8 +3,9 @@ import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
 import patterns from '@i18n/patterns.json';
 import months from '@i18n/months.json';
-import { useSession, type Lang } from '@/state/session';
+import { useSession, type Lang, type Digits } from '@/state/session';
 import { makeTranslator } from './engine';
+import { localizeNumbers, sourceNotation, isolateAmountsAr, resolveDigits } from '@/lib/format';
 
 // English is the source language (English first, docs/superpowers/specs/2026-09-27-english-first-design.md): string ids
 // are slugs of the English, DICT.en is the source and the final fallback, and tr() translates English text.
@@ -16,25 +17,31 @@ export function ruleCount(): number { return engine.ruleCount(); }
 
 export function dirOf(lang: Lang): 'ltr' | 'rtl' { return lang === 'ar' ? 'rtl' : 'ltr'; }
 
-// prototype/parts/9-i18n.html:56 — every translated Arabic string gets an LTR isolate (LRI…PDI) around
-// each amount, so "من € 480" keeps "€ 480" in reading order instead of the bidi algorithm pulling the
-// euro sign to the other side ("480 €"). Same regex as the prototype, plus a first alternative that
-// matches an already-isolated run whole and keeps it, so a second pass (nested composers, Txt over tr()
-// output) is a no-op instead of nesting isolates. A sign may carry its space ("+ € 6"), but a bare space
-// before "€" stays outside the isolate (review I1): taking it in drew the space on the isolate's far side
-// in RTL, so the amount touched the word before it ("€ 480من").
-const AMOUNT_RE = /⁦[^⁩]*⁩|(?:[−+]\s?)?€\s?\d(?:[\d.,]*\d)?/g;
+// prototype/parts/9-i18n.html localizeNumbers — in Arabic every amount, number, currency word and sign, sits in one LTR
+// isolate (LRI…PDI), so right-to-left text never splits it or moves its sign. Isolation only: it matches every language's
+// amount shape (€1.19, € 1,19, ١٫١٩ يورو, 1٫19 يورو) and keeps an already-isolated run whole, so a second pass (nested
+// composers, Txt over tr() output) is a no-op. A bare space before an amount stays outside the isolate (review I1).
 export function isolateAmounts(text: string, lang: Lang): string {
-  return lang === 'ar' ? text.replace(AMOUNT_RE, (a) => (a.startsWith('⁦') ? a : `⁦${a}⁩`)) : text;
+  return lang === 'ar' ? isolateAmountsAr(text) : text;
 }
 
-export function t(id: string, lang: Lang = useSession.getState().lang): string {
-  return isolateAmounts(DICT[lang][id] ?? DICT.en[id] ?? id, lang);
+// Every text this layer returns shows its numbers in the language's own notation and digits (src/lib/format.ts): the
+// dictionaries and rules write them in the source notation, and this is the one place — with the formatters — that turns
+// them into the owner's. The digits are the owner's choice (the session's, Arabic's own) unless a caller passes them.
+const digitsFor = (lang: Lang, digits?: Digits): Digits => digits ?? resolveDigits(lang, useSession.getState().digits);
+export function localizeText(text: string, lang: Lang, digits?: Digits): string {
+  return localizeNumbers(text, lang, digitsFor(lang, digits));
 }
 
-// English text → the language: the dictionary, else the first pattern rule, else the token pass (src/i18n/engine.ts).
-export function tr(text: string, lang: Lang = useSession.getState().lang): string {
-  return isolateAmounts(engine.translate(text, lang), lang);
+export function t(id: string, lang: Lang = useSession.getState().lang, digits?: Digits): string {
+  return localizeText(DICT[lang][id] ?? DICT.en[id] ?? id, lang, digits);
+}
+
+// English text → the language: the dictionary, else the first pattern rule, else the token pass (src/i18n/engine.ts). A
+// composed sentence may carry values already formatted for the language ("Item sum ١٢٫٣٤ يورو ✓"): they are read back
+// into the source notation first, so the sentence meets its dictionary entry or rule, and shown in the language's own after.
+export function tr(text: string, lang: Lang = useSession.getState().lang, digits?: Digits): string {
+  return localizeText(engine.translate(lang === 'en' ? text : sourceNotation(text), lang), lang, digits);
 }
 
 // A value from the database (a category or goal name, a merchant, a label the owner typed), not source copy. Stored
@@ -45,14 +52,14 @@ const NL_TO_ID = new Map<string, string>();
 for (const [id, v] of Object.entries(nl as Dict)) if (!NL_TO_ID.has(v)) NL_TO_ID.set(v, id);
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
 export function trStored(value: string, lang: Lang = useSession.getState().lang): string {
-  if (engine.idOfEnglish(value)) return tr(value, lang);
+  if (hasEntry(value)) return tr(value, lang);
   const id = NL_TO_ID.get(value);
   if (id) return t(id, lang);
-  const out = engine.translate(value, lang).replace(WORD_RE, (w) => {
+  const out = engine.translate(lang === 'en' ? value : sourceNotation(value), lang).replace(WORD_RE, (w) => {
     const wid = NL_TO_ID.get(w);
     return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
   });
-  return isolateAmounts(out, lang);
+  return localizeText(out, lang);
 }
 
 // A name from the data (a merchant as the bank wrote it, a receipt line as the shop printed it, a product): a proper
@@ -62,7 +69,7 @@ export function trName(value: string, lang: Lang = useSession.getState().lang): 
   const id = NL_TO_ID.get(value);
   if (id) return t(id, lang);
   if (lang === 'nl') return value;
-  return isolateAmounts(value.replace(WORD_RE, (w) => {
+  return localizeText(value.replace(WORD_RE, (w) => {
     const wid = NL_TO_ID.get(w);
     return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
   }), lang);
@@ -74,9 +81,10 @@ export function trName(value: string, lang: Lang = useSession.getState().lang): 
 export function englishOf(value: string): string {
   return trStored(value, 'en');
 }
-// Whether an English text is a whole value of the dictionary (so tr() translates it from its own entry).
+// Whether an English text is a whole value of the dictionary (so tr() translates it from its own entry); its amounts may be
+// in any language's notation.
 export function hasEntry(english: string): boolean {
-  return engine.idOfEnglish(english) !== undefined;
+  return engine.idOfEnglish(english) !== undefined || engine.idOfEnglish(sourceNotation(english)) !== undefined;
 }
 
 export function useT() {

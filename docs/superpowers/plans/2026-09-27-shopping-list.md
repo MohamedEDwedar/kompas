@@ -23,10 +23,7 @@
 
 - Prototype first → regenerate (`python prototype/build.py && node tools/design-sync/extract.mjs && node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`, plus `gen-icons.mjs` after new icons) → code. Never hand-edit `theme/`, `i18n/`, `design/`.
 - No hex outside `theme/`; no inline user-facing text.
-- New strings go in `prototype/parts/10-extra-i18n.html`:
-  - EN after `'Contant noteren?':'Log cash?',`;
-  - AR after `'Contant noteren?':'تسجيل مبلغ نقدي؟',`;
-  - regex rules in 9-i18n (EN) and 8-ar (AR), before `[/^Afzender toegevoegd, (\d+) bestellingen gelezen$/`.
+- Copy is authored in English (English-first); add Dutch and Arabic in the NL/AR dictionaries at the anchors in AGENTS.md; amounts in dictionary text use the source notation. Strings, composed-sentence rules and their anchor lines: AGENTS.md §3.
 - Light and dark, NL/EN/AR (RTL: start/end; amounts isolated in AR) for every screen, sheet and state.
 - New prototype frames and sheets:
   - add `tools/design-sync/tests/routes.json` entries;
@@ -317,7 +314,7 @@
 ### Task 9: List detail
 
 **Files:**
-- Modify: prototype `4b-extra-screens.html` (frames `list-detail`, `list-detail-plan`, `list-detail-shopped`), `10-extra-i18n.html`, 9-i18n/8-ar (rules: "(\d+) van (\d+)", "gepland € …", "betaald € … · gepland € …", "€ (.+) goedkoper: (.+)", "niet alle prijzen gecontroleerd \((\d+) over\)"), routes.json
+- Modify: prototype `4b-extra-screens.html` (frames `list-detail`, `list-detail-plan`, `list-detail-shopped`), `10-extra-i18n.html`, English-anchored rules at the RULES/AR_RULES anchors (AGENTS.md §3) for the English of these Dutch lines: "(\d+) van (\d+)", "gepland € …", "betaald € … · gepland € …", "€ (.+) goedkoper: (.+)", "niet alle prijzen gecontroleerd \((\d+) over\)"), routes.json
 - Create: `app/(tabs)/lists/[id].tsx`, `src/screens/ListDetail.tsx`, `src/hooks/useListDetail.ts`, tests `src/screens/__tests__/ListDetail.test.tsx`
 
 **Interfaces:**

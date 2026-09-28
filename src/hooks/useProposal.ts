@@ -55,9 +55,9 @@ function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
   return {
     key: r.key,
     label: trStored(r.label, lang),
-    current: formatCents(r.currentCents, { whole: true }),
-    proposed: formatCents(r.proposedCents, { whole: true }),
-    delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { sign: 'plus', whole: true }), tone: 'tight' },
+    current: formatCents(r.currentCents, { lang, whole: true }),
+    proposed: formatCents(r.proposedCents, { lang, whole: true }),
+    delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { lang, sign: 'plus', whole: true }), tone: 'tight' },
     // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
     // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
     // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
@@ -75,9 +75,9 @@ export function buildProposal(i: ProposalInput): ProposalModel {
   return {
     narration: i.demo ? t('your-variable-spending-is-eur-120-above-your-lim', i.lang) : null,
     rows: rows.map((r) => toRow(r, i.lang, i.demo)),
-    totalCurrent: formatCents(totalCurrent, { whole: true }),
-    totalProposed: formatCents(totalProposed, { whole: true }),
-    totalDelta: formatCents(totalProposed - totalCurrent, { sign: 'plus', whole: true }),
+    totalCurrent: formatCents(totalCurrent, { lang: i.lang, whole: true }),
+    totalProposed: formatCents(totalProposed, { lang: i.lang, whole: true }),
+    totalDelta: formatCents(totalProposed - totalCurrent, { lang: i.lang, sign: 'plus', whole: true }),
   };
 }
 
@@ -87,9 +87,9 @@ export function buildPlanProposal(p: PlanProposal, labels: Record<string, string
   return {
     narration: proposalTemplate(p.explanation, lang),
     rows,
-    totalCurrent: formatCents(p.totals.currentCents, { whole: true }),
-    totalProposed: formatCents(p.totals.proposedCents, { whole: true }),
-    totalDelta: formatCents(p.totals.deltaCents, { sign: 'plus', whole: true }),
+    totalCurrent: formatCents(p.totals.currentCents, { lang, whole: true }),
+    totalProposed: formatCents(p.totals.proposedCents, { lang, whole: true }),
+    totalDelta: formatCents(p.totals.deltaCents, { lang, sign: 'plus', whole: true }),
     changes: p.rows.filter((r) => r.deltaCents !== 0).map((r) => ({ key: r.key, limitCents: r.proposedCents })),
     explanation: p.explanation,
     labels,

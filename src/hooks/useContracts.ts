@@ -72,7 +72,7 @@ function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
     amountCents: c.amountCents,
     // The Contracts screen's own chip carries no kind prefix (ruling R3); dayLabel is Dutch-source.
     endingChip: c.id === endingContractId && c.endDate ? endsOn(formatDay(c.endDate, 'en'), i.lang) : null,
-    meta: c.amountCents != null && c.notes ? perMonthNote(formatCents(c.amountCents, { whole: true }), c.notes, i.lang) : '',
+    meta: c.amountCents != null && c.notes ? perMonthNote(formatCents(c.amountCents, { lang: i.lang, whole: true }), c.notes, i.lang) : '',
   };
 }
 
@@ -80,7 +80,7 @@ function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
 // (§15.10) and shows its switch window; a contract without an end date is monthly; the "loopt af" chip
 // appears from 60 days before the notice deadline, and the second line then only needs the notice.
 function realContract(c: ContractRow, i: ContractsInput): ContractModel {
-  const amount = c.amountCents != null ? formatCents(c.amountCents, { whole: true }) : null;
+  const amount = c.amountCents != null ? formatCents(c.amountCents, { lang: i.lang, whole: true }) : null;
   const endDate = c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(i.now) : null);
   const status = contractStatus({ endDate, noticeDays: c.noticeDays }, i.now);
   const day = (iso: string) => formatDay(iso, 'en');

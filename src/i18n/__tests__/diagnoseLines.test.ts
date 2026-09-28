@@ -5,7 +5,7 @@ test('AI calls per task, in settings order, mail tasks together, empty tasks lef
   const n = { categorise: 8, chat: 3, explain: 1, mailClassify: 2, mailExtract: 1, receiptVision: 0 };
   expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: Categoriseren 8 · Uitleg 1 · Chat 3 · E-mail 3');
   expect(aiCallsPerTask({ categorise: 8, chat: 3, explain: 1 }, 'en')).toBe('Per task: Categorise 8 · Explanations 1 · Chat 3');
-  expect(aiCallsPerTask({ categorise: 8, chat: 3, explain: 1 }, 'ar')).toBe('لكل مهمة: التصنيف 8 · الشرح 1 · محادثة 3');
+  expect(aiCallsPerTask({ categorise: 8, chat: 3, explain: 1 }, 'ar')).toBe('لكل مهمة: التصنيف ٨ · الشرح ١ · محادثة ٣');
   expect(aiCallsPerTask({}, 'nl')).toBeNull();
 });
 
@@ -13,7 +13,7 @@ test('the mail check (Jev) has its own label; task extraction counts with the ot
   const n = { mailClassify: 1, mailExtract: 1, mailTask: 2, mailTriage: 7 };
   expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: E-mail 4 · E-mailcontrole 7');
   expect(aiCallsPerTask(n, 'en')).toBe('Per task: E-mail 4 · Mail check 7');
-  expect(aiCallsPerTask({ mailTriage: 7 }, 'ar')).toBe('لكل مهمة: فحص البريد 7');
+  expect(aiCallsPerTask({ mailTriage: 7 }, 'ar')).toBe('لكل مهمة: فحص البريد ٧');
 });
 
 // Winkels (stores spec §2.5): Jev's four store checks and the owner's model's store insight count as one "Shops".
@@ -26,6 +26,6 @@ test('the store checks and the store insight count together under Shops', () => 
 
 test('the last sync\'s duration in seconds, one decimal', () => {
   expect(lastSyncDuration(2800, 'nl')).toBe('Laatste sync: 2,8 s');
-  expect(lastSyncDuration(2849, 'en')).toBe('Last sync: 2,8 s');
-  expect(lastSyncDuration(12000, 'ar')).toBe('آخر مزامنة: 12,0 ث');
+  expect(lastSyncDuration(2849, 'en')).toBe('Last sync: 2.8 s');
+  expect(lastSyncDuration(12000, 'ar')).toBe('آخر مزامنة: ١٢٫٠ ث');
 });

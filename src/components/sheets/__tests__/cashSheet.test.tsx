@@ -39,3 +39,18 @@ test('without an amount it asks for one and stores nothing', async () => {
   expect(getByText('Vul een bedrag in.')).toBeTruthy();
   expect(mockAddCash).not.toHaveBeenCalled();
 });
+
+// English first (Task 5): the amount field reads Arabic-Indic digits with Arabic's own marks, and the other conventions.
+test.each([
+  ['ar', '١٬٢٨٤٫٥٠', 128450],
+  ['ar', '١٢٫٥', 1250],
+  ['en', '1,284.50', 128450],
+  ['nl', '1.284,50', 128450],
+] as const)('in %s typing "%s" stores %i cents', async (lang, typed, cents) => {
+  const { t } = require('@/i18n') as typeof import('@/i18n');
+  useSession.setState({ lang });
+  const { getByText, getByLabelText } = await renderSheet(<Cash />);
+  await fireEvent.changeText(getByLabelText(t('amount', lang)), typed);
+  await act(async () => { fireEvent.press(getByText(t('save', lang))); });
+  expect(mockAddCash).toHaveBeenCalledWith({ amountCents: cents, categoryKey: 'boodschappen', note: null });
+});

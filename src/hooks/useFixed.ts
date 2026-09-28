@@ -114,9 +114,9 @@ export function buildFixed(i: FixedInput): FixedModel {
   const summary = i.demo
     ? t('eur-1-830-per-month-paid-eur-680-this-period-eur', i.lang)
     : fixedSummary(
-        formatCents(i.due.dueCents + i.due.paidCents, { whole: true }),
-        formatCents(i.due.paidCents, { whole: true }),
-        formatCents(i.due.dueCents, { whole: true }),
+        formatCents(i.due.dueCents + i.due.paidCents, { lang: i.lang, whole: true }),
+        formatCents(i.due.paidCents, { lang: i.lang, whole: true }),
+        formatCents(i.due.dueCents, { lang: i.lang, whole: true }),
         i.lang,
       );
 

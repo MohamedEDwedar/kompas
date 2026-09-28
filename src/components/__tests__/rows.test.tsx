@@ -21,12 +21,12 @@ test('shows category chip, receipt icon and amount without sign', async () => {
   const { getByText, getByTestId } = await render(<TransactionRow tx={base} onPress={() => {}} />);
   expect(getByText('Boodschappen')).toBeTruthy();
   expect(getByTestId('icon-receipt')).toBeTruthy();
-  expect(getByText('€ 67,42')).toBeTruthy();
+  expect(getByText('€67.42')).toBeTruthy();
 });
 
 test('income shows a plus sign and the solid green avatar', async () => {
   const { getByText } = await render(<TransactionRow tx={{ ...base, income: true, amountCents: 245000, categoryKey: 'inkomen' }} onPress={() => {}} />);
-  expect(getByText('+ € 2.450,00')).toBeTruthy();
+  expect(getByText('+€2,450.00')).toBeTruthy();
 });
 
 test('commitment rows show "vaste last X" instead of a chip', async () => {
@@ -126,12 +126,12 @@ test('ReceiptItemRow shows the kind chip and price', async () => {
   expect(getByText('Halfvolle melk 1,5L')).toBeTruthy();
   expect(getByText('staple')).toBeTruthy();
   expect(getByText('2×')).toBeTruthy();
-  expect(getByText('€ 2,58')).toBeTruthy();
+  expect(getByText('€2.58')).toBeTruthy();
 });
 
 test('ReceiptItemRow discount shows a minus sign', async () => {
   const { getByText } = await render(<ReceiptItemRow name="Bonus korting" priceCents={-50} discount />);
-  expect(getByText('− € 0,50')).toBeTruthy();
+  expect(getByText('−€0.50')).toBeTruthy();
 });
 
 test('AlertRow shows title, sub and time', async () => {
@@ -269,7 +269,7 @@ test('refunded shows a "refunded" chip and strikes through the name and the amou
   const { getByText } = await render(<TransactionRow tx={{ ...base, refunded: true }} onPress={() => {}} />);
   expect(getByText('refunded')).toBeTruthy();
   expect(strike(getByText('Albert Heijn'))).toBe('line-through');
-  expect(strike(getByText('€ 67,42'))).toBe('line-through');
+  expect(strike(getByText('€67.42'))).toBe('line-through');
   const plain = await render(<TransactionRow tx={base} onPress={() => {}} />);
   expect(plain.queryByText('refunded')).toBeNull();
   expect(strike(plain.getByText('Albert Heijn'))).toBeUndefined();

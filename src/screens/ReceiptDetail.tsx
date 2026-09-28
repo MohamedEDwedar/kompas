@@ -21,6 +21,7 @@ import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
+import { formatCount } from '@/lib/money';
 
 // A schema itemKind -> the receipt-item Dutch "kind" vocabulary + category-colour token ReceiptItemRow
 // expects (prototype/parts/7-js.html's KINDKEY, task-9-brief.md). Receipts store the English schema
@@ -97,7 +98,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               <ListRow
                 title={tx.name}
                 sub={tx.categoryKey ? `${tx.dateLabel} · ${trStored(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
-                value={formatCents(tx.amountCents)}
+                value={formatCents(tx.amountCents, { lang })}
                 chevron
                 onPress={() => router.push(`/transactions/${tx.id}`)}
               />
@@ -111,7 +112,7 @@ export function ReceiptDetail({ id }: { id: string }) {
             <ReceiptItemRow
               key={`${item.name}-${item.priceCents}`}
               name={trName(item.name, lang)}
-              qty={item.qty > 1 ? `${item.qty}×` : undefined}
+              qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
               kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
               kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
               priceCents={item.priceCents}

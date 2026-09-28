@@ -19,6 +19,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useBlockSender, useConfirmAllSure, useConfirmCandidate, useConfirmSender, useDismissCandidate } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 import type { CandidateModel } from '@/components/ConfirmCard';
+import { formatCount } from '@/lib/money';
 
 const kindOf = (c: CandidateModel) => c.kind ?? 'commitment';
 const keyOf = (c: CandidateModel) => c.key ?? `${kindOf(c)}:${c.id}`;
@@ -91,8 +92,8 @@ export function PlanConfirm() {
               <Txt style="title">{sendersFound(model.senders.length, lang)}</Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <Chip variant="filter" label={`${fixedFilter.label} · ${fixedFilter.n}`} onPress={() => router.push('/plan/confirm')} />
-              <Chip variant="filter" label={`${incomeFilter.label} · ${incomeFilter.n}`} />
+              <Chip variant="filter" label={`${fixedFilter.label} · ${formatCount(fixedFilter.n, { lang })}`} onPress={() => router.push('/plan/confirm')} />
+              <Chip variant="filter" label={`${incomeFilter.label} · ${formatCount(incomeFilter.n, { lang })}`} />
               <Chip variant="filter" pressed label={tabBadge('E-mail', model.senders.length, lang)} />
             </View>
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('only-subject-and-sender-were-read-on-confirming-', lang)}</Txt>
@@ -115,8 +116,8 @@ export function PlanConfirm() {
               <Txt style="title">{toConfirm(fixedFilter.n + incomeFilter.n, lang)}</Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Chip variant="filter" pressed={demo || only === 'commitment'} label={`${fixedFilter.label} · ${fixedFilter.n}`} onPress={demo ? undefined : () => setOnly('commitment')} />
-              <Chip variant="filter" pressed={!demo && only === 'income'} label={`${incomeFilter.label} · ${incomeFilter.n}`} onPress={demo ? undefined : () => setOnly('income')} />
+              <Chip variant="filter" pressed={demo || only === 'commitment'} label={`${fixedFilter.label} · ${formatCount(fixedFilter.n, { lang })}`} onPress={demo ? undefined : () => setOnly('commitment')} />
+              <Chip variant="filter" pressed={!demo && only === 'income'} label={`${incomeFilter.label} · ${formatCount(incomeFilter.n, { lang })}`} onPress={demo ? undefined : () => setOnly('income')} />
             </View>
             {model.confirmAllLabel ? <Button label={model.confirmAllLabel} variant="secondary" style={{ marginTop: 16 }} onPress={confirmAllSure} /> : null}
             {rows.map((c) => (

@@ -90,7 +90,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   });
   return {
     // Composer argument is Dutch-source (task-5-fix1.md ruling R3) — outstandingAtProvider itself tr()s.
-    meta: outstandingAtProvider(formatCents(totalCents, { whole: true }), i.liabilities.length, nextDay ?? '', i.lang),
+    meta: outstandingAtProvider(formatCents(totalCents, { lang: i.lang, whole: true }), i.liabilities.length, nextDay ?? '', i.lang),
     liabilities,
     purchases: i.purchases.map((p) => ({
       name: trStored(p.name, i.lang),

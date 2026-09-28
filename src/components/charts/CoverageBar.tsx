@@ -4,6 +4,8 @@ import { Txt } from '../primitives/Txt';
 import { LtrText } from '../primitives/LtrText';
 import { ProgressBar } from './ProgressBar';
 import { useTheme } from '@/lib/theme';
+import { formatPercent } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 // prototype/parts/4c-extra-screens.html:7-10 (Screen/InsightsGroceries .card[data-component=CoverageBar]):
 // a Card (padding 12/16, not the Card default 4/16) holding a kv row (title / bold pct + label),
@@ -17,7 +19,7 @@ export function CoverageBar({ title, pct, color, note, valueLabel }: { title: st
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
         <Txt style="meta" color={c['ink-2']}>{title}</Txt>
         <Txt style="meta">
-          <LtrText style="meta" weight="600">{`${pct} %`}</LtrText>
+          <LtrText style="meta" weight="600">{formatPercent(pct, { lang: useSession.getState().lang })}</LtrText>
           {` ${valueLabel}`}
         </Txt>
       </View>

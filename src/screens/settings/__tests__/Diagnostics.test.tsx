@@ -112,8 +112,8 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     const { findByText, getAllByText, getByText } = await renderDiagnostics();
     expect(await findByText('Bank requests today: 1 of 4')).toBeTruthy();
     await waitFor(() => expect(getAllByText(/^(Bank|Import)$/).map((n) => n.props.children)).toEqual(['Bank', 'Import', 'Bank']));
-    expect(getByText(`${formatTime(at(60_000))} · 1842 new, 0 duplicates`)).toBeTruthy();
-    expect(getByText(`${formatTime(at(1000))} · timeout after 30s`)).toBeTruthy();
+    expect(getByText(`${formatTime(at(60_000), 'en')} · 1842 new, 0 duplicates`)).toBeTruthy();
+    expect(getByText(`${formatTime(at(1000), 'en')} · timeout after 30s`)).toBeTruthy();
     expect(getByText('error')).toBeTruthy();
   });
 
@@ -129,7 +129,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
     ]);
     const { findByText } = await renderDiagnostics();
     expect(await findByText('Per task: Categorise 2 · Chat 1 · E-mail 1')).toBeTruthy();
-    expect(await findByText('Last sync: 2,8 s')).toBeTruthy();
+    expect(await findByText('Last sync: 2.8 s')).toBeTruthy();
   });
 
   test("Phase 5's shape: bank:<iban> rows count and read as Bank; sync summaries and throttled calls are left out", async () => {
@@ -167,7 +167,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
       row(new Date(now.getTime() - 40 * 86_400_000).toISOString(), 9999, 9999),
     ]);
     const { findByText } = await renderDiagnostics();
-    expect(await findByText('AI calls this month: 2 · 1.450 tokens')).toBeTruthy();
+    expect(await findByText('AI calls this month: 2 · 1,450 tokens')).toBeTruthy();
   });
 
   test('Export log shares the log file and says so; with no file yet it says there is nothing', async () => {
@@ -192,7 +192,7 @@ describe('outside demo (closeout #57): real sync_runs, no demo rows', () => {
   test('Arabic composes the same counts through the prototype rules', async () => {
     useSession.setState({ lang: 'ar' });
     const { findByText } = await renderDiagnostics();
-    expect(await findByText('طلبات البنك اليوم: 0 من 4')).toBeTruthy();
+    expect(await findByText('طلبات البنك اليوم: ٠ من ٤')).toBeTruthy();
   });
 });
 

@@ -38,7 +38,7 @@ const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
 export function alertTime(createdAt: string, now: Date, lang: Lang): string {
   const day = amsterdamDay(new Date(createdAt));
   const today = amsterdamDay(now);
-  return day === today ? formatTime(createdAt) : relativeDay(day, now, lang, today);
+  return day === today ? formatTime(createdAt, lang) : relativeDay(day, now, lang, today);
 }
 
 // The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey, so it is

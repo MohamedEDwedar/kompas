@@ -35,6 +35,16 @@ mangle plain English copy (`src/i18n/__tests__/fragmentRules.test.ts`). The app'
 matches, the prototype's `t()` runs them all in turn, so a rule for a sentence shape goes above any broader rule it
 would otherwise fall under.
 
+## Numbers, amounts and dates
+Each language shows its own notation: English `€1,234.56`, Dutch `€ 1.234,56`, Arabic `١٬٢٣٤٫٥٦ يورو` (Arabic-Indic
+digits unless the owner chose Latin). Text in the prototype, the dictionaries and the rules writes every number in one
+**source notation**, Dutch's own (`€ 1.234,56`, `2,8 s`), also in a new English rule or entry; the prototype's `t()`
+and the app's `t()` / `tr()` show it in the language's own. The table is `NUMBER_FORMATS` in
+`prototype/parts/9-i18n.html` (decimal and group marks, currency label and its place, sign spacing and bidi mark,
+default digits); `gen-strings.mjs` writes it to `i18n/numbers.json` (month names to `i18n/months.json`), and
+`src/lib/format.ts` reads it (`src/lib/__tests__/formatParity.test.ts` keeps both sides equal). A new currency or
+language is one entry there.
+
 ## Wire into the app
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.
 - **Strings:** `i18n/<lang>.json` keyed by the slugs in `design/strings.json`; runtime sentences use `i18n/patterns.json` (the prototype's regex rules) so composed copy stays identical.

@@ -13,7 +13,8 @@ import type { Cycle } from '@/engine/cycle';
 import { compare, movers } from '@/engine/itemAnalytics';
 import { trStored } from '@/i18n';
 import { log } from '@/lib/log';
-import type { Lang } from '@/state/session';
+import { formatCents } from '@/lib/money';
+import type { Digits, Lang } from '@/state/session';
 import { complete } from './openaiCompatible';
 import type { ChatMessage } from './types';
 import { validateNumbers } from './validateNumbers';
@@ -21,7 +22,8 @@ import { validateNumbers } from './validateNumbers';
 // Phase 8 Task 9 (build spec §26.4, §27.7): "Waar ging het geld heen?" — the model gets only the analytics JSON
 // and may only restate it. Prose quoting an amount the input lacks, or longer than 8 sentences, is dropped and
 // the screen keeps its own table of numbers.
-export const NARRATION_PROMPT_VERSION = 'narration@v1';
+// v2 (English first): the amount example is in the owner's own notation, from the formatter.
+export const NARRATION_PROMPT_VERSION = 'narration@v2';
 const MAX_SENTENCES = 8;
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
 export type NarrationLlm = (messages: ChatMessage[]) => Promise<string>;
@@ -59,9 +61,14 @@ export function countSentences(text: string): number {
   return t ? t.split(/[.!?](?:\s+|$)/).filter((s) => s.trim()).length : 0;
 }
 
+/** The system prompt; `digits` defaults to the owner's choice (src/lib/money.ts). */
+export function narrationPrompt(lang: Lang, digits?: Digits): string {
+  return `Explain where the owner's money went this pay cycle compared with the previous one, in ${LANGUAGE[lang]}.
+Use only numbers present in the input, written as euros (12345 cents → ${formatCents(12345, { lang, digits })}). Do not add causes, advice, or judgement. Max ${MAX_SENTENCES} sentences.`;
+}
+
 export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
-  const system = `Explain where the owner's money went this pay cycle compared with the previous one, in ${LANGUAGE[lang]}.
-Use only numbers present in the input, written as euros (12345 cents → € 123,45). Do not add causes, advice, or judgement. Max ${MAX_SENTENCES} sentences.`;
+  const system = narrationPrompt(lang);
   const call = llm ?? (async (msgs: ChatMessage[]) => (await complete<string>(db, 'explain', msgs, { promptVersion: NARRATION_PROMPT_VERSION, maxTokens: 500 })).data);
   try {
     const prose = (await call([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }])).trim();
@@ -78,7 +85,8 @@ const hashOf = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++)
 /** The cycle's narration, asked once per cycle, language and data (kept in settings); null when there is none. */
 export async function narrationFor(db: Db, cycle: Cycle, previous: Cycle, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
   const input = await narrationInput(db, cycle, previous, lang);
-  const hash = hashOf(JSON.stringify(input));
+  // The prompt is part of the key: a new prompt version or another digits choice asks again (English first, Task 5).
+  const hash = hashOf(narrationPrompt(lang) + JSON.stringify(input));
   const key = `narration:${cycle.start}:${lang}`;
   const cached = await getSetting<{ hash: string; prose: string }>(db, key);
   if (cached?.hash === hash) return cached.prose;

@@ -42,10 +42,10 @@ afterEach(() => {
 test('renders the reference defaults and section order', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
   expect(getByTestId('screen-plan-whatif')).toBeTruthy();
-  expect(getByText('€ 35')).toBeTruthy();
-  expect(getByText('€ 1')).toBeTruthy();
+  expect(getByText('€35')).toBeTruthy();
+  expect(getByText('€1')).toBeTruthy();
   // "€ 250" appears twice: the hero's "Savings per month" and the Buffer slider's own value label.
-  expect(getAllByText('€ 250')).toHaveLength(2);
+  expect(getAllByText('€250')).toHaveLength(2);
   // Order test (controller ruling 3): Variable sliders, then Fixed costs toggles, then Savings slider.
   const wanted = ['Variable', 'Eating out', 'Clothing', 'Delivery', 'Fixed costs', 'Without gym', 'Without Netflix', 'Savings', 'Buffer per month'];
   const escaped = wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

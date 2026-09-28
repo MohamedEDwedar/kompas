@@ -1,5 +1,6 @@
 import { buildContracts } from '../useContracts';
 import type { ContractRow } from '@/data/repos/contracts';
+import { arText } from '@/test-utils/arabic';
 
 // Phase 6a Task 10 (F24): real contracts compose the prototype's row copy (4b-extra-screens.html
 // Screen/PlanContracts) from their own dates instead of the demo's stored notes.
@@ -30,20 +31,20 @@ test('real contracts: label from kind and provider, a chip only when the notice 
 test('the composed copy reads in English and Arabic', () => {
   const en = buildContracts({ now: NOW, lang: 'en', demo: false, contracts: rows, alerts: [] });
   expect(en.contracts.map((c) => [c.label, c.endingChip, c.meta])).toEqual([
-    ['Energy · Vattenfall', 'ends 15 Dec', '€ 145 per month · 30 days notice'],
-    ['Health · CZ', null, '€ 142 per month · switch 12 Nov – 31 Dec'],
-    ['Phone · Odido', null, '€ 27 per month · ends 15 Jan, 30 days notice'],
-    ['Internet · Ziggo', null, '€ 52 per month · cancel monthly'],
-    ['Insurance · ANWB', null, '€ 68 per month · ends 1 Jun'],
+    ['Energy · Vattenfall', 'ends 15 Dec', '€145 per month · 30 days notice'],
+    ['Health · CZ', null, '€142 per month · switch 12 Nov – 31 Dec'],
+    ['Phone · Odido', null, '€27 per month · ends 15 Jan, 30 days notice'],
+    ['Internet · Ziggo', null, '€52 per month · cancel monthly'],
+    ['Insurance · ANWB', null, '€68 per month · ends 1 Jun'],
     [expect.stringMatching(/ · Basic-Fit$/), null, 'ends 1 Mar, 7 days notice'],
   ]);
   const ar = buildContracts({ now: NOW, lang: 'ar', demo: false, contracts: rows, alerts: [] });
   expect(ar.contracts.map((c) => [c.endingChip, c.meta])).toEqual([
-    ['ينتهي 15 ديسمبر', '⁦€ 145⁩ شهريًا · مهلة إلغاء 30 يومًا'],
-    [null, '⁦€ 142⁩ شهريًا · التبديل 12 نوفمبر – 31 ديسمبر'],
-    [null, '⁦€ 27⁩ شهريًا · ينتهي 15 يناير، مهلة إلغاء 30 يومًا'],
-    [null, '⁦€ 52⁩ شهريًا · قابل للإلغاء شهريًا'],
-    [null, '⁦€ 68⁩ شهريًا · ينتهي 1 يونيو'],
-    [null, 'ينتهي 1 مارس، مهلة إلغاء 7 أيام'],
+    ['ينتهي ١٥ ديسمبر', arText('⁦١٤٥ يورو⁩ شهريًا · مهلة إلغاء ٣٠ يومًا')],
+    [null, arText('⁦١٤٢ يورو⁩ شهريًا · التبديل ١٢ نوفمبر – ٣١ ديسمبر')],
+    [null, arText('⁦٢٧ يورو⁩ شهريًا · ينتهي ١٥ يناير، مهلة إلغاء ٣٠ يومًا')],
+    [null, arText('⁦٥٢ يورو⁩ شهريًا · قابل للإلغاء شهريًا')],
+    [null, arText('⁦٦٨ يورو⁩ شهريًا · ينتهي ١ يونيو')],
+    [null, 'ينتهي ١ مارس، مهلة إلغاء ٧ أيام'],
   ]);
 });

@@ -72,7 +72,7 @@ export function buildIncome(i: IncomeInput): IncomeModel {
     };
   });
   return {
-    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { whole: true }), i.payday, i.lang),
+    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { lang: i.lang, whole: true }), i.payday, i.lang),
     sources,
     seen: i.incomeSeen,
   };

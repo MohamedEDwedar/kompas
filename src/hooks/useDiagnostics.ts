@@ -48,7 +48,7 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
   return {
     requestsToday: bankRequestsToday(bankToday, BANK_REQUESTS_PER_DAY, lang),
     runs: runs.filter(listed).slice(0, 10).map((r) => {
-      const time = formatTime(r.startedAt);
+      const time = formatTime(r.startedAt, lang);
       const error = r.status === 'error';
       // An error message is a technical log text (never translated, like the log lines themselves).
       return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('error', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
@@ -92,7 +92,7 @@ export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAda
   return {
     permission: t(PERMISSION[permission], lang),
     scheduled: list.length,
-    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString())}` })),
+    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
   };
 }
 
@@ -105,7 +105,7 @@ export function useNotificationDiagnostics(): NotificationDiagnostics | undefine
 // Phase 9 (F30): Diagnostics → "Background updates", real data only (hidden in the prototype's demo frame).
 export function backgroundLastRun(iso: string | null, lang: Lang): string {
   if (!iso) return t('last-background-run-not-yet', lang);
-  return tr(`Last background run: ${formatDay(amsterdamDay(new Date(iso)), 'en')} ${formatTime(iso)}`, lang);
+  return tr(`Last background run: ${formatDay(amsterdamDay(new Date(iso)), 'en')} ${formatTime(iso, lang)}`, lang);
 }
 export interface BackgroundSyncModel { enabled: boolean; available: boolean; lastRun: string }
 export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; setEnabled: (on: boolean) => void } {

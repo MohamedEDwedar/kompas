@@ -28,7 +28,7 @@ export function Wish({ amountText, categoryKey = null, label: sharedLabel }: { a
   const showToast = useActionToast();
   const add = useAddWish();
   const [what, setWhat] = useState(sharedLabel ?? '');
-  const [amountCents, setAmountCents] = useState<number | null>(() => (amountText ? textToCents(amountText) : null));
+  const [amountCents, setAmountCents] = useState<number | null>(() => (amountText ? textToCents(amountText, lang) : null));
   const [link, setLink] = useState('');
   const [error, setError] = useState<string | null>(null);
   const long = !demo && amountCents != null && amountCents >= COOLOFF_LONG_FROM_CENTS;

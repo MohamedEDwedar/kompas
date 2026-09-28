@@ -21,6 +21,8 @@ import {
   backupWhen, bankRequestsToday, consentValidUntil,
 } from '@/i18n/compose';
 import { AI_TASKS, useSettingsSnapshot, type SettingsSnapshot, type AiTask } from './useSettingsData';
+import { formatNumber } from '@/lib/format';
+import { currentDigits } from '@/lib/money';
 import { amsterdamDay, formatDay, formatTime, relativeDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { MAIL_SENDERS, SENDERS, type MailSenderRaw } from '@/data/demo/senders';
@@ -113,7 +115,7 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
     case 'import': return tr('CAMT', lang);
     case 'backup': {
       const at = r.snap.backup.lastAt;
-      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'en'), formatTime(at), lang) : nothing;
+      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'en'), formatTime(at, lang), lang) : nothing;
     }
     // 22:00–07:00 is the real default (docs/DECISIONS.md, defaults implied by the owner's answers).
     case 'notifications': return quietHoursValue(r.snap.quiet?.from ?? '22:00', r.snap.quiet?.to ?? '07:00', lang);
@@ -303,7 +305,7 @@ export function realBankDetail(i: RealBankInput, now: Date, lang: Lang): BankDet
         name: a.name || (savings ? t('savings-account', lang) : t('current-account', lang)),
         kindLabel: savings ? t('savings-2', lang) : t('current-2', lang),
         ibanMasked: a.ibanMasked,
-        updated: a.balanceAsOf ? formatTime(a.balanceAsOf) : '—',
+        updated: a.balanceAsOf ? formatTime(a.balanceAsOf, lang) : '—',
         balanceCents: a.balanceCents ?? 0,
         goal: i.goals.find((g) => g.savingsAccountId === a.id)?.label,
         inBudget: a.inBudget,
@@ -385,7 +387,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
     if (!s) return { name, sub: t(source === 'jumbo' ? 'online-orders-only' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
-    const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
+    const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync, lang) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
     return {
       name, status: s.status === 'error' ? t('error', lang) : t('signed-in', lang), tone: s.status === 'error' ? 'tight' : 'fine',
       sub: lastSyncReceipts(when, s.receipts, lang), action: { label: t('sign-out', lang), kind: 'logout' }, source,
@@ -509,9 +511,9 @@ export function backupModel(lang: Lang): BackupModel {
     passphrase: t('set', lang),
     includeReceipts: true,
     history: [
-      { label: t('today-14-02', lang), size: '4,2 MB' },
-      { label: t('yesterday-14-00', lang), size: '4,1 MB' },
-      { label: tr('11 Sep', lang), size: '4,1 MB' },
+      { label: t('today-14-02', lang), size: mb(4_200_000, lang) },
+      { label: t('yesterday-14-00', lang), size: mb(4_100_000, lang) },
+      { label: tr('11 Sep', lang), size: mb(4_100_000, lang) },
     ],
     restoreFrom: 'yesterday 14:00',
   };
@@ -520,17 +522,17 @@ export function backupModel(lang: Lang): BackupModel {
 // passphrase "ingesteld" once set, the receipts switch the stored choice (off by default, owner decision
 // #6). The history is the folder's own backups (Phase 1 Task 10's listBackups, newest first, the last 5 per
 // §5.29); before the folder has been listed, the last backup this phone made. Unset reads "Nog niets".
-const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
+const mb = (bytes: number, lang: Lang) => `${formatNumber(bytes / 1_000_000, { lang, decimals: 1, digits: currentDigits(lang) })} MB`;
 const HISTORY = 5;
 export function backupLabel(iso: string, now: Date, lang: Lang): string {
-  return backupWhen(relativeDay(amsterdamDay(new Date(iso)), now, 'en'), formatTime(iso), lang);
+  return backupWhen(relativeDay(amsterdamDay(new Date(iso)), now, 'en'), formatTime(iso, lang), lang);
 }
 export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, backups?: BackupEntry[]): BackupModel {
   const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
   const nothing = t('nothing-yet', lang);
   const history = backups?.length
-    ? backups.slice(0, HISTORY).map((b) => ({ label: backupLabel(b.createdAt, now, lang), size: mb(b.bytes) }))
-    : lastAt ? [{ label: backupLabel(lastAt, now, lang), size: lastBytes != null ? mb(lastBytes) : '' }] : [];
+    ? backups.slice(0, HISTORY).map((b) => ({ label: backupLabel(b.createdAt, now, lang), size: mb(b.bytes, lang) }))
+    : lastAt ? [{ label: backupLabel(lastAt, now, lang), size: lastBytes != null ? mb(lastBytes, lang) : '' }] : [];
   return {
     folder: folderUri ? decodeURIComponent(folderUri).split(/[/:]/).filter(Boolean).pop() ?? folderUri : nothing,
     folderSet: !!folderUri,

@@ -40,8 +40,8 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
         <MoneyText cents={outstandingCents} size="l" whole />
       </View>
       <View style={{ marginTop: 8 }}>
-        {next && <KvRow k={t('next-instalment', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />}
-        {last && <KvRow k={t('last-payment', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents), last.date, lang)}</Txt>} />}
+        {next && <KvRow k={t('next-instalment', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents, { lang }), next.date, lang)}</LtrText>} />}
+        {last && <KvRow k={t('last-payment', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents, { lang }), last.date, lang)}</Txt>} />}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
         <View style={{ flex: 1 }}><Button label={t('adjust-balance', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>

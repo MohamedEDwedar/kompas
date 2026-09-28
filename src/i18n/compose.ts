@@ -6,9 +6,16 @@
 // formatDay(iso, 'en') / relativeDay(iso, now, 'en') ("24 Sep", "today"), never an already-translated text.
 // A value from the database (a label, a category or goal name) goes in through the NAME placeholder and
 // trStored(); a proper name (a shop, a sender, a mail's own title) through VALUE, verbatim.
-import { t, tr, trStored, englishOf, hasEntry, isolateAmounts } from './index';
+import { t, tr, trStored, englishOf, hasEntry, isolateAmounts, localizeText } from './index';
 import { useSession, type Lang } from '@/state/session';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatEuros } from '@/lib/money';
+import { sourceNumber } from '@/lib/format';
+
+// Numbers (English first, Task 4): an amount, day or time goes into a sentence already formatted for the language
+// (formatCents / formatDay / formatTime with its lang) — tr() reads it back into the source notation to meet its rule and
+// shows it in the language's own. A plain decimal or a thousands count goes in as sourceNumber() (the source notation), as
+// "1,842" cannot be read back from English. A sentence built here without tr() goes through localizeText() for its digits.
+const L = (lang?: Lang): Lang => lang ?? useSession.getState().lang;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 // "1st", "2nd", "3rd", "11th", "24th": the English ordinal the day rules (1|21|31)st … (\d{1,2})th match.
@@ -72,9 +79,9 @@ export const expectedOn = (dayLabel: string, lang?: Lang) => tr(`expected ${dayL
 export const accountsCount = (n: number, dayLabel?: string, lang?: Lang) =>
   dayLabel ? tr(`${dayLabel} · ${n} ${plural(n, 'account', 'accounts')}`, lang) : tr(`${n} ${plural(n, 'account', 'accounts')}`, lang);
 export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`payday ${dayLabel}`, lang);
-export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { whole: true })} below zero this period`, lang);
+export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { lang: L(lang), whole: true })} below zero this period`, lang);
 export const notUpdatedSince = (days: number, lang?: Lang) => tr(days === 1 ? 'not updated for 1 day' : `not updated for ${days} days`, lang);
-export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents, { whole: true })} short`, lang);
+export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents, { lang: L(lang), whole: true })} short`, lang);
 // The Today "To confirm" chip's plain count ("3 fixed costs"), distinct from fixedCostsToConfirm's
 // longer "... to confirm" phrase used elsewhere.
 export const fixedCostsCount = (n: number, lang?: Lang) => tr(`${n} fixed costs`, lang);
@@ -106,19 +113,17 @@ export const RULER_STATUS_WORD: Record<Lang, Record<'fine' | 'tight' | 'over', s
 export const rulerLabel = (category: string, spentEuros: number, limitEuros: number, status: 'fine' | 'tight' | 'over', lang: Lang = useSession.getState().lang): string => {
   const cat = trStored(category, lang);
   const word = RULER_STATUS_WORD[lang][status];
-  if (lang === 'ar') return `${cat}، ${spentEuros} من ${limitEuros} يورو، ${word}`;
-  if (lang === 'en') return `${cat}, ${spentEuros} of ${limitEuros} euro, ${word}`;
+  if (lang === 'ar') return localizeText(`${cat}، ${spentEuros} من ${limitEuros} يورو، ${word}`, lang);
+  if (lang === 'en') return localizeText(`${cat}, ${spentEuros} of ${limitEuros} euro, ${word}`, lang);
   return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
 };
 
-// Check sheet verdict lines (Task 8, prototype/parts/7-js.html runCheck()). Days uses the prototype's own
-// `nl.format(days).replace(',00','')` — Dutch-style comma decimals in every language (amounts/numbers never
-// mirror, AGENTS.md §3), which is why the reference screenshot shows "That's 2,13 days..." in English too.
-const DAYS_FMT = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const formatDaysNl = (n: number) => DAYS_FMT.format(n).replace(',00', '');
+// Check sheet verdict lines (Task 8, prototype/parts/7-js.html runCheck()). Days as the prototype writes them,
+// `nl.format(days).replace(',00','')`, in the source notation: tr() shows "2.13" in English, "2,13" in Dutch, "٢٫١٣" in Arabic.
+const formatDaysSource = (n: number) => sourceNumber(n, 2).replace(',00', '');
 // i18n/patterns.json has a real (non-"(function)") rule for this exact sentence shape in every language,
 // so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
-export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysNl(days)} days of your daily budget.`, lang);
+export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of your daily budget.`, lang);
 export const thenPerDay = (amount: string, lang?: Lang) => tr(`Then ${amount} per day until payday.`, lang);
 export const thenBelowZero = (amount: string, lang?: Lang) => tr(`You'd then be ${amount} below zero this period.`, lang);
 
@@ -132,7 +137,7 @@ const CATEGORY_AFTER_TEMPLATE: Record<Lang, (cat: string, after: string, limit: 
   ar: (c, a, l) => `${c} سيصبح ${a} من ${l}.`,
 };
 export const categoryAfter = (category: string, afterAmount: string, limitAmount: string, lang: Lang = useSession.getState().lang) =>
-  isolateAmounts(CATEGORY_AFTER_TEMPLATE[lang](trStored(category, lang), afterAmount, limitAmount), lang);
+  localizeText(CATEGORY_AFTER_TEMPLATE[lang](trStored(category, lang), afterAmount, limitAmount), lang);
 
 // HeroExplain's "Per day, N days" row.
 export const perDayDays = (days: number, lang?: Lang) => tr(`Per day, ${days} days`, lang);
@@ -176,7 +181,7 @@ const CATEGORY_SAVED_TEMPLATE: Record<Lang, (cat: string, n: number | null) => s
   ar: (c, n) => (n == null ? `حُفظت الفئة ${c}` : `حُفظت الفئة ${c}، وطُبّقت أيضًا على ${n} معاملة سابقة`),
 };
 export const categorySaved = (category: string, n: number | null, lang: Lang = useSession.getState().lang) =>
-  CATEGORY_SAVED_TEMPLATE[lang](trStored(category, lang), n);
+  localizeText(CATEGORY_SAVED_TEMPLATE[lang](trStored(category, lang), n), lang);
 
 // ReceiptDetail's delete dialog body ("The 14 items disappear from your insights. The transaction stays.").
 export const itemsDisappear = (n: number, lang?: Lang) => tr(`The ${n} items disappear from your insights. The transaction stays.`, lang);
@@ -184,20 +189,20 @@ export const itemsDisappear = (n: number, lang?: Lang) => tr(`The ${n} items dis
 // Task 10 (Scan: receipt review, prototype/parts/3-scan-plan.html Screen/ReceiptReview): "Linked to: Lidl € 34,18
 // yesterday". day is relativeDay(iso, now, 'en'); the merchant verbatim.
 export const linkedTo = (merchant: string, cents: number, day: string, lang?: Lang) =>
-  verbatim(`Linked to: VALUE ${formatCents(cents)} ${day}`, merchant, lang);
+  verbatim(`Linked to: VALUE ${formatCents(cents, { lang: L(lang) })} ${day}`, merchant, lang);
 
 // The review screen's item-sum line. i18n/patterns.json has real (non-"(function)") rules for both
 // shapes ("^Item sum (.+) ✓$", "^Sum (.+) ≠ total (.+)$"), so these fully translate for any amount.
-export const itemSumOk = (cents: number, lang?: Lang) => tr(`Item sum ${formatCents(cents)} ✓`, lang);
+export const itemSumOk = (cents: number, lang?: Lang) => tr(`Item sum ${formatCents(cents, { lang: L(lang) })} ✓`, lang);
 export const itemSumMismatch = (sumCents: number, totalCents: number, lang?: Lang) =>
-  tr(`Sum ${formatCents(sumCents)} ≠ total ${formatCents(totalCents)}`, lang);
+  tr(`Sum ${formatCents(sumCents, { lang: L(lang) })} ≠ total ${formatCents(totalCents, { lang: L(lang) })}`, lang);
 // The mismatch line's second sentence, rendered as its own Txt node (a separate colour from the sum
 // itself) — patterns.json's rule for it has no capture group, just a fixed phrase in every language.
 export const tapItemToCorrect = (lang?: Lang) => tr('· tap an item to correct', lang);
 
 // The confirm button's toast ("Receipt saved, linked to Lidl € 34,18").
 export const receiptSavedLinked = (merchant: string, cents: number, lang?: Lang) =>
-  tr(`Receipt saved, linked to ${merchant} ${formatCents(cents)}`, lang);
+  tr(`Receipt saved, linked to ${merchant} ${formatCents(cents, { lang: L(lang) })}`, lang);
 
 // Sheet/ItemEdit's note under the product field: the other items with the same normalised name that the
 // correction also changes. One has its own sentence; the demo's "3" is a dictionary literal.
@@ -216,7 +221,7 @@ export const ofAmount = (spent: string, limit: string, lang?: Lang) => tr(`${spe
 // A pending purchase's instalment plan ("3 × € 34,33 · next 5 Oct", TransactionRow's third line); day is
 // formatDay(iso, 'en'). A rule for any count, amount and day (prototype/parts/10-extra-i18n.html).
 export const klarnaPlan = (parts: number, partCents: number, day: string, lang?: Lang) =>
-  tr(`${parts} × ${formatCents(partCents)} · next ${day}`, lang);
+  tr(`${parts} × ${formatCents(partCents, { lang: L(lang) })} · next ${day}`, lang);
 
 // Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule — like
 // categoryAfter/categorySaved above, they're hand-ported templates, each verified against the dictionary entry
@@ -234,7 +239,7 @@ const CONSENT_BODY_TEMPLATE: Record<Lang, (name: string) => string> = {
   en: (n) => `You sign in at ${n} in the browser. Kompas only sees the accounts you choose there, 180 days.`,
   ar: (n) => `تسجّل الدخول لدى ${n} في المتصفح. كومباس يرى فقط الحسابات التي تختارها هناك، 180 يومًا.`,
 };
-export const consentBody = (name: string, lang: Lang = useSession.getState().lang) => CONSENT_BODY_TEMPLATE[lang](name);
+export const consentBody = (name: string, lang: Lang = useSession.getState().lang) => localizeText(CONSENT_BODY_TEMPLATE[lang](name), lang);
 
 const DISCONNECT_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
   nl: (n) => `Verbinding met ${n} verbreken?`,
@@ -262,15 +267,15 @@ const BANK_LINKED_TEMPLATE: Record<Lang, (name: string, n: number) => string> = 
   en: (name, n) => `${name} connected, ${n} ${plural(n, 'account', 'accounts')}`,
   ar: (name, n) => `رُبط ${name}، ${n === 1 ? 'حساب واحد' : `${n} حسابات`}`,
 };
-export const bankLinked = (name: string, n: number, lang: Lang = useSession.getState().lang) => BANK_LINKED_TEMPLATE[lang](name, n);
+export const bankLinked = (name: string, n: number, lang: Lang = useSession.getState().lang) => localizeText(BANK_LINKED_TEMPLATE[lang](name, n), lang);
 
 // Bank account row's l2 (LtrText, prototype/parts/4-insights-settings.html): ibanMasked and the amount never
 // translate (AGENTS.md §3), "updated HH:MM" goes through its rule via updatedAt() above. The lowercase mid-sentence
 // "target" has no dictionary entry of its own (only the capitalised field label), so it is hand-ported here.
 const GOAL_WORD: Record<Lang, string> = { nl: 'doel', en: 'target', ar: 'الهدف' };
 export const accountLine = (ibanMasked: string, time: string, cents: number, goal?: string, lang: Lang = useSession.getState().lang) => {
-  const base = `${ibanMasked} · ${updatedAt(time, lang)} · ${formatCents(cents)}`;
-  return goal ? `${base} · ${GOAL_WORD[lang]} ${goal}` : base;
+  const base = `${ibanMasked} · ${updatedAt(time, lang)} · ${formatCents(cents, { lang })}`;
+  return localizeText(goal ? `${base} · ${GOAL_WORD[lang]} ${goal}` : base, lang);
 };
 
 // Task 6 (Settings: AI/Import/Backup). Sheet/AiTest's misclassified rows ("Groceries → expected Coffee & snacks"):
@@ -295,15 +300,15 @@ export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API key (${provi
 // Settings → Diagnose on real data (closeout #57). Both have a patterns.json rule
 // (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
 export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bank requests today: ${used} of ${cap}`, lang);
-// Settings → Import's count line ("1.842 new, 0 duplicates, 2 accounts"); the new count takes a thousands dot.
-const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// Settings → Import's count line ("1.842 new, 0 duplicates, 2 accounts"); the new count takes the language's thousands mark.
+const thousands = (n: number) => sourceNumber(n);
 export const importCounts = (newCount: number, dupCount: number, accounts: number, lang?: Lang) =>
   tr(`${thousands(newCount)} new, ${dupCount} duplicates, ${accounts} ${plural(accounts, 'account', 'accounts')}`, lang);
 // AiTest's summary ("47 of 50 correct · 1,8 s average · € 0,002 per 100"); no price known → "—".
 export const evalSummary = (correct: number, total: number, avgMs: number, costPer100: number | null, lang?: Lang) =>
-  tr(`${correct} of ${total} correct · ${(avgMs / 1000).toFixed(1).replace('.', ',')} s average · ${costPer100 == null ? '—' : `€ ${costPer100.toFixed(3).replace('.', ',')}`} per 100`, lang);
-// Backup → "Back up now" toast ("Backup made, 4,2 MB"): decimal megabytes, one decimal, Dutch comma.
-export const backupMade = (bytes: number, lang?: Lang) => tr(`Backup made, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
+  tr(`${correct} of ${total} correct · ${sourceNumber(avgMs / 1000, 1)} s average · ${costPer100 == null ? '—' : formatEuros(costPer100, { lang: L(lang), decimals: 3 })} per 100`, lang);
+// Backup → "Back up now" toast ("Backup made, 4,2 MB"): decimal megabytes, one decimal.
+export const backupMade = (bytes: number, lang?: Lang) => tr(`Backup made, ${sourceNumber(bytes / 1_000_000, 1)} MB`, lang);
 // Diagnostics' AI line ("AI calls this month: 12 · 3.400 tokens"); the token count takes a thousands dot.
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI calls this month: ${calls} · ${thousands(tokens)} tokens`, lang);
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
@@ -314,10 +319,10 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
-  return parts.length ? `${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;
+  return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
 }
-// Deferred item 4: the last sync's duration, one decimal (Dutch comma in every language, as the other figures).
-export const lastSyncDuration = (ms: number, lang?: Lang) => tr(`Last sync: ${(Math.round(ms / 100) / 10).toFixed(1).replace('.', ',')} s`, lang);
+// Deferred item 4: the last sync's duration, one decimal.
+export const lastSyncDuration = (ms: number, lang?: Lang) => tr(`Last sync: ${sourceNumber(Math.round(ms / 100) / 10, 1)} s`, lang);
 export const syncResult = (time: string, newCount: number, dupCount: number, lang?: Lang) => tr(`${time} · ${newCount} new, ${dupCount} duplicates`, lang);
 
 // Notifications → "Mute 24 hours" toast (closeout #59, Phase 6a Task 5): `time` is formatTime() of the instant
@@ -325,7 +330,7 @@ export const syncResult = (time: string, newCount: number, dupCount: number, lan
 export const mutedUntil = (time: string, lang?: Lang) => tr(`Muted until tomorrow ${time}`, lang);
 // Task 3 (ConfirmCard/SenderCard/LiabilityCard/WhatIfResult + the seven plan sheets): "Sneakers · € 80", the wish's
 // stored name translated on its own.
-export const wishTitle = (name: string, cents: number, lang?: Lang) => named(`NAME · ${formatCents(cents, { whole: true })}`, name, lang);
+export const wishTitle = (name: string, cents: number, lang?: Lang) => named(`NAME · ${formatCents(cents, { lang: L(lang), whole: true })}`, name, lang);
 // WishDecide's meta ("Parked on 6 Sep"); dayLabel is formatDay(iso, 'en').
 export const parkedOn = (dayLabel: string, lang?: Lang) => tr(`Parked on ${dayLabel}`, lang);
 // WishDecide's "7 more days" toast ("7 more days, until 20 Sep").
@@ -576,7 +581,7 @@ export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) =
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => named(`NAME: ${from} → ${to}`, label, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} refunded`, lang);
 // To do alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
-// go in verbatim (see `verbatim`); the time keeps Latin digits and the Arabic rule isolates it. `day` is an English
+// go in verbatim (see `verbatim`); the time (formatTime) is in the language's digits and the Arabic rule isolates it. `day` is an English
 // "Tuesday 13 Oct".
 export const appointmentTomorrow = (title: string, time: string, lang: Lang) => verbatim(`Appointment tomorrow: VALUE at ${time}`, title, lang);
 export const appointmentOn = (day: string, title: string, time: string, lang: Lang) => verbatim(`Appointment on ${day}: VALUE at ${time}`, title, lang);
@@ -586,11 +591,11 @@ export const appointmentOnDay = (day: string, title: string, lang: Lang) => verb
 export const todoToday = (title: string, lang: Lang) => verbatim('To do today: VALUE', title, lang);
 export const fromMailOf = (sender: string, lang: Lang) => verbatim('In an e-mail from VALUE.', sender, lang);
 // To do screen and task sheet (spec §5, 4b-extra-screens.html Screen/Todo, 5b-extra-sheets.html Sheet/Task).
-// `day` is "today", "tomorrow" or an English "17 Sep"; the time (or "10:30 – 11:00") keeps Latin digits and sits in
+// `day` is "today", "tomorrow" or an English "17 Sep"; the time (or "10:30 – 11:00", formatTime) is in the language's digits and sits in
 // an LTR isolate in Arabic. The meta line joins the sender's name, the day and the place; names and places are
 // shown as read from the mail and never go through tr().
 const ltrIsolate = (s: string, lang: Lang) => (lang === 'ar' ? `\u2066${s}\u2069` : s);
-export const taskWhen = (day: string, time: string, lang: Lang) => `${tr(day, lang)} ${ltrIsolate(time, lang)}`;
+export const taskWhen = (day: string, time: string, lang: Lang) => `${tr(day, lang)} ${ltrIsolate(localizeText(time, lang), lang)}`;
 export const taskDue = (day: string, lang: Lang) => tr(`by ${day}`, lang);
 /** An appointment known by its day only (review B5): "on 14 Oct", or just "today" / "tomorrow". */
 export const taskOn = (day: string, lang: Lang) => tr(day === 'today' || day === 'tomorrow' ? day : `on ${day}`, lang);

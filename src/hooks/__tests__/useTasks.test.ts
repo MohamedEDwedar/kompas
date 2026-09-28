@@ -116,7 +116,7 @@ test('taskView: a day-only appointment reads "op <day>" (vandaag / morgen when n
   const today = '2026-10-12';
   expect(taskView(base, today, 'nl')).toMatchObject({ meta: 'Garage · op 14 okt', when: '14 okt', due: null });
   expect(taskView(base, today, 'en')).toMatchObject({ meta: 'Garage · on 14 Oct', when: '14 Oct', due: null });
-  expect(taskView(base, today, 'ar').meta).toBe('Garage · في 14 أكتوبر');
+  expect(taskView(base, today, 'ar').meta).toBe('Garage · في ١٤ أكتوبر');
   expect(taskView({ ...base, dueAt: '2026-10-13' }, today, 'nl')).toMatchObject({ meta: 'Garage · morgen', when: 'morgen' });
   expect(taskView({ ...base, kind: 'action' }, today, 'nl')).toMatchObject({ meta: 'Garage · uiterlijk 14 okt', when: null, due: '14 okt' });
   expect(taskView({ ...base, kind: 'action' }, today, 'en').meta).toBe('Garage · by 14 Oct');

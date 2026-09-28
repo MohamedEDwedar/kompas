@@ -94,7 +94,7 @@ describe('outside demo, values come from the real database', () => {
   test('Arabic composes the same values', async () => {
     const { findByText } = await renderScreen(false, 'ar');
     expect(await findByText('Lidl –، AH –، Jumbo –')).toBeTruthy();
-    expect(await findByText('صامت 22:00–07:00')).toBeTruthy();
+    expect(await findByText('صامت ٢٢:٠٠–٠٧:٠٠')).toBeTruthy();
   });
 });
 

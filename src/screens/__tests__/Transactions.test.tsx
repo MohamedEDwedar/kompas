@@ -67,7 +67,7 @@ test('renders the day groups, subtotal and rows', async () => {
   const { getByText, getByTestId } = await renderScreen(ROWS);
   expect(getByTestId('screen-transactions')).toBeTruthy();
   expect(getByText('12 Sep')).toBeTruthy();
-  expect(getByText('€ 38,38')).toBeTruthy();
+  expect(getByText('€38.38')).toBeTruthy();
   expect(getByText('Lidl')).toBeTruthy();
   expect(getByText('Albert Heijn')).toBeTruthy();
 });

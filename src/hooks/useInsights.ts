@@ -85,7 +85,7 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     barPairs,
     donut: {
       slices: i.analytics.donut,
-      centerTop: formatCents(groceries?.spentCents ?? 0, { whole: true }),
+      centerTop: formatCents(groceries?.spentCents ?? 0, { lang: i.lang, whole: true }),
       centerBottom: receiptCount(i.receiptsN, i.lang),
     },
     online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: trStored(i.analytics.online.breakdown, i.lang) },

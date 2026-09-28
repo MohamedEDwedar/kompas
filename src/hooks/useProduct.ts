@@ -4,7 +4,7 @@ import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@
 import { getSetting } from '@/data/repos/settings';
 import { cycleFor } from '@/engine/cycle';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { trStored, trName } from '@/i18n';
+import { trStored, trName, localizeText } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -42,7 +42,7 @@ export function buildProduct(i: ProductInput, sub: string, productName: string):
     series: p.series,
     pattern: p.pattern.map(([k, v]) => [trStored(k, i.lang), trStored(v, i.lang)] as [string, string]),
     kiloprijsNuCents: p.kiloprijsNuCents,
-    stores: p.stores,
+    stores: p.stores.map((s) => ({ ...s, perKg: localizeText(s.perKg, i.lang) })), // a source-notation amount (analytics.ts)
     latestItem: p.latestItem ?? null,
   };
 }

@@ -18,14 +18,9 @@ import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveIncome } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
+import { parseDayOfMonth } from '@/lib/parseDay';
 
 // The row the sheet edits (Plan → Inkomen); absent for a new source.
-// "25", "de 25e", "the 25th", Arabic-Indic "٢٥" or Persian "۲۵" → 25; nothing readable → null.
-export function parseDayOfMonth(text: string): number | null {
-  const western = text.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
-  const d = Number(/\d{1,2}/.exec(western)?.[0]);
-  return d >= 1 && d <= 31 ? d : null;
-}
 
 export interface IncomeEditRow { id: number; label: string; amountCents: number; cadence: 'monthly' | 'yearly' | 'once'; dayOfMonth: number | null; month: number | null; isPrimary: boolean }
 // Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so

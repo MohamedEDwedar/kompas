@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 import { useGroceries } from '@/hooks/useGroceries';
 import { t } from '@/i18n';
 import { ofLimitOnTrack, withoutReceiptNote, coverage, basketIntro } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPercent } from '@/lib/money';
 
 // prototype/parts/7b-extra-js.html:43 SUBCATS' own bar-share width is the pct scaled ×7 (a design
 // choice, not a real fraction — 13 % renders as a 91 %-wide bar), reproduced as-is (ruling 0).
@@ -41,7 +41,7 @@ export function InsightsGroceries() {
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
           <MoneyText cents={m.spentCents} size="l" whole />
-          <Chip label={ofLimitOnTrack(formatCents(m.limitCents, { whole: true }), m.status, lang)} variant="status" status={m.status} sm />
+          <Chip label={ofLimitOnTrack(formatCents(m.limitCents, { lang, whole: true }), m.status, lang)} variant="status" status={m.status} sm />
         </View>
 
         <View style={{ marginTop: 16 }}>
@@ -50,7 +50,7 @@ export function InsightsGroceries() {
             pct={m.coveragePct}
             color={categoryColor('boodschappen')}
             valueLabel={t('of-spending', lang)}
-            note={withoutReceiptNote(formatCents(m.withoutReceipt.cents, { whole: true }), lang)}
+            note={withoutReceiptNote(formatCents(m.withoutReceipt.cents, { lang, whole: true }), lang)}
           />
         </View>
 
@@ -61,7 +61,7 @@ export function InsightsGroceries() {
               key={r.slug}
               name={r.name}
               chip={r.discretionary ? { label: t('discretionary-3', lang), status: 'tight' } : null}
-              share={{ fraction: (r.pct * SHARE_SCALE) / 100, label: `${r.pct} %` }}
+              share={{ fraction: (r.pct * SHARE_SCALE) / 100, label: formatPercent(r.pct, { lang }) }}
               amountCents={r.cents}
               amountWhole
               delta={{ text: r.delta, tone: r.trend === 'up' ? 'tight' : r.trend === 'down' ? 'fine' : 'ink-2' }}
@@ -71,7 +71,7 @@ export function InsightsGroceries() {
           <RankedRow
             name={t('without-receipt', lang)}
             nameMuted
-            share={{ fraction: (m.withoutReceipt.pct * SHARE_SCALE) / 100, label: `${m.withoutReceipt.pct} %`, muted: true }}
+            share={{ fraction: (m.withoutReceipt.pct * SHARE_SCALE) / 100, label: formatPercent(m.withoutReceipt.pct, { lang }), muted: true }}
             amountCents={m.withoutReceipt.cents}
             amountMuted
             amountWhole

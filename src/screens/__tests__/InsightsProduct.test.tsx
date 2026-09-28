@@ -56,7 +56,7 @@ test('renders the pattern rows in order, "Kilo price now" as its own MoneyText n
   expect(found).toEqual(wanted);
   // pattern[2][1] ("€ 2.15") is not rendered as plain text — it's replaced by MoneyText(kiloprijsNuCents).
   expect(queryByText('€ 2.15')).toBeNull();
-  expect(getByText('€ 2,15')).toBeTruthy();
+  expect(getByText('€2.15')).toBeTruthy();
 });
 
 test('renders the three stores in order', async () => {
