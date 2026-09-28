@@ -72,7 +72,7 @@ A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range
   and bounded (time budgets, batch caps), and updates screens by invalidating their queries.
 - **Network and AI calls** are batched, cached where the answer is stable, and never awaited on a tap unless the tap
   asks for them.
-- **Proof:** a feature with a data path adds a perf test on the perf seed (see `src/services/stores/__tests__/perf.test.ts`)
+- **Proof:** a feature with a data path adds a perf test on the perf seed (see `src/data/__tests__/perf.test.ts`)
   with its budget. A change that makes an existing perf test slower than its budget is not done.
 
 ## 8. When unsure
