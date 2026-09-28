@@ -47,16 +47,19 @@ export const findTaskOnDay = (db: Db, sender: string, day: string) => taskNear(d
 
 /**
  * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
- * ± 1. A task found there that is no longer open is returned as it is, so the caller leaves it alone. Without a day,
- * or with nothing on it: the only open task from that sender in the next 60 days (none or several → null).
+ * ± 1. Without a day, or with nothing on it: the sender's tasks in the next 60 days, open ones first — the only open
+ * one (several → null, which one is not known), else one already done or dismissed. A task returned that is no longer
+ * open is returned as it is, so the caller leaves it alone (a change mail resynced after a restore adds nothing).
  */
 export async function findChangeTarget(db: Db, sender: string, day: string | null, today: string): Promise<TaskRow | null> {
   const near = day ? await taskNear(db, sender, day, 1) : null;
   if (near) return near;
   const upcoming = await db.select().from(tasks)
-    .where(and(eq(tasks.status, 'open'), eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
-    .limit(2);
-  return upcoming.length === 1 ? upcoming[0] : null;
+    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
+    .orderBy(sql`${tasks.status} <> 'open'`, asc(taskDay), desc(tasks.id));
+  const open = upcoming.filter((t) => t.status === 'open');
+  if (open.length) return open.length === 1 ? open[0] : null;
+  return upcoming[0] ?? null;
 }
 
 /** Tasks made before migration 0019 get their source reference from the mail row they still point at; run before

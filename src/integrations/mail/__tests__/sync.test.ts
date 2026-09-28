@@ -604,6 +604,20 @@ describe('mail triage', () => {
     expect(j.asked).toHaveLength(1);
   });
 
+  // Follow-up to B1/B4: after a restore, a change mail without a day for an appointment already done adds nothing.
+  test.each(['with a model that reads no day', 'without an extraction'])('after a restore, a date-less change mail for a done task adds nothing (%s)', async (how) => {
+    const { db, account } = await setupTriage();
+    const { BACKUP_SCRUB } = require('@/services/backup/BackupService') as typeof import('@/services/backup/BackupService');
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't', sourceRef: 'r1' }))!;
+    await db.update(tasks).set({ status: 'done', doneAt: NOW.toISOString() });
+    for (const stmt of BACKUP_SCRUB.filter((q) => !q.includes('mail_accounts'))) await db.run(require('drizzle-orm').sql.raw(stmt));
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Wijziging in uw afspraak', 'x')]);
+    const j = jev({ 'Wijziging in uw afspraak': { appointment: ['changed_or_cancelled', 0.9], change: ['moved', 0.9] } });
+    const fetchImpl = how === 'without an extraction' ? model({ garbage: 1 }).f : model({ ...TASK, startsAt: null, previousStartsAt: null, dueAt: null }).f;
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl, triageFetch: j.f })).tasks).toBe(0);
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.status, t.change])).toEqual([[id, 'done', null]]);
+  });
+
   test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
     const { db, account } = await setupTriage();
     const many = Array.from({ length: 250 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));

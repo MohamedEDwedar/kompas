@@ -106,6 +106,22 @@ test('findChangeTarget: nothing on the day → the only open task from that send
   expect(await findChangeTarget(db, 'praktijk@tandarts.nl', '2026-11-03', today)).toBeNull();
 });
 
+// Follow-up to B1/B3: the fallback also sees tasks already done or dismissed, so a change to one of them adds nothing.
+test('findChangeTarget fallback: open tasks first; with none open, a done or dismissed one in the window is returned as such', async () => {
+  const { db } = makeTestDb();
+  const today = '2026-10-12';
+  const done = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-20T10:30' })))!;
+  await setTaskStatus(db, done, 'done', NOW);
+  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, today)).toMatchObject({ id: done, status: 'done' });
+  const dismissed = (await insertTask(db, task(await mail(db), { dueAt: '2026-11-02' })))!;
+  await setTaskStatus(db, dismissed, 'dismissed', NOW);
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', null, today))?.status).not.toBe('open');
+  const open = (await insertTask(db, task(await mail(db), { startsAt: '2026-10-25T09:00' })))!;
+  expect((await findChangeTarget(db, 'praktijk@tandarts.nl', null, today))?.id).toBe(open);
+  await insertTask(db, task(await mail(db), { startsAt: '2026-10-27T09:00' }));
+  expect(await findChangeTarget(db, 'praktijk@tandarts.nl', null, today)).toBeNull(); // two open: not known which
+});
+
 test('pendingTriage skips triaged mail and mail at the try limit; tries count up', async () => {
   const { db } = makeTestDb();
   const fresh = await mail(db, { receivedAt: '2026-10-12T07:00:00.000Z' });
