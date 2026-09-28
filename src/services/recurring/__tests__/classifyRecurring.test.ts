@@ -11,13 +11,12 @@ import { commitments, incomeSources, llmCalls } from '@/data/schema';
 import { detectRecurring } from '@/engine/recurring';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { aiCallsPerTask } from '@/i18n/compose';
-import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
+import { runEval } from '@/integrations/classifier/eval/run';
+import { areaById } from '@/integrations/classifier/eval/areas';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import { contractualQuestion, kindQuestion, NOT_A_FIXED_COST, SPEND_KINDS, INCOME_KINDS } from '../recurringQuestions';
-import h1 from '../../../../tests/fixtures/jev/h1-recurring.set.json';
-import h1Answers from '../../../../tests/fixtures/jev/h1-recurring.answers.json';
 import type { Db } from '@/data/db';
 
 // H1 (Jev everywhere, spec §2): what kind of recurring payment or income a candidate is. Transfers to people, own
@@ -228,9 +227,9 @@ describe('H1: questions and logging', () => {
     expect(contractualQuestion('r0')).toMatchObject({ kind: 'yesno' });
   });
 
-  test('on the recorded H1 set the act band is at least 90 % right', async () => {
-    const q = (c: EvalCase, path: string) => kindQuestion(path, (c.state as { direction: 'out' | 'in' }).direction);
-    const r = await runEval(h1 as unknown as EvalSet, q, h1Answers as RecordedResponse);
+  test('on the recorded H1 set (live Jev answers, Task 9) the act band is at least 90 % right', async () => {
+    const { set, question, answers } = areaById('recurring');
+    const r = await runEval(set, question, answers);
     expect(r.perBand.act.accuracy).toBeGreaterThanOrEqual(0.9);
   });
 });

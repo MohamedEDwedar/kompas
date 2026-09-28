@@ -76,9 +76,10 @@ describe('M1: order ↔ payment', () => {
     expect((await txRow(db, mollie)).displayName).toBe('Mollie Payments B.V.');
   });
 
+  // orderMatch merges from 0.90 (config/classifier.json, calibrated on live Jev answers in Task 9).
   test.each([
-    [0.8, 'matched'],
-    [0.79, 'needs_review'],
+    [0.9, 'matched'],
+    [0.89, 'needs_review'],
     [0.5, 'needs_review'],
     [0.49, 'pending'],
   ] as const)('band edge %s → %s', async (v, status) => {
