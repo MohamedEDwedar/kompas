@@ -38,7 +38,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: model } = useToday();
-  const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText));
+  const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText, lang));
   const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
   const catKey = categoryKey === undefined ? (demo ? 'kleding' : null) : categoryKey;

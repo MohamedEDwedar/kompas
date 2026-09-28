@@ -3,13 +3,15 @@ import { TextInput, View } from 'react-native';
 import { LtrText } from './primitives/LtrText';
 import { useFocusRing } from './primitives/focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
+import { parseAmount } from '@/lib/parseAmount';
 import { t, localizeText } from '@/i18n';
 
 // prototype/parts/1-head.html:277-280 `.amount-input`: 64px row, paper bg, rule border, a 500/28px
-// ink-3 euro sign and 600/28px tabular digits. The typed value keeps the prototype's input notation (a decimal comma,
-// "3300,00"; a point reads too) in every language, as the prototype's amount inputs do; only the placeholder follows the
-// language's notation.
+// ink-3 euro sign and 600/28px tabular digits. A seeded value keeps the prototype's input notation (a decimal comma,
+// "3300,00") in every language, as the prototype's amount inputs do; only the placeholder follows the language's
+// notation. What the owner types is read in any convention — "12.50" or "12,50", thousands grouped either way,
+// Arabic-Indic digits with ٫ and ٬ — by src/lib/parseAmount.ts, where the rule for an ambiguous "1.284" / "1,284" lives.
 function centsToText(cents: number | null): string {
   if (cents == null) return '';
   const neg = cents < 0 ? '-' : '';
@@ -18,11 +20,8 @@ function centsToText(cents: number | null): string {
   const rest = abs % 100;
   return `${neg}${euros},${rest.toString().padStart(2, '0')}`;
 }
-export function textToCents(text: string): number | null {
-  const cleaned = text.trim().replace(',', '.');
-  if (cleaned === '' || cleaned === '-') return null;
-  const n = parseFloat(cleaned);
-  return Number.isNaN(n) ? null : Math.round(n * 100);
+export function textToCents(text: string, lang: Lang): number | null {
+  return parseAmount(text, lang);
 }
 
 export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string }) {
@@ -44,7 +43,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         value={text}
         onChangeText={(v) => {
           setText(v);
-          onChange(textToCents(v), v);
+          onChange(textToCents(v, lang), v);
         }}
         inputMode="decimal"
         autoFocus={autoFocus}
