@@ -50,6 +50,7 @@ import {
   shortfall,
   todayLower,
 } from '@/i18n/compose';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
 // run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
@@ -110,7 +111,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
+          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => invalidate(client, 'bannerDismiss')); }
           : () => showToast(b.mutedAction!),
       });
     }

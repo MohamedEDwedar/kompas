@@ -12,6 +12,7 @@ import { paceStatus, type PaceStatus } from '@/engine/budget';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 
 export interface GroceriesRow {
   slug: string;
@@ -74,7 +75,7 @@ export function useGroceries() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['groceries', demo, state, lang],
+    queryKey: [qk.groceries, demo, state, lang],
     queryFn: async (): Promise<GroceriesModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

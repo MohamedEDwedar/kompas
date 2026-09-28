@@ -14,6 +14,7 @@ import { and, count, eq, gte, lte } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
 export type AiTask = 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat';
 export const AI_TASKS: AiTask[] = ['categorise', 'receiptVision', 'itemKinds', 'explain', 'chat'];
@@ -91,6 +92,6 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
 export function useSettingsSnapshot(): SettingsSnapshot | undefined {
   const demo = useSession((s) => s.demo);
   const now = useClock();
-  const q = useQuery({ queryKey: ['settings-snapshot', demo], enabled: !demo, queryFn: () => loadSettingsSnapshot(getDb(), now) });
+  const q = useQuery({ queryKey: [qk.settingsSnapshot, demo], enabled: !demo, queryFn: () => loadSettingsSnapshot(getDb(), now) });
   return demo ? undefined : q.data;
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { countByMerchant } from '@/data/repos/transactions';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
 // CategoryPicker's "apply to N earlier transactions" (TransactionDetail's "Wijzig" link, Task 9).
 export function useMerchantCount(merchantKey: string, excludeId: number) {
@@ -9,7 +10,7 @@ export function useMerchantCount(merchantKey: string, excludeId: number) {
   const state = useSession((s) => s.state);
   const lang = useSession((s) => s.lang);
   return useQuery({
-    queryKey: ['merchantCount', demo, state, lang, merchantKey, excludeId],
+    queryKey: [qk.merchantCount, demo, state, lang, merchantKey, excludeId],
     queryFn: () => countByMerchant(getDb(), merchantKey, excludeId),
   });
 }

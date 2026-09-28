@@ -13,6 +13,7 @@ import { taskDay, taskDue, taskMeta, taskOn, taskTitle, taskWhen } from '@/i18n/
 import { useClock } from '@/lib/clock';
 import { addDays, amsterdamDay, formatDay, rawDayMonth } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
+import { invalidate, qk } from './queryKeys';
 
 export type TaskChip = 'urgent' | 'check' | 'changed' | 'cancelled';
 export type TaskGroupKey = 'today' | 'week' | 'later' | 'nodate';
@@ -136,7 +137,7 @@ export function useTasks(): TaskLists | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
-  const q = useQuery({ queryKey: ['tasks', demo, lang], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
+  const q = useQuery({ queryKey: [qk.tasks, demo, lang], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
   const src = demo ? DEMO_TASKS : q.data;
   // Regrouped when the Amsterdam day changes, not on every render.
   const today = amsterdamDay(now);
@@ -146,7 +147,7 @@ export function useTasks(): TaskLists | undefined {
 
 export function useOpenTaskCount(): number {
   const demo = useSession((s) => s.demo);
-  const q = useQuery({ queryKey: ['tasks-open-count'], enabled: !demo, queryFn: async () => {
+  const q = useQuery({ queryKey: [qk.tasksOpenCount], enabled: !demo, queryFn: async () => {
     const db = getDb();
     await closePastTasks(db, new Date());
     return countOpenTasks(db);
@@ -179,7 +180,7 @@ export function useTaskAction() {
     },
     onSuccess: () => {
       requestReschedule(getDb);
-      for (const key of [['tasks'], ['tasks-open-count'], ['alerts'], ['inbox'], ['inboxUnread']]) void client.invalidateQueries({ queryKey: key });
+      void invalidate(client, 'taskAction');
     },
   });
 }

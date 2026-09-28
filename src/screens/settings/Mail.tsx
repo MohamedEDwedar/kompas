@@ -19,6 +19,7 @@ import { disconnectMailbox, mailConfigured, useConnectMailbox } from '@/integrat
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/5b-extra-sheets.html:152 (dlg-mail): the row picker between body and actions is
 // Dialog's new `children` slot (task-5-brief.md). "Gmail"/"Outlook / Microsoft 365" are literal brand
@@ -88,7 +89,7 @@ export function Mail() {
   const connectWith = (provider: 'gmail_api' | 'graph', run: ConnectFn, done: string) => async () => {
     if (!mailConfigured(provider)) return showToast(t('mail-connection-is-not-set-up-yet', lang));
     try {
-      if (await run()) { showToast(t(done, lang)); void client.invalidateQueries(); }
+      if (await run()) { showToast(t(done, lang)); void invalidate(client, 'mailboxes'); }
     } catch (e) {
       log.error('mail.connect failed', String(e));
       showToast(t('connecting-failed-try-again', lang));
@@ -96,7 +97,7 @@ export function Mail() {
   };
   const connect = demo ? undefined : { gmail: () => { void connectWith('gmail_api', connectGmail, 'gmail-connected-read-only')(); }, outlook: () => { void connectWith('graph', connectOutlook, 'outlook-connected-read-only')(); } };
   const disconnect = demo || mailbox?.id == null ? undefined : () => {
-    disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-disconnected', lang)); void client.invalidateQueries(); }, (e) => log.error('mail.disconnect failed', String(e)));
+    disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-disconnected', lang)); void invalidate(client, 'mailboxes'); }, (e) => log.error('mail.disconnect failed', String(e)));
   };
   const toast = demo ? demoToast : showToast;
 

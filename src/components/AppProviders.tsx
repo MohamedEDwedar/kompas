@@ -16,6 +16,7 @@ import { log } from '@/lib/log';
 import { installLogFile } from '@/lib/logStore';
 import { getDb, useDbReady } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
+import { invalidateAll } from '@/hooks/queryKeys';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 0 } } });
 
@@ -76,7 +77,7 @@ export function AppProviders({ children }: PropsWithChildren) {
   usePersistedSettings();
   // The models the queries build carry their numbers formatted in the owner's digits (src/lib/format.ts): a new digits
   // choice (Settings → Language & theme) rebuilds them, so every screen still mounted shows the new digits.
-  useEffect(() => useSession.subscribe((s, prev) => { if (s.digits !== prev.digits) void client.invalidateQueries(); }), []);
+  useEffect(() => useSession.subscribe((s, prev) => { if (s.digits !== prev.digits) void invalidateAll(client); }), []);
   useEffect(() => {
     if (Platform.OS === 'web') { document.documentElement.dir = dir; document.documentElement.lang = lang; }
     else if (I18nManager.isRTL !== (dir === 'rtl')) { I18nManager.allowRTL(dir === 'rtl'); I18nManager.forceRTL(dir === 'rtl'); }

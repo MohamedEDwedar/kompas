@@ -8,6 +8,7 @@ import { narrationFor } from '@/integrations/llm/narration';
 import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
 // Phase 8 Task 9: "Waar ging het geld heen?" outside demo — this cycle against the previous one, worded by the model
 // and checked (narration.ts). null when there is no model or the prose failed the check: the screen keeps its
@@ -17,7 +18,7 @@ export function useNarration() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   return useQuery({
-    queryKey: ['narration', lang, now.toISOString().slice(0, 10)],
+    queryKey: [qk.narration, lang, now.toISOString().slice(0, 10)],
     enabled: !demo,
     staleTime: 10 * 60_000,
     retry: 0,

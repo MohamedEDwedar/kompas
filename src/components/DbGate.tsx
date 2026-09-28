@@ -10,9 +10,13 @@ import { runAppSync, setSyncInvalidate } from '@/services/sync/appSync';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
+import { invalidate, invalidateForSync } from '@/hooks/queryKeys';
 
 export function DbGate({ children }: PropsWithChildren) {
-  const { demo, state, demoKnown } = useSession();
+  // Performance A: three fields, not the whole session (a language or theme change must not re-render the gate).
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const demoKnown = useSession((s) => s.demoKnown);
   const demoState = isDemoState(state) ? state : null;
   const { ready, error } = useDbReady();
   const client = useQueryClient();
@@ -57,10 +61,11 @@ export function DbGate({ children }: PropsWithChildren) {
   // Never blocks rendering.
   useEffect(() => {
     if (!demoKnown || demo || !ready) return;
-    setSyncInvalidate(() => { void client.invalidateQueries(); });
+    // Performance A: a sync refreshes only the queries reading what it changed, and nothing when nothing did.
+    setSyncInvalidate((changes) => { void invalidateForSync(client, changes); });
     const sync = (trigger: 'open' | 'foreground') => runAppSync(trigger).catch((e) => log.error('sync', String(e)));
     seedTaxonomyAndRules(getDb())
-      .then((n) => { if (n.categories || n.rules) client.invalidateQueries(); })
+      .then((n) => { if (n.categories || n.rules) void invalidate(client, 'categorySeed'); })
       .catch((e) => log.error('seedTaxonomy', String(e)))
       .then(() => sync('open'));
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void sync('foreground'); });

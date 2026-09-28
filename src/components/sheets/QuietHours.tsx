@@ -12,6 +12,7 @@ import { useNotificationSettings } from '@/hooks/useSettingsDemo';
 import { getDb } from '@/data/db';
 import { setSetting } from '@/data/repos/settings';
 import { t } from '@/i18n';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/5b-extra-sheets.html:108-116, Sheet/QuietHours.
 export function QuietHours() {
@@ -33,7 +34,7 @@ function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
       variant="primary"
       onPress={() => {
         void setSetting(getDb(), 'notifications.quiet', { from, to }).then(() => {
-          void queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+          void invalidate(queryClient, 'settings');
           if (!useSession.getState().demo) requestReschedule(getDb); // Phase 6a: quiet hours move the schedule
         });
         closeSheet();

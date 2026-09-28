@@ -9,6 +9,7 @@ import { formatDay } from '@/lib/dates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 
 export interface MoverRowModel {
   name: string;
@@ -49,7 +50,7 @@ export function useMovers() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['movers', demo, state, lang],
+    queryKey: [qk.movers, demo, state, lang],
     queryFn: async (): Promise<MoversModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

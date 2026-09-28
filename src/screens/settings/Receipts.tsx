@@ -16,6 +16,7 @@ import { sourceById } from '@/integrations/receipts/registry';
 import { webviewLogin } from '@/state/webviewLogin';
 import { runAppSync } from '@/services/sync/appSync';
 import { log } from '@/lib/log';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/4-insights-settings.html:174-188 (Screen/SettingsReceipts). Each row is `.row.two`
 // (ListRow `two`, 64px; D1 ruling: min-height rows keep List's default -1px border trick — no `autoHeight`):
@@ -61,12 +62,12 @@ export function Receipts() {
       return;
     }
     showToast(storeConnected(src.displayName, lang));
-    void client.invalidateQueries();
+    void invalidate(client, 'receiptSources');
     await runAppSync('manual').catch((e) => log.error('receipts.first sync failed', String(e)));
   };
   const logout = async (id: 'lidl' | 'ah' | 'jumbo') => {
     await sourceById(id)!.logout().catch((e) => log.error('receipts.logout failed', String(e)));
-    void client.invalidateQueries();
+    void invalidate(client, 'receiptSources');
   };
   const actionFor = (row: ReceiptSourceRow) => {
     const store = row.source === 'lidl' || row.source === 'ah' || row.source === 'jumbo' ? row.source : null;

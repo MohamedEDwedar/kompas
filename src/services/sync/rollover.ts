@@ -24,8 +24,8 @@ export function planRollover(open: { id: number; end: string }[], today: string)
 
 // The first piece of the sync orchestrator (Phase 5 moves it into step 1): close every past cycle with its
 // summary, then make sure the current cycle has its row. Idempotent.
-export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ closed: number; currentCycleId: number }> {
-  await linkRecurringTransactions(db);
+export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ closed: number; currentCycleId: number; linked: number }> {
+  const linked = await linkRecurringTransactions(db);
   // F17: the Nibud references for the owner's household type (cheap and idempotent, so a change applies on next open).
   await seedReferenceBudgets(db, ((await getSetting<string>(db, 'householdType')) ?? 'single') as HouseholdType);
   const payday = await getSetting<number>(db, 'payday');
@@ -51,7 +51,7 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
   if (closed) await writeBudgetMedians(db);
   const current = cycleFor(payday, now, salaryDates);
   const { id } = await ensureCurrentCycle(db, current, cycleQuantities(await loadCycleInputs(db, current)).incomeExpectedCents);
-  return { closed, currentCycleId: id };
+  return { closed, currentCycleId: id, linked };
 }
 
 // "Jouw mediaan" (Plan → Budgetten, Insights): each budget's median over its last six closed cycles, taken

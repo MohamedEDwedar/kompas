@@ -17,6 +17,7 @@ import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import type { ScanStep } from '@/services/receipts/ReceiptPipeline';
+import { invalidate } from '@/hooks/queryKeys';
 
 const ORDER: ScanStep[] = ['reading', 'classifying', 'linking'];
 const LABEL: Record<ScanStep, string> = { reading: 'reading-receipt', classifying: 'classifying-items', linking: 'linking-to-transaction' };
@@ -44,7 +45,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
   const reviewId = live && flow.phase === 'review' ? flow.receiptId : null;
   useEffect(() => {
     if (reviewId == null) return;
-    void client.invalidateQueries();
+    void invalidate(client, 'scan');
     flow.reset();
     router.replace(`/scan/review/${reviewId}`);
   }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps

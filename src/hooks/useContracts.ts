@@ -11,6 +11,7 @@ import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { ContractEditRow } from '@/components/sheets/ContractEdit';
+import { qk } from './queryKeys';
 
 export interface ContractModel {
   id: number;
@@ -107,7 +108,7 @@ export function useContracts() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['contracts', demo, state, lang],
+    queryKey: [qk.contracts, demo, state, lang],
     queryFn: async (): Promise<ContractsModel> => {
       const db = getDb();
       const [contracts, alerts] = await Promise.all([listContracts(db), listAlerts(db)]);
