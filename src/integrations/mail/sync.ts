@@ -7,13 +7,12 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
 import { backfillSourceRefs, bumpTriageTries, findChangeTarget, findTaskOnDay, insertTask, markTriaged, pendingTriage, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
-import { TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
-import { engineFor, jevKey } from '@/integrations/ai/route';
+import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
+import { engineFor } from '@/integrations/ai/route';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName } from '@/normalise/merchant';
-import cfg from '../../../config/typesafe.json';
 import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './classify';
 import { extract, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
@@ -22,8 +21,8 @@ import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from 
 import { providers } from './index';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
-import { changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
-import { BAND_ACT, TRIAGE_BACKLOG_DAYS } from './triageQuestions';
+import { bandOf, changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
+import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { setPurchaseStatus } from '@/data/repos/purchases';
@@ -31,8 +30,8 @@ import { checkPaymentMethods } from './methodCheck';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
-// Mail triage (spec §4, §6): with the check on and a TypeSafe key, all new mail (minus bulk tabs and marketing
-// subjects) also goes past Jev for payments, appointments and actions; off, the step is exactly as before.
+// Mail triage (spec §4, §6): with the check on and a classifier key, all new mail (minus bulk tabs and marketing
+// subjects) also goes past the classifier for payments, appointments and actions; off, the step is exactly as before.
 export const MAIL_THROTTLE_MS = 2 * 3600_000;
 const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
@@ -44,7 +43,7 @@ export interface MailSyncDeps {
   fetchImpl?: typeof fetch; // the LLM's
   /** Task 7: a BNPL purchase feeds its liability. */
   onBnpl?: (db: Db, purchaseId: number, e: Extraction) => Promise<void>;
-  /** Mail triage: TypeSafe Jev's fetch (the client's default is the global one). */
+  /** Mail triage: the classifier's fetch (the adapter's default is the global one). */
   triageFetch?: typeof fetch;
   /** Mail triage: a task was created, or changed by a later mail (alerts hook in here). */
   onTask?: (db: Db, taskId: number, now: Date) => Promise<void>;
@@ -103,8 +102,9 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       // comes from the listing above, so their payment path does not depend on Gmail's or Outlook's sorting.
       const floor = addDays(today, -TRIAGE_BACKLOG_DAYS);
       // Listed well past the per-sync call cap: mail over that cap is stored and waits (pendingTriage) instead of being missed.
-      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsListed, skip: skipStored });
-      capped = (listedAll ?? all.length) >= cfg.maxMailsListed;
+      const { maxMailsListed } = classifierLimits();
+      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: maxMailsListed, skip: skipStored });
+      capped = (listedAll ?? all.length) >= maxMailsListed;
       const listed = new Set(headers.map((h) => h.id));
       for (const h of all) {
         inbox.add(h.id);
@@ -148,7 +148,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
     if (!last || now.getTime() - Date.parse(last) >= DISCOVERY_EVERY_MS) {
-      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own, { jevFetch: opts.triageFetch }).catch((e) => log.warn('mail discovery failed', String(e)));
+      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own, { classifierFetch: opts.triageFetch }).catch((e) => log.warn('mail discovery failed', String(e)));
       await setSetting(db, key, now.toISOString());
     }
     await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });
@@ -197,7 +197,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     for (const [i, x] of extracted.entries()) {
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
-      if (e.kind === 'refund') await applyRefund(db, e, now, { jevFetch: opts.triageFetch });
+      if (e.kind === 'refund') await applyRefund(db, e, now, { classifierFetch: opts.triageFetch });
       else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
       else {
         purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
@@ -231,14 +231,15 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
  */
 export interface TriageRun { key: string; left: number; stopped: boolean; failures: number; deadline: number }
 
-/** The check is on and has a key Jev has not refused; otherwise null and the mail step is exactly as before. */
+/** The check is on and has a key the classifier has not refused; otherwise null and the mail step is exactly as before. */
 async function startTriage(db: Db, opts: MailSyncDeps): Promise<TriageRun | null> {
-  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, 'mailTriage')) !== 'jev') return null;
-  const key = await jevKey(db);
+  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, 'mailTriage')) !== 'classifier') return null;
+  const key = await usableClassifierKey(db);
+  const limits = classifierLimits();
   // The orchestrator runs post-processing, alerts and the screen refresh after the mail step, so triage must not
   // hold them: with a 10 s timeout, 200 mails one by one could take over half an hour. The budget bounds the pass
   // to triageBudgetMs plus the one call in flight (its timeout, and the client's single 429 retry).
-  return key ? { key, left: cfg.maxMailsPerSync, stopped: false, failures: 0, deadline: (opts.clock ?? Date.now)() + cfg.triageBudgetMs } : null;
+  return key ? { key, left: limits.maxMailsPerSync, stopped: false, failures: 0, deadline: (opts.clock ?? Date.now)() + limits.triageBudgetMs } : null;
 }
 
 /** No new Jev call once the run is stopped, out of calls, or past its time budget; the mail waits, with no try used. */
@@ -264,16 +265,14 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
     await markTriaged(db, msgId, now);
     return t;
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) {
-      run.stopped = true;
-      await setSetting(db, 'mailTriage.keyRefused', true);
-    } else if (e instanceof TypeSafeRateLimited) {
+    // A 401 stops the run (classify has remembered the refusal); so does a rate limit after its one retry.
+    if (e instanceof ClassifierAuthError || e instanceof ClassifierRateLimited) {
       run.stopped = true;
     } else {
-      // A 422 is our bug (the message names the field); a timeout, network error or 5xx is Jev's. Either way: one try.
+      // A 422 is our bug (the message names the field); a timeout, network error or 5xx is the classifier's. Either way: one try.
       log.warn('mail triage failed', { id: h.id, err: String(e).slice(0, 160) });
       await bumpTriageTries(db, msgId);
-      if (++run.failures >= cfg.maxConsecutiveFailures) run.stopped = true;
+      if (++run.failures >= classifierLimits().maxConsecutiveFailures) run.stopped = true;
     }
     return null;
   }
@@ -282,7 +281,7 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
 /** Mail stored earlier and not yet triaged (a failed try, a stopped sync, the 200 limit), newest first. */
 async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, texts: MailTexts, now: Date, opts: MailSyncDeps): Promise<number> {
   let tasks = 0;
-  for (const r of await pendingTriage(db, cfg.maxTriageTries, run.left + tried.size, account.id)) {
+  for (const r of await pendingTriage(db, classifierLimits().maxTriageTries, run.left + tried.size, account.id)) {
     if (!triageOpen(run, opts)) break;
     if (tried.has(r.id)) continue;
     const h: MailHeader = { id: r.messageId, from: r.sender, subject: r.subject, receivedAt: r.receivedAt };
@@ -306,7 +305,7 @@ async function actOnTriage(db: Db, account: MailAccountRow, run: TriageRun, h: M
   try {
     if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, account, h, now);
     const want = taskWanted(t);
-    if (!want || t.bulk >= BAND_ACT) return 0;
+    if (!want || bandOf(t.bulk) === 'act') return 0;
     const x = await extractTask(db, h, await text(), opts);
     // Without an extraction, only Jev can tell a cancellation from a move (review B4).
     const asked = want.change && !x ? await askChange(db, run, h, text, now, opts) : null;
@@ -329,14 +328,11 @@ async function askChange(db: Db, run: TriageRun, h: MailHeader, text: () => Prom
     run.failures = 0;
     return kind;
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) {
-      run.stopped = true;
-      await setSetting(db, 'mailTriage.keyRefused', true);
-    } else if (e instanceof TypeSafeRateLimited) {
+    if (e instanceof ClassifierAuthError || e instanceof ClassifierRateLimited) {
       run.stopped = true;
     } else {
       log.warn('mail change question failed', { id: h.id, err: String(e).slice(0, 160) });
-      if (++run.failures >= cfg.maxConsecutiveFailures) run.stopped = true;
+      if (++run.failures >= classifierLimits().maxConsecutiveFailures) run.stopped = true;
     }
     return null;
   }

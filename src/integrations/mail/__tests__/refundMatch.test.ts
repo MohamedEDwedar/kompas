@@ -3,8 +3,9 @@ import { seedTaxonomyAndRules } from '@/data/seed';
 import { getPurchase, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { alerts, llmCalls } from '@/data/schema';
-import { JEV_TASKS } from '@/integrations/ai/route';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
+import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import type { Extraction } from '../extract';
 import { applyRefund } from '../match';
 
@@ -35,15 +36,15 @@ const pickPurchase = (id: number | 'none', confidence: number): Pick => (qid) =>
 test('a partial refund without an order number is matched by Choice: the pending purchase counts less', async () => {
   const { db, zalando } = await setup();
   const sent: any[] = [];
-  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase(zalando, 0.9), sent) });
+  await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.9), sent) });
   expect(await getPurchase(db, zalando)).toMatchObject({ status: 'pending', totalCents: 5995 });
   expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
   // The state is the refund; the options are the live purchases (shop, date, total, items) and `none`.
   expect(sent[0].state).toEqual({ refund: { merchant: 'Zalando', total: 30, date: '2026-09-18', items: ['Sneakers maat 42'] } });
-  expect(sent[0].questions.refund.criteria[`p${zalando}`]).toEqual({ merchant: 'Zalando', date: '2026-09-03', total: 89.95, items: ['Sneakers maat 42'] });
-  expect(Object.keys(sent[0].questions.refund.criteria).pop()).toBe('none');
+  expect(sent[0].questions.refund.options[`p${zalando}`]).toEqual({ facts: { merchant: 'Zalando', date: '2026-09-03', total: 89.95, items: ['Sneakers maat 42'] } });
+  expect(Object.keys(sent[0].questions.refund.options).pop()).toBe('none');
   expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['refundMatch', 'refundMatch.jev@v1']]);
-  expect(JEV_TASKS).toContain('refundMatch');
+  expect(CLASSIFIER_TASKS).toContain('refundMatch');
 });
 
 test.each([
@@ -53,13 +54,13 @@ test.each([
   [0.49, 8995],
 ] as const)('band edge %s: the purchase counts %s', async (confidence, left) => {
   const { db, zalando } = await setup();
-  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase(zalando, confidence), []) });
+  await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, confidence), []) });
   expect((await getPurchase(db, zalando))!.totalCents).toBe(left);
 });
 
 test('`none` at any confidence changes nothing', async () => {
   const { db, zalando } = await setup();
-  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.95), []) });
+  await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase('none', 0.95), []) });
   expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
   expect(await db.select().from(alerts)).toEqual([]);
 });
@@ -67,7 +68,7 @@ test('`none` at any confidence changes nothing', async () => {
 test('today\'s rule (same shop and amount) stays the fast path: no Jev call', async () => {
   const { db, bol } = await setup();
   const sent: any[] = [];
-  await applyRefund(db, refund({ merchant: 'bol.com', total_cents: 2499 }), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.95), sent) });
+  await applyRefund(db, refund({ merchant: 'bol.com', total_cents: 2499 }), NOW, { classifierFetch: classifierFetch(pickPurchase('none', 0.95), sent) });
   expect(sent).toEqual([]);
   expect((await getPurchase(db, bol))!.status).toBe('refunded');
 });
@@ -76,9 +77,9 @@ test('only purchases of the last 60 days before the refund are offered', async (
   const { db, purchase } = await setup();
   const old = await purchase({ purchasedAt: '2026-07-01' });
   const sent: any[] = [];
-  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.9), sent) });
-  expect(Object.keys(sent[0].questions.refund.criteria)).not.toContain(`p${old}`);
-  expect(Object.keys(sent[0].questions.refund.criteria)).toHaveLength(3);
+  await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase('none', 0.9), sent) });
+  expect(Object.keys(sent[0].questions.refund.options)).not.toContain(`p${old}`);
+  expect(Object.keys(sent[0].questions.refund.options)).toHaveLength(3);
 });
 
 describe('without Jev: today\'s behaviour', () => {
@@ -86,24 +87,21 @@ describe('without Jev: today\'s behaviour', () => {
   test('no key: nothing matches the partial refund, nothing is sent', async () => {
     mockKey = null;
     const { db, zalando } = await setup();
-    await applyRefund(db, refund(), NOW, { jevFetch: never });
+    await applyRefund(db, refund(), NOW, { classifierFetch: never });
     expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
     expect(await db.select().from(llmCalls)).toEqual([]);
   });
 
   test('mail check off: no call', async () => {
     const { db, zalando } = await setup({ check: false });
-    await applyRefund(db, refund(), NOW, { jevFetch: never });
+    await applyRefund(db, refund(), NOW, { classifierFetch: never });
     expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
   });
 
   test.each(['network', 401] as const)('Jev %s: nothing matches, as today', async (failure) => {
     const { db, zalando } = await setup();
-    const f = (async () => {
-      if (failure === 'network') throw new Error('offline');
-      return { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) };
-    }) as unknown as typeof fetch;
-    await applyRefund(db, refund(), NOW, { jevFetch: f });
+    const f = failingClassifierFetch(failure === 'network' ? 'network' : 'auth');
+    await applyRefund(db, refund(), NOW, { classifierFetch: f });
     expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });

@@ -6,9 +6,10 @@ import { listLiabilities } from '@/data/repos/liabilities';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { llmCalls, purchases } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
-import { JEV_TASKS } from '@/integrations/ai/route';
-import { runEval, type EvalSet, type RecordedResponse } from '@/integrations/typesafe/eval/run';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
+import { runEval, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
+import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import { readSender } from '../sync';
 import { decideMethod } from '../methodCheck';
 import { METHOD_OPTIONS, methodQuestion } from '../extractQuestions';
@@ -53,26 +54,26 @@ async function read(modelSays: string, jev: typeof fetch | undefined, opts: { ch
 describe('M3: the payment method', () => {
   test('the model says card, Jev says Klarna at 0.9: a Klarna debt', async () => {
     const sent: any[] = [];
-    const { p, debts } = await read('card', jevFetch(method('klarna', 0.9), sent));
+    const { p, debts } = await read('card', classifierFetch(method('klarna', 0.9), sent));
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
     expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched', liabilityId: debts[0].id });
     expect(sent).toHaveLength(1);
   });
 
   test('the model says Klarna, Jev says card at 0.6: the purchase goes to review, no debt', async () => {
-    const { p, debts } = await read('klarna', jevFetch(method('card', 0.6), []));
+    const { p, debts } = await read('klarna', classifierFetch(method('card', 0.6), []));
     expect(debts).toEqual([]);
     expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'needs_review', liabilityId: null });
   });
 
   test('another provider\'s pay-later at 0.9 (Billink): review, no debt, the method unknown', async () => {
-    const { p, debts } = await read('card', jevFetch(method('pay_later_30', 0.9), []));
+    const { p, debts } = await read('card', classifierFetch(method('pay_later_30', 0.9), []));
     expect(debts).toEqual([]);
     expect(p).toMatchObject({ paymentMethod: 'unknown', status: 'needs_review' });
   });
 
   test('agreement changes nothing', async () => {
-    const { p, debts } = await read('ideal', jevFetch(method('ideal', 0.95), []));
+    const { p, debts } = await read('ideal', classifierFetch(method('ideal', 0.95), []));
     expect(debts).toEqual([]);
     expect(p).toMatchObject({ paymentMethod: 'ideal', status: 'pending' });
   });
@@ -83,24 +84,24 @@ describe('M3: the payment method', () => {
     [0.5, 'klarna', true],
     [0.49, 'klarna', false],
   ] as const)('band edge %s: Jev card against the model\'s klarna → %s, review %s', (confidence, m, review) => {
-    expect(decideMethod('klarna', { type: 'choice', choice: 'card', confidence, probabilities: {} })).toEqual({ method: m, review });
+    expect(decideMethod('klarna', { kind: 'choice', choice: 'card', confidence, probabilities: {} })).toEqual({ method: m, review });
   });
 
   test('a disagreement between two direct methods below 0.80 keeps the model\'s field without review', () => {
-    expect(decideMethod('ideal', { type: 'choice', choice: 'card', confidence: 0.7, probabilities: {} })).toEqual({ method: 'ideal', review: false });
+    expect(decideMethod('ideal', { kind: 'choice', choice: 'card', confidence: 0.7, probabilities: {} })).toEqual({ method: 'ideal', review: false });
   });
 
   test('the request holds the sender\'s domain and redacted text, never the model\'s field; logged as paymentMethod', async () => {
     const sent: any[] = [];
-    const { db } = await read('card', jevFetch(method('card', 0.9), sent));
+    const { db } = await read('card', classifierFetch(method('card', 0.9), sent));
     const [req] = sent;
     expect(req.state.mail.from).toBe('bol.com');
     expect(req.state.o0).toEqual({ merchant: 'bol.com', total: 103 });
     expect(req.state.mail.text.length).toBeLessThanOrEqual(1500);
     expect(JSON.stringify(req)).not.toMatch(/@|payment_method/);
-    expect(Object.keys(req.questions.o0.criteria)).toEqual([...METHOD_OPTIONS]);
+    expect(Object.keys(req.questions.o0.options)).toEqual([...METHOD_OPTIONS]);
     expect((await db.select().from(llmCalls)).filter((c) => c.provider === 'typesafe').map((c) => [c.task, c.promptVersion])).toEqual([['paymentMethod', 'paymentMethod.jev@v1']]);
-    expect(JEV_TASKS).toContain('paymentMethod');
+    expect(CLASSIFIER_TASKS).toContain('paymentMethod');
   });
 });
 
@@ -121,10 +122,7 @@ describe('M3: without Jev', () => {
   });
 
   test.each(['network', 401] as const)('Jev %s: the model\'s field, as today', async (failure) => {
-    const f = (async () => {
-      if (failure === 'network') throw new Error('offline');
-      return { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) };
-    }) as unknown as typeof fetch;
+    const f = failingClassifierFetch(failure === 'network' ? 'network' : 'auth');
     const { db, p, debts } = await read('klarna', f);
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
     expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched' });
