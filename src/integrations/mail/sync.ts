@@ -5,7 +5,7 @@ import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { bumpTriageTries, findChangeTarget, insertTask, markTriaged, pendingTriage, updateTask } from '@/data/repos/tasks';
+import { bumpTriageTries, findChangeTarget, insertTask, markTriaged, pendingTriage, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
 import { engineFor, jevKey } from '@/integrations/ai/route';
@@ -316,16 +316,26 @@ async function proposeSender(db: Db, account: MailAccountRow, h: MailHeader, now
 
 type Wanted = NonNullable<ReturnType<typeof taskWanted>>;
 
+/** A moved task's new date: a start, or (an appointment known by its day only, or an action) a due day. */
+function movedTo(target: TaskRow, x: ExtractedTask): Partial<TaskRow> {
+  const place = x.place ?? target.place;
+  if (x.startsAt) return { startsAt: x.startsAt, endsAt: x.endsAt, dueAt: target.kind === 'appointment' ? null : target.dueAt, place };
+  if (x.dueAt) return target.kind === 'appointment' ? { startsAt: null, endsAt: null, dueAt: x.dueAt, place } : { dueAt: x.dueAt, place };
+  return {};
+}
+
 /** Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6). */
 async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, x: ExtractedTask | null, now: Date): Promise<number | null> {
   const sender = bareAddress(h.from);
   const change = want.change ? (x?.cancelled ? 'cancelled' : 'changed') : null;
   if (change) {
-    // The open task this mail moves or cancels: same sender, same day ± 1.
-    const day = x?.startsAt?.slice(0, 10) ?? x?.dueAt ?? null;
-    const target = day ? await findChangeTarget(db, sender, day) : null;
+    // The task this mail moves or cancels: same sender, on the appointment's previous day ± 1 (a cancellation's own
+    // day), else the sender's only open task in the next 60 days. Updated in place; onTask then moves its alerts.
+    const day = (x?.previousStartsAt ?? x?.startsAt ?? x?.dueAt)?.slice(0, 10) ?? null;
+    const target = await findChangeTarget(db, sender, day, amsterdamDay(now));
+    if (target && target.status !== 'open') return null; // already done or dismissed: nothing to change
     if (target) {
-      const moved = x && change === 'changed' && x.startsAt ? { startsAt: x.startsAt, endsAt: x.endsAt, place: x.place ?? target.place } : {};
+      const moved = x && change === 'changed' ? movedTo(target, x) : {};
       await updateTask(db, target.id, { change, ...moved, summary: x?.summary ?? target.summary, needsCheck: want.needsCheck ? 1 : target.needsCheck });
       return target.id;
     }

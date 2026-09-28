@@ -454,6 +454,46 @@ describe('mail triage', () => {
     expect(onTask).toHaveBeenCalledWith(db, id, NOW);
   });
 
+  // Review B1: a move is matched on the appointment's old day, not its new one; the one task moves and so do its alerts.
+  test('a moved appointment updates the task on its previous day in place, and its reminder moves with it', async () => {
+    const { db, account } = await setupTriage();
+    const { onTaskSaved } = require('@/services/alerts/tasks') as typeof import('@/services/alerts/tasks');
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await onTaskSaved(db, id, NOW);
+    const { provider } = mailbox([mail('mv', 'agenda@kapper.nl', 'Uw afspraak is verplaatst', 'x')]);
+    const j = jev({ 'Uw afspraak is verplaatst': { appointment: ['changed_or_cancelled', 0.9] } });
+    const moved = { ...TASK, title: 'Kapper', startsAt: '2026-09-30T11:00', previousStartsAt: '2026-09-23T10:00', place: null, cancelled: false };
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model(moved).f, triageFetch: j.f, onTask: onTaskSaved })).tasks).toBe(1);
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, change: 'changed', startsAt: '2026-09-30T11:00', status: 'open' });
+    expect((await db.select().from(alerts)).map((a) => a.dedupeKey)).toEqual([`appointment_soon:${id}:2026-09-30`]);
+  });
+
+  test.each([
+    ['no previous day stated, the new day matches nothing', { startsAt: '2026-10-14T09:00', previousStartsAt: null }],
+    ['the previous day matches nothing', { startsAt: '2026-10-14T09:00', previousStartsAt: '2026-10-02T09:00' }],
+  ])('a move with %s: the only open task from that sender in the next 60 days is moved', async (_n, dates) => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    const { provider } = mailbox([mail('mv', 'agenda@kapper.nl', 'Uw afspraak is verplaatst', 'x')]);
+    const j = jev({ 'Uw afspraak is verplaatst': { appointment: ['changed_or_cancelled', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Kapper', place: null, ...dates }).f, triageFetch: j.f });
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.change, t.startsAt])).toEqual([[id, 'changed', '2026-10-14T09:00']]);
+  });
+
+  test('a move of an appointment known by its day only (due day) updates that task', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Keuring', sender: 'apk@garage.nl', dueAt: '2026-09-24', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Band', sender: 'apk@garage.nl', startsAt: '2026-10-20T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' });
+    const { provider } = mailbox([mail('mv', 'apk@garage.nl', 'Nieuwe datum keuring', 'x')]);
+    const j = jev({ 'Nieuwe datum keuring': { appointment: ['changed_or_cancelled', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Keuring', startsAt: '2026-09-29T08:30', previousStartsAt: '2026-09-24', place: null }).f, triageFetch: j.f });
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(2);
+    expect(all.find((t) => t.id === id)).toMatchObject({ change: 'changed', startsAt: '2026-09-29T08:30', dueAt: null });
+  });
+
   test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
     const { db, account } = await setupTriage();
     const many = Array.from({ length: 250 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));

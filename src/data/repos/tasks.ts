@@ -18,14 +18,32 @@ const shiftDay = (day: string, by: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** The open task a "changed or cancelled" mail refers to: same sender, starting on `day` ± 1 (the closest). */
-export async function findChangeTarget(db: Db, sender: string, day: string): Promise<TaskRow | null> {
-  const startDay = sql<string>`substr(${tasks.startsAt}, 1, 10)`;
+/** The day a task is on: its start's, else its due day (an appointment known by its day only). */
+const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
+/** How far ahead a change mail without a matching day looks for the sender's one open task. */
+const CHANGE_FALLBACK_DAYS = 60;
+
+/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest. */
+async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
   const [row] = await db.select().from(tasks)
-    .where(and(eq(tasks.status, 'open'), eq(tasks.sender, sender), gte(startDay, shiftDay(day, -1)), lte(startDay, shiftDay(day, 1))))
-    .orderBy(sql`abs(julianday(${startDay}) - julianday(${day}))`, desc(tasks.id))
+    .where(and(eq(tasks.sender, sender), gte(taskDay, shiftDay(day, -slack)), lte(taskDay, shiftDay(day, slack))))
+    .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
+ * ± 1. A task found there that is no longer open is returned as it is, so the caller leaves it alone. Without a day,
+ * or with nothing on it: the only open task from that sender in the next 60 days (none or several → null).
+ */
+export async function findChangeTarget(db: Db, sender: string, day: string | null, today: string): Promise<TaskRow | null> {
+  const near = day ? await taskNear(db, sender, day, 1) : null;
+  if (near) return near;
+  const upcoming = await db.select().from(tasks)
+    .where(and(eq(tasks.status, 'open'), eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
+    .limit(2);
+  return upcoming.length === 1 ? upcoming[0] : null;
 }
 
 export async function getTask(db: Db, id: number): Promise<TaskRow | null> {

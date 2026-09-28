@@ -21,6 +21,7 @@ export const MailTaskSchema = z.object({
   summary: optionalText.transform((s) => (s === null ? null : cutAtWord(s, SUMMARY_MAX))),
   startsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).nullable().default(null),
   endsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).nullable().default(null),
+  previousStartsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/).nullable().default(null),
   dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   place: optionalText,
   action: optionalText,
@@ -29,13 +30,16 @@ export const MailTaskSchema = z.object({
 export type MailTask = z.output<typeof MailTaskSchema>;
 
 export const MAIL_TASK_PROMPT = {
+  // v2 (review fixes): previousStartsAt, so a moved appointment is found by its old day; bracketed name and
+  // address placeholders are copied exactly and restored on the phone.
   version: 'mailTask@v2',
   system: `You read one Dutch or English e-mail that contains an appointment for the recipient or asks the recipient to do something, and return one JSON object:
-{"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
+{"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"previousStartsAt":"yyyy-MM-ddTHH:mm"|"yyyy-MM-dd"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
 Rules:
 - title: at most ${TITLE_MAX} characters, in the mail's language, naming what it is and with whom ("Tandarts controle", "Factuur Vattenfall betalen").
 - summary: one line of at most ${SUMMARY_MAX} characters, in the mail's language, saying what the mail asks or confirms.
-- startsAt / endsAt: the appointment's start and end in Europe/Amsterdam local time. Resolve words like "morgen" or "next Tuesday" from RECEIVED. An appointment with a day but no time: startsAt null and dueAt that day. No end stated: endsAt null.
+- startsAt / endsAt: the appointment's start and end in Europe/Amsterdam local time. Resolve words like "morgen" or "next Tuesday" from RECEIVED. An appointment with a day but no time: startsAt null and dueAt that day. No end stated: endsAt null. A mail that cancels an appointment: startsAt is the cancelled appointment's start.
+- previousStartsAt: only when the mail moves an appointment to another time: the old start as the mail states it (just the day, "yyyy-MM-dd", when it gives no time); startsAt is then the new start. Otherwise null.
 - dueAt: the day by which the recipient must act (pay, reply, book), or null.
 - place: the location as written in the mail, or null.
 - action: what the recipient must do, as a short instruction in the mail's language ("Betaal € 84,20", "Plan een afspraak in"), or null.

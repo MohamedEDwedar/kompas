@@ -35,6 +35,7 @@ const ANSWER: Record<string, string | boolean | null> = {
   summary: 'Controle bij de tandarts op woensdag 30 september om 14:30.',
   startsAt: '2026-09-30T14:30',
   endsAt: '2026-09-30T15:00',
+  previousStartsAt: null,
   dueAt: null,
   place: 'Tandartspraktijk Zuid, Kerkstraat 1',
   action: null,
@@ -106,6 +107,16 @@ test('a start before the day before receipt or after 400 days becomes null, and 
   expect((await run({ startsAt: null, endsAt: null, dueAt: '2026-10-05' }))!.dueAt).toBe('2026-10-05');
 });
 
+// Review B1: a moved appointment names its old start, so the task it moves is found by that day.
+test('a move keeps its previous start (a day alone too); an unreal one becomes null', async () => {
+  const d = await db();
+  const run = async (previousStartsAt: unknown) => (await extractTask(d, H, TEXT, { fetchImpl: llmWith({ ...ANSWER, previousStartsAt }).f }))!.previousStartsAt;
+  expect(await run('2026-09-29T09:00')).toBe('2026-09-29T09:00');
+  expect(await run('2026-09-29')).toBe('2026-09-29');
+  expect(await run('2026-02-30')).toBeNull();
+  expect(await run(null)).toBeNull();
+});
+
 test('a title over 60 characters is cut at a word; the summary is one line of at most 140', async () => {
   const d = await db();
   const title = 'Afspraak maken voor de jaarlijkse controle van de cv-ketel bij Feenstra Verwarming';
@@ -123,7 +134,7 @@ test('a title over 60 characters is cut at a word; the summary is one line of at
 test('blank optional strings become null; missing optional fields default', async () => {
   const d = await db();
   const r = await extractTask(d, H, TEXT, { fetchImpl: llmWith({ title: 'Tandarts', summary: '  ', place: '', startsAt: '2026-09-30T14:30' }).f });
-  expect(r).toEqual({ title: 'Tandarts', summary: null, startsAt: '2026-09-30T14:30', endsAt: null, dueAt: null, place: null, action: null, cancelled: false });
+  expect(r).toEqual({ title: 'Tandarts', summary: null, startsAt: '2026-09-30T14:30', endsAt: null, previousStartsAt: null, dueAt: null, place: null, action: null, cancelled: false });
 });
 
 test('an empty text still extracts from the subject', async () => {

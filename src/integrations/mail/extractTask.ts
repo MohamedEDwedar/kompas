@@ -13,6 +13,8 @@ export interface ExtractedTask {
   summary: string | null; // one line, ≤ 140 characters, the mail's language
   startsAt: string | null; // 'YYYY-MM-DDTHH:mm', Amsterdam local
   endsAt: string | null;
+  /** A moved appointment's old start ('YYYY-MM-DDTHH:mm' or just 'YYYY-MM-DD'), to find the task it moves. */
+  previousStartsAt: string | null;
   dueAt: string | null; // 'YYYY-MM-DD'
   place: string | null;
   action: string | null;
@@ -72,5 +74,6 @@ export async function extractTask(db: Db, h: { from: string; subject: string; re
   const inWindow = (s: string | null) => (s !== null && isRealDate(s) && s.slice(0, 10) >= lo && s.slice(0, 10) <= hi ? s : null);
   const startsAt = inWindow(t.startsAt);
   const endsAt = startsAt === null ? null : inWindow(t.endsAt);
-  return { ...t, startsAt, endsAt: endsAt !== null && endsAt > startsAt! ? endsAt : null, dueAt: inWindow(t.dueAt) };
+  const previousStartsAt = t.previousStartsAt !== null && isRealDate(t.previousStartsAt) ? t.previousStartsAt : null;
+  return { ...t, startsAt, endsAt: endsAt !== null && endsAt > startsAt! ? endsAt : null, previousStartsAt, dueAt: inWindow(t.dueAt) };
 }
