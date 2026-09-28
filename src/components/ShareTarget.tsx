@@ -3,6 +3,8 @@ import { useIncomingText } from '@/platform/share';
 import { parseSharedText } from '@/services/share';
 import { useOverlay } from '@/state/overlay';
 import { log } from '@/lib/log';
+import { prefillAmount } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 // Phase 6b Task 3 (§15.1): "Delen → Kompas" from a shop app or the browser opens "Kan ik dit betalen?" with the
 // shared price and title. Rendered inside DbGate (the check reads Today's figures).
@@ -14,7 +16,7 @@ export function ShareTarget() {
     const { amountCents, label } = parseSharedText(text);
     log.info('share target', { amount: amountCents != null, label: label != null });
     openSheet('check', {
-      ...(amountCents != null && { amountText: `${Math.floor(amountCents / 100)},${String(amountCents % 100).padStart(2, '0')}` }),
+      ...(amountCents != null && { amountText: prefillAmount(amountCents, { lang: useSession.getState().lang }) }), // the owner's notation
       ...(label && { label }),
     });
     clear();

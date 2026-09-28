@@ -202,7 +202,7 @@ function dismissCand(i, ok){
   if (confirmLeft <= 9) $('#confirm-empty').style.display = $$('#confirm-list .confirm:not(.gone)').length ? 'none' : '';
 }
 function confirmAllSure(){ CANDIDATES.forEach((c,i)=>{ if (c.sure && !$(`#cand-${i}`).classList.contains('gone')) dismissCand(i,true); }); }
-function openCandidate(i){ const c = CANDIDATES[i]; $('#cand-title').textContent = c.n; $('#cand-name').value = NL[c.n] || c.n; $('#cand-amt').value = nl.format(c.a); openSheet('sh-candidate'); }
+function openCandidate(i){ const c = CANDIDATES[i]; $('#cand-title').textContent = c.n; $('#cand-name').value = NL[c.n] || c.n; $('#cand-amt').value = amountInputText(nl.format(c.a), lang); openSheet('sh-candidate'); }
 let receiptFixed = false;
 function renderReceipt(){
   $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.n}${r.discount?' <span class="t-meta">discount</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
@@ -215,7 +215,7 @@ function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 /* Budget row → its limit (sh-budget). */
-function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = b.limit; openSheet('sh-budget'); }
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
 /* Income: the month field only for a yearly income. */
 function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
 /* Receipt store (sh-receipt-store) → the review's title. */
@@ -262,7 +262,7 @@ function renderDS(){
 /* ===== Check sheet (spec §5.12) ===== */
 const SAFE = 412.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
-  const v = parseFloat(($('#check-amt').value||'0').replace(',','.')) || 0;
+  const v = inputAmount($('#check-amt').value);
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
   /* phone spec §11.5 */
   const days = v / DAY;                                     // allowance_days_cost

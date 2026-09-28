@@ -142,6 +142,22 @@ function localizeNumbers(s, l){
   const out = toDigits(r, numDigits(l));
   return l === 'ar' ? out.replace(ISOLATE_RE, a => (a.startsWith('⁦') ? a : '⁦' + a + '⁩')) : out;
 }
+/* An amount field's value (inputmode="decimal"): written in the source notation ("3300,00", "80"), shown in the language's
+   notation without the currency or grouping — English "3300.00", Dutch "3300,00", Arabic "٣٣٠٠٫٠٠" with the digits choice —
+   as the app's prefillAmount (src/lib/money.ts). inputAmount reads any convention back (src/lib/parseAmount.ts's rule). */
+function amountInputText(v, l){
+  const m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?$/.exec(v);
+  if (!m) return v;
+  return toDigits(m[1] + m[2].replace(/\./g, '') + (m[3] != null ? NUMBER_FORMATS[l].decimal + m[3] : ''), numDigits(l));
+}
+function inputAmount(v){
+  let s = (v || '').replace(/[٠-٩]/g, d => ARAB_DIGITS.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\u00a0€]/g, '').replace(/٬/g, '').replace('٫', '.');
+  const dot = s.lastIndexOf('.'), comma = s.lastIndexOf(',');
+  const dec = dot >= 0 && comma >= 0 ? (dot > comma ? '.' : ',') : dot >= 0 ? '.' : comma >= 0 ? ',' : '';
+  if (dec && s.split(dec).length === 2 && s.split(dec)[1].length === 3 && dec !== (NUMBER_FORMATS[lang].decimal === ',' ? ',' : '.')) s = s.replace(dec, ''); // "1,284" in English, "1.284" in Dutch: thousands
+  else if (dec) { const i = s.lastIndexOf(dec); s = s.slice(0, i).replace(/[.,]/g, '') + '.' + s.slice(i + 1); }
+  return parseFloat(s) || 0;
+}
 /* The Today hero ("€ 412,<span class=cents>30</span>"): the cents are their own element, so the hero is laid out per language as
    a whole — English "€412.30", Arabic "٤١٢٫٣٠ يورو" with the currency word after the cents, at the cents' size. */
 const heroSrc = new WeakMap();
@@ -178,6 +194,7 @@ function translateNode(n){
     if (n.classList.contains('t-hero') && (n.dataset.hero || n.querySelector('.cents'))){ n.dataset.hero = '1'; localizeHero(n); return; }
     let attrs = origAttr.get(n); if (!attrs){ attrs = {}; origAttr.set(n, attrs); }
     for (const a of ['placeholder','aria-label','title']) if (n.hasAttribute(a)){ if (!(a in attrs)) attrs[a] = n.getAttribute(a); n.setAttribute(a, t(attrs[a])); }
+    if (n.tagName === 'INPUT' && n.value && n.getAttribute('inputmode') === 'decimal'){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === attrs.shown) n.value = attrs.shown = amountInputText(attrs.value, lang); }
     if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === attrs.shown || n.value === NL[attrs.value] || n.value === AR[attrs.value]) n.value = attrs.shown = lang === 'en' || DICTS[lang][attrs.value] !== undefined ? t(attrs.value) : attrs.value; } // a value the dictionary does not know (a URL, a key) stays as typed, digits and all
     n.childNodes.forEach(translateNode);
   }

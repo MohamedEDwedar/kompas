@@ -754,7 +754,7 @@ test('PurchaseAssign in English has the payment filled in', async () => {
   useSession.setState({ lang: 'en' });
   const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
   expect(getByText('Klarna payment of €34.34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
-  expect(getByDisplayValue('34,34')).toBeTruthy();
+  expect(getByDisplayValue('34.34')).toBeTruthy();
 });
 test('PurchaseAssign in Arabic', async () => {
   useSession.setState({ lang: 'ar' });

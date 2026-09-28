@@ -31,7 +31,7 @@ function openDialog(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sh
 const _closeSheet = closeSheet; closeSheet = function(){ _closeSheet(); $$('#sheets .dialog').forEach(d=>d.hidden=true); };
 const _openSheet = openSheet; openSheet = function(id){ $$('#sheets .dialog').forEach(d=>d.hidden=true); _openSheet(id); };
 function segPress(b){ $$('button', b.parentElement).forEach(x=>x.removeAttribute('aria-pressed')); b.setAttribute('aria-pressed','true'); }
-function provCalc(inp){ const v = parseFloat((inp.value||'0').replace('.','').replace(',','.'))||0; $('#prov-monthly').textContent = eur(v/12); }
+function provCalc(inp){ const v = inputAmount(inp.value); $('#prov-monthly').textContent = eur(v/12); }
 
 /* Brand mark in chat answers and the chat intro */
 $$('.mark-slot').forEach(sl => { sl.outerHTML = MARK; });

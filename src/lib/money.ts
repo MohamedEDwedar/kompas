@@ -1,8 +1,8 @@
 // Amounts in the language's own notation (src/lib/format.ts has the tables and the reasoning): English €1,284.50 / −€12.50,
 // Dutch € 1.284,50 / − € 12,50 (unchanged), Arabic ١٬٢٨٤٫٥٠ يورو / −١٢٫٥٠ يورو. `lang` is required so no caller can fall
 // back to one language's notation by accident; `digits` defaults to the owner's choice (the session's, Arabic's own).
-import { useSession, type Lang, type Digits } from '@/state/session';
-import { formatAmount, formatEuroAmount, formatNumber, splitAmount, resolveDigits, RULES, MINUS, SOURCE, type NumberRules } from './format';
+import { useSession, type Lang, type Digits, type DigitsChoice } from '@/state/session';
+import { formatAmount, formatEuroAmount, formatNumber, splitAmount, resolveDigits, toDigits, RULES, MINUS, SOURCE, type NumberRules } from './format';
 
 export { RULES, MINUS, type NumberRules };
 
@@ -19,6 +19,16 @@ export function formatCents(cents: number, o: { lang: Lang; digits?: Digits; sig
 // through tr() / trStored() later (src/data/repos/analytics.ts's English-source strings): they show it in the language's own.
 export function sourceCents(cents: number, o: { sign?: 'none' | 'plus' | 'auto'; whole?: boolean } = {}): string {
   return formatAmount(cents, { ...o, lang: SOURCE, digits: 'latn' });
+}
+
+// A pre-filled amount field's text: the language's decimal mark and digits, without the currency or grouping, so it reads as
+// typed and parseAmount (src/lib/parseAmount.ts) reads it back — English "3300.00", Dutch "3300,00", Arabic "٣٣٠٠٫٠٠"
+// (the prototype's amountInputText). `digits` is the owner's choice (default: the session's); `whole` drops the cents ("480").
+export function prefillAmount(cents: number, o: { lang: Lang; digits?: DigitsChoice; whole?: boolean }): string {
+  const abs = Math.abs(cents);
+  const num = o.whole ? String(Math.round(abs / 100)) : `${Math.floor(abs / 100)}${RULES[o.lang].decimal}${String(abs % 100).padStart(2, '0')}`;
+  const digits = o.digits === undefined ? currentDigits(o.lang) : resolveDigits(o.lang, o.digits);
+  return (cents < 0 ? '-' : '') + toDigits(num, digits);
 }
 
 // A count or other whole number shown on its own (a badge, a ring's days, an item quantity) in the language's digits and

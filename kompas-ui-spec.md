@@ -287,7 +287,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **CycleSelector** — 44-px pill (`sheet`, `shadow/card`): two 32-px round `paper` buttons (‹ ›) and the cycle label ("24 aug – 23 sep", 14 px 500) between them.
 
-**AmountInput** — large numeric input (`amount‑l`), `€` prefix, decimal keypad, cents optional. Reads what is typed in any convention: `12.50` or `12,50`, thousands grouped either way (`1,284.50`, `1.284,50`), Arabic‑Indic or Persian digits with `٫` and `٬`; a lone `.` or `,` followed by exactly three digits is read by the app language (its group mark groups thousands; its decimal mark would give three decimals, so the field waits for a correction). `src/lib/parseAmount.ts`. Used in Check, Wish, Cash, and all edit sheets.
+**AmountInput** — large numeric input (`amount‑l`), `€` prefix, decimal keypad, cents optional. Reads what is typed in any convention: `12.50` or `12,50`, thousands grouped either way (`1,284.50`, `1.284,50`), Arabic‑Indic or Persian digits with `٫` and `٬`; a lone `.` or `,` followed by exactly three digits is read by the app language (its group mark groups thousands; its decimal mark would give three decimals, so the field waits for a correction). `src/lib/parseAmount.ts`. A pre-filled value is in the owner's notation without the currency or grouping (`3300.00` / `3300,00` / `٣٣٠٠٫٠٠` with the digits setting; `prefillAmount`, the prototype's `amountInputText`), so it reads back as typed. Used in Check, Wish, Cash, and all edit sheets.
 
 **CategoryPicker** — sheet with search field and grouped list (Inkomen / Vaste lasten / Variabel / Sparen / Overboeking); selecting shows a one‑line note "Ook toepassen op 14 eerdere transacties van Albert Heijn" with a toggle (default on).
 

@@ -13,6 +13,7 @@ import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
 import { t, trStored } from '@/i18n';
+import { prefillAmount } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
@@ -33,7 +34,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const amountText = amountTextProp ?? (demo ? '80' : '');
+  const amountText = amountTextProp ?? (demo ? prefillAmount(8000, { lang, whole: true }) : '');
   const { closeSheet, openSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();

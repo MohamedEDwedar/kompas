@@ -808,7 +808,9 @@ Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the sa
   by exactly three digits (`1.284`, `1,284`) is read by the app language. Its group mark groups thousands: English
   and Arabic `,`, Dutch `.`. Its decimal mark would give three decimals, which is not an amount, so the field stays
   empty (null) rather than guess. Arabic reads Latin marks as English does. More than two decimals, letters or broken
-  groups are refused, never rounded. A seeded value keeps the prototype's input notation (`3300,00`); the placeholder
-  follows the language.
+  groups are refused, never rounded. A pre-filled value is in the owner's notation without the currency or grouping
+  (`prefillAmount`: English `3300.00`, Dutch `3300,00` as before, Arabic `٣٣٠٠٫٠٠` with the digits setting; the
+  prototype's `amountInputText` shows the same), so `parseAmount` reads it back unchanged; the placeholder follows the
+  language too. Ungrouped in English as well, so a pre-filled value reads the same way as one typed.
 - **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
   (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).

@@ -13,7 +13,7 @@ import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 import { labelIdOf } from '@/i18n/keyIds';
 import { paymentSeenFor } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
+import { formatCents, prefillAmount } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { useAssignPurchase } from '@/hooks/useLiabilityWrites';
 import { log } from '@/lib/log';
@@ -22,9 +22,6 @@ import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
-// The amount field's seed text in AmountInput's own input notation (a decimal comma, as the prototype's amount inputs in
-// every language), not a displayed amount.
-const asText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 export interface PurchaseAssignProps { liabilityId: number | null; label: string; amountCents: number; date: string }
 // Opened without props (the `?sheet=` link the visual gate uses): the prototype's own demo row.
@@ -68,7 +65,7 @@ export function PurchaseAssign({ liabilityId = DEMO_ROW.liabilityId, label = DEM
       {error.shop ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error.shop}</Txt> : null}
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('purchase-amount', lang)}</Txt>
-        <AmountInput label={t('purchase-amount', lang)} valueCents={amountCents} initialText={asText(seenCents)} onChange={(c) => { setAmountCents(c); setError({}); }} />
+        <AmountInput label={t('purchase-amount', lang)} valueCents={amountCents} initialText={prefillAmount(seenCents, { lang })} onChange={(c) => { setAmountCents(c); setError({}); }} />
         {error.amount ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error.amount}</Txt> : null}
       </View>
       <FieldShell label={t('plan', lang)}>

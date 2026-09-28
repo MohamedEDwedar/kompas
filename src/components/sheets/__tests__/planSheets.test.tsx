@@ -64,7 +64,7 @@ test('ProvisionEdit saves the yearly amount; the monthly set-aside follows live'
 test('GoalEdit saves target, per month and a "juni 2027" deadline as a date', async () => {
   const edit = { id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 };
   const { getByText, getByDisplayValue, getByTestId } = await renderSheet(<GoalEdit edit={edit} />);
-  await fireEvent.changeText(getByDisplayValue('1550,00'), '2000');
+  await fireEvent.changeText(getByDisplayValue('1550.00'), '2000');
   await fireEvent.changeText(getByTestId('goal-deadline-input'), 'juni 2027');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveGoal).toHaveBeenCalledWith({ id: 9, label: 'Buffer', targetCents: 200000, monthlyContributionCents: 24500, deadline: '2027-06-01', manualBalanceCents: 0 });
