@@ -20,17 +20,17 @@ usually points there.
 | #24 | Side navigation drawer, TypeSafe Jev mail check, Te doen screen and task sheet, two AI choices in Settings |
 | #25 | Backups include the receipt photos in year folders (they were skipped) |
 | #26 | English first: English source, full Dutch and Arabic, numbers/amounts/dates per language, AGENTS §6 and §7 |
+| #27 | Winkels (stores): store identity across every source, no preset lists, AI names/labels/insight, list + detail + rename/merge/split, privacy for private names (plan Tasks 1–10 complete) |
 
 ## In progress (being finished and merged now)
 | Branch | Plan | State |
 |---|---|---|
 | `claude/perf-a` | Performance A (audit findings, AGENTS §7) | Done: indexes, per-write/per-sync query refresh, keyset pages + SQL search + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), Today 11 statements (was 52) and the Outstanding bar fix (paid-off purchases no longer shown), shared cached Insights input, batched rollover, re-render selectors. Finishing: the permanent perf test suite (5-year seed, budgets, query-plan and render guards), gate. |
-| `claude/stores` → `claude/stores-ui` | Winkels (`docs/superpowers/plans/2026-09-27-stores.md`) | Backend Tasks 1–6 done (store identity tables, no preset lists, aliases, one purchase per store across sources, Jev store checks, insight, chat tool, privacy for private names, payee type per IBAN). UI Tasks 7–9 done (list, detail, rename/merge/split). Finishing: Task 10 docs, visual check, gate. Merges as one PR (`claude/stores-ui` contains `claude/stores`). |
 
 ## Parked (built, not merged; pick up later)
 | Branch | What | What is left |
 |---|---|---|
-| `claude/jev-everywhere` | Jev everywhere (`docs/superpowers/plans/2026-09-27-jev-everywhere.md`) **plus the central classifier layer** (`src/integrations/classifier/`, Jev behind one neutral interface; requests byte-identical). Done: Task 0 (layer), 1 (eval harness), 2 (recurring), 4 (receipt products), 6 (payment method, refunds, wishes), 7 (sender discovery, subcategories), 8 (tone guard, chat routing), privacy fixes. | Merge `main` in (after stores). Migrate the stores' `storeAi`/`storeQuestions` onto `classify()`. Task 3 (invoice → fixed cost), Task 5 (payments ↔ orders, uses the stores payee type), the deferred strings (Inbox questions `payment_method_question`, `refund_match_question`, `wish_match_question`; Diagnose labels for recurringKind, paymentMethod/refundMatch, wishMatch, senderDiscovery), Task 9 (thresholds from live evals, docs). Categorise should apply the stores' `maySendName` to transfer-named keys. |
+| `claude/jev-everywhere` | Jev everywhere (`docs/superpowers/plans/2026-09-27-jev-everywhere.md`) **plus the central classifier layer** (`src/integrations/classifier/`, Jev behind one neutral interface; requests byte-identical). Done: Task 0 (layer), 1 (eval harness), 2 (recurring), 4 (receipt products), 6 (payment method, refunds, wishes), 7 (sender discovery, subcategories), 8 (tone guard, chat routing), privacy fixes. | Merge `main` in (stores is merged, #27). Migrate the stores' `storeAi`/`storeQuestions` onto `classify()`. Task 3 (invoice → fixed cost), Task 5 (payments ↔ orders, uses the stores payee type), the deferred strings (Inbox questions `payment_method_question`, `refund_match_question`, `wish_match_question`; Diagnose labels for recurringKind, paymentMethod/refundMatch, wishMatch, senderDiscovery), Task 9 (thresholds from live evals, docs). Categorise should apply the stores' `maySendName` to transfer-named keys. |
 | `claude/model-layer` | Central AI model layer (`src/integrations/model/`, one `generate()`, provider adapters; requests byte-identical; settings unchanged). | Merge after `claude/jev-everywhere` (both touch route/categorise/receipts). Migrate `storeInsight` onto `generate()`. Update `kompas-phone-spec.md`'s architecture sketch. |
 
 ## Not started (decided order)
