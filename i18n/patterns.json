@@ -1613,5 +1613,10 @@
     "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
     "nl": "$1 · foto",
     "ar": "$1 · صورة"
+  },
+  {
+    "source": "/^Fast sorting \\((.+)\\)$/",
+    "nl": "Snel sorteren ($1)",
+    "ar": "فرز سريع ($1)"
   }
 ]

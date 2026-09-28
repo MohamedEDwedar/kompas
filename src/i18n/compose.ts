@@ -606,6 +606,9 @@ export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((
 export const tasksDone = (n: number, lang?: Lang) => tr(`Done (${n})`, lang);
 // Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
 export const isPayLater = (payee: string, lang: Lang) => verbatim('Is VALUE a pay-later provider?', payee, lang);
+// Settings → AI's classifier section ("Fast sorting (TypeSafe Jev)"): the classifier's name (config/classifier.json
+// `displayName`) is a proper name and goes in verbatim, so another provider needs no new string.
+export const fastSorting = (classifierName: string, lang?: Lang) => verbatim('Fast sorting (VALUE)', classifierName, lang);
 /** `day` is an English day label ("2 Sep"); the token pass translates the month. */
 export const settledAgainst = (day: string, lang?: Lang) => tr(`Offset against the purchase of ${day}.`, lang);
 
