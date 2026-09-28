@@ -26,6 +26,8 @@ import { changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKi
 import { BAND_ACT, TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
+import { setPurchaseStatus } from '@/data/repos/purchases';
+import { checkPaymentMethods } from './methodCheck';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
@@ -189,11 +191,22 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     }
     message ??= await body();
     let purchaseId: number | null = null;
-    for (const e of await extract(db, message, cls, opts)) {
-      if (e.kind === 'refund') await applyRefund(db, e, now);
+    const extracted = await extract(db, message, cls, opts);
+    // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
+    const methods = await checkPaymentMethods(db, message, extracted, opts);
+    for (const [i, x] of extracted.entries()) {
+      const check = methods.get(i);
+      const e = check ? { ...x, payment_method: check.method } : x;
+      if (e.kind === 'refund') await applyRefund(db, e, now, { jevFetch: opts.triageFetch });
       else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
       else {
         purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
+        if (check?.review) {
+          // Jev and the model disagree about a debt: the purchase waits for the owner and no debt is made.
+          await setPurchaseStatus(db, purchaseId, 'needs_review');
+          stored++;
+          continue;
+        }
         // A purchase paid with Klarna, Riverty or in3 lands on that provider's liability (Task 7).
         const bnpl = liabilitySources.forPaymentMethod(e.payment_method);
         if (opts.onBnpl) await opts.onBnpl(db, purchaseId, e);

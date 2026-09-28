@@ -1,0 +1,110 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedTaxonomyAndRules } from '@/data/seed';
+import { getPurchase, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { alerts, llmCalls } from '@/data/schema';
+import { JEV_TASKS } from '@/integrations/ai/route';
+import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import type { Extraction } from '../extract';
+import { applyRefund } from '../match';
+
+// M4 (Jev everywhere, spec §3): a refund mail without an order number. Today's rule (same shop, same amount, 60
+// days) stays the fast path; when it finds nothing, Jev chooses among the live purchases of the last 60 days
+// (≥ 0.80 applied; below, nothing). The refund arithmetic is unchanged. Mail check on (consent) and a key only.
+let mockKey: string | null = 'ts-key';
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKey : 'sk') }));
+beforeEach(() => { mockKey = 'ts-key'; });
+
+const NOW = new Date('2026-09-20T10:00:00Z');
+const refund = (o: Partial<Extraction> = {}): Extraction => ({ kind: 'refund', merchant: 'Zalando', order_id: null, purchased_at: '2026-09-18', total_cents: 3000, currency: 'EUR', payment_method: 'unknown', items: [{ name: 'Sneakers maat 42', qty: 1, line_total_cents: 3000 }], bnpl: null, subscription: null, refund_of_order_id: null, confidence: 0.9, ...o });
+
+async function setup(opts: { check?: boolean } = {}) {
+  const { db } = makeTestDb();
+  await seedTaxonomyAndRules(db);
+  if (opts.check !== false) await setSetting(db, 'mailTriage', true);
+  const purchase = (o: Partial<PurchaseInput>) => insertPurchase(db, {
+    source: 'mail', merchant: 'Zalando', merchantKey: 'name:ZALANDO', orderId: null, purchasedAt: '2026-09-03', totalCents: 8995,
+    paymentMethod: 'ideal', categoryId: null, messageRef: 'gmail_api:1:m1', rawJson: null, dedupeHash: `mail:${Math.random()}`, items: [{ name: 'Sneakers maat 42', qty: 1, lineTotalCents: 8995 }], ...o,
+  }, NOW);
+  const zalando = await purchase({});
+  const bol = await purchase({ merchant: 'bol.com', merchantKey: 'name:BOL.COM', totalCents: 2499, purchasedAt: '2026-09-10', items: [{ name: 'Boek', qty: 1, lineTotalCents: 2499 }] });
+  return { db, zalando, bol, purchase };
+}
+const pickPurchase = (id: number | 'none', confidence: number): Pick => (qid) => (qid === 'refund' ? { choice: id === 'none' ? 'none' : `p${id}`, confidence } : undefined);
+
+test('a partial refund without an order number is matched by Choice: the pending purchase counts less', async () => {
+  const { db, zalando } = await setup();
+  const sent: any[] = [];
+  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase(zalando, 0.9), sent) });
+  expect(await getPurchase(db, zalando)).toMatchObject({ status: 'pending', totalCents: 5995 });
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_received']);
+  // The state is the refund; the options are the live purchases (shop, date, total, items) and `none`.
+  expect(sent[0].state).toEqual({ refund: { merchant: 'Zalando', total: 30, date: '2026-09-18', items: ['Sneakers maat 42'] } });
+  expect(sent[0].questions.refund.criteria[`p${zalando}`]).toEqual({ merchant: 'Zalando', date: '2026-09-03', total: 89.95, items: ['Sneakers maat 42'] });
+  expect(Object.keys(sent[0].questions.refund.criteria).pop()).toBe('none');
+  expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['refundMatch', 'refundMatch.jev@v1']]);
+  expect(JEV_TASKS).toContain('refundMatch');
+});
+
+test.each([
+  [0.8, 5995],
+  [0.79, 8995],
+  [0.5, 8995],
+  [0.49, 8995],
+] as const)('band edge %s: the purchase counts %s', async (confidence, left) => {
+  const { db, zalando } = await setup();
+  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase(zalando, confidence), []) });
+  expect((await getPurchase(db, zalando))!.totalCents).toBe(left);
+});
+
+test('`none` at any confidence changes nothing', async () => {
+  const { db, zalando } = await setup();
+  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.95), []) });
+  expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+  expect(await db.select().from(alerts)).toEqual([]);
+});
+
+test('today\'s rule (same shop and amount) stays the fast path: no Jev call', async () => {
+  const { db, bol } = await setup();
+  const sent: any[] = [];
+  await applyRefund(db, refund({ merchant: 'bol.com', total_cents: 2499 }), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.95), sent) });
+  expect(sent).toEqual([]);
+  expect((await getPurchase(db, bol))!.status).toBe('refunded');
+});
+
+test('only purchases of the last 60 days before the refund are offered', async () => {
+  const { db, purchase } = await setup();
+  const old = await purchase({ purchasedAt: '2026-07-01' });
+  const sent: any[] = [];
+  await applyRefund(db, refund(), NOW, { jevFetch: jevFetch(pickPurchase('none', 0.9), sent) });
+  expect(Object.keys(sent[0].questions.refund.criteria)).not.toContain(`p${old}`);
+  expect(Object.keys(sent[0].questions.refund.criteria)).toHaveLength(3);
+});
+
+describe('without Jev: today\'s behaviour', () => {
+  const never = (async () => { throw new Error('Jev must not be called'); }) as unknown as typeof fetch;
+  test('no key: nothing matches the partial refund, nothing is sent', async () => {
+    mockKey = null;
+    const { db, zalando } = await setup();
+    await applyRefund(db, refund(), NOW, { jevFetch: never });
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+    expect(await db.select().from(llmCalls)).toEqual([]);
+  });
+
+  test('mail check off: no call', async () => {
+    const { db, zalando } = await setup({ check: false });
+    await applyRefund(db, refund(), NOW, { jevFetch: never });
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+  });
+
+  test.each(['network', 401] as const)('Jev %s: nothing matches, as today', async (failure) => {
+    const { db, zalando } = await setup();
+    const f = (async () => {
+      if (failure === 'network') throw new Error('offline');
+      return { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await applyRefund(db, refund(), NOW, { jevFetch: f });
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+    expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
+  });
+});

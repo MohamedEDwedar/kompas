@@ -88,7 +88,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   }
   // Phase 6b: a debit that pays a parked wish closes it (§15.5).
   try {
-    out.wishesBought = await matchWishes(db, ids, getClock()());
+    out.wishesBought = await matchWishes(db, ids, getClock()(), opts);
   } catch (e) {
     log.error('matchWishes failed', String(e));
   }

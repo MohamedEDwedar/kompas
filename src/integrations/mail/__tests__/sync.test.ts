@@ -338,7 +338,8 @@ describe('mail triage', () => {
     const { provider, read } = mailbox([bol, news], ['bol-order']);
     const j = jev();
     expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()), triageFetch: j.f })).toMatchObject({ stored: 1 });
-    expect(j.states).toHaveLength(0);
+    // No triage call; the approved order's payment-method check (M3, state without `today`) is not triage.
+    expect(j.states.filter((s) => 'today' in s)).toHaveLength(0);
     expect(read).toEqual(['bol-order']);
     expect(await rows(db)).toEqual([{ id: 'bol-order', triaged: true, tries: 0 }, { id: 'news', triaged: true, tries: 0 }]);
   });
