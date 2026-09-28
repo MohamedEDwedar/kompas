@@ -8,6 +8,7 @@ import { postProcessNew } from '@/services/sync/postProcess';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
+import { optimizeDb } from '@/data/optimize';
 
 export type ImportProgress =
   | { stage: 'reading' }
@@ -93,6 +94,8 @@ export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: Im
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: 0, skippedLlm: 'error' });
   }
+  // Performance A: the planner's statistics after a big insert (a five-year import is ~20 000 rows).
+  if (newCount) await optimizeDb(db);
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
   await maybeBackup(db, getClock()());
 }

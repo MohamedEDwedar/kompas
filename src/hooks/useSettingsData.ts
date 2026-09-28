@@ -4,7 +4,6 @@
 // builders in useSettingsDemo.ts keep the prototype's fixture values there.
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { getSetting } from '@/data/repos/settings';
 import { countUnlinkedAccounts, listBankConnections, type BankConnectionRow } from '@/data/repos/banks';
 import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
@@ -14,6 +13,8 @@ import { and, count, eq, gte, lte } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
+import { getSettings } from '@/data/repos/today';
 
 export type AiTask = 'categorise' | 'receiptVision' | 'itemKinds' | 'explain' | 'chat';
 export const AI_TASKS: AiTask[] = ['categorise', 'receiptVision', 'itemKinds', 'explain', 'chat'];
@@ -47,22 +48,17 @@ async function mailState(db: Db, cycle: { start: string; end: string }) {
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
-  const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+  // Performance A: every setting the screens read, in one statement (it was one per key).
+  const st = await getSettings(db, ['payday', 'notifications.quiet', 'notifications.kinds', 'ai.default', 'backup.folderUri', 'backup.passphraseSet', 'backup.includeImages', 'backup.lastAt', 'backup.lastBytes', ...AI_TASKS.map((task) => `ai.${task}`)]);
+  const get = <T,>(key: string) => (st.get(key) ?? null) as T | null;
+  const payday = get<number>('payday') ?? 1;
   const cycle = cycleFor(payday, now);
-  const [quiet, notificationKinds, connections, unlinkedAccounts, photoReceipts, aiDefault, folderUri, passphraseSet, includeImages, lastAt, lastBytes, ...aiTasks] = await Promise.all([
-    getSetting<{ from: string; to: string }>(db, 'notifications.quiet'),
-    getSetting<Record<string, boolean>>(db, 'notifications.kinds'),
-    listBankConnections(db),
-    countUnlinkedAccounts(db),
-    countReceiptsSince(db, 'photo', cycle.start),
-    getSetting<AiTaskConfig>(db, 'ai.default'),
-    getSetting<string>(db, 'backup.folderUri'),
-    getSetting<boolean>(db, 'backup.passphraseSet'),
-    getSetting<boolean>(db, 'backup.includeImages'),
-    getSetting<string>(db, 'backup.lastAt'),
-    getSetting<number>(db, 'backup.lastBytes'),
-    ...AI_TASKS.map((task) => getSetting<AiTaskConfig>(db, `ai.${task}`)),
-  ]);
+  const [connections, unlinkedAccounts, photoReceipts] = await Promise.all([listBankConnections(db), countUnlinkedAccounts(db), countReceiptsSince(db, 'photo', cycle.start)]);
+  const quiet = get<{ from: string; to: string }>('notifications.quiet');
+  const notificationKinds = get<Record<string, boolean>>('notifications.kinds');
+  const aiDefault = get<AiTaskConfig>('ai.default');
+  const [folderUri, passphraseSet, includeImages, lastAt, lastBytes] = [get<string>('backup.folderUri'), get<boolean>('backup.passphraseSet'), get<boolean>('backup.includeImages'), get<string>('backup.lastAt'), get<number>('backup.lastBytes')];
+  const aiTasks = AI_TASKS.map((task) => get<AiTaskConfig>(`ai.${task}`));
   // Vision needs its own model (Phase 1 Task 5: `ai.default` fills the text tasks only).
   const ai = Object.fromEntries(
     AI_TASKS.map((task, i) => [task, (aiTasks[i] as AiTaskConfig | null) ?? (task === 'receiptVision' ? null : (aiDefault as AiTaskConfig | null))]),
@@ -91,6 +87,6 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
 export function useSettingsSnapshot(): SettingsSnapshot | undefined {
   const demo = useSession((s) => s.demo);
   const now = useClock();
-  const q = useQuery({ queryKey: ['settings-snapshot', demo], enabled: !demo, queryFn: () => loadSettingsSnapshot(getDb(), now) });
+  const q = useQuery({ queryKey: [qk.settingsSnapshot, demo], enabled: !demo, queryFn: () => loadSettingsSnapshot(getDb(), now) });
   return demo ? undefined : q.data;
 }

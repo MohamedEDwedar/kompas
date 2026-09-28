@@ -44,7 +44,8 @@ export function TransactionDetail({ id }: { id: string }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet, showToast: toast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const toast = useOverlay((s) => s.showToast);
   // Outside demo the plain row's "mark as" actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const settleMut = useSettlePurchase();

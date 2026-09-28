@@ -17,6 +17,7 @@ import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import type { ScanStep } from '@/services/receipts/ReceiptPipeline';
+import { invalidate } from '@/hooks/queryKeys';
 
 const ORDER: ScanStep[] = ['reading', 'classifying', 'linking'];
 const LABEL: Record<ScanStep, string> = { reading: 'reading-receipt', classifying: 'classifying-items', linking: 'linking-to-transaction' };
@@ -35,7 +36,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
   const flow = useScanFlow();
   const client = useQueryClient();
   const manual = useManualReceipt();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const failed = live ? flow.phase === 'failed' : failedProp;
   // Leaving this screen ends the processing/failed state; session.state only changes when the URL
   // carries ?state=, so a plain push would land back on this screen (final review #2).
@@ -44,7 +45,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
   const reviewId = live && flow.phase === 'review' ? flow.receiptId : null;
   useEffect(() => {
     if (reviewId == null) return;
-    void client.invalidateQueries();
+    void invalidate(client, 'scan');
     flow.reset();
     router.replace(`/scan/review/${reviewId}`);
   }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -5,24 +5,32 @@ import { answerPayLater } from '@/data/repos/rules';
 import { muteFor24h } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
 import { requestReschedule } from '@/services/notifications/Scheduler';
+import { invalidate, qk } from './queryKeys';
+import { markReadInCache } from './useInbox';
 
 // Inbox writes (Phase 6a Task 9): a pressed alert is read; a long press mutes non-critical notifications 24 h.
 export function useAcknowledgeAlert() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => acknowledge(getDb(), id, new Date()),
-    onSuccess: () => { void client.invalidateQueries({ queryKey: ['inbox'] }); void client.invalidateQueries({ queryKey: ['inboxUnread'] }); },
+    // Performance A: the row turns read in the cached pages (it moves under "Earlier"); only the counts refetch.
+    onSuccess: (_r, id) => {
+      markReadInCache(client, id);
+      void invalidate(client, 'acknowledgeAlert', [qk.inbox]);
+    },
   });
 }
 
 export function useMuteNotifications() {
   const now = useClock();
+  const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
       const until = await muteFor24h(getDb(), now);
       requestReschedule(getDb);
       return until;
     },
+    onSuccess: () => { void invalidate(client, 'muteNotifications'); },
   });
 }
 
@@ -32,6 +40,6 @@ export function useAnswerPayLater() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { alertId: number; yes: boolean }) => answerPayLater(getDb(), v.alertId, v.yes, new Date()),
-    onSuccess: () => client.invalidateQueries(),
+    onSuccess: () => invalidate(client, 'answerPayLater'),
   });
 }

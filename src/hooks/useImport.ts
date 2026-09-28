@@ -3,6 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { importCamtFiles, type ImportProgress } from '@/services/import/importCamt';
+import { invalidate } from './queryKeys';
 
 // Settings → Import outside demo: pick one or more CAMT.053 files (XML, or anything when the file manager
 // reports no type), import them and let every screen refetch.
@@ -19,7 +20,7 @@ export function useImport(): { progress: ImportProgress | null; pick(): Promise<
     }
     if (res.canceled || !res.assets.length) return;
     await importCamtFiles(getDb(), res.assets.map((a) => a.uri), setProgress);
-    await client.invalidateQueries();
+    await invalidate(client, 'import');
   }, [client]);
   return { progress, pick };
 }

@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, like, lt } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
 import { setSetting } from './settings';
@@ -288,8 +288,16 @@ export async function applyBudgetLimits(db: Db, changes: { key: string; limitCen
 export async function linkRecurringTransactions(db: Db): Promise<number> {
   let n = 0;
   const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey, amountCents: commitments.amountCents }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
+  // Performance A: every sync runs this. One probe finds the merchants that still have rows to link (by the
+  // merchant-key index); only those are written (it was an UPDATE per fixed cost and income, every sync).
+  const keys = [...new Set([...fixed, ...incomes].map((x) => x.key).filter((k): k is string => !!k))];
+  if (!keys.length) return 0;
+  const waiting = new Set((await db.selectDistinct({ key: transactions.merchantKey }).from(transactions).where(and(inArray(transactions.merchantKey, keys),
+    or(and(lt(transactions.amountCents, 0), isNull(transactions.commitmentId)), and(gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId)))))).map((r) => r.key));
+  if (!waiting.size) return 0;
   const byKey = new Map<string, typeof fixed>();
-  for (const c of fixed) if (c.key) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
+  for (const c of fixed) if (c.key && waiting.has(c.key)) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
   for (const [key, cs] of byKey) {
     const open = and(eq(transactions.merchantKey, key), lt(transactions.amountCents, 0), isNull(transactions.commitmentId));
     if (cs.length === 1) {
@@ -303,9 +311,8 @@ export async function linkRecurringTransactions(db: Db): Promise<number> {
       n++;
     }
   }
-  const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   for (const s of incomes) {
-    if (!s.key) continue;
+    if (!s.key || !waiting.has(s.key)) continue;
     const rows = await db.update(transactions).set({ incomeSourceId: s.id }).where(and(eq(transactions.merchantKey, s.key), gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId))).returning({ id: transactions.id });
     n += rows.length;
   }

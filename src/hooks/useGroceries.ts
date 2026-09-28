@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
@@ -12,6 +12,8 @@ import { paceStatus, type PaceStatus } from '@/engine/budget';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
+import { analyticsInput } from './analyticsInput';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface GroceriesRow {
@@ -74,13 +76,15 @@ export function useGroceries() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const client = useQueryClient();
   return useQuery({
-    queryKey: ['groceries', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.groceries, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GroceriesModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
+      const stored = await getSetting<number>(db, 'payday');
+      const cycle = cycleFor(stored ?? 1, now);
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo, input), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
       return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples };
     },
   });

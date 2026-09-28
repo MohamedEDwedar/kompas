@@ -7,6 +7,7 @@ import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow, pendingContext } from './useTransactions';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // Detail screens hand-pick a bigger avatar mark instead of running the list's initials() truncate-at-·
@@ -48,7 +49,7 @@ export function useTransaction(idOrHash: string | number) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['transaction', demo, state, lang, idOrHash], meta: FORMATTED,
+    queryKey: [qk.transaction, demo, state, lang, idOrHash], meta: FORMATTED,
     queryFn: async (): Promise<TxDetailModel | null> => {
       const db = getDb();
       const asNumber = Number(idOrHash);

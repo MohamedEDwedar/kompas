@@ -15,7 +15,7 @@ export function BankCallback({ code, state, error }: { code?: string; state?: st
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const { complete } = useBankActions();
   useEffect(() => {
     const q = [['code', code], ['state', state], ['error', error]].filter(([, v]) => v != null).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');

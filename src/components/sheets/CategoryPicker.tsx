@@ -49,7 +49,9 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
   const selectedKey = selectedKeyProp === undefined ? (demo ? 'boodschappen' : null) : selectedKeyProp;
   const applyCount = applyCountProp ?? (demo ? 14 : 0);
   const { color } = useTheme();
-  const { closeSheet, hideToast, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const hideToast = useOverlay((s) => s.hideToast);
+  const toast = useOverlay((s) => s.showToast);
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: categories } = useCategories();
@@ -146,7 +148,7 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
 // open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
 // own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
 export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
   return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? 'kleding' : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
 }

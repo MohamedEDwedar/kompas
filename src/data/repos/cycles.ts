@@ -4,11 +4,13 @@ import { cycles } from '../schema';
 import type { Cycle } from '@/engine/cycle';
 import type { CycleSummary } from '@/engine/cycleClose';
 
-// One `cycles` row per cycle start (unique index); closed rows keep their summary.
-export async function ensureCurrentCycle(db: Db, cycle: Cycle, expectedIncomeCents: number): Promise<{ id: number }> {
+// One `cycles` row per cycle start (unique index); closed rows keep their summary. `expectedIncomeCents` is worked out
+// only when the row is new (Performance A: the rollover ran the cycle's engine inputs on every sync for it).
+export async function ensureCurrentCycle(db: Db, cycle: Cycle, expectedIncomeCents: number | (() => Promise<number>)): Promise<{ id: number }> {
   const [row] = await db.select({ id: cycles.id }).from(cycles).where(eq(cycles.startDate, cycle.start));
   if (row) return row;
-  const [ins] = await db.insert(cycles).values({ startDate: cycle.start, endDate: cycle.end, expectedIncomeCents, closed: 0 }).returning({ id: cycles.id });
+  const expected = typeof expectedIncomeCents === 'number' ? expectedIncomeCents : await expectedIncomeCents();
+  const [ins] = await db.insert(cycles).values({ startDate: cycle.start, endDate: cycle.end, expectedIncomeCents: expected, closed: 0 }).returning({ id: cycles.id });
   return ins;
 }
 

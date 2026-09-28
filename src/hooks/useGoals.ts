@@ -7,6 +7,7 @@ import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface GoalsModel {
@@ -52,7 +53,7 @@ export function useGoals() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['goals', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.goals, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GoalsModel> => {
       const goals = await listGoals(getDb());
       return buildGoals({ now, lang, goals });

@@ -1,9 +1,24 @@
+import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { amsterdamStamp } from '@/lib/dates';
 import { buildAlertContext } from './context';
 import { evaluate } from './evaluate';
+
+// Performance A: the rules are pure in the database and the clock. A sync that finds the database as the last
+// evaluation left it (SQLite's total_changes() on the connection: no row written since, by anyone) within the same
+// Amsterdam hour would raise nothing new, so it does not build the context again (~30 reads). Any write, a new hour or
+// new transactions from this sync run it as before.
+const lastRun = new WeakMap<Db, { changes: number; hour: string }>();
+const totalChanges = async (db: Db) => Number((await db.values<[number]>(sql`select total_changes()`))[0]?.[0] ?? -1);
 
 // The sync's alert step (phone spec §12.1: every alert is evaluated at sync). Phase 5 introduced this entry point;
 // Phase 6a builds the rule context and runs the pure rules (rules.ts). Returns how many alerts were new.
 export async function evaluateAlerts(db: Db, now: Date, extras: { newTransactionIds: number[] } = { newTransactionIds: [] }): Promise<number> {
-  return (await evaluate(db, await buildAlertContext(db, now, extras))).inserted;
+  const hour = amsterdamStamp(now).slice(0, 13);
+  const before = await totalChanges(db);
+  const last = lastRun.get(db);
+  if (!extras.newTransactionIds.length && last && last.changes === before && last.hour === hour) return 0;
+  const inserted = (await evaluate(db, await buildAlertContext(db, now, extras))).inserted;
+  lastRun.set(db, { changes: await totalChanges(db), hour });
+  return inserted;
 }

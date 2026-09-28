@@ -6,12 +6,13 @@ import { addPurchase, assignUnknownPurchase, setBalance } from '@/data/repos/lia
 import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
+import { invalidate } from './queryKeys';
 
 // Phase 4: Saldo aanpassen and Aankoop toevoegen. A liability moves Plan, Today's Openstaand and (for a
-// purchase) the spend, so every write refetches everything.
+// purchase) the spend: the queries reading plan and transactions refetch (Performance A).
 function useLiabilityWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(getDb(), v), onSuccess: () => client.invalidateQueries() });
+  return useMutation({ mutationFn: (v: V) => fn(getDb(), v), onSuccess: () => invalidate(client, 'liabilityEdit') });
 }
 
 export const useSetBalance = () =>

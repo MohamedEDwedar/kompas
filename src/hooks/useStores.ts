@@ -3,6 +3,7 @@
 // data change, never in a row's render (AGENTS.md §7). The demo shows the prototype's eight made-up stores.
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { qk } from './queryKeys';
 import { getDb, type Db } from '@/data/db';
 import { getSetting } from '@/data/repos/settings';
 import { listSalaryDates } from '@/data/repos/engineInputs';
@@ -61,7 +62,7 @@ export function useStores(sort: StoreSort, query: string): StoreRowView[] | unde
   const lang = useSession((s) => s.lang);
   const now = useClock();
   const q = useQuery({
-    queryKey: ['stores', demo, lang, sort, query], meta: FORMATTED, enabled: !demo, placeholderData: keepPreviousData,
+    queryKey: [qk.stores, demo, lang, sort, query], meta: FORMATTED, enabled: !demo, placeholderData: keepPreviousData,
     queryFn: () => loadStoreRows(getDb(), now, sort, query, lang),
   });
   const demoRows = useMemo(

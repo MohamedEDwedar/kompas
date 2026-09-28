@@ -47,3 +47,26 @@ test('a merchant rule decides the suggested category; a dismissed merchant is no
   expect(await detectRecurringCandidates(db, now)).toEqual({ inserted: 0, updated: 1 });
   expect((await listCandidates(db, false)).map((c) => c.kind)).toEqual(['income']);
 });
+
+// Performance A: after a sync only the merchants with new rows (and the income merchants, for the main-income role)
+// are looked at again, each over its whole history; the confirm queue ends up as a full rescan leaves it.
+test("a sync's new rows: the same candidates as a rescan of everything, from the new merchants' rows only", async () => {
+  const full = await imported();
+  const part = await imported();
+  await detectRecurringCandidates(full, now);
+  await detectRecurringCandidates(part, now);
+  const add = async (db: Awaited<ReturnType<typeof imported>>) => {
+    const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+    const rows: NewTransaction[] = [...monthly('name:NEWSTREAM', 1299, 3, 3), ...monthly('name:ZIGGO', 5400, 10, 1)].map((t, i) => ({
+      accountId, bookingDate: t.bookingDate, valueDate: t.bookingDate, amountCents: t.amountCents, currency: 'EUR', counterpartyName: t.displayName, counterpartyIban: null,
+      descriptionRaw: t.displayName, merchantKey: t.merchantKey, displayName: t.displayName, source: 'camt', externalRef: null, dedupeHash: `new${i}`, needsReview: 0, createdAt: '2026-09-13T00:00:00.000Z',
+    }));
+    return (await insertTransactions(db, rows)).inserted;
+  };
+  await add(full);
+  const ids = await add(part);
+  await detectRecurringCandidates(full, now);
+  expect((await detectRecurringCandidates(part, now, ids)).inserted).toBe(1);
+  expect(await listCandidates(part, false)).toEqual(await listCandidates(full, false));
+  expect(await detectRecurringCandidates(part, now, [])).toEqual({ inserted: 0, updated: 0 });
+});

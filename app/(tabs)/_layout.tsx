@@ -10,9 +10,11 @@ import { HIDDEN_ROUTES, TabBar } from '@/components/TabBar';
 // The hidden routes and the tab each one shows active come from HIDDEN_ROUTES (TabBar.tsx). Settings (D3
 // ruling 7) is one of them: a hidden nested Stack with Today active; only settings/receipts/login/[source]
 // (the WebView login, `no-tabs` in the prototype) hides the bar itself, dynamically.
+// Performance A: every tab stays mounted once visited; `freezeOnBlur` (react-native-screens' Freeze) keeps a hidden tab
+// from re-rendering on every store or query change until it is shown again.
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
+    <Tabs screenOptions={{ headerShown: false, freezeOnBlur: true }} tabBar={(props) => <TabBar {...props} />}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="transactions" />
       <Tabs.Screen name="scan" options={{ tabBarStyle: { display: 'none' } }} />

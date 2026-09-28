@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { memo, useContext } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { MoneyText } from './MoneyText';
+import { LtrText } from './primitives/LtrText';
 import { ListSeparatorContext } from './List';
 import { useTheme } from '@/lib/theme';
 import { t } from '@/i18n';
@@ -23,9 +24,14 @@ export interface TxRowModel {
   categoryKey: string | null;
   categoryLabel: string | null;
   commitmentLabel: string | null;
+  // Performance A: the display strings mapTxRow makes once per data change ("fixed cost Rent", "−€67.42"); a
+  // row built without them (tests, previews) formats in render as before.
+  commitmentText?: string | null;
+  amountText?: string;
   amountCents: number;
   income: boolean;
   dateLabel: string;
+  bookingDate?: string;
   hasReceipt: boolean;
   receiptId: number | null;
   needsReview: boolean;
@@ -36,11 +42,13 @@ export interface TxRowModel {
   accountShort: string | null;
 }
 
-export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPress: () => void; hideDate?: boolean }) {
+// Performance A: memoised — a list re-render (a new page, a filter) leaves the rows it already drew alone. `onPress`
+// must be stable (a useCallback in the list) for that; it gets the row back.
+function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress: (tx: TxRowModel) => void; hideDate?: boolean }) {
   const { color, size } = useTheme();
   const separator = useContext(ListSeparatorContext);
   return (
-    <Press testID={`tx-row-${tx.id}`} onPress={onPress} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
+    <Press testID={`tx-row-${tx.id}`} onPress={() => onPress(tx)} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
       <Avatar initials={tx.initials} categoryKey={tx.categoryKey} income={tx.income} neutral={color['ink-3']} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -61,7 +69,7 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
               per-day header, so its own rows never repeat the date (hideDate, Task 9). */}
           {!hideDate && <Txt style="meta" color={color['ink-2']}>{tx.dateLabel}</Txt>}
           {tx.commitmentLabel ? (
-            <Txt style="meta" color={color['ink-2']}>{fixedCostLabel(tx.commitmentLabel)}</Txt>
+            <Txt style="meta" color={color['ink-2']}>{tx.commitmentText ?? fixedCostLabel(tx.commitmentLabel)}</Txt>
           ) : tx.categoryLabel && tx.categoryKey ? (
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
@@ -78,9 +86,13 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
           </Txt>
         )}
       </View>
-      <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} strike={tx.refunded} />
+      {tx.amountText != null ? (
+        <LtrText style="amount" textStyle={{ direction: 'ltr', ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.amountText}</LtrText>
+      ) : (
+        <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} strike={tx.refunded} />
+      )}
     </Press>
   );
 }
 // Draws its own List separator (List.tsx ListSeparatorContext): exact border-box row heights.
-TransactionRow.ownsSeparator = true;
+export const TransactionRow = Object.assign(memo(TransactionRowImpl), { ownsSeparator: true as const });

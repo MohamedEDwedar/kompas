@@ -31,7 +31,8 @@ export function ReceiptReview({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet, showToast: toast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const toast = useOverlay((s) => s.showToast);
   // The demo's toasts; outside demo (Phase 4) every action below stores its result first.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

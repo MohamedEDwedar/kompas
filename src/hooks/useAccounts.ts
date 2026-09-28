@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { listAccounts, type AccountRow } from '@/data/repos/accounts';
 import { goalLabelsBySavingsAccount } from '@/data/repos/plan';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface AccountsSheetRow extends AccountRow {
@@ -31,7 +32,7 @@ export function useAccountsSheet() {
   const state = useSession((s) => s.state);
   const lang = useSession((s) => s.lang);
   return useQuery({
-    queryKey: ['accounts-sheet', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.accountsSheet, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<AccountsSheetModel> => {
       const db = getDb();
       const [accounts, goalLabels] = await Promise.all([listAccounts(db), goalLabelsBySavingsAccount(db)]);
@@ -45,5 +46,5 @@ export function useAccountsSheet() {
 // Phase 5: Transactions' Rekening chip — every account with its short name (outside demo).
 export function useAccountList() {
   const demo = useSession((s) => s.demo);
-  return useQuery({ queryKey: ['account-list'], queryFn: () => listAccounts(getDb()), enabled: !demo });
+  return useQuery({ queryKey: [qk.accountList], queryFn: () => listAccounts(getDb()), enabled: !demo });
 }

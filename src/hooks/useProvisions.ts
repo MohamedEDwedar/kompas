@@ -10,6 +10,7 @@ import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import months from '@i18n/months.json';
 import { MONTH_ABBR, MONTH_NAMES } from '@/lib/dates';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // MonthStrip's month labels — the generated i18n/months.json (the same table src/i18n/engine.ts's token pass uses
@@ -111,7 +112,7 @@ export function useProvisions() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['provisions', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.provisions, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<ProvisionsModel> => {
       const db = getDb();
       const [provisions, calendarEvents] = await Promise.all([listProvisions(db), listCalendarEvents(db)]);

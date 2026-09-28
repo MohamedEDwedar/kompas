@@ -1,9 +1,11 @@
-import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, like, lt, lte, notLike, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, commitments, merchantRules, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
 import { maskIban, shortName } from './accounts';
+import { parseAmount } from '@/lib/parseAmount';
+import type { Lang } from '@/state/session';
 
 export interface TxRowRaw {
   id: number;
@@ -132,6 +134,111 @@ export async function listTransactions(
     .orderBy(desc(transactions.bookingDate), desc(transactions.id));
   const rows = f.limit !== undefined ? await base.limit(f.limit) : await base;
   return rows.map(toRow);
+}
+
+// ---- Performance A: the Transactions list, one page at a time -------------------------------------------------
+
+/** Rows per page: a screenful many times over, small enough that a page reads and maps in a few ms. */
+export const TX_PAGE = 150;
+/** The stretch of history one search page looks through (see listTransactionsPage). */
+export const SEARCH_WINDOW_DAYS = 365;
+/** Keyset cursor: the last row of the previous page, in the list's own order (booking_date DESC, id DESC). */
+export interface TxCursor { date: string; id: number }
+export interface TxListFilter { accountId?: number; needsReview?: boolean; search?: string; lang?: Lang }
+export interface TxPage { rows: TxRowRaw[]; next: TxCursor | null }
+
+const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * The search box ("shop or description"): the shown name or the raw bank text, case-insensitive (SQLite's LIKE folds
+ * ASCII), plus the amount when the query reads as one — "12,50" finds € 12,50 either way round, "12" every amount
+ * from € 12,00 to € 12,99. Written against the list query's alias `t`.
+ */
+export function txSearchWhere(query: string, lang: Lang = 'en'): SQL | undefined {
+  const q = query.trim();
+  if (!q) return undefined;
+  const pattern = `%${likeEscape(q.toLowerCase())}%`;
+  const text = sql`(coalesce(t.display_name, t.description_raw) like ${pattern} escape '\\' or t.description_raw like ${pattern} escape '\\')`;
+  if (!/^[\s€+\-−]*[\d٠-٩۰-۹][\d٠-٩۰-۹.,٫٬\s]*$/.test(q)) return text;
+  const cents = parseAmount(q, lang);
+  if (cents == null) return text;
+  const whole = !/[.,٫]\d{1,2}\s*$/.test(q);
+  const abs = Math.abs(cents);
+  return whole ? sql`(${text} or abs(t.amount_cents) between ${abs} and ${abs + 99})` : sql`(${text} or abs(t.amount_cents) = ${abs})`;
+}
+
+// The list's columns, positional (TX_COLS order), read with db.values(): the page query is raw SQL because drizzle's
+// select builder and its joined-row mapping cost ~5 ms a page here, ten times the query itself.
+const TX_COLS = sql`t.id, t.booking_date, t.amount_cents, coalesce(t.display_name, t.description_raw), t.description_raw, t.merchant_key, t.category_id,
+  c.key, c.name, c.kind, t.commitment_id, case when m.confirmed = 1 then m.label end, t.receipt_id, t.needs_review, t.refunded_at, t.external_ref,
+  t.source, t.account_id, a.name, t.income_source_id`;
+const TX_FROM = sql`from transactions t left join categories c on c.id = t.category_id left join commitments m on m.id = t.commitment_id left join accounts a on a.id = t.account_id`;
+type TxValues = [number, string, number, string, string, string, number | null, string | null, string | null, string | null, number | null, string | null, number | null, number, string | null, string | null, TxRowRaw['source'], number, string | null, number | null];
+const fromValues = (v: TxValues): TxRowRaw => ({
+  id: v[0], bookingDate: v[1], amountCents: v[2], displayName: v[3], descriptionRaw: v[4], merchantKey: v[5], categoryId: v[6],
+  categoryKey: v[7], categoryLabel: v[8], categoryKind: v[9], commitmentId: v[10], commitmentLabel: v[11], receiptId: v[12], needsReview: !!v[13],
+  refunded: v[14] != null, externalRef: v[15], source: v[16], accountId: v[17], accountShort: shortName(v[18] ?? ''), incomeSourceId: v[19],
+});
+
+function listWhere(f: TxListFilter): SQL[] {
+  return [
+    f.accountId !== undefined ? sql`t.account_id = ${f.accountId}` : undefined,
+    // A literal, so the partial index transactions_needs_review_idx applies.
+    f.needsReview ? sql`t.needs_review = 1` : undefined,
+    f.search ? txSearchWhere(f.search, f.lang) : undefined,
+  ].filter((c): c is SQL => c !== undefined);
+}
+const whereOf = (parts: SQL[]) => (parts.length ? sql`where ${sql.join(parts, sql` and `)}` : sql``);
+async function pageRows(db: Db, parts: SQL[], limit?: number): Promise<TxRowRaw[]> {
+  const rows = await db.values<TxValues>(sql`select ${TX_COLS} ${TX_FROM} ${whereOf(parts)} order by t.booking_date desc, t.id desc${limit != null ? sql` limit ${limit}` : sql``}`);
+  return (rows as unknown as TxValues[]).map(fromValues);
+}
+
+/**
+ * One page of the list, newest first: `limit` rows after `cursor`, plus the rest of the last row's day, so a day
+ * never splits across two pages (its header's subtotal is always whole). `next` is null on the last page.
+ */
+export async function listTransactionsPage(db: Db, f: TxListFilter, cursor: TxCursor | null, limit = TX_PAGE): Promise<TxPage> {
+  const where = listWhere(f);
+  const after = cursor ? [sql`(t.booking_date, t.id) < (${cursor.date}, ${cursor.id})`] : [];
+  // A search reads its matches through the whole history, which no index narrows: one page looks at one window of
+  // SEARCH_WINDOW_DAYS at most, so a page costs the same whether the term is common or matches nothing, and the next
+  // page goes on with the window before it (the hook keeps asking while the list is short).
+  let floor: string | null = null;
+  if (f.search) {
+    const top = cursor?.date ?? (await db.values<[string | null]>(sql`select max(booking_date) from transactions`))[0]?.[0];
+    if (!top) return { rows: [], next: null };
+    floor = addDays(top, -SEARCH_WINDOW_DAYS);
+  }
+  const rows = await pageRows(db, [...where, ...after, ...(floor ? [sql`t.booking_date >= ${floor}`] : [])], limit);
+  if (rows.length < limit) {
+    if (!floor) return { rows, next: null };
+    const [older] = await db.values<[number]>(sql`select exists(select 1 from transactions where booking_date < ${floor})`);
+    return { rows, next: older?.[0] ? { date: floor, id: 0 } : null };
+  }
+  const last = rows[rows.length - 1];
+  const rest = await pageRows(db, [...where, sql`t.booking_date = ${last.bookingDate}`, sql`t.id < ${last.id}`]);
+  const all = rest.length ? [...rows, ...rest] : rows;
+  const end = all[all.length - 1];
+  return { rows: all, next: { date: end.bookingDate, id: end.id } };
+}
+
+/** Rows with the "?" flag (the partial index transactions_needs_review_idx). */
+export async function countNeedsReview(db: Db): Promise<number> {
+  const [r] = await db.values<[number]>(sql`select count(*) from transactions where needs_review = 1`);
+  return Number(r?.[0] ?? 0);
+}
+
+/** The newest `limit` rows (Today's two), in the list's shape — the raw page query without the page logic. */
+export async function listRecentTransactions(db: Db, limit: number): Promise<TxRowRaw[]> {
+  return pageRows(db, [], limit);
+}
+
+/** The list's header facts in one statement: whether there is any row at all, and how many are still to check. */
+export async function transactionSummary(db: Db, f: { accountId?: number } = {}): Promise<{ any: boolean; reviewCount: number }> {
+  const acct = f.accountId !== undefined ? sql` and account_id = ${f.accountId}` : sql``;
+  const [row] = await db.values<[number, number]>(sql`select exists(select 1 from transactions where 1 = 1${acct}), (select count(*) from transactions where needs_review = 1${acct})`);
+  return { any: !!row?.[0], reviewCount: Number(row?.[1] ?? 0) };
 }
 
 // Shared query body for getTransaction/getTransactionByHash: only the where-clause differs.
@@ -268,6 +375,29 @@ export async function listTransactionsLite(db: Db): Promise<{ merchantKey: strin
     .from(transactions)
     .where(notLike(transactions.merchantKey, 'transfer:%'));
   return rows.map((r) => ({ ...r, displayName: r.displayName ?? r.merchantKey }));
+}
+
+/**
+ * Performance A: the detector's rows after a sync — the whole history of the merchants that have new rows, and of every
+ * merchant an income source (confirmed or proposed) was found at (the main income is the largest monthly one of them
+ * all), by the merchant-key index. Not every transaction, on every sync.
+ */
+export async function listTransactionsLiteFor(db: Db, ids: number[]): Promise<{ merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[]> {
+  if (!ids.length) return [];
+  const keys = new Set<string>();
+  for (let i = 0; i < ids.length; i += 500) {
+    for (const [k] of (await db.values<[string]>(sql`select distinct merchant_key from transactions where id in (${sql.join(ids.slice(i, i + 500).map((id) => sql`${id}`), sql`, `)})`)) as unknown as [string][]) keys.add(k);
+  }
+  if (![...keys].some((k) => !k.startsWith('transfer:'))) return [];
+  for (const [k] of (await db.values<[string | null]>(sql`select merchant_key from income_sources where merchant_key is not null`)) as unknown as [string | null][]) if (k) keys.add(k);
+  const list = [...keys].filter((k) => !k.startsWith('transfer:'));
+  const out: { merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[] = [];
+  for (let i = 0; i < list.length; i += 500) {
+    const rows = (await db.values<[string, string, string, number, number | null]>(sql`select merchant_key, coalesce(display_name, merchant_key), booking_date, amount_cents, category_id from transactions
+      where merchant_key in (${sql.join(list.slice(i, i + 500).map((k) => sql`${k}`), sql`, `)})`)) as unknown as [string, string, string, number, number | null][];
+    for (const [merchantKey, displayName, bookingDate, amountCents, categoryId] of rows) out.push({ merchantKey, displayName, bookingDate, amountCents, categoryId });
+  }
+  return out;
 }
 
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */

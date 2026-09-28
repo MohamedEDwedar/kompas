@@ -34,7 +34,10 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
-  const { openDialog, closeDialog, showToast, openSheet } = useOverlay();
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
+  const showToast = useOverlay((s) => s.showToast);
+  const openSheet = useOverlay((s) => s.openSheet);
   const now = useClock();
   // The demo keeps the prototype's canned toasts; outside demo every action runs the real backup service
   // (Phase 1 Task 10) and says what happened.

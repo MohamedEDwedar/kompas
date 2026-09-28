@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { listTransactionsLite } from '@/data/repos/transactions';
+import { listTransactionsLite, listTransactionsLiteFor } from '@/data/repos/transactions';
 import { getRules } from '@/data/repos/rules';
 import { listDismissedKeys, upsertCandidates } from '@/data/repos/planWrite';
 import { detectRecurring } from '@/engine/recurring';
@@ -7,8 +7,17 @@ import { detectRecurring } from '@/engine/recurring';
 // After new rows land: run the detector over every transaction and write what it finds to the confirm
 // queue. A merchant rule (seed, LLM or the owner's own) decides the proposed category; dismissed merchants
 // stay dismissed; confirmed rows only learn their newest date.
-export async function detectRecurringCandidates(db: Db, now: Date): Promise<{ inserted: number; updated: number }> {
-  const cs = detectRecurring(await listTransactionsLite(db), now);
+// Performance A: after a sync (`newIds`), only the merchants with new rows are looked at again — with the merchants of
+// the income sources, since the main-income role is the largest monthly income of them all — each over its whole
+// history (a yearly cost needs three years to be seen three times). A merchant without new rows would come out as it
+// did at its last new row. Without `newIds` (a full rescan), every transaction.
+export async function detectRecurringCandidates(db: Db, now: Date, newIds?: number[]): Promise<{ inserted: number; updated: number }> {
+  let rows;
+  if (newIds) {
+    rows = await listTransactionsLiteFor(db, newIds);
+    if (!rows.length) return { inserted: 0, updated: 0 };
+  } else rows = await listTransactionsLite(db);
+  const cs = detectRecurring(rows, now);
   const rules = await getRules(db, [...new Set(cs.map((c) => c.merchantKey))]);
   for (const c of cs) {
     const rule = rules.get(c.merchantKey);

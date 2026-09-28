@@ -21,6 +21,7 @@ import { useClock } from '@/lib/clock';
 import { formatTime } from '@/lib/dates';
 import { mutedUntil } from '@/i18n/compose';
 import { t, localizeText } from '@/i18n';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/4-insights-settings.html:256-284, Screen/SettingsNotifications. Quiet hours ("Stille
 // uren") opens the QuietHours sheet and shows the stored hours; the six kind toggles read and write
@@ -38,7 +39,8 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const queryClient = useQueryClient();
   const [kinds, setKinds] = useState(model.kinds);
 
@@ -46,7 +48,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
     const next = kinds.map((k) => (k.key === key ? { ...k, on: !k.on } : k));
     setKinds(next);
     void setSetting(getDb(), 'notifications.kinds', Object.fromEntries(next.map((k) => [k.key, k.on]))).then(() => {
-      void queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+      void invalidate(queryClient, 'settings');
       if (!demo) requestReschedule(getDb); // Phase 6a: a switched-off kind leaves the schedule
     });
   };

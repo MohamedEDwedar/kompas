@@ -67,7 +67,7 @@ test('rollover closes the past cycle with a summary once, and keeps one row for 
   expect(closed).toMatchObject({ start: '2026-07-24', end: '2026-08-21' });
   expect(closed.summary).toMatchObject({ income: { receivedCents: 245000 }, fixed: { dueCents: 115000, paidCents: 115000 } });
   expect(closed.summary!.variable.byCategory.find((c) => c.key === 'boodschappen')?.spentCents ?? 6000).toBe(6000);
-  expect(await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'))).toEqual({ closed: 0, currentCycleId: r.currentCycleId });
+  expect(await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'))).toEqual({ closed: 0, currentCycleId: r.currentCycleId, linked: 0 });
   expect((await db.select().from(cycles)).map((c) => [c.startDate, c.closed])).toEqual([['2026-07-24', 1], ['2026-08-22', 0]]);
   expect(await db.select().from(referenceBudgets)).toHaveLength(4); // F17 seeded for the default household
 });

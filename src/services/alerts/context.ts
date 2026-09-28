@@ -1,10 +1,11 @@
-import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { calendarEvents, contracts, goals, provisions, receipts, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
-import { getSetting } from '@/data/repos/settings';
+import { getSettings } from '@/data/repos/today';
+import { countNeedsReview } from '@/data/repos/transactions';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCandidates } from '@/data/repos/candidates';
@@ -39,8 +40,10 @@ export { occurrenceFrom } from '@/engine/occurrence';
  */
 export async function buildAlertContext(db: Db, now: Date, extras: { newTransactionIds: number[] }): Promise<AlertContext> {
   const today = amsterdamDay(now);
-  const payday = (await getSetting<number>(db, 'payday')) ?? null;
-  const cycle = cycleFor(payday, now, await listSalaryDates(db));
+  const settings = await getSettings(db, ['payday', 'lastSyncAt']);
+  const payday = (settings.get('payday') as number | undefined) ?? null;
+  const salaryDates = await listSalaryDates(db);
+  const cycle = cycleFor(payday, now, salaryDates);
   const inputs = await loadCycleInputs(db, cycle);
   const q = cycleQuantities(inputs);
   const balance = inputs.balanceNowCents;
@@ -48,7 +51,10 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
   // debit lies within a week of an occurrence — not the cycle's own boundaries: the rent due on payday is often
   // debited the day before, in the previous cycle (DECISIONS ruling C).
-  const debits = await db.select({ id: transactions.commitmentId, d: transactions.bookingDate }).from(transactions).where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
+  // Performance A: only the debits a rule can look at — within a week of an occurrence from 31 days back on (the
+  // missing check) — not every fixed-cost debit ever (a full scan of the table on every sync).
+  const debits = await db.select({ id: transactions.commitmentId, d: transactions.bookingDate }).from(transactions)
+    .where(and(gte(transactions.bookingDate, addDays(today, -(31 + PAID_WINDOW_DAYS + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
   const paidNear = (id: number, d: string) => debits.some((x) => x.id === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
   const commitmentRows = inputs.commitments.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);
@@ -60,9 +66,9 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   });
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
-  const [primaryCredit] = primary
-    ? await db.select({ d: transactions.bookingDate }).from(transactions).where(eq(transactions.incomeSourceId, primary.id)).orderBy(desc(transactions.bookingDate)).limit(1)
-    : [];
+  // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
+  // one cannot lie in this cycle). listSalaryDates reads the first active primary source, as this did.
+  const primaryCredit = primary && salaryDates.length ? { d: salaryDates[0] } : undefined;
   const receivedDate = primaryCredit && primaryCredit.d >= cycle.start && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
 
   const [buffer] = await db.select().from(goals).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1))).limit(1);
@@ -120,8 +126,8 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     : null;
 
 
-  const toReview = (await db.select({ id: transactions.id }).from(transactions).where(eq(transactions.needsReview, 1))).length;
-  const weeklyReview = now.getDay() === 0 ? { todo: toReview + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
+  // Sundays only; a count by the partial index (it read every flagged row's id on every sync).
+  const weeklyReview = now.getDay() === 0 ? { todo: (await countNeedsReview(db)) + candidates.length + wishes.filter((w) => w.decideAfter <= today).length, minutes: 2 } : null;
 
   return {
     now,
@@ -151,7 +157,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     bankSessions,
     receiptsNeedingReview: review.map((r) => ({ id: r.id, merchant: r.merchant, totalCents: r.totalCents, reason: 'review' })),
     failingSources: (await listSourceRows(db)).filter((r) => r.consecutiveFailures > 0).map((r) => ({ source: sourceById(r.sourceId)?.displayName ?? r.sourceId, consecutiveFailures: r.consecutiveFailures, since: r.lastSync ?? 'never' })),
-    lastBankSyncAt: (await getSetting<string>(db, 'lastSyncAt')) ?? null,
+    lastBankSyncAt: (settings.get('lastSyncAt') as string | undefined) ?? null,
     closedCycle,
     weeklyReview,
   };

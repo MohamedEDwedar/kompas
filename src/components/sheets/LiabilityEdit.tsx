@@ -31,7 +31,8 @@ export function LiabilityEdit({ liabilityId, label, currentBalanceCents, instalm
 } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   // Demo (and the bare sheet): the prototype's toast; a real liability is saved first.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

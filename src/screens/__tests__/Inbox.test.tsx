@@ -107,9 +107,10 @@ test('state=empty shows the empty state and no alert rows', async () => {
 
 // 4c-extra-screens.html Screen/Inbox-Empty: the empty state 96 px down; `.scroll` ends 24 px under the content.
 test('the empty state and the scroll keep the prototype paddings', async () => {
-  const { getByText } = await renderScreen(ROWS, 'empty');
+  const { getByText, getByTestId } = await renderScreen(ROWS, 'empty');
   expect(StyleSheet.flatten(getByText('Nothing new.').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
-  expect(StyleSheet.flatten(getByText('Inbox').parent!.parent!.props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the ScrollView
+  // Performance A: the virtualised list is the scroll container.
+  expect(StyleSheet.flatten(getByTestId('inbox-list').props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 });
 });
 
 test('a real empty inbox (no ?state=) shows the empty state, not two empty section cards', async () => {

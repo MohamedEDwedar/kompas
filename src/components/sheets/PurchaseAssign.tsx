@@ -33,7 +33,8 @@ export function PurchaseAssign({ liabilityId = DEMO_ROW.liabilityId, label = DEM
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const assign = useAssignPurchase();
   const [shop, setShop] = useState('');
   const [amountCents, setAmountCents] = useState<number | null>(seenCents);

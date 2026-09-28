@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { inInbox, INBOX_AT_ONCE, listAlerts, type AlertRow } from '@/data/repos/alerts';
+import { useMemo } from 'react';
+import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { getDb, type Db } from '@/data/db';
+import { inInbox, INBOX_AT_ONCE, listInboxPage, type AlertCursor, type AlertRow } from '@/data/repos/alerts';
 import { alertCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
@@ -9,6 +10,7 @@ import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // Task 8b: a question alert answers in its row (the pay-later question's Yes / No).
@@ -36,9 +38,9 @@ const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
 // Both the day buckets and the time are Europe/Amsterdam (formatTime's zone, ruling H), so the result
 // doesn't depend on the host's time zone — the old host-local toDateString() bucket could print
 // "23:50" for an alert that was yesterday in Amsterdam.
-export function alertTime(createdAt: string, now: Date, lang: Lang): string {
+// Performance A: `today` is worked out once per list, not per row, and the day labels come from the label cache.
+export function alertTime(createdAt: string, now: Date, lang: Lang, today: string = amsterdamDay(now)): string {
   const day = amsterdamDay(new Date(createdAt));
-  const today = amsterdamDay(now);
   return day === today ? formatTime(createdAt, lang) : relativeDay(day, now, lang, today);
 }
 
@@ -54,6 +56,7 @@ function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: L
 }
 
 // Copy for alerts the app raises on real data (Phase 6a Task 3's alertCopy), with the route stored in the payload.
+// Its sentences go through tr(), which remembers its answers (src/i18n/index.ts), so a page read again costs lookups.
 export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
   let p: Record<string, string | number | boolean | null>;
   try {
@@ -71,6 +74,7 @@ export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: s
  * except a kind in INBOX_AT_ONCE (task_urgent), which shows from when it was raised, with that time.
  */
 export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: boolean }): InboxAlertModel[] {
+  const today = amsterdamDay(o.now);
   return rows
     .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
@@ -86,19 +90,45 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
         link: real?.link ?? copy?.link ?? null,
         toast: copy?.toastId ? t(copy.toastId, o.lang) : null,
         read: a.readAt != null,
-        time: alertTime(a.scheduledFor && !o.demo && !INBOX_AT_ONCE.includes(a.kind) ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang),
+        time: alertTime(a.scheduledFor && !o.demo && !INBOX_AT_ONCE.includes(a.kind) ? new Date(a.scheduledFor).toISOString() : a.createdAt, o.now, o.lang, today),
         actions: o.demo ? [] : actionsOf(a, o.lang),
       };
     });
 }
 
-export function useInbox() {
+export interface InboxModelPage { unread: InboxAlertModel[]; read: InboxAlertModel[]; next: AlertCursor | null }
+export async function loadInboxPage(db: Db, cursor: AlertCursor | null, o: { now: Date; lang: Lang; demo: boolean }): Promise<InboxModelPage> {
+  const page = await listInboxPage(db, o.now, cursor, o.demo);
+  return { unread: inboxRows(page.unread, o), read: inboxRows(page.read, o), next: page.next };
+}
+
+export interface InboxList { data: InboxAlertModel[] | undefined; hasNextPage: boolean; fetchNextPage: () => void }
+
+/**
+ * Performance A: the Inbox pages — every unread row and the newest 50 read ones first, 50 more read ones per page as
+ * the list scrolls; read rows older than 90 days are left out (listInboxPage). Only the loaded pages are translated.
+ */
+export function useInbox(): InboxList {
   const now = useClock();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
-  return useQuery({
-    queryKey: ['inbox', demo, state, lang], meta: FORMATTED,
-    queryFn: async (): Promise<InboxAlertModel[]> => inboxRows(await listAlerts(getDb()), { now, lang, demo }),
+  const q = useInfiniteQuery({
+    queryKey: [qk.inbox, demo, state, lang], meta: FORMATTED,
+    initialPageParam: null as AlertCursor | null,
+    queryFn: ({ pageParam }) => loadInboxPage(getDb(), pageParam, { now, lang, demo }),
+    getNextPageParam: (last: InboxModelPage) => last.next ?? undefined,
+  });
+  const data = useMemo(() => q.data?.pages.flatMap((p) => [...p.unread, ...p.read]), [q.data]);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
+  const more = useMemo(() => () => { if (hasNextPage && !isFetchingNextPage) void fetchNextPage(); }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  return { data, hasNextPage: !!hasNextPage, fetchNextPage: more };
+}
+
+/** An acknowledged row turns read in every cached Inbox page (useAcknowledgeAlert: no refetch of the list). */
+export function markReadInCache(client: Pick<QueryClient, 'setQueriesData'>, id: number): void {
+  client.setQueriesData<{ pages: InboxModelPage[]; pageParams: unknown[] }>({ queryKey: [qk.inbox] }, (old) => old && {
+    ...old,
+    pages: old.pages.map((p) => ({ ...p, unread: p.unread.map((r) => (r.id === id ? { ...r, read: true, actions: [] } : r)) })),
   });
 }

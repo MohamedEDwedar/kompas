@@ -63,7 +63,9 @@ export function Bank({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast } = useOverlay();
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
+  const showToast = useOverlay((s) => s.showToast);
   const bank = useBank(id);
   // Phase 5: a stored connection (numeric id outside demo) acts for real; the demo's two banks stay local.
   const demo = useSession((s) => s.demo);

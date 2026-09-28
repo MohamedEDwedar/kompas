@@ -10,6 +10,7 @@ import type { LlmTask } from '@/integrations/llm/types';
 import { listUncategorised } from '@/data/repos/transactions';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { log } from '@/lib/log';
+import { invalidate, qk } from './queryKeys';
 
 export type SaveProviderInput = { task: LlmTask | 'default'; providerId: string; baseUrl: string; model: string; apiKey?: string };
 export type SaveProviderResult = { models: string[] } | { error: LlmError['code'] };
@@ -48,7 +49,7 @@ export function useAiSettings(): { presets: Preset[]; maskedKey(providerId: stri
   const client = useQueryClient();
   const all = presets();
   const { data: keys } = useQuery({
-    queryKey: ['ai-keys'],
+    queryKey: [qk.aiKeys],
     queryFn: async () => Object.fromEntries(await Promise.all(all.map(async (p) => [p.id, await getApiKey(p.id).catch(() => null)] as const))),
   });
   return {
@@ -57,8 +58,8 @@ export function useAiSettings(): { presets: Preset[]; maskedKey(providerId: stri
     saveProvider: async (i) => {
       const db = getDb();
       const r = await saveProviderChoice(db, i);
-      await client.invalidateQueries();
-      if ('models' in r && i.apiKey) recategoriseOpenRows(db).then(() => client.invalidateQueries()).catch((e) => log.warn('recategorise failed', String(e)));
+      await invalidate(client, 'aiSettings');
+      if ('models' in r && i.apiKey) recategoriseOpenRows(db).then(() => invalidate(client, 'recategorise')).catch((e) => log.warn('recategorise failed', String(e)));
       return r;
     },
   };

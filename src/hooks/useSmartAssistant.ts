@@ -5,6 +5,7 @@ import { presets } from '@/integrations/llm/providers';
 import { getTaskConfig, setTaskConfig, type TaskConfig } from '@/integrations/llm/settings';
 import { useSession, type Lang } from '@/state/session';
 import { t } from '@/i18n';
+import { invalidate, qk } from './queryKeys';
 
 // Task 4b: Settings → AI's "Slimme assistent" — the one model choice (`ai.default`, edited in ProviderPicker) and
 // whether it reads receipt photos. When it does not, the provider's recommended vision model is offered and one
@@ -17,7 +18,7 @@ export interface SmartAssistant {
   applySuggestion(): Promise<boolean>;
 }
 
-const QUERY_KEY = ['smart-assistant'];
+const QUERY_KEY = [qk.smartAssistant];
 const providerName = (id: string) => presets().find((p) => p.id === id)?.displayName ?? id;
 
 async function load(db: Db): Promise<{ config: TaskConfig | null; vision: Awaited<ReturnType<typeof visionReady>> }> {
@@ -50,7 +51,7 @@ export function useSmartAssistant(): SmartAssistant {
     visionNote: d?.config && !d.vision.ok ? { model: d.vision.suggestion?.model ?? null } : null,
     applySuggestion: async () => {
       const ok = await applyVisionSuggestion(getDb());
-      await client.invalidateQueries();
+      await invalidate(client, 'aiSettings');
       return ok;
     },
   };

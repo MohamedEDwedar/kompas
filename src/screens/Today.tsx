@@ -50,6 +50,7 @@ import {
   shortfall,
   todayLower,
 } from '@/i18n/compose';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype skyFit(): the sky ends 44 px under the hero, or 12 px when a section header follows it (first
 // run). Until the hero has been laid out, the stylesheet's `--sky-h` values stand in.
@@ -70,7 +71,8 @@ export function Today() {
   const state = useSession((s) => s.state);
   const now = useClock();
   const { data: model } = useToday();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const demo = useSession((s) => s.demo);
   // Phase 5: a running sync shows in the header; pulling down runs one by hand (forced past the 3 h gap).
   const syncing = useSyncState((s) => s.running) && !demo;
@@ -110,7 +112,7 @@ export function Today() {
         label: b.mutedAction,
         muted: true,
         onPress: dismiss
-          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => client.invalidateQueries({ queryKey: ['today'] })); }
+          ? () => { void setSetting(getDb(), dismiss, b.dismissValue ?? true).then(() => invalidate(client, 'bannerDismiss')); }
           : () => showToast(b.mutedAction!),
       });
     }
@@ -302,7 +304,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const router = useRouter();
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);

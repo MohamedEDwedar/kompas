@@ -31,7 +31,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
   const { data: m } = useProduct(sub, product);
 

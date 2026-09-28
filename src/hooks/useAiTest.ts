@@ -4,6 +4,7 @@ import { runEval, type EvalResult } from '@/integrations/llm/eval';
 import { getTaskConfig } from '@/integrations/llm/settings';
 import { LlmError, type LlmErrorCode } from '@/integrations/llm/openaiCompatible';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
 export type AiTestState =
   | { state: 'running' }
@@ -14,7 +15,7 @@ export type AiTestState =
 export function useAiTest(): AiTestState {
   const demo = useSession((s) => s.demo);
   const q = useQuery({
-    queryKey: ['ai-test'],
+    queryKey: [qk.aiTest],
     enabled: !demo,
     gcTime: 0,
     retry: 0,
