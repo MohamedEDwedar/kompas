@@ -1,8 +1,9 @@
 import { ModelError } from '../types';
+import { openaiCompatible } from './openaiCompatible';
 import type { ModelProvider } from './types';
 
 // The adapters by `api` kind (config/providers.json). A new provider API is one adapter file plus one line here.
-const builtIn: ModelProvider[] = [];
+const builtIn: ModelProvider[] = [openaiCompatible];
 const adapters = new Map<string, ModelProvider>(builtIn.map((a) => [a.api, a]));
 
 /** Registers (or replaces) the adapter for its `api` kind. */
