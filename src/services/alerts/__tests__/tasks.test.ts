@@ -141,6 +141,35 @@ test('an appointment tomorrow morning found after 18:00: task_urgent only; a pas
   expect(await rows(db)).toHaveLength(1);
 });
 
+// Review B5: an appointment known by its day only (stored as due_at) is reminded the evening before too.
+test('an appointment with a day but no time, 5 days away: appointment_soon at 18:00 the evening before', async () => {
+  const { db } = makeTestDb();
+  const t = await add(db, { dueAt: '2026-10-17' });
+  await alertsForTask(db, t, NOW);
+  const r = await rows(db);
+  expect(r.map((a) => [a.kind, a.dedupeKey, a.scheduledFor])).toEqual([['appointment_soon', `appointment_soon:${t.id}:2026-10-17`, '2026-10-16T18:00:00']]);
+  expect(r[0].payload).toEqual({ taskId: t.id, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: null, dueAt: '2026-10-17', kind: 'appointment', route: '/todo' });
+});
+
+test('a day-only appointment tomorrow or today is urgent now (tomorrow\'s also reminded tonight); yesterday\'s raises nothing', async () => {
+  const { db } = makeTestDb();
+  const tomorrow = await add(db, { dueAt: '2026-10-13' });
+  await alertsForTask(db, tomorrow, NOW);
+  expect((await rows(db)).map((a) => [a.kind, a.dedupeKey])).toEqual([['task_urgent', `task_urgent:${tomorrow.id}`], ['appointment_soon', `appointment_soon:${tomorrow.id}:2026-10-13`]]);
+  const today = await add(db, { dueAt: '2026-10-12' });
+  await alertsForTask(db, today, NOW);
+  expect((await rows(db)).filter((a) => a.payload.taskId === today.id).map((a) => a.kind)).toEqual(['task_urgent']);
+  const past = await add(db, { dueAt: '2026-10-11' });
+  await alertsForTask(db, past, NOW);
+  expect((await rows(db)).filter((a) => a.payload.taskId === past.id)).toEqual([]);
+});
+
+test('an action with a due day is still reminded only when urgent', async () => {
+  const { db } = makeTestDb();
+  await alertsForTask(db, await add(db, { kind: 'action', dueAt: '2026-10-13', urgency: 2 }), NOW);
+  expect(await rows(db)).toEqual([]);
+});
+
 test('dropTaskAlerts removes the pending reminder of this task only', async () => {
   const { db } = makeTestDb();
   const t = await add(db, { startsAt: '2026-10-13T16:00' });
@@ -195,6 +224,16 @@ describe('copy', () => {
     expect(alertCopy('task_urgent', soon, 'nl').title).toBe('Afspraak op dinsdag 13 okt: Controle tandarts om 10:30');
     expect(alertCopy('task_urgent', soon, 'en').title).toBe('Appointment on Tuesday 13 Oct: Controle tandarts at 10:30');
     expect(alertCopy('task_urgent', soon, 'ar').title).toBe('موعد يوم الثلاثاء 13 أكتوبر: Controle tandarts الساعة ⁦10:30⁩');
+  });
+
+  test('a day-only appointment: tomorrow without a time, and on its weekday and day', () => {
+    const day = { taskId: 3, title: 'APK-keuring', sender: 'apk@garage.nl', startsAt: null, dueAt: '2026-10-13', kind: 'appointment' };
+    expect(alertCopy('appointment_soon', day, 'nl').title).toBe('Afspraak morgen: APK-keuring');
+    expect(alertCopy('appointment_soon', day, 'en').title).toBe('Appointment tomorrow: APK-keuring');
+    expect(alertCopy('appointment_soon', day, 'ar').title).toBe('موعد غدًا: APK-keuring');
+    expect(alertCopy('task_urgent', day, 'nl').title).toBe('Afspraak op dinsdag 13 okt: APK-keuring');
+    expect(alertCopy('task_urgent', day, 'en').title).toBe('Appointment on Tuesday 13 Oct: APK-keuring');
+    expect(alertCopy('task_urgent', day, 'ar').title).toBe('موعد يوم الثلاثاء 13 أكتوبر: APK-keuring');
   });
 
   test('the sender is a proper name: never translated, in the title fallback nor in the body', () => {

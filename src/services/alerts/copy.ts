@@ -22,7 +22,12 @@ const taskTitleOf = (p: AlertPayload, lang: Lang) => c.taskTitle(str(p.title), d
 const taskCopy = (kind: 'task_urgent' | 'appointment_soon', p: AlertPayload, lang: Lang): AlertCopy => {
   const title = taskTitleOf(p, lang);
   const startsAt = typeof p.startsAt === 'string' && p.startsAt.length >= 16 ? p.startsAt : null;
+  const onlyDay = typeof p.dueAt === 'string' && p.dueAt.length === 10 ? p.dueAt : null; // review B5: no time known
   const body = c.fromMailOf(displayNameFor(str(p.sender)), lang);
+  if (p.kind === 'appointment' && !startsAt && onlyDay) {
+    const on = `${c.weekdayOf(onlyDay, 'nl')} ${rawDayMonth(onlyDay)}`;
+    return { title: kind === 'appointment_soon' ? c.appointmentTomorrowDay(title, lang) : c.appointmentOnDay(on, title, lang), body, action: null };
+  }
   if (p.kind !== 'appointment' || !startsAt) return { title: c.todoToday(title, lang), body, action: null };
   const day = startsAt.slice(0, 10);
   const time = startsAt.slice(11, 16);

@@ -9,7 +9,7 @@ import { DEMO_TASKS } from '@/data/demo/tasks';
 import { dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { displayNameFor } from '@/integrations/mail/senders';
-import { taskDue, taskMeta, taskTitle, taskWhen } from '@/i18n/compose';
+import { taskDay, taskDue, taskMeta, taskOn, taskTitle, taskWhen } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { addDays, amsterdamDay, formatDay, rawDayMonth } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
@@ -78,17 +78,20 @@ export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
   if (t.urgency >= 3) chips.push('urgent');
   if (t.needsCheck) chips.push('check');
   if (t.change) chips.push(t.change);
+  // An appointment known by its day only (review B5): "op 14 okt", not an action's "uiterlijk 14 okt".
+  const onlyDay = t.kind === 'appointment' && !day && t.dueAt ? dayWord(t.dueAt, today) : null;
+  const dateMeta = day && start ? taskWhen(dayWord(day, today), start, lang) : onlyDay ? taskOn(onlyDay, lang) : t.dueAt ? taskDue(rawDayMonth(t.dueAt), lang) : null;
   return {
     id: t.id,
     kind: t.kind,
     title: taskTitle(t.title, from, lang),
-    meta: taskMeta([from, day && start ? taskWhen(dayWord(day, today), start, lang) : t.dueAt ? taskDue(rawDayMonth(t.dueAt), lang) : null, t.place]),
+    meta: taskMeta([from, dateMeta, t.place]),
     chips,
     openUrl: t.mail ? mailUrl(t.mail.provider, t.mail.messageId) : null,
     summary: t.summary,
     from,
-    when: day && range ? taskWhen(dayWord(day, today), range, lang) : null,
-    due: t.dueAt ? formatDay(t.dueAt, lang) : null,
+    when: day && range ? taskWhen(dayWord(day, today), range, lang) : onlyDay ? taskDay(onlyDay, lang) : null,
+    due: t.dueAt && !onlyDay ? formatDay(t.dueAt, lang) : null,
     place: t.place,
     needsCheck: !!t.needsCheck,
   };

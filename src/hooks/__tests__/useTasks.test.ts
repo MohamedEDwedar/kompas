@@ -6,7 +6,7 @@ import { insertMailAccount, insertMessage } from '@/data/repos/mail';
 import { insertTask, setTaskStatus } from '@/data/repos/tasks';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
-import { loadTaskSources, mailUrl, taskLists, useOpenTaskCount, useTasks } from '../useTasks';
+import { loadTaskSources, mailUrl, taskLists, taskView, useOpenTaskCount, useTasks, type TaskSource } from '../useTasks';
 
 // Nav drawer & mail triage Task 2: the drawer's "Te doen" badge.
 let mockDb: Db;
@@ -74,4 +74,16 @@ test('useTasks in the demo: the prototype\'s four open items and two done', asyn
   expect(result.current?.groups[0].rows[0].chips).toEqual(['urgent']);
   expect(result.current?.groups[1].rows[1].chips).toEqual(['check']);
   expect(result.current?.done).toHaveLength(2);
+});
+
+// Review B5: an appointment known by its day only is "op 14 okt", not "uiterlijk 14 okt"; an action keeps "uiterlijk".
+test('taskView: a day-only appointment reads "op <day>" (vandaag / morgen when near); an action "uiterlijk <day>"', () => {
+  const base: TaskSource = { id: 1, kind: 'appointment', title: 'APK-keuring', summary: null, sender: 'apk@garage.nl', startsAt: null, endsAt: null, dueAt: '2026-10-14', place: null, urgency: 0, needsCheck: 0, change: null, mail: null };
+  const today = '2026-10-12';
+  expect(taskView(base, today, 'nl')).toMatchObject({ meta: 'Garage · op 14 okt', when: '14 okt', due: null });
+  expect(taskView(base, today, 'en')).toMatchObject({ meta: 'Garage · on 14 Oct', when: '14 Oct', due: null });
+  expect(taskView(base, today, 'ar').meta).toBe('Garage · في 14 أكتوبر');
+  expect(taskView({ ...base, dueAt: '2026-10-13' }, today, 'nl')).toMatchObject({ meta: 'Garage · morgen', when: 'morgen' });
+  expect(taskView({ ...base, kind: 'action' }, today, 'nl')).toMatchObject({ meta: 'Garage · uiterlijk 14 okt', when: null, due: '14 okt' });
+  expect(taskView({ ...base, kind: 'action' }, today, 'en').meta).toBe('Garage · by 14 Oct');
 });

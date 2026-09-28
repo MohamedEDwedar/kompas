@@ -621,6 +621,9 @@ export const refundedAmount = (merchant: string, amount: string, lang?: Lang) =>
 // go in verbatim (see `verbatim`); the time keeps Latin digits and the Arabic rule isolates it. `dayNl` is a Dutch "dinsdag 13 okt".
 export const appointmentTomorrow = (title: string, time: string, lang: Lang) => verbatim(`Afspraak morgen: WAARDE om ${time}`, title, lang);
 export const appointmentOn = (dayNl: string, title: string, time: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE om ${time}`, title, lang);
+// An appointment known by its day only (review B5): the same sentences without a time.
+export const appointmentTomorrowDay = (title: string, lang: Lang) => verbatim('Afspraak morgen: WAARDE', title, lang);
+export const appointmentOnDay = (dayNl: string, title: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE`, title, lang);
 export const todoToday = (title: string, lang: Lang) => verbatim('Vandaag regelen: WAARDE', title, lang);
 export const fromMailOf = (sender: string, lang: Lang) => verbatim('Uit een mail van WAARDE.', sender, lang);
 // Te doen screen and task sheet (spec §5, 4b-extra-screens.html Screen/Todo, 5b-extra-sheets.html Sheet/Task).
@@ -630,6 +633,10 @@ export const fromMailOf = (sender: string, lang: Lang) => verbatim('Uit een mail
 const ltrIsolate = (s: string, lang: Lang) => (lang === 'ar' ? `\u2066${s}\u2069` : s);
 export const taskWhen = (dayNl: string, time: string, lang: Lang) => `${tr(dayNl, lang)} ${ltrIsolate(time, lang)}`;
 export const taskDue = (dayNl: string, lang: Lang) => tr(`uiterlijk ${dayNl}`, lang);
+/** An appointment known by its day only (review B5): "op 14 okt", or just "vandaag" / "morgen". */
+export const taskOn = (dayNl: string, lang: Lang) => tr(dayNl === 'vandaag' || dayNl === 'morgen' ? dayNl : `op ${dayNl}`, lang);
+/** The sheet's "Wanneer" of such an appointment: the day alone ("14 okt", "morgen"). */
+export const taskDay = (dayNl: string, lang: Lang) => tr(dayNl, lang);
 export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
 export const tasksDone = (n: number, lang?: Lang) => tr(`Gedaan (${n})`, lang);
 // Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).

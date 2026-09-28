@@ -12,7 +12,8 @@ import type { AlertPayload } from './types';
 //                     notification, once per task (raiseAlert dedupes on every key ever stored): scheduled a minute
 //                     ahead in device-local time, because the scheduler only takes future times and applies quiet
 //                     hours to them; its inbox row shows at once all the same (INBOX_AT_ONCE, repos/alerts.ts).
-//   appointment_soon  18:00 Amsterdam time the evening before the appointment's day; dropped while still pending
+//   appointment_soon  18:00 Amsterdam time the evening before the appointment's day (also one known by its day only,
+//                     stored as due_at; it counts as starting at 00:00 for the 48 h); dropped while still pending
 //                     when the item is done, dismissed, cancelled or moved (a move gets the new day's reminder).
 // tasks.starts_at is Amsterdam wall-clock time, like scheduled_for; the 48 h are real hours across a DST change.
 
@@ -22,7 +23,10 @@ const REMINDER_AT = '18:00';
 const URGENT_DELAY_MS = 60_000;
 const urgentNow = (now: Date) => localStamp(new Date(now.getTime() + URGENT_DELAY_MS));
 
-const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, kind: t.kind });
+/** An appointment known by its day only (review B5): mail gave a day, no time; stored as due_at. */
+const onlyDay = (t: TaskRow) => (t.kind === 'appointment' && !t.startsAt && t.dueAt ? t.dueAt : null);
+
+const payloadOf = (t: TaskRow): AlertPayload => ({ taskId: t.id, title: t.title, sender: t.sender, startsAt: t.startsAt, ...(onlyDay(t) ? { dueAt: onlyDay(t) } : {}), kind: t.kind });
 
 /** Removes the task's reminders that have not been shown yet. */
 export async function dropTaskAlerts(db: Db, taskId: number, now: Date): Promise<void> {
@@ -40,12 +44,15 @@ export async function alertsForTask(db: Db, task: TaskRow, now: Date): Promise<v
     if (task.urgency >= 3) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: urgentNow(now), route }, now);
     return;
   }
-  if (!task.startsAt) return;
-  const untilStart = amsterdamInstant(task.startsAt).getTime() - now.getTime();
-  if (untilStart <= 0) return;
+  const dayOnly = onlyDay(task);
+  if (!task.startsAt && !dayOnly) return;
+  // A day-only appointment starts at that day's 00:00 and is past once the day is over.
+  const day = task.startsAt?.slice(0, 10) ?? dayOnly!;
+  const untilStart = amsterdamInstant(task.startsAt ?? `${day}T00:00`).getTime() - now.getTime();
+  const over = task.startsAt ? untilStart <= 0 : amsterdamInstant(`${addDays(day, 1)}T00:00`).getTime() <= now.getTime();
+  if (over) return;
   if (untilStart <= URGENT_WITHIN_MS) await raiseAlert(db, { kind: 'task_urgent', dedupeKey: `task_urgent:${task.id}`, severity: 'warn', payload, scheduleAt: urgentNow(now), route }, now);
 
-  const day = task.startsAt.slice(0, 10);
   const remindAt = `${addDays(day, -1)}T${REMINDER_AT}`;
   if (remindAt <= amsterdamStamp(now)) return; // found after the evening before: task_urgent has said it
   await raiseAlert(db, { kind: 'appointment_soon', dedupeKey: `appointment_soon:${task.id}:${day}`, severity: 'info', payload, scheduleAt: `${remindAt}:00`, route }, now);

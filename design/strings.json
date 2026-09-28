@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T00:12:43.144Z",
+  "generated": "2026-09-28T00:29:19.407Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1123,
@@ -6278,6 +6278,16 @@
       "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
     },
     {
+      "source": "/^Afspraak morgen: (.+)$/",
+      "en": "Appointment tomorrow: $1",
+      "ar": "موعد غدًا: $1"
+    },
+    {
+      "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+)$/",
+      "en": "Appointment on $1: $2",
+      "ar": "موعد يوم $1: $2"
+    },
+    {
       "source": "/^Vandaag regelen: (.+)$/",
       "en": "To do today: $1",
       "ar": "للإنجاز اليوم: $1"
@@ -6296,6 +6306,11 @@
       "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
       "en": "by $1",
       "ar": "قبل $1"
+    },
+    {
+      "source": "/^op (\\d{1,2} [a-z]{3})$/",
+      "en": "on $1",
+      "ar": "في $1"
     },
     {
       "source": "/^Gedaan \\((\\d+)\\)$/",
