@@ -72,8 +72,17 @@ A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range
   and bounded (time budgets, batch caps), and updates screens by invalidating their queries.
 - **Network and AI calls** are batched, cached where the answer is stable, and never awaited on a tap unless the tap
   asks for them.
-- **Proof:** a feature with a data path adds a perf test on the perf seed (see `src/data/__tests__/perf.test.ts`)
-  with its budget. A change that makes an existing perf test slower than its budget is not done.
+- **Invalidation** goes through `src/hooks/queryKeys.ts`: a write names its kind (`invalidate(client, 'setCategory')`)
+  and only the queries that read what it changed refetch; a new hook takes its key from `qk` and a new write kind is
+  added to `WRITE_AREAS`. A sync invalidates only what it changed, nothing when nothing changed.
+- **Proof:** a feature with a data path adds a perf test on the perf seed (`src/data/__tests__/perfSeed.ts`) with its
+  budget. `src/hooks/__tests__/hooks.perf.test.ts` times every screen hook (en/nl/ar where it translates), every list
+  page and the sync steps against the budgets there (screen query ≤ 10 ms and ≤ 15 statements, Insights ≤ 25 ms, list
+  page ≤ 5 ms and ≤ 200 rows, sync steady state ≤ 20 ms, rollover catch-up ≤ 200 ms), and fails on any statement that
+  scans transactions, receipts, receipt_items or alerts without an index. `src/screens/__tests__/lists.perf.test.tsx`
+  guards the lists (500 rows mount at most 2× the cost of 20; opening a sheet re-renders no row). Both run with plain
+  `npx jest` (`*.perf.test.*`); `KOMPAS_PERF_REPORT=1` prints the table, `KOMPAS_PERF_SCALE=2` doubles the time budgets
+  on a slow machine. A change that makes an existing perf test slower than its budget is not done.
 
 ## 8. When unsure
 Do not guess a colour, spacing, string or state. Look at the reference image and the spec section. If the spec and prototype are silent, ask the owner and record the answer in `kompas-ui-spec.md` §12 before building.
