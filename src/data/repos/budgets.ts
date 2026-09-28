@@ -14,53 +14,29 @@ export interface BudgetWithSpend {
   medianCents: number | null;
 }
 
-export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd: string): Promise<BudgetWithSpend[]> {
-  const budgetRows = await db
-    .select({
-      categoryId: budgets.categoryId,
-      key: categories.key,
-      label: categories.name,
-      limitCents: budgets.limitCents,
-      referenceCents: budgets.referenceCents,
-      medianCents: budgets.medianCents,
-    })
-    .from(budgets)
-    .innerJoin(categories, eq(budgets.categoryId, categories.id))
-    .orderBy(asc(budgets.id)); // prototype BUDGETS order (7-js.html); never rely on SQLite's scan order
-
-  const spendRows = await db
-    .select({
-      categoryId: transactions.categoryId,
-      spentCents: sql<number>`-coalesce(sum(${transactions.amountCents}), 0)`.mapWith(Number),
-    })
-    .from(transactions)
-    .where(
-      and(
-        gte(transactions.bookingDate, cycleStart),
-        lte(transactions.bookingDate, cycleEnd),
-        lt(transactions.amountCents, 0),
-        // Variable spend excludes commitment rows (fixed costs), same rule as src/data/demo/fixture.ts's
-        // own comment and Stage 0's fixture.test.ts.
-        isNull(transactions.commitmentId),
-      ),
-    )
-    .groupBy(transactions.categoryId);
-  const spentByCategory = new Map(spendRows.map((r) => [r.categoryId, r.spentCents]));
-  // Phase 6b (§15.14): cash noted by hand counts in its own category.
-  const cashRows = await db.select({ categoryId: cashLog.categoryId, cents: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) })
-    .from(cashLog).where(and(gte(cashLog.spentAt, cycleStart), lte(cashLog.spentAt, `${cycleEnd}T23:59:59`))).groupBy(cashLog.categoryId);
-  for (const c of cashRows) spentByCategory.set(c.categoryId, (spentByCategory.get(c.categoryId) ?? 0) + c.cents);
-
+/**
+ * Every budget with its spend in the cycle (variable debits that are not a fixed cost, plus cash noted by hand) and its
+ * Nibud line. Performance A: one statement (it was five): per budget, scalar subqueries over the category's own index
+ * range (category_id, booking_date) of the cycle. `household` (the setting) when the caller has read it already.
+ */
+export async function listBudgetsWithSpend(db: Db, cycleStart: string, cycleEnd: string, household?: string | null): Promise<BudgetWithSpend[]> {
   // F17 (Phase 3): the Nibud line comes from reference_budgets for the owner's household type (default
-  // single), falling back to the budget row's own reference.
-  const household = (await getSetting<string>(db, 'householdType')) ?? 'single';
-  const refs = await db.select({ categoryId: referenceBudgets.categoryId, cents: referenceBudgets.monthlyCents, year: referenceBudgets.validYear }).from(referenceBudgets).where(eq(referenceBudgets.householdType, household)).orderBy(asc(referenceBudgets.validYear));
-  const refByCategory = new Map(refs.map((r) => [r.categoryId, r.cents])); // the newest year wins
-
-  return budgetRows.map((b) => ({
-    ...b,
-    referenceCents: refByCategory.get(b.categoryId) ?? b.referenceCents,
-    spentCents: spentByCategory.get(b.categoryId) ?? 0,
+  // single), falling back to the budget row's own reference; the newest year wins.
+  const hh = household === undefined ? await getSetting<string>(db, 'householdType') : household;
+  const rows = await db.values<[number, string, string, number, number | null, number | null, number, number, number | null]>(sql`
+    select b.category_id, c.key, c.name, b.limit_cents, b.reference_cents, b.median_cents,
+      (select -coalesce(sum(t.amount_cents), 0) from transactions t
+        where t.category_id = b.category_id and t.booking_date >= ${cycleStart} and t.booking_date <= ${cycleEnd} and t.amount_cents < 0 and t.commitment_id is null),
+      (select coalesce(sum(l.amount_cents), 0) from cash_log l where l.category_id = b.category_id and l.spent_at >= ${cycleStart} and l.spent_at <= ${`${cycleEnd}T23:59:59`}),
+      (select r.monthly_cents from reference_budgets r where r.category_id = b.category_id and r.household_type = ${hh ?? 'single'} order by r.valid_year desc limit 1)
+    from budgets b join categories c on c.id = b.category_id
+    order by b.id`); // prototype BUDGETS order (7-js.html); never rely on SQLite's scan order
+  // Variable spend excludes commitment rows (fixed costs), same rule as src/data/demo/fixture.ts's own comment and
+  // Stage 0's fixture.test.ts; Phase 6b (§15.14): cash noted by hand counts in its own category.
+  return (rows as unknown as [number, string, string, number, number | null, number | null, number, number, number | null][]).map(([categoryId, key, label, limitCents, referenceCents, medianCents, spent, cash, ref]) => ({
+    categoryId, key, label, limitCents, medianCents,
+    referenceCents: ref ?? referenceCents,
+    spentCents: Number(spent) + Number(cash),
   }));
 }
 

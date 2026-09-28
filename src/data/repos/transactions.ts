@@ -223,6 +223,11 @@ export async function listTransactionsPage(db: Db, f: TxListFilter, cursor: TxCu
   return { rows: all, next: { date: end.bookingDate, id: end.id } };
 }
 
+/** The newest `limit` rows (Today's two), in the list's shape — the raw page query without the page logic. */
+export async function listRecentTransactions(db: Db, limit: number): Promise<TxRowRaw[]> {
+  return pageRows(db, [], limit);
+}
+
 /** The list's header facts in one statement: whether there is any row at all, and how many are still to check. */
 export async function transactionSummary(db: Db, f: { accountId?: number } = {}): Promise<{ any: boolean; reviewCount: number }> {
   const acct = f.accountId !== undefined ? sql` and account_id = ${f.accountId}` : sql``;

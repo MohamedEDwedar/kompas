@@ -1,13 +1,11 @@
-import { and, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
-import { pendingPurchaseCents } from './purchases';
+import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { accounts, cashLog, categories, commitments, incomeSources, transactions, wishlist } from '../schema';
+import { incomeSources, transactions } from '../schema';
 import type { Cycle } from '@/engine/cycle';
 import { cycleQuantities, dueDate, type CycleInputs } from '@/engine/budget';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
 import type { CategoryActual } from '@/engine/cycleClose';
-import { planTotals } from './plan';
 import { listBudgetsWithSpend } from './budgets';
 import { getClock } from '@/lib/clock';
 
@@ -30,46 +28,48 @@ export async function listSalaryDates(db: Db): Promise<string[]> {
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
 
+/**
+ * Performance A: three statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with whether a
+ * debit paid each in the cycle, and every sum the engine needs in one row of scalar subqueries. Each subquery reads
+ * one index range (commitment/day, category/day, day) of the cycle, never the whole table.
+ */
 export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
-  const fixed = await db
-    .select({ c: commitments, key: categories.key })
-    .from(commitments)
-    .innerJoin(categories, eq(commitments.categoryId, categories.id))
-    .where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
-  const paid = await db.selectDistinct({ id: transactions.commitmentId }).from(transactions).where(and(inCycle(cycle), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0)));
-  const [received] = await db.select({ v: sql<number>`coalesce(sum(${transactions.amountCents}), 0)`.mapWith(Number) }).from(transactions).where(and(inCycle(cycle), isNotNull(transactions.incomeSourceId)));
-  // Variable spend: debits in variable categories that are not a fixed cost; a refund there lowers it.
-  const [variable] = await db
-    .select({ v: sql<number>`coalesce(-sum(${transactions.amountCents}), 0)`.mapWith(Number) })
-    .from(transactions)
-    .innerJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(and(inCycle(cycle), eq(categories.kind, 'variable'), isNull(transactions.commitmentId)));
-  const [cash] = await db.select({ v: sql<number>`coalesce(sum(${cashLog.amountCents}), 0)`.mapWith(Number) }).from(cashLog).where(and(gte(cashLog.spentAt, cycle.start), lte(cashLog.spentAt, `${cycle.end}T23:59:59`)));
-  // §15.14: once the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable
-  // spend — the logs say where the cash went; without logs the withdrawal is the only trace and stays.
-  const [atm] = cash?.v ? await db.select({ v: sql<number>`coalesce(-sum(${transactions.amountCents}), 0)`.mapWith(Number) }).from(transactions)
-    .innerJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(and(inCycle(cycle), eq(categories.key, 'contant'), isNull(transactions.commitmentId))) : [];
-  // Phase 6b (§15.5): a wish marked "Gekocht" this cycle whose debit has not arrived yet is spent already.
-  const [boughtWishes] = await db.select({ v: sql<number>`coalesce(sum(${wishlist.amountCents}), 0)`.mapWith(Number) }).from(wishlist)
-    .where(and(eq(wishlist.status, 'bought'), isNull(wishlist.transactionId), gte(wishlist.decidedAt, cycle.start), lte(wishlist.decidedAt, `${cycle.end}T23:59:59`)));
-  const [balance] = await db.select({ v: sql<number | null>`sum(${accounts.balanceCents})` }).from(accounts).where(and(eq(accounts.inBudget, 1), isNotNull(accounts.balanceCents)));
-  const plan = await planTotals(db);
+  const s = cycle.start, e = cycle.end, eod = `${cycle.end}T23:59:59`;
+  const fixed = await db.values<[number, string, number, CycleInputs['commitments'][number]['cadence'], number | null, number | null, string, number]>(sql`
+    select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key,
+      exists(select 1 from transactions t where t.commitment_id = c.id and t.booking_date >= ${s} and t.booking_date <= ${e} and t.amount_cents < 0)
+    from commitments c join categories k on k.id = c.category_id
+    where c.confirmed = 1 and c.active = 1`);
+  const [v] = await db.values<(number | null)[]>(sql`select
+    (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null),
+    (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${s} and spent_at <= ${eod}),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = 'contant' and t.commitment_id is null),
+    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${s} and decided_at <= ${eod}),
+    (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
+    (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
+    (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
+    (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
+    (select coalesce(sum(total_cents), 0) from purchases where status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e})`);
+  const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).map((x) => (x == null ? null : Number(x)));
   return {
     cycle,
-    incomes: incomes.map((s) => ({ id: s.id, amountCents: s.amountCents, cadence: s.cadence, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: !!s.isPrimary })),
-    commitments: fixed.map(({ c, key }) => ({ id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryKey: key })),
-    paidCommitmentIds: paid.map((r) => r.id!),
-    receivedIncomeCents: received?.v ?? 0,
-    provisionsMonthlyCents: plan.provisionsMonthlyCents,
-    savingsTargetCents: plan.savingsMonthlyCents,
-    variableSpentCents: Math.max(0, (variable?.v ?? 0) - (atm?.v ?? 0)),
-    cashCents: cash?.v ?? 0,
+    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
+    commitments: fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key })),
+    paidCommitmentIds: fixed.filter((r) => !!r[7]).map((r) => r[0]),
+    receivedIncomeCents: received ?? 0,
+    provisionsMonthlyCents: provisionsMonthly ?? 0,
+    savingsTargetCents: savingsMonthly ?? 0,
+    // Variable spend: debits in variable categories that are not a fixed cost; a refund there lowers it. §15.14: once
+    // the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable spend — the
+    // logs say where the cash went; without logs the withdrawal is the only trace and stays.
+    variableSpentCents: Math.max(0, (variable ?? 0) - (cash ? atm ?? 0 : 0)),
+    cashCents: cash ?? 0,
     // A wish marked bought (6b) and a purchase an e-mail announced (6c), until their bank debits arrive.
-    pendingPurchasesCents: (boughtWishes?.v ?? 0) + (await pendingPurchaseCents(db, cycle.start, cycle.end)),
-    liabilitiesCents: plan.liabilitiesOutstandingCents,
-    balanceNowCents: balance?.v == null ? null : Number(balance.v),
+    pendingPurchasesCents: (boughtWishes ?? 0) + (pending ?? 0),
+    liabilitiesCents: liabilitiesOutstanding ?? 0,
+    balanceNowCents: balance,
   };
 }
 
@@ -80,10 +80,11 @@ export async function categoryActuals(db: Db, cycle: Cycle): Promise<CategoryAct
 
 // Money moved to the owner's own savings accounts in the cycle (debits whose counterparty is one of them).
 export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
-  const savings = (await db.select({ iban: accounts.iban }).from(accounts).where(eq(accounts.role, 'savings'))).map((a) => a.iban).filter((i): i is string => !!i);
-  if (!savings.length) return 0;
-  const rows = await db.select({ amountCents: transactions.amountCents, iban: transactions.counterpartyIban }).from(transactions).where(and(inCycle(cycle), lt(transactions.amountCents, 0)));
-  return rows.filter((r) => r.iban && savings.includes(r.iban)).reduce((a, r) => a - r.amountCents, 0);
+  // Performance A: one statement over the cycle's debits (it read them all into JS).
+  const [r] = await db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions
+    where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and amount_cents < 0
+      and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)`);
+  return Number(r?.[0] ?? 0);
 }
 
 /**
