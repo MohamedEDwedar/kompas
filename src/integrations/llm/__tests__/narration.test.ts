@@ -46,6 +46,22 @@ test('narrationFor asks the model once per cycle, language and data; the answer 
   expect(await getSetting(db, `narration:${cycle.start}:nl`)).toEqual({ hash: expect.any(String), prose: 'Een rustige periode.' });
 });
 
+// English first (Task 5): the kept answer belongs to the prompt it was asked with — a new prompt version, or Arabic digits
+// switched to Latin (the prompt's example amount changes), asks again rather than showing the old notation.
+test('narrationFor asks again when the prompt changes (the owner switches Arabic digits)', async () => {
+  const { useSession } = require('@/state/session') as typeof import('@/state/session');
+  let calls = 0;
+  const llm = async () => { calls++; return 'فترة هادئة.'; };
+  useSession.setState({ digits: 'auto' });
+  await narrationFor(db, cycle, previous, 'ar', llm);
+  await narrationFor(db, cycle, previous, 'ar', llm);
+  expect(calls).toBe(1);
+  useSession.setState({ digits: 'latn' });
+  await narrationFor(db, cycle, previous, 'ar', llm);
+  expect(calls).toBe(2);
+  useSession.setState({ digits: 'auto' });
+});
+
 // Deferred item 3: at period close the inbox's "periode gesloten" message gets the narration's first sentence —
 // asked after the sync, never during it; the totals stay the body until then, or without a model.
 describe('narrateClosedCycle', () => {
