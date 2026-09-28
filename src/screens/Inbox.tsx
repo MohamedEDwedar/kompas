@@ -60,10 +60,10 @@ export function Inbox() {
   return (
     <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inbox', lang)}</Txt>
         {isEmpty ? (
-          <EmptyState icon="bell" text={t('niets-nieuws', lang)} paddingTop={96} />
+          <EmptyState icon="bell" text={t('niets-nieuws', lang)} screen />
         ) : (
           <>
             {/* prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own

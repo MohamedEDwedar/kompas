@@ -5,10 +5,15 @@ import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 
-export function EmptyState({ icon, text, action, paddingTop, paddingBottom }: { icon: IconName; text: string; action?: { label: string; onPress: () => void }; paddingTop?: number; paddingBottom?: number }) {
+// 1-head.html:534 `.empty{padding:48px 16px}`; a screen whose whole body is the empty state (Transacties, Inbox,
+// Te doen: `style="padding-top:96px"` in 4b/4c-extra-screens.html) sits twice as far down — `screen`.
+const PAD = 48;
+const SCREEN_TOP = 2 * PAD;
+
+export function EmptyState({ icon, text, action, screen, paddingTop, paddingBottom }: { icon: IconName; text: string; action?: { label: string; onPress: () => void }; screen?: boolean; paddingTop?: number; paddingBottom?: number }) {
   const { color } = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: 12, paddingTop: paddingTop ?? 48, paddingBottom: paddingBottom ?? 48, paddingHorizontal: 16 }}>
+    <View style={{ alignItems: 'center', gap: 12, paddingTop: paddingTop ?? (screen ? SCREEN_TOP : PAD), paddingBottom: paddingBottom ?? PAD, paddingHorizontal: 16 }}>
       <View style={{ width: 56, height: 56, padding: 16, borderRadius: 18, backgroundColor: color['brand-soft'], alignItems: 'center', justifyContent: 'center' }}>
         {/* 1-head.html:324 `.empty svg{width:56px;padding:16px}`: a 24px glyph inside the 56px box. */}
         <Icon name={icon} size={56 - 2 * 16} color={color.brand} />

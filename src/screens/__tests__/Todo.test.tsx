@@ -140,6 +140,14 @@ test('empty with the mail check off: one line and the button to Settings → AI'
   expect(mockPush).toHaveBeenCalledWith('/settings/ai');
 });
 
+// 4b-extra-screens.html: a screen's own empty state sits 96 px down; `.scroll` ends 24 px under the content.
+test('the empty state and the scroll keep the prototype paddings', async () => {
+  useSession.setState({ demo: true, state: 'empty' });
+  const r = await renderTodo();
+  expect(StyleSheet.flatten(r.getByText('Nog niets te doen.').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
+  expect(StyleSheet.flatten(r.getByText('Te doen').parent!.parent!.props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the ScrollView
+});
+
 test('empty on real data with the mail check off: the button', async () => {
   const r = await renderTodo();
   expect(r.getByText('Nog niets te doen.')).toBeTruthy();

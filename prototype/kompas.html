@@ -40,7 +40,7 @@
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
   --space-screen:20px; --space-sheet:24px; --space-section:32px;
-  --size-row:56px; --size-row-2:64px; --size-button:48px; --size-chip:28px; --size-fab:56px; --size-icon:20px; --size-icon-tab:24px; --size-avatar:40px; --size-tile:36px;
+  --size-row:56px; --size-row-2:64px; --size-button:48px; --size-chip:28px; --size-fab:56px; --size-icon:20px; --size-icon-tab:24px; --size-avatar:40px; --size-tile:36px; --size-badge:22px; --size-badge-inset:7px;
   --radius-button:14px; --radius-chip:14px; --radius-sheet:28px; --radius-input:14px; --radius-card:20px; --radius-hero:28px; --radius-tile:12px;
   --font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --font-display:"Fraunces",Georgia,"Times New Roman",serif; --font-family-ar:"Noto Sans Arabic","Manrope",system-ui,sans-serif; --font-display-ar:"Noto Naskh Arabic","Noto Sans Arabic",serif;
   --dur-sheet:220ms; --dur-row:180ms; --dur-hero:300ms;
@@ -507,7 +507,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .drawer .drawer-row{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 12px;border-radius:var(--radius-button);color:var(--color-ink);font-size:16px;line-height:22px;font-weight:500;text-align:start}
 .drawer .drawer-row svg.i{color:var(--color-ink-2)}
 .drawer .drawer-row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drawer .drawer-row .badge,.drawer .drawer-group-title .badge{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--color-brand);color:var(--color-on-brand);font-size:12px;line-height:22px;font-weight:600;text-align:center}
+.drawer .drawer-row .badge,.drawer .drawer-group-title .badge{flex:none;min-width:var(--size-badge);height:var(--size-badge);padding:0 var(--size-badge-inset);border-radius:calc(var(--size-badge)/2);background:var(--color-brand);color:var(--color-on-brand);font-size:12px;line-height:var(--size-badge);font-weight:600;text-align:center}
 .drawer .drawer-row[aria-current="page"]{background:var(--color-brand-soft);color:var(--color-brand);font-weight:600}
 .drawer .drawer-row[aria-current="page"] svg.i{color:var(--color-brand)}
 .drawer .drawer-foot{flex:none;border-top:1px solid var(--color-rule);padding-top:8px;margin-top:8px}

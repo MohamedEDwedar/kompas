@@ -87,6 +87,18 @@ test('renders the groups in GROUP_ORDER; the default-open groups show their rows
   expect(mockGetSetting).toHaveBeenCalledWith(mockDb, 'drawer.groups');
 });
 
+// The prototype's pixels (1-head.html `.wordmark` 21/24, `.drawer .badge` 22 high, 11 radius, 7 padding, 12/22 600)
+// stay as they were when the sizes moved to tokens and shared components.
+test('the wordmark and the count pill keep the prototype sizes', async () => {
+  const r = await renderDrawer();
+  const word = StyleSheet.flatten(r.getByText('Kompas').props.style);
+  expect(word).toMatchObject({ fontSize: 21, lineHeight: 24, letterSpacing: -0.21 });
+  const pill = StyleSheet.flatten(r.getByTestId('drawer-badge-todo').props.style);
+  expect(pill).toMatchObject({ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11 });
+  const digits = StyleSheet.flatten(r.getByText('4').props.style);
+  expect(digits).toMatchObject({ fontSize: 12, lineHeight: 22 });
+});
+
 test('a group title is a button with its expanded state', async () => {
   const r = await renderDrawer();
   const plan = r.getByTestId('drawer-group-plan');

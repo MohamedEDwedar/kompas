@@ -5,6 +5,7 @@ import { Txt } from '../primitives/Txt';
 import { Press } from '../primitives/Pressable';
 import { Icon, ICON_SM } from '../Icon';
 import { Brand } from '../Brand';
+import { Wordmark } from '../BrandBar';
 import { useTheme } from '@/lib/theme';
 import { useDur } from '@/lib/motion';
 import { dirOf, t } from '@/i18n';
@@ -69,7 +70,7 @@ export function Menu({ onClose, firstRowRef, onNavigate, onReady }: { onClose?: 
       {/* .drawer-head: the 30 px mark and the wordmark (21/24 display), like BrandBar. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4, paddingHorizontal: 12, paddingBottom: 8 }}>
         <Brand size={30} />
-        <Txt style="title" textStyle={{ fontSize: 21, lineHeight: 24, letterSpacing: -0.21 }}>{t('kompas', lang)}</Txt>
+        <Wordmark>{t('kompas', lang)}</Wordmark>
       </View>
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {GROUP_ORDER.map((g) => {
@@ -134,12 +135,12 @@ function GroupTitle({ group, label, expanded, count, rtl, onPress }: { group: Fe
   );
 }
 
-// .badge: a brand pill with on-brand digits.
+// .badge: a brand pill (--size-badge high, fully rounded) with on-brand `small` 600 digits centred on its height.
 function CountPill({ testID, count }: { testID: string; count: number }) {
-  const { color } = useTheme();
+  const { color, size } = useTheme();
   return (
-    <View testID={testID} style={{ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: 22 }}>{count}</Txt>
+    <View testID={testID} style={{ minWidth: size.badge, height: size.badge, paddingHorizontal: size['badge-inset'], borderRadius: size.badge / 2, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: size.badge }}>{count}</Txt>
     </View>
   );
 }

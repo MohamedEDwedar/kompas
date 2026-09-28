@@ -1,4 +1,5 @@
 import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Ai } from '../Ai';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
@@ -58,6 +59,12 @@ test('demo: no key ("not set"), the switch is off and disabled, the test asks fo
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
   expect(useOverlay.getState().toast?.text).toBe('Paste a key first');
   expect(mockSystemOne).not.toHaveBeenCalled();
+});
+
+// 1-head.html `.row .val`: 13/18, at most 48 % of the row — the key's value and the model's.
+test('the row values keep the prototype size', async () => {
+  const r = await show();
+  expect(StyleSheet.flatten(r.getByText('not set').props.style)).toMatchObject({ fontSize: 13, lineHeight: 18, maxWidth: '48%' });
 });
 
 test('without a key the switch is disabled and pressing it stores nothing', async () => {

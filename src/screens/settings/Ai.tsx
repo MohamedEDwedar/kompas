@@ -4,10 +4,9 @@ import * as Clipboard from 'expo-clipboard';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
-import { LtrText } from '@/components/primitives/LtrText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
-import { ListRow } from '@/components/ListRow';
+import { ListRow, RowValue } from '@/components/ListRow';
 import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
 import { Switch } from '@/components/Switch';
@@ -50,12 +49,11 @@ export function Ai() {
     if (await model.applySuggestion()) showToast(t('bonnen-lezen-ingesteld', lang));
   }
   const fail = (what: string) => (e: unknown) => log.error(`settings.ai ${what} failed`, String(e));
-  const small = { fontSize: 13, lineHeight: 18, maxWidth: '48%' } as const;
 
   return (
     <View testID="screen-settings-ai" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
           {t('naar-typesafe-gaan-winkel-en-artikelnamen-en-opg', lang)}
@@ -70,8 +68,8 @@ export function Ai() {
             right={
               <>
                 {triage.masked
-                  ? <LtrText style="small" color={color['ink-2']} textStyle={small} numberOfLines={1}>{triage.masked}</LtrText>
-                  : <Txt style="small" color={color['ink-2']} textStyle={small} numberOfLines={1}>{t('niet-ingesteld', lang)}</Txt>}
+                  ? <RowValue ltr>{triage.masked}</RowValue>
+                  : <RowValue>{t('niet-ingesteld', lang)}</RowValue>}
                 {triage.hasKey
                   ? <Button label={t('vergeten', lang)} variant="text" onPress={() => { onForget().catch(fail('forget')); }} />
                   : <Button label={t('plakken', lang)} variant="text" onPress={() => { onPaste().catch(fail('paste')); }} />}
@@ -99,7 +97,7 @@ export function Ai() {
             title={t('aanbieder-en-model', lang)}
             right={
               <>
-                <LtrText style="small" color={color['ink-2']} textStyle={small} numberOfLines={1}>{model.value}</LtrText>
+                <RowValue ltr>{model.value}</RowValue>
                 <Icon name="chev-r" color={color['ink-3']} />
               </>
             }
@@ -112,7 +110,7 @@ export function Ai() {
               sub={t('dit-model-kan-geen-bonfoto-s-lezen', lang)}
               right={model.visionNote.model ? (
                 <>
-                  <LtrText style="small" color={color['ink-2']} textStyle={small} numberOfLines={1}>{model.visionNote.model}</LtrText>
+                  <RowValue ltr>{model.visionNote.model}</RowValue>
                   <Button label={t('gebruiken', lang)} variant="text" onPress={() => { onUseVision().catch(fail('vision')); }} />
                 </>
               ) : <></>}

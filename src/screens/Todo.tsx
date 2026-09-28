@@ -41,13 +41,13 @@ export function Todo() {
   return (
     <View testID={state === 'empty' ? 'screen-todo-empty' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('te-doen', lang)}</Txt>
         {empty && (
           <EmptyState
             icon="todo"
             text={t('nog-niets-te-doen', lang)}
-            paddingTop={96}
+            screen
             action={triage.enabled ? undefined : { label: t('e-mailcontrole-aanzetten', lang), onPress: () => router.push('/settings/ai') }}
           />
         )}

@@ -57,13 +57,20 @@ export function ListRow({ title, titleLtr, sub, tile, value, valueTone = 'defaul
       </View>
       {right ?? (
         <>
-          {value && (valueLtr
-            ? <LtrText style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</LtrText>
-            : <Txt style="small" color={valueColor} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{value}</Txt>)}
+          {value && <RowValue ltr={valueLtr} color={valueColor}>{value}</RowValue>}
           {chevron && <RowChevron />}
         </>
       )}
     </View>
   );
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
+}
+
+// 1-head.html:407 `.row .val{font-size:13px;line-height:18px;max-width:48%}` in ink-2: a row's value. Also for a
+// `right` slot that pairs the value with a button (Settings → AI's key and model rows). `ltr` for a key, model id
+// or IBAN that must not mirror.
+export function RowValue({ ltr, color, children }: { ltr?: boolean; color?: string; children: string }) {
+  const { color: c } = useTheme();
+  const T = ltr ? LtrText : Txt;
+  return <T style="small" color={color ?? c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{children}</T>;
 }
