@@ -146,15 +146,23 @@ function fmtAmount(sign, num, l){
   const c = NUMBER_FORMATS[l].currency;
   return NUMBER_FORMATS[l].mark + fmtSign(sign, l) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
 }
-const isolateAr = s => s.replace(ISOLATE_RE, a => (a.startsWith('⁦') || a.startsWith('⁨') ? a : '⁦' + a + '⁩'));
+// A "+" or "−" right after a letter or a digit belongs to the word before it ("Disney+", "C+", "3+"), not to the amount after it.
+const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
+const brandSign = (a, before) => (WORDISH.test(before || '') ? (/^[−+][ \u00a0]?/.exec(a) || [''])[0] : '');
+const isolateAr = s => s.replace(ISOLATE_RE, (a, at, str) => {
+  if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
+  const lead = brandSign(a, str[at - 1]);
+  return lead + '⁦' + a.slice(lead.length) + '⁩';
+});
 function localizeNumbers(s, l){
   if (l === NUMBER_SOURCE) return s;
   if (!/[0-9]/.test(s)) return l === 'ar' && /[٠-٩]/.test(s) ? isolateAr(s) : s; // nothing to reshape
   const d = numDigits(l);
   const out = s.replace(NUMBER_RE, (m, keep, own, amt, plain, bare, at, str) => {
     if (keep) return m;
-    if (own || bare || /[\d.,]/.test(str[at - 1] || '')) return toDigits(m, d); // (the tail of a longer number, "1.12.345", is not a number of its own)
-    if (amt){ const a = SRC_AMOUNT.exec(amt); if (!a) return toDigits(m, d); return toDigits(fmtAmount(a[1], fmtNum(a[2], a[3], l) + (a[4] ? '–' + fmtNum(a[4], a[5], l) : ''), l), d); }
+    const lead = amt ? brandSign(amt, str[at - 1]) : '';
+    if (own || bare || (!lead && /[\d.,]/.test(str[at - 1] || ''))) return toDigits(m, d); // (the tail of a longer number, "1.12.345", is not a number of its own)
+    if (amt){ const a = SRC_AMOUNT.exec(amt.slice(lead.length)); if (!a) return toDigits(m, d); return lead + toDigits(fmtAmount(a[1], fmtNum(a[2], a[3], l) + (a[4] ? '–' + fmtNum(a[4], a[5], l) : ''), l), d); }
     const [i, f] = plain.split(','); return toDigits(fmtNum(i, f, l), d);
   });
   return l === 'ar' ? isolateAr(out) : out;

@@ -145,12 +145,21 @@ const NUMBER_RE = new RegExp(`(${KEEP_AS_WRITTEN})|(${OTHERS.map((l) => amountSh
 const SRC_INT = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)';
 const SRC_AMOUNT = new RegExp(`^([−+])?[ \\u00a0]?€[ \\u00a0]${SRC_INT}(?:,(\\d+))?(?:–${SRC_INT}(?:,(\\d+))?)?$`);
 
+// A "+" or "−" right after a letter or a digit belongs to the word before it ("Disney+", "C+", "3+"), not to the amount
+// after it (review M1): the pass leaves it, and the space after it, where they are.
+const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
+const brandSign = (amount: string, before: string | undefined): string => (WORDISH.test(before ?? '') ? /^[−+][ \u00a0]?/.exec(amount)?.[0] ?? '' : '');
+
 // Arabic keeps every amount — number, currency word and sign — in one left-to-right isolate (LRI…PDI), so right-to-left
 // text never splits it or moves its sign ("من ⁦٤٨٠ يورو⁩"). An already-isolated run (LRI, or a kept-as-written FSI run) is
 // kept whole, so a second pass is a no-op; a bare space before an amount stays outside the isolate, and the isolate ends at
 // the amount's last character.
 export function isolateAmountsAr(text: string): string {
-  return text.replace(ISOLATE_RE, (a) => (a.startsWith('⁦') || a.startsWith('⁨') ? a : `⁦${a}⁩`));
+  return text.replace(ISOLATE_RE, (a: string, at: number, str: string) => {
+    if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
+    const lead = brandSign(a, str[at - 1]);
+    return `${lead}⁦${a.slice(lead.length)}⁩`;
+  });
 }
 
 // Source-notation numbers in a text → the language's notation and digits (+ Arabic's isolates). Dutch is the source
@@ -160,13 +169,14 @@ export function localizeNumbers(text: string, lang: Lang, digits: Digits = RULES
   if (!/[0-9]/.test(text)) return lang === 'ar' && /[٠-٩]/.test(text) ? isolateAmountsAr(text) : text; // nothing to reshape
   const out = text.replace(NUMBER_RE, (m: string, keep: string | undefined, own: string | undefined, amount: string | undefined, plain: string | undefined, bare: string | undefined, at: number, str: string) => {
     if (keep) return m;
+    const lead = amount ? brandSign(amount, str[at - 1]) : '';
     // (the tail of a longer number, "1.12.345", is not a number of its own)
-    if (own || bare || /[\d.,]/.test(str[at - 1] ?? '')) return toDigits(m, digits);
+    if (own || bare || (!lead && /[\d.,]/.test(str[at - 1] ?? ''))) return toDigits(m, digits);
     if (amount) {
-      const a = SRC_AMOUNT.exec(amount);
+      const a = SRC_AMOUNT.exec(amount.slice(lead.length));
       if (!a) return toDigits(m, digits);
       const num = layoutNumber(a[2].replace(/\./g, ''), a[3], lang) + (a[4] ? `–${layoutNumber(a[4].replace(/\./g, ''), a[5], lang)}` : '');
-      return toDigits(layoutAmount(a[1] ?? '', num, lang), digits);
+      return lead + toDigits(layoutAmount(a[1] ?? '', num, lang), digits);
     }
     const [int, frac] = plain!.split(',');
     return toDigits(layoutNumber(int.replace(/\./g, ''), frac, lang), digits);

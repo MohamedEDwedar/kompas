@@ -110,6 +110,24 @@ describe('review I1: every Arabic amount starts with the Arabic letter mark', ()
   });
 });
 
+// Review M1: the sign pattern took a brand's "+" for a sign ("Disney+ € 9" became "Disney+€9"). A sign right after a letter or
+// a digit belongs to the word before it.
+describe('review M1: a "+" after a letter or digit is not a sign', () => {
+  test('the number pass', () => {
+    expect(localizeNumbers('Disney+ € 9,99 per month', 'en')).toBe('Disney+ €9.99 per month');
+    expect(localizeNumbers('Disney+ € 9,99', 'ar', 'arab')).toBe(`Disney+ ${LRI}${ALM}٩٫٩٩${NB}يورو${PDI}`);
+    expect(localizeNumbers('C+ € 9 · 3+ € 2', 'en')).toBe('C+ €9 · 3+ €2');
+    // a sign after a space, a bracket or at the start still is one
+    expect(localizeNumbers('Netflix + € 6 (− € 2)', 'en')).toBe('Netflix +€6 (−€2)');
+    expect(localizeNumbers('+ € 6', 'en')).toBe('+€6');
+  });
+  test('isolation', () => {
+    expect(isolateAmounts(`Disney+ ${ALM}٩٫٩٩${NB}يورو`, 'ar')).toBe(`Disney+ ${LRI}${ALM}٩٫٩٩${NB}يورو${PDI}`);
+    expect(isolateAmounts('Disney+ € 9,99', 'ar')).toBe(`Disney+ ${LRI}€ 9,99${PDI}`);
+    expect(isolateAmounts('x + € 9,99', 'ar')).toBe(`x ${LRI}+ € 9,99${PDI}`);
+  });
+});
+
 describe('numbers', () => {
   test('plain numbers per language', () => {
     expect([formatNumber(2.13, { lang: 'en', decimals: 2 }), formatNumber(2.13, { lang: 'nl', decimals: 2 }), formatNumber(2.13, { lang: 'ar', decimals: 2 })]).toEqual(['2.13', '2,13', '٢٫١٣']);
