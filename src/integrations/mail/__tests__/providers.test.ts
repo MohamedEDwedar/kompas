@@ -68,24 +68,49 @@ test('gmail.listHeaders for allMail leaves out sent mail, drafts, chats, spam an
   expect(decodeURIComponent(calls[1])).not.toContain('in:');
 });
 
-test('graph.listHeaders keeps only the Focused inbox for allMail', async () => {
+/** Graph with folders: the well-known lookups answer `F-<name>` (or 404 for `missing`), the listing one message per folder. */
+function graphMailbox(missing: string[] = []) {
   const calls: string[] = [];
-  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ value: [] }); }) as unknown as typeof fetch;
+  const msg = (id: string, parentFolderId: string) => ({ id, parentFolderId, from: { emailAddress: { address: `${id}@x.nl` } }, subject: id, receivedDateTime: '2026-09-21T08:00:00Z' });
+  global.fetch = jest.fn((url: string) => {
+    calls.push(url);
+    const folder = /\/mailFolders\/(\w+)\?\$select=id$/.exec(url)?.[1];
+    if (folder) return missing.includes(folder) ? Promise.resolve({ ok: false, status: 404, json: async () => ({ error: { code: 'ErrorItemNotFound' } }) } as Response) : ok({ id: `F-${folder}` });
+    return ok({ value: [msg('inbox-1', 'F-inbox'), msg('archive-1', 'F-archive'), msg('sub-1', 'F-inbox-sub'), msg('sent-1', 'F-sentitems'), msg('draft-1', 'F-drafts'), msg('junk-1', 'F-junkemail'), msg('del-1', 'F-deleteditems')] });
+  }) as unknown as typeof fetch;
+  return calls;
+}
+
+test('graph.listHeaders keeps only the Focused mail for allMail', async () => {
+  const calls = graphMailbox();
   await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
-  expect(decodeURIComponent(calls[0])).toContain("$filter=receivedDateTime ge 2026-09-20T00:00:00Z and inferenceClassification eq 'focused'");
+  expect(decodeURIComponent(calls.find((u) => u.includes('/messages?'))!)).toContain("$filter=receivedDateTime ge 2026-09-20T00:00:00Z and inferenceClassification eq 'focused'");
+  calls.length = 0;
   await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
-  expect(decodeURIComponent(calls[1])).not.toContain('inferenceClassification');
+  expect(decodeURIComponent(calls[0])).not.toContain('inferenceClassification');
 });
 
-// Review A1: /me/messages spans every folder (Sent Items, Drafts, Junk, Deleted Items); allMail reads the inbox only,
-// the approved senders' listing keeps every folder so their payment path does not depend on the owner's sorting.
-test('graph.listHeaders lists the inbox folder for allMail and every folder for the sender listing', async () => {
-  const calls: string[] = [];
-  global.fetch = jest.fn((url: string) => { calls.push(url); return ok({ value: [] }); }) as unknown as typeof fetch;
-  await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
-  expect(calls[0].startsWith('https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?')).toBe(true);
-  await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
-  expect(calls[1].startsWith('https://graph.microsoft.com/v1.0/me/messages?')).toBe(true);
+// Review A1 (follow-up): /me/messages spans every folder. allMail drops Sent Items, Drafts, Junk Email and Deleted
+// Items by parentFolderId, so mail that rules move into Inbox subfolders or Archive is still listed.
+test('graph.listHeaders for allMail lists Archive and subfolder mail, not Sent Items, Drafts, Junk Email or Deleted Items', async () => {
+  const calls = graphMailbox();
+  const h = await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 });
+  expect(h.map((x) => x.id)).toEqual(['inbox-1', 'archive-1', 'sub-1']);
+  expect(calls.filter((u) => u.includes('/mailFolders/')).sort()).toEqual(['deleteditems', 'drafts', 'junkemail', 'sentitems'].map((f) => `https://graph.microsoft.com/v1.0/me/mailFolders/${f}?$select=id`));
+  const list = calls.find((u) => u.includes('/messages?'))!;
+  expect(list.startsWith('https://graph.microsoft.com/v1.0/me/messages?')).toBe(true);
+  expect(decodeURIComponent(list)).toContain('$select=id,from,subject,receivedDateTime,parentFolderId');
+});
+
+test('graph.listHeaders: a well-known folder the mailbox does not have (404) is skipped and the listing goes on', async () => {
+  graphMailbox(['junkemail']);
+  expect((await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, max: 200 })).map((x) => x.id)).toEqual(['inbox-1', 'archive-1', 'sub-1', 'junk-1']);
+});
+
+test("graph.listHeaders for approved senders keeps every folder and looks up none", async () => {
+  const calls = graphMailbox();
+  expect(await graph.listHeaders('tok', { since: '2026-09-20', from: ['*@x.nl'] })).toHaveLength(7);
+  expect(calls.some((u) => u.includes('/mailFolders/'))).toBe(false);
 });
 
 // Review A4: listing cost. Gmail lists ids, then needs one metadata request per id.
@@ -118,7 +143,7 @@ test('gmail.listHeaders asks the caller which listed ids it already has and fetc
 });
 
 test('graph.listHeaders leaves out the ids the caller already has', async () => {
-  global.fetch = jest.fn(() => ok(fixture('graph-list.json'))) as unknown as typeof fetch;
+  global.fetch = jest.fn((url: string) => (url.includes('/mailFolders/') ? ok({ id: 'F' }) : ok(fixture('graph-list.json')))) as unknown as typeof fetch;
   const asked: string[][] = [];
   expect(await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, skip: async (ids) => { asked.push(ids); return new Set(['AAMk1']); } })).toEqual([]);
   expect(asked).toEqual([['AAMk1']]);

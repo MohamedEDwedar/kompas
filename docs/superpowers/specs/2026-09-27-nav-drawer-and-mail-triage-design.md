@@ -111,8 +111,10 @@ before anything builds on it. Until then, fixtures are made up in the documented
   sync), not only approved senders. Newsletters and marketing are dropped before any call:
   - Gmail: the query adds `-category:promotions -category:social -category:forums`, and
     `-in:sent -in:drafts -in:chats -in:spam -in:trash` so the owner's own mail is never listed.
-  - Graph: `inferenceClassification eq 'focused'`, listed from `/me/mailFolders/inbox/messages` (not Sent Items,
-    Drafts, Junk Email or Deleted Items). The approved senders' listing keeps `/me/messages` (every folder).
+  - Graph: `inferenceClassification eq 'focused'` over `/me/messages`, dropping mail whose `parentFolderId` is one
+    of the well-known `sentitems`, `drafts`, `junkemail` or `deleteditems` folders (resolved once per sync; a folder
+    that answers 404 is skipped), so Archive and Inbox subfolders are still read. The approved senders' listing
+    keeps every folder.
   - Both: the existing marketing subject rule (`nieuwsbrief|newsletter|aanbieding|korting|sale`).
   - Both: mail from the mailbox's own address is marked checked without a call and never proposed as a sender.
 - Approved senders keep today's payment path (§4.3), and their mail is also checked for appointments and
