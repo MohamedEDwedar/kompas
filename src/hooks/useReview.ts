@@ -9,6 +9,7 @@ import { amsterdamDay } from '@/lib/dates';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface ReviewKv { label: string; cents: number }
 export interface ReviewCleanupItem { label: string; link: string }
@@ -27,13 +28,13 @@ const CLEANUP_LABEL = { tx: uncategorised, receipts: receiptsToCheck, candidates
 
 /** Phase 6b Task 8: the real week (engine/review.ts figures) in the screen's shape. */
 export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEnd: string }, lang: Lang): ReviewModel {
-  const whole = (c: number) => formatCents(c, { whole: true });
+  const whole = (c: number) => formatCents(c, { lang, whole: true });
   return {
-    rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'nl'), lang),
-    variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variabel', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
+    rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'en'), lang),
+    variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variable', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
     top3Label: f.top3.length ? topMerchants(f.top3.map((r) => ({ name: r.name, amount: whole(r.cents) })), lang) : '',
-    upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'nl'), lang), cents: u.amountCents })),
-    balanceAfter: f.balanceAfterCents == null ? null : { label: t('saldo-daarna', lang), cents: f.balanceAfterCents },
+    upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'en'), lang), cents: u.amountCents })),
+    balanceAfter: f.balanceAfterCents == null ? null : { label: t('balance-after', lang), cents: f.balanceAfterCents },
     narration: null,
     cleanup: f.cleanup.map((c) => ({ label: CLEANUP_LABEL[c.kind](c.count, lang), link: c.link })),
   };
@@ -47,7 +48,7 @@ export function useReview(): ReviewModel | null | undefined {
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const real = useQuery({
-    queryKey: ['review', lang],
+    queryKey: ['review', lang], meta: FORMATTED,
     enabled: !demo,
     queryFn: async () => formatReview(buildWeeklyReview(await reviewInputFor(getDb(), now)), weekBounds(amsterdamDay(now)), lang),
   });
@@ -62,17 +63,17 @@ function demoReview(lang: Lang): ReviewModel {
   const balanceAfterCents = 178540;
 
   return {
-    rangeLabel: weekRange('7', formatDay('2026-09-13', 'nl'), lang),
+    rangeLabel: weekRange('7', formatDay('2026-09-13', 'en'), lang),
     variable: {
       spentCents,
       limitCents,
-      label: t('variabel', lang),
-      amountLabel: ofAmount(formatCents(spentCents, { whole: true }), formatCents(limitCents, { whole: true }), lang),
+      label: t('variable', lang),
+      amountLabel: ofAmount(formatCents(spentCents, { lang, whole: true }), formatCents(limitCents, { lang, whole: true }), lang),
     },
     top3Label: t('top-3-albert-heijn-eur-67-thuisbezorgd-eur-31-co', lang),
     upcoming: [{ label: t('odido-15-sep', lang), cents: odidoCents }],
-    balanceAfter: { label: t('saldo-daarna', lang), cents: balanceAfterCents },
-    narration: t('uit-eten-eur-96-eur-41-en-n-kledingaankoop-verkl', lang),
+    balanceAfter: { label: t('balance-after', lang), cents: balanceAfterCents },
+    narration: t('eating-out-eur-96-eur-41-and-one-clothing-purcha', lang),
     cleanup: [
       { label: uncategorised(4, lang), link: '/transactions?review=1' },
       { label: receiptsToCheck(1, lang), link: '/scan/review/1' },

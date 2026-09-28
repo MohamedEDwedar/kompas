@@ -130,7 +130,7 @@ export const fixture: Fixture = {
    * src/data/repos/candidates.ts (see that file's own header comment).
    */
   commitments: [
-    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Woningstichting' },
+    { id: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryId: 11, merchantRuleId: 18, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, provider: 'Housing association' },
     { id: 2, label: 'Energie · Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: 11, merchantRuleId: 17, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1 },
     { id: 3, label: 'Odido', amountCents: 2700, cadence: 'monthly', dueDay: 15, categoryId: 10, merchantRuleId: 12, confirmed: 0, active: 1, detectedJson: '{"seen":7,"lastSeen":"2026-08-15","sure":true}', sortOrder: 2, showInFixed: 1 },
     // Once confirmed, the Fixed row shows the curated name "Gemeente" (3-scan-plan.html:117), not the
@@ -372,14 +372,14 @@ export const fixture: Fixture = {
   // (240-249) — heterogeneous per row (opzegtermijn, an "overstappen" window, a end date, or neither) with
   // no shared formula, so it's stored rather than computed (task-5-fix1.md ruling R4).
   contracts: [
-    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: 'opzegtermijn 30 dagen', active: 1 },
-    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'overstappen 12 nov – 31 dec', active: 1 },
+    { id: 1, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: 2, startDate: '2024-03-01', endDate: '2027-03-01', noticeDays: 30, notes: '30 days notice', active: 1 },
+    { id: 2, label: 'Zorgverzekering · CZ', kind: 'zorg', provider: 'CZ', commitmentId: 7, startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec', active: 1 },
     // kind is 'telefoon' (not 'mobiel') to match the prototype's own kind vocabulary — the "Soort" filter
     // chips (prototype/parts/5b-extra-sheets.html:98) list Energie/Zorg/Telefoon/Internet/Verzekering/
     // Anders, each with its own dictionary id; 'mobiel' has none (task-5-fix1.md ruling R4).
-    { id: 3, label: 'Mobiel · Odido', kind: 'telefoon', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'loopt af 15 jan, opzegtermijn 30 dagen', active: 1 },
-    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'maandelijks opzegbaar', active: 1 },
-    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'loopt af 1 jun', active: 1 },
+    { id: 3, label: 'Mobiel · Odido', kind: 'telefoon', provider: 'Odido', commitmentId: 3, startDate: '2025-01-15', endDate: '2027-01-15', noticeDays: 30, notes: 'ends 15 Jan, 30 days notice', active: 1 },
+    { id: 4, label: 'Internet · Ziggo', kind: 'internet', provider: 'Ziggo', commitmentId: 6, startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly', active: 1 },
+    { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', provider: 'ANWB', commitmentId: 5, startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun', active: 1 },
   ],
 
   // Sneakers' decideAfter is DEMO_NOW's own date (13 Sep) so Screen/PlanWishlist renders "beslis nu" for

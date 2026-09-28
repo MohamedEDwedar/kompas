@@ -56,11 +56,11 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
         </View>
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-periode-12-periodes', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-period-12-periods', lang)}</Txt>
           <Sparkline points={m.series} width={SPARK_WIDTH} height={SPARK_HEIGHT} color={categoryColor('boodschappen')} />
         </Card>
 
-        <SectionHeader title={t('patroon', lang)} />
+        <SectionHeader title={t('pattern', lang)} />
         <Card>
           {m.pattern.map(([k, v], i) => (
             <KvRow
@@ -73,7 +73,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
           ))}
         </Card>
 
-        <SectionHeader title={t('per-winkel', lang)} />
+        <SectionHeader title={t('per-store', lang)} />
         <Card>
           {m.stores.map((s, i) => (
             <BarPair
@@ -97,7 +97,7 @@ export function InsightsProduct({ sub, product }: { sub: string; product: string
             centred (measured: the button is 48 tall, its text 12 px below the top) — Press + Txt at the body
             default rather than Button variant "text" (controller ruling 4). */}
         <Press testID="product-correct" onPress={() => openSheet('item-edit', !demo && m.latestItem ? { itemId: m.latestItem.id, receiptId: m.latestItem.receiptId, name: m.latestItem.name, priceCents: m.latestItem.priceCents, product: m.latestItem.product } : undefined)} style={{ alignSelf: 'flex-start', marginTop: 20, minHeight: 48, justifyContent: 'center' }}>
-          <Txt weight="500" color={color.brand}>{t('product-of-subcategorie-corrigeren', lang)}</Txt>
+          <Txt weight="500" color={color.brand}>{t('correct-product-or-subcategory', lang)}</Txt>
         </Press>
       </ScrollView>
     </View>

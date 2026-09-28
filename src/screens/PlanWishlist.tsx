@@ -41,7 +41,7 @@ export function PlanWishlist() {
     <View testID="screen-plan-wishlist" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wensenlijst', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wishlist', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
         <View style={{ marginTop: 20 }}>
           <List card>

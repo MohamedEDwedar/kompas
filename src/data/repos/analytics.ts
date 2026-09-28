@@ -5,7 +5,8 @@ import { categories, products, receiptItems, receipts, subcategories, transactio
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
 import { addDays } from '@/lib/dateMath';
-import { formatCents } from '@/lib/money';
+import { sourceCents } from '@/lib/money';
+import { sourceNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
 import { getSetting } from './settings';
 import type { LeakInput } from '@/engine/leaks';
@@ -106,14 +107,13 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle): Promise<Analytic
   };
 }
 
-// Dutch-source strings (the screens tr() them): "+ € 6,10", "− € 4,20", "± 0", or "nieuw" for a first buy.
-const delta = (cents: number) => (cents === 0 ? '± 0' : formatCents(cents, { sign: 'plus' }));
+// English-source strings in the source notation (the screens translate them): "+ € 6,10", "− € 4,20", "± 0", or "new" for a first buy.
+const delta = (cents: number) => (cents === 0 ? '± 0' : sourceCents(cents, { sign: 'plus' }));
 const TREND = { rising: 'up', falling: 'down', stable: 'flat' } as const;
-const TREND_NL = { rising: 'stijgend', falling: 'dalend', stable: 'stabiel' } as const;
-const WEEKDAY_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const STORE_COLORS = ['boodschappen', 'vers', 'vervoer', 'kleding', 'uiteten'];
 const isNew = (i: AnalyticsInput, r: Ranked) => r.prevTotalCents === 0 && r.firstSeen >= i.cycles[i.current].start;
-const deltaOf = (i: AnalyticsInput, r: Ranked | undefined) => (!r ? '± 0' : isNew(i, r) ? 'nieuw' : delta(r.deltaPrevCents));
+const deltaOf = (i: AnalyticsInput, r: Ranked | undefined) => (!r ? '± 0' : isNew(i, r) ? 'new' : delta(r.deltaPrevCents));
 const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number]) => boolean) => new Set(i.items.filter((l) => l.cycleIdx === i.current && match(l)).map((l) => l.receiptId)).size;
 
 export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
@@ -178,8 +178,12 @@ export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cy
 
 export type ProductDetail = typeof demoAnalytics.product & { latestItem?: { id: number; receiptId: number; name: string; priceCents: number; product: string } | null };
 
-const PRICE_LABEL: Record<string, [string, string]> = { kg: ['Kiloprijs nu', 'Kiloprijs 6 periodes geleden'], l: ['Literprijs nu', 'Literprijs 6 periodes geleden'], pc: ['Stukprijs nu', 'Stukprijs 6 periodes geleden'] };
-const qtyNl = (q: number) => String(Math.round(q * 100) / 100).replace('.', ',');
+const PRICE_LABEL: Record<string, [string, string]> = { kg: ['Price per kg now', 'Price per kg 6 periods ago'], l: ['Price per litre now', 'Price per litre 6 periods ago'], pc: ['Price per piece now', 'Price per piece 6 periods ago'] };
+// A quantity to two decimals at most, in the source notation ("1,5"): the screen shows it in the language's own.
+const qtyNl = (q: number) => {
+  const r = Math.round(q * 100) / 100;
+  return sourceNumber(r, (String(r).split('.')[1] ?? '').length);
+};
 const pctNl = (p: number) => (Math.round(p) === 0 ? '± 0 %' : `${p > 0 ? '+' : '−'} ${Math.abs(Math.round(p))} %`);
 
 export async function getProduct(db: Db, sub: string, productName: string, demo: boolean, cycle?: Cycle): Promise<ProductDetail> {
@@ -208,17 +212,17 @@ export async function getProduct(db: Db, sub: string, productName: string, demo:
     name: key,
     sub: line?.subcategoryName ?? '',
     cents: now?.totalCents ?? 0,
-    delta: `${delta(now?.deltaPrevCents ?? -r.totalCents)} vs vorige periode · ${TREND_NL[now?.trend ?? 'falling']}`,
+    delta: `${delta(now?.deltaPrevCents ?? -r.totalCents)} vs last period · ${now?.trend ?? 'falling'}`,
     series: (now ?? r).sparkline.map((c) => c / 100),
     kiloprijsNuCents: p.unitPriceNowCents ?? 0,
     pattern: [
-      ['Gekocht', `${buys}× deze periode${p.typicalWeekday != null ? ` · meestal ${WEEKDAY_NL[p.typicalWeekday]}` : ''}`],
-      ['Per keer', p.perBuy.quantity != null ? `${qtyNl(p.perBuy.quantity)} ${unit === 'pc' ? 'st' : unit} · ${formatCents(p.perBuy.cents)}` : formatCents(p.perBuy.cents)],
-      [nowLabel, p.unitPriceNowCents != null ? formatCents(p.unitPriceNowCents) : '—'],
-      [agoLabel, p.unitPrice6AgoCents != null ? `${formatCents(p.unitPrice6AgoCents)}${p.priceDriftPct != null ? ` · ${pctNl(p.priceDriftPct)}` : ''}` : '—'],
-      ['Vorig jaar deze maand', p.sameMonthLastYearCents ? formatCents(p.sameMonthLastYearCents) : '—'],
+      ['Bought', `${buys}× this period${p.typicalWeekday != null ? ` · usually ${WEEKDAY[p.typicalWeekday]}` : ''}`],
+      ['Per buy', p.perBuy.quantity != null ? `${qtyNl(p.perBuy.quantity)} ${unit === 'pc' ? 'st' : unit} · ${sourceCents(p.perBuy.cents)}` : sourceCents(p.perBuy.cents)],
+      [nowLabel, p.unitPriceNowCents != null ? sourceCents(p.unitPriceNowCents) : '—'],
+      [agoLabel, p.unitPrice6AgoCents != null ? `${sourceCents(p.unitPrice6AgoCents)}${p.priceDriftPct != null ? ` · ${pctNl(p.priceDriftPct)}` : ''}` : '—'],
+      ['Same month last year', p.sameMonthLastYearCents ? sourceCents(p.sameMonthLastYearCents) : '—'],
     ],
-    stores: p.storeSplit.map((s, n) => ({ name: s.store, fraction: maxStore ? Math.round((s.totalCents / maxStore) * 10000) / 10000 : 0, perKg: s.unitPriceCents != null ? formatCents(s.unitPriceCents) : '—', colorKey: STORE_COLORS[n % STORE_COLORS.length] })),
+    stores: p.storeSplit.map((s, n) => ({ name: s.store, fraction: maxStore ? Math.round((s.totalCents / maxStore) * 10000) / 10000 : 0, perKg: s.unitPriceCents != null ? sourceCents(s.unitPriceCents) : '—', colorKey: STORE_COLORS[n % STORE_COLORS.length] })),
     latestItem: latest ? { ...latest, product: key } : null,
   };
 }

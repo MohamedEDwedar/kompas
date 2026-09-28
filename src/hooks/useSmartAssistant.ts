@@ -34,7 +34,7 @@ export async function applyVisionSuggestion(db: Db): Promise<boolean> {
 }
 
 export function smartAssistantValue(config: TaskConfig | null, lang: Lang): string {
-  return config ? `${providerName(config.providerId)} · ${config.model}` : t('nog-niets', lang);
+  return config ? `${providerName(config.providerId)} · ${config.model}` : t('nothing-yet', lang);
 }
 
 // The demo shows the prototype's DeepSeek · deepseek-chat and no vision note (it is real-data-only).

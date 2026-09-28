@@ -38,10 +38,10 @@ export function BankAdd() {
     try {
       await actions.save(appId, pem);
       setError(null);
-      toast(t('opgeslagen', lang));
+      toast(t('saved', lang));
     } catch (e) {
       log.warn('bank.app save failed', String(e));
-      setError(t(String(e).includes('bad-key') || String(e).includes('401') ? 'sleutel-niet-geaccepteerd' : 'aanbieder-niet-bereikbaar', lang));
+      setError(t(String(e).includes('bad-key') || String(e).includes('401') ? 'key-not-accepted' : 'provider-not-reachable', lang));
     }
   }
 
@@ -58,9 +58,9 @@ export function BankAdd() {
       title: toBank(bank.name, lang),
       body: consentBody(bank.name, lang),
       actions: [
-        { label: t('annuleren', lang), variant: 'secondary', onPress: closeDialog },
+        { label: t('cancel', lang), variant: 'secondary', onPress: closeDialog },
         {
-          label: t('doorgaan', lang),
+          label: t('continue', lang),
           variant: 'primary',
           onPress: () => {
             closeDialog();
@@ -72,7 +72,7 @@ export function BankAdd() {
             toast(opensInBrowser(bank.name, lang));
             return actions.connect({ name: bank.name, country: bank.country ?? 'NL' }).catch((e) => {
               log.error('bank.connect start failed', String(e));
-              toast(t('koppelen-mislukt-probeer-het-opnieuw', lang));
+              toast(t('connecting-failed-try-again', lang));
             });
           },
         },
@@ -82,27 +82,27 @@ export function BankAdd() {
 
   return (
     <View testID="screen-settings-bank-add" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banken', lang), onPress: () => router.push('/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.push('/settings/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {!demo && configured === false && (
           <View testID="bank-app-setup" style={{ marginBottom: 24 }}>
-            <SectionHeader title={t('enable-banking-instellen', lang)} marginTop={4} />
-            <Txt style="meta" color={color['ink-2']}>{t('maak-bij-enable-banking-een-applicatie-met-kompa', lang)}</Txt>
-            <TextField label={t('applicatie-id', lang)} value={appId} onChangeText={setAppId} />
-            <TextField label={t('priv-sleutel-pem', lang)} value={pem} onChangeText={setPem} />
+            <SectionHeader title={t('set-up-enable-banking', lang)} marginTop={4} />
+            <Txt style="meta" color={color['ink-2']}>{t('create-an-application-at-enable-banking-with-kom', lang)}</Txt>
+            <TextField label={t('application-id', lang)} value={appId} onChangeText={setAppId} />
+            <TextField label={t('private-key-pem', lang)} value={pem} onChangeText={setPem} />
             {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
-            <Button label={t('opslaan', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
+            <Button label={t('save', lang)} variant="primary" style={{ marginTop: 16 }} onPress={() => { void saveApp(); }} />
           </View>
         )}
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('kies-je-bank', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('choose-your-bank', lang)}</Txt>
         <View style={{ marginTop: 12 }}>
-          <SearchField value={query} onChange={setQuery} placeholder={t('zoek-een-bank-in-nederland', lang)} />
+          <SearchField value={query} onChange={setQuery} placeholder={t('search-a-bank-in-the-netherlands', lang)} />
         </View>
         <View style={{ marginTop: 16 }}>
           <AspspPicker banks={filtered} onPick={pick} />
         </View>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {t('lijst-komt-live-van-de-aggregator-een-nieuwe-ban', lang)}
+          {t('the-list-comes-live-from-the-aggregator-a-new-ba', lang)}
         </Txt>
       </ScrollView>
     </View>

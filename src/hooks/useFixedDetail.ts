@@ -5,7 +5,7 @@ import { getCategorySeries } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { FIXED_DETAIL_CONTRACT, FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { formatDay } from '@/lib/dates';
@@ -13,6 +13,7 @@ import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { CommitmentDetail } from './useFixed';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface FixedDetailHistoryRow {
   date: string;
@@ -58,20 +59,20 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
   const c = i.commitments.find((x) => x.id === id);
   if (!c) return null;
   const expectedIso = `${i.now.getFullYear()}-${String(i.now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
-  // "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191). Huur's own explicit
+  // "Housing association · monthly, 24th" (prototype/parts/4b-extra-screens.html:191). Huur's own explicit
   // `provider` field wins (its label "Huur" carries no "·" — task-5-fix1.md ruling R4/minors); a
   // commitment without one falls back to splitting a compound label like "Energie · Eneco".
   const provider = c.provider ?? (c.label.includes('·') ? c.label.split('·')[1]!.trim() : c.label);
-  // Composer arguments are Dutch-source (task-5-fix1.md ruling R3) — both composers call tr() themselves.
+  // Composer arguments are English source (formatDay(iso, 'en')) — both composers call tr() themselves.
   // The prototype only ever shows the "verwacht" chip statically, styled `chip fine`
   // (4b-extra-screens.html:194) — there's no second state to reverse-engineer a distinct style from, so
   // "betaald" reuses the same `fine` tone rather than inventing a new one (task-5-fix3.md item 5).
   const status = i.paidThisCycle
-    ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'nl'), i.lang), tone: 'fine' as const }
-    : { text: expectedOn(formatDay(expectedIso, 'nl'), i.lang), tone: 'fine' as const };
+    ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'en'), i.lang), tone: 'fine' as const }
+    : { text: expectedOn(formatDay(expectedIso, 'en'), i.lang), tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
   const contract = i.demo ? FIXED_DETAIL_CONTRACT[c.id] : undefined; // ponytail: no real commitment→contract link for Huur outside demo
-  const label = tr(c.label, i.lang);
+  const label = trStored(c.label, i.lang);
   return {
     label,
     initials: (i.demo && FIXED_DETAIL_INITIALS[c.id]) || initials(label),
@@ -82,18 +83,18 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     amountCents: c.amountCents,
     status,
     categoryKey: c.categoryKey,
-    categoryLabel: tr(c.categoryLabel, i.lang),
+    categoryLabel: trStored(c.categoryLabel, i.lang),
     series: i.series,
     // "12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)" is the prototype's own literal caption for
     // this exact series (prototype/parts/4b-extra-screens.html:198); a real caption formula (from/to/%
     // change derived from the series) is Phase 3/8 work.
     // Huur's literal caption belongs to Huur's demo series only (the only commitment with demo detail data).
-    seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-maanden-eur-1-100-eur-1-150-sinds-juli-4-5', i.lang) : '', // ponytail: no real caption formula yet
+    seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-months-eur-1-100-eur-1-150-since-july-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
     candidate: {
       name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
-      seen: history.map((h) => ({ date: formatDay(h.iso, 'nl'), cents: h.amountCents })),
+      seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),
     },
   };
 }
@@ -104,7 +105,7 @@ export function useFixedDetail(id: number) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['fixedDetail', demo, state, lang, id],
+    queryKey: ['fixedDetail', demo, state, lang, id], meta: FORMATTED,
     queryFn: async (): Promise<FixedDetailModel | null> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

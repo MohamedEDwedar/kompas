@@ -127,7 +127,7 @@ test('the demo sheet shows the demo appointment and writes nothing', async () =>
 test('Arabic: the time range stays in an LTR isolate', async () => {
   useSession.setState({ lang: 'ar', demo: true });
   const r = await renderSheet(<Task />);
-  expect(r.getByText('غدًا ⁦10:30 – 11:00⁩')).toBeTruthy();
+  expect(r.getByText('غدًا ⁦١٠:٣٠ – ١١:٠٠⁩')).toBeTruthy();
   expect(r.getByText('تم')).toBeTruthy();
 });
 

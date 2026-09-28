@@ -1,10 +1,10 @@
       <!-- ================= TAB BAR ================= -->
-      <nav class="tabbar" id="tabbar" data-component="TabBar" aria-label="Hoofdnavigatie">
-        <button data-tab="today" onclick="go('today')"><svg class="i tab"><use href="#i-sun"/></svg>Vandaag</button>
-        <button data-tab="transactions" onclick="go('transactions')"><svg class="i tab"><use href="#i-tx"/></svg>Transacties</button>
-        <div class="fab-slot"><button class="fab" onclick="go('scan-camera')" aria-label="Scan bon"><svg class="i"><use href="#i-plus"/></svg></button></div>
+      <nav class="tabbar" id="tabbar" data-component="TabBar" aria-label="Main navigation">
+        <button data-tab="today" onclick="go('today')"><svg class="i tab"><use href="#i-sun"/></svg>Today</button>
+        <button data-tab="transactions" onclick="go('transactions')"><svg class="i tab"><use href="#i-tx"/></svg>Transactions</button>
+        <div class="fab-slot"><button class="fab" onclick="go('scan-camera')" aria-label="Scan receipt"><svg class="i"><use href="#i-plus"/></svg></button></div>
         <button data-tab="plan" onclick="go('plan')"><svg class="i tab"><use href="#i-plan"/></svg>Plan</button>
-        <button data-tab="insights" onclick="go('insights')"><svg class="i tab"><use href="#i-insight"/></svg>Inzicht</button>
+        <button data-tab="insights" onclick="go('insights')"><svg class="i tab"><use href="#i-insight"/></svg>Insights</button>
       </nav>
 
       <div class="toast" id="toast" role="status"><span id="toast-text"></span><button id="toast-action" style="display:none"></button></div>
@@ -16,70 +16,70 @@
         <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Kan ik dit betalen?</div>
+            <div class="t-title">Can I afford this?</div>
             <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
-            <div class="field"><label for="check-cat">Categorie (optioneel)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Kleding</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
+            <div class="field"><label for="check-cat">Category (optional)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Clothing</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
             <div class="verdict" id="check-verdict" data-component="Verdict"></div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Geparkeerd tot 20 sep')">Zet op wensenlijst</button><button class="btn secondary" onclick="closeSheet()">Sluiten</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Parked until 20 Sep')">Add to wishlist</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-wish" hidden data-component="Sheet/Wish">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Nieuwe wens</div>
-            <div class="field"><label>Wat</label><label class="input"><input placeholder="Bijv. sneakers"></label></div>
-            <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input inputmode="decimal" placeholder="0,00"></div></div>
-            <div class="field"><label>Link of categorie (optioneel)</label><label class="input"><input placeholder="https://"></label></div>
-            <div class="toggle" style="margin-top:8px"><span>Beslis over 7 dagen<br><span class="t-meta ink-2">14 dagen vanaf € 250</span></span><button class="btn text">Wijzig</button></div>
+            <div class="t-title">New wish</div>
+            <div class="field"><label>What</label><label class="input"><input placeholder="E.g. sneakers"></label></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input inputmode="decimal" placeholder="0,00"></div></div>
+            <div class="field"><label>Link or category (optional)</label><label class="input"><input placeholder="https://"></label></div>
+            <div class="toggle" style="margin-top:8px"><span>Decide in 7 days<br><span class="t-meta ink-2">14 days from € 250</span></span><button class="btn text">Change</button></div>
           </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Geparkeerd tot 20 sep')">Parkeren</button></div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Parked until 20 Sep')">Parking</button></div>
         </div>
 
         <div class="sheet" id="sh-cash" hidden data-component="Sheet/Cash">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Contant</div>
+            <div class="t-title">Cash</div>
             <div class="amount-input" style="margin-top:16px"><span class="euro">€</span><input inputmode="decimal" placeholder="0,00"></div>
-            <div class="field"><div class="lbl">Categorie</div><div class="chips"><button class="chip filter" aria-pressed="true">Boodschappen</button><button class="chip filter">Koffie &amp; snacks</button><button class="chip filter">Uit eten</button><button class="chip filter">Vervoer</button><button class="chip filter">Overig</button></div></div>
-            <div class="field"><label>Notitie</label><label class="input"><input placeholder="Optioneel"></label></div>
+            <div class="field"><div class="lbl">Category</div><div class="chips"><button class="chip filter" aria-pressed="true">Groceries</button><button class="chip filter">Coffee &amp; snacks</button><button class="chip filter">Eating out</button><button class="chip filter">Transport</button><button class="chip filter">Other</button></div></div>
+            <div class="field"><label>Note</label><label class="input"><input placeholder="Optional"></label></div>
           </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Contant genoteerd')">Opslaan</button></div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Cash recorded')">Save</button></div>
         </div>
 
         <div class="sheet" id="sh-income" hidden data-component="Sheet/IncomeEdit">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Inkomen</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Gevonden 6×, laatste 24 aug</div>
-            <div class="field"><label>Naam</label><label class="input"><input value="Salaris · Werkgever B.V."></label></div>
-            <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequentie</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Maandelijks</button><button onclick="segPress(this);incFreq(false)">Per 4 weken</button><button onclick="segPress(this);incFreq(true)">Jaarlijks</button></div></div>
+            <div class="t-title">Income</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Found 6×, last 24 Aug</div>
+            <div class="field"><label>Name</label><label class="input"><input value="Salary · Employer B.V."></label></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input value="3300,00" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Frequency</div><div class="seg" data-component="Segmented"><button aria-pressed="true" onclick="segPress(this);incFreq(false)">Monthly</button><button onclick="segPress(this);incFreq(false)">Every 4 weeks</button><button onclick="segPress(this);incFreq(true)">Yearly</button></div></div>
             <!-- A yearly income (vakantiegeld, a bonus) is paid in one month: only shown with "Jaarlijks". -->
-            <div class="field" id="inc-month" hidden><div class="lbl">Maand</div><div class="chips"><button class="chip filter" onclick="segPress(this)">jan</button><button class="chip filter" onclick="segPress(this)">feb</button><button class="chip filter" onclick="segPress(this)">mrt</button><button class="chip filter" onclick="segPress(this)">apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">mei</button><button class="chip filter" onclick="segPress(this)">jun</button><button class="chip filter" onclick="segPress(this)">jul</button><button class="chip filter" onclick="segPress(this)">aug</button><button class="chip filter" onclick="segPress(this)">sep</button><button class="chip filter" onclick="segPress(this)">okt</button><button class="chip filter" onclick="segPress(this)">nov</button><button class="chip filter" onclick="segPress(this)">dec</button></div></div>
-            <div class="field"><label>Dag</label><label class="input"><input value="24e"></label></div>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Dit is mijn hoofdinkomen<br><span class="t-meta ink-2">Bepaalt de salarisdag</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <div class="field" id="inc-month" hidden><div class="lbl">Month</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Jan</button><button class="chip filter" onclick="segPress(this)">Feb</button><button class="chip filter" onclick="segPress(this)">Mar</button><button class="chip filter" onclick="segPress(this)">Apr</button><button class="chip filter" aria-pressed="true" onclick="segPress(this)">May</button><button class="chip filter" onclick="segPress(this)">Jun</button><button class="chip filter" onclick="segPress(this)">Jul</button><button class="chip filter" onclick="segPress(this)">Aug</button><button class="chip filter" onclick="segPress(this)">Sep</button><button class="chip filter" onclick="segPress(this)">Oct</button><button class="chip filter" onclick="segPress(this)">Nov</button><button class="chip filter" onclick="segPress(this)">Dec</button></div></div>
+            <div class="field"><label>Day</label><label class="input"><input value="24th"></label></div>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>This is my main income<br><span class="t-meta ink-2">Sets the payday</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Bevestigd')">Bevestigen</button></div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Confirmed')">Confirm</button></div>
         </div>
 
         <div class="sheet" id="sh-candidate" hidden data-component="Sheet/CandidateEdit">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" id="cand-title">Disney+</div>
-            <div class="field"><label>Naam</label><label class="input"><input id="cand-name" value="Disney+"></label></div>
-            <div class="field"><label>Bedrag</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
-            <div class="field"><div class="lbl">Frequentie</div><div class="seg"><button aria-pressed="true">Maandelijks</button><button>Per kwartaal</button><button>Jaarlijks</button></div></div>
-            <div class="field"><label>Dag</label><label class="input"><input value="11e"></label></div>
-            <div class="field"><div class="lbl">Categorie</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Abonnementen</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Wijzig</button></div></div>
-            <div class="section-header" style="margin-top:24px"><span class="t-section">Gezien</span></div>
+            <div class="field"><label>Name</label><label class="input"><input id="cand-name" value="Disney+"></label></div>
+            <div class="field"><label>Amount</label><div class="amount-input"><span class="euro">€</span><input id="cand-amt" value="8,99" inputmode="decimal"></div></div>
+            <div class="field"><div class="lbl">Frequency</div><div class="seg"><button aria-pressed="true">Monthly</button><button>Quarterly</button><button>Yearly</button></div></div>
+            <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
+            <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
+            <div class="section-header" style="margin-top:24px"><span class="t-section">Seen</span></div>
             <div class="list t-meta">
-              <div class="kv"><span class="ink-2">11 sep</span><span class="money">€ 8,99</span></div>
-              <div class="kv"><span class="ink-2">11 aug</span><span class="money">€ 8,99</span></div>
-              <div class="kv"><span class="ink-2">11 jul</span><span class="money">€ 8,99</span></div>
+              <div class="kv"><span class="ink-2">11 Sep</span><span class="money">€ 8,99</span></div>
+              <div class="kv"><span class="ink-2">11 Aug</span><span class="money">€ 8,99</span></div>
+              <div class="kv"><span class="ink-2">11 Jul</span><span class="money">€ 8,99</span></div>
             </div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Bevestigd')">Bevestigen</button><button class="btn secondary" onclick="closeSheet()">Negeren</button></div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Confirmed')">Confirm</button><button class="btn secondary" onclick="closeSheet()">Dismiss</button></div>
         </div>
 
         <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
@@ -90,9 +90,9 @@
         <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Categorie</div>
-            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variabel</span></div>
+            <div class="t-title">Category</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variable</span></div>
             <div class="list" id="cat-pick-list"></div>
           </div>
         </div>
@@ -100,62 +100,62 @@
         <div class="sheet" id="sh-category" hidden data-component="Sheet/CategoryPicker">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Categorie</div>
-            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek categorie"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section">Variabel</span></div>
+            <div class="t-title">Category</div>
+            <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Variable</span></div>
             <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Boodschappen')"><div class="main">Boodschappen</div><svg class="i c-action"><use href="#i-check"/></svg></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Uit eten')"><div class="main">Uit eten</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Bezorgd')"><div class="main">Bezorgd</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Koffie & snacks')"><div class="main">Koffie &amp; snacks</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Vervoer')"><div class="main">Vervoer</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Kleding')"><div class="main">Kleding</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Overig')"><div class="main">Overig</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Groceries')"><div class="main">Groceries</div><svg class="i c-action"><use href="#i-check"/></svg></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Eating out')"><div class="main">Eating out</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Delivery')"><div class="main">Delivery</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Coffee & snacks')"><div class="main">Coffee &amp; snacks</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Transport')"><div class="main">Transport</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Clothing')"><div class="main">Clothing</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Other')"><div class="main">Other</div></button>
             </div>
-            <div class="section-header"><span class="t-section">Vaste lasten</span></div>
+            <div class="section-header"><span class="t-section">Fixed costs</span></div>
             <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Wonen')"><div class="main">Wonen</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Abonnementen')"><div class="main">Abonnementen</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Housing')"><div class="main">Housing</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Subscriptions')"><div class="main">Subscriptions</div></button>
             </div>
-            <div class="section-header"><span class="t-section">Inkomen · Sparen · Overboeking</span></div>
+            <div class="section-header"><span class="t-section">Income · Savings · Transfer</span></div>
             <div class="list">
-              <button class="row" style="min-height:48px" onclick="pickCategory('Inkomen')"><div class="main">Inkomen</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Sparen')"><div class="main">Sparen</div></button>
-              <button class="row" style="min-height:48px" onclick="pickCategory('Overboeking')"><div class="main">Overboeking</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Income')"><div class="main">Income</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Sparen')"><div class="main">Savings</div></button>
+              <button class="row" style="min-height:48px" onclick="pickCategory('Overboeking')"><div class="main">Transfer</div></button>
             </div>
           </div>
           <div class="sticky">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="t-meta">Ook toepassen op 14 eerdere transacties van Albert Heijn</span><span class="switch" id="cat-apply-all" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="t-meta">Also apply to 14 earlier Albert Heijn transactions</span><span class="switch" id="cat-apply-all" role="switch" aria-checked="true"></span></button>
           </div>
         </div>
 
         <div class="sheet" id="sh-explain" hidden data-component="Sheet/HeroExplain">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Hoe is dit berekend?</div>
+            <div class="t-title">How is this calculated?</div>
             <div class="list t-body" style="margin-top:12px">
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();openSheet('sh-income')"><span>Inkomen deze periode</span><span class="t-amount">€ 3.300,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Vaste lasten</span><span class="t-amount">€ 1.830,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Potjes</span><span class="t-amount">€ 165,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Sparen (Buffer)</span><span class="t-amount">€ 250,00</span></button>
-              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variabel uitgegeven</span><span class="t-amount">€ 642,70</span></button>
-              <div class="kv" style="min-height:48px;font-weight:500"><span>Vrij te besteden</span><span class="t-amount">€ 412,30</span></div>
-              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per dag, 11 dagen</span><span class="money">€ 37,48</span></div>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();openSheet('sh-income')"><span>Income this period</span><span class="t-amount">€ 3.300,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-fixed')"><span>− Fixed costs</span><span class="t-amount">€ 1.830,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-provisions')"><span>− Provisions</span><span class="t-amount">€ 165,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('plan-goals')"><span>− Savings (Buffer)</span><span class="t-amount">€ 250,00</span></button>
+              <button class="kv" style="width:100%;text-align:left;min-height:48px" onclick="closeSheet();go('transactions')"><span>− Variable spent</span><span class="t-amount">€ 642,70</span></button>
+              <div class="kv" style="min-height:48px;font-weight:500"><span>Safe to spend</span><span class="t-amount">€ 412,30</span></div>
+              <div class="kv t-meta ink-2" style="min-height:40px"><span>Per day, 11 days</span><span class="money">€ 37,48</span></div>
             </div>
           </div>
-          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Sluiten</button></div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-decide" hidden data-component="Sheet/WishDecide">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Sneakers · € 80</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Geparkeerd op 6 sep</div>
-            <div class="verdict"><div class="word c-fine">Past.</div><p>Dit is 3,5 dag van je dagbudget.</p><p>Kleding staat dan op € 176 van € 150.</p><p class="ink-2">Daarna € 16 per dag tot salaris.</p></div>
+            <div class="t-meta ink-2" style="margin-top:4px">Parked on 6 Sep</div>
+            <div class="verdict"><div class="word c-fine">Fits.</div><p>That's 3.5 days of your daily budget.</p><p>Clothing would then be at € 176 of € 150.</p><p class="ink-2">Then € 16 per day until payday.</p></div>
           </div>
           <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Gekocht, genoteerd als Kleding')">Gekocht</button><button class="btn secondary" onclick="closeSheet();toast('Laten gaan')">Laten gaan</button></div>
-            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('Nog 7 dagen, tot 20 sep')">Nog 7 dagen</button>
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('7 more days, until 20 Sep')">7 more days</button>
           </div>
         </div>
       </div>

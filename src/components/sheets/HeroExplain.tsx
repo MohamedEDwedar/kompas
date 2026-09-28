@@ -23,22 +23,22 @@ export function HeroExplain() {
   const { closeSheet, openSheet } = useOverlay();
   const { data: model } = useToday();
 
-  useSheetSticky(<Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} />);
+  useSheetSticky(<Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />);
 
   if (!model?.explain) return null;
   const e = model.explain;
 
   const rows: { label: string; amountCents: number; onPress: () => void }[] = [
-    { label: t('inkomen-deze-periode', lang), amountCents: e.incomeCents, onPress: () => { closeSheet(); openSheet('income'); } },
-    { label: t('vaste-lasten-3', lang), amountCents: e.fixedCents, onPress: () => { closeSheet(); router.push('/plan/fixed'); } },
-    { label: t('potjes', lang), amountCents: e.provisionsCents, onPress: () => { closeSheet(); router.push('/plan/provisions'); } },
-    { label: t('sparen-buffer', lang), amountCents: e.savingsCents, onPress: () => { closeSheet(); router.push('/plan/goals'); } },
-    { label: t('variabel-uitgegeven', lang), amountCents: e.variableCents, onPress: () => { closeSheet(); router.push('/transactions'); } },
+    { label: t('income-this-period', lang), amountCents: e.incomeCents, onPress: () => { closeSheet(); openSheet('income'); } },
+    { label: t('fixed-costs-3', lang), amountCents: e.fixedCents, onPress: () => { closeSheet(); router.push('/plan/fixed'); } },
+    { label: t('provisions', lang), amountCents: e.provisionsCents, onPress: () => { closeSheet(); router.push('/plan/provisions'); } },
+    { label: t('savings-buffer', lang), amountCents: e.savingsCents, onPress: () => { closeSheet(); router.push('/plan/goals'); } },
+    { label: t('variable-spent', lang), amountCents: e.variableCents, onPress: () => { closeSheet(); router.push('/transactions'); } },
   ];
 
   return (
     <>
-      <Txt style="title">{t('hoe-is-dit-berekend', lang)}</Txt>
+      <Txt style="title">{t('how-is-this-calculated', lang)}</Txt>
       <View style={{ marginTop: 12 }}>
         {rows.map((r, i) => (
           <Press
@@ -51,7 +51,7 @@ export function HeroExplain() {
           </Press>
         ))}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
-          <Txt weight="500">{t('vrij-te-besteden', lang)}</Txt>
+          <Txt weight="500">{t('safe-to-spend', lang)}</Txt>
           <MoneyText cents={e.freeCents} size="m" color={color.ink} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 40, borderTopWidth: 1, borderTopColor: color.rule }}>

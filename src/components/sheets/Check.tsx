@@ -12,7 +12,8 @@ import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
+import { prefillAmount } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
@@ -33,12 +34,12 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const amountText = amountTextProp ?? (demo ? '80' : '');
+  const amountText = amountTextProp ?? (demo ? prefillAmount(8000, { lang, whole: true }) : '');
   const { closeSheet, openSheet } = useOverlay();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: model } = useToday();
-  const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText));
+  const [amountCents, setAmountCents] = useState<number | null>(() => textToCents(amountText, lang));
   const [text, setText] = useState(amountText);
   const categories = model?.categories ?? [];
   const catKey = categoryKey === undefined ? (demo ? 'kleding' : null) : categoryKey;
@@ -51,8 +52,8 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
+      <View style={{ flex: 1 }}><Button label={t('add-to-wishlist', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('parked-until-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('close', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
 
@@ -68,15 +69,15 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
 
   return (
     <>
-      <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
+      <Txt style="title">{t('can-i-afford-this', lang)}</Txt>
       {/* A shared product title is the owner's own data, shown as it came. */}
       {!!label && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{label}</Txt>}
       <View style={{ marginTop: 16 }}>
         <AmountInput valueCents={amountCents} onChange={(cents, typed) => { setAmountCents(cents); setText(typed); }} initialText={amountText} />
       </View>
       <SelectField
-        label={t('categorie-optioneel', lang)}
-        valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
+        label={t('category-optional', lang)}
+        valueLabel={catKey && catLabel ? trStored(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,
           onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label }, true),

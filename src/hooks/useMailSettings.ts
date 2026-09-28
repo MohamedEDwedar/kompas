@@ -6,6 +6,7 @@ import { formatTime, amsterdamDay, formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { mailData, mailModel, type MailData, type MailModel } from './useSettingsDemo';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // Phase 6c Task 3: Settings → E-mail on real data — the connected mailboxes and the senders Kompas reads. The
 // demo keeps the prototype's rows (synchronous, for the visual gate).
@@ -20,8 +21,8 @@ export async function loadMailData(db: ReturnType<typeof getDb>, now: Date, lang
       expired: a.status !== 'connected',
       label: `${PROVIDER_NAME[a.provider]} · ${a.display}`,
       sub: a.lastSync
-        ? tr(`alleen lezen · laatste sync ${amsterdamDay(new Date(a.lastSync)) === today ? formatTime(a.lastSync) : formatDay(amsterdamDay(new Date(a.lastSync)), 'nl')}`, lang)
-        : t('alleen-lezen-nog-niet-gesynchroniseerd', lang),
+        ? tr(`read-only · last sync ${amsterdamDay(new Date(a.lastSync)) === today ? formatTime(a.lastSync, lang) : formatDay(amsterdamDay(new Date(a.lastSync)), 'en')}`, lang)
+        : t('read-only-not-synced-yet', lang),
     })),
     senders: senders.filter((s) => s.status !== 'proposed').map((s) => ({ name: s.displayName, status: s.status as 'active' | 'blocked', sub: s.addressPattern })),
     proposed: senders.filter((s) => s.status === 'proposed').length,
@@ -32,7 +33,7 @@ export function useMailSettings(): MailModel | undefined {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const now = useClock();
-  const real = useQuery({ queryKey: ['mail', lang], enabled: !demo, queryFn: async () => loadMailData(getDb(), now, lang) });
+  const real = useQuery({ queryKey: ['mail', lang], meta: FORMATTED, enabled: !demo, queryFn: async () => loadMailData(getDb(), now, lang) });
   if (demo) return mailModel(lang, mailData(true, lang));
   return real.data ? mailModel(lang, real.data) : undefined;
 }

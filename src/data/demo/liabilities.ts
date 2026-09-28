@@ -12,8 +12,8 @@ export interface LiabilityPurchaseRaw {
   initials: string | null;
   categoryKey: string;
   amountCents: number;
-  // Dutch-source second line, verbatim from the markup — for rows without an instalment plan.
-  noteNl: string;
+  // The second line, verbatim from the markup (English source) — for rows without an instalment plan.
+  note: string;
   // A Klarna instalment plan: the hook composes the second line with compose.ts's klarnaPlan() from these
   // (parts × amount/parts · next due day), exactly as a pending transaction row does (useTransactions.ts).
   plan: { parts: number; dueDay: number } | null;
@@ -22,15 +22,15 @@ export interface LiabilityPurchaseRaw {
   // demo-only wiring to the same pending-purchase transaction, now the real /purchases/:id route —
   // task-9-brief.md Step 2); Zalando and the unmatched Klarna row have nowhere to go yet.
   route: string | null;
-  // The "(aankoop onbekend)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
+  // The "(purchase unknown)" row only: what Sheet/PurchaseAssign needs — the provider's liability (null in
   // the demo), its name, and the first payment the bank showed (UI spec §5.40, §12 item 21).
   assign?: { liabilityId: number | null; label: string; amountCents: number; date: string } | null;
 }
 
 export const LIABILITY_PURCHASES: LiabilityPurchaseRaw[] = [
-  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, noteNl: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/purchases/demo-bol-103' },
-  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, noteNl: 'Betaal later · vervalt 28 sep', plan: null, chip: 'e-mail', route: null },
-  { name: 'Klarna (aankoop onbekend)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
+  { name: 'bol.com', initials: 'BC', categoryKey: 'kleding', amountCents: 10300, note: '', plan: { parts: 3, dueDay: 5 }, chip: 'e-mail', route: '/purchases/demo-bol-103' },
+  { name: 'Zalando', initials: 'ZA', categoryKey: 'overig', amountCents: 20600, note: 'Pay later · due 28 Sep', plan: null, chip: 'e-mail', route: null },
+  { name: 'Klarna (purchase unknown)', initials: 'KL', categoryKey: 'openstaand', amountCents: 10300, note: 'seen on bank 5 Aug · assign a shop', plan: null, chip: 'unknown', route: null, assign: { liabilityId: null, label: 'Klarna', amountCents: 10300, date: '2026-08-05' } },
 ];
 
 // Today's Openstaand tile (kompas-ui-spec.md §11.2 Liabilities): Klarna € 412 = Zalando € 103 + Coolblue

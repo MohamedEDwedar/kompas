@@ -4,16 +4,16 @@ import { analyticsFor, getCategorySeries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { cycleFor } from '@/engine/cycle';
 import { rawMonthYear } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
-// InsightsCategory's axis row under the 12-cycle chart (4-insights-settings.html:42, "okt '25" … "sep '26"):
+// InsightsCategory's axis row under the 12-cycle chart (4-insights-settings.html, "Oct '25" … "Sep '26"):
 // the window ends on the current cycle's month and starts 11 months earlier, both taken from the current
-// cycle's end date, so demo and real installs label their own window. Raw Dutch, like every other *Nl
-// field elsewhere in this module — the screen tr()s it.
+// cycle's end date, so demo and real installs label their own window. English source — the screen translates it.
 const CHART_CYCLES = 12;
 
 export interface CategoryModel {
@@ -23,8 +23,8 @@ export interface CategoryModel {
   cycle: { elapsed: number; days: number };
   series: number[];
   seriesMax: number;
-  axisStartNl: string;
-  axisEndNl: string;
+  axisStart: string;
+  axisEnd: string;
   medianCents: number | null;
   referenceCents: number | null;
   stores: typeof demoAnalytics.stores;
@@ -43,7 +43,7 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
   if (!b) return null;
   const series = key === 'boodschappen' ? i.analytics.groceries12 : i.analytics.fixedSeries;
   return {
-    label: tr(b.label, i.lang),
+    label: trStored(b.label, i.lang),
     spentCents: b.spentCents,
     limitCents: b.limitCents,
     cycle: { elapsed: i.cycle.elapsed, days: i.cycle.days },
@@ -53,8 +53,8 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     // Outside demo the series is empty (final review I2); the max then only scales the median/reference
     // lines, so it takes their largest value instead of Math.max() of nothing (-Infinity).
     seriesMax: !series.length ? Math.max(1, (b.medianCents ?? 0) / 100, (b.referenceCents ?? 0) / 100) : key === 'boodschappen' ? i.analytics.groceriesMax : Math.max(...series),
-    axisStartNl: rawMonthYear(i.cycle.end, CHART_CYCLES - 1),
-    axisEndNl: rawMonthYear(i.cycle.end),
+    axisStart: rawMonthYear(i.cycle.end, CHART_CYCLES - 1),
+    axisEnd: rawMonthYear(i.cycle.end),
     medianCents: b.medianCents,
     referenceCents: b.referenceCents,
     stores: key === 'boodschappen' ? i.analytics.stores : [],
@@ -67,7 +67,7 @@ export function useCategory(key: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['category', demo, state, lang, key],
+    queryKey: ['category', demo, state, lang, key], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

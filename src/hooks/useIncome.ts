@@ -3,13 +3,14 @@ import type { IncomeEditRow } from '@/components/sheets/IncomeEdit';
 import { getDb } from '@/data/db';
 import { listIncomeSeen, listIncomeSources, type IncomeSourceRow } from '@/data/repos/income';
 import { getSetting } from '@/data/repos/settings';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
+import { MONTH_NAMES } from '@/lib/dates';
 import { incomeMonthlyOnDay, monthlyOnDay, yearlyInMonth } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
-const NL_MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
 // a fallback for a source without its own `initials` override (see src/data/schema.ts's comment on why
@@ -57,12 +58,12 @@ export function buildIncome(i: IncomeInput): IncomeModel {
     const established = s.confirmed || (s.detectedSeen ?? 0) >= 2;
     return {
       id: s.id,
-      name: tr(s.label, i.lang),
+      name: trStored(s.label, i.lang),
       initials: s.initials ?? initialsOf(s.label),
       meta: s.cadence === 'monthly' && s.dayOfMonth != null
         ? monthlyOnDay(s.dayOfMonth, i.lang)
         : s.month != null
-          ? yearlyInMonth(NL_MONTHS[s.month - 1], established, i.lang)
+          ? yearlyInMonth(MONTH_NAMES[s.month - 1], established, i.lang)
           : '',
       amountCents: s.amountCents,
       amountMuted: !established,
@@ -72,7 +73,7 @@ export function buildIncome(i: IncomeInput): IncomeModel {
     };
   });
   return {
-    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { whole: true }), i.payday, i.lang),
+    meta: incomeMonthlyOnDay(formatCents(primary?.amountCents ?? 0, { lang: i.lang, whole: true }), i.payday, i.lang),
     sources,
     seen: i.incomeSeen,
   };
@@ -84,7 +85,7 @@ export function useIncome() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['income', demo, state, lang],
+    queryKey: ['income', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<IncomeModel> => {
       const db = getDb();
       const [payday, incomeSources, incomeSeen] = await Promise.all([getSetting<number>(db, 'payday'), listIncomeSources(db), listIncomeSeen(db)]);

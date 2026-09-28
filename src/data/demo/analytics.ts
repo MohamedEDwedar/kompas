@@ -87,7 +87,7 @@ const PRODUCTS_RAW: [string, number, number, string, 'up' | 'down' | 'flat'][] =
   ['Appel', 4, 9.6, '+ € 1,20', 'flat'],
   ['Druiven', 3, 8.4, '+ € 2,90', 'up'],
   ['Mandarijnen', 2, 5.2, '− € 1,10', 'down'],
-  ['Aardbeien', 1, 4.4, 'nieuw', 'flat'],
+  ['Aardbeien', 1, 4.4, 'new', 'flat'],
 ];
 export const products = PRODUCTS_RAW.map(([name, buys, euros, delta, trend]) => ({ name, buys, cents: Math.round(euros * 100), delta, trend }));
 
@@ -96,7 +96,7 @@ export const product = {
   name: 'Banaan',
   sub: 'Fruit',
   cents: 1420,
-  delta: '+ € 3,10 vs vorige periode · stijgend',
+  delta: '+ € 3,10 vs last period · rising',
   // #product-spark, 7b-extra-js.html:40 — 12 periods.
   series: [9.8, 10.4, 11.4, 10.9, 12.1, 11.6, 12.8, 12.2, 13.4, 11.1, 13.9, 14.2],
   // "Kiloprijs nu" (pattern[2]) is the one row the prototype renders with `.t-amount`, not `.t-meta`
@@ -104,11 +104,11 @@ export const product = {
   // using this cents field instead of pattern[2][1]'s plain string.
   kiloprijsNuCents: 215,
   pattern: [
-    ['Gekocht', '6× deze periode · meestal zaterdag'],
-    ['Per keer', '1,1 kg · € 2,37'],
-    ['Kiloprijs nu', '€ 2,15'],
-    ['Kiloprijs 6 periodes geleden', '€ 1,89 · + 14 %'],
-    ['Vorig jaar deze maand', '€ 11,40'],
+    ['Bought', '6× this period · usually Saturday'],
+    ['Per buy', '1,1 kg · € 2,37'],
+    ['Price per kg now', '€ 2,15'],
+    ['Price per kg 6 periods ago', '€ 1,89 · + 14 %'],
+    ['Same month last year', '€ 11,40'],
   ] as [string, string][],
   // colorKey literally matches the prototype's own --c: var(--cat-*) per bar (Albert Heijn uses the
   // "vervoer" category colour, not a produce colour — reproduced as-is, ruling 0).
@@ -154,28 +154,28 @@ export const variablePrevHeadlineCents = 52200;
 
 // 7-js.html LEAKS: [name, meta, totalEuros, series]. Kept in the prototype's own (unranked) order —
 // useLeaks passes rankLeaks() only when not demo (docs/superpowers plan, task-4-brief.md note). Each
-// row's meta line is a literal (task-5-fix1.md ruling R4): the unit word differs per row ("bezoeken" /
-// "bestellingen" / "bonnen · % van boodschappen" / "×"), so metaNl is the prototype's own Dutch text,
-// tr()'d as a whole by useLeaks rather than recomposed from visits/medianCents.
+// row's meta line is a literal (task-5-fix1.md ruling R4): the unit word differs per row ("visits" /
+// "orders" / "receipts · % of groceries" / "×"), so meta is the prototype's own text, translated as a whole
+// by useLeaks rather than recomposed from visits/medianCents.
 export const leaks: LeakInput[] = [
-  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9], metaNl: '9 bezoeken · mediaan € 4,20' },
-  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3], metaNl: '3 bestellingen · mediaan € 14,50' },
-  { key: 'snacks-drank-op-bonnen', name: 'Snacks & drank op bonnen', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71], metaNl: '12 bonnen · 23 % van boodschappen' },
-  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6], metaNl: '6 bezoeken · mediaan € 4,20' },
-  { key: 'parkeren', name: 'Parkeren', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8], metaNl: '8× · mediaan € 4,50' },
+  { key: 'coffee-company', name: 'Coffee Company', visits: 9, medianCents: 420, totalCents: 3800, series: [3, 5, 4, 6, 7, 9], meta: '9 visits · median € 4,20' },
+  { key: 'thuisbezorgd', name: 'Thuisbezorgd', visits: 3, medianCents: 1450, totalCents: 4400, series: [2, 1, 3, 2, 4, 3], meta: '3 orders · median € 14,50' },
+  { key: 'snacks-drank-op-bonnen', name: 'Snacks & drink on receipts', visits: 12, medianCents: Math.round(7100 / 12), totalCents: 7100, series: [50, 55, 48, 62, 66, 71], meta: '12 receipts · 23 % of groceries' },
+  { key: 'bakkerij-van-dijk', name: 'Bakkerij Van Dijk', visits: 6, medianCents: 420, totalCents: 2500, series: [2, 3, 3, 4, 5, 6], meta: '6 visits · median € 4,20' },
+  { key: 'parkeren', name: 'Parking', visits: 8, medianCents: 450, totalCents: 3600, series: [4, 3, 5, 6, 7, 8], meta: '8× · median € 4,50' },
 ];
 export const leaksColors = ['koffie', 'bezorgd', 'uiteten', 'kleding', 'vervoer'];
 
-// 7-js.html HEALTH: [value, title, meaning, series, arrow]. The prototype's own markup shows two
+// 7-js.html HEALTH: [value, title, meaning, series, arrow] (the English source; the hooks translate it). The prototype's own markup shows two
 // independent things per card — a CSS tone class (`arrow up/down/flat`, the colour) and a glyph
 // (↑/↓/→, the character) — and they disagree for Discretionair: class="arrow up" (green/positive) but
 // glyph "↓" (a falling discretionary share is good news, task-5-fix1.md ruling R4). `tone` drives colour,
 // `glyph` drives the printed character; every other card has tone === glyph.
 export const health: { value: string; label: string; meaning: string; tone: 'up' | 'down' | 'flat'; glyph: 'up' | 'down' | 'flat'; series: number[]; colorKey: string }[] = [
-  { value: '6 %', label: 'Spaarquote', meaning: 'deel van je inkomen dat naar sparen ging', tone: 'up', glyph: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 6], colorKey: 'inkomen' },
-  { value: '0,4 mnd', label: 'Buffer', meaning: 'maanden vaste lasten die je buffer dekt', tone: 'up', glyph: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
-  { value: '75 %', label: 'Vaste lasten', meaning: 'deel van je inkomen dat vastligt', tone: 'flat', glyph: 'flat', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 75], colorKey: 'wonen' },
-  { value: '18 %', label: 'Discretionair', meaning: 'deel van je inkomen dat vrij besteed werd', tone: 'up', glyph: 'down', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 18], colorKey: 'uiteten' },
+  { value: '6 %', label: 'Savings rate', meaning: 'share of your income that went to savings', tone: 'up', glyph: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 6], colorKey: 'inkomen' },
+  { value: '0,4 mo', label: 'Buffer', meaning: 'months of fixed costs your buffer covers', tone: 'up', glyph: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
+  { value: '75 %', label: 'Fixed costs', meaning: 'share of your income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 75], colorKey: 'wonen' },
+  { value: '18 %', label: 'Discretionary', meaning: 'share of your income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 18], colorKey: 'uiteten' },
 ];
 
 // InsightsGroceries "Mandje vergelijken" (BasketCompare).

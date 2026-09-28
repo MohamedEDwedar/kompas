@@ -5,6 +5,7 @@ import { Chat } from '../Chat';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { isolateAmounts } from '@/i18n';
+import { arText } from '@/test-utils/arabic';
 
 // prototype/parts/4c-extra-screens.html Screen/Chat-Live, served at /chat?state=live&demo=1: the real
 // useChat (not mocked) in demo with state `live` renders exactly the frame's thread — a model answer about
@@ -26,23 +27,23 @@ const FRAME: Record<Lang, { q1: string; a1: string; src1: string; q2: string; pe
   },
   en: {
     q1: 'How much did I spend on snacks last period?',
-    a1: 'Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.',
+    a1: 'Last period you spent €41.20 on snacks on your receipts, and €18.40 on drinks.',
     src1: 'looked up: receipts this period',
-    q2: 'Put headphones of € 249 on my wishlist',
+    q2: 'Put headphones of €249 on my wishlist',
     pending: 'Kompas is looking it up…',
     src2: 'looked up: wishlist',
     suggestions: ['Where did my money go this period?', 'What if I cancel the gym?', 'What did I spend most on in groceries?'],
-    dialog: 'Headphones · € 249,00. Chat only changes something if you allow it.',
+    dialog: 'Headphones · €249.00. Chat only changes something if you allow it.',
   },
   ar: {
     q1: 'كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟',
-    a1: 'في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات.',
+    a1: arText('في الفترة السابقة أنفقت ٤١٫٢٠ يورو على الوجبات الخفيفة في إيصالاتك، و١٨٫٤٠ يورو على المشروبات.'),
     src1: 'تم البحث: إيصالات هذه الفترة',
-    q2: 'ضع سماعات بقيمة € 249 في قائمة أمنياتي',
+    q2: arText('ضع سماعات بقيمة ٢٤٩ يورو في قائمة أمنياتي'),
     pending: 'كومباس يبحث…',
     src2: 'تم البحث: قائمة الأمنيات',
     suggestions: ['أين ذهبت نقودي هذه الفترة؟', 'ماذا لو ألغيت النادي الرياضي؟', 'على ماذا أنفقت الأكثر في البقالة؟'],
-    dialog: 'سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.',
+    dialog: arText('سماعات · ٢٤٩٫٠٠ يورو. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.'),
   },
 };
 
@@ -64,9 +65,10 @@ test.each(['nl', 'en', 'ar'] as const)('%s: the thread is the frame — two ques
   const f = FRAME[lang];
   const { getByTestId, getAllByText, getByText, queryByTestId } = await renderLive(lang);
   expect(getByTestId('screen-chat-live')).toBeTruthy();
-  // Arabic text LTR-isolates every amount (Txt, prototype 9-i18n.html:56), so "€ 41,20" arrives wrapped.
+  // Arabic text LTR-isolates every amount (Txt, prototype 9-i18n.html localizeNumbers), so "٤١٫٢٠ يورو" arrives wrapped.
   const wanted = [f.q1, f.a1, f.src1, f.q2, f.pending, f.src2].map((s) => (lang === 'ar' ? isolateAmounts(s, 'ar') : s));
-  const found = getAllByText(new RegExp(`^(${wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`)).map((el) => el.children[0]);
+  // A regex meets the text as the query normalises it, whitespace collapsed: Arabic's no-break space before يورو is a space there.
+  const found = getAllByText(new RegExp(`^(${wanted.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\u00a0/g, ' ')).join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(wanted);
   // A model answer has no figure card; the pending line is the in-progress look (ink-3).
   expect(queryByTestId('answer-fig')).toBeNull();

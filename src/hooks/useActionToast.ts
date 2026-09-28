@@ -11,5 +11,5 @@ export function useActionToast(): (text: string, action?: ToastAction) => void {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const { showToast } = useOverlay();
-  return useCallback((text, action) => (demo ? showToast(text, action) : showToast(t('nog-niet-beschikbaar', lang))), [demo, lang, showToast]);
+  return useCallback((text, action) => (demo ? showToast(text, action) : showToast(t('not-available-yet', lang))), [demo, lang, showToast]);
 }

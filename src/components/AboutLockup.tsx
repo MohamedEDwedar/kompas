@@ -14,7 +14,7 @@ export function AboutLockup() {
     <View style={{ alignItems: 'center', gap: 12, paddingTop: 32, paddingBottom: 8 }}>
       <Brand size={72} shadow />
       <Txt weight="600" color={color.ink} textStyle={{ fontSize: 28, lineHeight: 24, letterSpacing: -0.56 }}>{t('kompas')}</Txt>
-      <Txt style="meta" color={color['ink-2']}>{t('weet-wat-je-vandaag-kunt-uitgeven')}</Txt>
+      <Txt style="meta" color={color['ink-2']}>{t('know-what-you-can-spend-today')}</Txt>
     </View>
   );
 }

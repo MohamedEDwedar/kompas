@@ -43,7 +43,7 @@ export function Sheet({ children, onClose, instant }: { children: ReactNode; onC
         testID="sheet-scrim"
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel={t('sluiten')}
+        accessibilityLabel={t('close')}
         style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: color.scrim }}
       />
       {/* The panel's box ends at the keyboard's top edge while a keyboard is up, sliding there with the

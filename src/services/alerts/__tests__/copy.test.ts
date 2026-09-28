@@ -1,4 +1,5 @@
 import { alertCopy } from '../copy';
+import { arText } from '@/test-utils/arabic';
 const P: Record<string, Record<string, string | number | boolean | null>> = {
   daily_allowance: { perDayEuros: 23, daysLeft: 11, fixedCovered: true },
   commitment_due: { label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', balanceAfterCents: 134000 },
@@ -47,13 +48,13 @@ test('§10 designs in Dutch and English', () => {
 // Phase 6c: the mail alerts in the prototype's own inbox copy (4-insights-settings.html), for any amount.
 test('mail alerts read like the prototype inbox in all three languages', () => {
   expect(alertCopy('purchase_pending_stale', P.purchase_pending_stale, 'nl')).toEqual({ title: 'bol.com € 103 niet gezien op je bankrekening', body: 'Betaald met cadeaukaart of contant? Anders vervalt de aankoop.', action: null });
-  expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'en').title).toBe('Coolblue € 309 not seen on your bank account');
-  expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'ar').title).toBe('Coolblue ⁦€ 309⁩ لم يظهر في حسابك البنكي');
+  expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'en').title).toBe('Coolblue €309 not seen on your bank account');
+  expect(alertCopy('purchase_pending_stale', { merchant: 'Coolblue', cents: 30900 }, 'ar').title).toBe(arText('Coolblue ⁦٣٠٩ يورو⁩ لم يظهر في حسابك البنكي'));
   expect(alertCopy('commitment_amount_changed', P.commitment_amount_changed, 'nl')).toEqual({ title: 'Netflix: € 12 → € 13,99', body: 'Nieuwe factuur via e-mail. Vaste last bijgewerkt.', action: null });
-  expect(alertCopy('commitment_amount_changed', { label: 'Spotify', fromCents: 1099, toCents: 1199 }, 'en')).toEqual({ title: 'Spotify: € 10,99 → € 11,99', body: 'New invoice via e-mail. Fixed cost updated.', action: null });
+  expect(alertCopy('commitment_amount_changed', { label: 'Spotify', fromCents: 1099, toCents: 1199 }, 'en')).toEqual({ title: 'Spotify: €10.99 → €11.99', body: 'New invoice via e-mail. Fixed cost updated.', action: null });
   expect(alertCopy('refund_received', P.refund_received, 'nl')).toEqual({ title: 'Zalando: € 39,95 teruggestort', body: 'Verrekend met de aankoop van 2 sep.', action: null });
-  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'en')).toEqual({ title: 'bol.com: € 13,05 refunded', body: 'Offset against the purchase of 11 Sep.', action: null });
-  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'ar').body).toBe('تمت التسوية مع عملية شراء 11 سبتمبر.');
+  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'en')).toEqual({ title: 'bol.com: €13.05 refunded', body: 'Offset against the purchase of 11 Sep.', action: null });
+  expect(alertCopy('refund_received', { merchant: 'bol.com', cents: 1305, purchasedAt: '2026-09-11' }, 'ar').body).toBe('تمت التسوية مع عملية شراء ١١ سبتمبر.');
   expect(alertCopy('mail_account_expired', P.mail_account_expired, 'en')).toEqual({ title: 'E-mail connection expired', body: 'Renew your consent in Settings.', action: 'Renew' });
 });
 

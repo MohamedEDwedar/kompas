@@ -19,7 +19,7 @@ import { log } from '@/lib/log';
 import type { ScanStep } from '@/services/receipts/ReceiptPipeline';
 
 const ORDER: ScanStep[] = ['reading', 'classifying', 'linking'];
-const LABEL: Record<ScanStep, string> = { reading: 'bon-lezen', classifying: 'artikelen-indelen-2', linking: 'koppelen-aan-transactie' };
+const LABEL: Record<ScanStep, string> = { reading: 'reading-receipt', classifying: 'classifying-items', linking: 'linking-to-transaction' };
 
 // prototype/parts/3-scan-plan.html Screen/ScanProcessing + prototype/parts/4b-extra-screens.html
 // Screen/ScanFailed (task-10-brief.md): the same header/thumb/steps shell, `failed` just swaps the
@@ -57,7 +57,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
       router.replace(`/scan/review/${id}`);
     } catch (e) {
       log.error('scan.manual failed', String(e));
-      showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      showToast(t('couldn-t-save-try-again', lang));
     }
   }
 
@@ -66,30 +66,30 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
     ? ORDER.map((step, i) => ({ label: t(LABEL[step], lang), status: flow.phase === 'review' || i < ORDER.indexOf(liveStep) ? 'done' : i > ORDER.indexOf(liveStep) ? 'pending' : failed ? 'failed' : 'current' }))
     : failed
     ? [
-        { label: t('bon-lezen', lang), status: 'done' },
-        { label: t('artikelen-indelen-2', lang), status: 'failed' },
-        { label: t('koppelen-aan-transactie', lang), status: 'pending' },
+        { label: t('reading-receipt', lang), status: 'done' },
+        { label: t('classifying-items', lang), status: 'failed' },
+        { label: t('linking-to-transaction', lang), status: 'pending' },
       ]
     : [
-        { label: t('bon-lezen', lang), status: 'current' },
-        { label: t('artikelen-indelen-2', lang), status: 'pending' },
-        { label: t('koppelen-aan-transactie', lang), status: 'pending' },
+        { label: t('reading-receipt', lang), status: 'current' },
+        { label: t('classifying-items', lang), status: 'pending' },
+        { label: t('linking-to-transaction', lang), status: 'pending' },
       ];
 
   return (
     <View testID={failed ? 'screen-scan-failed' : 'screen-scan-processing'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('annuleren', lang), onPress: live ? flow.reset : () => leave('/scan') }} />
+      <ScreenHeader back={{ label: t('cancel', lang), onPress: live ? flow.reset : () => leave('/scan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <ReceiptThumb failed={failed} />
         <Steps items={steps} />
         {failed && (
           <>
             <Txt color={color.over} textStyle={{ textAlign: 'center', marginTop: 32, marginBottom: 16 }}>
-              {t(live && flow.phase === 'failed' ? flow.reason : 'kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang)}
+              {t(live && flow.phase === 'failed' ? flow.reason : 'couldn-t-read-the-receipt-try-a-sharper-photo', lang)}
             </Txt>
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
-              <Button label={t('opnieuw', lang)} variant="secondary" autoWidth onPress={live ? flow.reset : () => leave('/scan')} />
-              <Button label={t('handmatig-invoeren', lang)} variant="secondary" autoWidth onPress={live ? () => { void enterByHand(); } : () => leave('/scan/review/1')} />
+              <Button label={t('retry', lang)} variant="secondary" autoWidth onPress={live ? flow.reset : () => leave('/scan')} />
+              <Button label={t('enter-manually', lang)} variant="secondary" autoWidth onPress={live ? () => { void enterByHand(); } : () => leave('/scan/review/1')} />
             </View>
           </>
         )}

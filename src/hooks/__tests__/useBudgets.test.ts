@@ -2,6 +2,7 @@ import { buildBudgets } from '../useBudgets';
 import { fixture } from '@/data/demo/fixture';
 import { DEMO_NOW } from '@/lib/clock';
 import { fixtureViews } from './views';
+import { arText } from '@/test-utils/arabic';
 
 // Order test (controller ruling 3: the pixel gate can't see same-shape rows in the wrong order) —
 // prototype/parts/7-js.html's BUDGETS array order, verbatim. Statuses/elapsed are computed here (not
@@ -27,8 +28,8 @@ test('the Nibud line names the household and income band; each row carries what 
   const v = fixtureViews(fixture);
   const base = { now: DEMO_NOW, demo: v.demo, payday: v.payday, budgets: v.budgets, cycle: v.cycle };
   expect(buildBudgets({ ...base, lang: 'nl' }).nibudLine).toBe('Nibud: alleen, € 2.000–2.750');
-  expect(buildBudgets({ ...base, lang: 'en', profile: { household: 'couple', band: 'meer-3500' } }).nibudLine).toBe('Nibud: couple, more than € 3.500');
-  expect(buildBudgets({ ...base, lang: 'ar', profile: { household: 'family-2', band: 'tot-2000' } }).nibudLine).toBe('Nibud: عائلة، حتى ⁦€ 2.000⁩');
+  expect(buildBudgets({ ...base, lang: 'en', profile: { household: 'couple', band: 'meer-3500' } }).nibudLine).toBe('Nibud: couple, more than €3,500');
+  expect(buildBudgets({ ...base, lang: 'ar', profile: { household: 'family-2', band: 'tot-2000' } }).nibudLine).toBe(arText('Nibud: عائلة، حتى ⁦٢٬٠٠٠ يورو⁩'));
   const m = buildBudgets({ ...base, lang: 'en' });
   expect(m.profile).toEqual({ household: 'single', band: '2000-2750' });
   const g = m.rows[0];

@@ -63,12 +63,12 @@ export function WebViewLogin({ source }: { source: string }) {
         <Press
           onPress={close}
           accessibilityRole="button"
-          accessibilityLabel={t('sluiten', lang)}
+          accessibilityLabel={t('close', lang)}
           style={{ height: 32, marginStart: -4, alignItems: 'center', justifyContent: 'center' }}
         >
           <Icon name="x" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
         </Press>
-        <Txt style="meta" textStyle={{ flex: 1 }}>{live ? loginAt(live.title, lang) : t('log-in-bij-jumbo-daarna-keer-je-vanzelf-terug', lang)}</Txt>
+        <Txt style="meta" textStyle={{ flex: 1 }}>{live ? loginAt(live.title, lang) : t('sign-in-at-jumbo-you-ll-return-here-automaticall', lang)}</Txt>
       </View>
 
       {live ? (
@@ -93,12 +93,12 @@ export function WebViewLogin({ source }: { source: string }) {
             {form ? (
               <>
                 <TextInput
-                  value={username} onChangeText={setUsername} placeholder={t('e-mailadres', lang)} placeholderTextColor={BOX_TEXT}
+                  value={username} onChangeText={setUsername} placeholder={t('email-address', lang)} placeholderTextColor={BOX_TEXT}
                   keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username"
                   style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 12, color: color.ink, fontSize: 16 }}
                 />
                 <TextInput
-                  value={password} onChangeText={setPassword} placeholder={t('wachtwoord', lang)} placeholderTextColor={BOX_TEXT}
+                  value={password} onChangeText={setPassword} placeholder={t('password', lang)} placeholderTextColor={BOX_TEXT}
                   secureTextEntry autoCapitalize="none" autoComplete="password" textContentType="password" onSubmitEditing={submit}
                   style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 16, color: color.ink, fontSize: 16 }}
                 />
@@ -106,18 +106,18 @@ export function WebViewLogin({ source }: { source: string }) {
             ) : (
               <>
                 <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 12 }}>
-                  <Txt color={BOX_TEXT}>{t('e-mailadres', lang)}</Txt>
+                  <Txt color={BOX_TEXT}>{t('email-address', lang)}</Txt>
                 </View>
                 <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 16 }}>
-                  <Txt color={BOX_TEXT}>{t('wachtwoord', lang)}</Txt>
+                  <Txt color={BOX_TEXT}>{t('password', lang)}</Txt>
                 </View>
               </>
             )}
             <Press
-              onPress={form ? submit : () => { router.back(); showToast(t('jumbo-gekoppeld', lang)); }}
+              onPress={form ? submit : () => { router.back(); showToast(t('jumbo-connected', lang)); }}
               style={{ backgroundColor: store.color, borderRadius: 4, padding: 12, alignItems: 'center' }}
             >
-              <Txt weight="600" color={store.fg}>{t('inloggen', lang)}</Txt>
+              <Txt weight="600" color={store.fg}>{t('sign-in', lang)}</Txt>
             </Press>
           </View>
         </View>

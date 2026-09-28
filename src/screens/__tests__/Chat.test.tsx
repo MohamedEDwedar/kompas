@@ -110,7 +110,7 @@ test.each(['ios', 'android'] as const)('%s: the screen pads its bottom by the ke
 test('an answer shows its figure, chart, source and follow-ups', async () => {
   useSession.setState({ demo: true });
   const { getByText, getByTestId, getAllByTestId } = await renderScreen({ thread: THREAD, suggestions: SUGGESTIONS_3 });
-  expect(getByText('€ 642')).toBeTruthy();
+  expect(getByText('€642')).toBeTruthy();
   expect(getAllByTestId('stack-legend-label').map((e) => e.props.children)).toEqual(['Groceries', 'Eating out']);
   expect(getByTestId('mini-bars')).toBeTruthy();
   expect(getByText('looked up: period overview')).toBeTruthy();

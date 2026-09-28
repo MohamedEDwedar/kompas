@@ -3,12 +3,13 @@ import { getDb } from '@/data/db';
 import { getMovers } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { rangeVsPrevious } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface MoverRowModel {
   name: string;
@@ -32,12 +33,12 @@ export interface MoversInput {
 }
 
 function mapRow(r: { name: string; category: string; deltaCents: number; colorKey: string }, lang: Lang): MoverRowModel {
-  return { name: tr(r.name, lang), category: tr(r.category, lang), deltaCents: r.deltaCents, colorKey: r.colorKey };
+  return { name: trStored(r.name, lang), category: trStored(r.category, lang), deltaCents: r.deltaCents, colorKey: r.colorKey };
 }
 
 export function buildMovers(i: MoversInput): MoversModel {
   return {
-    rangeLabel: rangeVsPrevious(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    rangeLabel: rangeVsPrevious(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
     up: i.up.map((r) => mapRow(r, i.lang)),
     down: i.down.map((r) => mapRow(r, i.lang)),
   };
@@ -49,7 +50,7 @@ export function useMovers() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['movers', demo, state, lang],
+    queryKey: ['movers', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<MoversModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

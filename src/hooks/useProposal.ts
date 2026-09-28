@@ -7,12 +7,13 @@ import { applyBudgetLimits } from '@/data/repos/planWrite';
 import { proposePlan, type PlanProposal } from '@/engine/plan';
 import { explainPlan, proposalTemplate } from '@/integrations/llm/explainPlan';
 import { propose, type ProposalBudget, type ProposalRow } from '@/engine/proposal';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED, MODEL_PROSE } from '@/lib/queryMeta';
 
 export interface ProposalTableRow {
   key: string;
@@ -54,14 +55,14 @@ export interface ProposalInput {
 function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
   return {
     key: r.key,
-    label: tr(r.label, lang),
-    current: formatCents(r.currentCents, { whole: true }),
-    proposed: formatCents(r.proposedCents, { whole: true }),
-    delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { sign: 'plus', whole: true }), tone: 'tight' },
+    label: trStored(r.label, lang),
+    current: formatCents(r.currentCents, { lang, whole: true }),
+    proposed: formatCents(r.proposedCents, { lang, whole: true }),
+    delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { lang, sign: 'plus', whole: true }), tone: 'tight' },
     // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
     // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
     // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
-    sub: demo && r.key === 'boodschappen' ? t('waarvan-snacks-drank-eur-71', lang) : undefined,
+    sub: demo && r.key === 'boodschappen' ? t('of-which-snacks-drink-eur-71', lang) : undefined,
   };
 }
 
@@ -73,11 +74,11 @@ export function buildProposal(i: ProposalInput): ProposalModel {
   });
   const { rows, totalCurrent, totalProposed } = propose(budgets);
   return {
-    narration: i.demo ? t('je-variabele-uitgaven-liggen-eur-120-boven-je-li', i.lang) : null,
+    narration: i.demo ? t('your-variable-spending-is-eur-120-above-your-lim', i.lang) : null,
     rows: rows.map((r) => toRow(r, i.lang, i.demo)),
-    totalCurrent: formatCents(totalCurrent, { whole: true }),
-    totalProposed: formatCents(totalProposed, { whole: true }),
-    totalDelta: formatCents(totalProposed - totalCurrent, { sign: 'plus', whole: true }),
+    totalCurrent: formatCents(totalCurrent, { lang: i.lang, whole: true }),
+    totalProposed: formatCents(totalProposed, { lang: i.lang, whole: true }),
+    totalDelta: formatCents(totalProposed - totalCurrent, { lang: i.lang, sign: 'plus', whole: true }),
   };
 }
 
@@ -87,9 +88,9 @@ export function buildPlanProposal(p: PlanProposal, labels: Record<string, string
   return {
     narration: proposalTemplate(p.explanation, lang),
     rows,
-    totalCurrent: formatCents(p.totals.currentCents, { whole: true }),
-    totalProposed: formatCents(p.totals.proposedCents, { whole: true }),
-    totalDelta: formatCents(p.totals.deltaCents, { sign: 'plus', whole: true }),
+    totalCurrent: formatCents(p.totals.currentCents, { lang, whole: true }),
+    totalProposed: formatCents(p.totals.proposedCents, { lang, whole: true }),
+    totalDelta: formatCents(p.totals.deltaCents, { lang, sign: 'plus', whole: true }),
     changes: p.rows.filter((r) => r.deltaCents !== 0).map((r) => ({ key: r.key, limitCents: r.proposedCents })),
     explanation: p.explanation,
     labels,
@@ -102,7 +103,7 @@ export function useProposal() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['proposal', demo, state, lang],
+    queryKey: ['proposal', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<ProposalModel> => {
       const db = getDb();
       if (!demo) {
@@ -126,7 +127,7 @@ export function useProposalProse(model: ProposalModel | undefined) {
   const lang = useSession((s) => s.lang);
   const e = model?.explanation;
   return useQuery({
-    queryKey: ['proposalProse', lang, JSON.stringify(e ?? null)],
+    queryKey: ['proposalProse', lang, JSON.stringify(e ?? null)], meta: MODEL_PROSE,
     queryFn: () => explainPlan(getDb(), e!, model?.labels ?? {}, lang),
     enabled: !!e,
     staleTime: Infinity,

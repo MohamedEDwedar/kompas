@@ -176,7 +176,7 @@ export const commitments = sqliteTable('commitments', {
   // demo's Disney+, Waterschap, Inboedelverzekering, Brabant Water) contribute to the fixed-cost totals
   // other screens/tests already depend on but aren't in the prototype's own PlanFixed markup (ruling R2).
   showInFixed: integer('show_in_fixed').notNull().default(1),
-  // PlanFixedDetail's "Woningstichting · maandelijks, 24e" (prototype/parts/4b-extra-screens.html:191):
+  // PlanFixedDetail's "Housing association · monthly, 24th" (prototype/parts/4b-extra-screens.html:191):
   // Huur's own `label` is just "Huur" (no "· <provider>" suffix the way Energie/Zorgverzekering's labels
   // already carry one), so the provider can't be split out of it — an explicit, nullable field instead;
   // null falls back to that split-from-label heuristic (task-5-fix1.md ruling R4/minors).

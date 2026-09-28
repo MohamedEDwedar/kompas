@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { useSession } from '@/state/session';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { addSender } from '@/i18n/compose';
 
 // prototype/parts/4b-extra-screens.html:261-262 `.confirm[data-component=SenderCard]`: same `.confirm`
@@ -30,10 +30,10 @@ export function SenderCard({ name, initials, avatarKey, meta, onAdd, onBlock }: 
       {/* prototype/parts/1-head.html:257 `.confirm .meta` sets no line-height of its own (unlike
           `.t-meta`'s explicit 20px), so it inherits `.phone`'s 24px — same task-6 fix as ConfirmCard.tsx's
           own meta line, needed here too since this card's own longer Dutch meta line wraps to 2 lines. */}
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>{tr(meta, lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>{trStored(meta, lang)}</Txt>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, alignItems: 'center' }}>
-        <Button label={t('toevoegen', lang)} variant="primary" small onPress={onAdd} />
-        <Button label={t('blokkeren', lang)} variant="text" small onPress={onBlock} />
+        <Button label={t('add', lang)} variant="primary" small onPress={onAdd} />
+        <Button label={t('block', lang)} variant="text" small onPress={onBlock} />
       </View>
     </View>
   );

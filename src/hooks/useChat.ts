@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { deltaVsLastPeriod } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -55,14 +55,14 @@ export function threadFromRows(rows: ChatMessageRow[], lang: Lang): { me: string
 
 /** Dialog/chat-confirm's title and body for one write the model asks for. */
 export function confirmCopy(name: string, args: Record<string, unknown>, categoryLabel: string | null, lang: Lang): { title: string; body: string } {
-  const promise = t('chat-verandert-alleen-iets-als-jij-het-toestaat', lang);
-  const cents = (v: unknown) => formatCents(Number(v) || 0);
-  if (name === 'add_to_wishlist') return { title: t('op-je-wensenlijst-zetten', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
+  const promise = t('chat-only-changes-something-if-you-allow-it', lang);
+  const cents = (v: unknown) => formatCents(Number(v) || 0, { lang });
+  if (name === 'add_to_wishlist') return { title: t('add-to-your-wishlist', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
   if (name === 'log_cash') {
-    const parts = [cents(args.amount_cents), categoryLabel ? tr(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
-    return { title: t('contant-noteren', lang), body: `${parts.join(' · ')}. ${promise}` };
+    const parts = [cents(args.amount_cents), categoryLabel ? trStored(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
+    return { title: t('log-cash', lang), body: `${parts.join(' · ')}. ${promise}` };
   }
-  return { title: t('melding-als-gelezen-markeren', lang), body: promise };
+  return { title: t('mark-the-alert-as-read', lang), body: promise };
 }
 
 /** Opens the confirm dialog and settles once: a button, or the dialog closing any other way (declines). */
@@ -81,8 +81,8 @@ function askOwner(name: string, args: Record<string, unknown>, categoryLabel: st
     const props: Record<string, unknown> = {
       ...confirmCopy(name, args, categoryLabel, lang),
       actions: [
-        { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: () => done(false) },
-        { label: t('toestaan', lang), variant: 'primary' as const, onPress: () => done(true) },
+        { label: t('cancel', lang), variant: 'secondary' as const, autofocus: true, onPress: () => done(false) },
+        { label: t('allow', lang), variant: 'primary' as const, onPress: () => done(true) },
       ],
     };
     o.openDialog('chat-confirm', props);
@@ -106,7 +106,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
     // Screen/Chat-Live's send button opens Dialog/chat-confirm for the headphones in its thread
     // (`openDialog('dlg-chat-confirm')`); both buttons just close it, as in the prototype.
     if (demo && state === 'live') { openDemoConfirm(lang); return true; }
-    if (demo) { showToast(t('vraag-verstuurd', lang)); return true; }
+    if (demo) { showToast(t('question-sent', lang)); return true; }
     setLive({ question, tools: [] });
     const db = getDb();
     let wrote = false;
@@ -126,7 +126,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
       });
       return true;
     } catch (e) {
-      showToast(t(e instanceof LlmError && e.code === 'not-configured' ? 'stel-eerst-een-aanbieder-en-api-sleutel-in' : 'aanbieder-niet-bereikbaar', lang));
+      showToast(t(e instanceof LlmError && e.code === 'not-configured' ? 'set-up-a-provider-and-api-key-first' : 'provider-not-reachable', lang));
       return false;
     } finally {
       if (wrote) {
@@ -140,22 +140,22 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   if (demo && state === 'live') return { ...demoLiveChat(lang), send, pending: true };
   if (demo || state === 'empty') return { ...demoChat(lang, state === 'empty' || !demo), send, pending: false };
   const thread = threadFromRows(rows.data ?? [], lang);
-  if (live) thread.push({ me: live.question, ai: { text: t('kompas-zoekt-het-op', lang), source: lookedUp(live.tools, lang), followups: [], pending: true } });
+  if (live) thread.push({ me: live.question, ai: { text: t('kompas-is-looking-it-up', lang), source: lookedUp(live.tools, lang), followups: [], pending: true } });
   return { thread: thread.length ? thread : null, suggestions: suggestionsFor(lang, !thread.length), send, pending: live != null };
 }
 
 function suggestionsFor(lang: Lang, empty: boolean): string[] {
   return empty
     ? [
-        t('waar-ging-mijn-geld-heen-deze-periode', lang),
-        t('wat-als-ik-de-sportschool-opzeg', lang),
-        t('hoeveel-gaf-ik-uit-aan-snacks', lang),
-        t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit-en', lang),
+        t('where-did-my-money-go-this-period', lang),
+        t('what-if-i-cancel-the-gym', lang),
+        t('how-much-did-i-spend-on-snacks', lang),
+        t('what-did-i-spend-most-on-in-groceries-and-how-do', lang),
       ]
     : [
-        t('waar-ging-mijn-geld-heen-deze-periode', lang),
-        t('wat-als-ik-de-sportschool-opzeg', lang),
-        t('waar-gaf-ik-in-boodschappen-het-meest-aan-uit', lang),
+        t('where-did-my-money-go-this-period', lang),
+        t('what-if-i-cancel-the-gym', lang),
+        t('what-did-i-spend-most-on-in-groceries', lang),
       ];
 }
 
@@ -165,25 +165,25 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
       ? null
       : [
           {
-            me: t('waar-ging-mijn-geld-heen-deze-periode', lang),
+            me: t('where-did-my-money-go-this-period', lang),
             ai: {
               figureCents: demoAnalytics.variableHeadlineCents,
-              meta: `${t('variabel-deze-periode', lang)} · ${deltaVsLastPeriod(formatCents(demoAnalytics.variableHeadlineCents - demoAnalytics.variablePrevHeadlineCents, { sign: 'plus', whole: true }), lang)}`,
+              meta: `${t('variable-this-period', lang)} · ${deltaVsLastPeriod(formatCents(demoAnalytics.variableHeadlineCents - demoAnalytics.variablePrevHeadlineCents, { lang, sign: 'plus', whole: true }), lang)}`,
               chart: { kind: 'stack' },
-              text: t('je-variabele-uitgaven-waren-eur-642-eur-120-meer', lang),
-              source: t('opgezocht-periodeoverzicht', lang),
-              followups: [{ label: t('stijgers-en-dalers', lang), route: '/insights/movers' }, { label: t('vergelijk-met-vorige-periode', lang) }],
+              text: t('your-variable-spending-was-eur-642-eur-120-more-', lang),
+              source: t('looked-up-period-overview', lang),
+              followups: [{ label: t('movers-up-and-down', lang), route: '/insights/movers' }, { label: t('compare-with-last-period', lang) }],
             },
           },
           {
-            me: t('hoeveel-gaf-ik-uit-aan-snacks', lang),
+            me: t('how-much-did-i-spend-on-snacks', lang),
             ai: {
               figureCents: demoAnalytics.snacks.cents,
-              meta: t('snacks-drank-3-bonnen-23-van-je-boodschappen', lang),
+              meta: t('snacks-drink-3-receipts-23-of-your-groceries', lang),
               chart: { kind: 'mini', rows: demoAnalytics.snacks.stores.map((r) => ({ ...r, colorKey: 'boodschappen' })) },
-              text: t('eur-71-aan-snacks-en-drank-op-3-bonnen-deze-peri', lang),
-              source: t('opgezocht-bonnen-deze-periode', lang),
-              followups: [{ label: t('per-bon', lang) }, { label: t('bekijk-boodschappen', lang), route: '/insights/groceries' }],
+              text: t('eur-71-on-snacks-and-drink-across-3-receipts-thi', lang),
+              source: t('looked-up-receipts-this-period', lang),
+              followups: [{ label: t('per-receipt', lang) }, { label: t('view-groceries', lang), route: '/insights/groceries' }],
             },
           },
         ],
@@ -200,12 +200,12 @@ function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
   return {
     thread: [
       {
-        me: t('hoeveel-gaf-ik-vorige-periode-uit-aan-snacks', lang),
-        ai: { text: t('vorige-periode-gaf-je-eur-41-20-uit-aan-snacks-o', lang), source: t('opgezocht-bonnen-deze-periode', lang), followups: [] },
+        me: t('how-much-did-i-spend-on-snacks-last-period', lang),
+        ai: { text: t('last-period-you-spent-eur-41-20-on-snacks-on-you', lang), source: t('looked-up-receipts-this-period', lang), followups: [] },
       },
       {
-        me: t('zet-een-koptelefoon-van-eur-249-op-mijn-wensenli', lang),
-        ai: { text: t('kompas-zoekt-het-op', lang), source: t('opgezocht-wensenlijst', lang), followups: [], pending: true },
+        me: t('put-headphones-of-eur-249-on-my-wishlist', lang),
+        ai: { text: t('kompas-is-looking-it-up', lang), source: t('looked-up-wishlist', lang), followups: [], pending: true },
       },
     ],
     suggestions: suggestionsFor(lang, false),
@@ -215,11 +215,11 @@ function demoLiveChat(lang: Lang): Pick<ChatModel, 'thread' | 'suggestions'> {
 function openDemoConfirm(lang: Lang) {
   const { openDialog, closeDialog } = useOverlay.getState();
   openDialog('chat-confirm', {
-    title: t('op-je-wensenlijst-zetten', lang),
-    body: t('koptelefoon-eur-249-00-chat-verandert-alleen-iet', lang),
+    title: t('add-to-your-wishlist', lang),
+    body: t('headphones-eur-249-00-chat-only-changes-somethin', lang),
     actions: [
-      { label: t('annuleren', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
-      { label: t('toestaan', lang), variant: 'primary' as const, onPress: closeDialog },
+      { label: t('cancel', lang), variant: 'secondary' as const, autofocus: true, onPress: closeDialog },
+      { label: t('allow', lang), variant: 'primary' as const, onPress: closeDialog },
     ],
   });
 }

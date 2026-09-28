@@ -14,7 +14,7 @@ import { useSession } from '@/state/session';
 import { useCategory } from '@/hooks/useCategory';
 import { t, tr } from '@/i18n';
 import { medianLegend, nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPercent } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:35-51 `Screen/InsightsCategory`.
 export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
@@ -31,7 +31,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('inzicht', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -53,19 +53,19 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
             // has a chart in the prototype, so theirs stays a flat bar in their own colour.
             currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
             median={model.medianCents != null ? model.medianCents / 100 : undefined}
-            medianLabel={model.medianCents != null ? tr(`mediaan ${formatCents(model.medianCents, { whole: true })}`, lang) : undefined}
-            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
+            medianLabel={model.medianCents != null ? tr(`median ${formatCents(model.medianCents, { lang, whole: true })}`, lang) : undefined}
+            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { lang, whole: true }), lang) } : undefined}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-            <Txt style="small" color={color['ink-2']}>{tr(model.axisStartNl, lang)}</Txt>
-            <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisStart, lang)}</Txt>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisEnd, lang)}</Txt>
           </View>
           {model.medianCents != null && model.referenceCents != null && (
-            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { lang, whole: true }), formatCents(model.referenceCents, { lang, whole: true }), lang)}</Txt>
           )}
         </Card>
 
-        <SectionHeader title={t('winkels-deze-periode', lang)} />
+        <SectionHeader title={t('shops-this-period', lang)} />
         <List card>
           {model.stores.map((s) => {
             const share = storesTotal > 0 ? s.cents / storesTotal : 0;
@@ -75,7 +75,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
                 name={s.name}
                 avatarInitials={initials(s.name)}
                 avatarKey={categoryKey}
-                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${Math.round(share * 100)} %` }}
+                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${formatPercent(share * 100, { lang })}` }}
                 amountCents={s.cents}
                 chevron={false}
               />

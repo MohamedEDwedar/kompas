@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listLiabilities, listLiabilityPurchases, type LiabilityPurchaseRow, type LiabilityRow } from '@/data/repos/liabilities';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { klarnaPlan, outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
 // a fallback for a liability without its own `initials` override (see src/data/schema.ts's comment —
@@ -60,7 +61,7 @@ export interface LiabilitiesInput {
 
 export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   const totalCents = i.liabilities.reduce((a, l) => a + l.currentBalanceCents, 0);
-  let nextDateNl: string | null = null;
+  let nextDay: string | null = null;
   const liabilities: LiabilityModel[] = i.liabilities.map((l) => {
     // Phase 6c: an instalment table from the purchases wins over the monthly due day.
     const nextDate = l.nextDue?.date ?? (l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, i.now) : null);
@@ -70,7 +71,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
     const [ny, nm, nd] = (nextDate ?? '2026-01-01').split('-').map(Number);
     const lastDate = new Date(ny, nm - 2, nd);
     const lastIso = `${lastDate.getFullYear()}-${String(lastDate.getMonth() + 1).padStart(2, '0')}-${String(lastDate.getDate()).padStart(2, '0')}`;
-    if (nextDate) nextDateNl = nextDateNl ?? formatDay(nextDate, 'nl');
+    if (nextDate) nextDay = nextDay ?? formatDay(nextDate, 'en');
     return {
       id: l.id,
       label: l.label,
@@ -90,17 +91,17 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   });
   return {
     // Composer argument is Dutch-source (task-5-fix1.md ruling R3) — outstandingAtProvider itself tr()s.
-    meta: outstandingAtProvider(formatCents(totalCents, { whole: true }), i.liabilities.length, nextDateNl ?? '', i.lang),
+    meta: outstandingAtProvider(formatCents(totalCents, { lang: i.lang, whole: true }), i.liabilities.length, nextDay ?? '', i.lang),
     liabilities,
     purchases: i.purchases.map((p) => ({
-      name: tr(p.name, i.lang),
+      name: trStored(p.name, i.lang),
       initials: p.initials ?? initialsOf(p.name),
       categoryKey: p.categoryKey,
       amountCents: p.amountCents,
       // Composed like useTransactions.ts's pending row (klarnaPlan over the next due day), not a literal.
       note: p.plan
-        ? klarnaPlan(p.plan.parts, Math.round(p.amountCents / p.plan.parts), formatDay(nextMonthlyOccurrence(p.plan.dueDay, i.now), 'nl'), i.lang)
-        : tr(p.noteNl, i.lang),
+        ? klarnaPlan(p.plan.parts, Math.round(p.amountCents / p.plan.parts), formatDay(nextMonthlyOccurrence(p.plan.dueDay, i.now), 'en'), i.lang)
+        : tr(p.note, i.lang), // app-made English source text (liabilities.ts), not data
       chip: p.chip,
       route: p.route,
       assign: p.assign ?? null,
@@ -114,7 +115,7 @@ export function useLiabilities() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['liabilities', demo, state, lang],
+    queryKey: ['liabilities', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);

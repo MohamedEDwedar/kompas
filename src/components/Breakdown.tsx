@@ -5,7 +5,8 @@ import { LtrText } from './primitives/LtrText';
 import { Card } from './Card';
 import { BEZEL } from './charts/Donut';
 import { useTheme, tint } from '@/lib/theme';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPercent } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 // kompas-ui-spec.md §4 Breakdown (24 Sep 2026): the Insights card — title and the delta sentence (plain
 // ink-2, never a status colour), a 172 px donut of every variable category (stroke 6.5, round caps, the
@@ -14,6 +15,7 @@ import { formatCents } from '@/lib/money';
 // the variable-spend headline, € 642, over budgets that add up to € 643).
 export function Breakdown({ title, delta, centerLabel, totalCents, items }: { title: string; delta?: string; centerLabel: string; totalCents?: number; items: { key: string; label: string; cents: number; color: string }[] }) {
   const { color: c } = useTheme();
+  const lang = useSession((s) => s.lang);
   const total = items.reduce((a, i) => a + i.cents, 0) || 1;
   const max = Math.max(1, ...items.map((i) => i.cents));
   let cum = 0;
@@ -36,7 +38,7 @@ export function Breakdown({ title, delta, centerLabel, totalCents, items }: { ti
             </Svg>
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <LtrText style="figure" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(totalCents ?? total, { whole: true })}</LtrText>
+            <LtrText style="figure" textStyle={{ fontSize: 32, lineHeight: 36 }}>{formatCents(totalCents ?? total, { lang, whole: true })}</LtrText>
             <Txt color={c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 16 }}>{centerLabel}</Txt>
           </View>
         </View>
@@ -49,8 +51,8 @@ export function Breakdown({ title, delta, centerLabel, totalCents, items }: { ti
               <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: tint(i.color, 0.14), overflow: 'hidden' }}>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: i.color, width: `${Math.round((i.cents / max) * 100)}%` }} />
               </View>
-              <LtrText weight="600" textStyle={{ fontSize: 14, lineHeight: 20 }}>{formatCents(i.cents, { whole: true })}</LtrText>
-              <LtrText color={c['ink-2']} textStyle={{ width: 34, textAlign: 'right', fontSize: 12, lineHeight: 20 }}>{`${Math.round((i.cents / total) * 100)} %`}</LtrText>
+              <LtrText weight="600" textStyle={{ fontSize: 14, lineHeight: 20 }}>{formatCents(i.cents, { lang, whole: true })}</LtrText>
+              <LtrText color={c['ink-2']} textStyle={{ width: 34, textAlign: 'right', fontSize: 12, lineHeight: 20 }}>{formatPercent((i.cents / total) * 100, { lang })}</LtrText>
             </View>
           ))}
         </View>

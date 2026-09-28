@@ -24,18 +24,18 @@ export function About() {
 
   return (
     <View testID="screen-settings-about" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <AboutLockup />
         <Card style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' }}>
-          <Txt weight="500">{t('je-gegevens-blijven-op-je-telefoon', lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{t('bank-bonnen-en-e-mail-worden-alleen-lokaal-verwe', lang)}</Txt>
+          <Txt weight="500">{t('your-data-stays-on-your-phone', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('bank-receipts-and-e-mail-are-processed-locally-o', lang)}</Txt>
         </Card>
         <View style={{ marginTop: 16 }}>
           <List card>
-            <ListRow title={t('versie', lang)} value={about.version} />
+            <ListRow title={t('version', lang)} value={about.version} />
             {about.server && <ListRow title={t('server', lang)} value={about.server} />}
-            <ListRow title={t('licenties', lang)} chevron />
+            <ListRow title={t('licences', lang)} chevron />
             <ListRow title={t('privacy', lang)} chevron />
           </List>
         </View>

@@ -14,6 +14,7 @@ import { formatCents } from '@/lib/money';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface WhatIfSlider { key: 'uiteten' | 'kleding' | 'bezorgd' | 'save'; label: string; valueCents: number; min: number; max: number; step: number }
 export interface WhatIfToggle { key: 'gym' | 'netflix'; label: string; sub: string; cents: number; off: boolean }
@@ -83,15 +84,15 @@ export function buildWhatIf(i: WhatIfInputModel): WhatIfModel {
   return {
     result,
     sliders: [
-      { key: 'uiteten', label: t('uit-eten', i.lang), valueCents: uitetenCents, min: 0, max: Math.max(15000, d.uitetenCents), step: 100 },
-      { key: 'kleding', label: t('kleding', i.lang), valueCents: kledingCents, min: 0, max: Math.max(25000, d.kledingCents), step: 100 },
-      { key: 'bezorgd', label: t('bezorgd', i.lang), valueCents: bezorgdCents, min: 0, max: Math.max(12000, d.bezorgdCents), step: 100 },
-      { key: 'save', label: t('buffer-per-maand', i.lang), valueCents: saveCents, min: 0, max: Math.max(50000, d.saveCents), step: 1000 },
+      { key: 'uiteten', label: t('eating-out', i.lang), valueCents: uitetenCents, min: 0, max: Math.max(15000, d.uitetenCents), step: 100 },
+      { key: 'kleding', label: t('clothing', i.lang), valueCents: kledingCents, min: 0, max: Math.max(25000, d.kledingCents), step: 100 },
+      { key: 'bezorgd', label: t('delivery', i.lang), valueCents: bezorgdCents, min: 0, max: Math.max(12000, d.bezorgdCents), step: 100 },
+      { key: 'save', label: t('buffer-per-month', i.lang), valueCents: saveCents, min: 0, max: Math.max(50000, d.saveCents), step: 1000 },
     ],
     // A commitment the owner doesn't have (0 cents) gets no "zonder …" toggle.
     toggles: ([
-      { key: 'gym', label: t('zonder-sportschool', i.lang), sub: perMonth(formatCents(i.base.gymCents, { whole: true }), i.lang), cents: i.base.gymCents, off: gymOff },
-      { key: 'netflix', label: t('zonder-netflix', i.lang), sub: perMonth(formatCents(i.base.netflixCents, { whole: true }), i.lang), cents: i.base.netflixCents, off: netflixOff },
+      { key: 'gym', label: t('without-gym', i.lang), sub: perMonth(formatCents(i.base.gymCents, { lang: i.lang, whole: true }), i.lang), cents: i.base.gymCents, off: gymOff },
+      { key: 'netflix', label: t('without-netflix', i.lang), sub: perMonth(formatCents(i.base.netflixCents, { lang: i.lang, whole: true }), i.lang), cents: i.base.netflixCents, off: netflixOff },
     ] as WhatIfToggle[]).filter((tg) => tg.cents > 0),
   };
 }
@@ -102,7 +103,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['whatIf', demo, state, lang, overrides],
+    queryKey: ['whatIf', demo, state, lang, overrides], meta: FORMATTED,
     queryFn: async (): Promise<WhatIfModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

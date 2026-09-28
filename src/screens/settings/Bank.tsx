@@ -52,8 +52,8 @@ function AccountRow({ account, checked, onToggle }: { account: BankAccountRow; c
           {accountLine(account.ibanMasked, account.updated, account.balanceCents, account.goal, lang)}
         </LtrText>
       </View>
-      <Txt style="meta" color={color['ink-2']}>{t('meetellen', lang)}</Txt>
-      <BareSwitch value={checked} onChange={onToggle} label={t('meetellen', lang)} />
+      <Txt style="meta" color={color['ink-2']}>{t('count', lang)}</Txt>
+      <BareSwitch value={checked} onChange={onToggle} label={t('count', lang)} />
     </View>
   );
 }
@@ -69,7 +69,7 @@ export function Bank({ id }: { id: string }) {
   const demo = useSession((s) => s.demo);
   const actions = useBankActions();
   const real = !demo && bank?.connectionId != null;
-  const fail = (e: unknown) => { log.error('bank action failed', String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); };
+  const fail = (e: unknown) => { log.error('bank action failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
 
   // Demo-only local toggle (task-4-brief.md: "in the demo toggling only flips local state") — reset
   // when navigating to a different bank id.
@@ -80,18 +80,18 @@ export function Bank({ id }: { id: string }) {
 
   return (
     <View testID="screen-settings-bank" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banken', lang), onPress: () => router.push('/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.push('/settings/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{bank.name}</Txt>
 
         <StatusCard
           style={{ marginTop: 16 }}
           title={bank.name}
-          chip={bank.status ? { label: bank.status.label, status: bank.status.tone } : { label: t('verbonden', lang), status: 'fine' }}
+          chip={bank.status ? { label: bank.status.label, status: bank.status.tone } : { label: t('connected', lang), status: 'fine' }}
           meta={bank.validUntil}
         />
 
-        <SectionHeader title={t('rekeningen', lang)} />
+        <SectionHeader title={t('accounts', lang)} />
         <List card>
           {bank.accounts.map((account, i) => (
             <AccountRow
@@ -106,32 +106,32 @@ export function Bank({ id }: { id: string }) {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16 }}>{bank.requestsToday}</Txt>
 
         <Button
-          label={t('vernieuw-toestemming', lang)}
+          label={t('renew-consent', lang)}
           variant="secondary"
           style={{ marginTop: 24 }}
           onPress={() => {
-            if (!real) return showToast(t('opent-abn-amro-in-de-browser', lang));
+            if (!real) return showToast(t('opens-abn-amro-in-the-browser', lang));
             showToast(opensInBrowser(bank.name, lang));
             actions.renew(bank.connectionId!, bank.aspsp!).catch(fail);
           }}
         />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {t('je-logt-in-bij-abn-amro-kompas-ziet-alleen-je-be', lang)}
+          {t('you-sign-in-at-abn-amro-kompas-only-sees-your-cu', lang)}
         </Txt>
 
         <Button
-          label={t('verbinding-verbreken', lang)}
+          label={t('disconnect', lang)}
           variant="text"
           color={color.over}
           padding={0}
           style={{ marginTop: 24, alignSelf: 'flex-start' }}
           onPress={() => openDialog('disconnect', {
             title: disconnectBank(bank.name, lang),
-            body: t('nieuwe-transacties-komen-niet-meer-binnen-je-bes', lang),
+            body: t('new-transactions-will-no-longer-arrive-your-exis', lang),
             actions: [
-              { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
               {
-                label: t('verbreken', lang),
+                label: t('disconnect-3', lang),
                 variant: 'danger',
                 onPress: async () => {
                   closeDialog();
@@ -143,7 +143,7 @@ export function Bank({ id }: { id: string }) {
                       return fail(e);
                     }
                   }
-                  showToast(t('verbinding-verbroken', lang));
+                  showToast(t('disconnected', lang));
                 },
               },
             ],

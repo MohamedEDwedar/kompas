@@ -6,6 +6,7 @@ import { Sheet } from '../../Sheet';
 import { ContractEdit, parseEndDate } from '../ContractEdit';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { t, trStored } from '@/i18n';
 
 const mockSave = jest.fn(async (_v: unknown) => 1);
 const mockDeactivate = jest.fn(async (_v: unknown) => undefined);
@@ -68,4 +69,32 @@ test('an existing contract opens with its values and can be removed', async () =
   expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
   await act(async () => { fireEvent.press(getByText('Verwijderen')); });
   expect(mockDeactivate).toHaveBeenCalledWith(4);
+});
+
+// Review M5 (ruling T3: stored data stays Dutch-compatible): the label is stored as before English first, the kind's Dutch
+// label and the provider, whatever language the sheet is shown in; every screen shows it in its own language (trStored).
+test.each(['en', 'nl', 'ar'] as const)('the stored label is Dutch in every language (%s)', async (lang) => {
+  useSession.setState({ lang });
+  const edit = { id: 4, kind: 'anders', provider: 'Gemeente', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 };
+  const { getByText } = await renderSheet(<ContractEdit edit={edit} />);
+  await act(async () => { fireEvent.press(getByText(t('save', lang))); });
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ label: 'Anders · Gemeente', kind: 'anders' }));
+});
+test('the Dutch label reads in each language', () => {
+  expect([trStored('Energie · Eneco', 'en'), trStored('Energie · Eneco', 'nl')]).toEqual(['Energy · Eneco', 'Energie · Eneco']);
+  expect(trStored('Energie · Eneco', 'ar')).not.toContain('Energie');
+});
+
+// English first (Task 5 follow-up): the notice field reads Arabic-Indic and Persian digits (src/lib/parseDay.ts).
+test.each([['١٥'], ['۱۵'], ['15']] as const)('typing the notice "%s" stores 15 days', async (typed) => {
+  const edit = { id: 4, kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 };
+  const { getByText, getByTestId } = await renderSheet(<ContractEdit edit={edit} />);
+  await fireEvent.changeText(getByTestId('contract-notice'), typed);
+  await act(async () => { fireEvent.press(getByText('Opslaan')); });
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 4, noticeDays: 15 }));
+});
+
+test('end dates typed with Arabic-Indic digits are read', () => {
+  expect(parseEndDate('١-٣-٢٠٢٧')).toBe('2027-03-01');
+  expect(parseEndDate('۱۵-۳-۲۰۲۷')).toBe('2027-03-15');
 });

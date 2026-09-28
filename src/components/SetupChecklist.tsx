@@ -12,6 +12,7 @@ import { color as palette } from '@theme';
 import type { SetupChecklistModel, SetupStepModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
+import { formatCount } from '@/lib/money';
 
 // kompas-ui-spec.md §5.1 (27 Sep 2026), prototype 2-shell.html #s-today-setup `.setup-hero`: the first run's
 // welcome on the sky, with the CompassRing counting the setup steps done.
@@ -21,13 +22,13 @@ export function SetupHero({ model }: { model: SetupChecklistModel }) {
   return (
     <View testID="setup-hero" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 2 }}>
       <View style={{ minWidth: 0, flexShrink: 1 }}>
-        <Txt weight="500" color={tint(white, 0.84)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('aan-de-slag', lang)}</Txt>
-        <Txt style="title" color={white} textStyle={{ marginTop: 2 }}>{t('welkom-bij-kompas', lang)}</Txt>
+        <Txt weight="500" color={tint(white, 0.84)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('getting-started', lang)}</Txt>
+        <Txt style="title" color={white} textStyle={{ marginTop: 2 }}>{t('welcome-to-kompas', lang)}</Txt>
         <Txt color={tint(white, 0.9)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 2 }}>{model.remaining}</Txt>
       </View>
       <CompassRing testID="setup-ring" fraction={model.done / model.total} color={white} size={104} stroke={8} light bezel north needle>
-        <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{String(model.done)}</LtrText>
-        <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{t('van-4', lang)}</Txt>
+        <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(model.done, { lang })}</LtrText>
+        <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{t('of-4', lang)}</Txt>
       </CompassRing>
     </View>
   );

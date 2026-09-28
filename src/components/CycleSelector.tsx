@@ -12,9 +12,9 @@ export function CycleSelector({ label, onPrev, onNext }: { label: string; onPrev
   const { color, shadow } = useTheme();
   return (
     <View testID="cycle-selector" style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44, marginTop: 4, paddingHorizontal: 6, borderRadius: 22, backgroundColor: color.sheet }, boxShadow(shadow.card)]}>
-      <IconButton name="chev-l" onPress={onPrev} label={t('vorige-periode')} round />
+      <IconButton name="chev-l" onPress={onPrev} label={t('previous-period')} round />
       <Txt weight="500" textStyle={{ fontSize: 14, lineHeight: 20 }}>{label}</Txt>
-      <IconButton name="chev-r" onPress={onNext} label={t('volgende-periode')} round />
+      <IconButton name="chev-r" onPress={onNext} label={t('next-period')} round />
     </View>
   );
 }

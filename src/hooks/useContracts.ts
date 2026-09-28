@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listContracts, type ContractRow } from '@/data/repos/contracts';
 import { listAlerts } from '@/data/repos/alerts';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonthNote } from '@/i18n/compose';
 import { contractStatus, healthInsuranceEnd, switchWindow } from '@/engine/contracts';
 import { formatCents } from '@/lib/money';
@@ -10,6 +11,7 @@ import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { ContractEditRow } from '@/components/sheets/ContractEdit';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface ContractModel {
   id: number;
@@ -65,13 +67,13 @@ function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
     id: c.id,
     // Row label is the contract's own compound name (e.g. "Mobiel · Odido"), translated as a whole —
     // it's already a literal dictionary id (task-5-fix1.md ruling R4), not derived from `kind`.
-    label: tr(c.label, i.lang),
+    label: trStored(c.label, i.lang),
     kind: c.kind,
-    kindLabel: t(c.kind, i.lang),
+    kindLabel: t(labelIdOf(c.kind), i.lang),
     amountCents: c.amountCents,
     // The Contracts screen's own chip carries no kind prefix (ruling R3); dayLabel is Dutch-source.
-    endingChip: c.id === endingContractId && c.endDate ? endsOn(formatDay(c.endDate, 'nl'), i.lang) : null,
-    meta: c.amountCents != null && c.notes ? perMonthNote(formatCents(c.amountCents, { whole: true }), c.notes, i.lang) : '',
+    endingChip: c.id === endingContractId && c.endDate ? endsOn(formatDay(c.endDate, 'en'), i.lang) : null,
+    meta: c.amountCents != null && c.notes ? perMonthNote(formatCents(c.amountCents, { lang: i.lang, whole: true }), c.notes, i.lang) : '',
   };
 }
 
@@ -79,10 +81,10 @@ function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
 // (§15.10) and shows its switch window; a contract without an end date is monthly; the "loopt af" chip
 // appears from 60 days before the notice deadline, and the second line then only needs the notice.
 function realContract(c: ContractRow, i: ContractsInput): ContractModel {
-  const amount = c.amountCents != null ? formatCents(c.amountCents, { whole: true }) : null;
+  const amount = c.amountCents != null ? formatCents(c.amountCents, { lang: i.lang, whole: true }) : null;
   const endDate = c.endDate ?? (c.kind === 'zorg' ? healthInsuranceEnd(i.now) : null);
   const status = contractStatus({ endDate, noticeDays: c.noticeDays }, i.now);
-  const day = (iso: string) => formatDay(iso, 'nl');
+  const day = (iso: string) => formatDay(iso, 'en');
   const window = switchWindow(c.kind, i.now);
   const meta = window && !c.endDate ? contractSwitch(amount, day(window.from), day(window.to), i.lang)
     : !endDate ? contractMonthly(amount, i.lang)
@@ -90,9 +92,9 @@ function realContract(c: ContractRow, i: ContractsInput): ContractModel {
     : contractEndsNotice(amount, day(endDate), c.noticeDays, i.lang);
   return {
     id: c.id,
-    label: `${t(c.kind, i.lang)} · ${c.provider}`,
+    label: `${t(labelIdOf(c.kind), i.lang)} · ${c.provider}`,
     kind: c.kind,
-    kindLabel: t(c.kind, i.lang),
+    kindLabel: t(labelIdOf(c.kind), i.lang),
     amountCents: c.amountCents,
     endingChip: status === 'expiring' && endDate ? endsOn(day(endDate), i.lang) : null,
     meta,
@@ -106,7 +108,7 @@ export function useContracts() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['contracts', demo, state, lang],
+    queryKey: ['contracts', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<ContractsModel> => {
       const db = getDb();
       const [contracts, alerts] = await Promise.all([listContracts(db), listAlerts(db)]);

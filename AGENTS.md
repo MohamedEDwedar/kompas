@@ -21,7 +21,7 @@ Regenerate with `node tools/design-sync/extract.mjs && node tools/design-sync/ge
 ## 3. Hard rules
 - **No hex or rgb literals** outside `theme/` and `design/`. Import from `theme/tokens.ts`.
 - **No inline user-facing text.** Every string comes from `i18n/<lang>.json` by its id; composed sentences (amounts, dates, "seen 3×, last 11 Sep") use `i18n/patterns.json`.
-- **Three languages always.** A new string is added to the prototype dictionaries first (`prototype/parts/9-i18n.html` for EN, `8-ar.html` or `10-extra-i18n.html` for AR, Dutch is the key), then regenerated. Arabic mirrors the layout (`dir="rtl"`); amounts, dates, IBANs and the logo never mirror. Western digits and Dutch number format (`€ 1.234,56`) in every language.
+- **Three languages always. English is the source.** New text is written in English in the prototype; its Dutch goes in the `NL` dictionary and its Arabic in `AR`, both keyed by the English, then regenerate. Anchors, in `prototype/parts/10-extra-i18n.html`: a new `'English':'Dutch'` entry goes above the `/* NL anchor … */` line in `Object.assign(NL, {`, the `'English':'Arabic'` entry above the `/* AR anchor … */` line in `Object.assign(AR, {`; a composed sentence gets an English-anchored rule producing Dutch above the `/* RULES anchor … */` line in `RULES.push(` and its Arabic partner at the same place above the `/* AR_RULES anchor … */` line in `AR_RULES.push(` (extract pairs them by index). When a second Dutch or Arabic wording of the same English is needed, its key is `'<English>@2'` (English shows it without the marker; the id gets `-2`). Arabic mirrors the layout (`dir="rtl"`); amounts, dates, IBANs and the logo never mirror. Numbers, amounts, dates and times are written in the prototype in one source notation (`€ 1.234,56`); each language shows its own (English `€1,234.56`, Dutch `€ 1.234,56`, Arabic `١٬٢٣٤٫٥٦ يورو` with Arabic-Indic digits unless the owner chose Latin) from the table in `prototype/parts/9-i18n.html` (`NUMBER_FORMATS` → `i18n/numbers.json`). In code, format through `src/lib/money.ts` / `src/lib/dates.ts` with the language, never by hand. Identifiers keep their notation and Latin digits (an IBAN, `PSD2`, `CAMT.053`, `#88213`, `•••• 1234`, a version); a run in a translation that must stay exactly as written goes between `\u2068` and `\u2069` (the dictionary's `translate="no"`). Data (a name or label the owner typed, a bank line) is shown as written through `trStored` / `trName`: never through `tr()`, which reads numbers as the source notation.
 - **One code component per prototype component.** Names are the `data-component` values in the prototype (`HeroNumber`, `PaceRuler`, `Chip`, `TransactionRow`, `ConfirmCard`, `AlertRow`, `Banner`, `BrandBar`, `Tile`, `Avatar`, `Card`, `Dialog`, `RankedRow`, …). Screens compose these; they do not restyle them.
 - **Screens are named by prototype id** (`today`, `plan-liabilities`, `insights-groceries`, …). A route serves one id. The route accepts `?lang=en|nl|ar` and `?demo=1` (renders the demo dataset from UI spec §11.2) so the visual test can run.
 - **Colour has three jobs**: brand, category, status. Status colours (`fine`, `tight`, `over`) never mean anything but budget status. Category hues come from `category.*` tokens and are used consistently across chips, avatars, rulers and charts.
@@ -44,5 +44,36 @@ prototype → UI spec → Figma → code.
 4. Regenerate `design/`, `theme/`, `i18n/` and the reference screenshots (`tools/design-sync/README.md`), commit them with the change.
 5. Only then change the code. Never "fix" a design in code and leave the prototype behind.
 
-## 6. When unsure
+## 6. Architecture: providers and adapters (owner rule, 28 Sep 2026)
+Every external dependency — an AI classifier or model, a bank, a mailbox, a receipt or pay-later source, a price
+source, storage or cloud, notifications, secrets, a platform API — sits behind a **provider-neutral interface**:
+- **One module per concern** (e.g. `src/integrations/classifier/`, `src/integrations/model/`) owns the interface, the
+  neutral types, the shared rules (thresholds, limits, retries, error kinds, logging) and one config file.
+- **One adapter per vendor or implementation** under that module's `providers/`, chosen by config or a registry.
+  Only the adapter knows the vendor's endpoints, wire field names, SDK and HTTP errors; it maps them to the neutral
+  types and errors.
+- **Feature code talks to the interface only.** It never imports an adapter, builds a vendor payload or reads a vendor
+  response. A boundary test in each module fails when it does.
+- **Adding or swapping a vendor is one adapter file plus config.** Changing behaviour needs no feature edits.
+- New integrations are born this way. A plan that adds one names its interface, its adapters and its boundary test.
+
+## 7. Performance (owner rule, 28 Sep 2026)
+A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range Android phone with five years of data
+(the perf seeds: ~20 000 transactions, ~1 500 receipts):
+- **Cold start** to the first real screen: under 2 s. Nothing heavy runs before first paint: no migrations beyond the
+  pending ones, no sync, and no AI calls on the start path.
+- **Interaction:** a tap, a sheet opening or a tab switch shows within 100 ms. Data a screen needs comes from one indexed
+  query per view (under 50 ms on the perf seed), never from N+1 loops or a scan in JS.
+- **Lists** are virtualised (FlatList/FlashList with stable keys and fixed or estimated item heights), page or cap
+  long histories, and do no formatting, translating or sorting work per render that could be done once per data change.
+- **Rendering:** no work in render that belongs in a query or a memo. Translations and number formatting are cheap
+  (dictionary lookups are O(1); rule matching is cached). Animations use the native driver / Reanimated worklets.
+- **Background work** (sync, AI, backups, price checks) never blocks input. It runs off the render path, is throttled
+  and bounded (time budgets, batch caps), and updates screens by invalidating their queries.
+- **Network and AI calls** are batched, cached where the answer is stable, and never awaited on a tap unless the tap
+  asks for them.
+- **Proof:** a feature with a data path adds a perf test on the perf seed (see `src/data/__tests__/perf.test.ts`)
+  with its budget. A change that makes an existing perf test slower than its budget is not done.
+
+## 8. When unsure
 Do not guess a colour, spacing, string or state. Look at the reference image and the spec section. If the spec and prototype are silent, ask the owner and record the answer in `kompas-ui-spec.md` §12 before building.

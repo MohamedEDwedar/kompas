@@ -39,18 +39,18 @@ export function PlanWhatIf() {
 
   return (
     <View testID="screen-plan-whatif" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('budgetten', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('wat-als', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('what-if', lang)}</Txt>
 
         <WhatIfResult periodCents={model.result.periodCents} dayCents={model.result.dayCents} saveCents={model.result.saveCents} />
 
-        <SectionHeader title={t('variabel', lang)} />
+        <SectionHeader title={t('variable', lang)} />
         {model.sliders.filter((s) => s.key !== 'save').map((s, i) => (
           <SliderField
             key={s.key}
             label={s.label}
-            valueLabel={formatCents(s.valueCents, { whole: true })}
+            valueLabel={formatCents(s.valueCents, { lang, whole: true })}
             value={s.valueCents}
             min={s.min}
             max={s.max}
@@ -62,7 +62,7 @@ export function PlanWhatIf() {
           />
         ))}
 
-        <SectionHeader title={t('vaste-lasten', lang)} />
+        <SectionHeader title={t('fixed-costs', lang)} />
         {model.toggles.map((tg) => (
           <Switch
             key={tg.key}
@@ -73,12 +73,12 @@ export function PlanWhatIf() {
           />
         ))}
 
-        <SectionHeader title={t('sparen', lang)} />
+        <SectionHeader title={t('savings', lang)} />
         {model.sliders.filter((s) => s.key === 'save').map((s) => (
           <SliderField
             key={s.key}
             label={s.label}
-            valueLabel={formatCents(s.valueCents, { whole: true })}
+            valueLabel={formatCents(s.valueCents, { lang, whole: true })}
             value={s.valueCents}
             min={s.min}
             max={s.max}
@@ -89,7 +89,7 @@ export function PlanWhatIf() {
         ))}
 
         <Button
-          label={t('maak-dit-mijn-plan', lang)}
+          label={t('make-this-my-plan', lang)}
           variant="primary"
           style={{ marginTop: 24 }}
           onPress={async () => {
@@ -99,10 +99,10 @@ export function PlanWhatIf() {
               const v = (key: string) => model.sliders.find((s) => s.key === key)?.valueCents ?? 0;
               await save.mutateAsync({ uitetenCents: v('uiteten'), kledingCents: v('kleding'), bezorgdCents: v('bezorgd'), saveCents: v('save') });
               router.push('/plan/budgets');
-              return plainToast(t('plan-opgeslagen', lang));
+              return plainToast(t('plan-saved', lang));
             }
             router.push('/plan/budgets');
-            showToast(t('plan-opgeslagen', lang));
+            showToast(t('plan-saved', lang));
           }}
         />
       </ScrollView>

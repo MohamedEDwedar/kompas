@@ -7,7 +7,7 @@ import { extractTask } from '../extractTask';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
-// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v2) for title,
+// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v4) for title,
 // summary, dates, place and action; dates are validated against the mail's receipt.
 
 /** A fetch that answers each chat call with the next content (a string is sent as-is), and keeps what was sent. */
@@ -57,7 +57,7 @@ test('maps a model answer and sends the domain, redacted subject and text, and t
   expect(user.content).toContain('Beste [naam-1], uw controle');
   expect(user.content).not.toContain('Jan');
   const [call] = await d.select().from(llmCalls);
-  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v2', ok: 1 });
+  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v4', ok: 1 });
 });
 
 // Follow-up to the privacy fix: addresses and greeting names are masked on the wire as numbered placeholders and

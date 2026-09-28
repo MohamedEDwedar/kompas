@@ -32,6 +32,7 @@ import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { setSetting } from '@/data/repos/settings';
+import { arText } from '@/test-utils/arabic';
 
 // Same pattern as src/screens/__tests__/Today.test.tsx: mock the data hooks so each sheet is tested
 // without a database, and stub expo-router's useRouter (only ever called inside onPress closures).
@@ -154,7 +155,7 @@ test('HeroExplain shows the income-this-period breakdown and closes on its Close
   const { getByText, getAllByText } = await renderSheet(<HeroExplain />);
   expect(getByText('Income this period')).toBeTruthy();
   expect(getByText('Safe to spend')).toBeTruthy();
-  expect(getAllByText('€ 3.300,00').length).toBeGreaterThan(0);
+  expect(getAllByText('€3,300.00').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Close'));
   expect(useOverlay.getState().sheet).toBeNull();
 });
@@ -164,7 +165,7 @@ test('Check runs purchaseCheck against the default € 80 / Kleding and toasts o
   const { getByText } = await renderSheet(<Check />);
   expect(getByText('Can I afford this?')).toBeTruthy();
   expect(getByText('Tight.')).toBeTruthy();
-  expect(getByText('Clothing would then be at € 176 of € 150.')).toBeTruthy();
+  expect(getByText('Clothing would then be at €176 of €150.')).toBeTruthy();
   await fireEvent.press(getByText('Add to wishlist'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Parked until 20 Sep');
@@ -202,7 +203,7 @@ test('dismissing the category picker returns to Check with the typed amount and 
 test('Check reopened with a category and amount uses them', async () => {
   const { getByDisplayValue, getByText } = await renderSheet(<Check categoryKey="overig" amountText="120" />);
   expect(getByDisplayValue('120')).toBeTruthy();
-  expect(getByText('Other would then be at € 130 of € 80.')).toBeTruthy();
+  expect(getByText('Other would then be at €130 of €80.')).toBeTruthy();
 });
 
 // Review M4: the picker lists every variable category, not only budgeted ones. An unbudgeted one still shows
@@ -303,7 +304,7 @@ test('outside demo ProvisionEdit is not prefilled with the MOT provision', async
 
 test('outside demo WishDecide titles the pressed wish and shows no demo verdict', async () => {
   const { getByText, queryByText } = await renderSheet(<WishDecide label="Koptelefoon" amountCents={12000} />);
-  expect(getByText(/€ 120/)).toBeTruthy();
+  expect(getByText(/€120/)).toBeTruthy();
   expect(queryByText(/Sneakers/)).toBeNull();
   expect(queryByText("That's 3.5 days of your daily budget.")).toBeNull();
 });
@@ -326,7 +327,7 @@ test('Accounts lists every account with its balance and totals the in-budget one
   // In Manrope the savings line no longer fits on one line; the prototype wraps it (sh-accounts, 24 Sep 2026).
   expect(getByText('NL•• •••• 5678 · savings goal Buffer').props.numberOfLines).toBeUndefined();
   expect(getByText('not counted')).toBeTruthy();
-  expect(getAllByText('€ 1.812,40').length).toBeGreaterThan(0);
+  expect(getAllByText('€1,812.40').length).toBeGreaterThan(0);
   await fireEvent.press(getByText('Manage accounts'));
   expect(useOverlay.getState().sheet).toBeNull();
 });
@@ -496,7 +497,7 @@ test("ProviderPicker's API-key placeholder follows the selected provider's key_h
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
   await fireEvent.press(getByText('Gemini'));
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('AIza…');
-  await fireEvent.press(getByText('Other')); // segment shows t('anders') — "Other" in English (i18n/en.json)
+  await fireEvent.press(getByText('Other')); // the custom preset's segment, "Other" in English
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('');
 });
 
@@ -505,7 +506,7 @@ test('ProviderPicker segment labels are short and single-line; the custom preset
   expect(getByText('DeepSeek')).toBeTruthy();
   expect(getByText('Gemini')).toBeTruthy();
   expect(getByText('OpenAI')).toBeTruthy();
-  expect(getByText('Other')).toBeTruthy(); // t('anders', 'en') — i18n/en.json's "anders" -> "Other"
+  expect(getByText('Other')).toBeTruthy(); // the custom preset, "Other" in English
   expect(queryByText('Google Gemini')).toBeNull();
   expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });
@@ -584,7 +585,7 @@ test('AiTest outside demo shows the score, the summary and the misses in the own
   expect(getByText('DeepSeek · deepseek-chat')).toBeTruthy();
   expect(getByText('80 %')).toBeTruthy();
   expect(getByText('fair')).toBeTruthy();
-  expect(getByText('16 of 20 correct · 1,8 s average · — per 100')).toBeTruthy();
+  expect(getByText('16 of 20 correct · 1.8 s average · — per 100')).toBeTruthy();
   expect(getByText('Groceries → expected Personal care')).toBeTruthy();
 });
 
@@ -595,7 +596,7 @@ test('AiTest shows the 94% score, the misclassified rows, and Close', async () =
   expect(getByText('DeepSeek · deepseek-chat · 50 transactions from the test set')).toBeTruthy();
   expect(getByText('94 %')).toBeTruthy();
   expect(getByText('good')).toBeTruthy();
-  expect(getByText('47 of 50 correct · 1,8 s average · € 0,002 per 100')).toBeTruthy();
+  expect(getByText('47 of 50 correct · 1.8 s average · €0.002 per 100')).toBeTruthy();
   expect(getByText('Misclassified')).toBeTruthy();
   expect(getByText('Bakkerij Van Dijk')).toBeTruthy();
   expect(getByText('Groceries → expected Coffee & snacks')).toBeTruthy();
@@ -665,7 +666,7 @@ test('outside demo ItemEdit: picking another subcategory is a correction too', a
 test('outside demo LinkReceipt from a transaction lists receipts around its date and links one', async () => {
   mockLink.mockClear();
   (useUnlinkedReceipts as jest.Mock).mockClear();
-  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDateNl="24 aug" />);
+  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDay="24 Aug" />);
   expect(useUnlinkedReceipts).toHaveBeenCalledWith('2026-08-24', 3);
   await fireEvent.press(getByText('Jumbo, 8 items'));
   expect(mockLink).toHaveBeenCalledWith({ receiptId: expect.any(Number), transactionId: 5 });
@@ -752,14 +753,14 @@ test('PurchaseAssign opened without props (the ?sheet= link, the visual gate) sh
 test('PurchaseAssign in English has the payment filled in', async () => {
   useSession.setState({ lang: 'en' });
   const { getByText, getByDisplayValue } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
-  expect(getByText('Klarna payment of € 34,34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
-  expect(getByDisplayValue('34,34')).toBeTruthy();
+  expect(getByText('Klarna payment of €34.34 seen on 5 Aug. Which purchase is it for?')).toBeTruthy();
+  expect(getByDisplayValue('34.34')).toBeTruthy();
 });
 test('PurchaseAssign in Arabic', async () => {
   useSession.setState({ lang: 'ar' });
   const { getByText } = await renderSheet(<PurchaseAssign {...ASSIGN} />);
   expect(getByText('تعيين متجر')).toBeTruthy();
-  expect(getByText('دفعة Klarna بقيمة ⁦€ 34,34⁩ ظهرت في 5 أغسطس. لأي عملية شراء هي؟')).toBeTruthy();
+  expect(getByText(arText('دفعة Klarna بقيمة ⁦٣٤٫٣٤ يورو⁩ ظهرت في ٥ أغسطس. لأي عملية شراء هي؟'))).toBeTruthy();
   useSession.setState({ lang: 'en' });
 });
 test('the demo PurchaseAssign toasts "Shop assigned"', async () => {
@@ -782,4 +783,16 @@ test('outside demo PurchaseAssign asks for the shop, then stores shop, amount, p
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockAssign).toHaveBeenCalledWith({ liabilityId: 7, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
   expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
+});
+
+// English first (Task 5 follow-up): the day field reads Arabic-Indic and Persian digits (src/lib/parseDay.ts).
+test.each([['ar', '١٥'], ['ar', '۱۵'], ['en', '15']] as const)('LiabilityEdit in %s: typing the day "%s" stores 15', async (lang, typed) => {
+  const { t } = require('@/i18n') as typeof import('@/i18n');
+  mockSetBalance.mockClear();
+  useSession.setState({ lang, demo: false });
+  const { getByText, getByLabelText } = await renderSheet(<LiabilityEdit liabilityId={4} label="Riverty" currentBalanceCents={15000} instalmentCents={5000} dueDay={null} firstPaymentDate="2026-09-02" />);
+  await fireEvent.changeText(getByLabelText(t('day-of-the-month', lang)), typed);
+  await fireEvent.press(getByText(t('save', lang)));
+  expect(mockSetBalance).toHaveBeenCalledWith(expect.objectContaining({ liabilityId: 4, dueDay: 15 }));
+  useSession.setState({ lang: 'en' });
 });

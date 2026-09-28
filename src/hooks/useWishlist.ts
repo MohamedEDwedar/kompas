@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listWishlist, type WishlistRow } from '@/data/repos/wishlist';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { decideInDays, parkedAmount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface WishlistItemModel {
   id: number;
@@ -36,13 +37,13 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
     const decideNow = daysLeft <= 0;
     return {
       id: w.id,
-      label: tr(w.label, i.lang),
+      label: trStored(w.label, i.lang),
       amountCents: w.amountCents,
-      status: decideNow ? { text: t('beslis-nu', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
+      status: decideNow ? { text: t('decide-now', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
       decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, categoryKey: w.categoryKey, createdAt: w.createdAt },
     };
   });
-  return { meta: parkedAmount(formatCents(parkedCents, { whole: true }), i.lang), items };
+  return { meta: parkedAmount(formatCents(parkedCents, { lang: i.lang, whole: true }), i.lang), items };
 }
 
 export function useWishlist() {
@@ -51,7 +52,7 @@ export function useWishlist() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['wishlist', demo, state, lang],
+    queryKey: ['wishlist', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<WishlistModel> => {
       const wishlist = await listWishlist(getDb());
       return buildWishlist({ now, lang, wishlist });

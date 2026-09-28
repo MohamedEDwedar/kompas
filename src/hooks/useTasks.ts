@@ -13,6 +13,7 @@ import { taskDay, taskDue, taskMeta, taskOn, taskTitle, taskWhen } from '@/i18n/
 import { useClock } from '@/lib/clock';
 import { addDays, amsterdamDay, formatDay, rawDayMonth } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export type TaskChip = 'urgent' | 'check' | 'changed' | 'cancelled';
 export type TaskGroupKey = 'today' | 'week' | 'later' | 'nodate';
@@ -79,7 +80,7 @@ function byWhen(a: TaskSource, b: TaskSource): number {
   return b.urgency - a.urgency || a.id - b.id;
 }
 
-const dayWord = (day: string, today: string) => (day === today ? 'vandaag' : day === addDays(today, 1) ? 'morgen' : rawDayMonth(day));
+const dayWord = (day: string, today: string) => (day === today ? 'today' : day === addDays(today, 1) ? 'tomorrow' : rawDayMonth(day));
 
 export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
   const from = displayNameFor(t.sender);
@@ -90,7 +91,7 @@ export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
   if (t.urgency >= 3) chips.push('urgent');
   if (t.needsCheck) chips.push('check');
   if (t.change) chips.push(t.change);
-  // An appointment known by its day only (review B5): "op 14 okt", not an action's "uiterlijk 14 okt".
+  // An appointment known by its day only (review B5): "on 14 Oct", not an action's "by 14 Oct".
   const onlyDay = t.kind === 'appointment' && !day && t.dueAt ? dayWord(t.dueAt, today) : null;
   const dateMeta = day && start ? taskWhen(dayWord(day, today), start, lang) : onlyDay ? taskOn(onlyDay, lang) : t.dueAt ? taskDue(rawDayMonth(t.dueAt), lang) : null;
   return {
@@ -136,7 +137,7 @@ export function useTasks(): TaskLists | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
-  const q = useQuery({ queryKey: ['tasks', demo, lang], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
+  const q = useQuery({ queryKey: ['tasks', demo, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
   const src = demo ? DEMO_TASKS : q.data;
   // Regrouped when the Amsterdam day changes, not on every render.
   const today = amsterdamDay(now);

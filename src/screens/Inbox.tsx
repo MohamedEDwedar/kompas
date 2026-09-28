@@ -41,14 +41,14 @@ export function Inbox() {
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).
   // A failed write says so (the shared "Opslaan mislukt" toast) and is logged, never an unhandled rejection.
-  const failed = (what: string) => (e: unknown) => { log.error(`inbox.${what} failed`, String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); };
+  const failed = (what: string) => (e: unknown) => { log.error(`inbox.${what} failed`, String(e)); showToast(t('couldn-t-save-try-again', lang)); };
   function press(row: InboxAlertModel) {
     if (!demo && !row.read) ack.mutateAsync(row.id).catch(failed('acknowledge'));
     if (row.link) router.push(row.link as Href);
     else if (row.toast) showToast(row.toast);
   }
   // §5.22: long-press mutes non-critical notifications for 24 hours.
-  const longPress = demo ? undefined : () => { mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang)), failed('mute')); };
+  const longPress = demo ? undefined : () => { mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until, lang), lang)), failed('mute')); };
   // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
   const pressable = (a: InboxAlertModel) => (!a.actions.length && (a.link || a.toast || (!demo && !a.read)) ? () => press(a) : undefined);
   // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").
@@ -61,22 +61,22 @@ export function Inbox() {
 
   return (
     <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inbox', lang)}</Txt>
         {isEmpty ? (
-          <EmptyState icon="bell" text={t('niets-nieuws', lang)} screen />
+          <EmptyState icon="bell" text={t('nothing-new', lang)} screen />
         ) : (
           <>
             {/* prototype/parts/4-insights-settings.html #s-inbox: the first section-header has its own
                 inline `margin-top:20px`, overriding the shared `:first-child` 8px other screens use. */}
-            <SectionHeader title={t('vandaag', lang)} marginTop={20} />
+            <SectionHeader title={t('today', lang)} marginTop={20} />
             <List card autoHeight>
               {unread.map((a) => (
                 <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} actions={actionsOf(a)} />
               ))}
             </List>
-            <SectionHeader title={t('eerder', lang)} />
+            <SectionHeader title={t('earlier', lang)} />
             <List card autoHeight>
               {read.map((a) => (
                 <AlertRow key={a.id} title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable(a)} onLongPress={longPress} />

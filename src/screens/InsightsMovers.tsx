@@ -17,7 +17,7 @@ export function InsightsMovers() {
   const { color, space } = useTheme();
   const { data: m } = useMovers();
 
-  const back = useMemo(() => ({ label: t('inzicht', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => router.back() }), [lang, router]);
 
   if (!m) return null;
 
@@ -27,13 +27,13 @@ export function InsightsMovers() {
     <View testID="screen-insights-movers" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('stijgers-en-dalers', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('movers-up-and-down', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{m.rangeLabel}</Txt>
 
-        <SectionHeader title={t('meer-uitgegeven', lang)} />
+        <SectionHeader title={t('spent-more', lang)} />
         <List card>{m.up.map(row)}</List>
 
-        <SectionHeader title={t('minder-uitgegeven', lang)} />
+        <SectionHeader title={t('spent-less', lang)} />
         <List card>{m.down.map(row)}</List>
       </ScrollView>
     </View>

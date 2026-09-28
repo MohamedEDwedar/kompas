@@ -19,7 +19,7 @@ jest.setTimeout(15000); // font loading + fake timers push this file close to je
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
-  useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light', digits: 'latn' });
+  useSession.setState({ lang: 'en', themeMode: 'light', theme: 'light', digits: 'auto' });
   useOverlay.setState({ toast: null });
   mockBack.mockClear();
   mockSetSetting.mockClear();
@@ -89,4 +89,28 @@ test('in Arabic the digits can be chosen: Arabic-Indic is stored and used', asyn
   await fireEvent.press(getByTestId('digits-arab'));
   expect(useSession.getState().digits).toBe('arab');
   expect(mockSetSetting).toHaveBeenCalledWith('fake-db', 'digits', 'arab');
+});
+
+// English first (Task 4): never chosen ('auto') shows Arabic-Indic ticked and stores nothing until the owner picks Latin.
+test('in Arabic Arabic-Indic is ticked until the owner picks; a pick of Latin is stored', async () => {
+  useSession.setState({ lang: 'ar', digits: 'auto' });
+  const { getByTestId } = await render(<Language />);
+  expect(getByTestId('digits-arab').props.accessibilityState).toEqual({ selected: true });
+  await fireEvent.press(getByTestId('digits-arab'));
+  expect(mockSetSetting).not.toHaveBeenCalledWith('fake-db', 'digits', expect.anything());
+  await fireEvent.press(getByTestId('digits-latn'));
+  expect(useSession.getState().digits).toBe('latn');
+  expect(mockSetSetting).toHaveBeenCalledWith('fake-db', 'digits', 'latn');
+});
+
+// English first (Task 5): the note under the pickers is true again — each language formats amounts and dates its own way.
+test.each([
+  ['en', 'Amounts and dates follow the language you choose.'],
+  ['nl', 'Bedragen en datums volgen de taal die je kiest.'],
+  ['ar', 'تتبع المبالغ والتواريخ اللغة التي تختارها.'],
+] as const)('the note says amounts and dates follow the chosen language (%s)', async (lang, note) => {
+  useSession.setState({ lang });
+  const { getByText, queryByText } = await render(<Language />);
+  expect(getByText(note)).toBeTruthy();
+  expect(queryByText(/Dutch notation|Nederlandse notatie|الصيغة الهولندية/)).toBeNull();
 });

@@ -7,6 +7,7 @@ import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { t } from '@/i18n';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow, pendingContext } from './useTransactions';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // Detail screens hand-pick a bigger avatar mark instead of running the list's initials() truncate-at-·
 // algorithm again (7-js.html:81: truncate at "·", so the list shows "H" for Huur and "B" for bol.com).
@@ -47,7 +48,7 @@ export function useTransaction(idOrHash: string | number) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['transaction', demo, state, lang, idOrHash],
+    queryKey: ['transaction', demo, state, lang, idOrHash], meta: FORMATTED,
     queryFn: async (): Promise<TxDetailModel | null> => {
       const db = getDb();
       const asNumber = Number(idOrHash);
@@ -63,7 +64,7 @@ export function useTransaction(idOrHash: string | number) {
       return {
         ...row,
         initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
-        accountRoleLabel: t(raw.accountRole === 'savings' ? 'spaarrekening' : 'betaalrekening', lang),
+        accountRoleLabel: t(raw.accountRole === 'savings' ? 'savings-account' : 'current-account', lang),
         accountIbanMasked: raw.accountIbanMasked,
         counterpartyName: raw.counterpartyName,
         counterpartyIban: raw.counterpartyIban,

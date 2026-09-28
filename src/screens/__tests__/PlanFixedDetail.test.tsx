@@ -59,7 +59,7 @@ test('renders identity, amount card, chart caption, contract row and history, in
   expect(getByText('Rent')).toBeTruthy();
   expect(getByText('Housing association · monthly, 24th')).toBeTruthy();
   // "€ 1.150,00" also shows twice more in the history list (24 Aug, 24 Jul below) — 3 in total.
-  expect(getAllByText('€ 1.150,00')).toHaveLength(3);
+  expect(getAllByText('€1,150.00')).toHaveLength(3);
   expect(getByText('expected 24 Sep')).toBeTruthy();
   expect(getByText('Housing')).toBeTruthy(); // category chip
   expect(getByText(MODEL.seriesCaption)).toBeTruthy();

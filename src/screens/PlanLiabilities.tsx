@@ -56,7 +56,7 @@ export function PlanLiabilities() {
     <View testID="screen-plan-liabilities" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('openstaand', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('outstanding', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
 
         {model.liabilities.map((l) => (
@@ -73,28 +73,28 @@ export function PlanLiabilities() {
           />
         ))}
 
-        <SectionHeader title={t('aankopen', lang)} />
+        <SectionHeader title={t('purchases', lang)} />
         <List card>
           {model.purchases.map((p, i) => (
             <PurchaseRow key={i} p={p} onPress={p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined} />
           ))}
         </List>
 
-        <SectionHeader title={t('andere-aanbieders', lang)} />
+        <SectionHeader title={t('other-providers', lang)} />
         <List card>
           <ListRow
             title={t('riverty-in3', lang)}
-            sub={t('herkend-via-e-mail-zodra-gekoppeld', lang)}
+            sub={t('recognised-via-e-mail-once-connected', lang)}
             tile={{ icon: 'chat', color: categoryColor('verzekeringen') }}
             right={
               <Press onPress={() => router.push('/settings/mail')}>
-                <Txt weight="500" color={color.brand}>{t('koppel-e-mail', lang)}</Txt>
+                <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
               </Press>
             }
           />
           <ListRow
-            title={t('ics-creditcard', lang)}
-            sub={t('maandoverzicht-importeren', lang)}
+            title={t('ics-credit-card', lang)}
+            sub={t('import-monthly-statement', lang)}
             tile={{ icon: 'upload', color: categoryColor('overig') }}
             chevron
             onPress={() => router.push('/settings/import')}

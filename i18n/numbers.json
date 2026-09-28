@@ -1,0 +1,44 @@
+{
+  "en": {
+    "decimal": ".",
+    "group": ",",
+    "currency": {
+      "symbol": "€",
+      "position": "before",
+      "gap": ""
+    },
+    "sign": {
+      "gap": ""
+    },
+    "mark": "",
+    "digits": "latn"
+  },
+  "nl": {
+    "decimal": ",",
+    "group": ".",
+    "currency": {
+      "symbol": "€",
+      "position": "before",
+      "gap": " "
+    },
+    "sign": {
+      "gap": " "
+    },
+    "mark": "",
+    "digits": "latn"
+  },
+  "ar": {
+    "decimal": "٫",
+    "group": "٬",
+    "currency": {
+      "symbol": "يورو",
+      "position": "after",
+      "gap": "\u00a0"
+    },
+    "sign": {
+      "gap": ""
+    },
+    "mark": "\u061c",
+    "digits": "arab"
+  }
+}
