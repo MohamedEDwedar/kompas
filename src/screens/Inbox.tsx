@@ -48,7 +48,7 @@ export function Inbox() {
     else if (row.toast) showToast(row.toast);
   }
   // §5.22: long-press mutes non-critical notifications for 24 hours.
-  const longPress = demo ? undefined : () => { mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang)), failed('mute')); };
+  const longPress = demo ? undefined : () => { mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until, lang), lang)), failed('mute')); };
   // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
   const pressable = (a: InboxAlertModel) => (!a.actions.length && (a.link || a.toast || (!demo && !a.read)) ? () => press(a) : undefined);
   // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").

@@ -50,7 +50,7 @@ export function PlanWhatIf() {
           <SliderField
             key={s.key}
             label={s.label}
-            valueLabel={formatCents(s.valueCents, { whole: true })}
+            valueLabel={formatCents(s.valueCents, { lang, whole: true })}
             value={s.valueCents}
             min={s.min}
             max={s.max}
@@ -78,7 +78,7 @@ export function PlanWhatIf() {
           <SliderField
             key={s.key}
             label={s.label}
-            valueLabel={formatCents(s.valueCents, { whole: true })}
+            valueLabel={formatCents(s.valueCents, { lang, whole: true })}
             value={s.valueCents}
             min={s.min}
             max={s.max}

@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
+import { formatCount } from '@/lib/money';
 
 // prototype/parts/4b-extra-screens.html:117-121 Sheet/PurchasePlan — a pending purchase's Klarna
 // instalment card, shown on TransactionDetail's pending-purchase variant (/purchases/[id]). There is
@@ -20,7 +21,7 @@ export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel,
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const rows: [string, string, boolean?][] = [
-    [t('pay-in-3-parts', lang), `${installments} × ${formatCents(perInstallmentCents)}`, true],
+    [t('pay-in-3-parts', lang), `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
     [t('next-instalment', lang), nextDateLabel],
     [t('order-number', lang), orderNumber],
   ];

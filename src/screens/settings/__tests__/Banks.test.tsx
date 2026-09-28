@@ -57,7 +57,7 @@ test('real sessions and CAMT-only accounts build the rows, statuses and summary 
     ['Imported (CAMT)', null, null, '1 account · no connection', null],
   ]);
   const ar = realBanksModel(snap, now, 'ar');
-  expect(ar.connections[1].status?.label).toBe('ينتهي بعد 3 أيام');
+  expect(ar.connections[1].status?.label).toBe('ينتهي بعد ٣ أيام');
   expect(ar.connections[2].sub).toBe('حساب واحد · بلا ربط');
   // An expired session reads "expired", in the over tone.
   expect(realBanksModel(snap, new Date('2026-09-20T12:00:00Z'), 'en').connections[1].status).toEqual({ label: 'expired', tone: 'over' });

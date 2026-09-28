@@ -158,7 +158,7 @@ test('data state draws the sky, the hero ring, three figure tiles, DayBars and a
   expect(getAllByTestId('figure-tile')).toHaveLength(3);
   expect(getByTestId('day-bars')).toBeTruthy();
   expect(getAllByTestId('category-tile')).toHaveLength(3);
-  expect(getByText('Klarna · Zalando € 103 · Coolblue € 309')).toBeTruthy();
+  expect(getByText('Klarna · Zalando €103 · Coolblue €309')).toBeTruthy();
   expect(getByText('11 days left')).toBeTruthy();
 });
 
@@ -204,7 +204,7 @@ test('category tiles pair up in rows; an odd last tile keeps half the width', as
 // narrow tile wraps between them (nl, Windows visual gate) instead of inside one run of text.
 test('the fixed-costs paid line is two separate items', async () => {
   const { getByText } = await renderState(null, baseModel());
-  expect(getByText('€ 680 of € 1.830')).toBeTruthy();
+  expect(getByText('€680 of €1,830')).toBeTruthy();
   expect(getByText('paid')).toBeTruthy();
 });
 

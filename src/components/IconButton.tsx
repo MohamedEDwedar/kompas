@@ -6,6 +6,8 @@ import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
 import { useTheme, tint } from '@/lib/theme';
 import { color as palette } from '@theme';
+import { formatCount } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 // prototype/parts/1-head.html `.icon-btn`: 40 × 40, radius 13, sheet fill with a rule hairline (no shadow
 // since the 24 Sep 2026 redesign). `glass` is `.screen.sky .icon-btn` — on the Today sky: white 14 % fill,
@@ -55,7 +57,7 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
           }}
         >
           {/* Badge text is always white on the always-red over colour, like Avatar's income label. */}
-          <Txt style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{count}</Txt>
+          <Txt style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{formatCount(Number(count), { lang: useSession.getState().lang })}</Txt>
         </View>
       )}
     </Press>

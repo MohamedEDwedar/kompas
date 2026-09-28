@@ -22,6 +22,8 @@ import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
 const PLAN_OPTIONS = ['pay-later-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
+// The amount field's seed text in AmountInput's own input notation (a decimal comma, as the prototype's amount inputs in
+// every language), not a displayed amount.
 const asText = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 export interface PurchaseAssignProps { liabilityId: number | null; label: string; amountCents: number; date: string }
@@ -61,7 +63,7 @@ export function PurchaseAssign({ liabilityId = DEMO_ROW.liabilityId, label = DEM
   return (
     <>
       <Txt style="title">{t('assign-a-shop', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{paymentSeenFor(label, formatCents(seenCents), formatDay(date, 'en'), lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{paymentSeenFor(label, formatCents(seenCents, { lang }), formatDay(date, 'en'), lang)}</Txt>
       <TextField label={t('shop', lang)} value={shop} onChangeText={(v) => { setShop(v); setError({}); }} placeholder={t('e-g-zalando', lang)} />
       {error.shop ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error.shop}</Txt> : null}
       <View style={{ marginTop: 16 }}>

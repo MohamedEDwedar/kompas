@@ -12,6 +12,7 @@ import { color as palette } from '@theme';
 import type { SetupChecklistModel, SetupStepModel } from '@/hooks/useToday';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
+import { formatCount } from '@/lib/money';
 
 // kompas-ui-spec.md §5.1 (27 Sep 2026), prototype 2-shell.html #s-today-setup `.setup-hero`: the first run's
 // welcome on the sky, with the CompassRing counting the setup steps done.
@@ -26,7 +27,7 @@ export function SetupHero({ model }: { model: SetupChecklistModel }) {
         <Txt color={tint(white, 0.9)} textStyle={{ fontSize: 14, lineHeight: 20, marginTop: 2 }}>{model.remaining}</Txt>
       </View>
       <CompassRing testID="setup-ring" fraction={model.done / model.total} color={white} size={104} stroke={8} light bezel north needle>
-        <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{String(model.done)}</LtrText>
+        <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(model.done, { lang })}</LtrText>
         <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{t('of-4', lang)}</Txt>
       </CompassRing>
     </View>

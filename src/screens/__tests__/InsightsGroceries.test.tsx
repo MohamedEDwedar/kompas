@@ -65,7 +65,7 @@ test('pressing a subcategory row navigates to its slug', async () => {
 
 test('the headline and CoverageBar render the model\'s own numbers', async () => {
   const { getByText } = await renderScreen();
-  expect(getByText('€ 312')).toBeTruthy();
+  expect(getByText('€312')).toBeTruthy();
   expect(getByText('78 %')).toBeTruthy();
 });
 

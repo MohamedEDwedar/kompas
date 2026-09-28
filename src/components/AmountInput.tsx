@@ -4,11 +4,12 @@ import { LtrText } from './primitives/LtrText';
 import { useFocusRing } from './primitives/focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { t } from '@/i18n';
+import { t, localizeText } from '@/i18n';
 
 // prototype/parts/1-head.html:277-280 `.amount-input`: 64px row, paper bg, rule border, a 500/28px
-// ink-3 euro sign and 600/28px tabular digits. Dutch comma decimals in every language (amounts never
-// mirror, AGENTS.md §3) — this never routes through i18n, only through Intl.NumberFormat('nl-NL').
+// ink-3 euro sign and 600/28px tabular digits. The typed value keeps the prototype's input notation (a decimal comma,
+// "3300,00"; a point reads too) in every language, as the prototype's amount inputs do; only the placeholder follows the
+// language's notation.
 function centsToText(cents: number | null): string {
   if (cents == null) return '';
   const neg = cents < 0 ? '-' : '';
@@ -48,7 +49,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         inputMode="decimal"
         autoFocus={autoFocus}
         {...focusProps}
-        placeholder="0,00"
+        placeholder={localizeText('0,00', lang)} // as the prototype's placeholder reads in the language ("0.00", "٠٫٠٠")
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={label ?? t('amount', lang)}
         testID={testID && `${testID}-input`}

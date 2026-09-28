@@ -158,7 +158,7 @@ function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: stri
     const days = daysBetween(toIso(new Date(lastSyncAt)), toIso(now));
     return { state: 'stale', text: notUpdatedSince(days, lang) };
   }
-  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
+  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt, lang), lang) };
 }
 
 // The four first-run banners (Screen/Today-FirstRun). Their demo subs ("Gevonden: € 3.300 op de 24e",
@@ -180,7 +180,7 @@ function backupBanner(lang: Lang, b: TodayInput['backup']): BannerModel[] {
 // Phase 6b (§15.2): the demo's payday banner on real figures; "Gedaan" hides it for the rest of the cycle.
 const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: Cycle | null): BannerModel => ({
   tone: 'brand',
-  title: salaryReceivedSetAside(formatCents(n.cents, { whole: true }), n.goal, lang),
+  title: salaryReceivedSetAside(formatCents(n.cents, { lang, whole: true }), n.goal, lang),
   ...(n.standingDay != null && { sub: standingOrderOn(n.standingDay, lang) }),
   action: t('open-abn-amro', lang),
   openBankApp: true,
@@ -190,7 +190,7 @@ const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: 
 });
 
 function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel {
-  const found = input.foundIncome ? foundOnDay(formatCents(input.foundIncome.cents, { whole: true }), input.foundIncome.day, lang) : undefined;
+  const found = input.foundIncome ? foundOnDay(formatCents(input.foundIncome.cents, { lang, whole: true }), input.foundIncome.day, lang) : undefined;
   const raw: Omit<SetupStepModel, 'state'>[] = [
     { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/import' },
     { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : found ? { sub: found } : {}), sheet: 'income' },
@@ -239,7 +239,7 @@ function buildBanners(
     ];
   }
   if (data.setup) return [];
-  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { whole: true }), data.foundIncome.day, lang) : undefined;
+  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { lang, whole: true }), data.foundIncome.day, lang) : undefined;
   if (data.noPayday) return [paydayBanner(lang, found), ...backupBanner(lang, data.backup)];
   const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
   return [...nudge, ...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];

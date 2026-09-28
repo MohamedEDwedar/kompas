@@ -1,6 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { explainPlan, proposalTemplate } from '../explainPlan';
 import type { PlanProposal } from '@/engine/plan';
+import { arText } from '@/test-utils/arabic';
 
 // Phase 8 Task 8 (§11.7 "the LLM turns the explanation into prose", §27.7 number check).
 const explanation: PlanProposal['explanation'] = { gapCents: 4600, keptAtMedian: ['boodschappen'], cut: [{ key: 'uiteten', deltaCents: -1400 }, { key: 'kleding', deltaCents: -1600 }], remainingGapCents: 0, bufferOnTrack: true };
@@ -22,7 +23,7 @@ test('an amount the input does not carry, or a failing model, falls back to the 
 
 test('the template in three languages', () => {
   expect(proposalTemplate(explanation, 'nl')).toBe('Je medianen liggen € 46 boven wat er na vaste lasten, potjes en sparen overblijft. Dit voorstel verlaagt 2 categorieën met samen € 30.');
-  expect(proposalTemplate(explanation, 'en')).toBe('Your medians are € 46 above what is left after fixed costs, provisions and savings. This proposal lowers 2 categories by € 30 in total.');
-  expect(proposalTemplate({ ...explanation, cut: [explanation.cut[0]], remainingGapCents: 3200, bufferOnTrack: false }, 'ar')).toBe('متوسطاتك أعلى بـ ⁦€ 46⁩ مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار. يخفّض هذا المقترح فئة واحدة بمقدار ⁦€ 14⁩. يبقى عجز قدره ⁦€ 32⁩؛ انظر أيضًا إلى تكاليفك الثابتة.');
+  expect(proposalTemplate(explanation, 'en')).toBe('Your medians are €46 above what is left after fixed costs, provisions and savings. This proposal lowers 2 categories by €30 in total.');
+  expect(proposalTemplate({ ...explanation, cut: [explanation.cut[0]], remainingGapCents: 3200, bufferOnTrack: false }, 'ar')).toBe(arText('متوسطاتك أعلى بـ ⁦٤٦ يورو⁩ مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار. يخفّض هذا المقترح فئة واحدة بمقدار ⁦١٤ يورو⁩. يبقى عجز قدره ⁦٣٢ يورو⁩؛ انظر أيضًا إلى تكاليفك الثابتة.'));
   expect(proposalTemplate({ gapCents: -500, keptAtMedian: [], cut: [], remainingGapCents: 0, bufferOnTrack: true }, 'nl')).toBe('Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft. Je budgetten volgen dan je medianen.');
 });

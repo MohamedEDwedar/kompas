@@ -8,10 +8,10 @@ import type { AlertKind, AlertPayload } from './types';
 
 export interface AlertCopy { title: string; body: string; action: string | null }
 
-const eur = (v: unknown) => formatCents(Math.abs(Number(v ?? 0)), { whole: true });
-const eurExact = (v: unknown) => formatCents(Math.abs(Number(v ?? 0)));
+const eur = (v: unknown, lang: Lang) => formatCents(Math.abs(Number(v ?? 0)), { lang, whole: true });
+const eurExact = (v: unknown, lang: Lang) => formatCents(Math.abs(Number(v ?? 0)), { lang });
 // Whole euros when there are no cents ("€ 12 → € 13,99", the prototype's Netflix row).
-const eurShort = (v: unknown) => (Number(v ?? 0) % 100 === 0 ? eur(v) : eurExact(v));
+const eurShort = (v: unknown, lang: Lang) => (Number(v ?? 0) % 100 === 0 ? eur(v, lang) : eurExact(v, lang));
 const str = (v: unknown) => String(v ?? '');
 const num = (v: unknown) => Number(v ?? 0);
 const dayNl = (iso: unknown) => formatDay(str(iso), 'en');
@@ -52,41 +52,41 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
   const none = { action: null };
   switch (kind) {
     case 'daily_allowance':
-      return { title: c.allowanceToday(formatCents(num(p.perDayEuros) * 100, { whole: true }), lang), body: c.daysToPayday(num(p.daysLeft), !!p.fixedCovered, lang), ...none };
+      return { title: c.allowanceToday(formatCents(num(p.perDayEuros) * 100, { lang, whole: true }), lang), body: c.daysToPayday(num(p.daysLeft), !!p.fixedCovered, lang), ...none };
     case 'commitment_due':
-      return { title: c.commitmentOn(str(p.label), eur(p.amountCents), c.weekdayOf(str(p.dueDate), 'en'), lang), body: c.balanceAfterFixed(eur(p.balanceAfterCents), lang), ...none };
+      return { title: c.commitmentOn(str(p.label), eur(p.amountCents, lang), c.weekdayOf(str(p.dueDate), 'en'), lang), body: c.balanceAfterFixed(eur(p.balanceAfterCents, lang), lang), ...none };
     case 'commitment_risk':
-      return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'en'), eur(p.shortCents), lang), action: t('open', lang) };
+      return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'en'), eur(p.shortCents, lang), lang), action: t('open', lang) };
     case 'payday_save':
-      return { title: t('salary-expected-today', lang), body: c.setAsideFor(eur(p.saveCents), str(p.goal), lang), action: t('open-abn-amro', lang) };
+      return { title: t('salary-expected-today', lang), body: c.setAsideFor(eur(p.saveCents, lang), str(p.goal), lang), action: t('open-abn-amro', lang) };
     case 'savings_not_moved':
-      return { title: t('savings-not-seen-this-period', lang), body: c.savingsExpectedAfter(eur(p.saveCents), str(p.goal), dayNl(p.since), lang), ...none };
+      return { title: t('savings-not-seen-this-period', lang), body: c.savingsExpectedAfter(eur(p.saveCents, lang), str(p.goal), dayNl(p.since), lang), ...none };
     case 'income_missing':
-      return { title: t('salary-not-received-yet', lang), body: c.incomeExpectedOn(eur(p.expectedCents), num(p.expectedDay), lang), ...none };
+      return { title: t('salary-not-received-yet', lang), body: c.incomeExpectedOn(eur(p.expectedCents, lang), num(p.expectedDay), lang), ...none };
     case 'pace_warn':
-      return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents), eur(p.limitCents), lang), ...none };
+      return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'over_budget':
-      return { title: c.overBudget(str(p.label), lang), body: c.spentOf(eur(p.spentCents), eur(p.limitCents), lang), ...none };
+      return { title: c.overBudget(str(p.label), lang), body: c.spentOf(eur(p.spentCents, lang), eur(p.limitCents, lang), lang), ...none };
     case 'leak_summary':
-      return { title: c.leakAlertTitle(str(p.label ?? p.name), eur(p.totalCents), lang), body: c.leakAlertBody(num(p.count), eur(p.medianCents), lang), ...none };
+      return { title: c.leakAlertTitle(str(p.label ?? p.name), eur(p.totalCents, lang), lang), body: c.leakAlertBody(num(p.count), eur(p.medianCents, lang), lang), ...none };
     case 'new_recurring':
-      return { title: c.newFixedCost(str(p.label), eur(p.amountCents), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
+      return { title: c.newFixedCost(str(p.label), eur(p.amountCents, lang), lang), body: c.seenTimesLast(num(p.seen), dayNl(p.lastDate), lang), ...none };
     case 'commitment_missing':
-      return { title: c.notSeen(str(p.label), eur(p.amountCents), lang), body: c.expectedOnDay(dayNl(p.expectedDate), lang), ...none };
+      return { title: c.notSeen(str(p.label), eur(p.amountCents, lang), lang), body: c.expectedOnDay(dayNl(p.expectedDate), lang), ...none };
     case 'unusual_transaction':
-      return { title: c.amountAt(str(p.label), eur(p.amountCents), lang), body: c.twiceYourMedian(eur(p.medianCents), lang), ...none };
+      return { title: c.amountAt(str(p.label), eur(p.amountCents, lang), lang), body: c.twiceYourMedian(eur(p.medianCents, lang), lang), ...none };
     case 'large_transaction':
-      return { title: c.largeExpense(str(p.label), eur(p.amountCents), lang), body: t('not-a-fixed-cost-check-the-category', lang), ...none };
+      return { title: c.largeExpense(str(p.label), eur(p.amountCents, lang), lang), body: t('not-a-fixed-cost-check-the-category', lang), ...none };
     case 'wish_decide':
-      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { whole: true }), !!p.fits, lang), action: t('decide', lang) };
+      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { lang, whole: true }), !!p.fits, lang), action: t('decide', lang) };
     case 'weekly_review':
       return { title: t('weekly-review-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
     case 'contract_expiring':
       return { title: c.contractEndsOn(str(p.kind), str(p.label), dayNl(p.endDate), lang), body: c.noticeUntilCompare(dayNl(p.deadline), lang), ...none };
     case 'liability_due':
-      return { title: c.liabilityOn(str(p.label), eurExact(p.amountCents), dayNl(p.date), lang), body: c.balanceShortForInstalment(lang), ...none };
+      return { title: c.liabilityOn(str(p.label), eurExact(p.amountCents, lang), dayNl(p.date), lang), body: c.balanceShortForInstalment(lang), ...none };
     case 'calendar_upcoming':
-      return { title: c.upcomingNotCovered(str(p.label), num(p.days), lang), body: c.amountExpected(eur(p.amountCents), lang), ...none };
+      return { title: c.upcomingNotCovered(str(p.label), num(p.days), lang), body: c.amountExpected(eur(p.amountCents, lang), lang), ...none };
     case 'bank_session_expiring':
       return { title: p.expired ? t('bank-connection-expired', lang) : c.bankExpiresIn(num(p.days), lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'receipt_needs_review':
@@ -95,15 +95,15 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.sourceFailing(str(p.source), lang), body: t('failed-three-times-log-in-again-or-scan-the-rece', lang), ...none };
     case 'cycle_summary':
       // Deferred item 3: the closed period's narration in this language once the model wrote it, else the totals.
-      return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: narrationIn(p, lang) ?? c.cycleTotals(eur(p.incomeCents), eur(p.spentCents), eur(p.savedCents), lang), ...none };
+      return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: narrationIn(p, lang) ?? c.cycleTotals(eur(p.incomeCents, lang), eur(p.spentCents, lang), eur(p.savedCents, lang), lang), ...none };
     case 'stale_data':
       return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-the-app-to-fetch-your-transactions', lang), ...none };
     case 'purchase_pending_stale':
-      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-purc', lang), ...none };
+      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents, lang), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-purc', lang), ...none };
     case 'commitment_amount_changed':
-      return { title: c.amountChanged(str(p.label), eurShort(p.fromCents), eurShort(p.toCents), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
+      return { title: c.amountChanged(str(p.label), eurShort(p.fromCents, lang), eurShort(p.toCents, lang), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
     case 'refund_received':
-      return { title: c.refundedAmount(str(p.merchant), eurExact(p.cents), lang), body: c.settledAgainst(dayNl(p.purchasedAt), lang), ...none };
+      return { title: c.refundedAmount(str(p.merchant), eurExact(p.cents, lang), lang), body: c.settledAgainst(dayNl(p.purchasedAt), lang), ...none };
     case 'mail_account_expired':
       return { title: t('e-mail-connection-expired', lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'task_urgent':

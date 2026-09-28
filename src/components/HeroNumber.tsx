@@ -11,6 +11,7 @@ import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { t, dirOf } from '@/i18n';
 import { useSession } from '@/state/session';
+import { formatCount } from '@/lib/money';
 
 export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPress, flat, ring, onLayout }: {
   safeCents: number | null;
@@ -157,7 +158,7 @@ function FlatHero({ safeCents, meta, metaLink, negative, onPress, ring, onLayout
           </View>
           <View style={{ alignItems: 'center', gap: 6 }}>
             <CompassRing testID="hero-ring" fraction={ring.fraction} color={white} size={104} stroke={8} light bezel north needle>
-              <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{String(ring.days)}</LtrText>
+              <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(ring.days, { lang })}</LtrText>
               <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{ring.daysLabel}</Txt>
             </CompassRing>
             <Txt weight="500" color={tint(white, 0.82)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{ring.caption}</Txt>

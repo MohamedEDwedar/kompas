@@ -27,7 +27,7 @@ const CLEANUP_LABEL = { tx: uncategorised, receipts: receiptsToCheck, candidates
 
 /** Phase 6b Task 8: the real week (engine/review.ts figures) in the screen's shape. */
 export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEnd: string }, lang: Lang): ReviewModel {
-  const whole = (c: number) => formatCents(c, { whole: true });
+  const whole = (c: number) => formatCents(c, { lang, whole: true });
   return {
     rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'en'), lang),
     variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variable', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
@@ -67,7 +67,7 @@ function demoReview(lang: Lang): ReviewModel {
       spentCents,
       limitCents,
       label: t('variable', lang),
-      amountLabel: ofAmount(formatCents(spentCents, { whole: true }), formatCents(limitCents, { whole: true }), lang),
+      amountLabel: ofAmount(formatCents(spentCents, { lang, whole: true }), formatCents(limitCents, { lang, whole: true }), lang),
     },
     top3Label: t('top-3-albert-heijn-eur-67-thuisbezorgd-eur-31-co', lang),
     upcoming: [{ label: t('odido-15-sep', lang), cents: odidoCents }],

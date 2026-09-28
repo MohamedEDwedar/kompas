@@ -123,7 +123,7 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
             <FieldShell label={t('linked-fixed-cost', lang)}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {fixedRows.map((r) => (
-                  <Chip key={r.id} label={`${r.label} ${formatCents(r.amountCents, { whole: true })}`} variant="filter" pressed={commitmentId === r.id} onPress={() => setCommitmentId(commitmentId === r.id ? null : r.id)} />
+                  <Chip key={r.id} label={`${r.label} ${formatCents(r.amountCents, { lang, whole: true })}`} variant="filter" pressed={commitmentId === r.id} onPress={() => setCommitmentId(commitmentId === r.id ? null : r.id)} />
                 ))}
               </View>
             </FieldShell>

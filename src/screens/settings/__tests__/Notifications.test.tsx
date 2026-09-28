@@ -45,9 +45,9 @@ test('renders the six notification kind toggles in the prototype order', async (
 test('renders the nine preview NotificationCards in the prototype order', async () => {
   const { getAllByText } = await renderScreen();
   const wanted = [
-    '€ 23 today',
-    'Sneakers € 80 — beslis nu',
-    'Rent € 1.150 on Thursday',
+    '€23 today',
+    'Sneakers €80 — beslis nu',
+    'Rent €1,150 on Thursday',
     'Rent is at risk',
     'Salary expected today',
     'Weekly review ready',
@@ -81,7 +81,7 @@ test('Mute 24 hours persists mutedUntil and toasts the prototype figure in demo 
 test.each([
   ['en', 'Mute 24 hours', 'Muted until tomorrow'],
   ['nl', 'Demp 24 uur', 'Gedempt tot morgen'],
-  ['ar', 'كتم 24 ساعة', 'مكتوم حتى الغد'],
+  ['ar', 'كتم ٢٤ ساعة', 'مكتوم حتى الغد'],
 ] as const)('outside demo (%s) the toast composes the real mute end through mutedUntil', async (lang, button, prefix) => {
   jest.useRealTimers();
   useSession.setState({ demo: false, lang });
@@ -89,7 +89,7 @@ test.each([
   await fireEvent.press(getByText(button));
   await waitFor(async () => {
     const until = await getSetting<string>(mockDb, 'notifications.mutedUntil');
-    expect(useOverlay.getState().toast?.text).toBe(`${prefix} ${formatTime(until!)}`);
+    expect(useOverlay.getState().toast?.text).toBe(`${prefix} ${formatTime(until!, lang)}`);
   });
 });
 

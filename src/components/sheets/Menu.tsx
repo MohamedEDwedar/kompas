@@ -15,6 +15,7 @@ import { useOpenTaskCount } from '@/hooks/useTasks';
 import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
 import { useDrawerGroups } from '@/hooks/useDrawerGroups';
 import { FEATURES, SETTINGS_FEATURE, GROUP_LABEL, GROUP_ORDER, currentFeatureKey, groupOf, type Feature, type FeatureGroup } from '@/navigation/features';
+import { formatCount } from '@/lib/money';
 
 type ViewRef = Ref<View>;
 type Counts = Record<NonNullable<Feature['badge']>, number>;
@@ -140,7 +141,7 @@ function CountPill({ testID, count }: { testID: string; count: number }) {
   const { color, size } = useTheme();
   return (
     <View testID={testID} style={{ minWidth: size.badge, height: size.badge, paddingHorizontal: size['badge-inset'], borderRadius: size.badge / 2, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: size.badge }}>{count}</Txt>
+      <Txt style="small" weight="600" color={color['on-brand']} numeric textStyle={{ lineHeight: size.badge }}>{formatCount(count, { lang: useSession.getState().lang })}</Txt>
     </View>
   );
 }

@@ -57,7 +57,7 @@ test('plain variant: amount, receipt link, Category section and both "mark as" a
   expect(getByTestId('screen-tx-detail')).toBeTruthy();
   // The hero amount (no minus, prototype/parts/2-shell.html:151) and the receipt row's own MoneyText
   // both read "€ 67,42" now that neither carries a sign.
-  expect(getAllByText('€ 67,42').length).toBeGreaterThan(0);
+  expect(getAllByText('€67.42').length).toBeGreaterThan(0);
   expect(getByText('Albert Heijn, 14 items')).toBeTruthy();
   expect(getByText('Groceries')).toBeTruthy(); // Category chip
   expect(getByText('Mark as fixed cost')).toBeTruthy();
@@ -89,7 +89,7 @@ test('pending purchase variant: Klarna chip, Category section, its own two actio
   expect(getByText('pending')).toBeTruthy();
   expect(getByText('Klarna')).toBeTruthy();
   expect(getByText('Clothing')).toBeTruthy(); // Category section's chip
-  expect(getByText('3 × € 34,33')).toBeTruthy();
+  expect(getByText('3 × €34.33')).toBeTruthy();
   expect(getByText('1027 4431 88')).toBeTruthy();
   expect(getByText('Paid with gift card or cash')).toBeTruthy();
   expect(getByText('Dismiss this purchase')).toBeTruthy();

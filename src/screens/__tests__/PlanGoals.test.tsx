@@ -33,7 +33,7 @@ test('renders the title, buffer (value/meta/progress/note) and the after-buffer 
   expect(getByText(/Set up a standing order in the ABN AMRO app/)).toBeTruthy();
   expect(getByText('New laptop')).toBeTruthy();
   expect(getByText('€ 1.400 · after buffer')).toBeTruthy();
-  expect(getByText('€ 0')).toBeTruthy();
+  expect(getByText('€0')).toBeTruthy();
 });
 
 test('Edit opens the goal sheet; back returns to Plan', async () => {

@@ -151,12 +151,12 @@ test('table skips the ruler row when null', async () => {
 
 test('mover row signs and colours the delta', async () => {
   const { getByText } = await render(<MoverRow name="Kleding · bol.com" category="Kleding" deltaCents={6000} color="#000" />); // eslint-disable-line design
-  expect(getByText('+ € 60')).toBeTruthy();
+  expect(getByText('+€60')).toBeTruthy();
 });
 
 test('mover row shows a minus sign for a negative delta', async () => {
   const { getByText } = await render(<MoverRow name="Vervoer" category="Vervoer" deltaCents={-4100} color="#000" />); // eslint-disable-line design
-  expect(getByText('− € 41')).toBeTruthy();
+  expect(getByText('−€41')).toBeTruthy();
 });
 
 test('arrow renders the glyph for each direction', async () => {
@@ -193,15 +193,15 @@ test('health block renders a disagreeing tone/glyph pair (Discretionair) with th
 test('kv row renders the bold prefix before the key', async () => {
   const { getByText } = await render(<KvRow bold="Lidl" k="dekking 83 %" v={<MoneyText cents={5840} size="m" />} />);
   expect(getByText('Lidl dekking 83 %')).toBeTruthy();
-  expect(getByText('€ 58,40')).toBeTruthy();
+  expect(getByText('€58.40')).toBeTruthy();
 });
 
 test('seen list renders a kv row per entry', async () => {
   const { getByText } = await render(<SeenList rows={[{ date: '24 aug', cents: 115000 }, { date: '24 jul', cents: 245000 }]} />);
   expect(getByText('24 aug')).toBeTruthy();
   expect(getByText('24 jul')).toBeTruthy();
-  expect(getByText('€ 1.150,00')).toBeTruthy();
-  expect(getByText('€ 2.450,00')).toBeTruthy();
+  expect(getByText('€1,150.00')).toBeTruthy();
+  expect(getByText('€2,450.00')).toBeTruthy();
 });
 
 test('ranked row shows the share bar percentage and a tight chip', async () => {
@@ -254,14 +254,14 @@ test('basket compare renders a kv row per store', async () => {
   );
   expect(getByText('Lidl')).toBeTruthy();
   expect(getByText('dekking 83 %')).toBeTruthy();
-  expect(getByText('€ 58,40')).toBeTruthy();
+  expect(getByText('€58.40')).toBeTruthy();
 });
 
 test('online share renders the amount, caption and breakdown', async () => {
   const { getByText } = await render(
     <OnlineShare cents={20900} caption="via e-mail herkend" pctLabel="33 % van variabel" fraction={0.33} color="#8E4BD6" breakdown="bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44" /> // eslint-disable-line design
   );
-  expect(getByText('€ 209 via e-mail herkend')).toBeTruthy();
+  expect(getByText('€209 via e-mail herkend')).toBeTruthy();
   expect(getByText('33 % van variabel')).toBeTruthy();
   expect(getByText('bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44')).toBeTruthy();
 });

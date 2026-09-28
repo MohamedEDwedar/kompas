@@ -53,7 +53,7 @@ export function PlanGoals() {
         <SectionHeader title={t('after-buffer', lang)} />
         <List card>
           {model.afterBuffer.map((g) => (
-            <ListRow key={g.id} title={g.label} sub={g.sub} value={formatCents(g.valueCents, { whole: true })} chevron />
+            <ListRow key={g.id} title={g.label} sub={g.sub} value={formatCents(g.valueCents, { lang, whole: true })} chevron />
           ))}
         </List>
       </ScrollView>

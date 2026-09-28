@@ -36,7 +36,7 @@ export function buildLeaks(i: LeaksInput): LeaksModel {
     rows: ordered.map((l, idx) => ({
       key: l.key,
       name: trStored(l.name, i.lang),
-      meta: l.meta ? tr(l.meta, i.lang) : tr(`${l.visits} visits · median ${formatCents(l.medianCents, { whole: true })}`, i.lang),
+      meta: l.meta ? tr(l.meta, i.lang) : tr(`${l.visits} visits · median ${formatCents(l.medianCents, { lang: i.lang, whole: true })}`, i.lang),
       totalCents: l.totalCents,
       series: l.series,
       colorKey: i.colors[idx % i.colors.length],

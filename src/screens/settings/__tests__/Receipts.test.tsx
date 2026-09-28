@@ -75,7 +75,7 @@ describe('outside demo', () => {
   test('Arabic', async () => {
     useSession.setState({ lang: 'ar' });
     const { findByText, getAllByText } = await render(withQueryClient(<Receipts />));
-    expect(await findByText('مسح بالكاميرا · 0 إيصالًا هذه الفترة')).toBeTruthy();
+    expect(await findByText('مسح بالكاميرا · ٠ إيصالًا هذه الفترة')).toBeTruthy();
     expect(getAllByText('غير مسجّل الدخول')).toHaveLength(2);
   });
 });

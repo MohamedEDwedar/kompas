@@ -13,16 +13,18 @@ import { validateNumbers } from './validateNumbers';
 // amount the input did not carry, or no model at all, gives the template instead (§27.7).
 type Explanation = PlanProposal['explanation'];
 export type ExplainLlm = (messages: ChatMessage[]) => Promise<string>;
-const euros = (c: number) => formatCents(Math.abs(c), { whole: true });
+// Amounts in the owner's language notation, in the template and in the model's input alike (the prompt asks for them as
+// the input writes them); validateNumbers reads every language's notation.
+const euros = (c: number, lang: Lang) => formatCents(Math.abs(c), { lang, whole: true });
 
 export function proposalTemplate(e: Explanation, lang: Lang): string {
   const cutTotal = e.cut.reduce((a, c) => a - c.deltaCents, 0);
   const parts = [
-    e.gapCents > 0 ? tr(`Your medians are ${euros(e.gapCents)} above what is left after fixed costs, provisions and savings.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
-    e.cut.length === 1 ? tr(`This proposal lowers 1 category by ${euros(cutTotal)}.`, lang)
-      : e.cut.length > 1 ? tr(`This proposal lowers ${e.cut.length} categories by ${euros(cutTotal)} in total.`, lang)
+    e.gapCents > 0 ? tr(`Your medians are ${euros(e.gapCents, lang)} above what is left after fixed costs, provisions and savings.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
+    e.cut.length === 1 ? tr(`This proposal lowers 1 category by ${euros(cutTotal, lang)}.`, lang)
+      : e.cut.length > 1 ? tr(`This proposal lowers ${e.cut.length} categories by ${euros(cutTotal, lang)} in total.`, lang)
       : e.gapCents <= 0 ? t('your-budgets-then-follow-your-medians', lang) : '',
-    e.remainingGapCents > 0 ? tr(`That still leaves ${euros(e.remainingGapCents)} short; look at your fixed costs too.`, lang) : '',
+    e.remainingGapCents > 0 ? tr(`That still leaves ${euros(e.remainingGapCents, lang)} short; look at your fixed costs too.`, lang) : '',
   ];
   return parts.filter(Boolean).join(' ');
 }
@@ -30,9 +32,9 @@ export function proposalTemplate(e: Explanation, lang: Lang): string {
 export async function explainPlan(db: Db, e: Explanation, labels: Record<string, string>, lang: Lang, llm?: ExplainLlm): Promise<string> {
   const label = (k: string) => trStored(labels[k] ?? k, lang);
   const input = {
-    gap_cents: e.gapCents, gap: euros(e.gapCents),
+    gap_cents: e.gapCents, gap: euros(e.gapCents, lang),
     kept_at_median: e.keptAtMedian.map(label),
-    cuts: e.cut.map((c) => ({ category: label(c.key), delta_cents: c.deltaCents, delta: `− ${euros(c.deltaCents)}` })),
+    cuts: e.cut.map((c) => ({ category: label(c.key), delta_cents: c.deltaCents, delta: formatCents(-Math.abs(c.deltaCents), { lang, sign: 'auto', whole: true }) })),
     total_cut_cents: e.cut.reduce((a, c) => a - c.deltaCents, 0),
     remaining_gap_cents: e.remainingGapCents, buffer_on_track: e.bufferOnTrack,
   };

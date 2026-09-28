@@ -14,7 +14,7 @@ import { useSession } from '@/state/session';
 import { useCategory } from '@/hooks/useCategory';
 import { t, tr } from '@/i18n';
 import { medianLegend, nibudReference, thisPeriodDays, visits } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPercent } from '@/lib/money';
 
 // prototype/parts/4-insights-settings.html:35-51 `Screen/InsightsCategory`.
 export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
@@ -53,15 +53,15 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
             // has a chart in the prototype, so theirs stays a flat bar in their own colour.
             currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
             median={model.medianCents != null ? model.medianCents / 100 : undefined}
-            medianLabel={model.medianCents != null ? tr(`median ${formatCents(model.medianCents, { whole: true })}`, lang) : undefined}
-            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
+            medianLabel={model.medianCents != null ? tr(`median ${formatCents(model.medianCents, { lang, whole: true })}`, lang) : undefined}
+            reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { lang, whole: true }), lang) } : undefined}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
             <Txt style="small" color={color['ink-2']}>{tr(model.axisStart, lang)}</Txt>
             <Txt style="small" color={color['ink-2']}>{tr(model.axisEnd, lang)}</Txt>
           </View>
           {model.medianCents != null && model.referenceCents != null && (
-            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { lang, whole: true }), formatCents(model.referenceCents, { lang, whole: true }), lang)}</Txt>
           )}
         </Card>
 
@@ -75,7 +75,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
                 name={s.name}
                 avatarInitials={initials(s.name)}
                 avatarKey={categoryKey}
-                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${Math.round(share * 100)} %` }}
+                share={{ fraction: share, label: `${visits(s.visits, lang)} · ${formatPercent(share * 100, { lang })}` }}
                 amountCents={s.cents}
                 chevron={false}
               />

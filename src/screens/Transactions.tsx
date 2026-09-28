@@ -140,7 +140,7 @@ export function Transactions() {
             days={period.cycle.days}
             allowanceCents={period.daily.allowanceCents}
             totalCents={period.daily.totalCents}
-            averageLabel={perDayAverage(formatCents(period.daily.averageCents, { whole: true }), lang)}
+            averageLabel={perDayAverage(formatCents(period.daily.averageCents, { lang, whole: true }), lang)}
             startLabel={formatDay(period.cycle.start, lang)}
             todayLabel={todayLower(lang)}
             endLabel={formatDay(period.cycle.end, lang)}
@@ -155,7 +155,7 @@ export function Transactions() {
                 fix-round-4: 18 here made every day-head (and so every row below it) 6px short. */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 8 }}>
               <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{g.label}</Txt>
-              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
+              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { lang, sign: 'none' })}</LtrText>}
             </View>
             <List card>
               {g.rows.map((tx) => (

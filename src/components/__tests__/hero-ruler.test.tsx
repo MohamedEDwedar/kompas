@@ -2,6 +2,7 @@ import { act, render, within } from '@testing-library/react-native';
 import { PaceRuler } from '../PaceRuler';
 import { HeroNumber } from '../HeroNumber';
 import { useSession } from '@/state/session';
+import { arText } from '@/test-utils/arabic';
 
 test('ruler fill width follows spent/limit and clamps at 100 % when over', async () => {
   const { getByTestId } = await render(<PaceRuler categoryKey="uiteten" label="Uit eten" spentCents={9600} limitCents={9000} status="over" elapsed={0.677} />);
@@ -40,7 +41,7 @@ test('in Arabic the over-badge keeps "+ € 6" in reading order (LTR isolate), a
   useSession.setState({ lang: 'ar' });
   try {
     const { getByTestId } = await render(<PaceRuler categoryKey="uiteten" label="Uit eten" spentCents={9600} limitCents={9000} status="over" elapsed={0.677} />);
-    expect(within(getByTestId('ruler-over')).getByText('⁦+ € 6⁩')).toBeTruthy();
+    expect(within(getByTestId('ruler-over')).getByText(arText('⁦+٦ يورو⁩'))).toBeTruthy();
   } finally {
     // The tree is still mounted, so restoring the language re-renders it: inside act, or React warns.
     await act(async () => { useSession.setState({ lang: 'en' }); });

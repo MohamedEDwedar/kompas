@@ -31,7 +31,7 @@ export function BudgetEdit({ categoryId, label = 'Boodschappen', referenceCents 
   const save = useSetBudgetLimit();
   const [cents, setCents] = useState<number | null>(limitCents);
   const [error, setError] = useState<string | null>(null);
-  const whole = (c: number | null | undefined) => (c != null ? formatCents(c, { whole: true }) : '—');
+  const whole = (c: number | null | undefined) => (c != null ? formatCents(c, { lang, whole: true }) : '—');
 
   async function onSave() {
     if (demo || categoryId == null) { closeSheet(); return showToast(t('saved', lang)); }

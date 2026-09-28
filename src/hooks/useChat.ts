@@ -56,7 +56,7 @@ export function threadFromRows(rows: ChatMessageRow[], lang: Lang): { me: string
 /** Dialog/chat-confirm's title and body for one write the model asks for. */
 export function confirmCopy(name: string, args: Record<string, unknown>, categoryLabel: string | null, lang: Lang): { title: string; body: string } {
   const promise = t('chat-only-changes-something-if-you-allow-it', lang);
-  const cents = (v: unknown) => formatCents(Number(v) || 0);
+  const cents = (v: unknown) => formatCents(Number(v) || 0, { lang });
   if (name === 'add_to_wishlist') return { title: t('add-to-your-wishlist', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
   if (name === 'log_cash') {
     const parts = [cents(args.amount_cents), categoryLabel ? trStored(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
@@ -168,7 +168,7 @@ function demoChat(lang: Lang, empty: boolean): Pick<ChatModel, 'thread' | 'sugge
             me: t('where-did-my-money-go-this-period', lang),
             ai: {
               figureCents: demoAnalytics.variableHeadlineCents,
-              meta: `${t('variable-this-period', lang)} · ${deltaVsLastPeriod(formatCents(demoAnalytics.variableHeadlineCents - demoAnalytics.variablePrevHeadlineCents, { sign: 'plus', whole: true }), lang)}`,
+              meta: `${t('variable-this-period', lang)} · ${deltaVsLastPeriod(formatCents(demoAnalytics.variableHeadlineCents - demoAnalytics.variablePrevHeadlineCents, { lang, sign: 'plus', whole: true }), lang)}`,
               chart: { kind: 'stack' },
               text: t('your-variable-spending-was-eur-642-eur-120-more-', lang),
               source: t('looked-up-period-overview', lang),

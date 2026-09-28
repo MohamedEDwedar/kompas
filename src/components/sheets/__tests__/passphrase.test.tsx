@@ -66,7 +66,7 @@ test('backup mode stores the choice, then backs up with the typed passphrase and
   await act(async () => { fireEvent.press(r.getByText('Back up now')); });
   expect(mockSetPassphrase).toHaveBeenCalledWith(mockDb, 'correct horse', false);
   expect(mockExport).toHaveBeenCalledWith(mockDb, { includeImages: true, passphrase: 'correct horse' });
-  expect(useOverlay.getState().toast?.text).toBe('Backup made, 4,2 MB');
+  expect(useOverlay.getState().toast?.text).toBe('Backup made, 4.2 MB');
 });
 
 test('restore mode asks once and shows a wrong passphrase inline, keeping the sheet open', async () => {

@@ -27,10 +27,10 @@ export function buildGoals(i: GoalsInput): GoalsModel {
     buffer: buffer
       ? {
           label: t('buffer-2', i.lang),
-          valueText: formatCents(buffer.savedCents, { whole: true }),
+          valueText: formatCents(buffer.savedCents, { lang: i.lang, whole: true }),
           pct,
-          meta: ofTargetPct(formatCents(buffer.targetCents, { whole: true }), pct, i.lang),
-          note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { whole: true }), i.lang),
+          meta: ofTargetPct(formatCents(buffer.targetCents, { lang: i.lang, whole: true }), pct, i.lang),
+          note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { lang: i.lang, whole: true }), i.lang),
           edit: { id: buffer.id, label: buffer.label, targetCents: buffer.targetCents, monthlyContributionCents: buffer.monthlyContributionCents, deadline: buffer.deadline, manualBalanceCents: buffer.manualBalanceCents },
         }
       : null,
@@ -39,7 +39,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
     afterBuffer: rest.map((g) => ({
       id: g.id,
       label: trStored(g.label, i.lang),
-      sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { whole: true }), i.lang) : formatCents(g.targetCents, { whole: true }),
+      sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { lang: i.lang, whole: true }), i.lang) : formatCents(g.targetCents, { lang: i.lang, whole: true }),
       valueCents: g.savedCents,
     })),
   };
