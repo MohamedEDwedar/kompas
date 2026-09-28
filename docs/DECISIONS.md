@@ -814,3 +814,27 @@ Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the sa
   language too. Ungrouped in English as well, so a pre-filled value reads the same way as one typed.
 - **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
   (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).
+
+## 2026-09-28 — The model layer
+
+Docs `docs/model.md`.
+
+- **One provider-neutral entry.** Every generative model call ("Slimme assistent") goes through
+  `src/integrations/model/` `generate()`: neutral messages (text and image parts), tools and tool calls, and one
+  `ModelError` (`not-configured`, `auth`, `network`, `rate-limit`, `invalid-output`, `schema`, `no-vision`). The
+  model rules — task config and fallback, the JSON instruction, parsing, validation, the one retry, llm_calls
+  logging, presets, model lists, the vision suggestion, keys — live there. Prompts and task logic stay in their
+  feature folders. TypeSafe Jev is not part of it.
+- **Adapters by `api`.** Each preset in `config/providers.json` names its adapter (`"api": "openai-compatible"` for
+  all four today). `providers/openaiCompatible.ts` is the only code that knows `/chat/completions`, `image_url`,
+  `tool_calls`, `response_format` and `/models`; a new provider API is one adapter file, one registry line and a
+  preset. `model/__tests__/boundary.test.ts` keeps the wire format inside `model/providers/`.
+- **Behaviour unchanged.** Wire fixtures recorded from the old adapter before the refactor prove every task's
+  request bytes and llm_calls row are the same. Settings keys (`ai.default`, `ai.<task>`, `ai.models.<provider>`),
+  keystore names (`llm.key.<provider>`), llm_calls task names and prompt versions are unchanged, so nothing is
+  migrated. The one visible rename: unparsable output is `invalid-output` (was `invalid-json`) in the error code,
+  the warning log and a failed call's llm_calls `error`; the retry request still quotes it as `invalid-json`, as
+  before. `tools/llm-eval.ts` now runs the layer's core (so it gets the app's one retry) instead of its own copy
+  of the wire format.
+- **Checked text output.** `output: { text: schema }` validates plain text (a length limit, say) with the same one
+  retry; it is there for the store insight (`storeInsight`), migrated when the stores branch merges.
