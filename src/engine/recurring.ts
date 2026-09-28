@@ -21,7 +21,12 @@ export interface Candidate {
   confidence: number; // 0–1; ≥ 0.8 is "hoge zekerheid"
   suggestedCategoryId: number | null;
   role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null;
+  // H1 (Jev everywhere): what TypeSafe Jev said the candidate is, when a key is set (services/recurring).
+  jev?: { kind: string; kindConfidence: number; contractual: number | null };
 }
+
+/** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */
+export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other';
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -96,12 +101,28 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
       role: null,
     });
   }
-  const monthlyIncome = out.filter((c) => c.kind === 'income' && c.cadence === 'monthly').sort((a, b) => b.medianAmountCents - a.medianAmountCents);
-  if (monthlyIncome[0]) monthlyIncome[0].role = 'primary-income';
-  for (const c of out) {
-    if (c.kind === 'income' && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null;
-  }
+  assignRoles(out);
   return out;
+}
+
+/**
+ * Income roles. The main income is the largest monthly income, among the known salaries when there are any, and
+ * never one known to be something else; a known holiday allowance or 13th month takes that role whatever its month;
+ * an income with nothing known follows the month rules (a yearly credit in May is holiday pay, in December the 13th
+ * month). With nothing known at all this is the detector's own rule.
+ */
+export function assignRoles(cs: Candidate[], known: (c: Candidate) => KnownIncome | null = () => null): void {
+  for (const c of cs) c.role = null;
+  const monthly = cs.filter((c) => c.kind === 'income' && c.cadence === 'monthly' && (known(c) ?? 'salary') === 'salary');
+  const salaries = monthly.filter((c) => known(c) === 'salary');
+  const primary = [...(salaries.length ? salaries : monthly)].sort((a, b) => b.medianAmountCents - a.medianAmountCents)[0];
+  if (primary) primary.role = 'primary-income';
+  for (const c of cs) {
+    if (c.kind !== 'income') continue;
+    const k = known(c);
+    if (k === 'vakantiegeld' || k === '13e-maand') c.role = k;
+    else if (k === null && c.cadence === 'yearly') c.role = c.typicalMonth === 5 ? 'vakantiegeld' : c.typicalMonth === 12 ? '13e-maand' : null;
+  }
 }
 
 // The next occurrence on or after today: one cadence step after the last one seen, repeated until it is not past.

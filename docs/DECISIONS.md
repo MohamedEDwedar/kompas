@@ -857,3 +857,45 @@ Details: `docs/stores.md` (Winkels), `docs/typesafe.md` (store questions).
     owner's and every key of the store follows (hand-set rows keep theirs); there is no "apply to earlier" switch.
 - **Dark references.** `stores` and `store-detail` join the dark capture list (`en-dark/`); like the others they are
   checked by eye (or with `?theme=dark`), not by the visual test.
+
+## 2026-09-28 — One classifier layer; TypeSafe Jev behind an adapter
+
+Owner request: every classification rule in one place, and Jev replaceable by another classifier with one adapter
+and one config value. A restructure: what Jev receives and what the app does with its answers are unchanged.
+Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter's notes).
+
+- **One entry point.** `src/integrations/classifier/` (`classify`, `band`, `buildBatch`, `classifierReady`, the key
+  helpers, `runEval`). Call sites and questions files use its provider-neutral types (Choice / Score / yes-no
+  questions; `prompt`, `options`, `levels`, `yes` / `no`) and never a provider. `providers/jev.ts` is the only code that
+  knows Jev's endpoint, wire format and HTTP errors; `src/integrations/typesafe/` is gone.
+- **One config.** `config/classifier.json` replaces `config/typesafe.json`: `provider` (`typesafe-jev`), `displayName`
+  (`TypeSafe Jev`), the bands (act 0.80, ask 0.50, per-task overrides; the tone guard acts from 0.50, spec §3 M8), the
+  limits, and `providers.typesafe-jev` (endpoint, model, timeout, keyName). Every threshold goes through
+  `band(task, confidence)`; no call site writes one.
+- **Nothing on installed phones moves.** The key stays in `llm.key.typesafe`; a refusal stays `mailTriage.keyRefused`;
+  llm_calls keeps its task names and `provider = 'typesafe'`; prompt versions (`*.jev@vN`) are unchanged, and a test
+  holds the exact request per questions file as the old client sent it. Stored values such as `kind_source = 'jev'`
+  and the candidates' `jev` field are data and keep their names.
+- **Names in code.** `engineFor` returns `'classifier'` (was `'jev'`); `JEV_TASKS` → `CLASSIFIER_TASKS`; the
+  `jevFetch` options → `classifierFetch`. Errors are neutral: `ClassifierAuthError`, `ClassifierRateLimited`,
+  `ClassifierUnavailable`, `ClassifierInvalidRequest`, and `ClassifierBadReply` for a reply that is not JSON or does not
+  fit the questions (was a zod error). llm_calls error texts carry the new names (`ClassifierAuthError: typesafe 401`).
+- **529 stays a rate limit.** Jev's 529 (overloaded) is retried once and then stops the sync's triage, as before;
+  network errors, timeouts and other 5xx are `ClassifierUnavailable` and count toward `maxConsecutiveFailures`.
+- **A 401 is remembered by the layer** for every task (`classify` sets the refusal), not by each call site.
+- **Settings → AI** names the classifier from `displayName` through a `Fast sorting (VALUE)` rule
+  (`compose.ts fastSorting`); it reads "Fast sorting (TypeSafe Jev)" / "Snel sorteren (TypeSafe Jev)" /
+  "فرز سريع (TypeSafe Jev)" as before.
+- **The guard.** `src/integrations/classifier/__tests__/boundary.test.ts` fails when code outside `providers/`
+  (tests included) imports an adapter or the old client, names Jev's host, endpoint or yes/no primitive, or builds a
+  wire question object. Call-site tests speak the neutral types through the active provider's fake server
+  (`classifier/testing.ts`).
+- **Stores.** After main (Winkels, Performance A) merged in, `storeAi.ts` and `storeQuestions.ts` moved onto the layer:
+  neutral questions, `classify()` per kind, `band(<task>, …)` instead of `STORE_BANDS`, the same prompt versions
+  (`storeMatch@v1` …). `wireIdentity.test.ts` holds each store kind's request as the old client sent it for the
+  storeAi test fixture. The yes/no question's `yes` / `no` may now be structured (`{ what, examples }`), as the match
+  question's were on the wire.
+- **Transfer-named payees in categorise.** Winkels' `maySendName` now also guards categorise: a `name:` key whose rows
+  are all named by a transfer's or direct debit's "Naam:" line (`transferNamedKeys`) is treated like an `iban:` key.
+  On the classifier its name is sent only with a legal form (else the payee is withheld and the descriptions are
+  masked); on the model its key goes out as a `ref:<n>` alias. Prompt versions unchanged (the wording is the same).

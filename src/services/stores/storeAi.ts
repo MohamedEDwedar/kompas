@@ -4,8 +4,8 @@ import { categories, merchantRules, purchaseItems, purchases, receiptItems, rece
 import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { aliasesOf, decidePair, pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
-import { jevKey } from '@/integrations/ai/route';
-import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
+import { engineFor } from '@/integrations/ai/route';
+import { band, bandsFor, classify, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
@@ -15,17 +15,16 @@ import { aliasMap } from './purchases';
 import { excludedSettingKey, nameBySettingKey, PAYEE_TYPE_PREFIX, payeeTypeSettingKey, storeCatalog, type CatalogRow, type PayeeType } from './queries';
 import {
   LABEL_EXCLUDED, LABEL_ITEM_KINDS, LABEL_NONE, MATCH_SIMILARITY, MAX_MATCH_PAIRS, MAX_PAYEE_TYPES_PER_SYNC, MAX_QUESTIONS_PER_REQUEST, NAME_NONE, NAME_WITHHELD, NOT_A_STORE,
-  PAYEE_PAYMENTS_SHOWN, PAYEE_TYPE_VERSION, STORE_BANDS, STORE_LABEL_VERSION, STORE_MATCH_VERSION, STORE_NAME_VERSION,
+  PAYEE_PAYMENTS_SHOWN, PAYEE_TYPE_TASK, PAYEE_TYPE_VERSION, STORE_LABEL_TASK, STORE_LABEL_VERSION, STORE_MATCH_TASK, STORE_MATCH_VERSION, STORE_NAME_TASK, STORE_NAME_VERSION,
   labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion,
 } from './storeQuestions';
 
-export { STORE_BANDS };
-
-// Winkels (stores spec §2.5): the sync step `stores`. Code owns the flow and TypeSafe Jev answers narrow questions
-// from storeQuestions.ts: are two keys one store (§2.5.1), what kind of payee is an ambiguous key (§2.5.2), which
-// of a store's own spellings is its name (§2.5.5) and which category it belongs to (§2.5.6). One request per kind
-// per sync, each logged in llm_calls under its task. The bands decide; the owner's choices (a manual alias, a
-// manual "not the same", a manual name or category) always win. Without a key nothing is sent and the rules stand.
+// Winkels (stores spec §2.5): the sync step `stores`. Code owns the flow and the classifier (classify(), docs/
+// classifier.md) answers narrow questions from storeQuestions.ts: are two keys one store (§2.5.1), what kind of payee
+// is an ambiguous key (§2.5.2), which of a store's own spellings is its name (§2.5.5) and which category it belongs
+// to (§2.5.6). One request per kind per sync, each logged in llm_calls under its task. band() decides; the owner's
+// choices (a manual alias, a manual "not the same", a manual name or category) always win. Without a usable key
+// nothing is sent and the rules stand.
 
 export interface RefineResult { merged: number; asked: number; named: number; labelled: number; excluded: number }
 const NOTHING: RefineResult = { merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 };
@@ -64,36 +63,35 @@ export function candidatePairs(stores: { key: string; name: string }[], docs: { 
 
 type Kind = 'match' | 'type' | 'name' | 'label';
 const TASK: Record<Kind, { task: string; version: string }> = {
-  match: { task: 'storeMatch', version: STORE_MATCH_VERSION },
-  type: { task: 'payeeType', version: PAYEE_TYPE_VERSION },
-  name: { task: 'storeName', version: STORE_NAME_VERSION },
-  label: { task: 'storeLabel', version: STORE_LABEL_VERSION },
+  match: { task: STORE_MATCH_TASK, version: STORE_MATCH_VERSION },
+  type: { task: PAYEE_TYPE_TASK, version: PAYEE_TYPE_VERSION },
+  name: { task: STORE_NAME_TASK, version: STORE_NAME_VERSION },
+  label: { task: STORE_LABEL_TASK, version: STORE_LABEL_VERSION },
 };
 type Asked = { id: string; question: Question; state: unknown };
 
-/** Sends one kind's questions (split only past MAX_QUESTIONS_PER_REQUEST); null when Jev could not answer. */
-async function ask(db: Db, key: string, kind: Kind, qs: Asked[], f: typeof fetch | undefined): Promise<Record<string, Answer> | null> {
+/** Sends one kind's questions (split only past MAX_QUESTIONS_PER_REQUEST); null when the classifier could not answer. */
+async function ask(db: Db, kind: Kind, qs: Asked[], f: typeof fetch | undefined): Promise<Record<string, Answer> | null> {
   const out: Record<string, Answer> = {};
   try {
     for (let i = 0; i < qs.length; i += MAX_QUESTIONS_PER_REQUEST) {
       const part = qs.slice(i, i + MAX_QUESTIONS_PER_REQUEST);
-      const req = { state: Object.fromEntries(part.map((q) => [q.id, q.state])), questions: Object.fromEntries(part.map((q) => [q.id, q.question])) };
-      Object.assign(out, await systemOne(db, key, req, f, { task: TASK[kind].task, promptVersion: TASK[kind].version }));
+      const state = Object.fromEntries(part.map((q) => [q.id, q.state]));
+      const questions = Object.fromEntries(part.map((q) => [q.id, q.question]));
+      Object.assign(out, await classify(db, { task: TASK[kind].task, promptVersion: TASK[kind].version, state, questions }, { fetch: f }));
     }
     return out;
   } catch (e) {
-    // A refused key is marked so later runs skip Jev (as categorise does); anything else waits for the next sync.
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
-    log.warn(`stores: jev ${TASK[kind].task} failed, nothing changed`, String(e).slice(0, 120));
+    // classify() remembers a refused key itself (routing then skips the classifier); anything else waits for the next sync.
+    log.warn(`stores: classifier ${TASK[kind].task} failed, nothing changed`, String(e).slice(0, 120));
     return null;
   }
 }
 
-/** The sync step: one pass of every Jev check over the owner's stores. Never throws for Jev. */
+/** The sync step: one pass of every classifier check over the owner's stores. Never throws for the classifier. */
 export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fetch } = {}): Promise<RefineResult> {
-  const key = await jevKey(db);
-  if (!key) {
-    log.info('stores: no TypeSafe key, rules only');
+  if ((await engineFor(db, STORE_MATCH_TASK)) !== 'classifier') {
+    log.info('stores: no classifier key, rules only');
     return { ...NOTHING };
   }
   const today = amsterdamDay(now);
@@ -158,7 +156,7 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   }
   const firstSeen = new Map((await db.select({ key: transactions.merchantKey, first: sql<string>`min(${transactions.bookingDate})` }).from(transactions).groupBy(transactions.merchantKey)).map((r) => [r.key, r.first]));
   const ambiguous = new Map(catalog.filter((r) => r.ambiguous && r.verdict == null).map((r) => [r.key, r]));
-  const verdictOf = (t: PayeeType) => NOT_A_STORE.has(t.type) && t.confidence >= STORE_BANDS.act;
+  const verdictOf = (t: PayeeType) => NOT_A_STORE.has(t.type) && band(PAYEE_TYPE_TASK, t.confidence) === 'act';
   for (const [k, r] of ambiguous) {
     const known = typeKnown.get(k);
     if (!known) continue;
@@ -222,20 +220,21 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
     asked.label.push({ id: `label_${i}`, question: labelQuestion(`label_${i}`, options), state: itemKinds.length ? { names, item_kinds: itemKinds } : { names } });
   }
 
-  // One request per kind, in parallel; a kind Jev could not answer changes nothing.
+  // One request per kind, in parallel; a kind the classifier could not answer changes nothing.
   const kindsAsked = (Object.keys(asked) as Kind[]).filter((k) => asked[k].length);
-  const answers = Object.fromEntries(await Promise.all(kindsAsked.map(async (k) => [k, await ask(db, key, k, asked[k], deps.fetch)] as const))) as Partial<Record<Kind, Record<string, Answer> | null>>;
+  const answers = Object.fromEntries(await Promise.all(kindsAsked.map(async (k) => [k, await ask(db, k, asked[k], deps.fetch)] as const))) as Partial<Record<Kind, Record<string, Answer> | null>>;
   const out: RefineResult = { ...NOTHING };
   for (const k of kindsAsked) if (answers[k]) out.asked += asked[k].length;
 
-  // Matches: ≥ 0.80 one store; 0.50–0.80 a suggestion for the owner; below, not the same. The larger store stays.
+  // Matches (the yes value): act one store; ask a suggestion for the owner; below, not the same. The larger store stays.
   const m = answers.match;
   if (m) for (const [i, [a, b]] of pairs.entries()) {
-    const p = (m[`match_${i}`] as Extract<Answer, { type: 'noul' }> | undefined)?.noul;
+    const p = (m[`match_${i}`] as YesNoAnswer | undefined)?.yes;
     if (p == null) continue;
-    if (p < STORE_BANDS.ask) { await decidePair(db, a.key, b.key, false, 'ai', now, p); continue; }
+    const verdict = band(STORE_MATCH_TASK, p);
+    if (verdict === 'ignore') { await decidePair(db, a.key, b.key, false, 'ai', now, p); continue; }
     await decidePair(db, a.key, b.key, true, 'ai', now, p);
-    if (p < STORE_BANDS.act) continue;
+    if (verdict !== 'act') continue;
     const [ka, kb] = [await resolveStore(db, a.key), await resolveStore(db, b.key)];
     if (ka === kb) continue;
     const bigger = a.count > b.count || (a.count === b.count && (!!ruleOf.get(a.key) || !ruleOf.get(b.key)));
@@ -247,7 +246,7 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   // out of Winkels; any other answer keeps it a store.
   const t = answers.type;
   if (t) for (const [i, r] of typed.entries()) {
-    const a = t[`type_${i}`] as Extract<Answer, { type: 'choice' }> | undefined;
+    const a = t[`type_${i}`] as ChoiceAnswer | undefined;
     if (!a) continue;
     const type: PayeeType = { type: a.choice, confidence: a.confidence };
     await setSetting(db, payeeTypeSettingKey(r.key), type);
@@ -257,12 +256,12 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
     if (exclude) out.excluded++;
   }
 
-  // Names: Jev's winner at ≥ 0.80; below, the store app's or a receipt's spelling, then the most seen one.
+  // Names: the classifier's winner at act; below, the store app's or a receipt's spelling, then the most seen one.
   const n = answers.name;
   if (n) for (const [i, s] of naming.entries()) {
-    const a = n[`name_${i}`] as Extract<Answer, { type: 'choice' }> | undefined;
+    const a = n[`name_${i}`] as ChoiceAnswer | undefined;
     if (!a) continue;
-    const pick = a.choice !== NAME_NONE && a.confidence >= STORE_BANDS.act ? s.names[Number(a.choice.slice(1))] : undefined;
+    const pick = a.choice !== NAME_NONE && band(STORE_NAME_TASK, a.confidence) === 'act' ? s.names[Number(a.choice.slice(1))] : undefined;
     const name = pick ?? tieBreak(spellings.get(s.store) ?? []);
     const rule = ruleOf.get(s.store);
     await setSetting(db, nameAskedKey(s.store), s.signature);
@@ -276,13 +275,13 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   }
   ruleOf = await rules();
 
-  // Labels: the winner at ≥ 0.80 becomes the category of the store's keys and their rows; never over the owner's.
+  // Labels: the winner at act becomes the category of the store's keys and their rows; never over the owner's.
   const l = answers.label;
   if (l) for (const [i, s] of labelling.entries()) {
-    const a = l[`label_${i}`] as Extract<Answer, { type: 'choice' }> | undefined;
+    const a = l[`label_${i}`] as ChoiceAnswer | undefined;
     if (!a) continue;
     await setSetting(db, labelAskedKey(s.store), s.signature);
-    const cat = a.choice !== LABEL_NONE && a.confidence >= STORE_BANDS.act ? cats.find((c) => c.key === a.choice) : undefined;
+    const cat = a.choice !== LABEL_NONE && band(STORE_LABEL_TASK, a.confidence) === 'act' ? cats.find((c) => c.key === a.choice) : undefined;
     const current = ruleOf.get(s.store);
     if (!cat || current?.source === 'manual' || current?.categoryId === cat.id) continue;
     const name = current?.name ?? catalog.find((r) => r.key === s.store)?.name ?? s.store;
@@ -321,13 +320,14 @@ async function itemKindsByStore(db: Db, resolve: (k: string) => string): Promise
 }
 
 /**
- * The store detail's suggestion card (spec §3.2): Jev's "same store?" answers in the 0.50–0.80 band that the owner
+ * The store detail's suggestion card (spec §3.2): the classifier's "same store?" answers in the ask band that the owner
  * has not answered, involving any key of this store and a key of another store.
  */
 export async function pendingSuggestions(db: Db, storeKey: string): Promise<{ otherKey: string; otherName: string; confidence: number }[]> {
   const store = await resolveStore(db, storeKey);
   const mine = new Set([store, ...(await aliasesOf(db, store)).map((a) => a.aliasKey)]);
-  const rows = await db.select().from(storePairDecisions).where(and(eq(storePairDecisions.source, 'ai'), eq(storePairDecisions.same, 1), eq(storePairDecisions.answered, 0), gte(storePairDecisions.confidence, STORE_BANDS.ask), lt(storePairDecisions.confidence, STORE_BANDS.act)));
+  const bands = bandsFor(STORE_MATCH_TASK);
+  const rows = await db.select().from(storePairDecisions).where(and(eq(storePairDecisions.source, 'ai'), eq(storePairDecisions.same, 1), eq(storePairDecisions.answered, 0), gte(storePairDecisions.confidence, bands.ask), lt(storePairDecisions.confidence, bands.act)));
   const out: { otherKey: string; otherName: string; confidence: number }[] = [];
   for (const r of rows) {
     const other = mine.has(r.aKey) && !mine.has(r.bKey) ? r.bKey : mine.has(r.bKey) && !mine.has(r.aKey) ? r.aKey : null;

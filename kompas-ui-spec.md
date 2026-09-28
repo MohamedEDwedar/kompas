@@ -592,7 +592,7 @@ Rendered from the source registry, so new stores appear without UI changes. Sect
 Footer: `Winkel toevoegen?` opens a short sheet: "Nieuwe winkels worden als module toegevoegd. Tot die tijd: scan de bon." with a text field to note the store name (stored as a request in settings for the developer).
 
 ### 5.27 Settings — AI
-Purpose (Task 4b, owner request 27 Sep): two choices only. **Snel sorteren (TypeSafe Jev)** answers every classification task (categories, receipt lines, mail); **Slimme assistent (jouw AI‑model)** does everything else. Per‑task and per‑provider choices stay in the backend (`ai.<task>` overrides, `ai.default`) without UI.
+Purpose (Task 4b, owner request 27 Sep): two choices only. **Snel sorteren (TypeSafe Jev)** answers every classification task (categories, receipt lines, mail); **Slimme assistent (jouw AI‑model)** does everything else. Per‑task and per‑provider choices stay in the backend (`ai.<task>` overrides, `ai.default`) without UI. The name in brackets is the classifier's own (config/classifier.json `displayName`, today "TypeSafe Jev"), put into the section title verbatim through the `Fast sorting (…)` rule (compose.ts `fastSorting`), so another classifier needs no new string (docs/classifier.md).
 ```
 │ AI                                             │
 │ Naar TypeSafe gaan winkel- en artikelnamen, en │

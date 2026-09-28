@@ -1668,5 +1668,10 @@
     "source": "/^Merge (.+) with (.+)\\?$/",
     "nl": "$1 samenvoegen met $2?",
     "ar": "دمج $1 مع $2؟"
+  },
+  {
+    "source": "/^Fast sorting \\((.+)\\)$/",
+    "nl": "Snel sorteren ($1)",
+    "ar": "فرز سريع ($1)"
   }
 ]

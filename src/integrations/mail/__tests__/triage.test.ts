@@ -1,31 +1,24 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { ClassifierUnavailable } from '@/integrations/classifier';
+import { fakeClassifierFetch, type FakeAnswer, type FakeRequest } from '@/integrations/classifier/testing';
 import { bandOf, changeKind, taskWanted, triageMail, triageState, TRIAGE_QUESTIONS, type Triage } from '../triage';
 import { CHANGE_QUESTION, TRIAGE_PROMPT_VERSION } from '../triageQuestions';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 
-// Mail triage spec §4.2–4.3 with the T5 rulings: one Jev request per mail with five atomic questions, combined
-// in code into act / check / ignore decisions.
+// Mail triage spec §4.2–4.3 with the T5 rulings: one classifier request per mail with five atomic questions,
+// combined in code into act / check / ignore decisions.
 
-const reply = (body: unknown) =>
-  ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body }) as unknown as Response;
-
-const choice = (c: string, confidence: number) => ({ type: 'choice', choice: c, confidence, probabilities: { [c]: confidence, none: 1 - confidence } });
-const score = (s: number, confidence = 0.8) => ({ type: 'score', score: s, confidence, legend: {}, probabilities: { '0': 0.1, '1': 0.2, '2': 0.3, '3': 0.4 } });
-const noul = (n: number) => ({ type: 'noul', noul: n });
-
-/** A recorded-shape Jev reply: an energy bill due this week (values made up, shape from docs/typesafe.md). */
-const FIXTURE = {
-  model: 'jev-1.13.0',
-  answers: {
-    payment: choice('invoice', 0.91),
-    appointment: choice('none', 0.88),
-    needs_action: noul(0.83),
-    urgency: score(2.4, 0.7),
-    is_bulk: noul(0.04),
-  },
-  usage: { input_tokens: 412, output_tokens: 0 },
+/** The classifier's answers to one mail: an energy bill due this week (values made up). */
+const FIXTURE: Record<string, FakeAnswer> = {
+  payment: { choice: 'invoice', confidence: 0.91 },
+  appointment: { choice: 'none', confidence: 0.88 },
+  needs_action: { yes: 0.83 },
+  urgency: { score: 2.4, confidence: 0.7 },
+  is_bulk: { yes: 0.04 },
 };
+/** A fetch playing the classifier: `answers` for every call; the requests (neutral) land in `sent`. */
+const answering = (answers: Record<string, FakeAnswer>, sent: FakeRequest[] = []) => fakeClassifierFetch((req) => { sent.push(req); return answers; });
 
 describe('bandOf', () => {
   test.each([
@@ -73,20 +66,20 @@ describe('triageState', () => {
 });
 
 describe('TRIAGE_QUESTIONS', () => {
-  test('five atomic questions: two choices, a four-level score and two nouls, in English', () => {
+  test('five atomic questions: two choices, a four-level score and two yes/no, in English', () => {
     expect(Object.keys(TRIAGE_QUESTIONS).sort()).toEqual(['appointment', 'is_bulk', 'needs_action', 'payment', 'urgency']);
     const q = TRIAGE_QUESTIONS;
-    expect(q.payment.type).toBe('choice');
-    expect(q.payment.type === 'choice' && Object.keys(q.payment.criteria)).toEqual(['none', 'purchase', 'receipt', 'bnpl', 'invoice', 'refund', 'shipping']);
-    expect(q.appointment.type === 'choice' && Object.keys(q.appointment.criteria)).toEqual(['none', 'new', 'changed_or_cancelled', 'reminder', 'needs_booking']);
-    expect(q.urgency.type === 'score' && q.urgency.criteria).toHaveLength(4);
-    expect(q.needs_action.type).toBe('noul');
-    expect(q.is_bulk.type).toBe('noul');
+    expect(q.payment.kind).toBe('choice');
+    expect(Object.keys(q.payment.options)).toEqual(['none', 'purchase', 'receipt', 'bnpl', 'invoice', 'refund', 'shipping']);
+    expect(Object.keys(q.appointment.options)).toEqual(['none', 'new', 'changed_or_cancelled', 'reminder', 'needs_booking']);
+    expect(q.urgency.levels).toHaveLength(4);
+    expect(q.needs_action.kind).toBe('yesno');
+    expect(q.is_bulk.kind).toBe('yesno');
     // Every question points at the structured state by path.
-    for (const [, v] of Object.entries(q)) expect(JSON.stringify(v.instructions)).toMatch(/`mail(\.\w+)?`/);
+    for (const [, v] of Object.entries(q)) expect(v.prompt).toMatch(/`mail(\.\w+)?`/);
     // Urgency is judged against the dates in the state, not the model's own idea of today.
-    expect(q.urgency.instructions).toContain('`mail.received`');
-    expect(q.urgency.instructions).toContain('`today`');
+    expect(q.urgency.prompt).toContain('`mail.received`');
+    expect(q.urgency.prompt).toContain('`today`');
     expect(TRIAGE_PROMPT_VERSION).toBe('triage@v2');
   });
 });
@@ -94,12 +87,12 @@ describe('TRIAGE_QUESTIONS', () => {
 describe('triageMail', () => {
   test('sends the five questions over the structured state in one request and maps the reply', async () => {
     const { db } = makeTestDb();
-    const sent: any[] = [];
-    const f = (async (_u: string, init: any) => { sent.push(JSON.parse(init.body)); return reply(FIXTURE); }) as unknown as typeof fetch;
+    const sent: FakeRequest[] = [];
+    const f = answering(FIXTURE, sent);
     const t = await triageMail(db, 'k', { from: 'Energie Direct <klant@energiedirect.nl>', subject: 'Uw factuur', receivedAt: '2026-09-28T08:00:00Z' }, 'Betaal € 84,20 voor 3 oktober.', new Date('2026-09-28T09:00:00Z'), f);
     expect(sent).toHaveLength(1);
     expect(sent[0].state).toEqual({ mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', received: '2026-09-28', text: 'Betaal € 84,20 voor 3 oktober.' }, today: '2026-09-28' });
-    expect(sent[0].questions).toEqual(JSON.parse(JSON.stringify(TRIAGE_QUESTIONS)));
+    expect(sent[0].questions).toEqual(TRIAGE_QUESTIONS);
     expect(t).toEqual<Triage>({
       payment: { cls: 'invoice', band: 'act', confidence: 0.91 },
       appointment: { kind: 'none', band: 'act', confidence: 0.88 },
@@ -108,23 +101,20 @@ describe('triageMail', () => {
     });
   });
 
-  test('a mail with empty text still asks Jev on sender and subject', async () => {
+  test('a mail with empty text still asks the classifier on sender and subject', async () => {
     const { db } = makeTestDb();
-    const sent: any[] = [];
-    const f = (async (_u: string, init: any) => {
-      sent.push(JSON.parse(init.body));
-      return reply({ answers: { ...FIXTURE.answers, payment: choice('none', 0.95), appointment: choice('new', 0.62), needs_action: noul(0.2), urgency: score(0.6) } });
-    }) as unknown as typeof fetch;
+    const sent: FakeRequest[] = [];
+    const f = answering({ ...FIXTURE, payment: { choice: 'none', confidence: 0.95 }, appointment: { choice: 'new', confidence: 0.62 }, needs_action: { yes: 0.2 }, urgency: { score: 0.6, confidence: 0.8 } }, sent);
     const t = await triageMail(db, 'k', { from: 'agenda@kapper.nl', subject: 'Uitnodiging: knippen do 1 okt 10:00', receivedAt: '2026-09-28T08:00:00Z' }, '', new Date('2026-09-28T09:00:00Z'), f);
     expect(sent[0].state.mail.text).toBe('');
     expect(t.appointment).toEqual({ kind: 'new', band: 'check', confidence: 0.62 });
     expect(t.action).toEqual({ needed: 0.2, band: 'ignore', level: 'can_wait' });
   });
 
-  test('a Jev failure propagates (the mail step decides what to do)', async () => {
+  test('a classifier failure propagates (the mail step decides what to do)', async () => {
     const { db } = makeTestDb();
-    const f = (async () => ({ ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) })) as unknown as typeof fetch;
-    await expect(triageMail(db, 'k', { from: 'a@b.nl', subject: 's', receivedAt: '2026-09-28T08:00:00Z' }, 't', new Date('2026-09-28T09:00:00Z'), f)).rejects.toThrow('typesafe 500');
+    const f = fakeClassifierFetch(() => ({ fail: 'unavailable' }));
+    await expect(triageMail(db, 'k', { from: 'a@b.nl', subject: 's', receivedAt: '2026-09-28T08:00:00Z' }, 't', new Date('2026-09-28T09:00:00Z'), f)).rejects.toBeInstanceOf(ClassifierUnavailable);
   });
 });
 
@@ -188,12 +178,8 @@ describe('changeKind', () => {
   const H = { from: 'Kapper <agenda@kapper.nl>', subject: 'Uw afspraak is geannuleerd', receivedAt: '2026-09-19T08:00:00Z' };
   const NOW = new Date('2026-09-20T10:00:00Z');
   function reply(choice: string, confidence: number) {
-    const sent: { questions: Record<string, unknown>; state: unknown }[] = [];
-    const f = (async (_u: string, init: { body: string }) => {
-      sent.push(JSON.parse(init.body));
-      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ answers: { change: { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } } } }) };
-    }) as unknown as typeof fetch;
-    return { f, sent };
+    const sent: FakeRequest[] = [];
+    return { f: answering({ change: { choice, confidence } }, sent), sent };
   }
 
   test('asks the change question alone, over the same state as the triage', async () => {

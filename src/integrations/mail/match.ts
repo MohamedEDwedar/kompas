@@ -1,8 +1,12 @@
-import { and, asc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { commitments, liabilities, purchases, transactions } from '@/data/schema';
+import { commitments, liabilities, purchaseItems, purchases, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
 import { removePlaceholder } from '@/data/repos/purchases';
+import { getSetting } from '@/data/repos/settings';
+import { engineFor } from '@/integrations/ai/route';
+import { band, classify, type ChoiceAnswer } from '@/integrations/classifier';
+import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
@@ -106,18 +110,50 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
   return out;
 }
 
+const LIVE = ['pending', 'needs_review', 'matched', 'refunded'] as const;
+const eur = (cents: number) => Math.round(cents) / 100;
+export const REFUND_TASK = 'refundMatch';
+
 /**
- * A refund e-mail: the purchase (by order number, else same shop and amount within 60 days) is refunded. On its
- * bank row the refund date strikes it through; a placeholder simply goes. A partial refund of a purchase not yet
- * on the bank lowers what it counts. Raises refund_received once per refund.
+ * M4 (Jev everywhere): which live purchase of the last 60 days a refund without an order number belongs to — one
+ * Choice over them (shop, date, total, item names; the newest the provider's option cap allows) plus `none`, the refund
+ * (shop, amount, date, items) as the state. The purchase at act (≥ 0.80), else undefined. Only with the mail check on (consent) and a key; a failure
+ * gives undefined (today's rule already found nothing).
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date): Promise<void> {
+async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typeof fetch): Promise<PurchaseDbRow | undefined> {
+  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'classifier') return undefined;
+  const open = await db.select().from(purchases)
+    .where(and(inArray(purchases.status, [...LIVE]), gte(purchases.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lte(purchases.purchasedAt, day)))
+    .orderBy(desc(purchases.purchasedAt), desc(purchases.id)).limit(MAX_REFUND_OPTIONS);
+  if (!open.length) return undefined;
+  const items = await db.select({ purchaseId: purchaseItems.purchaseId, name: purchaseItems.name }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, open.map((p) => p.id)));
+  const options: Record<string, PurchaseOption> = Object.fromEntries(open.map((p) => [`p${p.id}`, { merchant: p.merchant, date: p.purchasedAt.slice(0, 10), total: eur(p.totalCents), items: items.filter((i) => i.purchaseId === p.id).map((i) => i.name) }]));
+  let a: ChoiceAnswer;
+  try {
+    const r = await classify(db, { task: REFUND_TASK, promptVersion: REFUND_MATCH_VERSION, state: { refund: { merchant: e.merchant, total: eur(e.total_cents), date: day, items: e.items.map((i) => i.name) } }, questions: { refund: refundQuestion(options) } }, { fetch: f });
+    a = r.refund;
+  } catch (err) {
+    log.warn('refundMatch: jev failed', String(err).slice(0, 120));
+    return undefined;
+  }
+  if (a.choice === NO_PURCHASE || band(REFUND_TASK, a.confidence) !== 'act') return undefined;
+  return open.find((p) => `p${p.id}` === a.choice);
+}
+
+/**
+ * A refund e-mail: the purchase (by order number, else same shop and amount within 60 days, else — M4 — Jev's
+ * Choice among the live purchases) is refunded. On its bank row the refund date strikes it through; a placeholder
+ * simply goes. A partial refund of a purchase not yet on the bank lowers what it counts. Raises refund_received
+ * once per refund.
+ */
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
   const day = e.purchased_at ?? amsterdamDay(now);
   const orderId = e.refund_of_order_id ?? e.order_id;
-  const live = inArray(purchases.status, ['pending', 'needs_review', 'matched', 'refunded']);
-  const [p] = orderId
+  const live = inArray(purchases.status, [...LIVE]);
+  let [p] = orderId
     ? await db.select().from(purchases).where(and(live, eq(purchases.orderId, orderId)))
     : await db.select().from(purchases).where(and(live, eq(purchases.merchantKey, `name:${normaliseName(e.merchant)}`), eq(purchases.totalCents, e.total_cents), gte(purchases.purchasedAt, addDays(day, -60))));
+  if (!p && !orderId) p = await refundedPurchaseByJev(db, e, day, opts.classifierFetch) as typeof p;
   if (!p) {
     log.info('mail.refund without purchase', { merchant: e.merchant });
     return;

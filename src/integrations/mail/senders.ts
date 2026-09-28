@@ -1,6 +1,12 @@
 import type { Db } from '@/data/db';
 import { listSenders, setSenderStatus, upsertSender } from '@/data/repos/mail';
+import { getSetting } from '@/data/repos/settings';
+import { engineFor } from '@/integrations/ai/route';
+import { band, buildBatch, classify, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
+import { redact } from './redact';
+import { KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
 import type { MailHeader, MailProvider } from './types';
 
 // Phase 6c Task 4 (phone spec §25.3): which senders Kompas reads. Seeded with Dutch shops, BNPL providers and
@@ -29,15 +35,51 @@ const orderLike = (subject: string) => DISCOVERY_KEYWORDS.some((k) => new RegExp
 
 /** Unknown senders with order-like subjects, grouped by address, newest message as the sample. */
 export function proposalsFrom(headers: MailHeader[], knownPatterns: string[]) {
+  return groupsFrom(headers, knownPatterns).map(({ proposal }) => proposal);
+}
+
+function groupsFrom(headers: MailHeader[], knownPatterns: string[]) {
   const groups = new Map<string, MailHeader[]>();
   for (const h of headers) {
     if (!orderLike(h.subject) || knownPatterns.some((p) => matchesSender(p, h.from))) continue;
     groups.set(h.from, [...(groups.get(h.from) ?? []), h]);
   }
   return [...groups].map(([address, hs]) => {
-    const newest = [...hs].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
-    return { addressPattern: address, displayName: displayNameFor(address), sampleSubject: newest.subject, sampleDate: newest.receivedAt.slice(0, 10), messageCount: hs.length };
+    const sorted = [...hs].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+    const newest = sorted[0];
+    return { headers: sorted, proposal: { addressPattern: address, displayName: displayNameFor(address), sampleSubject: newest.subject, sampleDate: newest.receivedAt.slice(0, 10), messageCount: hs.length } };
   });
+}
+
+export const SENDER_TASK = 'senderDiscovery';
+const domainOf = (address: string) => (address.split('@')[1] ?? '').toLowerCase();
+
+/**
+ * M6 (Jev everywhere): the keyword candidates judged from their headers — one fan-out request with a yes/no
+ * (transactional?) and a Choice (which kind) per sender. Kept from the ask band, the kindHint from the act band. null
+ * when not asked (mail check off, no key) or on a failure: the keyword rules decide alone.
+ */
+async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: typeof fetch): Promise<Map<string, { keep: boolean; kindHint: string | null }> | null> {
+  if (!groups.length || !(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, SENDER_TASK)) !== 'classifier') return null;
+  const items = groups.map((g) => ({
+    g,
+    state: { domain: domainOf(g.proposal.addressPattern), name: g.proposal.displayName, subjects: g.headers.slice(0, SUBJECTS_SHOWN).map((h) => redact(h.subject)) },
+    questions: (path: string) => ({ [path]: transactionalQuestion(path), [`${path}_kind`]: kindHintQuestion(path) }),
+  }));
+  const pathOf = (_: unknown, i: number) => `s${i}`;
+  const answers: Record<string, Answer> = {};
+  try {
+    for (const req of buildBatch(items, pathOf)) Object.assign(answers, await classify(db, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION, ...req }, { fetch: f }));
+  } catch (e) {
+    log.warn('senderDiscovery: jev failed', String(e).slice(0, 120));
+    return null;
+  }
+  return new Map(items.map((it, i) => {
+    const yes = (answers[pathOf(null, i)] as YesNoAnswer | undefined)?.yes ?? 0;
+    const kind = answers[`${pathOf(null, i)}_kind`] as ChoiceAnswer | undefined;
+    const kindHint = kind && band(SENDER_TASK, kind.confidence) === 'act' && (KIND_HINTS as readonly string[]).includes(kind.choice) ? kind.choice : null;
+    return [it.g.proposal.addressPattern, { keep: band(SENDER_TASK, yes) !== 'ignore', kindHint }];
+  }));
 }
 
 export async function seedSenders(db: Db, accountId: number): Promise<void> {
@@ -45,15 +87,25 @@ export async function seedSenders(db: Db, accountId: number): Promise<void> {
   for (const s of cfg.seedSenders) await upsertSender(db, { ...s, status: 'active', seeded: 1, mailAccountId: accountId }, now);
 }
 
-/** Headers only; returns how many new senders were proposed. The mailbox's own address is never proposed. */
-export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string, ownAddress?: string): Promise<number> {
+/**
+ * Headers only; returns how many new senders were proposed. The mailbox's own address is never proposed. M6: with the
+ * mail check on and a key, Jev drops the keyword candidates that are not transactional and names their kind.
+ */
+export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string, ownAddress?: string, opts: { classifierFetch?: typeof fetch } = {}): Promise<number> {
   const known = (await listSenders(db)).map((s) => s.addressPattern);
   if (ownAddress) known.push(ownAddress.toLowerCase());
   const headers = await provider.listHeaders(token, { since, subjectKeywords: DISCOVERY_KEYWORDS, max: 300 });
   const now = new Date().toISOString();
-  const proposals = proposalsFrom(headers, known);
-  for (const p of proposals) await upsertSender(db, { ...p, kindHint: null, status: 'proposed', seeded: 0, mailAccountId: accountId }, now);
-  return proposals.length;
+  const groups = groupsFrom(headers, known);
+  const judged = await judgeWithJev(db, groups, opts.classifierFetch);
+  let n = 0;
+  for (const { proposal: p } of groups) {
+    const j = judged?.get(p.addressPattern);
+    if (judged && !j?.keep) continue;
+    await upsertSender(db, { ...p, kindHint: j?.kindHint ?? null, status: 'proposed', seeded: 0, mailAccountId: accountId }, now);
+    n++;
+  }
+  return n;
 }
 
 export const blockSender = (db: Db, senderId: number) => setSenderStatus(db, senderId, 'blocked');

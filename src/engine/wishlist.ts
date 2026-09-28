@@ -28,14 +28,18 @@ export const extendDecide = (decideOn: string, days = COOLOFF_DAYS): string => a
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter((x) => x.length >= 3);
 
-/** A parked wish (or one marked bought by hand, not linked yet) that a debit pays: amount within 2 % (at least
- *  € 0,50), booked on or after parking, and a word of 3+ letters shared between the wish and the merchant. */
-export function matchWish(wishes: WishRow[], tx: { id: number; amountCents: number; displayName: string; bookingDate: string }): WishRow | null {
-  if (tx.amountCents >= 0) return null;
+/** The open wishes (parked, or bought by hand and not linked yet) a debit could pay: amount within 2 % (at least
+ *  € 0,50) and booked on or after parking. */
+export function wishesWithin(wishes: WishRow[], tx: { amountCents: number; bookingDate: string }): WishRow[] {
+  if (tx.amountCents >= 0) return [];
   const amount = -tx.amountCents;
-  const merchant = words(tx.displayName);
-  return wishes.find((w) => (w.status === 'parked' || (w.status === 'bought' && w.transactionId == null))
+  return wishes.filter((w) => (w.status === 'parked' || (w.status === 'bought' && w.transactionId == null))
     && tx.bookingDate >= w.createdAt.slice(0, 10)
-    && Math.abs(amount - w.amountCents) <= Math.max(50, w.amountCents * 0.02)
-    && words(w.label).some((x) => merchant.includes(x))) ?? null;
+    && Math.abs(amount - w.amountCents) <= Math.max(50, w.amountCents * 0.02));
+}
+
+/** The wish a debit pays: one within the filters above that shares a word of 3+ letters with the merchant. */
+export function matchWish(wishes: WishRow[], tx: { id: number; amountCents: number; displayName: string; bookingDate: string }): WishRow | null {
+  const merchant = words(tx.displayName);
+  return wishesWithin(wishes, tx).find((w) => words(w.label).some((x) => merchant.includes(x))) ?? null;
 }

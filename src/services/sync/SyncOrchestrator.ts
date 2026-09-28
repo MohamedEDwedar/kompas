@@ -116,7 +116,7 @@ export function createOrchestrator(deps: SyncDeps) {
         for (const v of r && typeof r === 'object' ? Object.values(r) : []) changes.receipts += num(field(v, 'inserted'));
       }
       // The steps below (post-processing of the new bank rows, alerts, the screen refresh) wait for the mail step.
-      // Its Jev triage is bounded for that reason: triageBudgetMs (config/typesafe.json) plus the call in flight,
+      // Its Jev triage is bounded for that reason: triageBudgetMs (config/classifier.json) plus the call in flight,
       // and it stops after a few Jev failures in a row; the mail it did not reach waits for the next sync.
       if (deps.steps.syncMail) {
         const m = await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));

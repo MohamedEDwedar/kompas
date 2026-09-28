@@ -8,6 +8,7 @@ import { insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { setTaskConfig } from '@/integrations/llm/settings';
+import { fakeClassifierFetch, type FakeAnswer, type FakeFailure } from '@/integrations/classifier/testing';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
 import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';
@@ -157,7 +158,7 @@ test('each mailbox run is recorded for Diagnostics: stored as inserted, a failur
 });
 
 
-// ─── Mail triage (spec §4, §6; T6 rulings): with the check on and a key, all new mail goes past TypeSafe Jev ───
+// ─── Mail triage (spec §4, §6; T6 rulings): with the check on and a key, all new mail goes past the classifier ───
 
 /**
  * The mailbox as the providers answer it: a `from` query lists the allowed senders' mail (every tab), an
@@ -186,31 +187,28 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
 const mail = (id: string, from: string, subject: string, text = '', more: Partial<MailMessage> = {}): MailMessage =>
   ({ id, from, subject, receivedAt: '2026-09-19T08:00:00Z', text, html: null, attachments: [], ...more });
 
-const choice = (c: string, confidence: number) => ({ type: 'choice', choice: c, confidence, probabilities: { [c]: confidence } });
+const choice = (c: string, confidence: number): FakeAnswer => ({ choice: c, confidence });
 interface Verdict { payment?: [string, number]; appointment?: [string, number]; action?: number; urgency?: number; bulk?: number; change?: [string, number] }
-const jevReply = (v: Verdict) => ({
-  model: 'jev-1.13.0',
-  answers: {
-    payment: choice(...(v.payment ?? ['none', 0.95])),
-    appointment: choice(...(v.appointment ?? ['none', 0.95])),
-    needs_action: { type: 'noul', noul: v.action ?? 0.05 },
-    urgency: { type: 'score', score: v.urgency ?? 0, confidence: 0.8, probabilities: {} },
-    is_bulk: { type: 'noul', noul: v.bulk ?? 0.05 },
-    change: choice(...(v.change ?? ['other', 0.9])), // only read when asked (a change mail without a model)
-  },
+const verdict = (v: Verdict): Record<string, FakeAnswer> => ({
+  payment: choice(...(v.payment ?? ['none', 0.95])),
+  appointment: choice(...(v.appointment ?? ['none', 0.95])),
+  needs_action: { yes: v.action ?? 0.05 },
+  urgency: { score: v.urgency ?? 0, confidence: 0.8 },
+  is_bulk: { yes: v.bulk ?? 0.05 },
+  change: choice(...(v.change ?? ['other', 0.9])), // only read when asked (a change mail without a model)
 });
-/** Jev answers each mail by its subject: a verdict, or an HTTP status (retry-after 0). Keeps the states it was sent. */
+/** The classifier's HTTP failures as the tests name them: refused key, rate limit (retry-after 0), a 5xx outage. */
+const FAILURE: Record<number, FakeFailure> = { 401: 'auth', 422: 'invalid', 429: 'rateLimited', 500: 'unavailable', 502: 'unavailable', 503: 'unavailable' };
+/** The classifier answers each mail by its subject: a verdict, or a failure by HTTP status. Keeps the states it was sent. */
 function jev(bySubject: Record<string, Verdict | number> = {}) {
   const states: { mail: { from: string; subject: string; received: string; text: string }; today: string }[] = [];
   const asked: string[][] = [];
-  const f = (async (_u: string, init: { body: string }) => {
-    const { state, questions } = JSON.parse(init.body);
+  const f = fakeClassifierFetch(({ state, questions }) => {
     states.push(state);
     asked.push(Object.keys(questions));
     const v = bySubject[state.mail.subject] ?? {};
-    const status = typeof v === 'number' ? v : 200;
-    return { ok: status < 300, status, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => (typeof v === 'number' ? {} : jevReply(v)) };
-  }) as unknown as typeof fetch;
+    return typeof v === 'number' ? { fail: FAILURE[v], retryAfterS: 0 } : verdict(v);
+  });
   return { f, states, asked };
 }
 /** The owner's model: answers in turn and keeps each call's system prompt. */
@@ -338,7 +336,8 @@ describe('mail triage', () => {
     const { provider, read } = mailbox([bol, news], ['bol-order']);
     const j = jev();
     expect(await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()), triageFetch: j.f })).toMatchObject({ stored: 1 });
-    expect(j.states).toHaveLength(0);
+    // No triage call; the approved order's payment-method check (M3, state without `today`) is not triage.
+    expect(j.states.filter((s) => 'today' in s)).toHaveLength(0);
     expect(read).toEqual(['bol-order']);
     expect(await rows(db)).toEqual([{ id: 'bol-order', triaged: true, tries: 0 }, { id: 'news', triaged: true, tries: 0 }]);
   });

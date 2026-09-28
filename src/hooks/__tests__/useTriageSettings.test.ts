@@ -2,9 +2,11 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { insertMessage } from '@/data/repos/mail';
 import { llmCalls, mailMessages } from '@/data/schema';
+import { fakeClassifierFetch, type FakeFailure, type FakeRequest } from '@/integrations/classifier/testing';
 import { maskKey, saveTriageKey, setTriageEnabled, testTriageConnection, TEST_REQUEST } from '../useTriageSettings';
 
-// Task 4 (spec §3.3): Settings → AI's TypeSafe Jev key, the mail check switch and the connection test.
+// Task 4 (spec §3.3): Settings → AI's classifier key (TypeSafe Jev; keystore name `typesafe`), the mail check switch
+// and the connection test.
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({
   getApiKey: async (id: string) => mockKeys.get(id) ?? null,
@@ -13,7 +15,8 @@ jest.mock('@/integrations/llm/secrets', () => ({
 beforeEach(() => mockKeys.clear());
 
 const NOW = new Date('2026-10-12T08:00:00.000Z');
-const reply = (status: number, body: unknown = {}) => jest.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+/** The classifier answering yes at 0.98, or failing; each request (neutral) lands in `sent`. */
+const classifier = (fail?: FakeFailure, sent: FakeRequest[] = []) => fakeClassifierFetch((req) => { sent.push(req); return fail ? { fail } : { ok: { yes: 0.98 } }; });
 
 test('a pasted key is trimmed and stored, and a new key clears "key refused"', async () => {
   const { db } = makeTestDb();
@@ -65,31 +68,31 @@ test('without a key the mail check stays off', async () => {
 
 test('the connection test asks one tiny yes/no question and reads the answer as ok', async () => {
   const { db } = makeTestDb();
-  const f = reply(200, { model: 'jev-1', answers: { ok: { type: 'noul', noul: 0.98 } } });
-  expect(await testTriageConnection(db, 'ts-key', f)).toBe('ok');
-  expect(f).toHaveBeenCalledTimes(1);
-  const sent = JSON.parse((f as jest.Mock).mock.calls[0][1].body);
+  const calls: FakeRequest[] = [];
+  expect(await testTriageConnection(db, 'ts-key', classifier(undefined, calls))).toBe('ok');
+  expect(calls).toHaveLength(1);
+  const [sent] = calls;
   expect(sent.state).toEqual({ text: 'test' });
   expect(sent.questions).toEqual(TEST_REQUEST.questions);
   expect(Object.keys(sent.questions)).toEqual(['ok']);
-  expect(sent.questions.ok.type).toBe('noul');
+  expect(sent.questions.ok.kind).toBe('yesno');
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBeNull();
+  expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['mailTriage', 'test@v1']]);
 });
 
 test('a working connection test clears "key refused", so Jev is used again', async () => {
   const { db } = makeTestDb();
   await setSetting(db, 'mailTriage.keyRefused', true);
-  const f = reply(200, { model: 'jev-1', answers: { ok: { type: 'noul', noul: 0.98 } } });
-  expect(await testTriageConnection(db, 'ts-key', f)).toBe('ok');
+  expect(await testTriageConnection(db, 'ts-key', classifier())).toBe('ok');
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(false);
 });
 
 test('a 401 reads as a refused key and is remembered; anything else is no connection', async () => {
   const { db } = makeTestDb();
-  expect(await testTriageConnection(db, 'ts-key', reply(401))).toBe('auth');
+  expect(await testTriageConnection(db, 'ts-key', classifier('auth'))).toBe('auth');
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
   const { db: db2 } = makeTestDb();
-  expect(await testTriageConnection(db2, 'ts-key', reply(500))).toBe('network');
+  expect(await testTriageConnection(db2, 'ts-key', classifier('unavailable'))).toBe('network');
   const offline = jest.fn(async () => { throw new TypeError('Network request failed'); }) as unknown as typeof fetch;
   expect(await testTriageConnection(db2, 'ts-key', offline)).toBe('network');
   expect(await getSetting(db2, 'mailTriage.keyRefused')).toBeNull();
