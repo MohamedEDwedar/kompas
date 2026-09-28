@@ -25,7 +25,7 @@ usually points there.
 ## In progress (being finished and merged now)
 | Branch | Plan | State |
 |---|---|---|
-| `claude/perf-a` | Performance A (audit findings, AGENTS §7) | Done: indexes, per-write/per-sync query refresh, keyset pages + SQL search + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), Today 11 statements (was 52) and the Outstanding bar fix (paid-off purchases no longer shown), shared cached Insights input, batched rollover, re-render selectors. Finishing: the permanent perf test suite (5-year seed, budgets, query-plan and render guards), gate. |
+| `claude/perf-a` | Performance A (audit findings, AGENTS §7) | Done (11 commits): indexes, per-write/per-sync refresh with a query-key registry, 15-min foreground sync throttle, keyset pages + SQL search + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), Today 11 statements (was 52) + Outstanding bar fix, shared Insights input, batched rollover (0.85 s → ~0.1 s), selector-based re-renders, and the permanent perf suite (5-year seed, budgets, query-plan and render guards). Transactions first page 1.2 s → 2 ms; Inbox 0.3 s → 2 ms. Now: merging main (English first, Winkels) into it — its index migration is renumbered after Winkels' 0020. |
 
 ## Parked (built, not merged; pick up later)
 | Branch | What | What is left |
