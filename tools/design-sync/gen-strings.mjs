@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { missingTranslations } from './missing.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const src = JSON.parse(fs.readFileSync(path.join(root, 'design/strings.json'), 'utf8'));
@@ -12,13 +13,12 @@ const outDir = path.join(root, 'i18n');
 const check = process.argv.includes('--check');
 
 const tables = { en: {}, nl: {}, ar: {} };
-const missing = [];
 for (const [id, v] of Object.entries(src.strings)) {
   tables.en[id] = v.en; tables.nl[id] = v.nl ?? v.en; tables.ar[id] = v.ar ?? v.en; // English is the fallback
-  // A string with no Dutch or no Arabic entry fails the check, unless it reads the same in every language it has
-  // (a brand or name, e.g. "Bakkerij Van Dijk"): English stands in for the missing one.
-  if ((v.nl == null || v.ar == null) && ![v.nl, v.ar].every(x => x == null || x === v.en)) missing.push(id);
 }
+// A string with no Dutch or no Arabic entry fails the check, unless it is on the prototype's BRANDS list (a name that reads
+// the same in every language, e.g. "Bakkerij Van Dijk") and every entry it has reads as the English (missing.mjs).
+const missing = missingTranslations(src.strings, src.brands ?? []);
 const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months, 'numbers.json': src.numbers }; // months: full names for the date rules, which are JS functions in the prototype; numbers: each language's number notation (9-i18n.html NUMBER_FORMATS)
 
 let stale = false;

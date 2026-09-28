@@ -5,7 +5,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 | Artefact | Generated from | Consumed by | Guard |
 |---|---|---|---|
 | `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
-| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; a name that reads the same in every language is exempt) |
+| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; only a name on the prototype's `BRANDS` list in `9-i18n.html` whose entries read as the English is exempt) |
 | `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than its default threshold — 2 % for en/nl and EN-only sheets, 4 % for ar — or `KOMPAS_DIFF` when set (see "Tuning KOMPAS_DIFF" below) |
 
 ## Regenerate after a prototype change
