@@ -86,8 +86,8 @@ serves that preset while the others stay on the OpenAI-compatible adapter.
 
 - `providers/__tests__/wire.test.ts` holds the exact request (URL, method, headers, body string) and llm_calls row
   of every task — categorise, itemKinds, receiptVision with images, chat with tools and tool results, explain,
-  narration, mailClassify and mailExtract with their retries, mailTask, eval and the model list — recorded from the
-  adapter before the layer existed. The layer reproduces them byte for byte. Never regenerate them
+  narration, mailClassify and mailExtract with their retries, mailTask, storeInsight, eval and the model list —
+  recorded from the adapter before the layer existed. The layer reproduces them byte for byte. Never regenerate them
   (`UPDATE_WIRE=1`) to make a change pass unless the change is meant to alter what is sent.
 - `model/__tests__/boundary.test.ts` fails when any file in `src/`, `app/` or `tools/` outside
   `model/providers/` uses a wire term (`chat/completions`, `image_url`, `tool_calls`, `response_format`, the
