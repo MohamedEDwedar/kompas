@@ -647,12 +647,12 @@
   {
     "source": "/^Appointment tomorrow: (.+) at (\\d{1,2}:\\d{2})$/",
     "nl": "Afspraak morgen: $1 om $2",
-    "ar": "موعد غدًا: $1 الساعة ⁦$2⁩"
+    "ar": "موعد غدًا: $1 الساعة \u2066$2\u2069"
   },
   {
     "source": "/^Appointment on (\\S+ \\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+) at (\\d{1,2}:\\d{2})$/",
     "nl": "Afspraak op $1: $2 om $3",
-    "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
+    "ar": "موعد يوم $1: $2 الساعة \u2066$3\u2069"
   },
   {
     "source": "/^Appointment tomorrow: (.+)$/",
@@ -1613,5 +1613,65 @@
     "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
     "nl": "$1 · foto",
     "ar": "$1 · صورة"
+  },
+  {
+    "source": "/^1 purchase · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "1 aankoop · laatst $1",
+    "ar": "شراء واحد · آخره $1"
+  },
+  {
+    "source": "/^2 purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "2 aankopen · laatst $1",
+    "ar": "شراءان · آخرهما $1"
+  },
+  {
+    "source": "/^([3-9]|10) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 aankopen · laatst $2",
+    "ar": "$1 مشتريات · آخرها $2"
+  },
+  {
+    "source": "/^(\\d+) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 aankopen · laatst $2",
+    "ar": "$1 شراءً · آخرها $2"
+  },
+  {
+    "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per purchase$/",
+    "nl": "12 mnd $1 · gem. $2 per aankoop",
+    "ar": "12 شهرًا $1 · المتوسط $2 لكل شراء"
+  },
+  {
+    "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+)× · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "sinds $1 · $2× · laatst $3",
+    "ar": "منذ $1 · $2× · آخرها $3"
+  },
+  {
+    "source": "/^AI (\\d+) %$/",
+    "nl": "AI $1 %",
+    "ar": "AI $1 %"
+  },
+  {
+    "source": "/^Is '(.+)' the same shop as (.+)\\?$/",
+    "nl": "Is '$1' dezelfde winkel als $2?",
+    "ar": "هل '$1' هو المتجر $2 نفسه؟"
+  },
+  {
+    "source": "/^All names \\((\\d+)\\)$/",
+    "nl": "Alle namen ($1)",
+    "ar": "كل الأسماء ($1)"
+  },
+  {
+    "source": "/^next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "volgende termijn $1",
+    "ar": "القسط التالي $1"
+  },
+  {
+    "source": "/^Merge (.+) with (.+)\\?$/",
+    "nl": "$1 samenvoegen met $2?",
+    "ar": "دمج $1 مع $2؟"
+  },
+  {
+    "source": "/^Fast sorting \\((.+)\\)$/",
+    "nl": "Snel sorteren ($1)",
+    "ar": "فرز سريع ($1)"
   }
 ]

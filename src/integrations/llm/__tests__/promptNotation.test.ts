@@ -10,8 +10,8 @@ import type { Digits, Lang } from '@/state/session';
 const CASES: [Lang, Digits, string, string][] = [
   ['en', 'latn', '€123.45', '€46'],
   ['nl', 'latn', '€ 123,45', '€ 46'],
-  ['ar', 'arab', '١٢٣٫٤٥\u00a0يورو', '٤٦\u00a0يورو'],
-  ['ar', 'latn', '123٫45\u00a0يورو', '46\u00a0يورو'],
+  ['ar', 'arab', '\u061c١٢٣٫٤٥\u00a0يورو', '\u061c٤٦\u00a0يورو'],
+  ['ar', 'latn', '\u061c123٫45\u00a0يورو', '\u061c46\u00a0يورو'],
 ];
 
 describe.each(CASES)('%s (%s digits)', (lang, digits, cents12345, whole46) => {
@@ -47,8 +47,8 @@ test('the mail task examples write an amount in each mail language\'s own notati
 });
 
 test('each changed prompt has a new version', () => {
-  expect(CHAT_PROMPT_VERSION).toBe('chat@v2');
-  expect(NARRATION_PROMPT_VERSION).toBe('narration@v2');
-  expect(EXPLAIN_PROMPT_VERSION).toBe('explain@v2');
+  expect(CHAT_PROMPT_VERSION).toBe('chat@v3');
+  expect(NARRATION_PROMPT_VERSION).toBe('narration@v3');
+  expect(EXPLAIN_PROMPT_VERSION).toBe('explain@v3');
   expect(MAIL_TASK_PROMPT.version).toBe('mailTask@v4');
 });

@@ -13,6 +13,8 @@ import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { CommitmentDetail } from './useFixed';
+import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface FixedDetailHistoryRow {
   date: string;
@@ -104,7 +106,7 @@ export function useFixedDetail(id: number) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['fixedDetail', demo, state, lang, id],
+    queryKey: [qk.fixedDetail, demo, state, lang, id], meta: FORMATTED,
     queryFn: async (): Promise<FixedDetailModel | null> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer, real, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { sqliteTable, text, integer, real, index, uniqueIndex, primaryKey, check } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 export const accounts = sqliteTable('accounts', {
@@ -59,10 +60,20 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_booking_date_idx').on(t.bookingDate),
   index('transactions_merchant_key_idx').on(t.merchantKey),
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
-  // Phase 3: paid fixed costs per cycle are found by commitment.
-  index('transactions_commitment_idx').on(t.commitmentId),
+  // Phase 3: paid fixed costs per cycle are found by commitment. Performance A: (commitment, day), so the variable
+  // spend of a cycle (`commitment_id IS NULL AND booking_date BETWEEN …`, budgets and leaks) reads one range of it
+  // instead of every row without a commitment, and a fixed cost's own history comes back in date order.
+  index('transactions_commitment_booking_idx').on(t.commitmentId, t.bookingDate),
   // Phase 9 (§19): Transactions filtered to one account (the Rekening chip, the per-account bank sync).
   index('transactions_account_booking_idx').on(t.accountId, t.bookingDate),
+  // Performance A: the rows still to check ("To check", its count, the weekly review), newest first — a partial
+  // index holds only them.
+  index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
+  // Performance A: an income source's credits (the salary dates every screen's cycle snaps to), newest first.
+  index('transactions_income_booking_idx').on(t.incomeSourceId, t.bookingDate).where(sql`income_source_id is not null`),
+  // Performance A: Insights' thirteen cycles of spend (loadAnalyticsInput) read from the index alone — no table lookup
+  // per row. Not a replacement for the booking_date index: the list's keyset order is (booking_date, id).
+  index('transactions_spend_cover_idx').on(t.bookingDate, t.categoryId, t.subcategoryId, t.amountCents, t.receiptId),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -96,6 +107,8 @@ export const receipts = sqliteTable('receipts', {
 }, (t) => [
   uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
   index('receipts_purchased_at_idx').on(t.purchasedAt),
+  // Performance A: receipts waiting for the owner (Today's count, the review, the alerts).
+  index('receipts_status_idx').on(t.status),
 ]);
 
 export const receiptItems = sqliteTable('receipt_items', {
@@ -122,6 +135,8 @@ export const receiptItems = sqliteTable('receipt_items', {
   index('receipt_items_receipt_id_idx').on(t.receiptId),
   // Phase 9 (§19): a product's lines (the product page, price history, the basket).
   index('receipt_items_product_idx').on(t.productId),
+  // Performance A: the lines still without a subcategory (classifyPending after every sync) — a partial index of the few.
+  index('receipt_items_unclassified_idx').on(t.receiptId).where(sql`subcategory_id is null`),
 ]);
 
 export const itemKindCache = sqliteTable('item_kind_cache', {
@@ -276,6 +291,10 @@ export const alerts = sqliteTable('alerts', {
 }, (t) => [
   index('alerts_dedupe_key_idx').on(t.dedupeKey),
   index('alerts_scheduled_for_idx').on(t.scheduledFor),
+  // Performance A: the Inbox pages newest first; the unread ones (the bell badge, the Inbox's first section) have
+  // their own partial index.
+  index('alerts_created_at_idx').on(t.createdAt),
+  index('alerts_unread_idx').on(t.createdAt).where(sql`acknowledged_at is null`),
 ]);
 
 export const wishlist = sqliteTable('wishlist', {
@@ -582,6 +601,41 @@ export const productAliases = sqliteTable('product_aliases', {
   source: text('source', { enum: ['llm', 'manual'] }).notNull(),
 });
 
+// Winkels (stores spec §2.1): a store is one merchant key; other keys join it through an alias (one hop, never a
+// chain). `manual` (the owner's merge) always wins over `link` (a receipt or purchase linked to a bank row) and
+// `ai` (Jev's name match at ≥ 0.80).
+export const merchantAliases = sqliteTable('merchant_aliases', {
+  aliasKey: text('alias_key').primaryKey(),
+  merchantKey: text('merchant_key').notNull(),
+  source: text('source', { enum: ['link', 'ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+  createdAt: text('created_at').notNull(),
+}, (t) => [index('merchant_aliases_merchant_key_idx').on(t.merchantKey)]);
+
+// Every spelling of a store ever seen, per key and source (`ai`: the clean name the owner's model wrote). The
+// store it belongs to is resolved at read time, so merges and splits never rewrite it.
+export const storeVariants = sqliteTable('store_variants', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  aliasKey: text('alias_key').notNull(),
+  rawName: text('raw_name').notNull(),
+  source: text('source', { enum: ['bank', 'app', 'photo', 'mail', 'bnpl', 'ai'] }).notNull(),
+  firstSeen: text('first_seen').notNull(),
+  lastSeen: text('last_seen').notNull(),
+  seenCount: integer('seen_count').notNull().default(1),
+}, (t) => [uniqueIndex('store_variants_key_name_source').on(t.aliasKey, t.rawName, t.source)]);
+
+// A pair of keys judged once (a_key < b_key): Jev's answer (`answered` 0 until the owner says yes or no in the
+// 0.50–0.80 band) or the owner's. A manual "not the same" sticks: no later link or AI answer joins the two.
+export const storePairDecisions = sqliteTable('store_pair_decisions', {
+  aKey: text('a_key').notNull(),
+  bKey: text('b_key').notNull(),
+  same: integer('same').notNull(),
+  source: text('source', { enum: ['ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+  answered: integer('answered').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+}, (t) => [primaryKey({ columns: [t.aKey, t.bKey] }), check('store_pair_decisions_ordered', sql`${t.aKey} < ${t.bKey}`)]);
+
 export const schema = {
   liabilityPurchases,
   liabilityPayments,
@@ -622,4 +676,7 @@ export const schema = {
   settings,
   corrections,
   llmCalls,
+  merchantAliases,
+  storeVariants,
+  storePairDecisions,
 };

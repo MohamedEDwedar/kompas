@@ -11,7 +11,30 @@ const SLOW_MS = 5000;
 
 export type SyncTrigger = 'open' | 'foreground' | 'manual' | 'background';
 export type StepStatus = 'ok' | 'skipped' | 'throttled' | 'cap' | 'error';
-export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[] }
+/**
+ * Performance A: what a run changed, so the screens refresh only the queries that read it (DbGate maps it onto the
+ * query keys) — and none when nothing changed. Counts are rows; the flags say "something in that area moved".
+ */
+export interface SyncChanges {
+  transactions: number; // new or re-categorised rows, linked fixed costs, matched purchases
+  cycles: number; // periods closed
+  alerts: number; // alerts raised
+  tasks: number; // "To do" items made or changed
+  receipts: number; // receipts fetched or linked
+  plan: boolean; // candidates, liabilities, wishes bought, medians
+  accounts: boolean; // balances read from the bank
+  mail: boolean; // messages stored
+  backups: boolean; // a backup written
+  stores: boolean; // Winkels: stores merged, named, labelled or excluded
+  lastSync: boolean; // "updated 14:02" (Today's sync line) moved
+}
+export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: false });
+export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
+export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[]; changes?: SyncChanges }
+
+// The steps' own results, read for what they changed (each step keeps its own result type; missing fields count 0).
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const field = (r: unknown, k: string) => (r && typeof r === 'object' ? (r as Record<string, unknown>)[k] : undefined);
 
 export interface SyncDeps {
   db: Db;
@@ -24,10 +47,15 @@ export interface SyncDeps {
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
+    /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
+    refineStores?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
   };
-  invalidate: () => void;
+  /** Refresh the screens for what the run changed; not called when nothing did. */
+  invalidate: (changes: SyncChanges) => void;
+  /** Performance A: the planner's statistics after a run that brought rows in. */
+  optimize?: (db: Db) => Promise<unknown>;
 }
 
 // One bank step's status from its accounts: any ok → ok; else the first error, cap or throttle.
@@ -41,8 +69,9 @@ function bankStatus(r: SyncBankResult): StepStatus {
 
 /**
  * Phone spec §7: (1) close crossed cycles, (2) the banks, (3) receipts and (3b) mail when a later phase
- * provides them, (4) post-processing of the new rows, (5) alerts, (6) reschedule, (7) backup; then refresh
- * the screens and record the run. Every step is isolated; a second call while one runs returns at once.
+ * provides them, (4) post-processing of the new rows, (4b) the Jev store checks, (5) alerts, (6) reschedule,
+ * (7) backup; then refresh the screens and record the run. Every step is isolated; a second call while one runs
+ * returns at once.
  */
 export function createOrchestrator(deps: SyncDeps) {
   let running = false;
@@ -63,8 +92,12 @@ export function createOrchestrator(deps: SyncDeps) {
         return undefined;
       }
     };
+    const changes = noChanges();
     try {
-      await run('rollover', () => deps.steps.rolloverCyclesIfNeeded(db, deps.now()));
+      const rolled = await run('rollover', () => deps.steps.rolloverCyclesIfNeeded(db, deps.now()));
+      changes.cycles += num(field(rolled, 'closed'));
+      changes.transactions += num(field(rolled, 'linked'));
+      if (changes.cycles) changes.plan = true; // the budgets' medians
       let bank: SyncBankResult | undefined;
       const client = await deps.bankClient().catch(() => null);
       if (!client) steps.push({ name: 'bank', status: 'skipped' });
@@ -74,18 +107,39 @@ export function createOrchestrator(deps: SyncDeps) {
           const s = steps[steps.length - 1];
           s.status = bankStatus(bank);
           s.inserted = bank.newTransactionIds.length;
+          changes.transactions += bank.newTransactionIds.length;
+          if (s.status === 'ok') changes.accounts = true;
         }
       }
-      if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
+      if (deps.steps.syncReceipts) {
+        const r = await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
+        for (const v of r && typeof r === 'object' ? Object.values(r) : []) changes.receipts += num(field(v, 'inserted'));
+      }
       // The steps below (post-processing of the new bank rows, alerts, the screen refresh) wait for the mail step.
-      // Its Jev triage is bounded for that reason: triageBudgetMs (config/typesafe.json) plus the call in flight,
+      // Its Jev triage is bounded for that reason: triageBudgetMs (config/classifier.json) plus the call in flight,
       // and it stops after a few Jev failures in a row; the mail it did not reach waits for the next sync.
-      if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
-      await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
-      await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
+      if (deps.steps.syncMail) {
+        const m = await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
+        changes.tasks += num(field(m, 'tasks'));
+        changes.transactions += num(field(m, 'matched'));
+        if (num(field(m, 'stored')) || num(field(m, 'stale'))) changes.mail = true;
+      }
+      const ids = bank?.newTransactionIds ?? [];
+      const pp = await run('postProcess', () => deps.steps.postProcess(db, ids));
+      if (ids.length) {
+        changes.receipts += num(field(pp, 'receiptsLinked'));
+        changes.transactions += num(field(pp, 'purchasesMatched'));
+        const liab = field(pp, 'liabilities');
+        if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
+      }
+      if (deps.steps.refineStores) {
+        // Winkels: merged, named, labelled or excluded stores change the store screens (and the rows they group).
+        const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
+        if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
+      }
+      changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
-      await run('backup', () => deps.steps.maybeBackup(db, deps.now()));
-      deps.invalidate();
+      if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;
 
       const finishedAt = deps.now().toISOString();
       // §19: a typical run stays under 5 s; a slower one is worth a line in the log (Diagnose shows every run's time).
@@ -101,8 +155,14 @@ export function createOrchestrator(deps: SyncDeps) {
         }
       }
       // "Bijgewerkt": the banks answered, or (no bank connected) the whole run went through.
-      if (bankStep.status === 'ok' || (bankStep.status === 'skipped' && !failed)) await setSetting(db, 'lastSyncAt', finishedAt);
-      return { startedAt, finishedAt, steps };
+      if (bankStep.status === 'ok' || (bankStep.status === 'skipped' && !failed)) {
+        await setSetting(db, 'lastSyncAt', finishedAt);
+        changes.lastSync = true;
+      }
+      if (changes.transactions || changes.receipts || changes.cycles) await deps.optimize?.(db);
+      // Performance A: only what changed refreshes (DbGate maps the changes onto the query keys); nothing, nothing.
+      if (hasChanges(changes)) deps.invalidate(changes);
+      return { startedAt, finishedAt, steps, changes };
     } finally {
       running = false;
     }

@@ -19,7 +19,7 @@ export function PlanBudgets() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { data: model } = useBudgets();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
 
   if (!model) return null;
 

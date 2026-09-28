@@ -251,6 +251,43 @@
           </div>
         </div>
 
+        <!-- Winkels (stores spec §3.3): the owner's changes to a store, opened from the store's Manage list (demo: Albert
+             Heijn). Each is the owner's own and wins over the AI for good. Rename: the name the store is shown by (1–40
+             characters; Save waits for one). Merge: the other shops (searchable); choosing one asks "Merge <it> with <this
+             store>?" (the hidden step) and moves all its names and purchases here. Split: the names joined to this store,
+             ticked ones become their own shop again (Split waits for one tick). -->
+        <div class="sheet" id="sh-store-rename" hidden data-component="Sheet/StoreRename">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Rename</div>
+            <div class="field"><label>Name</label><label class="input"><input value="Albert Heijn" maxlength="40" translate="no" oninput="this.closest('.sheet').querySelector('.sticky .btn').disabled = !this.value.trim()"></label></div>
+            <div class="t-meta ink-2" style="margin-top:12px">Kompas keeps this name; the AI never replaces it.</div>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Name saved')">Save</button></div>
+        </div>
+
+        <div class="sheet" id="sh-store-merge" hidden data-component="Sheet/StoreMerge">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Merge with…</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Choose the shop that is the same. Its names and purchases move here.</div>
+            <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a shop"></label>
+            <div class="list" id="store-merge-list" style="margin-top:8px"></div>
+            <div id="store-merge-ask" hidden><p class="t-body" style="margin:16px 0 0">Merge Jumbo with Albert Heijn?</p></div>
+          </div>
+          <div class="sticky" id="store-merge-actions" hidden><div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Shops merged')">Merge</button><button class="btn secondary" onclick="storeMergeBack()">Cancel</button></div></div>
+        </div>
+
+        <div class="sheet" id="sh-store-split" hidden data-component="Sheet/StoreSplit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Split names</div>
+            <div class="t-meta ink-2" style="margin-top:4px">The names you tick become their own shop again.</div>
+            <div class="list" id="store-split-list" style="margin-top:8px"></div>
+          </div>
+          <div class="sticky"><button class="btn primary" id="store-split-go" disabled onclick="closeSheet();toast('Names split')">Split</button></div>
+        </div>
+
         <!-- Dialogs (destructive confirmations, consent) -->
         <!-- Side navigation (spec 2026-09-27 §2): opened by the menu button on the four tab roots; one row per
              src/navigation/features.ts entry, in its order. The current screen's row is aria-current (markMenu). -->
@@ -301,7 +338,7 @@
               <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Shopping</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows" hidden>
                 <button class="drawer-row" data-screen="lists" data-planned hidden><svg class="i"><use href="#i-list"/></svg><span class="lbl">Shopping list</span></button>
-                <button class="drawer-row" data-screen="stores" data-planned hidden><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
+                <button class="drawer-row" data-screen="stores" onclick="go('stores')"><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
                 <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Groceries</span></button>
                 <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wishlist</span></button>
               </div>

@@ -1,6 +1,6 @@
 import { textOf } from '@/integrations/model';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions, merchantRules } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
@@ -12,7 +12,7 @@ const reply = (rows: object[]) => (async () => ({ ok: true, status: 200, json: a
 
 async function setup(desc: string, key: string) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-01', amountCents: -1500, currency: 'EUR', descriptionRaw: desc, merchantKey: key, source: 'camt', dedupeHash: key, needsReview: 0, createdAt: 't' }]);
@@ -35,7 +35,8 @@ test('the schema accepts a taxonomy name or unknown and trims display names to 4
 
 test('a SEPA Incasso sample on a variable category loses 0.2 confidence: 0.8 becomes review', async () => {
   const db = await setup('SEPA Incasso algemeen doorlopend Naam: Fitness Vijf', 'name:FITNESS VIJF');
-  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'name:FITNESS VIJF', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
+  // A direct debit's "Naam:" line without a legal form may be a person's: the model sees the key as `ref:1`.
+  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'ref:1', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
   expect(r).toEqual({ rulesCreated: 0, needsReview: 1, skipped: null });
   const [tx] = await db.select().from(transactions);
   expect(tx.categoryId).toBeNull();

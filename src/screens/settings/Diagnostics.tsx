@@ -26,7 +26,7 @@ export function Diagnostics() {
   const demo = useSession((s) => s.demo);
   const set = useSession((s) => s.set);
   const { color, space, size } = useTheme();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const model = useDiagnostics();
   const notif = useNotificationDiagnostics();
   const { model: background, setEnabled: setBackground } = useBackgroundSync();

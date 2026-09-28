@@ -37,7 +37,7 @@ function ServerScreen() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
 
   return (
     <View testID="screen-settings-server" style={{ flex: 1, backgroundColor: color.paper }}>

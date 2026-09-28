@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { seedDemo } from '@/data/demo/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts, llmCalls } from '@/data/schema';
@@ -69,7 +69,8 @@ afterEach(() => { global.fetch = realFetch; });
 
 test('categorise', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   await setTaskConfig(db, 'categorise', CFG);
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const rows = [
@@ -85,7 +86,8 @@ test('categorise', async () => {
 
 test('itemKinds', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   await setTaskConfig(db, 'itemKinds', CFG);
   const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 747, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
   const names = ['AH HV MELK 1L', 'Doritos nacho', 'Bananen 1kg'];

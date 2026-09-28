@@ -1,14 +1,15 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, settings, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
-import { normaliseName } from '@/normalise/merchant';
+import { normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { recordVariant } from './stores';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
 import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
-import typesafe from '../../../config/typesafe.json';
+import { band } from '@/integrations/classifier';
 
 export interface LiabilityRow {
   id: number;
@@ -33,8 +34,8 @@ export interface Instalment { due: string; amountCents: number }
 const scheduleOf = (json: string | null): Instalment[] => (json ? (JSON.parse(json) as Instalment[]) : []);
 
 const needsBalanceKey = (id: number) => `liability.${id}.needsBalance`;
-// The act band of config/typesafe.json: an `llm` rule for Openstaand below it is only a suggestion.
-const LIABILITY_MIN_CONFIDENCE: number = typesafe.bands.act;
+// Below the categorise act band (config/classifier.json) an `llm` rule for Openstaand is only a suggestion.
+const confident = (c: number | null) => band('categorise', c ?? 0) === 'act';
 
 export async function listLiabilities(db: Db, now: Date = getClock()()): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
@@ -74,12 +75,18 @@ export async function liabilityForProvider(db: Db, provider: string, label: stri
   return row.id;
 }
 
+// Winkels (stores spec §2.1): the shop's spelling on a pay-later purchase, keyed like a bank row.
+async function recordBnplVariant(db: Db, merchant: string, day: string): Promise<void> {
+  if (merchant.trim()) await recordVariant(db, storeKeyForName(merchant), merchant, 'bnpl', day.slice(0, 10));
+}
+
 /** A purchase on the provider's account: its amount joins the balance; the schedule gives the next instalments. */
-export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null }, now: Date): Promise<number> {
+export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string }, now: Date): Promise<number> {
   const [p] = await db.insert(liabilityPurchases).values({
     liabilityId: i.liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
     remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(),
   }).returning({ id: liabilityPurchases.id });
+  await recordBnplVariant(db, i.merchant, i.purchasedAt ?? amsterdamDay(now));
   const [cur] = await db.select().from(liabilities).where(eq(liabilities.id, i.liabilityId));
   await db.update(liabilities).set({ currentBalanceCents: cur.currentBalanceCents + i.amountCents, openingBalanceCents: cur.openingBalanceCents + i.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, i.liabilityId));
   return p.id;
@@ -102,7 +109,7 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     .where(and(inArray(transactions.id, newTransactionIds), eq(categories.key, 'openstaand')));
   // Task 4b: an AI guess below the act band (Jev's pay-later check band) waits for the owner's confirmation
   // (changeCategory to Openstaand) before a liability and its balance question exist.
-  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || (r.ruleConfidence ?? 0) >= LIABILITY_MIN_CONFIDENCE;
+  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || confident(r.ruleConfidence);
   for (const t of rows.filter((r) => r.amountCents < 0 && confirmed(r)).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
     // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
     const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
@@ -161,6 +168,7 @@ async function recordPurchase(db: Db, liabilityId: number, i: { merchant: string
     liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.firstDue, instalments: PARTS[i.plan],
     remainingCents: i.amountCents, source: 'manual', categoryId: i.categoryId, createdAt: now.toISOString(),
   }).returning({ id: liabilityPurchases.id });
+  await recordBnplVariant(db, i.merchant, i.day);
   if (account) {
     const [tx] = await db.insert(transactions).values({
       accountId: account.id, bookingDate: i.day, valueDate: i.day, amountCents: -i.amountCents, currency: 'EUR', descriptionRaw: `${i.label} · ${i.merchant}`,
@@ -200,6 +208,27 @@ export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
  * instalments have no purchase behind them, one "<provider> (aankoop onbekend)" row with the `?` chip —
  * the e-mail that names the purchase arrives in Phase 6c.
  */
+/**
+ * Today's Openstaand bar: what is still owed per purchase — the purchases of the active liabilities with something left
+ * (remaining_cents > 0; the paid-off history stays on the Outstanding screen), newest first, then per liability whose
+ * payments the bank showed but whose purchase is unknown, its first payment. One statement.
+ */
+export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cents: number }[]> {
+  const rows = await db.values<[string, number]>(sql`
+    select name, cents from (
+      select 0 as grp, lp.merchant as name, lp.amount_cents as cents, lp.created_at as at, lp.id as id
+        from liability_purchases lp join liabilities l on l.id = lp.liability_id
+        where l.active = 1 and lp.remaining_cents > 0
+      union all
+      select 1, l.label || ' (purchase unknown)',
+          (select p.amount_cents from liability_payments p where p.liability_id = l.id order by p.date asc, p.id asc limit 1), '', l.id
+        from liabilities l
+        where l.active = 1 and exists (select 1 from liability_payments p where p.liability_id = l.id)
+          and not exists (select 1 from liability_purchases lp where lp.liability_id = l.id))
+    order by grp, at desc, case when grp = 0 then -id else id end`);
+  return (rows as unknown as [string, number][]).map(([name, cents]) => ({ name, cents: Math.abs(Number(cents)) }));
+}
+
 export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
   const purchases = await db

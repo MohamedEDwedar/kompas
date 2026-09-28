@@ -11,6 +11,8 @@ import { classifyItems } from '@/integrations/receipts/classify';
 import { validateReceipt } from '@/match/receiptValidate';
 import { matchReceipt, MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { amsterdamDay } from '@/lib/dates';
+import { storeKeyForName } from '@/normalise/merchant';
+import { linkAlias } from '@/services/stores/identity';
 import { log } from '@/lib/log';
 
 export type ScanStep = 'reading' | 'classifying' | 'linking';
@@ -62,7 +64,13 @@ export async function runReceiptPipeline(db: Db, images: CapturedImage[], now: D
   }
 
   onStep('linking');
-  const m = matchReceipt({ merchant: parsed.merchant, purchasedAt, totalCents: parsed.total_cents }, await listDebitsAround(db, purchasedAt, MATCH_WINDOW_DAYS), now);
-  if (m.transactionId != null) await linkReceipt(db, receiptId, m.transactionId, m.confidence);
+  const around = await listDebitsAround(db, purchasedAt, MATCH_WINDOW_DAYS);
+  const m = matchReceipt({ merchant: parsed.merchant, purchasedAt, totalCents: parsed.total_cents }, around, now);
+  if (m.transactionId != null) {
+    await linkReceipt(db, receiptId, m.transactionId, m.confidence);
+    // Winkels: a name-agreed link makes the receipt's key and the bank row's key one store.
+    const tx = around.find((c) => c.id === m.transactionId);
+    if (m.confidence === 1 && tx && parsed.merchant.trim()) await linkAlias(db, storeKeyForName(parsed.merchant), tx.merchantKey, now);
+  }
   return { receiptId, status, transactionId: m.transactionId };
 }

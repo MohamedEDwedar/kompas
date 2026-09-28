@@ -61,6 +61,24 @@
       "group": "Vandaag",
       "label": "To do — empty"
     },
+    "stores": {
+      "route": "/stores",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shops"
+    },
+    "stores-empty": {
+      "route": "/stores?state=empty",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shops — empty"
+    },
+    "store-detail": {
+      "route": "/stores/albert%20heijn",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shop detail"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",
@@ -420,6 +438,9 @@
     "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
     "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
     "sh-menu": { "route": "/?sheet=sh-menu", "status": "done", "label": "Menu" },
-    "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" }
+    "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" },
+    "sh-store-rename": { "route": "/?sheet=sh-store-rename", "status": "done", "label": "StoreRename" },
+    "sh-store-merge": { "route": "/?sheet=sh-store-merge", "status": "done", "label": "StoreMerge" },
+    "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" }
   }
 }

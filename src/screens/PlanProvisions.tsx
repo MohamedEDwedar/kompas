@@ -23,7 +23,7 @@ export function PlanProvisions() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space, size } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useProvisions();
 
   if (!model) return null;

@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { t, trStored } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { slugify } from '@/lib/slug';
@@ -12,6 +12,9 @@ import { paceStatus, type PaceStatus } from '@/engine/budget';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
+import { analyticsInput } from './analyticsInput';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface GroceriesRow {
   slug: string;
@@ -58,7 +61,7 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
     status: paceStatus(spentCents, limitCents, i.cycle),
     // slug is derived from the Dutch source name (never the translated one), so it stays stable across
     // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
-    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: trStored(s.name, i.lang), delta: trStored(s.delta, i.lang) })),
+    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: trStored(s.name, i.lang), delta: tr(s.delta, i.lang) })),
     // No receipt data at all (a real install before Phase 4's receipt analytics, EMPTY_ANALYTICS): nothing
     // is covered by a receipt, so coverage is 0 % and all of the period's spend is "zonder bon" — never
     // 100 % coverage of nothing.
@@ -73,13 +76,15 @@ export function useGroceries() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const client = useQueryClient();
   return useQuery({
-    queryKey: ['groceries', demo, state, lang],
+    queryKey: [qk.groceries, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GroceriesModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
+      const stored = await getSetting<number>(db, 'payday');
+      const cycle = cycleFor(stored ?? 1, now);
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo, input), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
       return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples };
     },
   });

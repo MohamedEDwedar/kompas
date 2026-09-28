@@ -6,6 +6,7 @@ import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { parseAmount } from '@/lib/parseAmount';
 import { prefillAmount } from '@/lib/money';
+import { resolveDigits } from '@/lib/format';
 import { t, localizeText } from '@/i18n';
 
 // prototype/parts/1-head.html:277-280 `.amount-input`: 64px row, paper bg, rule border, a 500/28px
@@ -20,6 +21,8 @@ export function textToCents(text: string, lang: Lang): number | null {
 
 export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string }) {
   const lang = useSession((s) => s.lang);
+  // Arabic-Indic digits take the Arabic display face (Fraunces has no Arabic-Indic figures), as Txt and MoneyText (review M4).
+  const arabDigits = useSession((s) => resolveDigits(lang, s.digits) === 'arab');
   const { color, radius } = useTheme();
   // initialText: a seed that is not valueCents with its cents (prototype/parts/5-sheets.html:20 Sheet/Check's `value="80"`
   // vs :56 Sheet/IncomeEdit's `value="3300,00"` — whole euros there, prefillAmount(…, { whole: true })), or text the owner
@@ -45,7 +48,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={label ?? t('amount', lang)}
         testID={testID && `${testID}-input`}
-        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600', 'display', true), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
+        style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600', 'display', !arabDigits), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
       />
     </View>
   );

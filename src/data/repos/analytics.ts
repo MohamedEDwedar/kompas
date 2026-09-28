@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { leakInputs } from './leaks';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
@@ -12,8 +12,8 @@ import { getSetting } from './settings';
 import type { LeakInput } from '@/engine/leaks';
 import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
-import { basketCompare, staples } from '@/engine/basket';
-import { listPricedLines, storeLabel } from './products';
+import { basketCompare, basketSince, staples } from '@/engine/basket';
+import { listStapleLines, storeLabel } from './products';
 
 // ponytail: the spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before
 // Phase 4 — in demo mode every function here returns a slice of the demo analytics module regardless of
@@ -67,44 +67,63 @@ const SPEND_KINDS = ['variable', 'fixed'] as const;
 const NOT_SPEND = 'openstaand';
 
 /** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
- *  spend transaction in them, each tagged with its cycle. One query per table, mapped here. */
-export async function loadAnalyticsInput(db: Db, cycle: Cycle): Promise<AnalyticsInput> {
-  const payday = await getSetting<number>(db, 'payday');
+ *  spend transaction in them, each tagged with its cycle. One query per table, mapped here.
+ *  Performance A: raw SQL read as value rows (drizzle's joined-row mapping cost more than the queries), receipts by a
+ *  range on purchased_at (receipts_purchased_at_idx) instead of substr(), and each row's cycle by binary search. */
+export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number | null): Promise<AnalyticsInput> {
+  const pd = payday === undefined ? await getSetting<number>(db, 'payday') : payday;
   const list = [{ start: cycle.start, end: cycle.end }];
   while (list.length < WINDOW) {
-    const prev = cycleContaining(payday, addDays(list[0].start, -1));
+    const prev = cycleContaining(pd, addDays(list[0].start, -1));
     list.unshift({ start: prev.start, end: prev.end });
   }
   const cycles = list.map((c, idx) => ({ idx, ...c }));
-  const idxOf = (d: string) => cycles.find((c) => d >= c.start && d <= c.end)?.idx ?? -1;
+  // The cycles are consecutive and ascending: the last one starting on or before `d` holds it (if it ends after it).
+  const idxOf = (d: string) => {
+    let lo = 0, hi = cycles.length - 1, at = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (cycles[mid].start <= d) { at = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return at >= 0 && d <= cycles[at].end ? at : -1;
+  };
   const from = cycles[0].start;
   const to = cycles[cycles.length - 1].end;
-  const day = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
 
-  const txRows = await db
-    .select({ date: transactions.bookingDate, amountCents: transactions.amountCents, receiptId: transactions.receiptId, categoryKey: categories.key, subcategoryId: transactions.subcategoryId, subName: subcategories.name, subDisc: subcategories.discretionary })
-    .from(transactions)
-    .innerJoin(categories, eq(categories.id, transactions.categoryId))
-    .leftJoin(subcategories, eq(subcategories.id, transactions.subcategoryId))
-    .where(and(gte(transactions.bookingDate, from), lte(transactions.bookingDate, to), inArray(categories.kind, [...SPEND_KINDS]), ne(categories.key, NOT_SPEND)));
-  const itemRows = await db
-    .select({ date: day, store: receipts.merchant, transactionId: receipts.transactionId, receiptId: receiptItems.receiptId, categoryKey: categories.key, subcategoryId: receiptItems.subcategoryId, subName: subcategories.name, subDisc: subcategories.discretionary, productId: receiptItems.productId, productName: products.canonicalName, lineTotalCents: receiptItems.lineTotalCents, quantityNorm: receiptItems.quantityNorm, unitNorm: receiptItems.unitNorm })
-    .from(receiptItems)
-    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
-    .innerJoin(subcategories, eq(subcategories.id, receiptItems.subcategoryId))
-    .innerJoin(categories, eq(categories.id, subcategories.categoryId))
-    .leftJoin(products, eq(products.id, receiptItems.productId))
-    .where(and(gte(day, from), lte(day, to)));
+  // The taxonomy and the products are small tables: read once and looked up here, so the two big reads below join
+  // nothing (four index lookups per receipt line were most of their cost).
+  const cats = new Map(((await db.values<[number, string, string]>(sql`select id, key, kind from categories`)) as unknown as [number, string, string][]).map(([id, key, kind]) => [id, { key, kind }]));
+  const subs = new Map(((await db.values<[number, string, number, number]>(sql`select id, name, discretionary, category_id from subcategories`)) as unknown as [number, string, number, number][])
+    .map(([id, name, disc, categoryId]) => [id, { name, discretionary: disc === 1, categoryKey: cats.get(categoryId)?.key }]));
+  const productNames = new Map(((await db.values<[number, string]>(sql`select id, canonical_name from products`)) as unknown as [number, string][]));
 
-  return {
-    cycles,
-    current: cycles.length - 1,
-    transactions: txRows.map((t) => ({ cycleIdx: idxOf(t.date), date: t.date, categoryKey: t.categoryKey, subcategoryId: t.subcategoryId, ...(t.subName != null && { subcategoryName: t.subName, discretionary: t.subDisc === 1 }), amountCents: t.amountCents, receiptId: t.receiptId })),
-    items: itemRows.map((l) => ({
-      cycleIdx: idxOf(l.date), date: l.date, store: l.store || null, categoryKey: l.categoryKey, subcategoryId: l.subcategoryId!, subcategoryName: l.subName, discretionary: l.subDisc === 1,
-      productId: l.productId, productName: l.productName, lineTotalCents: l.lineTotalCents, quantityNorm: l.quantityNorm, unitNorm: (l.unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId: l.receiptId, transactionId: l.transactionId,
-    })),
-  };
+  type TxV = [string, number, number | null, number, number | null];
+  const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id from transactions
+    where booking_date >= ${from} and booking_date <= ${to} and category_id is not null`)) as unknown as TxV[];
+  type ItemV = [string, string, number | null, number, number, number | null, number, number | null, string | null];
+  // purchased_at is a timestamp ('2026-09-12T17:41:00.000Z'): the cycle's days are [from, the day after `to`).
+  const itemRows = (await db.values<ItemV>(sql`select substr(r.purchased_at, 1, 10), r.merchant, r.transaction_id, ri.receipt_id, ri.subcategory_id, ri.product_id, ri.line_total_cents, ri.quantity_norm, ri.unit_norm
+    from receipts r join receipt_items ri on ri.receipt_id = r.id
+    where r.purchased_at >= ${from} and r.purchased_at < ${addDays(to, 1)} and ri.subcategory_id is not null`)) as unknown as ItemV[];
+
+  const spend = (c: { key: string; kind: string } | undefined) => !!c && (SPEND_KINDS as readonly string[]).includes(c.kind) && c.key !== NOT_SPEND;
+  const transactions: AnalyticsInput['transactions'] = [];
+  for (const [date, amountCents, receiptId, categoryId, subcategoryId] of txRows) {
+    const c = cats.get(categoryId);
+    if (!spend(c)) continue;
+    const sub = subcategoryId != null ? subs.get(subcategoryId) : undefined;
+    transactions.push({ cycleIdx: idxOf(date), date, categoryKey: c!.key, subcategoryId, subcategoryName: sub?.name, discretionary: sub ? sub.discretionary : undefined, amountCents, receiptId });
+  }
+  const items: AnalyticsInput['items'] = [];
+  for (const [date, store, transactionId, receiptId, subcategoryId, productId, lineTotalCents, quantityNorm, unitNorm] of itemRows) {
+    const sub = subs.get(subcategoryId);
+    if (!sub?.categoryKey) continue; // the joins this replaces were inner joins
+    items.push({
+      cycleIdx: idxOf(date), date, store: store || null, categoryKey: sub.categoryKey, subcategoryId, subcategoryName: sub.name, discretionary: sub.discretionary,
+      productId, productName: productId != null ? productNames.get(productId) ?? null : null, lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
+    });
+  }
+  return { cycles, current: cycles.length - 1, transactions, items };
 }
 
 // English-source strings in the source notation (the screens translate them): "+ € 6,10", "− € 4,20", "± 0", or "new" for a first buy.
@@ -116,15 +135,15 @@ const isNew = (i: AnalyticsInput, r: Ranked) => r.prevTotalCents === 0 && r.firs
 const deltaOf = (i: AnalyticsInput, r: Ranked | undefined) => (!r ? '± 0' : isNew(i, r) ? 'new' : delta(r.deltaPrevCents));
 const receiptsIn = (i: AnalyticsInput, match: (l: AnalyticsInput['items'][number]) => boolean) => new Set(i.items.filter((l) => l.cycleIdx === i.current && match(l)).map((l) => l.receiptId)).size;
 
-export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.subcats> {
+export async function getGroceriesTree(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<typeof demoAnalytics.subcats> {
   if (demo) return analyticsFor(demo).subcats;
-  return groceriesTreeOf(await loadAnalyticsInput(db, cycle));
+  return groceriesTreeOf(input ?? await loadAnalyticsInput(db, cycle));
 }
 
 /** Insights → Boodschappen: the tree and the "zonder bon" remainder from one load of the analytics input. */
-export async function getGroceries(db: Db, cycle: Cycle, demo: boolean): Promise<{ subcats: typeof demoAnalytics.subcats; withoutReceipt: { cents: number; pct: number } }> {
+export async function getGroceries(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ subcats: typeof demoAnalytics.subcats; withoutReceipt: { cents: number; pct: number } }> {
   if (demo) return { subcats: analyticsFor(demo).subcats, withoutReceipt: analyticsFor(demo).withoutReceipt };
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   return { subcats: groceriesTreeOf(i), withoutReceipt: withoutReceiptOf(i) };
 }
 
@@ -141,15 +160,17 @@ function groceriesTreeOf(i: AnalyticsInput): typeof demoAnalytics.subcats {
 /** Phase 9 (F27) Insights → Boodschappen "Mandje vergelijken": the staples basket per chain over 12 months. */
 export async function getBasket(db: Db, now: Date, demo: boolean): Promise<{ staples: number; rows: typeof demoAnalytics.basket }> {
   if (demo) return { staples: DEMO_STAPLES, rows: analyticsFor(demo).basket };
-  const lines = await listPricedLines(db, addDays(now.toISOString().slice(0, 10), -400));
+  // Performance A: the staples' lines of the last twelve months (basketCompare looks no further back), counted in SQL;
+  // it read every priced line of 400 days.
+  const lines = await listStapleLines(db, basketSince(now));
   return { staples: staples(lines, now).length, rows: basketCompare(lines, now).map((r) => ({ store: storeLabel(r.store), coverage: Math.round(r.coverage * 100), cents: r.totalCents })) };
 }
 // The prototype's own basket is the 30 staples of its intro.
 const DEMO_STAPLES = 30;
 
-export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean): Promise<{ cents: number; pct: number }> {
+export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ cents: number; pct: number }> {
   if (demo) return analyticsFor(demo).withoutReceipt;
-  return withoutReceiptOf(await loadAnalyticsInput(db, cycle));
+  return withoutReceiptOf(input ?? await loadAnalyticsInput(db, cycle));
 }
 
 function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
@@ -160,19 +181,19 @@ function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
 
 /** InsightsSubcategory's headline extras: receipts with this subcategory this cycle, and the median of the
  *  earlier cycles (null before there is any). */
-export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string, demo: boolean): Promise<{ visits: number; medianCents: number | null } | undefined> {
+export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string, demo: boolean, input?: AnalyticsInput): Promise<{ visits: number; medianCents: number | null } | undefined> {
   if (demo) {
     const name = analyticsFor(demo).subcats.find((s) => slugify(s.name) === subSlug)?.name;
     return name ? analyticsFor(demo).subcategoryExtras[name] : undefined;
   }
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   const row = ranked(i, 'subcategory', 'boodschappen', i.current).find((r) => r.key === subSlug);
   return { visits: receiptsIn(i, (l) => subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
 }
 
-export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle): Promise<typeof demoAnalytics.products> {
+export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle, input?: AnalyticsInput): Promise<typeof demoAnalytics.products> {
   if (demo || !cycle) return analyticsFor(demo).products;
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   return ranked(i, 'product', sub, i.current).map((r) => ({ name: r.label, buys: r.count, cents: r.totalCents, delta: deltaOf(i, r), trend: TREND[r.trend] }));
 }
 
@@ -186,9 +207,9 @@ const qtyNl = (q: number) => {
 };
 const pctNl = (p: number) => (Math.round(p) === 0 ? '± 0 %' : `${p > 0 ? '+' : '−'} ${Math.abs(Math.round(p))} %`);
 
-export async function getProduct(db: Db, sub: string, productName: string, demo: boolean, cycle?: Cycle): Promise<ProductDetail> {
+export async function getProduct(db: Db, sub: string, productName: string, demo: boolean, cycle?: Cycle, input?: AnalyticsInput): Promise<ProductDetail> {
   if (demo || !cycle) return analyticsFor(demo).product;
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   // A product not bought this cycle still has its page (from the previous cycle's ranking).
   const r = ranked(i, 'product', sub, i.current).find((x) => slugify(x.key) === slugify(productName))
     ?? ranked(i, 'product', sub, i.current - 1).find((x) => slugify(x.key) === slugify(productName));
@@ -227,10 +248,10 @@ export async function getProduct(db: Db, sub: string, productName: string, demo:
   };
 }
 
-export async function getMovers(db: Db, cycle: Cycle, demo: boolean): Promise<{ up: typeof demoAnalytics.moversUp; down: typeof demoAnalytics.moversDown }> {
+export async function getMovers(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ up: typeof demoAnalytics.moversUp; down: typeof demoAnalytics.moversDown }> {
   const a = analyticsFor(demo);
   if (demo) return { up: a.moversUp, down: a.moversDown };
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
   const catOf = new Map<string, string>();
   for (const l of i.items) {
@@ -248,9 +269,9 @@ export async function getMovers(db: Db, cycle: Cycle, demo: boolean): Promise<{ 
 
 /** Spend per category in the cycle to compare with: the previous one, the same one a year ago, or the
  *  median of the earlier cycles that have data (at most six). */
-export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'year' | 'median', demo: boolean): Promise<Record<string, number>> {
+export async function getComparison(db: Db, cycle: Cycle, mode: 'previous' | 'year' | 'median', demo: boolean, input?: AnalyticsInput): Promise<Record<string, number>> {
   if (demo) return analyticsFor(demo).prev;
-  const i = await loadAnalyticsInput(db, cycle);
+  const i = input ?? await loadAnalyticsInput(db, cycle);
   const start = dataStart(i);
   if (mode === 'previous') return i.current - 1 >= start ? totalsBy(i, 'category', null, i.current - 1) : {};
   if (mode === 'year') return i.current - 12 >= start ? totalsBy(i, 'category', null, i.current - 12) : {};
@@ -289,10 +310,10 @@ export async function getReceiptCount(db: Db, cycle: Cycle, demo: boolean): Prom
   if (demo) return RECEIPT_COUNT;
   // purchasedAt is a full timestamp (fixture.ts: "2026-09-12T17:41:00.000Z"); compare only its date part
   // against the cycle's date-only bounds — a plain lte would wrongly exclude the cycle's own end day.
-  const purchasedDate = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
+  // Performance A: as a range on the column itself (receipts_purchased_at_idx) — [start, the day after the end).
   const [row] = await db
     .select({ n: sql<number>`count(*)`.mapWith(Number) })
     .from(receipts)
-    .where(and(gte(purchasedDate, cycle.start), lte(purchasedDate, cycle.end)));
+    .where(and(gte(receipts.purchasedAt, cycle.start), lt(receipts.purchasedAt, addDays(cycle.end, 1))));
   return row?.n ?? 0;
 }

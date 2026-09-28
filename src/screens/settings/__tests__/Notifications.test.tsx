@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Notifications } from '../Notifications';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -62,7 +62,9 @@ test('renders the nine preview NotificationCards in the prototype order', async 
 test('toggling a kind persists the full kinds object under Phase 6a group keys', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Daily allowance'));
-  await waitFor(async () => expect(await getSetting(mockDb, 'notifications.kinds')).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: false, bank: true }));
+  // The write settles inside act (an async waitFor callback left an act scope open into the next test's render).
+  await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); });
+  expect(await getSetting(mockDb, 'notifications.kinds')).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: false, bank: true });
 });
 
 test('quiet hours row opens the quiet sheet', async () => {

@@ -6,7 +6,7 @@ import { upsertAccount, insertTransactions, recordSyncRun } from '../import';
 import { firstImportedAt, listUncategorised, setCategory } from '../transactions';
 import { accounts, syncRuns, transactions } from '@/data/schema';
 import { parseCamt, dedupeHash } from '@/integrations/camt/parser';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 
 const T = '2026-09-13T00:00:00.000Z';
 async function importedMonth() {
@@ -42,7 +42,7 @@ test('recordSyncRun writes the job, status and counts Diagnostics reads', async 
 
 test('listUncategorised skips own transfers and categorised rows; setCategory records source and prompt version', async () => {
   const { db, rows } = await importedMonth();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const { inserted } = await insertTransactions(db, rows);
   const open = await listUncategorised(db, inserted);
   expect(open.map((r) => r.merchantKey)).not.toContain('transfer:own');

@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { changeCategory, upsertRule } from '@/data/repos/rules';
 import { corrections, merchantRules, transactions } from '@/data/schema';
 
 async function twoLlmRows() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const row = (hash: string, source: 'llm' | 'manual' | null) => ({ accountId: acc, bookingDate: '2026-09-01', amountCents: -420, currency: 'EUR', descriptionRaw: 'BEA X', merchantKey: 'name:X', categoryId: source ? 1 : null, categorySource: source, source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });
   const { inserted } = await insertTransactions(db, [row('a', 'llm'), row('b', 'llm'), row('c', 'manual')]);

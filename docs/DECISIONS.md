@@ -815,6 +815,91 @@ Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the sa
 - **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
   (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).
 
+## 2026-09-28 — Winkels (every store, every source)
+
+Spec `docs/superpowers/specs/2026-09-27-stores-design.md`; plan `docs/superpowers/plans/2026-09-27-stores.md`.
+Details: `docs/stores.md` (Winkels), `docs/typesafe.md` (store questions).
+
+- **No preset names or starter rules** (owner request, 27 Sep). The display-name spellings in the normaliser and the
+  107 starter merchant rules are gone; every store is named and labelled from the owner's own payments, receipts
+  and mail (title case at once, then the categorise call's clean name and category, then Jev's best name and
+  label). The starter rules survive only as a test fixture (`src/data/__tests__/fixtures/merchant-rules.fixture.json`).
+- **The demo keeps explicit rules** for its made-up merchants, so the demo's figures and references did not move;
+  the Winkels screens show the prototype's eight made-up stores from `src/data/demo/stores.ts`.
+- **Jev store questions and bands.** Match (Noul per candidate pair, at most 60 a sync), payee type, best name and
+  best label (Choice), one request per kind per sync, each logged under its own task and grouped under "Shops" in
+  Diagnose. Act at 0.80 or more; a match from 0.50 to 0.80 is a Yes / No card on the store page; below 0.50
+  nothing. Payee type only excludes a store for person, bill or own money at 0.80 or more (a store is never hidden
+  on a guess). Without a key the rules stand.
+- **Merge and split precedence.** The owner's rename, category, merge, split and Yes / No are `manual`: a manual
+  rule, a manual alias, a manual "same" or "not the same" pair. `manual` always wins over `link` and `ai`; a split
+  (a manual "not the same") is never undone by a later link or an AI match at any confidence. Merge is refused into
+  its own store; split never takes the store's own key.
+- **Performance.** Each screen reads one query path, under 50 ms on the perf seed with a 300-purchase store: the
+  list hook about 13 ms (16 ms with a search), the store hook about 23 ms (medians of 7 runs). Both lists are virtualised with memoised
+  rows of one fixed height; the card is drawn once behind the rows; a store page draws at most 100 purchases a
+  month until "Show more". Writes refresh only `['stores']` and `['store', key]`.
+- **UI rulings made while building** (prototype first, no spec change needed):
+  - The store badge is the Avatar in the tile's 36 px box (`.avatar.store`), the first letter on the category colour.
+  - A store row's meta stays on one line (a fixed row height for the virtualised list); the Arabic count words
+    are short ("٤٨ شراءً · آخرها ١٢ سبتمبر") so the day fits.
+  - Store names are shown as the data has them: in Arabic a first-strong isolate keeps a Latin name ("bol.com",
+    "AH to go") in its own order, and composed sentences carry names the same way, so no pass touches their digits.
+  - "AI" stays "AI" in Arabic (as on the Settings hub), also in "AI 92 %".
+  - A refund row uses `fine`, as the spec asks (an incoming amount); the "not charged yet" chip is a plain chip.
+  - Winkels is a drawer destination with a back button to Today and Today active in the tab bar, like Te doen.
+  - A transaction's, receipt's or order's shop name opens its store only when the payee is a store by the list's
+    own rules (`storeOfKey`); cash, own money, income, bills and people stay plain text.
+  - Sheet/StoreMerge lists the other stores A–Z, at most 50 (the search narrows); Sheet/StoreSplit ticks with the
+    category picker's check mark (a row with `role="checkbox"`), not a new checkbox component; Save and Split wait
+    for input (`.btn:disabled`, a new Button state).
+  - Change category on a store opens the existing category sheet in a store mode: the store's rule becomes the
+    owner's and every key of the store follows (hand-set rows keep theirs); there is no "apply to earlier" switch.
+- **Dark references.** `stores` and `store-detail` join the dark capture list (`en-dark/`); like the others they are
+  checked by eye (or with `?theme=dark`), not by the visual test.
+
+## 2026-09-28 — One classifier layer; TypeSafe Jev behind an adapter
+
+Owner request: every classification rule in one place, and Jev replaceable by another classifier with one adapter
+and one config value. A restructure: what Jev receives and what the app does with its answers are unchanged.
+Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter's notes).
+
+- **One entry point.** `src/integrations/classifier/` (`classify`, `band`, `buildBatch`, `classifierReady`, the key
+  helpers, `runEval`). Call sites and questions files use its provider-neutral types (Choice / Score / yes-no
+  questions; `prompt`, `options`, `levels`, `yes` / `no`) and never a provider. `providers/jev.ts` is the only code that
+  knows Jev's endpoint, wire format and HTTP errors; `src/integrations/typesafe/` is gone.
+- **One config.** `config/classifier.json` replaces `config/typesafe.json`: `provider` (`typesafe-jev`), `displayName`
+  (`TypeSafe Jev`), the bands (act 0.80, ask 0.50, per-task overrides; the tone guard acts from 0.50, spec §3 M8), the
+  limits, and `providers.typesafe-jev` (endpoint, model, timeout, keyName). Every threshold goes through
+  `band(task, confidence)`; no call site writes one.
+- **Nothing on installed phones moves.** The key stays in `llm.key.typesafe`; a refusal stays `mailTriage.keyRefused`;
+  llm_calls keeps its task names and `provider = 'typesafe'`; prompt versions (`*.jev@vN`) are unchanged, and a test
+  holds the exact request per questions file as the old client sent it. Stored values such as `kind_source = 'jev'`
+  and the candidates' `jev` field are data and keep their names.
+- **Names in code.** `engineFor` returns `'classifier'` (was `'jev'`); `JEV_TASKS` → `CLASSIFIER_TASKS`; the
+  `jevFetch` options → `classifierFetch`. Errors are neutral: `ClassifierAuthError`, `ClassifierRateLimited`,
+  `ClassifierUnavailable`, `ClassifierInvalidRequest`, and `ClassifierBadReply` for a reply that is not JSON or does not
+  fit the questions (was a zod error). llm_calls error texts carry the new names (`ClassifierAuthError: typesafe 401`).
+- **529 stays a rate limit.** Jev's 529 (overloaded) is retried once and then stops the sync's triage, as before;
+  network errors, timeouts and other 5xx are `ClassifierUnavailable` and count toward `maxConsecutiveFailures`.
+- **A 401 is remembered by the layer** for every task (`classify` sets the refusal), not by each call site.
+- **Settings → AI** names the classifier from `displayName` through a `Fast sorting (VALUE)` rule
+  (`compose.ts fastSorting`); it reads "Fast sorting (TypeSafe Jev)" / "Snel sorteren (TypeSafe Jev)" /
+  "فرز سريع (TypeSafe Jev)" as before.
+- **The guard.** `src/integrations/classifier/__tests__/boundary.test.ts` fails when code outside `providers/`
+  (tests included) imports an adapter or the old client, names Jev's host, endpoint or yes/no primitive, or builds a
+  wire question object. Call-site tests speak the neutral types through the active provider's fake server
+  (`classifier/testing.ts`).
+- **Stores.** After main (Winkels, Performance A) merged in, `storeAi.ts` and `storeQuestions.ts` moved onto the layer:
+  neutral questions, `classify()` per kind, `band(<task>, …)` instead of `STORE_BANDS`, the same prompt versions
+  (`storeMatch@v1` …). `wireIdentity.test.ts` holds each store kind's request as the old client sent it for the
+  storeAi test fixture. The yes/no question's `yes` / `no` may now be structured (`{ what, examples }`), as the match
+  question's were on the wire.
+- **Transfer-named payees in categorise.** Winkels' `maySendName` now also guards categorise: a `name:` key whose rows
+  are all named by a transfer's or direct debit's "Naam:" line (`transferNamedKeys`) is treated like an `iban:` key.
+  On the classifier its name is sent only with a legal form (else the payee is withheld and the descriptions are
+  masked); on the model its key goes out as a `ref:<n>` alias. Prompt versions unchanged (the wording is the same).
+
 ## 2026-09-28 — The model layer
 
 Docs `docs/model.md`.
@@ -837,4 +922,5 @@ Docs `docs/model.md`.
   before. `tools/llm-eval.ts` now runs the layer's core (so it gets the app's one retry) instead of its own copy
   of the wire format.
 - **Checked text output.** `output: { text: schema }` validates plain text (a length limit, say) with the same one
-  retry; it is there for the store insight (`storeInsight`), migrated when the stores branch merges.
+  retry. The store insight (`storeInsight`, migrated when Winkels merged) keeps plain `'text'` and its own checks
+  (one sentence, 140 characters, known amounts), so it sends what it sent before and still never retries.

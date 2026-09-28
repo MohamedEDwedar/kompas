@@ -4,14 +4,15 @@ import { currentThreadId, listMessages } from '@/data/repos/chat';
 import { getSetting } from '@/data/repos/settings';
 import { llmCalls, wishlist } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
-import { JEV_TASKS } from '@/integrations/ai/route';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
+import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import { runChat, type ChatEvent, type ChatLlm } from '../chat';
 import { INTENT_TOOLS, INTENTS } from '../chatQuestions';
 import type { ToolCtx } from '../tools';
 import { textOf } from '@/integrations/model';
 
-// M9 (Jev everywhere, spec §3): Jev routes a chat question (intent Choice + "wants a change" Noul). At ≥ 0.80 the
+// M9 (Jev everywhere, spec §3): Jev routes a chat question (intent Choice + "wants a change" yes/no). At ≥ 0.80 the
 // matching read tool runs first and its result rides into the first model call; a write is never prefetched and still
 // asks the owner. No key, or Jev failing: the tool loop as today.
 let mockKey: string | null = 'ts-key';
@@ -30,14 +31,14 @@ const scripted = (steps: Awaited<ReturnType<ChatLlm>>[]): ChatLlm & { seen: Para
   let i = 0;
   return Object.assign(async (...a: Parameters<ChatLlm>) => { seen.push(structuredClone(a)); return steps[Math.min(i++, steps.length - 1)]; }, { seen });
 };
-const route = (intent: string, confidence: number, change = 0.05): Pick => (id) => (id === 'intent' ? { choice: intent, confidence } : id === 'wants_change' ? { noul: change } : undefined);
+const route = (intent: string, confidence: number, change = 0.05): Pick => (id) => (id === 'intent' ? { choice: intent, confidence } : id === 'wants_change' ? { yes: change } : undefined);
 const FITS = 'Past een aankoop van € 249 nog deze maand? Mail me op jan@example.com';
 
 test('"fits a € 249 purchase?" → the purchase check is prefetched into the first model call at ≥ 0.80', async () => {
   const llm = scripted([{ content: 'Ja, dat past.' }]);
   const events: ChatEvent[] = [];
   const sent: any[] = [];
-  expect(await runChat(db, FITS, { ctx, onEvent: (e) => events.push(e), llm, jevFetch: jevFetch(route('fits_purchase', 0.9), sent) })).toBe('Ja, dat past.');
+  expect(await runChat(db, FITS, { ctx, onEvent: (e) => events.push(e), llm, classifierFetch: classifierFetch(route('fits_purchase', 0.9), sent) })).toBe('Ja, dat past.');
   const [first] = llm.seen;
   const call = first[0].find((m) => m.role === 'assistant' && m.toolCalls);
   expect(call).toEqual(expect.objectContaining({ toolCalls: [{ id: 'prefetch_1', name: 'check_purchase', arguments: JSON.stringify({ amount_cents: 24900 }) }] }));
@@ -49,7 +50,7 @@ test('"fits a € 249 purchase?" → the purchase check is prefetched into the f
   // Jev sees the redacted question only.
   expect(sent[0].state).toEqual({ question: 'Past een aankoop van € 249 nog deze maand? Mail me op [email]' });
   expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['chatRouting', 'chatRouting.jev@v1']]);
-  expect(JEV_TASKS).toContain('chatRouting');
+  expect(CLASSIFIER_TASKS).toContain('chatRouting');
 });
 
 test.each([
@@ -58,7 +59,7 @@ test.each([
   [0.5, false],
 ] as const)('band edge %s: prefetched %s', async (confidence, prefetched) => {
   const llm = scripted([{ content: 'ok' }]);
-  await runChat(db, FITS, { ctx, onEvent: () => {}, llm, jevFetch: jevFetch(route('fits_purchase', confidence), []) });
+  await runChat(db, FITS, { ctx, onEvent: () => {}, llm, classifierFetch: classifierFetch(route('fits_purchase', confidence), []) });
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(prefetched);
 });
 
@@ -67,7 +68,7 @@ test('a question that wants a change prefetches nothing; the write still asks th
   const llm = scripted([add, { content: 'Niet toegevoegd.' }]);
   const events: ChatEvent[] = [];
   const before = (await db.select().from(wishlist)).length;
-  await runChat(db, 'zet een koptelefoon van € 249 op mijn lijst', { ctx, onEvent: (e) => { events.push(e); if (e.type === 'confirm') e.resolve(false); }, llm, jevFetch: jevFetch(route('fits_purchase', 0.95, 0.9), []) });
+  await runChat(db, 'zet een koptelefoon van € 249 op mijn lijst', { ctx, onEvent: (e) => { events.push(e); if (e.type === 'confirm') e.resolve(false); }, llm, classifierFetch: classifierFetch(route('fits_purchase', 0.95, 0.9), []) });
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
   expect(events.map((e) => e.type)).toContain('confirm');
   expect(await db.select().from(wishlist)).toHaveLength(before); // declined: nothing written
@@ -82,7 +83,7 @@ test('every intent maps to read tools only (writes are never prefetched)', () =>
 
 test('an intent without a read tool (app help, out of scope) prefetches nothing', async () => {
   const llm = scripted([{ content: 'ok' }]);
-  await runChat(db, 'hoe zet ik de donkere modus aan?', { ctx, onEvent: () => {}, llm, jevFetch: jevFetch(route('app_help', 0.95), []) });
+  await runChat(db, 'hoe zet ik de donkere modus aan?', { ctx, onEvent: () => {}, llm, classifierFetch: classifierFetch(route('app_help', 0.95), []) });
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
 });
 
@@ -91,18 +92,15 @@ describe('without Jev: the tool loop as today', () => {
   test('no key: no prefetch, nothing sent', async () => {
     mockKey = null;
     const llm = scripted([{ content: 'ok' }]);
-    await runChat(db, FITS, { ctx, onEvent: () => {}, llm, jevFetch: never });
+    await runChat(db, FITS, { ctx, onEvent: () => {}, llm, classifierFetch: never });
     expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
     expect(await db.select().from(llmCalls)).toEqual([]);
   });
 
   test.each(['network', 401] as const)('Jev %s: no prefetch', async (failure) => {
-    const f = (async () => {
-      if (failure === 'network') throw new Error('offline');
-      return { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) };
-    }) as unknown as typeof fetch;
+    const f = failingClassifierFetch(failure === 'network' ? 'network' : 'auth');
     const llm = scripted([{ content: 'ok' }]);
-    expect(await runChat(db, FITS, { ctx, onEvent: () => {}, llm, jevFetch: f })).toBe('ok');
+    expect(await runChat(db, FITS, { ctx, onEvent: () => {}, llm, classifierFetch: f })).toBe('ok');
     expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
   });

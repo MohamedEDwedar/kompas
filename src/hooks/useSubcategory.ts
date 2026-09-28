@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getGroceriesTree, getProducts, getSubcategoryExtras } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
@@ -11,6 +11,9 @@ import { resolveBySlug, slugify, titleFromSlug } from '@/lib/slug';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
+import { analyticsInput } from './analyticsInput';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface SubcategoryProductRow {
   slug: string;
@@ -62,7 +65,7 @@ export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryM
     metaLabel: shareOfParentVisits(row?.pct ?? 0, 'groceries', extra.visits, i.lang),
     deltaChip: vsPreviousPeriod(row?.delta ?? '± 0', i.lang),
     medianChip: extra.medianCents != null ? median6Periods(formatCents(extra.medianCents, { lang: i.lang, whole: true }), i.lang) : null,
-    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: trStored(p.delta, i.lang) })),
+    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: tr(p.delta, i.lang) })),
   };
 }
 
@@ -71,13 +74,16 @@ export function useSubcategory(subSlug: string) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
+  const client = useQueryClient();
   return useQuery({
-    queryKey: ['subcategory', demo, state, lang, subSlug],
+    queryKey: [qk.subcategory, demo, state, lang, subSlug], meta: FORMATTED,
     queryFn: async (): Promise<SubcategoryModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
-      const cycle = cycleFor(payday, now);
-      const [products, subcats, extra] = await Promise.all([getProducts(db, subSlug, demo, cycle), getGroceriesTree(db, cycle, demo), getSubcategoryExtras(db, cycle, subSlug, demo)]);
+      const stored = await getSetting<number>(db, 'payday');
+      const cycle = cycleFor(stored ?? 1, now);
+      // One load of the analytics input for the three reads below (it was loaded three times).
+      const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored });
+      const [products, subcats, extra] = await Promise.all([getProducts(db, subSlug, demo, cycle, input), getGroceriesTree(db, cycle, demo, input), getSubcategoryExtras(db, cycle, subSlug, demo, input)]);
       const subcatRow = resolveBySlug(subcats, subSlug);
       const sub = subcatRow?.name ?? titleFromSlug(subSlug);
       return buildSubcategory({ now, lang, cycle, products, subcatRow, extra }, sub);

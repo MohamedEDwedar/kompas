@@ -4,12 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { useSession } from '@/state/session';
 import { backupInstant, exportBackup, hasRememberedPassphrase, listBackups, pickFolder, type BackupEntry } from '@/services/backup/BackupService';
+import { invalidate, qk } from './queryKeys';
 
 // Settings → Back-up outside demo (Phase 1 Task 10). Backups are phone-only (§5.29): on web the list is empty
 // and nothing here is reached, because the web build only runs the demo.
 export function useBackupList(): BackupEntry[] | undefined {
   const demo = useSession((s) => s.demo);
-  return useQuery({ queryKey: ['backups'], enabled: !demo && Platform.OS !== 'web', queryFn: () => listBackups(getDb()) }).data;
+  return useQuery({ queryKey: [qk.backups], enabled: !demo && Platform.OS !== 'web', queryFn: () => listBackups(getDb()) }).data;
 }
 
 export type BackupNow = { made: { bytes: number } } | { needsPassphrase: true };
@@ -17,8 +18,7 @@ export type BackupNow = { made: { bytes: number } } | { needsPassphrase: true };
 export function useBackupActions() {
   const client = useQueryClient();
   const refresh = async () => {
-    await client.invalidateQueries({ queryKey: ['settings-snapshot'] });
-    await client.invalidateQueries({ queryKey: ['backups'] });
+    await invalidate(client, 'backup');
   };
   return {
     async chooseFolder(): Promise<void> {

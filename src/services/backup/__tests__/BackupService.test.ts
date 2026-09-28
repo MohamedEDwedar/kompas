@@ -254,14 +254,15 @@ describe('automatic backup', () => {
   });
 });
 
-test('restore writes only plain receipts/<file> names; a path that climbs out or into a folder is skipped', async () => {
+// The camera stores photos as receipts/<year>/<uuid>.jpg (capture.ts); older ones sit directly under receipts/.
+test('restore writes receipts/<file> and receipts/<year>/<file>; a path that climbs out or into any other folder is skipped', async () => {
   const { raw, db } = await ready();
   const dbBytes = new Uint8Array(raw.serialize());
   const one = new Uint8Array([7]);
-  const files = [{ path: 'db', bytes: dbBytes }, ...['receipts/ok.jpg', 'receipts/../kompas.db', 'receipts/sub/x.jpg', 'receipts/..', 'receipts/', 'receipts\\..\\y.jpg'].map((path) => ({ path, bytes: one }))];
+  const files = [{ path: 'db', bytes: dbBytes }, ...['receipts/ok.jpg', 'receipts/2026/a1b2.jpg', 'receipts/2026/a1b2-2.jpg', 'receipts/../kompas.db', 'receipts/sub/x.jpg', 'receipts/2026/../x.jpg', 'receipts/2026/sub/x.jpg', 'receipts/2026/..', 'receipts/..', 'receipts/', 'receipts\\..\\y.jpg'].map((path) => ({ path, bytes: one }))];
   mockFolder.set('t.enc', { bytes: encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
   await restoreBackup(db, 'mem://t.enc', 'pw');
-  expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg']);
+  expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg', 'receipts/2026/a1b2.jpg', 'receipts/2026/a1b2-2.jpg']);
 });
 
 // Settings keyed by a mailbox id (`mail.discoveredAt.<id>`, `mail.accountKind.<id>`) belong to the mailboxes the scrub

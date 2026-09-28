@@ -34,7 +34,8 @@ export function PlanConfirm() {
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const { data: model } = useConfirmQueue();
-  const { openSheet, showToast: toast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);
   const confirmMut = useConfirmCandidate();

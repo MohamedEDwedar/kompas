@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { runEval, type EvalResult } from '@/integrations/llm/eval';
 import { getTaskConfig, ModelError, type ModelErrorCode } from '@/integrations/model';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
 export type AiTestState =
   | { state: 'running' }
@@ -13,7 +14,7 @@ export type AiTestState =
 export function useAiTest(): AiTestState {
   const demo = useSession((s) => s.demo);
   const q = useQuery({
-    queryKey: ['ai-test'],
+    queryKey: [qk.aiTest],
     enabled: !demo,
     gcTime: 0,
     retry: 0,

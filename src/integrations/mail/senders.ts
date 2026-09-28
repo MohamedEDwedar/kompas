@@ -1,13 +1,12 @@
 import type { Db } from '@/data/db';
 import { listSenders, setSenderStatus, upsertSender } from '@/data/repos/mail';
-import { getSetting, setSetting } from '@/data/repos/settings';
-import { engineFor, jevKey } from '@/integrations/ai/route';
-import { buildBatch } from '@/integrations/typesafe/batch';
-import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
+import { getSetting } from '@/data/repos/settings';
+import { engineFor } from '@/integrations/ai/route';
+import { band, buildBatch, classify, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
 import { redact } from './redact';
-import { BAND_ACT, BAND_CHECK, KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
+import { KIND_HINTS, kindHintQuestion, SENDER_DISCOVERY_VERSION, SUBJECTS_SHOWN, transactionalQuestion } from './senderQuestions';
 import type { MailHeader, MailProvider } from './types';
 
 // Phase 6c Task 4 (phone spec §25.3): which senders Kompas reads. Seeded with Dutch shops, BNPL providers and
@@ -56,14 +55,12 @@ export const SENDER_TASK = 'senderDiscovery';
 const domainOf = (address: string) => (address.split('@')[1] ?? '').toLowerCase();
 
 /**
- * M6 (Jev everywhere): the keyword candidates judged from their headers — one fan-out request with a Noul
- * (transactional?) and a Choice (which kind) per sender. Kept from BAND_CHECK, the kindHint from BAND_ACT. null when
- * not asked (mail check off, no key) or on a failure: the keyword rules decide alone.
+ * M6 (Jev everywhere): the keyword candidates judged from their headers — one fan-out request with a yes/no
+ * (transactional?) and a Choice (which kind) per sender. Kept from the ask band, the kindHint from the act band. null
+ * when not asked (mail check off, no key) or on a failure: the keyword rules decide alone.
  */
 async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: typeof fetch): Promise<Map<string, { keep: boolean; kindHint: string | null }> | null> {
-  if (!groups.length || !(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, SENDER_TASK)) !== 'jev') return null;
-  const key = await jevKey(db);
-  if (!key) return null;
+  if (!groups.length || !(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, SENDER_TASK)) !== 'classifier') return null;
   const items = groups.map((g) => ({
     g,
     state: { domain: domainOf(g.proposal.addressPattern), name: g.proposal.displayName, subjects: g.headers.slice(0, SUBJECTS_SHOWN).map((h) => redact(h.subject)) },
@@ -72,17 +69,16 @@ async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: t
   const pathOf = (_: unknown, i: number) => `s${i}`;
   const answers: Record<string, Answer> = {};
   try {
-    for (const req of buildBatch(items, pathOf)) Object.assign(answers, await systemOne(db, key, req, f, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION }));
+    for (const req of buildBatch(items, pathOf)) Object.assign(answers, await classify(db, { task: SENDER_TASK, promptVersion: SENDER_DISCOVERY_VERSION, ...req }, { fetch: f }));
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('senderDiscovery: jev failed', String(e).slice(0, 120));
     return null;
   }
   return new Map(items.map((it, i) => {
-    const yes = (answers[pathOf(null, i)] as Extract<Answer, { type: 'noul' }> | undefined)?.noul ?? 0;
-    const kind = answers[`${pathOf(null, i)}_kind`] as Extract<Answer, { type: 'choice' }> | undefined;
-    const kindHint = kind && kind.confidence >= BAND_ACT && (KIND_HINTS as readonly string[]).includes(kind.choice) ? kind.choice : null;
-    return [it.g.proposal.addressPattern, { keep: yes >= BAND_CHECK, kindHint }];
+    const yes = (answers[pathOf(null, i)] as YesNoAnswer | undefined)?.yes ?? 0;
+    const kind = answers[`${pathOf(null, i)}_kind`] as ChoiceAnswer | undefined;
+    const kindHint = kind && band(SENDER_TASK, kind.confidence) === 'act' && (KIND_HINTS as readonly string[]).includes(kind.choice) ? kind.choice : null;
+    return [it.g.proposal.addressPattern, { keep: band(SENDER_TASK, yes) !== 'ignore', kindHint }];
   }));
 }
 
@@ -95,13 +91,13 @@ export async function seedSenders(db: Db, accountId: number): Promise<void> {
  * Headers only; returns how many new senders were proposed. The mailbox's own address is never proposed. M6: with the
  * mail check on and a key, Jev drops the keyword candidates that are not transactional and names their kind.
  */
-export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string, ownAddress?: string, opts: { jevFetch?: typeof fetch } = {}): Promise<number> {
+export async function discoverSenders(db: Db, provider: MailProvider, token: string, accountId: number, since: string, ownAddress?: string, opts: { classifierFetch?: typeof fetch } = {}): Promise<number> {
   const known = (await listSenders(db)).map((s) => s.addressPattern);
   if (ownAddress) known.push(ownAddress.toLowerCase());
   const headers = await provider.listHeaders(token, { since, subjectKeywords: DISCOVERY_KEYWORDS, max: 300 });
   const now = new Date().toISOString();
   const groups = groupsFrom(headers, known);
-  const judged = await judgeWithJev(db, groups, opts.jevFetch);
+  const judged = await judgeWithJev(db, groups, opts.classifierFetch);
   let n = 0;
   for (const { proposal: p } of groups) {
     const j = judged?.get(p.addressPattern);

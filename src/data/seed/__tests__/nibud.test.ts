@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import nibud from '../../../../config/nibud.json';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { budgets, categories } from '@/data/schema';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { setSetting } from '@/data/repos/settings';
@@ -16,7 +16,7 @@ test('every household lists every variable category; the prototype amounts are t
 
 test('seeding is idempotent, and budgets read their Nibud line from the household type', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   expect(await seedReferenceBudgets(db, 'single')).toEqual({ inserted: 4, updated: 0 });
   expect(await seedReferenceBudgets(db, 'single')).toEqual({ inserted: 0, updated: 4 });
   const [ah] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen'));

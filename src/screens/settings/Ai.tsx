@@ -17,15 +17,18 @@ import { useSmartAssistant } from '@/hooks/useSmartAssistant';
 import { useTriageSettings } from '@/hooks/useTriageSettings';
 import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
+import { fastSorting } from '@/i18n/compose';
+import { classifierName } from '@/integrations/classifier';
 
-// prototype/parts/4-insights-settings.html Screen/SettingsAI (Task 4b): two AI choices. "Snel sorteren" (TypeSafe
-// Jev) classifies; "Slimme assistent" (the owner's model, `ai.default` via ProviderPicker) does everything else.
+// prototype/parts/4-insights-settings.html Screen/SettingsAI (Task 4b): two AI choices. "Snel sorteren" (the
+// classifier, named by config/classifier.json `displayName`: TypeSafe Jev) classifies; "Slimme assistent" (the owner's model, `ai.default` via ProviderPicker) does everything else.
 // The per-task and per-provider choices stay in the backend without UI.
 export function Ai() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const triage = useTriageSettings();
   const model = useSmartAssistant();
   // A pasted text that is not a key: nothing is stored and the section says so, until the next paste.
@@ -59,9 +62,9 @@ export function Ai() {
           {t('typesafe-receives-shop-and-item-names-and-cleane', lang)}
         </Txt>
 
-        {/* Snel sorteren (mail triage spec §3.3, Task 4b): the TypeSafe Jev key, the opt-in mail check (disabled
+        {/* Snel sorteren (mail triage spec §3.3, Task 4b): the classifier's key, the opt-in mail check (disabled
             without a key) and a one-call connection test. The demo has no key. */}
-        <SectionHeader title={t('fast-sorting-typesafe-jev', lang)} />
+        <SectionHeader title={fastSorting(classifierName(), lang)} />
         <List card>
           <ListRow
             title={t('key', lang)}

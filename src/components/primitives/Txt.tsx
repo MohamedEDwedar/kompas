@@ -2,17 +2,17 @@ import { StyleSheet, Text, type TextStyle, type TextProps, type StyleProp } from
 import { Children, type ReactNode } from 'react';
 import { isolateAmounts } from '@/i18n';
 import { useTheme, fontFamily } from '@/lib/theme';
+import { useShallow } from 'zustand/react/shallow';
 import { useSession } from '@/state/session';
 import { resolveDigits } from '@/lib/format';
 import { text } from '@theme';
 
 export interface TxtProps extends Omit<TextProps, 'style'> { style?: keyof typeof text; color?: string; weight?: '400' | '500' | '600' | '700'; numeric?: boolean; textStyle?: StyleProp<TextStyle>; children?: ReactNode }
 export function Txt({ style = 'body', color, weight, numeric, textStyle, children, ...rest }: TxtProps) {
-  const lang = useSession((s) => s.lang);
   // Arabic-Indic digits (Arabic's default, Settings → Language & theme) are drawn in the Arabic UI face: Fraunces has no
   // Arabic-Indic figures. The digits themselves come from the formatters and the i18n layer (src/lib/format.ts), never
-  // from here: Txt shows its text as given.
-  const arabDigits = useSession((s) => resolveDigits(lang, s.digits) === 'arab');
+  // from here: Txt shows its text as given. Performance A: one subscription for both (every text on screen has it).
+  const [lang, arabDigits] = useSession(useShallow((s) => [s.lang, resolveDigits(s.lang, s.digits) === 'arab'] as const));
   const { color: c } = useTheme();
   const t = text[style];
   const w = weight ?? t.fontWeight;

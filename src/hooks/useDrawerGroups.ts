@@ -5,6 +5,7 @@ import { log } from '@/lib/log';
 import { GROUP_DEFAULT_OPEN, GROUP_ORDER, type FeatureGroup } from '@/navigation/features';
 import { useSession } from '@/state/session';
 import { useDemoDrawerGroups } from '@/state/drawerGroups';
+import { qk } from './queryKeys';
 
 export const DRAWER_GROUPS_SETTING = 'drawer.groups';
 
@@ -23,7 +24,7 @@ export function useDrawerGroups(): { saved: FeatureGroup[]; ready: boolean; save
   const demo = useSession((s) => s.demo);
   const demoOpen = useDemoDrawerGroups((s) => s.open);
   const client = useQueryClient();
-  const queryKey = ['drawer-groups', demo];
+  const queryKey = [qk.drawerGroups, demo];
   // Only this hook writes the setting (and updates the cache when it does), so what was read once stays true.
   const q = useQuery({ queryKey, enabled: !demo, staleTime: Infinity, gcTime: Infinity, queryFn: async () => parseDrawerGroups(await getSetting<unknown>(getDb(), DRAWER_GROUPS_SETTING)) });
   if (demo) return { saved: demoOpen ?? GROUP_DEFAULT_OPEN, ready: true, save: (open) => useDemoDrawerGroups.setState({ open }) };

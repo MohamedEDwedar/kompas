@@ -35,7 +35,8 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const amountText = amountTextProp ?? (demo ? prefillAmount(8000, { lang, whole: true }) : '');
-  const { closeSheet, openSheet } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const openSheet = useOverlay((s) => s.openSheet);
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const { data: model } = useToday();

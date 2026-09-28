@@ -5,14 +5,18 @@ import { AppState, Platform, Text } from 'react-native';
 import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { runAppSync, setSyncInvalidate } from '@/services/sync/appSync';
 import { isDemoState } from '@/data/demo/states';
 import { log } from '@/lib/log';
 import { useOverlay, sheetIdFromPrototype } from '@/state/overlay';
+import { invalidate, invalidateForSync } from '@/hooks/queryKeys';
 
 export function DbGate({ children }: PropsWithChildren) {
-  const { demo, state, demoKnown } = useSession();
+  // Performance A: three fields, not the whole session (a language or theme change must not re-render the gate).
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const demoKnown = useSession((s) => s.demoKnown);
   const demoState = isDemoState(state) ? state : null;
   const { ready, error } = useDbReady();
   const client = useQueryClient();
@@ -49,7 +53,8 @@ export function DbGate({ children }: PropsWithChildren) {
     return () => { cancelled = true; };
   }, [demo, demoKnown, ready, demoState, key, client]);
 
-  // Phase 1: a real database gets the seed taxonomy and merchant rules (idempotent, missing keys only). It
+  // Phase 1: a real database gets the seed taxonomy (idempotent, missing keys only; no merchant rules since the
+  // stores plan: they are learned from the owner's data). It
   // runs in the background — the rows are reference data, nothing is lost by rendering first — and the
   // cached queries refetch once it lands so category lists pick the new rows up.
   // Phase 5: then a sync (phone spec §7: cycle rollover, the banks, post-processing, alerts, backup), again
@@ -57,10 +62,11 @@ export function DbGate({ children }: PropsWithChildren) {
   // Never blocks rendering.
   useEffect(() => {
     if (!demoKnown || demo || !ready) return;
-    setSyncInvalidate(() => { void client.invalidateQueries(); });
+    // Performance A: a sync refreshes only the queries reading what it changed, and nothing when nothing did.
+    setSyncInvalidate((changes) => { void invalidateForSync(client, changes); });
     const sync = (trigger: 'open' | 'foreground') => runAppSync(trigger).catch((e) => log.error('sync', String(e)));
-    seedTaxonomyAndRules(getDb())
-      .then((n) => { if (n.categories || n.rules) client.invalidateQueries(); })
+    seedTaxonomy(getDb())
+      .then((n) => { if (n.categories) void invalidate(client, 'categorySeed'); })
       .catch((e) => log.error('seedTaxonomy', String(e)))
       .then(() => sync('open'));
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void sync('foreground'); });

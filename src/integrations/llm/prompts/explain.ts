@@ -3,7 +3,7 @@ import type { Digits, Lang } from '@/state/session';
 
 // Phase 8 (phone spec §11.7, build spec §27.7): the plan generator's explanation object → a few plain sentences.
 // v2 (English first): the example amount is in the owner's own notation, as the input writes it (explainPlan.ts).
-export const EXPLAIN_PROMPT_VERSION = 'explain@v2';
+export const EXPLAIN_PROMPT_VERSION = 'explain@v3';
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
 
 export function explainPrompt(lang: Lang, digits?: Digits): string {

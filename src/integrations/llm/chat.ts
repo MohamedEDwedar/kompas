@@ -29,7 +29,7 @@ export const chatLlm = (db: Db): ChatLlm => async (messages, tools) => {
   return { content: r.text, toolCalls: r.toolCalls };
 };
 
-export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; jevFetch?: typeof fetch }): Promise<string> {
+export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; classifierFetch?: typeof fetch }): Promise<string> {
   const { ctx, onEvent } = opts;
   const llm = opts.llm ?? chatLlm(db);
   const threadId = await currentThreadId(db, ctx.now);
@@ -39,7 +39,7 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   const tools = toolSpecs();
   // M9 (Jev everywhere): with a TypeSafe key, the read tools the question clearly needs run before the first model
   // call, as if the model had asked for them (shown and kept like any tool call). Never a write.
-  const prefetch = (await routeChat(db, question, { jevFetch: opts.jevFetch })).filter((p) => !registry.get(p.name)?.write);
+  const prefetch = (await routeChat(db, question, { classifierFetch: opts.classifierFetch })).filter((p) => !registry.get(p.name)?.write);
   if (prefetch.length) {
     const calls = prefetch.map((p, i) => ({ id: `prefetch_${i + 1}`, name: p.name, arguments: p.arguments }));
     messages.push(assistant('', calls));
@@ -113,6 +113,7 @@ const NOUNS: Record<string, string> = {
   get_liabilities: 'outstanding', get_contracts: 'contracts', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
   compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipt-coverage', get_health_score: 'health',
   simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishlist', log_cash: 'cash', acknowledge_alert: 'notifications',
+  store_spend: 'shops',
 };
 // Mid-sentence nouns start lower case, except a name (Nibud).
 const KEEP_CASE = new Set(['nibud-reference']);

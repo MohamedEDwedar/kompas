@@ -20,7 +20,7 @@ export function PlanGoals() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, category, radius, space } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useGoals();
 
   if (!model) return null;

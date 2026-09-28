@@ -25,7 +25,9 @@ import { log } from '@/lib/log';
 // display name still shows via the API-key field label below, same as the prototype.
 export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['tasks'][number]['key'] | 'default' } = {}) {
   const lang = useSession((s) => s.lang);
-  const { closeSheet, openSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   // Only the task labels and the provider presets (config/providers.json) are read here — neither is demo data.
   const { tasks, providers } = aiSettingsModel(lang);
   const title = task === 'default' ? t('smart-assistant', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('smart-assistant', lang);

@@ -1,3 +1,4 @@
+import { Animated } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { BackHandler, StyleSheet } from 'react-native';
 import { NavDrawer } from '../NavDrawer';
@@ -156,12 +157,12 @@ test('a collapsed group shows the sum of its rows\' counts next to its title', a
   expect(r.queryByTestId('drawer-group-badge-plan')).toBeNull();
 });
 
-test('planned rows (a screen a later plan builds) are not rendered', async () => {
+test('planned rows (a screen a later plan builds) are not rendered; Winkels is built (stores Task 7)', async () => {
   mockSaved = ['shopping'];
   const r = await renderDrawer();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'groceries', 'wishlist', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'stores', 'groceries', 'wishlist', 'settings']);
   expect(r.queryByTestId('drawer-row-lists')).toBeNull();
-  expect(r.queryByTestId('drawer-row-stores')).toBeNull();
+  expect(r.getByTestId('drawer-row-stores')).toHaveTextContent('Winkels');
 });
 
 test('a malformed saved value falls back to the default groups', async () => {
@@ -296,24 +297,22 @@ test('the chevron: toward the end while closed, down while open; mirrored in Ara
 // 1-head.html `.drawer .drawer-group-title .chev{transition:transform var(--dur-row)}`: the quarter turn eases over
 // dur.row (180 ms); with reduced motion (every --dur-* 0) it jumps.
 const chevDeg = (r: R, g: string) => parseFloat(String((chevTransform(r, g) as { rotate?: string }[]).find((x) => x.rotate)?.rotate));
+// Performance A: the turn runs on the native driver (off the JS thread): the frames happen natively, so the test reads
+// the animation each press starts rather than JS-side values.
 test('the chevron turns over dur.row when its group opens and closes', async () => {
   const r = await renderDrawer();
+  const timing = jest.spyOn(Animated, 'timing');
   jest.useFakeTimers();
   try {
     expect(chevDeg(r, 'plan')).toBe(0);
     await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
-    await act(async () => { jest.advanceTimersByTime(90); });
-    const mid = chevDeg(r, 'plan');
-    expect(mid).toBeGreaterThan(0);
-    expect(mid).toBeLessThan(90);
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(chevDeg(r, 'plan')).toBe(90);
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 180, useNativeDriver: true }));
+    await act(async () => { jest.advanceTimersByTime(300); });
     await act(async () => { fireEvent.press(r.getByTestId('drawer-group-plan')); });
-    await act(async () => { jest.advanceTimersByTime(90); });
-    expect(chevDeg(r, 'plan')).toBeGreaterThan(0);
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(chevDeg(r, 'plan')).toBe(0);
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 180, useNativeDriver: true }));
+    expect(timing).toHaveBeenCalledTimes(2);
   } finally {
+    timing.mockRestore();
     jest.useRealTimers();
   }
 });

@@ -20,19 +20,43 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 }
 
-/** A subcategory's key: its name as the route slug ("Snacks & zoet" → "snacks-zoet"). */
-export const subKey = slugify;
+/** A subcategory's key: its name as the route slug ("Snacks & zoet" → "snacks-zoet"). Performance A: every receipt
+ *  line asks for it, so the slug of each name is made once. */
+const slugs = new Map<string, string>();
+export function subKey(name: string): string {
+  let k = slugs.get(name);
+  if (k === undefined) {
+    if (slugs.size > 5000) slugs.clear();
+    k = slugify(name);
+    slugs.set(name, k);
+  }
+  return k;
+}
 
 /** The first cycle with any data: earlier cycles are not history (a new install has no zero-spend past). */
 export function dataStart(i: AnalyticsInput): number {
-  const all = [...i.items.map((l) => l.cycleIdx), ...i.transactions.map((t) => t.cycleIdx)];
-  return all.length ? Math.min(...all) : i.current;
+  let min = Infinity;
+  for (const l of i.items) if (l.cycleIdx < min) min = l.cycleIdx;
+  for (const t of i.transactions) if (t.cycleIdx < min) min = t.cycleIdx;
+  return min === Infinity ? i.current : min;
 }
 
 // One spend row per level: a transaction (category, or its own subcategory) or a receipt line.
 interface Row { cycleIdx: number; date: string; key: string; label: string; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
 
+// Performance A: one input serves many calls (a screen ranks, compares and reads patterns from the same load), so the
+// rows of each level are made once per input.
+const rowCache = new WeakMap<AnalyticsInput, Map<string, Row[]>>();
 function rowsOf(i: AnalyticsInput, level: Level, parentKey: string | null): Row[] {
+  let byInput = rowCache.get(i);
+  if (!byInput) rowCache.set(i, (byInput = new Map()));
+  const key = `${level}\u0000${parentKey ?? ''}`;
+  let rows = byInput.get(key);
+  if (!rows) byInput.set(key, (rows = buildRows(i, level, parentKey)));
+  return rows;
+}
+
+function buildRows(i: AnalyticsInput, level: Level, parentKey: string | null): Row[] {
   if (level === 'category') {
     return i.transactions.map((t) => ({ cycleIdx: t.cycleIdx, date: t.date, key: t.categoryKey, label: t.categoryKey, cents: -t.amountCents, qty: null, unit: null, store: null, receiptId: t.receiptId, discretionary: false }));
   }
@@ -57,13 +81,34 @@ function unitPrice(rows: Row[]): { cents: number | null; unit: string | null } {
   return { cents: Math.round(q.reduce((a, r) => a + r.cents, 0) / qty), unit: q[0].unit };
 }
 
-function stats(rows: Row[], key: string, cycleIdx: number, start: number): Ranked {
-  const mine = rows.filter((r) => r.key === key);
+// Performance A: the rows grouped by key once (with each key's total per cycle), instead of filtering every row
+// again for every key — ranked() over 240 products read the 3 600 lines 240 times, each a dozen times over.
+interface Group { rows: Row[]; byCycle: Map<number, number> }
+function groupRows(rows: Row[]): Map<string, Group> {
+  const out = new Map<string, Group>();
+  for (const r of rows) {
+    let g = out.get(r.key);
+    if (!g) out.set(r.key, (g = { rows: [], byCycle: new Map() }));
+    g.rows.push(r);
+    g.byCycle.set(r.cycleIdx, (g.byCycle.get(r.cycleIdx) ?? 0) + r.cents);
+  }
+  return out;
+}
+const groupCache = new WeakMap<Row[], Map<string, Group>>();
+function groupsOf(rows: Row[]): Map<string, Group> {
+  let g = groupCache.get(rows);
+  if (!g) groupCache.set(rows, (g = groupRows(rows)));
+  return g;
+}
+
+function stats(g: Group, key: string, cycleIdx: number, start: number): Ranked {
+  const mine = g.rows;
+  const at = (c: number) => g.byCycle.get(c) ?? 0;
   const now = mine.filter((r) => r.cycleIdx === cycleIdx);
-  const totalCents = totalIn(mine, key, cycleIdx);
-  const prevTotalCents = totalIn(mine, key, cycleIdx - 1);
-  const median6Cents = median(Array.from({ length: 6 }, (_, n) => cycleIdx - 1 - n).filter((c) => c >= start).map((c) => totalIn(mine, key, c)));
-  const sparkline = Array.from({ length: 12 }, (_, n) => totalIn(mine, key, cycleIdx - 11 + n));
+  const totalCents = at(cycleIdx);
+  const prevTotalCents = at(cycleIdx - 1);
+  const median6Cents = median(Array.from({ length: 6 }, (_, n) => cycleIdx - 1 - n).filter((c) => c >= start).map(at));
+  const sparkline = Array.from({ length: 12 }, (_, n) => at(cycleIdx - 11 + n));
   const history = sparkline.slice(Math.max(0, 12 - (cycleIdx - start + 1)));
   const dates = mine.map((r) => r.date).sort();
   const price = unitPrice(now);
@@ -77,8 +122,10 @@ function stats(rows: Row[], key: string, cycleIdx: number, start: number): Ranke
 
 export function ranked(i: AnalyticsInput, level: Level, parentKey: string | null, cycleIdx: number, limit?: number): Ranked[] {
   const rows = rowsOf(i, level, parentKey);
+  const groups = groupsOf(rows);
+  const start = dataStart(i);
   const keys = [...new Set(rows.filter((r) => r.cycleIdx === cycleIdx).map((r) => r.key))];
-  const out = keys.map((k) => stats(rows, k, cycleIdx, dataStart(i))).filter((r) => r.totalCents > 0).sort((a, b) => b.totalCents - a.totalCents || a.label.localeCompare(b.label));
+  const out = keys.map((k) => stats(groups.get(k)!, k, cycleIdx, start)).filter((r) => r.totalCents > 0).sort((a, b) => b.totalCents - a.totalCents || a.label.localeCompare(b.label));
   return limit == null ? out : out.slice(0, limit);
 }
 
@@ -102,14 +149,23 @@ export function compare(i: AnalyticsInput, a: number, b: number, level: Level, p
 
 /** The ten biggest rises and falls against the previous cycle, subcategories and products together. */
 export function movers(i: AnalyticsInput, cycleIdx: number): { up: Ranked[]; down: Ranked[] } {
+  const start = dataStart(i);
+  // Performance A: the change against the previous cycle comes from the groups' per-cycle totals; the full stats (a
+  // sparkline, a median, first and last seen) are worked out for the twenty keys shown, not for every key.
   const all = (['subcategory', 'product'] as const).flatMap((level) => {
     const rows = rowsOf(i, level, null);
+    const groups = groupsOf(rows);
     const keys = [...new Set(rows.filter((r) => r.cycleIdx === cycleIdx || r.cycleIdx === cycleIdx - 1).map((r) => r.key))];
-    return keys.map((k) => stats(rows, k, cycleIdx, dataStart(i)));
+    return keys.map((key) => {
+      const g = groups.get(key)!;
+      return { key, g, delta: (g.byCycle.get(cycleIdx) ?? 0) - (g.byCycle.get(cycleIdx - 1) ?? 0) };
+    });
   });
+  // Array.sort is stable: equal changes keep the order the full list had.
+  const pick = (xs: typeof all) => xs.slice(0, 10).map((x) => stats(x.g, x.key, cycleIdx, start));
   return {
-    up: all.filter((r) => r.deltaPrevCents > 0).sort((a, b) => b.deltaPrevCents - a.deltaPrevCents).slice(0, 10),
-    down: all.filter((r) => r.deltaPrevCents < 0).sort((a, b) => a.deltaPrevCents - b.deltaPrevCents).slice(0, 10),
+    up: pick(all.filter((r) => r.delta > 0).sort((a, b) => b.delta - a.delta)),
+    down: pick(all.filter((r) => r.delta < 0).sort((a, b) => a.delta - b.delta)),
   };
 }
 
@@ -199,5 +255,5 @@ export function receiptCoverage(i: AnalyticsInput, cycleIdx: number, categoryKey
   const coveredCents = tx.filter((t) => t.receiptId != null).reduce((a, t) => a - t.amountCents, 0);
   return { coveredCents, totalCents, share: totalCents ? coveredCents / totalCents : 0 };
 }
-// ponytail: everything is recomputed per call over the whole input; memoise per cycle in the hook if Insights
-// feels slow past ~50k lines.
+// Performance A: the rows per level and their groups are memoised per input (rowsOf, groupsOf); the input itself is one
+// cached query shared by the Insights screens (src/hooks/analyticsInput.ts).

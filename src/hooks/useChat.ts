@@ -14,6 +14,7 @@ import { listCategories } from '@/data/repos/transactions';
 import { lookedUp, runChat, type ChatLlm } from '@/integrations/llm/chat';
 import { ModelError } from '@/integrations/model';
 import { afterAlertInputChange } from './usePlanWrites';
+import { invalidate, qk } from './queryKeys';
 
 // kompas-ui-spec.md §4 ChatBubble (24 Sep 2026): an answer leads with a figure card — the amount, a meta
 // line and a chart — then the text, where Kompas looked it up, and follow-up pills. A `stack` chart is
@@ -100,7 +101,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
   const client = useQueryClient();
   const [live, setLive] = useState<{ question: string; tools: string[] } | null>(null);
   const day = threadIdFor(new Date());
-  const rows = useQuery({ queryKey: ['chat', day], queryFn: () => listMessages(getDb(), day), enabled: !demo });
+  const rows = useQuery({ queryKey: [qk.chat, day], queryFn: () => listMessages(getDb(), day), enabled: !demo });
 
   async function send(question: string): Promise<boolean> {
     // Screen/Chat-Live's send button opens Dialog/chat-confirm for the headphones in its thread
@@ -131,8 +132,8 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
     } finally {
       if (wrote) {
         await afterAlertInputChange(db).catch(() => undefined);
-        await client.invalidateQueries();
-      } else await client.invalidateQueries({ queryKey: ['chat'] });
+        await invalidate(client, 'chatWrite');
+      } else await invalidate(client, 'chatMessage');
       setLive(null);
     }
   }

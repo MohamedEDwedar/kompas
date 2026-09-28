@@ -20,7 +20,8 @@ export function HeroExplain() {
   const lang = useSession((s) => s.lang);
   const router = useRouter();
   const { color } = useTheme();
-  const { closeSheet, openSheet } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useToday();
 
   useSheetSticky(<Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />);

@@ -1,5 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
 import { ModelError, setTaskConfig } from '@/integrations/model';
@@ -23,7 +23,7 @@ const reply = (rows: object[]) => (async () => ({ ok: true, status: 200, json: a
 
 async function setup(opts: { classifier?: boolean } = {}) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   if (opts.classifier !== false) await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const tx = (h: string, bookingDate: string, amountCents: number, merchantKey: string) => ({ accountId, bookingDate, amountCents, currency: 'EUR', descriptionRaw: merchantKey, merchantKey, displayName: 'Lidl', source: 'camt' as const, dedupeHash: h, needsReview: 0, createdAt: 't' });

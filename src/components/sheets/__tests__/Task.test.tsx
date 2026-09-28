@@ -68,7 +68,7 @@ test('Gedaan marks the item done, drops its reminder, refreshes the lists and cl
   expect(mockDrop).toHaveBeenCalledWith(mockDb, 7, expect.any(Date));
   expect(mockReschedule).toHaveBeenCalled();
   const keys = invalidate.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
-  expect(keys).toEqual(expect.arrayContaining([['tasks'], ['tasks-open-count'], ['alerts']]));
+  expect(keys).toEqual(expect.arrayContaining([['tasks'], ['tasksOpenCount'], ['inbox'], ['inboxUnread']]));
   expect(useOverlay.getState().sheet).toBeNull();
 });
 

@@ -47,7 +47,7 @@ export function Accounts() {
   const now = useClock();
   const router = useRouter();
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
   const { data } = useAccountsSheet();
 
   useSheetSticky(<Button label={t('manage-accounts', lang)} variant="secondary" onPress={() => { closeSheet(); router.push('/settings/banks'); }} />);

@@ -1,83 +1,86 @@
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, merchantRules, subcategories, transactions } from '@/data/schema';
-import { upsertRule } from '@/data/repos/rules';
+import { getRules, upsertRule } from '@/data/repos/rules';
+import { recordVariant } from '@/data/repos/stores';
 import { payLaterAnswer, raisePayLaterQuestion, rememberPayLaterProvider } from '@/data/repos/payLater';
-import { setSetting } from '@/data/repos/settings';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
-import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
+import { descriptionSamples } from '@/integrations/ai/samples';
+import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
-import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
-import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, SUBCATEGORY_JEV_VERSION, SUBCATEGORY_OPTIONS, subcategoryQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
-import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
+import { engineFor, modelReady } from '@/integrations/ai/route';
+import { CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, SUBCATEGORY_JEV_VERSION, SUBCATEGORY_OPTIONS, subcategoryQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
+import { band, classifierReady, classify, type Answer, type ChoiceAnswer, type ChoiceQuestion, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { generate, ModelError } from '@/integrations/model';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
 
 export interface CategoriseResult { rulesCreated: number; needsReview: number; skipped: 'not-configured' | 'network' | null }
 
 /**
- * Task 4b: merchant categories go to TypeSafe Jev when a key is set (engineFor), else to the owner's model, else
+ * Task 4b: merchant categories go to the classifier when a key is set (engineFor), else to the owner's model, else
  * nowhere (the rows wait, `not-configured`). Every answer kept becomes an `llm` merchant rule.
  */
+export const CATEGORISE_TASK = 'categorise';
+/** The bands for the category and pay-later answers, the classifier's and the model's alike (config/classifier.json). */
+const bandOf = (confidence: number) => band(CATEGORISE_TASK, confidence);
 export async function categoriseMerchants(db: Db, merchantKeys: string[], opts: { fetchImpl?: typeof fetch } = {}): Promise<CategoriseResult> {
   const keys = [...new Set(merchantKeys)];
   if (!keys.length) return { rulesCreated: 0, needsReview: 0, skipped: null };
   const engine = await engineFor(db, 'categorise');
   if (engine === 'rules') return { rulesCreated: 0, needsReview: 0, skipped: 'not-configured' };
-  return engine === 'jev' ? categoriseWithJev(db, keys, opts) : categoriseWithModel(db, keys, opts);
+  return engine === 'classifier' ? categoriseWithJev(db, keys, opts) : categoriseWithModel(db, keys, opts);
 }
 
-type ChoiceAnswer = Extract<Answer, { type: 'choice' }>;
-type NoulAnswer = Extract<Answer, { type: 'noul' }>;
 // The pay-later state keeps the latest few payments: enough to see instalments, not a statement.
 const PAYMENTS_SHOWN = 6;
 const eur = (cents: number) => Math.round(cents) / 100;
 /**
- * Two fan-out requests per batch (docs/typesafe.md): the category Choice per merchant over its money direction's
- * categories, with the display name as the only state; and for debits, the pay-later Noul and provider Choice over
+ * Two fan-out requests per batch (docs/classifier.md): the category Choice per merchant over its money direction's
+ * categories, with the display name as the only state; and for debits, the pay-later yes/no and provider Choice over
  * the name, two PII-stripped descriptions and the latest amounts and dates. Pay-later at ≥ 0.80 wins (openstaand,
  * named for the provider); at 0.50–0.80 the owner is asked in the Inbox (Task 8b, repos/payLater.ts) and the rows
  * take the category answer meanwhile, marked for review; an owner's No stops pay-later for the key for good. Then
  * the category bands. Below 0.50 the model prompt decides when set up, else the owner. A failed call goes to the
- * model when set up, else leaves every row for the next run; a refused key is also marked so later runs skip Jev.
+ * model when set up, else leaves every row for the next run; a refused key is also marked (by classify) so later
+ * runs skip the classifier.
  */
 async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch }): Promise<CategoriseResult> {
-  const key = await jevKey(db);
-  if (!key) return { rulesCreated: 0, needsReview: 0, skipped: 'not-configured' };
+  if (!(await classifierReady(db))) return { rulesCreated: 0, needsReview: 0, skipped: 'not-configured' };
   const rows = await db
     .select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName, date: transactions.bookingDate })
     .from(transactions)
     .where(inArray(transactions.merchantKey, keys));
+  const transferNamed = await transferNamedKeys(db, keys);
   const merchants = keys.map((k, i) => {
     const mine = rows.filter((r) => r.merchantKey === k);
     const out = mine.filter((r) => r.amountCents < 0).length;
     const direction: Direction = out >= mine.length - out ? 'out' : 'in';
     // The display name the normaliser gave the rows; a bare IBAN key has none to send.
     const name = mine.find((r) => r.displayName?.trim())?.displayName?.trim() ?? (k.startsWith('name:') ? k.slice(5) : null);
-    const samples = descriptionSamples(k, mine);
+    const samples = descriptionSamples(k, mine, transferNamed);
     const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, PAYMENTS_SHOWN);
-    // What Jev may see as the payee: an `iban:` key's name only when it is clearly a business's.
-    const payee = k.startsWith('iban:') && (!name || withheldName(k, name)) ? NAME_WITHHELD : name;
+    // What the classifier may see as the payee: an `iban:` or transfer-named `name:` key's name only when it is clearly
+    // a business's (maySendName).
+    const payee = (k.startsWith('iban:') && !name) || (name && !maySendName(k, name, transferNamed)) ? NAME_WITHHELD : name;
     return { key: k, id: `m${i}`, name, payee, direction, mine, samples, payments: latest.map((r) => ({ date: r.date, amount: eur(r.amountCents) })) };
   });
   const named = merchants.filter((m) => m.name);
   const debits = named.filter((m) => m.direction === 'out');
   const withheld = (m: (typeof merchants)[number]) => m.payee === NAME_WITHHELD;
-  const catQuestions: Record<string, Question> = Object.fromEntries(named.map((m) => [m.id, categoryQuestion(m.id, m.direction, withheld(m))]));
+  const catQuestions: Record<string, ChoiceQuestion> = Object.fromEntries(named.map((m) => [m.id, categoryQuestion(m.id, m.direction, withheld(m))]));
   const catState = (m: (typeof merchants)[number]) => (withheld(m) ? { payee: m.payee, descriptions: m.samples } : m.name!);
   const creditQuestions: Record<string, Question> = Object.fromEntries(debits.flatMap((m) => [[`${m.id}_credit`, creditQuestion(m.id)], [`${m.id}_provider`, providerQuestion(m.id)]]));
   let cat: Record<string, Answer> = {};
   let credit: Record<string, Answer> = {};
   try {
     [cat, credit] = await Promise.all([
-      named.length ? systemOne(db, key, { state: Object.fromEntries(named.map((m) => [m.id, catState(m)])), questions: catQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: CATEGORISE_JEV_VERSION }) : {},
-      debits.length ? systemOne(db, key, { state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.payee, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: PAYLATER_JEV_VERSION }) : {},
+      named.length ? classify(db, { task: CATEGORISE_TASK, promptVersion: CATEGORISE_JEV_VERSION, state: Object.fromEntries(named.map((m) => [m.id, catState(m)])), questions: catQuestions }, { fetch: opts.fetchImpl }) : {},
+      debits.length ? classify(db, { task: CATEGORISE_TASK, promptVersion: PAYLATER_JEV_VERSION, state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.payee, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, { fetch: opts.fetchImpl }) : {},
     ]);
   } catch (e) {
-    // A refused key is marked so the next run routes to the model; any failure (refused, network, timeout, 5xx,
-    // 422, 429) hands this batch to the model when one is set up, else every row waits for the next run.
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
+    // A refused key is marked (by classify) so the next run routes to the model; any failure (refused, network,
+    // timeout, 5xx, 422, 429) hands this batch to the model when one is set up, else every row waits for the next run.
     log.warn('categorise: jev failed', String(e).slice(0, 120));
     if (await modelReady(db, 'categorise')) return categoriseWithModel(db, keys, opts);
     return { rulesCreated: 0, needsReview: 0, skipped: 'network' };
@@ -87,11 +90,12 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   const out: CategoriseResult = { rulesCreated: 0, needsReview: 0, skipped: null };
   const apply = async (m: (typeof merchants)[number], categoryId: number, displayName: string, confidence: number, promptVersion: string) => {
     const open = m.mine.filter((r) => r.categoryId == null).map((r) => r.id);
+    if (await followManualRule(db, m.key, open)) return;
     await upsertRule(db, { merchantKey: m.key, displayName, categoryId, confidence, source: 'llm', promptVersion });
     for (const id of open) await setCategory(db, id, categoryId, 'llm', promptVersion);
     if (open.length) await db.update(transactions).set({ displayName }).where(and(inArray(transactions.id, open), isNull(transactions.commitmentId)));
     out.rulesCreated++;
-    if (confidence < BAND_ACT) {
+    if (bandOf(confidence) !== 'act') {
       await setNeedsReview(db, open, true);
       out.needsReview++;
     }
@@ -101,15 +105,15 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   const filed: { m: (typeof merchants)[number]; category: string }[] = []; // M7: merchants whose category has subcategories
   for (const m of merchants) {
     const c = cat[m.id] as ChoiceAnswer | undefined;
-    const yes = (credit[`${m.id}_credit`] as NoulAnswer | undefined)?.noul ?? 0;
+    const yes = (credit[`${m.id}_credit`] as YesNoAnswer | undefined)?.yes ?? 0;
     const provider = ((credit[`${m.id}_provider`] as ChoiceAnswer | undefined)?.choice ?? 'none') as CreditProvider;
-    // Pay-later: the Noul, or the category Choice itself picking openstaand. The label names the liability. The
+    // Pay-later: the yes/no, or the category Choice itself picking openstaand. The label names the liability. The
     // owner's No (Task 8b) rules it out for good.
-    const guess = yes >= BAND_CHECK ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && c.confidence >= BAND_CHECK ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
+    const guess = bandOf(yes) !== 'ignore' ? { confidence: yes, version: PAYLATER_JEV_VERSION } : c?.choice === 'openstaand' && bandOf(c.confidence) !== 'ignore' ? { confidence: c.confidence, version: CATEGORISE_JEV_VERSION } : null;
     const pay = guess && openstaand && (await payLaterAnswer(db, m.key)) !== 'no' ? guess : null;
     const label = PROVIDER_LABEL[provider] ?? m.name!;
     if (pay && PROVIDER_LABEL[provider]) await rememberPayLaterProvider(db, m.key, provider);
-    if (pay && pay.confidence >= BAND_ACT) {
+    if (pay && bandOf(pay.confidence) === 'act') {
       await apply(m, openstaand!.id, label, pay.confidence, pay.version);
       continue;
     }
@@ -122,14 +126,14 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     // §27.2 post-rule, as for the model: a direct debit on a variable category is usually a fixed cost in disguise.
     const incasso = m.samples.some((s) => /SEPA Incasso/i.test(s));
     const confidence = hit && c ? (hit.kind === 'variable' && incasso ? c.confidence - 0.2 : c.confidence) : 0;
-    if (!hit || confidence < BAND_CHECK) {
+    if (!hit || bandOf(confidence) === 'ignore') {
       low.push(m);
       continue;
     }
     await apply(m, hit.id, m.name!, confidence, CATEGORISE_JEV_VERSION);
     if (SUBCATEGORY_OPTIONS[hit.key]) filed.push({ m, category: hit.key });
   }
-  if (filed.length) await subcategoriesWithJev(db, key, filed.map(({ m, category }) => ({ key: m.key, id: m.id, state: catState(m), withheld: withheld(m), category, rows: m.mine.map((r) => r.id) })), opts);
+  if (filed.length) await subcategoriesWithJev(db, filed.map(({ m, category }) => ({ key: m.key, id: m.id, state: catState(m), withheld: withheld(m), category, rows: m.mine.map((r) => r.id) })), opts);
   if (!low.length) return out;
   // Below 0.50: the model prompt when set up (it also names the merchant), else the owner.
   if (await modelReady(db, 'categorise')) {
@@ -144,31 +148,45 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
 }
 
 /**
- * M7 (Jev everywhere): one fan-out request for the merchants Jev just filed under a category with subcategories (eating
- * out, transport), with the same state as their category question. ≥ BAND_ACT sets the subcategory on the merchant rule
- * (not an owner's manual one) and on the rows the rule filed; below, or on a failure, none, as before.
+ * M7 (Jev everywhere): one fan-out request for the merchants the classifier just filed under a category with
+ * subcategories (eating out, transport), with the same state as their category question. At act it sets the
+ * subcategory on the merchant rule (not an owner's manual one) and on the rows the rule filed; below, or on a failure,
+ * none, as before.
  */
-async function subcategoriesWithJev(db: Db, key: string, ms: { key: string; id: string; state: unknown; withheld: boolean; category: string; rows: number[] }[], opts: { fetchImpl?: typeof fetch }): Promise<void> {
-  let answers: Record<string, Answer>;
+async function subcategoriesWithJev(db: Db, ms: { key: string; id: string; state: unknown; withheld: boolean; category: string; rows: number[] }[], opts: { fetchImpl?: typeof fetch }): Promise<void> {
+  let answers: Record<string, ChoiceAnswer>;
   try {
-    answers = await systemOne(db, key, {
+    answers = await classify(db, {
+      task: CATEGORISE_TASK,
+      promptVersion: SUBCATEGORY_JEV_VERSION,
       state: Object.fromEntries(ms.map((m) => [m.id, m.state])),
       questions: Object.fromEntries(ms.map((m) => [`${m.id}_sub`, subcategoryQuestion(m.id, m.category, m.withheld)])),
-    }, opts.fetchImpl, { task: 'categorise', promptVersion: SUBCATEGORY_JEV_VERSION });
+    }, { fetch: opts.fetchImpl });
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('subcategory: jev failed', String(e).slice(0, 120));
     return;
   }
   const subs = await db.select({ id: subcategories.id, name: subcategories.name, categoryId: subcategories.categoryId, key: categories.key }).from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId));
   for (const m of ms) {
     const a = answers[`${m.id}_sub`] as ChoiceAnswer | undefined;
-    const option = a && a.confidence >= BAND_ACT ? SUBCATEGORY_OPTIONS[m.category][a.choice] : undefined;
+    const option = a && bandOf(a.confidence) === 'act' ? SUBCATEGORY_OPTIONS[m.category][a.choice] : undefined;
     const sub = option && subs.find((s) => s.key === m.category && s.name === option.sub);
     if (!sub) continue;
     await db.update(merchantRules).set({ subcategoryId: sub.id }).where(and(eq(merchantRules.merchantKey, m.key), ne(merchantRules.source, 'manual')));
     await db.update(transactions).set({ subcategoryId: sub.id }).where(and(inArray(transactions.id, m.rows), eq(transactions.categorySource, 'llm'), eq(transactions.categoryId, sub.categoryId)));
   }
+}
+
+/**
+ * A key the owner already named and filed by hand (a manual rule) is never re-filed or renamed by an AI answer:
+ * its open rows take the manual rule. True when that happened, so the caller skips the answer.
+ */
+async function followManualRule(db: Db, key: string, openIds: number[]): Promise<boolean> {
+  const rule = (await getRules(db, [key])).get(key);
+  if (rule?.source !== 'manual') return false;
+  for (const id of openIds) await setCategory(db, id, rule.categoryId, 'rule');
+  if (openIds.length) await db.update(transactions).set({ displayName: rule.displayName }).where(and(inArray(transactions.id, openIds), isNull(transactions.commitmentId)));
+  return true;
 }
 
 // Confidence bands (phone spec §10.2): below REVIEW nothing is stored and the rows ask the owner; between
@@ -181,14 +199,17 @@ const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); retu
 
 // Classifies merchant keys with the owner's LLM and caches each confident answer as an `llm` rule. Data
 // minimisation (§4.2): the model sees the key, ≤ 2 PII-stripped samples, the typical amount and a count —
-// and never an IBAN: a key built from a counterparty IBAN goes out under an opaque `ref:<n>` alias.
+// and never an IBAN: a key built from a counterparty IBAN goes out under an opaque `ref:<n>` alias, and so does a
+// transfer-named `name:` key whose name may be a private person's (maySendName).
 export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch } = {}): Promise<CategoriseResult> {
   const rows = await db.select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName }).from(transactions).where(inArray(transactions.merchantKey, keys));
-  const alias = new Map(keys.map((k, i) => [k.startsWith('iban:') ? `ref:${i + 1}` : k, k]));
+  const transferNamed = await transferNamedKeys(db, keys);
+  const hidden = (k: string) => k.startsWith('iban:') || !maySendName(k, k.slice(5), transferNamed);
+  const alias = new Map(keys.map((k, i) => [hidden(k) ? `ref:${i + 1}` : k, k]));
   const outKey = new Map([...alias].map(([a, k]) => [k, a]));
   const merchants = keys.map((k) => {
     const mine = rows.filter((r) => r.merchantKey === k);
-    const samples = descriptionSamples(k, mine);
+    const samples = descriptionSamples(k, mine, transferNamed);
     return { merchant_key: outKey.get(k)!, samples, typical_amount_cents: median(mine.map((r) => Math.abs(r.amountCents))), count: mine.length };
   });
 
@@ -209,12 +230,17 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
   }
 
   const cats = await db.select({ id: categories.id, key: categories.key, kind: categories.kind }).from(categories);
+  const today = getClock()().toISOString().slice(0, 10);
   let rulesCreated = 0;
   let needsReview = 0;
   for (const a of answer) {
     const key = alias.get(a.merchant_key);
     if (!key) continue; // a key the model invented
     const mine = rows.filter((r) => r.merchantKey === key && r.categoryId == null).map((r) => r.id);
+    // Winkels (stores spec §2.5.5): the model's clean name is one of the store's candidate names for Jev's best
+    // name. The owner's own name and category (a manual rule) stay; its open rows follow that rule instead.
+    if (a.display_name) await recordVariant(db, key, a.display_name, 'ai', today);
+    if (await followManualRule(db, key, mine)) continue;
     const catKey = a.category === 'unknown' ? null : keyForCategoryName(a.category);
     let cat = catKey ? cats.find((c) => c.key === catKey) : undefined;
     // §27.2 post-rule: a recurring direct debit on a variable category is usually a fixed cost in disguise.
@@ -224,8 +250,8 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
     // the answer is never Openstaand again.
     if (cat?.key === 'openstaand') {
       if ((await payLaterAnswer(db, key)) === 'no') cat = undefined;
-      else if (confidence < BAND_ACT) {
-        if (confidence >= BAND_CHECK) {
+      else if (bandOf(confidence) !== 'act') {
+        if (bandOf(confidence) === 'ask') {
           const payee = rows.find((r) => r.merchantKey === key && r.displayName?.trim())?.displayName?.trim() || a.display_name;
           await raisePayLaterQuestion(db, { merchantKey: key, payee, label: a.display_name || payee }, getClock()());
         }

@@ -53,7 +53,7 @@ export function PlanContracts() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useContracts();
 
   if (!model) return null;

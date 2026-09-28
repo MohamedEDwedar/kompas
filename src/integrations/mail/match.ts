@@ -3,28 +3,25 @@ import type { Db } from '@/data/db';
 import { commitments, liabilities, purchaseItems, purchases, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
 import { removePlaceholder } from '@/data/repos/purchases';
-import { getSetting, setSetting } from '@/data/repos/settings';
-import { engineFor, jevKey } from '@/integrations/ai/route';
-import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
-import { BAND_ACT, MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
+import { getSetting } from '@/data/repos/settings';
+import { engineFor } from '@/integrations/ai/route';
+import { band, classify, type ChoiceAnswer } from '@/integrations/classifier';
+import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
+import { INTERMEDIARIES, isIntermediary } from '@/normalise/intermediary';
+import { linkAlias } from '@/services/stores/identity';
+import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import type { Extraction } from './extract';
 
 // Phase 6c Task 6 (phone spec §25.4 step 5): an announced purchase meets its bank row. The pending purchase is a
 // manual placeholder transaction (Task 1); on a match the bank row stays, the placeholder goes, and a payment
 // intermediary on the bank side (Mollie, Adyen…) is renamed to the shop the e-mail named.
-export const INTERMEDIARIES: RegExp[] = [/mollie/i, /adyen/i, /buckaroo/i, /pay\.?nl/i, /paypal/i, /stripe/i, /multisafepay/i, /sisow/i, /ingenico|worldline/i];
+export { INTERMEDIARIES, isIntermediary };
 export const MATCH_DAYS = 5;
 const MIN_SCORE = 0.6;
-
-/** The bank counterparty (or, without one, the description) is a payment service, not the shop. */
-export function isIntermediary(counterparty: string, description: string): boolean {
-  const who = counterparty.trim() || description;
-  return INTERMEDIARIES.some((r) => r.test(who));
-}
 
 // Words that say nothing about which shop it is ("bol.com B.V." and "Bol.com" are the same merchant).
 const GENERIC = new Set(['com', 'nl', 'de', 'be', 'eu', 'www', 'bv', 'nv', 'the', 'shop', 'store', 'webshop', 'online', 'payments', 'payment', 'betaling']);
@@ -105,6 +102,9 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
     if (Object.keys(patch).length) await db.update(transactions).set(patch).where(eq(transactions.id, bank.id));
     if (linked) await removePlaceholder(db, linked.id, bank.id);
     await db.update(purchases).set({ status: p.status === 'refunded' ? 'refunded' : 'matched', transactionId: bank.id }).where(eq(purchases.id, p.id));
+    // Winkels: the shop's key and a bank key of its own (an iban: debit, another spelling) become one store. An
+    // intermediary's row took the shop's key above, so nothing is merged into Mollie.
+    await linkAlias(db, p.merchantKey, patch.merchantKey ?? bank.merchantKey, getClock()());
     out.matched++;
   }
   return out;
@@ -116,30 +116,27 @@ export const REFUND_TASK = 'refundMatch';
 
 /**
  * M4 (Jev everywhere): which live purchase of the last 60 days a refund without an order number belongs to — one
- * Choice over them (shop, date, total, item names; the newest 254) plus `none`, the refund (shop, amount, date, items)
- * as the state. The purchase at ≥ 0.80, else undefined. Only with the mail check on (consent) and a key; a failure
+ * Choice over them (shop, date, total, item names; the newest the provider's option cap allows) plus `none`, the refund
+ * (shop, amount, date, items) as the state. The purchase at act (≥ 0.80), else undefined. Only with the mail check on (consent) and a key; a failure
  * gives undefined (today's rule already found nothing).
  */
 async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typeof fetch): Promise<PurchaseDbRow | undefined> {
-  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'jev') return undefined;
-  const key = await jevKey(db);
-  if (!key) return undefined;
+  if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'classifier') return undefined;
   const open = await db.select().from(purchases)
     .where(and(inArray(purchases.status, [...LIVE]), gte(purchases.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lte(purchases.purchasedAt, day)))
     .orderBy(desc(purchases.purchasedAt), desc(purchases.id)).limit(MAX_REFUND_OPTIONS);
   if (!open.length) return undefined;
   const items = await db.select({ purchaseId: purchaseItems.purchaseId, name: purchaseItems.name }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, open.map((p) => p.id)));
   const options: Record<string, PurchaseOption> = Object.fromEntries(open.map((p) => [`p${p.id}`, { merchant: p.merchant, date: p.purchasedAt.slice(0, 10), total: eur(p.totalCents), items: items.filter((i) => i.purchaseId === p.id).map((i) => i.name) }]));
-  let a: Extract<Answer, { type: 'choice' }>;
+  let a: ChoiceAnswer;
   try {
-    const r = await systemOne(db, key, { state: { refund: { merchant: e.merchant, total: eur(e.total_cents), date: day, items: e.items.map((i) => i.name) } }, questions: { refund: refundQuestion(options) } }, f, { task: REFUND_TASK, promptVersion: REFUND_MATCH_VERSION });
-    a = r.refund as Extract<Answer, { type: 'choice' }>;
+    const r = await classify(db, { task: REFUND_TASK, promptVersion: REFUND_MATCH_VERSION, state: { refund: { merchant: e.merchant, total: eur(e.total_cents), date: day, items: e.items.map((i) => i.name) } }, questions: { refund: refundQuestion(options) } }, { fetch: f });
+    a = r.refund;
   } catch (err) {
-    if (err instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('refundMatch: jev failed', String(err).slice(0, 120));
     return undefined;
   }
-  if (a.choice === NO_PURCHASE || a.confidence < BAND_ACT) return undefined;
+  if (a.choice === NO_PURCHASE || band(REFUND_TASK, a.confidence) !== 'act') return undefined;
   return open.find((p) => `p${p.id}` === a.choice);
 }
 
@@ -149,14 +146,14 @@ async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typ
  * simply goes. A partial refund of a purchase not yet on the bank lowers what it counts. Raises refund_received
  * once per refund.
  */
-export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { jevFetch?: typeof fetch } = {}): Promise<void> {
+export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
   const day = e.purchased_at ?? amsterdamDay(now);
   const orderId = e.refund_of_order_id ?? e.order_id;
   const live = inArray(purchases.status, [...LIVE]);
   let [p] = orderId
     ? await db.select().from(purchases).where(and(live, eq(purchases.orderId, orderId)))
     : await db.select().from(purchases).where(and(live, eq(purchases.merchantKey, `name:${normaliseName(e.merchant)}`), eq(purchases.totalCents, e.total_cents), gte(purchases.purchasedAt, addDays(day, -60))));
-  if (!p && !orderId) p = await refundedPurchaseByJev(db, e, day, opts.jevFetch) as typeof p;
+  if (!p && !orderId) p = await refundedPurchaseByJev(db, e, day, opts.classifierFetch) as typeof p;
   if (!p) {
     log.info('mail.refund without purchase', { merchant: e.merchant });
     return;
