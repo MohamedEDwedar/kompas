@@ -43,6 +43,36 @@ test('redact masks addresses, phone numbers, IBANs and BSN-valid 9-digit numbers
   expect(redact('BSN 111222333, bestelling 123456789 en 1027443188, totaal € 103,00')).toBe('BSN [num], bestelling 123456789 en 1027443188, totaal € 103,00');
 });
 
+test('redact masks the name in a salutation line', () => {
+  expect(redact('Beste Jan,\nuw pakket komt morgen.')).toBe('Beste …,\nuw pakket komt morgen.');
+  expect(redact('Geachte heer De Vries,\n\nHierbij')).toBe('Geachte …,\n\nHierbij');
+  expect(redact('Hallo Sanne-Marie, je bestelling')).toBe('Hallo …, je bestelling');
+  expect(redact('  Hi Tom,')).toBe('  Hi …,');
+  expect(redact('Dear Ms. Jansen,\nThanks')).toBe('Dear …,\nThanks');
+  expect(redact('Beste klant, uw afspraak')).toBe('Beste …, uw afspraak');
+  // Only a salutation that opens a line; the words mid-sentence and a bare "Hallo," stay.
+  expect(redact('Dit is de beste keuze, zeker weten. Hallo, welkom')).toBe('Dit is de beste keuze, zeker weten. Hallo, welkom');
+});
+
+test('redact masks a Dutch postcode and the street and house number before it', () => {
+  expect(redact('Kerkstraat 12, 1234 AB Amsterdam')).toBe('[adres] Amsterdam');
+  expect(redact('Afleveradres: Van Heemstralaan 7a\n1234AB Utrecht')).toBe('Afleveradres: [adres] Utrecht');
+  expect(redact('postcode 5461 KL')).toBe('postcode [adres]');
+  expect(redact('Prins Hendrikkade 104-2, 1011 AJ AMSTERDAM')).toBe('[adres] AMSTERDAM');
+});
+
+test('redact leaves dates, times, amounts and order numbers alone', () => {
+  const plain = [
+    'Uw afspraak is op 12-10-2026 om 14:30 uur, € 1.234,56 of 1234,56 EUR.',
+    'OP 30 SEPT 2026 OM 14:30 EN 2026 OP TIJD, 1030 AM, € 2026,00',
+    'Bestelling 4402 is verzonden op 2026-09-28T10:15, totaal 49,95. Levering tussen 9:00 en 17:00.',
+    'Kerkstraat 1. Bel ons op werkdagen.',
+    'Factuur 2026 NL-0042 van 12 sept.',
+  ];
+  for (const t of plain) expect(redact(t)).toBe(t);
+  expect(redact('Beste Jan, uw afspraak is op 30-09-2026 om 14:30 voor € 45,00.')).toBe('Beste …, uw afspraak is op 30-09-2026 om 14:30 voor € 45,00.');
+});
+
 test('rules classify the obvious cases without an LLM', () => {
   expect(classifyByRules({ from: 'noreply@bol.com', subject: 'Je bestelling 1027443188 is bevestigd' })).toBe('purchase');
   expect(classifyByRules({ from: 'no-reply@thuisbezorgd.nl', subject: 'Bestelbevestiging #88213' })).toBe('purchase');

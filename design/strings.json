@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T23:35:36.616Z",
+  "generated": "2026-09-28T00:04:58.196Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
   "count": 1123,
@@ -2410,10 +2410,10 @@
       "en": "If so, its payments go under Outstanding.",
       "ar": "إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق."
     },
-    "naar-typesafe-gaan-winkel-en-artikelnamen-en-voo": {
-      "nl": "Naar TypeSafe gaan winkel- en artikelnamen, en voor de controle op achteraf betalen opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, e-mails van gekozen afzenders en, voor chat en uitleg, de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
-      "en": "TypeSafe receives shop and item names, plus cleaned-up descriptions and amounts for the pay-later check. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, mail from senders you chose and, for chat and explanations, the figures they need. Never account numbers.",
-      "ar": "يتلقى TypeSafe أسماء المتاجر والأصناف، ومعها أوصاف منقّحة ومبالغ لفحص الدفع اللاحق. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والبريد من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا."
+    "naar-typesafe-gaan-winkel-en-artikelnamen-en-opg": {
+      "nl": "Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
+      "en": "TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.",
+      "ar": "يتلقى TypeSafe أسماء المتاجر والأصناف، وأوصافًا منقّحة ومبالغ. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والنص المنقّح للرسائل التي علّمها فحص البريد كموعد أو إجراء وللرسائل من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا."
     },
     "snel-sorteren-typesafe-jev": {
       "nl": "Snel sorteren (TypeSafe Jev)",
@@ -2565,10 +2565,10 @@
       "en": "Check all mail for appointments and actions",
       "ar": "فحص كل البريد بحثًا عن المواعيد والمهام"
     },
-    "afzender-onderwerp-en-het-begin-van-de-tekst-zon": {
-      "nl": "Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.",
-      "en": "Sender, subject and the start of the text (without personal details) go to TypeSafe.",
-      "ar": "يُرسَل المرسل والموضوع وبداية النص (دون بيانات شخصية) إلى TypeSafe."
+    "afzender-onderwerp-en-het-begin-van-de-tekst-opg": {
+      "nl": "Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.",
+      "en": "Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.",
+      "ar": "يُرسَل المرسل والموضوع وبداية النص (بعد التنقيح: دون العناوين والأرقام والتحية) إلى TypeSafe."
     },
     "sleutel-geweigerd": {
       "nl": "Sleutel geweigerd",

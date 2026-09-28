@@ -53,6 +53,8 @@ test('maps a model answer and sends the domain, redacted subject and text, and t
   expect(user.content).toContain('SUBJECT: Uw afspraak op woensdag');
   expect(user.content).toContain('RECEIVED: 2026-09-28 10:15 (Monday)');
   expect(user.content).toContain('Bel [tel] bij verhindering.');
+  expect(user.content).toContain('Beste …, uw controle');
+  expect(user.content).not.toContain('Jan');
   const [call] = await d.select().from(llmCalls);
   expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v1', ok: 1 });
 });

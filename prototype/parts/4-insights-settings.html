@@ -236,7 +236,7 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">AI</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Naar TypeSafe gaan winkel- en artikelnamen, en voor de controle op achteraf betalen opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, e-mails van gekozen afzenders en, voor chat en uitleg, de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.</p>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.</p>
           <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
                task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
                Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
@@ -247,7 +247,7 @@
           <div class="section-header"><span class="t-section">Snel sorteren (TypeSafe Jev)</span></div>
           <div class="list card">
             <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
-            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (zonder persoonsgegevens) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
           </div>
           <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
           <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>

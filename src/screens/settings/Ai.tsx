@@ -58,7 +58,7 @@ export function Ai() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-          {t('naar-typesafe-gaan-winkel-en-artikelnamen-en-voo', lang)}
+          {t('naar-typesafe-gaan-winkel-en-artikelnamen-en-opg', lang)}
         </Txt>
 
         {/* Snel sorteren (mail triage spec §3.3, Task 4b): the TypeSafe Jev key, the opt-in mail check (disabled
@@ -83,7 +83,7 @@ export function Ai() {
             disabled={!triage.hasKey}
             onChange={(on) => { triage.setEnabled(on).catch(fail('switch')); }}
             label={t('alle-e-mail-controleren-op-afspraken-en-acties', lang)}
-            sub={t('afzender-onderwerp-en-het-begin-van-de-tekst-zon', lang)}
+            sub={t('afzender-onderwerp-en-het-begin-van-de-tekst-opg', lang)}
           />
         </List>
         {triage.refused && triage.hasKey && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('sleutel-geweigerd', lang)}</Txt>}

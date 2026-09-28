@@ -32,9 +32,13 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 | Host | When | What |
 |---|---|---|
 | `api.enablebanking.com` (+ your bank's login page) | bank sync, connecting a bank | a signed request per account; your bank data comes back |
-| `api.typesafe.ai` (TypeSafe Jev, only with a key under Instellingen → AI → Snel sorteren) | sorting: categories, receipt lines, the pay-later check, and the mail check when switched on | merchant and item names; for the pay-later check two cleaned description samples (IBANs and names stripped) with the latest dates and amounts; for the mail check the sender (without the address's local part), the subject and the first 600 cleaned characters — never IBANs |
-| the AI model you chose (DeepSeek, Gemini, OpenAI, …) | chat, explanations, reading receipts and mail, and sorting without a TypeSafe key or below its confidence | merchant names with cleaned description samples and typical amounts, item names and prices, receipt photos, cleaned mail from senders you chose, and for chat and explanations the figures the question needs — never IBANs |
+| `api.typesafe.ai` (TypeSafe Jev, only with a key under Instellingen → AI → Snel sorteren) | sorting: categories, receipt lines, the pay-later check, and the mail check when switched on | merchant and item names — for a payee keyed by its account number (a transfer or direct debit) no name at all, just two cleaned description samples; for the pay-later check two cleaned description samples (IBANs and names stripped) with the latest dates and amounts; for the mail check the sender (without the address's local part), the subject and the first 600 cleaned characters — never IBANs |
+| the AI model you chose (DeepSeek, Gemini, OpenAI, …) | chat, explanations, reading receipts and mail, and sorting without a TypeSafe key, when TypeSafe fails, or below its confidence | merchant names with cleaned description samples and typical amounts, item names and prices, receipt photos, the first 4,000 cleaned characters of any mail the mail check flagged as an appointment or action (whoever sent it), cleaned mail from senders you chose, and for chat and explanations the figures the question needs — never IBANs |
 | none else | | backups go to a folder you pick; nothing is sent anywhere |
+
+"Cleaned" mail text has e-mail addresses, phone numbers, IBANs, BSN-like numbers, the name after a greeting
+("Beste …,") and a Dutch postcode with the street and house number before it masked; other names and details in
+the body can still reach TypeSafe and the model.
 
 ## Connecting a bank (Enable Banking)
 
