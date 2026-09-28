@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { receiptItems, receipts } from '@/data/schema';
+import { products, receiptItems, receipts } from '@/data/schema';
 import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct, type Unit } from '@/data/repos/products';
 import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
@@ -9,6 +9,8 @@ import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
 import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
 import { BAND_ACT, BAND_CHECK, ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
 import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
+import { buildBatch, STATE_TOKEN_LIMIT } from '@/integrations/typesafe/batch';
+import { BAND_ACT as PRODUCT_ACT, BAND_CHECK as PRODUCT_CHECK, MAX_KNOWN_PRODUCTS, NEW_PRODUCT, PRODUCT_JEV_VERSION, productQuestion } from './productQuestions';
 import { setSetting } from '@/data/repos/settings';
 import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
 import { log } from '@/lib/log';
@@ -26,6 +28,8 @@ const MERGE_MIN_LENGTH = 5;
 const SKIP: LlmError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
 const GROCERY = SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name);
 const PLAIN_HYPHEN = (s: string) => s.replace(/[‐-―]/g, '-').trim();
+const DEPOSIT = 'Statiegeld & korting';
+const eur = (cents: number) => Math.round(cents) / 100;
 
 type Subs = Map<string, number>; // subcategory name → id
 async function grocerySubcategories(db: Db): Promise<Subs> {
@@ -50,10 +54,12 @@ async function writeItem(db: Db, id: number, rawName: string, v: { productId: nu
 }
 
 // The product an answer names: an existing one when equal or a near-duplicate in the same subcategory, else new.
-async function resolveProduct(db: Db, canonical: string, subcategoryId: number, unit: Unit | null): Promise<{ id: number; canonicalName: string; subcategoryId: number }> {
+// H3: once Jev has answered the product question for the line (`exact`), Jev replaced the near-duplicate rule:
+// only an equal name is reused.
+async function resolveProduct(db: Db, canonical: string, subcategoryId: number, unit: Unit | null, exact = false): Promise<{ id: number; canonicalName: string; subcategoryId: number }> {
   const all = await listProducts(db);
   const same = all.find((p) => p.canonicalName === canonical)
-    ?? all.find((p) => p.subcategoryId === subcategoryId && Math.min(p.canonicalName.length, canonical.length) >= MERGE_MIN_LENGTH && levenshtein(p.canonicalName, canonical) <= MERGE_DISTANCE);
+    ?? (exact ? undefined : all.find((p) => p.subcategoryId === subcategoryId && Math.min(p.canonicalName.length, canonical.length) >= MERGE_MIN_LENGTH && levenshtein(p.canonicalName, canonical) <= MERGE_DISTANCE));
   if (same) return same;
   return { id: await upsertProduct(db, canonical, subcategoryId, unit), canonicalName: canonical, subcategoryId };
 }
@@ -64,9 +70,11 @@ type Out = { classified: number; needsReview: number; llmCalls: number };
 /**
  * §26.2 steps 1–4: normalise, alias hit (no call), misses batched per store (one receipt from the pipeline) to the
  * classifier engineFor names. Task 4b: with a TypeSafe key, Jev picks each line's grocery subcategory (≥ 0.80
- * applied, 0.50–0.80 applied with review; the item kind follows with itemKindOf). The product mapping is unchanged:
- * the model, when set up, still names every line's product (one request), keeping Jev's subcategory where Jev
- * decided and deciding the lines below 0.50 itself; without a model those go to review and the product stays empty.
+ * applied, 0.50–0.80 applied with review; the item kind follows with itemKindOf). H3 (Jev everywhere): Jev then picks
+ * each placed line's product among the products already known in its subcategory (jevProducts): ≥ 0.80 reused,
+ * 0.50–0.80 reused with review. The model, when set up, names the product of every other line (one request), keeping
+ * Jev's subcategory where Jev decided and deciding the lines below 0.50 itself; without a model those go to review
+ * and the product stays empty.
  * Without a key the model maps products and subcategories
  * (< 0.7 or an unknown subcategory → review). A failed Jev call hands the lines to the model when set up. An
  * unreachable or unconfigured classifier leaves the misses unclassified for classifyPending to retry.
@@ -94,6 +102,8 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
     for (let i = 0; i < group.length; i += engine === 'jev' ? MAX_QUESTIONS : BATCH) {
       const batch = group.slice(i, i + (engine === 'jev' ? MAX_QUESTIONS : BATCH));
       let fixed: Fixed | undefined;
+      let lines = batch;
+      let exact: Set<number> | undefined;
       if (engine === 'jev') {
         const r = await jevBatch(db, store, batch, subs, out, opts);
         if (r === null) {
@@ -101,16 +111,24 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
           // set up; without one every line waits for the next run.
           if (!(await modelReady(db, 'itemKinds'))) return out;
           engine = 'model';
-        } else if (!(await modelReady(db, 'itemKinds'))) {
-          await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, r.low.map((b) => b.receiptItemId)));
-          out.needsReview += r.low.length;
-          continue;
         } else {
-          // The model still names the product of every line (price per unit, equivalence); Jev's subcategory stays.
+          // H3: the known product for the lines Jev placed; a failed call leaves every line to the model, as before.
+          const picked = await jevProducts(db, store, batch, r.fixed, out, opts);
+          if (!(await modelReady(db, 'itemKinds'))) {
+            await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, r.low.map((b) => b.receiptItemId)));
+            out.needsReview += r.low.length;
+            continue;
+          }
+          // The model names the product of every other line (price per unit, equivalence); Jev's subcategory stays.
           fixed = r.fixed;
+          if (picked) {
+            lines = batch.filter((b) => !picked.reused.has(b.receiptItemId));
+            exact = picked.asked;
+          }
         }
       }
-      if ((await modelBatch(db, store, batch, subs, nameOfSub, out, opts, fixed)) === 'stop') return out;
+      if (!lines.length) continue;
+      if ((await modelBatch(db, store, lines, subs, nameOfSub, out, opts, fixed, exact)) === 'stop') return out;
     }
   }
   return out;
@@ -156,12 +174,80 @@ async function jevBatch(db: Db, store: string, batch: Miss[], subs: Subs, out: O
   return { fixed, low };
 }
 
+/** The known products of a subcategory, most-bought first (ties: oldest first), at most MAX_KNOWN_PRODUCTS. */
+async function knownProducts(db: Db, subcategoryId: number): Promise<{ id: number; canonicalName: string }[]> {
+  const bought = sql<number>`count(${receiptItems.id})`;
+  return db
+    .select({ id: products.id, canonicalName: products.canonicalName })
+    .from(products)
+    .leftJoin(receiptItems, eq(receiptItems.productId, products.id))
+    .where(and(eq(products.subcategoryId, subcategoryId), ne(products.canonicalName, NEW_PRODUCT)))
+    .groupBy(products.id)
+    .orderBy(desc(bought), asc(products.id))
+    .limit(MAX_KNOWN_PRODUCTS);
+}
+
+/** Lines whose product Jev settled (`reused`), and every line whose product question Jev answered (`asked`). */
+type Picked = { reused: Set<number>; asked: Set<number> };
+
+/**
+ * H3: one Jev Choice per distinct line Jev placed (not a deposit line), over the products already known in its
+ * subcategory plus `new`, in one fan-out request per batch (productQuestions.ts). The state: the store, the batch's
+ * line names (one receipt from the pipeline) and per line its name and price. ≥ 0.80 reuses the product and keeps
+ * an alias for the next receipt; 0.50–0.80 reuses it and flags the line; below, or `new`, the model names it. null
+ * when the call failed (a refused key is marked, so later runs skip Jev).
+ */
+async function jevProducts(db: Db, store: string, batch: Miss[], fixed: Fixed, out: Out, opts: { fetchImpl?: typeof fetch }): Promise<Picked | null> {
+  const picked: Picked = { reused: new Set(), asked: new Set() };
+  const byNorm = new Map<string, { it: Miss; sub: string; subId: number }>();
+  for (const it of batch) {
+    const j = fixed.get(it.receiptItemId);
+    if (j && j.sub !== DEPOSIT && !byNorm.has(it.norm)) byNorm.set(it.norm, { it, sub: j.sub, subId: j.subId });
+  }
+  const known = new Map<number, { id: number; canonicalName: string }[]>();
+  for (const { subId } of byNorm.values()) if (!known.has(subId)) known.set(subId, await knownProducts(db, subId));
+  const items = [...byNorm.values()]
+    .filter((l) => known.get(l.subId)!.length)
+    .map((l) => ({ ...l, state: { line: l.it.name, price: eur(l.it.priceCents) }, questions: (path: string) => ({ [path]: productQuestion(path, l.sub, known.get(l.subId)!.map((p) => p.canonicalName)) }) }));
+  if (!items.length) return picked;
+  const key = await jevKey(db);
+  if (!key) return null;
+  const pathOf = (_: unknown, i: number) => `p${i}`;
+  const shared = { store: store || 'unknown', lines: [...new Set(batch.map((b) => b.name))] };
+  const answers: Record<string, Answer> = {};
+  try {
+    for (const req of buildBatch(items, pathOf, STATE_TOKEN_LIMIT, { shared, maxQuestions: MAX_QUESTIONS })) {
+      Object.assign(answers, await systemOne(db, key, req, opts.fetchImpl, { task: 'receiptProduct', promptVersion: PRODUCT_JEV_VERSION }));
+    }
+  } catch (e) {
+    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
+    log.warn('receiptProduct: jev failed', String(e).slice(0, 120));
+    return null;
+  }
+  for (const [i, l] of items.entries()) {
+    const a = answers[pathOf(l, i)] as Extract<Answer, { type: 'choice' }>;
+    const same = batch.filter((b) => b.norm === l.it.norm && fixed.has(b.receiptItemId));
+    for (const b of same) picked.asked.add(b.receiptItemId);
+    const product = a.choice === NEW_PRODUCT || a.confidence < PRODUCT_CHECK ? undefined : known.get(l.subId)!.find((p) => p.canonicalName === a.choice);
+    if (!product) continue;
+    if (a.confidence >= PRODUCT_ACT) await upsertAlias(db, l.it.norm, product.id, l.it.store, 'llm');
+    for (const b of same) {
+      const j = fixed.get(b.receiptItemId)!;
+      const review = j.review || a.confidence < PRODUCT_ACT;
+      await writeItem(db, b.receiptItemId, b.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: j.sub, subcategoryId: j.subId, source: 'jev', review });
+      if (review && !j.review) out.needsReview++;
+      picked.reused.add(b.receiptItemId);
+    }
+  }
+  return picked;
+}
+
 /**
  * One model request for a batch: products and subcategories. For lines in `fixed` (Jev decided the subcategory) only
  * the product is taken; a missing product leaves the line as Jev wrote it. 'stop' when the model is away (the lines
  * Jev did not decide are retried later).
  */
-async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, nameOfSub: Map<number, string>, out: Out, opts: { fetchImpl?: typeof fetch }, fixed?: Fixed): Promise<'stop' | 'ok'> {
+async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, nameOfSub: Map<number, string>, out: Out, opts: { fetchImpl?: typeof fetch }, fixed?: Fixed, exact?: Set<number>): Promise<'stop' | 'ok'> {
   const known: Record<string, string[]> = {};
   for (const p of await listProducts(db)) {
     const n = nameOfSub.get(p.subcategoryId);
@@ -187,7 +273,7 @@ async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, name
     if (!a) continue; // left for the next run (a Jev line keeps what Jev wrote)
     const jev = fixed?.get(it.receiptItemId);
     if (jev) {
-      if (a.product_canonical && PLAIN_HYPHEN(a.subcategory) !== 'Statiegeld & korting') await productForJevLine(db, it, a, jev);
+      if (a.product_canonical && PLAIN_HYPHEN(a.subcategory) !== DEPOSIT) await productForJevLine(db, it, a, jev, exact?.has(it.receiptItemId));
       continue;
     }
     const subName = PLAIN_HYPHEN(a.subcategory);
@@ -215,8 +301,8 @@ async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, name
 }
 
 /** The model's product for a line whose subcategory Jev decided: same product mapping, Jev's subcategory and flag. */
-async function productForJevLine(db: Db, it: Miss, a: ItemMapRow, jev: { sub: string; subId: number; review: boolean }): Promise<void> {
-  const p = await resolveProduct(db, nameNorm(a.product_canonical!), jev.subId, a.unit ?? null);
+async function productForJevLine(db: Db, it: Miss, a: ItemMapRow, jev: { sub: string; subId: number; review: boolean }, exact = false): Promise<void> {
+  const p = await resolveProduct(db, nameNorm(a.product_canonical!), jev.subId, a.unit ?? null, exact);
   await upsertAlias(db, it.norm, p.id, it.store, 'llm');
   // A manual alias made meanwhile (or before) wins over this answer.
   const owner = await findAlias(db, it.norm);
