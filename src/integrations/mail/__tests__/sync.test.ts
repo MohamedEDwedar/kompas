@@ -537,6 +537,29 @@ describe('mail triage', () => {
     expect((await db.select().from(tasks)).map((t) => [t.id, t.title, t.change])).toEqual([[id, 'Kapper', null]]);
   });
 
+  // Review B3: a restore scrubs the mail rows and a reconnect renumbers them; the same mail never makes a task twice.
+  test('after a restore and a reconnect, a resync of the same mail adds no task and a done one stays done', async () => {
+    const { db, account } = await setupTriage();
+    const { BACKUP_SCRUB } = require('@/services/backup/BackupService') as typeof import('@/services/backup/BackupService');
+    const msgs = [
+      mail('a1', 'service@netbeheer.nl', 'Geef uw meterstanden door', 'x'),
+      mail('a2', 'post@gemeente.nl', 'Machtiging terugsturen', 'y'),
+      mail('a3', 'agenda@kapper.nl', 'Uw afspraak', 'z'),
+    ];
+    const verdicts = { 'Geef uw meterstanden door': { action: 0.9, urgency: 3 }, 'Machtiging terugsturen': { action: 0.9, urgency: 2 }, 'Uw afspraak': { appointment: ['new', 0.9] as [string, number] } };
+    await syncMail(db, account, NOW, { provider: mailbox(msgs).provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: jev(verdicts).f });
+    const before = await db.select().from(tasks);
+    expect(before).toHaveLength(3);
+    await db.update(tasks).set({ status: 'done', doneAt: NOW.toISOString() }).where(eq(tasks.title, 'Machtiging terugsturen'));
+    for (const stmt of BACKUP_SCRUB) await db.run(require('drizzle-orm').sql.raw(stmt));
+    const again = await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j•••@gmail.com', status: 'connected', secretRef: 'mail.token.2', createdAt: 't' });
+    const r = await syncMail(db, (await listMailAccounts(db)).find((a) => a.id === again)!, NOW, { provider: mailbox(msgs).provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: jev(verdicts).f });
+    expect(r.tasks).toBe(0);
+    const after = await db.select().from(tasks);
+    expect(after.map((t) => [t.id, t.title, t.status])).toEqual(before.map((t) => [t.id, t.title, t.title === 'Machtiging terugsturen' ? 'done' : 'open']));
+    expect(after.every((t) => t.sourceRef && t.mailMessageId === null)).toBe(true);
+  });
+
   test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
     const { db, account } = await setupTriage();
     const many = Array.from({ length: 250 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));

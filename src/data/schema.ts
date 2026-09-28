@@ -453,8 +453,12 @@ export const tasks = sqliteTable('tasks', {
   feedback: text('feedback', { enum: ['right', 'wrong'] }),
   createdAt: text('created_at').notNull(),
   doneAt: text('done_at'),
+  // Review B3: sha-256 hex of '<provider>:<provider message id>' (taskSourceRef). Unlike mail_message_id it survives
+  // a backup (the scrub keeps it) and a reconnected mailbox (new local ids), so the same mail never makes a task twice.
+  sourceRef: text('source_ref'),
 }, (t) => [
   uniqueIndex('tasks_mail_message_idx').on(t.mailMessageId),
+  uniqueIndex('tasks_source_ref_idx').on(t.sourceRef),
   index('tasks_status_idx').on(t.status),
 ]);
 

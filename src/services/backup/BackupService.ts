@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
+import { backfillSourceRefs } from '@/data/repos/tasks';
 import { log } from '@/lib/log';
 import { pack, unpack } from './archive';
 import { BackupError, decrypt, encrypt } from './crypto';
@@ -96,7 +97,8 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
 // Phone spec §25.6: nothing from mail travels beyond purchases and senders — not the messages seen (subjects,
 // senders) and not the mailboxes (their tokens stay in this phone's keystore; a restored phone reconnects).
 // Tasks from mail travel like purchases, but lose their message id first: a dangling id could block a later
-// message's task (unique) or open the wrong mail (mail triage, T6 ruling).
+// message's task (unique) or open the wrong mail (mail triage, T6 ruling). They keep source_ref (a hash of provider
+// and provider message id, review B3), so a resync after a restore does not make them again.
 export const BACKUP_SCRUB = ['UPDATE tasks SET mail_message_id = NULL', 'DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
 
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
@@ -106,6 +108,7 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   if (!passphrase) throw new BackupError('no-passphrase');
   const now = opts.now ?? new Date();
 
+  await backfillSourceRefs(db); // before the scrub drops the mail rows it is read from
   const files = [{ path: 'db', bytes: await platform.scrubDb(await platform.serializeDb(), BACKUP_SCRUB) }, ...(opts.includeImages ? await platform.readReceipts() : [])];
   const blob = encrypt(pack(files, now.toISOString()), passphrase);
   const name = backupName(now);

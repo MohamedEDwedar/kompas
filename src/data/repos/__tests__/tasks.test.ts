@@ -1,11 +1,12 @@
 import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import migrations from '@/data/migrations/migrations';
-import { mailMessages } from '@/data/schema';
+import { mailMessages, tasks } from '@/data/schema';
+import { sha256Hex } from '@/lib/hash';
 import type { Db } from '@/data/db';
-import { insertMessage } from '../mail';
+import { insertMailAccount, insertMessage } from '../mail';
 import {
-  bumpTriageTries, countOpenTasks, findChangeTarget, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
+  backfillSourceRefs, bumpTriageTries, countOpenTasks, findChangeTarget, taskSourceRef, insertTask, listTasks, markOldMailTriaged, markTriaged, pendingTriage, setTaskFeedback, setTaskStatus, updateTask, type NewTask,
 } from '../tasks';
 
 // Nav drawer & mail triage Task 2 (spec §4.4): the "Te doen" items read out of mail, and the triage columns.
@@ -167,4 +168,53 @@ test('removing a mailbox keeps its tasks (the mail link is cleared)', async () =
   const id = (await insertTask(db, task(m)))!;
   await db.delete(mailMessages);
   expect((await listTasks(db, 'open')).map((t) => [t.id, t.mailMessageId])).toEqual([[id, null]]);
+});
+
+// Review B3: a task's source survives a restore (the mail rows are scrubbed) and a reconnect (new local ids).
+test('taskSourceRef is the sha-256 hex of provider and provider message id, never the id itself', () => {
+  const ref = taskSourceRef('gmail_api', '18c2f0a9');
+  expect(ref).toBe(sha256Hex('gmail_api:18c2f0a9'));
+  expect(ref).toMatch(/^[0-9a-f]{64}$/);
+  expect(ref).not.toContain('18c2f0a9');
+  expect(taskSourceRef('graph', '18c2f0a9')).not.toBe(ref);
+});
+
+test('insertTask: a second task from the same source (another local mail row) returns null', async () => {
+  const { db } = makeTestDb();
+  const ref = taskSourceRef('gmail_api', 'g-1');
+  expect(await insertTask(db, task(await mail(db), { sourceRef: ref }))).toEqual(expect.any(Number));
+  expect(await insertTask(db, task(await mail(db), { sourceRef: ref, title: 'Nog een keer' }))).toBeNull();
+  expect(await insertTask(db, task(null as unknown as number, { sourceRef: null }))).toEqual(expect.any(Number)); // no source: never a conflict
+  expect(await insertTask(db, task(null as unknown as number, { sourceRef: null }))).toEqual(expect.any(Number));
+  expect((await listTasks(db, 'open')).map((t) => t.title)).toEqual(['Controle tandarts', 'Controle tandarts', 'Controle tandarts']);
+});
+
+test('backfillSourceRefs fills a task still joined to its mail and mailbox, and leaves the rest', async () => {
+  const { db } = makeTestDb();
+  const acct = await insertMailAccount(db, { provider: 'graph', address: 'me@outlook.com', display: 'me', status: 'connected', secretRef: 's', createdAt: 't' });
+  const m = await insertMessage(db, { mailAccountId: acct, messageId: 'AAMk-1', sender: 'x@y.nl', subject: 's', receivedAt: 't' });
+  const joined = (await insertTask(db, task(m)))!;
+  const loose = (await insertTask(db, task(null as unknown as number)))!;
+  const kept = (await insertTask(db, task(null as unknown as number, { sourceRef: 'already' })))!;
+  expect(await backfillSourceRefs(db)).toBe(1);
+  const refs = new Map((await db.select().from(tasks)).map((t) => [t.id, t.sourceRef]));
+  expect([refs.get(joined), refs.get(loose), refs.get(kept)]).toEqual([taskSourceRef('graph', 'AAMk-1'), null, 'already']);
+  expect(await backfillSourceRefs(db)).toBe(0);
+});
+
+test('migration 0019 adds tasks.source_ref (unique) to a database at 0018 with tasks', () => {
+  const bundle = migrations.migrations as Record<string, string>;
+  const apply = (raw: Database.Database, entries: { idx: number }[]) => {
+    for (const e of entries) for (const stmt of bundle[`m${String(e.idx).padStart(4, '0')}`].split('--> statement-breakpoint')) raw.exec(stmt);
+  };
+  const entries = migrations.journal.entries;
+  expect(entries.map((e) => e.idx)).toContain(19);
+  const old = new Database(':memory:');
+  old.pragma('foreign_keys = ON');
+  apply(old, entries.filter((e) => e.idx <= 18));
+  old.exec("INSERT INTO tasks (source, kind, title, sender, confidence, created_at) VALUES ('mail', 'action', 'a', 'x@y.nl', 0.9, 't'), ('mail', 'action', 'b', 'x@y.nl', 0.9, 't')");
+  apply(old, entries.filter((e) => e.idx > 18));
+  expect(old.prepare('SELECT source_ref AS r FROM tasks').all()).toEqual([{ r: null }, { r: null }]);
+  old.exec("UPDATE tasks SET source_ref = 'r1' WHERE title = 'a'");
+  expect(() => old.exec("UPDATE tasks SET source_ref = 'r1' WHERE title = 'b'")).toThrow(/UNIQUE/);
 });

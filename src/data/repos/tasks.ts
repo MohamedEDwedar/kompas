@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { sha256Hex } from '@/lib/hash';
 import type { Db } from '../db';
 import { mailAccounts, mailMessages, tasks } from '../schema';
 
@@ -6,7 +7,16 @@ import { mailAccounts, mailMessages, tasks } from '../schema';
 export type TaskRow = typeof tasks.$inferSelect;
 export type NewTask = Omit<typeof tasks.$inferInsert, 'id' | 'status' | 'feedback' | 'doneAt'>;
 
-/** One task per mail message (unique index): a second insert for the same mail returns null. */
+/**
+ * A task's source that outlives the local mail row (review B3): sha-256 hex of '<provider>:<provider message id>'.
+ * A backup scrubs mail_messages and a reconnect renumbers them; this stays, and says nothing of the message id.
+ */
+export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(`${provider}:${messageId}`);
+
+/**
+ * One task per mail (unique indexes on the mail row and on the source reference): a second insert for the same
+ * mail returns null — also after a restore or a reconnect, when the mail comes back under a new local row.
+ */
 export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
   const [r] = await db.insert(tasks).values(t).onConflictDoNothing().returning({ id: tasks.id });
   return r?.id ?? null;
@@ -47,6 +57,23 @@ export async function findChangeTarget(db: Db, sender: string, day: string | nul
     .where(and(eq(tasks.status, 'open'), eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
     .limit(2);
   return upcoming.length === 1 ? upcoming[0] : null;
+}
+
+/** Tasks made before migration 0019 get their source reference from the mail row they still point at; run before
+ *  that link is lost (a backup's scrub, a removed mailbox) and at every mail step. Returns how many were filled. */
+export async function backfillSourceRefs(db: Db): Promise<number> {
+  const rows = await db.select({ id: tasks.id, provider: mailAccounts.provider, messageId: mailMessages.messageId })
+    .from(tasks)
+    .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
+    .where(and(isNull(tasks.sourceRef), isNotNull(tasks.mailMessageId)));
+  let filled = 0;
+  for (const r of rows) {
+    // A second task of the same source (possible before 0019) keeps no reference rather than breaking the index.
+    const done = await db.update(tasks).set({ sourceRef: taskSourceRef(r.provider, r.messageId) }).where(and(eq(tasks.id, r.id), sql`not exists (select 1 from ${tasks} t2 where t2.source_ref = ${taskSourceRef(r.provider, r.messageId)})`)).returning({ id: tasks.id });
+    filled += done.length;
+  }
+  return filled;
 }
 
 export async function getTask(db: Db, id: number): Promise<TaskRow | null> {

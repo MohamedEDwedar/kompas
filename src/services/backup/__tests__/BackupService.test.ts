@@ -5,6 +5,7 @@ import type { BackupPlatform } from '../platform';
 import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup, BACKUP_SCRUB } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';
+import { sha256Hex } from '@/lib/hash';
 
 // An in-memory folder, keystore and receipts directory stand in for SAF, SecureStore and the app's documents.
 const mockFolder = new Map<string, { bytes: Uint8Array; modifiedAt: number }>();
@@ -124,6 +125,24 @@ test('a backup keeps the tasks but drops their mail message id', async () => {
   expect(copy.prepare('SELECT title, mail_message_id AS m FROM tasks').all()).toEqual([{ title: 'Tandarts', m: null }]);
   expect((copy.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(0);
   copy.close();
+});
+
+// Review B3: the task's source reference survives the scrub, so a resync after a restore finds it again.
+test('a backup keeps each task\'s source reference, filled in from its mail first when it had none', async () => {
+  const { raw, db } = await ready();
+  raw.exec(`INSERT INTO mail_accounts (provider, address, display, status, secret_ref, created_at) VALUES ('gmail_api', 'jan@gmail.com', 'j', 'connected', 'mail.token.1', 't');
+    INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'm1', 'praktijk@tandarts.nl', 'Uw afspraak', 't');
+    INSERT INTO tasks (source, mail_message_id, kind, title, sender, confidence, created_at) VALUES ('mail', 1, 'appointment', 'Tandarts', 'praktijk@tandarts.nl', 0.9, 't');`);
+  const serialize = mockPlatform.serializeDb;
+  mockPlatform.serializeDb = async () => new Uint8Array(raw.serialize()); // the live database, as on the phone
+  try {
+    const r = await exportBackup(db, { includeImages: false, now: NOW });
+    await restoreBackup(db, r.uri, 'correct horse');
+  } finally {
+    mockPlatform.serializeDb = serialize;
+  }
+  const restored = new Database(Buffer.from(mockDb.replaced!));
+  expect(restored.prepare('SELECT title, mail_message_id AS m, source_ref AS ref FROM tasks').all()).toEqual([{ title: 'Tandarts', m: null, ref: sha256Hex('gmail_api:m1') }]);
 });
 
 test('restore with the wrong passphrase touches nothing', async () => {

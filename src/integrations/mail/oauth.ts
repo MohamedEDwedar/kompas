@@ -5,6 +5,7 @@ import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
 import { mailMessages } from '@/data/schema';
 import { deleteMailAccount, insertMailAccount, listMailAccounts, updateMailAccount } from '@/data/repos/mail';
+import { backfillSourceRefs } from '@/data/repos/tasks';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { log } from '@/lib/log';
 import cfg from '../../../config/mail.json';
@@ -94,6 +95,7 @@ export async function disconnectMailbox(db: Db, accountId: number): Promise<void
     }
   }
   await deleteSecret(acct.secretRef);
+  await backfillSourceRefs(db); // the tasks keep their source once the mail rows are gone (review B3)
   await db.delete(mailMessages).where(eq(mailMessages.mailAccountId, accountId));
   await deleteMailAccount(db, accountId);
 }

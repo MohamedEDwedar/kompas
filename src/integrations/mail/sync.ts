@@ -5,7 +5,7 @@ import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { bumpTriageTries, findChangeTarget, findTaskOnDay, insertTask, markTriaged, pendingTriage, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { backfillSourceRefs, bumpTriageTries, findChangeTarget, findTaskOnDay, insertTask, markTriaged, pendingTriage, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
 import { engineFor, jevKey } from '@/integrations/ai/route';
@@ -295,7 +295,7 @@ async function actOnTriage(db: Db, account: MailAccountRow, h: MailHeader, msgId
     const want = taskWanted(t);
     if (!want || t.bulk >= BAND_ACT) return 0;
     const x = await extractTask(db, h, await text(), opts);
-    const id = await saveTask(db, msgId, h, want, t.appointment.kind, x, now);
+    const id = await saveTask(db, msgId, taskSourceRef(account.provider, h.id), h, want, t.appointment.kind, x, now);
     if (id === null) return 0;
     if (opts.onTask) await opts.onTask(db, id, now);
     return 1;
@@ -338,7 +338,7 @@ function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
  * or a second confirmation of an appointment the sender already has a task on that day refreshes that task (a
  * reminder without a day: the sender's only upcoming one); one already done or dismissed stays as it is.
  */
-async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, now: Date): Promise<number | null> {
+async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, now: Date): Promise<number | null> {
   const sender = bareAddress(h.from);
   const change = want.change ? (x?.cancelled ? 'cancelled' : 'changed') : null;
   if (want.kind === 'appointment' && (appointment === 'reminder' || appointment === 'new')) {
@@ -366,7 +366,7 @@ async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, appo
   return insertTask(db, {
     source: 'mail', mailMessageId: msgId, kind: want.kind, title: x?.title ?? cutAtWord(h.subject, TITLE_MAX), summary: x?.summary ?? null, sender,
     startsAt: x?.startsAt ?? null, endsAt: x?.endsAt ?? null, dueAt: x?.dueAt ?? null, place: x?.place ?? null,
-    urgency: want.urgency, confidence: want.confidence, needsCheck: want.needsCheck ? 1 : 0, change, createdAt: now.toISOString(),
+    urgency: want.urgency, confidence: want.confidence, needsCheck: want.needsCheck ? 1 : 0, change, createdAt: now.toISOString(), sourceRef,
   });
 }
 
@@ -379,6 +379,7 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
   let stored = 0;
   let tasks = 0;
   const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
+  await backfillSourceRefs(db); // tasks from before migration 0019, while their mail rows are still there
   for (const a of await listMailAccounts(db)) {
     if (a.status !== 'connected') continue;
     if (!opts.force && a.lastSync && now.getTime() - Date.parse(a.lastSync) < MAIL_THROTTLE_MS) continue;
