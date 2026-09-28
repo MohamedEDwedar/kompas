@@ -137,9 +137,13 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
   return { uri, bytes: blob.length, name };
 }
 
-// A receipt photo is one plain file directly under receipts/: a name that climbs out ("..") or into a
-// folder, or uses a backslash, is skipped so a tampered archive cannot write outside the receipts directory.
-export const isReceiptPath = (path: string) => /^receipts\/[^/\\]+$/.test(path) && !/^receipts\/\.{1,2}$/.test(path);
+// A receipt photo is a plain file under receipts/ or under a year folder there (receipts/<year>/<uuid>.jpg, as
+// capture.ts stores them): a name that climbs out (".."), into any other folder, or uses a backslash is skipped so
+// a tampered archive cannot write outside the receipts directory.
+export const isReceiptPath = (path: string) => {
+  const m = /^receipts\/(?:\d{4}\/)?([^/\\]+)$/.exec(path);
+  return !!m && m[1] !== '.' && m[1] !== '..';
+};
 
 // Replaces this phone's data with the backup's, then reloads the app. Nothing is touched until the file has
 // decrypted and unpacked. This phone's own backup settings (its folder grant, whether a passphrase is set,
