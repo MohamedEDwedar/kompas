@@ -1,6 +1,6 @@
-import { and, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, transactions } from '@/data/schema';
+import { categories, merchantRules, subcategories, transactions } from '@/data/schema';
 import { upsertRule } from '@/data/repos/rules';
 import { payLaterAnswer, raisePayLaterQuestion, rememberPayLaterProvider } from '@/data/repos/payLater';
 import { setSetting } from '@/data/repos/settings';
@@ -9,7 +9,7 @@ import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
-import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
+import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, SUBCATEGORY_JEV_VERSION, SUBCATEGORY_OPTIONS, subcategoryQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
 import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
 import { complete, LlmError } from '../openaiCompatible';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
@@ -98,6 +98,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   };
   const openstaand = cats.find((c) => c.key === 'openstaand');
   const low: typeof merchants = [];
+  const filed: { m: (typeof merchants)[number]; category: string }[] = []; // M7: merchants whose category has subcategories
   for (const m of merchants) {
     const c = cat[m.id] as ChoiceAnswer | undefined;
     const yes = (credit[`${m.id}_credit`] as NoulAnswer | undefined)?.noul ?? 0;
@@ -126,7 +127,9 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
       continue;
     }
     await apply(m, hit.id, m.name!, confidence, CATEGORISE_JEV_VERSION);
+    if (SUBCATEGORY_OPTIONS[hit.key]) filed.push({ m, category: hit.key });
   }
+  if (filed.length) await subcategoriesWithJev(db, key, filed.map(({ m, category }) => ({ key: m.key, id: m.id, state: catState(m), withheld: withheld(m), category, rows: m.mine.map((r) => r.id) })), opts);
   if (!low.length) return out;
   // Below 0.50: the model prompt when set up (it also names the merchant), else the owner.
   if (await modelReady(db, 'categorise')) {
@@ -138,6 +141,34 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   await setNeedsReview(db, low.flatMap((m) => m.mine.filter((r) => r.categoryId == null).map((r) => r.id)), true);
   out.needsReview += low.length;
   return out;
+}
+
+/**
+ * M7 (Jev everywhere): one fan-out request for the merchants Jev just filed under a category with subcategories (eating
+ * out, transport), with the same state as their category question. ≥ BAND_ACT sets the subcategory on the merchant rule
+ * (not an owner's manual one) and on the rows the rule filed; below, or on a failure, none, as before.
+ */
+async function subcategoriesWithJev(db: Db, key: string, ms: { key: string; id: string; state: unknown; withheld: boolean; category: string; rows: number[] }[], opts: { fetchImpl?: typeof fetch }): Promise<void> {
+  let answers: Record<string, Answer>;
+  try {
+    answers = await systemOne(db, key, {
+      state: Object.fromEntries(ms.map((m) => [m.id, m.state])),
+      questions: Object.fromEntries(ms.map((m) => [`${m.id}_sub`, subcategoryQuestion(m.id, m.category, m.withheld)])),
+    }, opts.fetchImpl, { task: 'categorise', promptVersion: SUBCATEGORY_JEV_VERSION });
+  } catch (e) {
+    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
+    log.warn('subcategory: jev failed', String(e).slice(0, 120));
+    return;
+  }
+  const subs = await db.select({ id: subcategories.id, name: subcategories.name, categoryId: subcategories.categoryId, key: categories.key }).from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId));
+  for (const m of ms) {
+    const a = answers[`${m.id}_sub`] as ChoiceAnswer | undefined;
+    const option = a && a.confidence >= BAND_ACT ? SUBCATEGORY_OPTIONS[m.category][a.choice] : undefined;
+    const sub = option && subs.find((s) => s.key === m.category && s.name === option.sub);
+    if (!sub) continue;
+    await db.update(merchantRules).set({ subcategoryId: sub.id }).where(and(eq(merchantRules.merchantKey, m.key), ne(merchantRules.source, 'manual')));
+    await db.update(transactions).set({ subcategoryId: sub.id }).where(and(inArray(transactions.id, m.rows), eq(transactions.categorySource, 'llm'), eq(transactions.categoryId, sub.categoryId)));
+  }
 }
 
 // Confidence bands (phone spec §10.2): below REVIEW nothing is stored and the rows ask the owner; between

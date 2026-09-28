@@ -148,7 +148,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
     if (!last || now.getTime() - Date.parse(last) >= DISCOVERY_EVERY_MS) {
-      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own).catch((e) => log.warn('mail discovery failed', String(e)));
+      await discoverSenders(db, provider, token, account.id, addDays(today, -FIRST_READ_DAYS), own, { jevFetch: opts.triageFetch }).catch((e) => log.warn('mail discovery failed', String(e)));
       await setSetting(db, key, now.toISOString());
     }
     await updateMailAccount(db, account.id, { lastSync: now.toISOString(), lastError: null, status: 'connected' });

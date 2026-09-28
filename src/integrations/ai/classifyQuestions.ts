@@ -21,6 +21,7 @@ export const BAND_CHECK: number = cfg.bands.check;
 export const CATEGORISE_JEV_VERSION = 'categorise.jev@v3';
 export const PAYLATER_JEV_VERSION = 'paylater.jev@v3';
 export const ITEMS_JEV_VERSION = 'itemKinds.jev@v1';
+export const SUBCATEGORY_JEV_VERSION = 'subcategory.jev@v1';
 
 type Criterion = string | { what: string; not_for?: string; examples?: string[] };
 
@@ -102,6 +103,37 @@ export function categoryQuestion(id: string, direction: Direction, withheld = fa
       ? `${who} that the account holder paid. Which spending category does it belong to?`
       : `${who} that paid money to the account holder. Which kind of income is it?`,
     criteria: CATEGORY_OPTIONS[direction],
+  };
+}
+
+// ─── Merchant subcategory (M7, Jev everywhere) ───
+// After Jev files a merchant under a category with subcategories (src/data/seed/subcategories.ts), one Choice over
+// that category's subcategories, with the same state as the category question. Option ids are English slugs mapped
+// to the Dutch names the data model stores; `unknown` is the none-option. Applied at ≥ BAND_ACT only (the eating-out
+// split reads it); below, no subcategory, as before.
+
+export const SUBCATEGORY_OPTIONS: Record<string, Record<string, { sub: string; criterion: Criterion }>> = {
+  uiteten: {
+    restaurant: { sub: 'Restaurant', criterion: { what: 'A restaurant with table service.', examples: ['Restaurant De Haven', 'Loetje'] } },
+    cafe: { sub: 'Café', criterion: { what: 'A café, pub or bar.', examples: ['Café De Zwaan', 'Proeflokaal'] } },
+    fast_food: { sub: 'Fastfood', criterion: { what: 'Fast food and snack bars.', examples: ["McDonald's", 'Burger King', 'FEBO', 'Snackbar'] } },
+    delivery: { sub: 'Bezorging', criterion: { what: 'Meals ordered for delivery or takeaway.', examples: ['Thuisbezorgd', 'Uber Eats'] } },
+  },
+  vervoer: {
+    fuel: { sub: 'Brandstof', criterion: { what: 'Fuel stations and car charging.', examples: ['Shell', 'Tango', 'TinQ', 'Fastned'] } },
+    public_transport: { sub: 'OV', criterion: { what: 'Train, bus, tram and metro.', examples: ['NS', 'GVB', 'Arriva'] } },
+    parking: { sub: 'Parkeren', criterion: { what: 'Parking garages and parking apps.', examples: ['Q-Park', 'EasyPark'] } },
+    taxi: { sub: 'Taxi', criterion: { what: 'Taxis and ride hailing.', examples: ['Uber', 'TCA'] } },
+  },
+};
+
+/** One Choice for the merchant at `state[id]` over the subcategories of `category` (a SUBCATEGORY_OPTIONS key). */
+export function subcategoryQuestion(id: string, category: string, withheld = false): Question {
+  const who = withheld ? `\`${id}.descriptions\` are payment descriptions for one counterparty (its name is withheld)` : `\`${id}\` is a counterparty on a Dutch bank statement`;
+  return {
+    type: 'choice',
+    instructions: `${who}, filed under the spending category "${category}". Which kind of place is it?`,
+    criteria: { ...Object.fromEntries(Object.entries(SUBCATEGORY_OPTIONS[category]).map(([k, v]) => [k, v.criterion])), unknown: 'The name alone does not say.' },
   };
 }
 
