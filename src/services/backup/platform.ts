@@ -47,18 +47,29 @@ export const platform: BackupPlatform = {
   },
   readFile: (uri) => new File(uri).bytes(),
   deleteFile: (uri) => new File(uri).delete(),
+  // Photos sit directly under receipts/ (older builds) or in a year folder (receipts/<year>/…, capture.ts).
   async readReceipts() {
     const dir = receiptsDir();
     if (!dir.exists) return [];
-    const files = dir.list().filter((e): e is File => e instanceof File);
-    return Promise.all(files.map(async (f) => ({ path: `receipts/${f.name}`, bytes: await f.bytes() })));
+    const found: { path: string; file: File }[] = [];
+    for (const e of dir.list()) {
+      if (e instanceof File) found.push({ path: `receipts/${e.name}`, file: e });
+      else if (e instanceof Directory && /^\d{4}$/.test(e.name)) {
+        for (const f of e.list()) if (f instanceof File) found.push({ path: `receipts/${e.name}/${f.name}`, file: f });
+      }
+    }
+    return Promise.all(found.map(async ({ path, file }) => ({ path, bytes: await file.bytes() })));
   },
   writeReceipts(files) {
     if (files.length === 0) return;
     const dir = receiptsDir();
     if (!dir.exists) dir.create({ intermediates: true });
     for (const f of files) {
-      const file = new File(dir, f.path.replace(/^receipts\//, ''));
+      const rel = f.path.replace(/^receipts\//, '');
+      const slash = rel.indexOf('/');
+      const parent = slash > 0 ? new Directory(dir, rel.slice(0, slash)) : dir;
+      if (!parent.exists) parent.create({ intermediates: true });
+      const file = new File(parent, slash > 0 ? rel.slice(slash + 1) : rel);
       if (file.exists) file.delete();
       file.create();
       file.write(f.bytes);
