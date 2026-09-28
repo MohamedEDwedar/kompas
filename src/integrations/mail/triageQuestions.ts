@@ -111,3 +111,28 @@ export const TRIAGE_QUESTIONS = {
     instructions: 'Is `mail` a newsletter, advertisement or other bulk mail sent to many people, rather than a message about the recipient\'s own order, account, appointment or request?',
   },
 } satisfies Record<string, Question>;
+
+/**
+ * Asked alone, in a second request over the same state, only for a mail Jev called `changed_or_cancelled` when no
+ * model can read it (review B4): the mail step then marks the appointment's task cancelled or changed. An answer
+ * under the check band counts as `other` (changed).
+ */
+export const CHANGE_QUESTION = {
+  type: 'choice',
+  instructions: '`mail` is about an appointment, meeting, reservation or visit the recipient already had. What happens to it?',
+  criteria: {
+    cancelled: {
+      what: 'The appointment is cancelled and does not take place.',
+      not_for: 'an appointment moved to another day or time (moved)',
+      examples: ['Uw afspraak is geannuleerd', 'Your reservation has been cancelled', 'Helaas gaat uw afspraak niet door'],
+    },
+    moved: {
+      what: 'The appointment is moved to another day or time.',
+      examples: ['Uw afspraak is verplaatst naar dinsdag 13 oktober', 'Your appointment has been rescheduled'],
+    },
+    other: 'Something else about the appointment changes, such as the place or the person, or it is not clear what changes.',
+  },
+} satisfies Question;
+
+/** Logged in llm_calls.prompt_version for CHANGE_QUESTION; bump when its wording or options change. */
+export const CHANGE_PROMPT_VERSION = 'triage-change@v1';

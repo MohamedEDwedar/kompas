@@ -22,7 +22,7 @@ import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from 
 import { providers } from './index';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
-import { taskWanted, triageMail, type AppointmentKind, type Triage } from './triage';
+import { changeKind, taskWanted, triageMail, type AppointmentKind, type ChangeKind, type Triage } from './triage';
 import { BAND_ACT, TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
@@ -139,7 +139,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
       } // else past the listing's cap: it waits for the backlog pass
     }
     if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
-    if (t) tasks += await actOnTriage(db, account, h, msgId, t, !!sender, mail.text, now, opts);
+    if (t && run) tasks += await actOnTriage(db, account, run, h, msgId, t, !!sender, mail.text, now, opts);
   }
   if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
   if (opts.onlySenderId == null) {
@@ -279,7 +279,7 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
     }
     const mail = lazyMessage(provider, token, h.id, texts);
     const t = await triageOne(db, run, r.id, h, mail.text, now, opts);
-    if (t) tasks += await actOnTriage(db, account, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
+    if (t) tasks += await actOnTriage(db, account, run, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
   }
   return tasks;
 }
@@ -289,19 +289,43 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
  * from it); an appointment or action becomes a task, or updates the open one it changes or cancels. Newsletter-like
  * mail (is_bulk at act) makes no task. Returns 1 when a task was created or changed.
  */
-async function actOnTriage(db: Db, account: MailAccountRow, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
+async function actOnTriage(db: Db, account: MailAccountRow, run: TriageRun, h: MailHeader, msgId: number, t: Triage, approved: boolean, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<number> {
   try {
     if (!approved && t.payment.cls !== 'none' && t.payment.band === 'act') await proposeSender(db, account, h, now);
     const want = taskWanted(t);
     if (!want || t.bulk >= BAND_ACT) return 0;
     const x = await extractTask(db, h, await text(), opts);
-    const id = await saveTask(db, msgId, taskSourceRef(account.provider, h.id), h, want, t.appointment.kind, x, now);
+    // Without an extraction, only Jev can tell a cancellation from a move (review B4).
+    const asked = want.change && !x ? await askChange(db, run, h, text, now, opts) : null;
+    const id = await saveTask(db, msgId, taskSourceRef(account.provider, h.id), h, want, t.appointment.kind, x, asked, now);
     if (id === null) return 0;
     if (opts.onTask) await opts.onTask(db, id, now);
     return 1;
   } catch (e) {
     log.warn('mail task failed', { id: h.id, err: String(e).slice(0, 120) });
     return 0;
+  }
+}
+
+/** Jev's cancelled / moved / other for a change mail, within this sync's calls; null when none are left or it fails. */
+async function askChange(db: Db, run: TriageRun, h: MailHeader, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<ChangeKind | null> {
+  if (!triageOpen(run, opts)) return null;
+  run.left--;
+  try {
+    const kind = await changeKind(db, run.key, h, await text(), now, opts.triageFetch);
+    run.failures = 0;
+    return kind;
+  } catch (e) {
+    if (e instanceof TypeSafeAuthError) {
+      run.stopped = true;
+      await setSetting(db, 'mailTriage.keyRefused', true);
+    } else if (e instanceof TypeSafeRateLimited) {
+      run.stopped = true;
+    } else {
+      log.warn('mail change question failed', { id: h.id, err: String(e).slice(0, 160) });
+      if (++run.failures >= cfg.maxConsecutiveFailures) run.stopped = true;
+    }
+    return null;
   }
 }
 
@@ -338,9 +362,9 @@ function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
  * or a second confirmation of an appointment the sender already has a task on that day refreshes that task (a
  * reminder without a day: the sender's only upcoming one); one already done or dismissed stays as it is.
  */
-async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, now: Date): Promise<number | null> {
+async function saveTask(db: Db, msgId: number, sourceRef: string, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, asked: ChangeKind | null, now: Date): Promise<number | null> {
   const sender = bareAddress(h.from);
-  const change = want.change ? (x?.cancelled ? 'cancelled' : 'changed') : null;
+  const change = want.change ? ((x ? x.cancelled : asked === 'cancelled') ? 'cancelled' : 'changed') : null;
   if (want.kind === 'appointment' && (appointment === 'reminder' || appointment === 'new')) {
     const day = (x?.startsAt ?? x?.dueAt)?.slice(0, 10) ?? null;
     const same = day ? await findTaskOnDay(db, sender, day) : appointment === 'reminder' ? await findChangeTarget(db, sender, null, amsterdamDay(now)) : null;

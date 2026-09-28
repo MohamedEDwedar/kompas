@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { bandOf, taskWanted, triageMail, triageState, TRIAGE_QUESTIONS, type Triage } from '../triage';
-import { TRIAGE_PROMPT_VERSION } from '../triageQuestions';
+import { bandOf, changeKind, taskWanted, triageMail, triageState, TRIAGE_QUESTIONS, type Triage } from '../triage';
+import { CHANGE_QUESTION, TRIAGE_PROMPT_VERSION } from '../triageQuestions';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 
@@ -180,5 +180,34 @@ describe('taskWanted', () => {
 
   test('all none → null', () => {
     expect(taskWanted(t())).toBeNull();
+  });
+});
+
+// Review B4: a change mail without a model gets one more question, only that one.
+describe('changeKind', () => {
+  const H = { from: 'Kapper <agenda@kapper.nl>', subject: 'Uw afspraak is geannuleerd', receivedAt: '2026-09-19T08:00:00Z' };
+  const NOW = new Date('2026-09-20T10:00:00Z');
+  function reply(choice: string, confidence: number) {
+    const sent: { questions: Record<string, unknown>; state: unknown }[] = [];
+    const f = (async (_u: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body));
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ answers: { change: { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } } } }) };
+    }) as unknown as typeof fetch;
+    return { f, sent };
+  }
+
+  test('asks the change question alone, over the same state as the triage', async () => {
+    const { db } = makeTestDb();
+    const { f, sent } = reply('cancelled', 0.9);
+    expect(await changeKind(db, 'k', H, 'Helaas moeten wij uw afspraak annuleren.', NOW, f)).toBe('cancelled');
+    expect(Object.keys(sent[0].questions)).toEqual(['change']);
+    expect(sent[0].questions.change).toEqual(CHANGE_QUESTION);
+    expect(sent[0].state).toEqual(triageState(H, 'Helaas moeten wij uw afspraak annuleren.', NOW));
+  });
+
+  test('an answer below the check band counts as other', async () => {
+    const { db } = makeTestDb();
+    expect(await changeKind(db, 'k', H, '', NOW, reply('cancelled', 0.4).f)).toBe('other');
+    expect(await changeKind(db, 'k', H, '', NOW, reply('moved', 0.6).f)).toBe('moved');
   });
 });

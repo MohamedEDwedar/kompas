@@ -2,7 +2,7 @@ import type { Db } from '@/data/db';
 import { systemOne, type Answer, type SystemOneRequest } from '@/integrations/typesafe/client';
 import { amsterdamDay } from '@/lib/dates';
 import { redact } from './redact';
-import { ACTION_LEVELS, ACTION_TASK_MIN_LEVEL, BAND_ACT, BAND_CHECK, TRIAGE_PROMPT_VERSION, TRIAGE_QUESTIONS } from './triageQuestions';
+import { ACTION_LEVELS, ACTION_TASK_MIN_LEVEL, BAND_ACT, BAND_CHECK, CHANGE_PROMPT_VERSION, CHANGE_QUESTION, TRIAGE_PROMPT_VERSION, TRIAGE_QUESTIONS } from './triageQuestions';
 
 // Mail triage decisions (spec §4.2–4.3, T5 rulings): one Jev request per mail, then plain code turns the answers
 // into act / check / ignore. The questions and thresholds live in triageQuestions.ts.
@@ -64,6 +64,18 @@ export async function triageMail(db: Db, key: string, h: { from: string; subject
     action: { needed, band: bandOf(needed), level: ACTION_LEVELS[urgency.level] },
     bulk: (a.is_bulk as NoulAnswer).noul,
   };
+}
+
+export type ChangeKind = keyof typeof CHANGE_QUESTION.criteria;
+
+/**
+ * For a `changed_or_cancelled` mail no model can read (review B4): one more Jev call with CHANGE_QUESTION alone, over
+ * the same state. Below the check band the answer is `other`. Errors propagate, like triageMail's.
+ */
+export async function changeKind(db: Db, key: string, h: { from: string; subject: string; receivedAt: string }, text: string, now: Date, f?: typeof fetch): Promise<ChangeKind> {
+  const a = await systemOne(db, key, { state: triageState(h, text, now), questions: { change: CHANGE_QUESTION } }, f, { promptVersion: CHANGE_PROMPT_VERSION });
+  const c = a.change as ChoiceAnswer;
+  return c.confidence >= BAND_CHECK ? (c.choice as ChangeKind) : 'other';
 }
 
 const wanted = (b: Band) => b !== 'ignore';

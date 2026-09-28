@@ -187,7 +187,7 @@ const mail = (id: string, from: string, subject: string, text = '', more: Partia
   ({ id, from, subject, receivedAt: '2026-09-19T08:00:00Z', text, html: null, attachments: [], ...more });
 
 const choice = (c: string, confidence: number) => ({ type: 'choice', choice: c, confidence, probabilities: { [c]: confidence } });
-interface Verdict { payment?: [string, number]; appointment?: [string, number]; action?: number; urgency?: number; bulk?: number }
+interface Verdict { payment?: [string, number]; appointment?: [string, number]; action?: number; urgency?: number; bulk?: number; change?: [string, number] }
 const jevReply = (v: Verdict) => ({
   model: 'jev-1.13.0',
   answers: {
@@ -196,19 +196,22 @@ const jevReply = (v: Verdict) => ({
     needs_action: { type: 'noul', noul: v.action ?? 0.05 },
     urgency: { type: 'score', score: v.urgency ?? 0, confidence: 0.8, probabilities: {} },
     is_bulk: { type: 'noul', noul: v.bulk ?? 0.05 },
+    change: choice(...(v.change ?? ['other', 0.9])), // only read when asked (a change mail without a model)
   },
 });
 /** Jev answers each mail by its subject: a verdict, or an HTTP status (retry-after 0). Keeps the states it was sent. */
 function jev(bySubject: Record<string, Verdict | number> = {}) {
   const states: { mail: { from: string; subject: string; received: string; text: string }; today: string }[] = [];
+  const asked: string[][] = [];
   const f = (async (_u: string, init: { body: string }) => {
-    const { state } = JSON.parse(init.body);
+    const { state, questions } = JSON.parse(init.body);
     states.push(state);
+    asked.push(Object.keys(questions));
     const v = bySubject[state.mail.subject] ?? {};
     const status = typeof v === 'number' ? v : 200;
     return { ok: status < 300, status, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => (typeof v === 'number' ? {} : jevReply(v)) };
   }) as unknown as typeof fetch;
-  return { f, states };
+  return { f, states, asked };
 }
 /** The owner's model: answers in turn and keeps each call's system prompt. */
 function model(...replies: unknown[]) {
@@ -558,6 +561,47 @@ describe('mail triage', () => {
     const after = await db.select().from(tasks);
     expect(after.map((t) => [t.id, t.title, t.status])).toEqual(before.map((t) => [t.id, t.title, t.title === 'Machtiging terugsturen' ? 'done' : 'open']));
     expect(after.every((t) => t.sourceRef && t.mailMessageId === null)).toBe(true);
+  });
+
+  // Review B4: without a model, a change mail still finds its task by sender, and one small Jev question tells a
+  // cancellation from a move; the task is marked, not duplicated.
+  test.each([
+    ['cancelled', 'cancelled'],
+    ['moved', 'changed'],
+    ['other', 'changed'],
+  ] as const)('no model: a change mail Jev calls %s marks the sender\'s one open task %s', async (answer, change) => {
+    const { db } = makeTestDb();
+    await seedTaxonomyAndRules(db);
+    await setSetting(db, 'mailTriage', true);
+    await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });
+    const account = (await listMailAccounts(db))[0];
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Wijziging in uw afspraak', 'x')]);
+    const j = jev({ 'Wijziging in uw afspraak': { appointment: ['changed_or_cancelled', 0.9], change: [answer, 0.9] } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f })).tasks).toBe(1);
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.change, t.startsAt])).toEqual([[id, change, '2026-09-23T10:00']]);
+    expect(j.asked).toEqual([['payment', 'appointment', 'needs_action', 'urgency', 'is_bulk'], ['change']]);
+  });
+
+  test('no model and no task to change: the change mail is its own item, marked as Jev says', async () => {
+    const { db } = makeTestDb();
+    await seedTaxonomyAndRules(db);
+    await setSetting(db, 'mailTriage', true);
+    await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });
+    const account = (await listMailAccounts(db))[0];
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Afspraak geannuleerd', 'x')]);
+    const j = jev({ 'Afspraak geannuleerd': { appointment: ['changed_or_cancelled', 0.9], change: ['cancelled', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f });
+    expect((await db.select().from(tasks)).map((t) => [t.title, t.change])).toEqual([['Afspraak geannuleerd', 'cancelled']]);
+  });
+
+  test('with a model, a change mail asks Jev nothing more', async () => {
+    const { db, account } = await setupTriage();
+    await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' });
+    const { provider } = mailbox([mail('chg', 'agenda@kapper.nl', 'Wijziging in uw afspraak', 'x')]);
+    const j = jev({ 'Wijziging in uw afspraak': { appointment: ['changed_or_cancelled', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, startsAt: '2026-09-23T10:00', cancelled: true }).f, triageFetch: j.f });
+    expect(j.asked).toHaveLength(1);
   });
 
   test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
