@@ -46,6 +46,8 @@ export interface MailSyncDeps {
   triageFetch?: typeof fetch;
   /** Mail triage: a task was created, or changed by a later mail (alerts hook in here). */
   onTask?: (db: Db, taskId: number, now: Date) => Promise<void>;
+  /** Mail triage: the wall clock in ms for the triage time budget (default Date.now). */
+  clock?: () => number;
 }
 
 const merchantKeyOf = (merchant: string) => `name:${normaliseName(merchant)}`;
@@ -81,7 +83,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   const since = opts.since ?? (opts.onlySenderId != null ? addDays(today, -FIRST_READ_DAYS) : account.lastSync?.slice(0, 10) ?? addDays(today, -FIRST_READ_DAYS));
   const active = (await listSenders(db, 'active')).filter((s) => opts.onlySenderId == null || s.id === opts.onlySenderId);
   // Mail triage (spec §4): off, without a key, or for a confirmed sender's first read, everything below is as before.
-  const run = opts.onlySenderId != null ? null : opts.triage !== undefined ? opts.triage : await startTriage(db);
+  const run = opts.onlySenderId != null ? null : opts.triage !== undefined ? opts.triage : await startTriage(db, opts);
   if (!active.length && !run) return { fetched: 0, stored: 0, tasks: 0 };
   let headers: MailHeader[];
   const inbox = new Set<string>(); // what the allMail listing returned: mail outside the bulk tabs
@@ -192,15 +194,24 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
 
 // ─── Mail triage (spec §4, §6) ───
 
-/** One mail step's triage, shared by its mailboxes: the key, the Jev calls left, and whether Jev said stop. */
-export interface TriageRun { key: string; left: number; stopped: boolean }
+/**
+ * One mail step's triage, shared by its mailboxes: the key, the Jev calls left, whether Jev said stop, the failures
+ * in a row, and the time (ms, `clock`) after which no new call starts.
+ */
+export interface TriageRun { key: string; left: number; stopped: boolean; failures: number; deadline: number }
 
 /** The check is on and has a key Jev has not refused; otherwise null and the mail step is exactly as before. */
-async function startTriage(db: Db): Promise<TriageRun | null> {
+async function startTriage(db: Db, opts: MailSyncDeps): Promise<TriageRun | null> {
   if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, 'mailTriage')) !== 'jev') return null;
   const key = await jevKey(db);
-  return key ? { key, left: cfg.maxMailsPerSync, stopped: false } : null;
+  // The orchestrator runs post-processing, alerts and the screen refresh after the mail step, so triage must not
+  // hold them: with a 10 s timeout, 200 mails one by one could take over half an hour. The budget bounds the pass
+  // to triageBudgetMs plus the one call in flight (its timeout, and the client's single 429 retry).
+  return key ? { key, left: cfg.maxMailsPerSync, stopped: false, failures: 0, deadline: (opts.clock ?? Date.now)() + cfg.triageBudgetMs } : null;
 }
+
+/** No new Jev call once the run is stopped, out of calls, or past its time budget; the mail waits, with no try used. */
+const triageOpen = (run: TriageRun, opts: MailSyncDeps) => !run.stopped && run.left > 0 && (opts.clock ?? Date.now)() < run.deadline;
 
 /** Marketing subjects, mail older than the triage window and the mailbox's own mail (sent from another client, a
  *  note to self) are dropped before any call (marked checked). */
@@ -208,15 +219,17 @@ const worthTriage = (h: { from: string; subject: string; receivedAt: string }, n
   !isMarketingSubject(h.subject) && Date.parse(h.receivedAt) >= now.getTime() - TRIAGE_BACKLOG_DAYS * DAY_MS && bareAddress(h.from) !== own;
 
 /**
- * One Jev call for one mail. null when it did not happen or failed: out of calls or stopped (the mail waits for the
- * next sync), 401 (the key is refused; no more calls until it changes), 429 (stop for this sync), anything else
- * (one try counted; after `maxTriageTries` the mail is no longer retried).
+ * One Jev call for one mail. null when it did not happen or failed: out of calls, out of time or stopped (the mail
+ * waits for the next sync, no try used), 401 (the key is refused; no more calls until it changes), 429 (stop for
+ * this sync), anything else (one try counted; after `maxTriageTries` the mail is no longer retried; after
+ * `maxConsecutiveFailures` in a row Jev is taken to be down and triage stops for this sync).
  */
 async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, text: () => Promise<string>, now: Date, opts: MailSyncDeps): Promise<Triage | null> {
-  if (run.stopped || run.left <= 0) return null;
+  if (!triageOpen(run, opts)) return null;
   run.left--;
   try {
     const t = await triageMail(db, run.key, h, await text(), now, opts.triageFetch);
+    run.failures = 0;
     await markTriaged(db, msgId, now);
     return t;
   } catch (e) {
@@ -229,6 +242,7 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
       // A 422 is our bug (the message names the field); a timeout, network error or 5xx is Jev's. Either way: one try.
       log.warn('mail triage failed', { id: h.id, err: String(e).slice(0, 160) });
       await bumpTriageTries(db, msgId);
+      if (++run.failures >= cfg.maxConsecutiveFailures) run.stopped = true;
     }
     return null;
   }
@@ -238,7 +252,7 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
 async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, now: Date, opts: MailSyncDeps): Promise<number> {
   let tasks = 0;
   for (const r of await pendingTriage(db, cfg.maxTriageTries, run.left + tried.size, account.id)) {
-    if (run.stopped || run.left <= 0) break;
+    if (!triageOpen(run, opts)) break;
     if (tried.has(r.id)) continue;
     const h: MailHeader = { id: r.messageId, from: r.sender, subject: r.subject, receivedAt: r.receivedAt };
     if (!worthTriage(h, now, account.address.toLowerCase())) {
@@ -313,7 +327,7 @@ async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, x: E
 export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } & MailSyncDeps = {}): Promise<{ stored: number; matched: number; stale: number; tasks: number }> {
   let stored = 0;
   let tasks = 0;
-  const triage = await startTriage(db); // one budget and one stop for all mailboxes of this step
+  const triage = await startTriage(db, opts); // one call cap, time budget and stop for all mailboxes of this step
   for (const a of await listMailAccounts(db)) {
     if (a.status !== 'connected') continue;
     if (!opts.force && a.lastSync && now.getTime() - Date.parse(a.lastSync) < MAIL_THROTTLE_MS) continue;

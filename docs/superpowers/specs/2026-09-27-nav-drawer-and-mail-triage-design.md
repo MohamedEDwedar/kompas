@@ -191,6 +191,9 @@ class, as today. No mail body is stored.
   retried on the next sync (`triaged_at` stays empty, `triage_tries` counts up), at most 3 tries.
 - 401: the switch shows "Sleutel geweigerd" in Settings → AI; no further calls until the key changes.
 - 429: stop triage for this sync; the rest waits for the next one.
+- Three failures in a row (timeout, network, 5xx), or the pass's time budget (`triageBudgetMs`, 20 s) spent: stop
+  triage for this sync; mail not tried waits for the next one without using a try. Post-processing, alerts and the
+  screen refresh run after the mail step, so triage must not hold them.
 - Extraction failure: the item is still created with the subject as title.
 - One bad mail never stops the rest (as today).
 

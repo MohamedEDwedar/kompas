@@ -369,6 +369,40 @@ describe('mail triage', () => {
     }
   });
 
+  // Review A2: a Jev outage (timeouts, network errors, 5xx) must not cost every pending mail a try, nor stall the sync.
+  test('3 consecutive Jev failures stop triage for this sync; the mails not tried keep their tries; a success resets the count', async () => {
+    const { db, account } = await setupTriage();
+    const five = ['Een', 'Twee', 'Drie', 'Vier', 'Vijf'].map((s, i) => mail(`m${i}`, `x${i}@y${i}.nl`, s, 'x'));
+    const { provider } = mailbox(five);
+    const down = jev({ Een: 500, Twee: 503, Drie: 502, Vier: 500, Vijf: 500 });
+    await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: down.f });
+    expect(down.states.map((s) => s.mail.subject)).toEqual(['Een', 'Twee', 'Drie']);
+    expect((await rows(db)).map((r) => [r.id, r.triaged, r.tries])).toEqual([['m0', false, 1], ['m1', false, 1], ['m2', false, 1], ['m3', false, 0], ['m4', false, 0]]);
+    // Next sync: a success between failures resets the count, so all five are tried.
+    const flaky = jev({ Een: 500, Twee: 500, Vier: 500, Vijf: 500 });
+    await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: flaky.f });
+    expect(flaky.states).toHaveLength(5);
+    expect((await rows(db)).map((r) => [r.id, r.triaged, r.tries])).toEqual([['m0', false, 2], ['m1', false, 2], ['m2', true, 1], ['m3', false, 1], ['m4', false, 1]]);
+  });
+
+  test('the triage pass has a time budget (triageBudgetMs); mail left when it runs out waits for the next sync without a try', async () => {
+    const { db, account } = await setupTriage();
+    const five = ['Een', 'Twee', 'Drie', 'Vier', 'Vijf'].map((s, i) => mail(`m${i}`, `x${i}@y${i}.nl`, s, 'x'));
+    const { provider, read } = mailbox(five);
+    let t = 1_000_000;
+    const clock = () => t;
+    const slow = jev();
+    const f = (async (u: string, init: { body: string }) => { t += 8000; return slow.f(u, init as RequestInit); }) as unknown as typeof fetch; // each call takes 8 s
+    const r = await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: f, clock });
+    expect(slow.states).toHaveLength(3); // started at 0, 8 and 16 s; at 24 s the 20 s budget is spent
+    expect(read).toHaveLength(3);
+    expect(r.fetched).toBe(5);
+    expect((await rows(db)).map((x) => [x.id, x.triaged, x.tries])).toEqual([['m0', true, 0], ['m1', true, 0], ['m2', true, 0], ['m3', false, 0], ['m4', false, 0]]);
+    await syncMail(db, await fresh(db), NOW, { provider, tokenFor, triageFetch: f, clock });
+    expect(slow.states).toHaveLength(5);
+    expect((await rows(db)).every((x) => x.triaged)).toBe(true);
+  });
+
   test('401: the key is refused (Settings → AI shows it), no more calls this sync, and the next sync is back to today\'s', async () => {
     const { db, account } = await setupTriage();
     const { provider, queries } = mailbox([mail('a', 'a@x.nl', 'Een', 'x'), mail('b', 'b@y.nl', 'Twee', 'y')]);

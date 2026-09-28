@@ -77,6 +77,9 @@ export function createOrchestrator(deps: SyncDeps) {
         }
       }
       if (deps.steps.syncReceipts) await run('receipts', () => deps.steps.syncReceipts!(db, deps.now(), trigger === 'manual'));
+      // The steps below (post-processing of the new bank rows, alerts, the screen refresh) wait for the mail step.
+      // Its Jev triage is bounded for that reason: triageBudgetMs (config/typesafe.json) plus the call in flight,
+      // and it stops after a few Jev failures in a row; the mail it did not reach waits for the next sync.
       if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
       await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
