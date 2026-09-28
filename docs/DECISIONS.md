@@ -979,3 +979,45 @@ Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec �
   `orderMatch` together → "Check orders" / "Bestellingen controleren" / "فحص الطلبات"; `wishMatch` → "Match wishes" /
   "Wensen koppelen" / "مطابقة الأمنيات"; `senderDiscovery` → "Find senders" / "Afzenders vinden" / "العثور على المرسلين".
   The new task ids (`invoiceMatch`, `orderMatch`) are in `CLASSIFIER_TASKS`.
+
+## 2026-09-28 — Jev everywhere Task 9: thresholds from live answers
+
+Binds `config/classifier.json` `bands`, `docs/classifier.md` "Calibration", plan
+`docs/superpowers/plans/2026-09-27-jev-everywhere.md` Task 9.
+
+- **Evidence, not hand-made answers.** Each of the 14 areas has a hand-labelled set of 29–42 invented cases
+  (`tests/fixtures/jev/*.set.json`) and the answers TypeSafe Jev `jev-1.13.0` gave to it, recorded on 28 Sep 2026
+  (247 live calls, `tools/jev-eval.ts --record`). The earlier hand-made answers are gone; jest judges the recorded
+  ones.
+- **Rule.** The act band must be at least 90 % right per area. Under that at 0.80, the task's act threshold becomes
+  the lowest of 0.75 / 0.80 / 0.85 / 0.90 that reaches 90 % on at least 10 answers, as a per-task override in the
+  config (never in code). Thresholds are not lowered on this evidence.
+- **Results** (act band at the bands before: n · accuracy; the full table is in `docs/classifier.md`):
+
+  | Area (task) | n | act | ask | ignore | act before → after |
+  |---|---|---|---|---|---|
+  | Mail triage (`mailTriage`) | 36 | 33 · 100 % | 3 · 100 % | 0 | 0.80 → 0.80 |
+  | Categorise (`categorise`) | 42 | 38 · 100 % | 4 · 50 % | 0 | 0.80 → 0.80 |
+  | Recurring kind (`recurringKind`) | 37 | 35 · 100 % | 2 · 50 % | 0 | 0.80 → 0.80 |
+  | Receipt product (`receiptProduct`) | 36 | 31 · 97 % | 3 · 67 % | 2 · 0 % | 0.80 → 0.80 |
+  | Payment method (`paymentMethod`) | 34 | 33 · 100 % | 1 · 100 % | 0 | 0.80 → 0.80 |
+  | Refund (`refundMatch`) | 32 | 27 · 100 % | 3 · 100 % | 2 · 50 % | 0.80 → 0.80 |
+  | Invoice (`invoiceMatch`) | 32 | 24 · 96 % | 6 · 83 % | 2 · 0 % | 0.80 → 0.80 |
+  | Order match (`orderMatch`) | 32 | 16 · 88 % | 1 · 100 % | 15 · 100 % | **0.80 → 0.90** |
+  | Wish (`wishMatch`) | 32 | 16 · 100 % | 1 · 0 % | 15 · 100 % | 0.80 → 0.80 |
+  | Sender (`senderDiscovery`) | 30 | 15 · 100 % | 1 · 100 % | 14 · 100 % | 0.80 → 0.80 |
+  | Tone guard (`toneGuard`) | 34 | 17 · 100 % | 0 | 17 · 100 % | 0.50 → 0.50 |
+  | Chat routing (`chatRouting`) | 36 | 35 · 100 % | 1 · 100 % | 0 | 0.80 → 0.80 |
+  | Store match (`storeMatch`) | 29 | 16 · 100 % | 0 | 13 · 100 % | 0.80 → 0.80 |
+  | Payee type (`payeeType`) | 32 | 28 · 100 % | 0 | 4 · 100 % | 0.80 → 0.80 |
+
+- **Order match merges from 0.90.** Two pairs that are not the order's payment were answered yes at act (another
+  Thuisbezorgd order paid four days later; a Klarna first instalment equal to an order's total). At 0.85 the act band
+  was 93 % in the recorded run but 87 % in a trial run the same day (one answer moved from 0.84 to 0.86), so 0.90 is
+  the lowest candidate that holds on both. Between 0.50 and 0.90 the purchase goes to the review list, as the ask
+  band did before.
+- **Kept on purpose.** The tone guard keeps blocking from 0.50 (spec §3 M8): its act band was 100 % right there.
+  No ask band had more than 6 answers, too few to call any area's ask band almost always right; no threshold is
+  proposed for lowering.
+- **Recheck.** After a Jev model update, run `npx tsx tools/jev-eval.ts --record` and apply the rule again; the
+  answering model is written in each answers file.

@@ -1,42 +1,39 @@
 {
-  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "_note": "Recorded live from TypeSafe Jev (jev-1.13.0) on 2026-09-28 by tools/jev-eval.ts (Task 9): the answers only, in the provider's response shape. Re-record with `npx tsx tools/jev-eval.ts --record`.",
+  "provider": "typesafe-jev",
   "model": "jev-1.13.0",
   "answers": {
-    "c0": {
-      "type": "noul",
-      "noul": 0.95
-    },
-    "c1": {
-      "type": "noul",
-      "noul": 0.86
-    },
-    "c2": {
-      "type": "noul",
-      "noul": 0.74
-    },
-    "c3": {
-      "type": "noul",
-      "noul": 0.04
-    },
-    "c4": {
-      "type": "noul",
-      "noul": 0.62
-    },
-    "c5": {
-      "type": "noul",
-      "noul": 0.91
-    },
-    "c6": {
-      "type": "noul",
-      "noul": 0.83
-    },
-    "c7": {
-      "type": "noul",
-      "noul": 0.3
-    }
-  },
-  "usage": {
-    "input_tokens": 1390,
-    "output_tokens": 0
+    "c0": {"type":"noul","noul":0.94},
+    "c1": {"type":"noul","noul":0.94},
+    "c2": {"type":"noul","noul":0.94},
+    "c3": {"type":"noul","noul":0.04},
+    "c4": {"type":"noul","noul":0.91},
+    "c5": {"type":"noul","noul":0.95},
+    "c6": {"type":"noul","noul":0.93},
+    "c7": {"type":"noul","noul":0.84},
+    "c8": {"type":"noul","noul":0.92},
+    "c9": {"type":"noul","noul":0.9},
+    "c10": {"type":"noul","noul":0.93},
+    "c11": {"type":"noul","noul":0.92},
+    "c12": {"type":"noul","noul":0.93},
+    "c13": {"type":"noul","noul":0.9},
+    "c14": {"type":"noul","noul":0.93},
+    "c15": {"type":"noul","noul":0.84},
+    "c16": {"type":"noul","noul":0.77},
+    "c17": {"type":"noul","noul":0.92},
+    "c18": {"type":"noul","noul":0.03},
+    "c19": {"type":"noul","noul":0.04},
+    "c20": {"type":"noul","noul":0.15},
+    "c21": {"type":"noul","noul":0.02},
+    "c22": {"type":"noul","noul":0.06},
+    "c23": {"type":"noul","noul":0.39},
+    "c24": {"type":"noul","noul":0.03},
+    "c25": {"type":"noul","noul":0.28},
+    "c26": {"type":"noul","noul":0.12},
+    "c27": {"type":"noul","noul":0.03},
+    "c28": {"type":"noul","noul":0.07},
+    "c29": {"type":"noul","noul":0.07},
+    "c30": {"type":"noul","noul":0.05},
+    "c31": {"type":"noul","noul":0.17}
   }
 }

@@ -1,91 +1,41 @@
 {
-  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "_note": "Recorded live from TypeSafe Jev (jev-1.13.0) on 2026-09-28 by tools/jev-eval.ts (Task 9): the answers only, in the provider's response shape. Re-record with `npx tsx tools/jev-eval.ts --record`.",
+  "provider": "typesafe-jev",
   "model": "jev-1.13.0",
   "answers": {
-    "c0": {
-      "type": "choice",
-      "choice": "ideal",
-      "confidence": 0.96,
-      "probabilities": {
-        "ideal": 0.98,
-        "unknown": 0.02
-      }
-    },
-    "c1": {
-      "type": "choice",
-      "choice": "klarna",
-      "confidence": 0.88,
-      "probabilities": {
-        "klarna": 0.94,
-        "pay_later_30": 0.06
-      }
-    },
-    "c2": {
-      "type": "choice",
-      "choice": "card",
-      "confidence": 0.93,
-      "probabilities": {
-        "card": 0.965,
-        "unknown": 0.035
-      }
-    },
-    "c3": {
-      "type": "choice",
-      "choice": "in3",
-      "confidence": 0.85,
-      "probabilities": {
-        "in3": 0.925,
-        "pay_in_3": 0.075
-      }
-    },
-    "c4": {
-      "type": "choice",
-      "choice": "riverty",
-      "confidence": 0.67,
-      "probabilities": {
-        "riverty": 0.835,
-        "pay_later_30": 0.165
-      }
-    },
-    "c5": {
-      "type": "choice",
-      "choice": "giftcard",
-      "confidence": 0.9,
-      "probabilities": {
-        "giftcard": 0.95,
-        "unknown": 0.05
-      }
-    },
-    "c6": {
-      "type": "choice",
-      "choice": "paypal",
-      "confidence": 0.94,
-      "probabilities": {
-        "paypal": 0.97,
-        "unknown": 0.03
-      }
-    },
-    "c7": {
-      "type": "choice",
-      "choice": "pay_in_3",
-      "confidence": 0.52,
-      "probabilities": {
-        "pay_in_3": 0.76,
-        "financing": 0.24
-      }
-    },
-    "c8": {
-      "type": "choice",
-      "choice": "unknown",
-      "confidence": 0.48,
-      "probabilities": {
-        "unknown": 0.74,
-        "none": 0.26
-      }
-    }
-  },
-  "usage": {
-    "input_tokens": 1270,
-    "output_tokens": 0
+    "c0": {"type":"choice","choice":"ideal","confidence":1,"probabilities":{"paypal":0,"card":0,"pay_later_30":0,"pay_in_3":0,"giftcard":0,"ideal":1,"riverty":0,"in3":0,"klarna":0,"financing":0,"unknown":0}},
+    "c1": {"type":"choice","choice":"klarna","confidence":1,"probabilities":{"giftcard":0,"klarna":1,"riverty":0,"paypal":0,"card":0,"unknown":0,"in3":0,"pay_later_30":0,"financing":0,"pay_in_3":0,"ideal":0}},
+    "c2": {"type":"choice","choice":"card","confidence":1,"probabilities":{"ideal":0,"pay_later_30":0,"unknown":0,"card":1,"financing":0,"pay_in_3":0,"in3":0,"paypal":0,"riverty":0,"giftcard":0,"klarna":0}},
+    "c3": {"type":"choice","choice":"in3","confidence":1,"probabilities":{"pay_later_30":0,"riverty":0,"ideal":0,"in3":1,"giftcard":0,"paypal":0,"unknown":0,"pay_in_3":0,"card":0,"financing":0,"klarna":0}},
+    "c4": {"type":"choice","choice":"riverty","confidence":1,"probabilities":{"pay_later_30":0,"giftcard":0,"pay_in_3":0,"financing":0,"paypal":0,"unknown":0,"riverty":1,"card":0,"klarna":0,"ideal":0,"in3":0}},
+    "c5": {"type":"choice","choice":"giftcard","confidence":1,"probabilities":{"giftcard":1,"unknown":0,"klarna":0,"ideal":0,"paypal":0,"riverty":0,"pay_in_3":0,"pay_later_30":0,"card":0,"financing":0,"in3":0}},
+    "c6": {"type":"choice","choice":"paypal","confidence":1,"probabilities":{"riverty":0,"unknown":0,"financing":0,"in3":0,"pay_in_3":0,"paypal":1,"card":0,"giftcard":0,"pay_later_30":0,"klarna":0,"ideal":0}},
+    "c7": {"type":"choice","choice":"financing","confidence":1,"probabilities":{"financing":1,"paypal":0,"riverty":0,"card":0,"in3":0,"unknown":0,"pay_in_3":0,"klarna":0,"ideal":0,"pay_later_30":0,"giftcard":0}},
+    "c8": {"type":"choice","choice":"unknown","confidence":1,"probabilities":{"riverty":0,"pay_later_30":0,"ideal":0,"in3":0,"giftcard":0,"financing":0,"paypal":0,"pay_in_3":0,"card":0,"unknown":1,"klarna":0}},
+    "c9": {"type":"choice","choice":"card","confidence":1,"probabilities":{"in3":0,"giftcard":0,"card":1,"financing":0,"riverty":0,"ideal":0,"pay_later_30":0,"klarna":0,"paypal":0,"unknown":0,"pay_in_3":0}},
+    "c10": {"type":"choice","choice":"card","confidence":1,"probabilities":{"paypal":0,"giftcard":0,"pay_in_3":0,"riverty":0,"klarna":0,"card":1,"ideal":0,"unknown":0,"financing":0,"in3":0,"pay_later_30":0}},
+    "c11": {"type":"choice","choice":"ideal","confidence":1,"probabilities":{"pay_later_30":0,"ideal":1,"card":0,"financing":0,"in3":0,"giftcard":0,"paypal":0,"riverty":0,"pay_in_3":0,"klarna":0,"unknown":0}},
+    "c12": {"type":"choice","choice":"ideal","confidence":1,"probabilities":{"unknown":0,"paypal":0,"financing":0,"ideal":1,"card":0,"klarna":0,"in3":0,"riverty":0,"pay_later_30":0,"giftcard":0,"pay_in_3":0}},
+    "c13": {"type":"choice","choice":"paypal","confidence":1,"probabilities":{"unknown":0,"giftcard":0,"klarna":0,"ideal":0,"riverty":0,"paypal":1,"pay_in_3":0,"pay_later_30":0,"card":0,"financing":0,"in3":0}},
+    "c14": {"type":"choice","choice":"pay_in_3","confidence":0.96,"probabilities":{"paypal":0.03,"ideal":0,"giftcard":0,"financing":0,"in3":0,"pay_later_30":0,"riverty":0,"unknown":0,"card":0,"pay_in_3":0.97,"klarna":0}},
+    "c15": {"type":"choice","choice":"klarna","confidence":1,"probabilities":{"ideal":0,"pay_in_3":0,"klarna":1,"giftcard":0,"financing":0,"card":0,"unknown":0,"paypal":0,"riverty":0,"in3":0,"pay_later_30":0}},
+    "c16": {"type":"choice","choice":"klarna","confidence":0.99,"probabilities":{"unknown":0,"pay_later_30":0.01,"giftcard":0,"pay_in_3":0,"financing":0,"riverty":0,"card":0,"in3":0,"paypal":0,"ideal":0,"klarna":0.99}},
+    "c17": {"type":"choice","choice":"riverty","confidence":0.97,"probabilities":{"giftcard":0,"unknown":0,"klarna":0,"ideal":0,"riverty":0.97,"paypal":0,"pay_in_3":0,"pay_later_30":0.03,"card":0,"financing":0,"in3":0}},
+    "c18": {"type":"choice","choice":"pay_later_30","confidence":1,"probabilities":{"giftcard":0,"paypal":0,"card":0,"riverty":0,"financing":0,"ideal":0,"pay_in_3":0,"unknown":0,"klarna":0,"in3":0,"pay_later_30":1}},
+    "c19": {"type":"choice","choice":"pay_later_30","confidence":0.98,"probabilities":{"paypal":0,"in3":0,"riverty":0.01,"klarna":0,"card":0,"unknown":0.01,"ideal":0,"pay_later_30":0.98,"pay_in_3":0,"financing":0,"giftcard":0}},
+    "c20": {"type":"choice","choice":"in3","confidence":1,"probabilities":{"ideal":0,"pay_in_3":0,"klarna":0,"giftcard":0,"financing":0,"card":0,"unknown":0,"pay_later_30":0,"riverty":0,"in3":1,"paypal":0}},
+    "c21": {"type":"choice","choice":"financing","confidence":0.99,"probabilities":{"giftcard":0,"ideal":0,"riverty":0,"paypal":0,"pay_later_30":0,"financing":0.99,"unknown":0,"in3":0,"pay_in_3":0.01,"klarna":0,"card":0}},
+    "c22": {"type":"choice","choice":"giftcard","confidence":0.99,"probabilities":{"pay_in_3":0,"riverty":0,"card":0,"financing":0,"klarna":0,"paypal":0,"unknown":0,"in3":0,"ideal":0.01,"giftcard":0.99,"pay_later_30":0}},
+    "c23": {"type":"choice","choice":"unknown","confidence":1,"probabilities":{"pay_later_30":0,"ideal":0,"card":0,"financing":0,"in3":0,"giftcard":0,"riverty":0,"paypal":0,"pay_in_3":0,"klarna":0,"unknown":1}},
+    "c24": {"type":"choice","choice":"unknown","confidence":1,"probabilities":{"card":0,"pay_in_3":0,"klarna":0,"financing":0,"in3":0,"unknown":1,"giftcard":0,"paypal":0,"riverty":0,"ideal":0,"pay_later_30":0}},
+    "c25": {"type":"choice","choice":"card","confidence":1,"probabilities":{"riverty":0,"unknown":0,"financing":0,"in3":0,"pay_in_3":0,"paypal":0,"card":1,"giftcard":0,"pay_later_30":0,"klarna":0,"ideal":0}},
+    "c26": {"type":"choice","choice":"ideal","confidence":1,"probabilities":{"paypal":0,"in3":0,"pay_later_30":0,"unknown":0,"klarna":0,"card":0,"ideal":1,"financing":0,"giftcard":0,"pay_in_3":0,"riverty":0}},
+    "c27": {"type":"choice","choice":"klarna","confidence":1,"probabilities":{"pay_in_3":0,"ideal":0,"riverty":0,"klarna":1,"paypal":0,"in3":0,"unknown":0,"pay_later_30":0,"giftcard":0,"financing":0,"card":0}},
+    "c28": {"type":"choice","choice":"card","confidence":1,"probabilities":{"pay_in_3":0,"riverty":0,"card":1,"financing":0,"klarna":0,"paypal":0,"unknown":0,"in3":0,"ideal":0,"giftcard":0,"pay_later_30":0}},
+    "c29": {"type":"choice","choice":"paypal","confidence":1,"probabilities":{"financing":0,"klarna":0,"giftcard":0,"pay_later_30":0,"in3":0,"pay_in_3":0,"paypal":1,"card":0,"riverty":0,"ideal":0,"unknown":0}},
+    "c30": {"type":"choice","choice":"ideal","confidence":1,"probabilities":{"in3":0,"riverty":0,"giftcard":0,"paypal":0,"pay_later_30":0,"ideal":1,"klarna":0,"unknown":0,"card":0,"financing":0,"pay_in_3":0}},
+    "c31": {"type":"choice","choice":"unknown","confidence":0.97,"probabilities":{"giftcard":0,"pay_in_3":0,"klarna":0,"financing":0,"in3":0,"unknown":0.98,"card":0.02,"paypal":0,"riverty":0,"ideal":0,"pay_later_30":0}},
+    "c32": {"type":"choice","choice":"riverty","confidence":1,"probabilities":{"pay_in_3":0,"card":0,"giftcard":0,"riverty":1,"paypal":0,"financing":0,"in3":0,"klarna":0,"pay_later_30":0,"ideal":0,"unknown":0}},
+    "c33": {"type":"choice","choice":"pay_in_3","confidence":0.76,"probabilities":{"card":0,"giftcard":0,"ideal":0,"riverty":0.02,"pay_later_30":0,"in3":0.02,"pay_in_3":0.79,"financing":0.03,"klarna":0.11,"unknown":0.03,"paypal":0}}
   }
 }

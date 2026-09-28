@@ -1,100 +1,43 @@
 {
-  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "_note": "Recorded live from TypeSafe Jev (jev-1.13.0) on 2026-09-28 by tools/jev-eval.ts (Task 9): the answers only, in the provider's response shape. Re-record with `npx tsx tools/jev-eval.ts --record`.",
+  "provider": "typesafe-jev",
   "model": "jev-1.13.0",
   "answers": {
-    "c0": {
-      "type": "choice",
-      "choice": "halfvolle melk",
-      "confidence": 0.91,
-      "probabilities": {
-        "halfvolle melk": 0.955,
-        "volle melk": 0.045
-      }
-    },
-    "c1": {
-      "type": "choice",
-      "choice": "volle melk",
-      "confidence": 0.94,
-      "probabilities": {
-        "volle melk": 0.97,
-        "halfvolle melk": 0.03
-      }
-    },
-    "c2": {
-      "type": "choice",
-      "choice": "jong belegen kaas",
-      "confidence": 0.87,
-      "probabilities": {
-        "jong belegen kaas": 0.935,
-        "new": 0.065
-      }
-    },
-    "c3": {
-      "type": "choice",
-      "choice": "new",
-      "confidence": 0.77,
-      "probabilities": {
-        "new": 0.885,
-        "halfvolle melk": 0.115
-      }
-    },
-    "c4": {
-      "type": "choice",
-      "choice": "banaan",
-      "confidence": 0.97,
-      "probabilities": {
-        "banaan": 0.985,
-        "new": 0.015
-      }
-    },
-    "c5": {
-      "type": "choice",
-      "choice": "appel",
-      "confidence": 0.62,
-      "probabilities": {
-        "appel": 0.81,
-        "new": 0.19
-      }
-    },
-    "c6": {
-      "type": "choice",
-      "choice": "mandarijnen",
-      "confidence": 0.55,
-      "probabilities": {
-        "mandarijnen": 0.775,
-        "new": 0.225
-      }
-    },
-    "c7": {
-      "type": "choice",
-      "choice": "paprika chips",
-      "confidence": 0.93,
-      "probabilities": {
-        "paprika chips": 0.965,
-        "naturel chips": 0.035
-      }
-    },
-    "c8": {
-      "type": "choice",
-      "choice": "paprika chips",
-      "confidence": 0.45,
-      "probabilities": {
-        "paprika chips": 0.725,
-        "naturel chips": 0.275
-      }
-    },
-    "c9": {
-      "type": "choice",
-      "choice": "cola",
-      "confidence": 0.9,
-      "probabilities": {
-        "cola": 0.95,
-        "new": 0.05
-      }
-    }
-  },
-  "usage": {
-    "input_tokens": 1630,
-    "output_tokens": 0
+    "c0": {"type":"choice","choice":"halfvolle melk","confidence":1,"probabilities":{"magere yoghurt":0,"new":0,"halfvolle melk":1,"volle melk":0,"jong belegen kaas":0}},
+    "c1": {"type":"choice","choice":"volle melk","confidence":0.99,"probabilities":{"new":0,"halfvolle melk":0,"jong belegen kaas":0,"magere yoghurt":0,"volle melk":1}},
+    "c2": {"type":"choice","choice":"jong belegen kaas","confidence":0.99,"probabilities":{"new":0.01,"volle melk":0,"halfvolle melk":0,"magere yoghurt":0,"jong belegen kaas":0.99}},
+    "c3": {"type":"choice","choice":"halfvolle melk","confidence":0.43,"probabilities":{"jong belegen kaas":0,"halfvolle melk":0.54,"volle melk":0.02,"magere yoghurt":0.01,"new":0.43}},
+    "c4": {"type":"choice","choice":"banaan","confidence":1,"probabilities":{"appel":0,"mandarijnen":0,"new":0,"banaan":1}},
+    "c5": {"type":"choice","choice":"appel","confidence":1,"probabilities":{"mandarijnen":0,"appel":1,"new":0,"banaan":0}},
+    "c6": {"type":"choice","choice":"new","confidence":0.55,"probabilities":{"banaan":0.01,"mandarijnen":0.31,"appel":0.02,"new":0.66}},
+    "c7": {"type":"choice","choice":"paprika chips","confidence":0.99,"probabilities":{"paprika chips":0.99,"stroopwafels":0,"naturel chips":0,"new":0.01}},
+    "c8": {"type":"choice","choice":"naturel chips","confidence":0.99,"probabilities":{"paprika chips":0,"naturel chips":1,"stroopwafels":0,"new":0}},
+    "c9": {"type":"choice","choice":"cola","confidence":0.99,"probabilities":{"sinaasappelsap":0,"koffiebonen":0,"cola":0.99,"new":0.01}},
+    "c10": {"type":"choice","choice":"eieren","confidence":1,"probabilities":{"volle melk":0,"eieren":1,"roomboter":0,"new":0,"halfvolle melk":0,"magere yoghurt":0,"jong belegen kaas":0}},
+    "c11": {"type":"choice","choice":"roomboter","confidence":1,"probabilities":{"eieren":0,"halfvolle melk":0,"magere yoghurt":0,"jong belegen kaas":0,"volle melk":0,"roomboter":1,"new":0}},
+    "c12": {"type":"choice","choice":"halfvolle melk","confidence":1,"probabilities":{"halfvolle melk":1,"jong belegen kaas":0,"roomboter":0,"magere yoghurt":0,"volle melk":0,"new":0,"eieren":0}},
+    "c13": {"type":"choice","choice":"new","confidence":0.84,"probabilities":{"roomboter":0,"magere yoghurt":0.13,"new":0.87,"jong belegen kaas":0,"volle melk":0,"eieren":0,"halfvolle melk":0}},
+    "c14": {"type":"choice","choice":"magere yoghurt","confidence":0.99,"probabilities":{"magere yoghurt":1,"roomboter":0,"new":0,"jong belegen kaas":0,"halfvolle melk":0,"eieren":0,"volle melk":0}},
+    "c15": {"type":"choice","choice":"new","confidence":0.64,"probabilities":{"volle melk":0,"roomboter":0,"eieren":0,"new":0.69,"halfvolle melk":0,"magere yoghurt":0,"jong belegen kaas":0.31}},
+    "c16": {"type":"choice","choice":"tomaten","confidence":0.99,"probabilities":{"komkommer":0,"new":0.01,"paprika":0,"tomaten":0.99,"broccoli":0,"uien":0}},
+    "c17": {"type":"choice","choice":"komkommer","confidence":1,"probabilities":{"tomaten":0,"broccoli":0,"uien":0,"komkommer":1,"paprika":0,"new":0}},
+    "c18": {"type":"choice","choice":"paprika","confidence":0.99,"probabilities":{"paprika":1,"uien":0,"new":0,"tomaten":0,"broccoli":0,"komkommer":0}},
+    "c19": {"type":"choice","choice":"uien","confidence":1,"probabilities":{"uien":1,"paprika":0,"tomaten":0,"new":0,"komkommer":0,"broccoli":0}},
+    "c20": {"type":"choice","choice":"tomaten","confidence":0.99,"probabilities":{"paprika":0,"uien":0,"new":0.01,"tomaten":0.99,"broccoli":0,"komkommer":0}},
+    "c21": {"type":"choice","choice":"new","confidence":1,"probabilities":{"paprika":0,"komkommer":0,"new":1,"tomaten":0,"broccoli":0,"uien":0}},
+    "c22": {"type":"choice","choice":"volkorenbrood","confidence":0.99,"probabilities":{"witbrood":0,"new":0,"croissants":0,"volkorenbrood":1,"krentenbollen":0}},
+    "c23": {"type":"choice","choice":"croissants","confidence":0.99,"probabilities":{"witbrood":0,"new":0,"croissants":1,"volkorenbrood":0,"krentenbollen":0}},
+    "c24": {"type":"choice","choice":"krentenbollen","confidence":1,"probabilities":{"new":0,"krentenbollen":1,"volkorenbrood":0,"witbrood":0,"croissants":0}},
+    "c25": {"type":"choice","choice":"volkorenbrood","confidence":0.62,"probabilities":{"croissants":0,"volkorenbrood":0.71,"krentenbollen":0,"witbrood":0.04,"new":0.25}},
+    "c26": {"type":"choice","choice":"cola","confidence":0.91,"probabilities":{"koffiebonen":0,"sinaasappelsap":0,"mineraalwater":0,"new":0.07,"cola":0.93}},
+    "c27": {"type":"choice","choice":"mineraalwater","confidence":0.94,"probabilities":{"sinaasappelsap":0,"new":0.04,"mineraalwater":0.96,"koffiebonen":0,"cola":0}},
+    "c28": {"type":"choice","choice":"new","confidence":0.97,"probabilities":{"cola":0.02,"mineraalwater":0,"new":0.98,"koffiebonen":0,"sinaasappelsap":0}},
+    "c29": {"type":"choice","choice":"koffiebonen","confidence":0.99,"probabilities":{"new":0.01,"sinaasappelsap":0,"koffiebonen":0.99,"mineraalwater":0,"cola":0}},
+    "c30": {"type":"choice","choice":"kipfilet","confidence":1,"probabilities":{"new":0,"rundergehakt":0,"kipfilet":1,"speklappen":0}},
+    "c31": {"type":"choice","choice":"rundergehakt","confidence":0.99,"probabilities":{"kipfilet":0,"new":0,"speklappen":0,"rundergehakt":1}},
+    "c32": {"type":"choice","choice":"rundergehakt","confidence":0.39,"probabilities":{"new":0.46,"rundergehakt":0.54,"kipfilet":0,"speklappen":0}},
+    "c33": {"type":"choice","choice":"new","confidence":0.98,"probabilities":{"rundergehakt":0,"new":0.99,"kipfilet":0.01,"speklappen":0}},
+    "c34": {"type":"choice","choice":"hagelslag","confidence":0.96,"probabilities":{"pindakaas":0,"hagelslag":0.96,"chips":0,"chocolade":0.01,"new":0.03}},
+    "c35": {"type":"choice","choice":"chips","confidence":0.99,"probabilities":{"chocolade":0,"hagelslag":0,"pindakaas":0,"chips":0.99,"new":0.01}}
   }
 }

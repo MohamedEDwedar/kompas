@@ -1,181 +1,44 @@
 {
-  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "_note": "Recorded live from TypeSafe Jev (jev-1.13.0) on 2026-09-28 by tools/jev-eval.ts (Task 9): the answers only, in the provider's response shape. Re-record with `npx tsx tools/jev-eval.ts --record`.",
+  "provider": "typesafe-jev",
   "model": "jev-1.13.0",
   "answers": {
-    "c0": {
-      "type": "choice",
-      "choice": "subscription",
-      "confidence": 0.96,
-      "probabilities": {
-        "subscription": 0.98,
-        "membership": 0.02
-      }
-    },
-    "c1": {
-      "type": "choice",
-      "choice": "utility_telecom",
-      "confidence": 0.93,
-      "probabilities": {
-        "utility_telecom": 0.965,
-        "other": 0.035
-      }
-    },
-    "c2": {
-      "type": "choice",
-      "choice": "transfer_to_person",
-      "confidence": 0.88,
-      "probabilities": {
-        "transfer_to_person": 0.94,
-        "regular_shopping": 0.06
-      }
-    },
-    "c3": {
-      "type": "choice",
-      "choice": "savings_transfer",
-      "confidence": 0.91,
-      "probabilities": {
-        "savings_transfer": 0.955,
-        "transfer_to_person": 0.045
-      }
-    },
-    "c4": {
-      "type": "choice",
-      "choice": "regular_shopping",
-      "confidence": 0.72,
-      "probabilities": {
-        "regular_shopping": 0.86,
-        "subscription": 0.14
-      }
-    },
-    "c5": {
-      "type": "choice",
-      "choice": "insurance",
-      "confidence": 0.95,
-      "probabilities": {
-        "insurance": 0.975,
-        "other": 0.025
-      }
-    },
-    "c6": {
-      "type": "choice",
-      "choice": "housing",
-      "confidence": 0.9,
-      "probabilities": {
-        "housing": 0.95,
-        "other": 0.05
-      }
-    },
-    "c7": {
-      "type": "choice",
-      "choice": "loan_or_pay_later",
-      "confidence": 0.86,
-      "probabilities": {
-        "loan_or_pay_later": 0.93,
-        "other": 0.07
-      }
-    },
-    "c8": {
-      "type": "choice",
-      "choice": "loan_or_pay_later",
-      "confidence": 0.83,
-      "probabilities": {
-        "loan_or_pay_later": 0.915,
-        "regular_shopping": 0.085
-      }
-    },
-    "c9": {
-      "type": "choice",
-      "choice": "tax_or_levy",
-      "confidence": 0.89,
-      "probabilities": {
-        "tax_or_levy": 0.945,
-        "utility_telecom": 0.055
-      }
-    },
-    "c10": {
-      "type": "choice",
-      "choice": "subscription",
-      "confidence": 0.64,
-      "probabilities": {
-        "subscription": 0.82,
-        "membership": 0.18
-      }
-    },
-    "c11": {
-      "type": "choice",
-      "choice": "salary",
-      "confidence": 0.97,
-      "probabilities": {
-        "salary": 0.985,
-        "other": 0.015
-      }
-    },
-    "c12": {
-      "type": "choice",
-      "choice": "holiday_pay",
-      "confidence": 0.84,
-      "probabilities": {
-        "holiday_pay": 0.92,
-        "salary": 0.08
-      }
-    },
-    "c13": {
-      "type": "choice",
-      "choice": "thirteenth_month",
-      "confidence": 0.58,
-      "probabilities": {
-        "thirteenth_month": 0.79,
-        "salary": 0.21
-      }
-    },
-    "c14": {
-      "type": "choice",
-      "choice": "benefit_or_allowance",
-      "confidence": 0.92,
-      "probabilities": {
-        "benefit_or_allowance": 0.96,
-        "other": 0.04
-      }
-    },
-    "c15": {
-      "type": "choice",
-      "choice": "transfer_to_person",
-      "confidence": 0.41,
-      "probabilities": {
-        "transfer_to_person": 0.705,
-        "other": 0.295
-      }
-    },
-    "c16": {
-      "type": "choice",
-      "choice": "other",
-      "confidence": 0.35,
-      "probabilities": {
-        "other": 0.675,
-        "transfer_to_person": 0.325
-      }
-    },
-    "c17": {
-      "type": "choice",
-      "choice": "utility_telecom",
-      "confidence": 0.81,
-      "probabilities": {
-        "utility_telecom": 0.905,
-        "subscription": 0.095
-      }
-    },
-    "c18": {
-      "type": "choice",
-      "choice": "regular_shopping",
-      "confidence": 0.82,
-      "probabilities": {
-        "regular_shopping": 0.91,
-        "loan_or_pay_later": 0.09
-      }
-    }
-  },
-  "usage": {
-    "input_tokens": 4210,
-    "output_tokens": 0
+    "c0": {"type":"choice","choice":"subscription","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"savings_transfer":0,"transfer_to_person":0,"subscription":1,"other":0,"insurance":0,"loan_or_pay_later":0,"housing":0,"utility_telecom":0,"tax_or_levy":0}},
+    "c1": {"type":"choice","choice":"utility_telecom","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"tax_or_levy":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"transfer_to_person":0,"utility_telecom":1}},
+    "c2": {"type":"choice","choice":"transfer_to_person","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"tax_or_levy":0,"transfer_to_person":1,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"housing":0,"utility_telecom":0,"savings_transfer":0}},
+    "c3": {"type":"choice","choice":"savings_transfer","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"savings_transfer":1,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":0,"transfer_to_person":0}},
+    "c4": {"type":"choice","choice":"regular_shopping","confidence":1,"probabilities":{"membership":0,"regular_shopping":1,"housing":0,"utility_telecom":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"transfer_to_person":0,"savings_transfer":0}},
+    "c5": {"type":"choice","choice":"insurance","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"utility_telecom":0,"tax_or_levy":0,"subscription":0,"other":0,"insurance":1,"loan_or_pay_later":0,"savings_transfer":0,"transfer_to_person":0,"housing":0}},
+    "c6": {"type":"choice","choice":"housing","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"tax_or_levy":0,"transfer_to_person":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"housing":1}},
+    "c7": {"type":"choice","choice":"loan_or_pay_later","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"tax_or_levy":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":1,"housing":0,"utility_telecom":0,"savings_transfer":0}},
+    "c8": {"type":"choice","choice":"loan_or_pay_later","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"housing":0,"savings_transfer":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":1,"tax_or_levy":0,"utility_telecom":0,"transfer_to_person":0}},
+    "c9": {"type":"choice","choice":"tax_or_levy","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"utility_telecom":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"transfer_to_person":0,"tax_or_levy":1}},
+    "c10": {"type":"choice","choice":"membership","confidence":1,"probabilities":{"membership":1,"regular_shopping":0,"transfer_to_person":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"tax_or_levy":0}},
+    "c11": {"type":"choice","choice":"salary","confidence":1,"probabilities":{"holiday_pay":0,"thirteenth_month":0,"other":0,"salary":1,"benefit_or_allowance":0,"transfer_to_person":0,"savings_transfer":0}},
+    "c12": {"type":"choice","choice":"holiday_pay","confidence":1,"probabilities":{"holiday_pay":1,"thirteenth_month":0,"other":0,"salary":0,"benefit_or_allowance":0,"transfer_to_person":0,"savings_transfer":0}},
+    "c13": {"type":"choice","choice":"thirteenth_month","confidence":0.99,"probabilities":{"other":0,"holiday_pay":0,"thirteenth_month":1,"salary":0,"savings_transfer":0,"transfer_to_person":0,"benefit_or_allowance":0}},
+    "c14": {"type":"choice","choice":"benefit_or_allowance","confidence":1,"probabilities":{"holiday_pay":0,"thirteenth_month":0,"other":0,"salary":0,"benefit_or_allowance":1,"transfer_to_person":0,"savings_transfer":0}},
+    "c15": {"type":"choice","choice":"transfer_to_person","confidence":1,"probabilities":{"holiday_pay":0,"thirteenth_month":0,"other":0,"salary":0,"benefit_or_allowance":0,"transfer_to_person":1,"savings_transfer":0}},
+    "c16": {"type":"choice","choice":"transfer_to_person","confidence":0.83,"probabilities":{"membership":0,"regular_shopping":0,"savings_transfer":0.01,"housing":0.03,"subscription":0,"other":0.1,"insurance":0,"loan_or_pay_later":0.01,"tax_or_levy":0,"transfer_to_person":0.85,"utility_telecom":0}},
+    "c17": {"type":"choice","choice":"utility_telecom","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":1,"savings_transfer":0}},
+    "c18": {"type":"choice","choice":"loan_or_pay_later","confidence":0.99,"probabilities":{"membership":0,"regular_shopping":0.01,"tax_or_levy":0,"transfer_to_person":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0.99,"savings_transfer":0,"utility_telecom":0,"housing":0}},
+    "c19": {"type":"choice","choice":"subscription","confidence":0.97,"probabilities":{"membership":0,"regular_shopping":0.02,"housing":0,"utility_telecom":0,"subscription":0.98,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"transfer_to_person":0,"savings_transfer":0}},
+    "c20": {"type":"choice","choice":"regular_shopping","confidence":1,"probabilities":{"membership":0,"regular_shopping":1,"housing":0,"utility_telecom":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"transfer_to_person":0,"savings_transfer":0}},
+    "c21": {"type":"choice","choice":"membership","confidence":0.95,"probabilities":{"membership":0.95,"regular_shopping":0,"housing":0,"transfer_to_person":0,"subscription":0,"other":0,"insurance":0.05,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":0,"savings_transfer":0}},
+    "c22": {"type":"choice","choice":"insurance","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"housing":0,"subscription":0,"other":0,"insurance":1,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":0,"savings_transfer":0}},
+    "c23": {"type":"choice","choice":"loan_or_pay_later","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"savings_transfer":0,"transfer_to_person":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":1,"tax_or_levy":0,"utility_telecom":0,"housing":0}},
+    "c24": {"type":"choice","choice":"tax_or_levy","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"savings_transfer":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":1,"utility_telecom":0,"transfer_to_person":0}},
+    "c25": {"type":"choice","choice":"housing","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"housing":1,"tax_or_levy":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"transfer_to_person":0}},
+    "c26": {"type":"choice","choice":"transfer_to_person","confidence":0.73,"probabilities":{"membership":0,"regular_shopping":0,"housing":0.24,"transfer_to_person":0.76,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":0,"savings_transfer":0}},
+    "c27": {"type":"choice","choice":"savings_transfer","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"utility_telecom":0,"tax_or_levy":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":1,"transfer_to_person":0,"housing":0}},
+    "c28": {"type":"choice","choice":"subscription","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"tax_or_levy":0,"subscription":1,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"housing":0}},
+    "c29": {"type":"choice","choice":"utility_telecom","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"housing":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"tax_or_levy":0,"utility_telecom":1,"savings_transfer":0}},
+    "c30": {"type":"choice","choice":"loan_or_pay_later","confidence":1,"probabilities":{"membership":0,"regular_shopping":0,"transfer_to_person":0,"tax_or_levy":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":1,"housing":0,"utility_telecom":0,"savings_transfer":0}},
+    "c31": {"type":"choice","choice":"regular_shopping","confidence":1,"probabilities":{"membership":0,"regular_shopping":1,"transfer_to_person":0,"tax_or_levy":0,"subscription":0,"other":0,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"housing":0}},
+    "c32": {"type":"choice","choice":"other","confidence":0.63,"probabilities":{"membership":0.11,"regular_shopping":0.05,"transfer_to_person":0,"housing":0,"subscription":0.17,"other":0.67,"insurance":0,"loan_or_pay_later":0,"savings_transfer":0,"utility_telecom":0,"tax_or_levy":0}},
+    "c33": {"type":"choice","choice":"benefit_or_allowance","confidence":1,"probabilities":{"holiday_pay":0,"thirteenth_month":0,"other":0,"salary":0,"benefit_or_allowance":1,"transfer_to_person":0,"savings_transfer":0}},
+    "c34": {"type":"choice","choice":"transfer_to_person","confidence":1,"probabilities":{"thirteenth_month":0,"other":0,"holiday_pay":0,"salary":0,"savings_transfer":0,"transfer_to_person":1,"benefit_or_allowance":0}},
+    "c35": {"type":"choice","choice":"salary","confidence":1,"probabilities":{"thirteenth_month":0,"other":0,"holiday_pay":0,"salary":1,"savings_transfer":0,"transfer_to_person":0,"benefit_or_allowance":0}},
+    "c36": {"type":"choice","choice":"benefit_or_allowance","confidence":1,"probabilities":{"holiday_pay":0,"thirteenth_month":0,"other":0,"salary":0,"savings_transfer":0,"transfer_to_person":0,"benefit_or_allowance":1}}
   }
 }
