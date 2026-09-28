@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting } from '@/data/repos/settings';
 import { saveProviderChoice } from '../useAiSettings';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { ModelError } from '@/integrations/model';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({
@@ -9,7 +9,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   setApiKey: async (id: string, k: string | null) => { if (k) mockKeys.set(id, k); else mockKeys.delete(id); },
 }));
 const mockModels = jest.fn();
-jest.mock('@/integrations/llm/providers', () => ({ ...jest.requireActual('@/integrations/llm/providers'), listModels: (...a: unknown[]) => mockModels(...a) }));
+jest.mock('@/integrations/model', () => ({ ...jest.requireActual('@/integrations/model'), listModels: (...a: unknown[]) => mockModels(...a) }));
 beforeEach(() => { mockKeys.clear(); mockModels.mockReset(); });
 
 test('a new key is validated against GET /models, stored, and an empty model takes the recommended one', async () => {
@@ -17,7 +17,7 @@ test('a new key is validated against GET /models, stored, and an empty model tak
   mockModels.mockResolvedValue(['deepseek-reasoner', 'deepseek-chat']);
   const r = await saveProviderChoice(db, { task: 'categorise', providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: '', apiKey: 'sk-good' });
   expect(r).toEqual({ models: ['deepseek-reasoner', 'deepseek-chat'] });
-  expect(mockModels).toHaveBeenCalledWith('https://api.deepseek.com/v1', 'sk-good');
+  expect(mockModels).toHaveBeenCalledWith('deepseek', 'https://api.deepseek.com/v1', 'sk-good');
   expect(mockKeys.get('deepseek')).toBe('sk-good');
   expect(await getSetting(db, 'ai.categorise')).toEqual({ providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' });
   // Task 4b: the list is kept for the vision suggestion (visionReady).
@@ -26,7 +26,7 @@ test('a new key is validated against GET /models, stored, and an empty model tak
 
 test('a rejected key stores nothing and returns the error code', async () => {
   const { db } = makeTestDb();
-  mockModels.mockRejectedValue(new LlmError('auth'));
+  mockModels.mockRejectedValue(new ModelError('auth'));
   expect(await saveProviderChoice(db, { task: 'categorise', providerId: 'deepseek', baseUrl: 'https://x', model: 'm', apiKey: 'sk-bad' })).toEqual({ error: 'auth' });
   expect(mockKeys.has('deepseek')).toBe(false);
   expect(await getSetting(db, 'ai.categorise')).toBeNull();

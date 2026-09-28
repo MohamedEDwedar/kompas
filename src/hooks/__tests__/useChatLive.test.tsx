@@ -6,7 +6,7 @@ import { seedDemo } from '@/data/demo/seed';
 import { wishlist } from '@/data/schema';
 import type { Db } from '@/data/db';
 import type { ChatLlm } from '@/integrations/llm/chat';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { ModelError } from '@/integrations/model';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { confirmCopy, threadFromRows, useChat } from '../useChat';
@@ -86,13 +86,13 @@ test('closing the dialog any other way (back, leaving the screen) declines the w
 });
 
 test('no provider: a toast says so, send reports failure and the question leaves no trace in the thread', async () => {
-  const { result } = await run(async () => { throw new LlmError('not-configured', 'chat'); });
+  const { result } = await run(async () => { throw new ModelError('not-configured', 'chat'); });
   let ok: boolean | undefined;
   await act(async () => { ok = await result.current.send('Hoeveel aan snacks?'); });
   expect(ok).toBe(false);
   expect(useOverlay.getState().toast?.text).toBe('Stel eerst een aanbieder en API-sleutel in.');
   expect(result.current.thread).toBeNull();
-  const down = await run(async () => { throw new LlmError('network', 'x'); });
+  const down = await run(async () => { throw new ModelError('network', 'x'); });
   await act(async () => { await down.result.current.send('nog eens'); });
   expect(useOverlay.getState().toast?.text).toBe('Aanbieder niet bereikbaar.');
 });

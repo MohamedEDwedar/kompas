@@ -2,8 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { ModelError, setTaskConfig } from '@/integrations/model';
 import { ReceiptSchema } from '@/integrations/receipts/schema';
 import raw from '../../../../tests/fixtures/receipts/01-synthetic/llm-response.json';
 import { runReceiptPipeline, PipelineError } from '../ReceiptPipeline';
@@ -64,7 +63,7 @@ test('a sum that does not add up is re-read once with the hint, then stored as n
 
 test('vision unavailable → PipelineError at reading, nothing inserted', async () => {
   const { db } = await setup();
-  mockParse.mockRejectedValueOnce(new LlmError('not-configured', 'receiptVision'));
+  mockParse.mockRejectedValueOnce(new ModelError('not-configured', 'receiptVision'));
   const e = await runReceiptPipeline(db, images, now, () => {}).catch((x) => x);
   expect(e).toBeInstanceOf(PipelineError);
   expect(e.step).toBe('reading');

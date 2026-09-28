@@ -1,8 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
-import { visionReady } from '@/integrations/ai/route';
-import { presets } from '@/integrations/llm/providers';
-import { getTaskConfig, setTaskConfig, type TaskConfig } from '@/integrations/llm/settings';
+import { getTaskConfig, presets, setTaskConfig, visionReady, type TaskConfig } from '@/integrations/model';
 import { useSession, type Lang } from '@/state/session';
 import { t } from '@/i18n';
 

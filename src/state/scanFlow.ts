@@ -3,7 +3,7 @@ import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import type { CapturedImage } from '@/integrations/receipts/capture';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { ModelError } from '@/integrations/model';
 import { runReceiptPipeline, PipelineError, type ScanStep } from '@/services/receipts/ReceiptPipeline';
 
 export type ScanState =
@@ -20,7 +20,7 @@ export const isLiveScanFrame = (phase: ScanState['phase']) => phase === 'process
 // The i18n id for a failed scan: what the owner can do about it.
 export function failureText(e: unknown): string {
   const cause = e instanceof PipelineError ? e.cause : e;
-  if (cause instanceof LlmError) {
+  if (cause instanceof ModelError) {
     if (cause.code === 'not-configured') return 'set-up-a-provider-and-api-key-first';
     if (cause.code === 'no-vision') return 'this-model-cannot-read-photos-choose-another-mod';
     if (cause.code === 'network' || cause.code === 'rate-limit' || cause.code === 'auth') return 'provider-not-reachable';

@@ -1,20 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
-import { presets, listModels, pickRecommended, type Preset } from '@/integrations/llm/providers';
-import { getApiKey, setApiKey } from '@/integrations/llm/secrets';
-import { setTaskConfig } from '@/integrations/llm/settings';
-import { rememberModels } from '@/integrations/ai/route';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
-import type { LlmTask } from '@/integrations/llm/types';
+import { getModelKey, listModels, ModelError, pickRecommended, presets, rememberModels, setModelKey, setTaskConfig, type ModelTask, type Preset } from '@/integrations/model';
 import { listUncategorised } from '@/data/repos/transactions';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { log } from '@/lib/log';
 
-export type SaveProviderInput = { task: LlmTask | 'default'; providerId: string; baseUrl: string; model: string; apiKey?: string };
-export type SaveProviderResult = { models: string[] } | { error: LlmError['code'] };
+export type SaveProviderInput = { task: ModelTask | 'default'; providerId: string; baseUrl: string; model: string; apiKey?: string };
+export type SaveProviderResult = { models: string[] } | { error: ModelError['code'] };
 
-// ProviderPicker's Opslaan (Phase 1 Task 9). A newly typed key is first checked against GET {baseUrl}/models —
+// ProviderPicker's Opslaan (Phase 1 Task 9). A newly typed key is first checked against the provider's model list —
 // a rejected key stores nothing — then kept in SecureStore; an empty model field takes the preset's
 // recommended model from that list. The task config goes to settings (`ai.<task>`).
 export async function saveProviderChoice(db: Db, i: SaveProviderInput): Promise<SaveProviderResult> {
@@ -22,11 +17,11 @@ export async function saveProviderChoice(db: Db, i: SaveProviderInput): Promise<
   let model = i.model.trim();
   if (i.apiKey?.trim()) {
     try {
-      models = await listModels(i.baseUrl, i.apiKey.trim());
+      models = await listModels(i.providerId, i.baseUrl, i.apiKey.trim());
     } catch (e) {
-      return { error: e instanceof LlmError ? e.code : 'network' };
+      return { error: e instanceof ModelError ? e.code : 'network' };
     }
-    await setApiKey(i.providerId, i.apiKey.trim());
+    await setModelKey(i.providerId, i.apiKey.trim());
     await rememberModels(db, i.providerId, models);
     if (!model) model = pickRecommended(models, presets().find((p) => p.id === i.providerId)?.recommended.text ?? []) ?? models[0] ?? '';
   }
@@ -49,7 +44,7 @@ export function useAiSettings(): { presets: Preset[]; maskedKey(providerId: stri
   const all = presets();
   const { data: keys } = useQuery({
     queryKey: ['ai-keys'],
-    queryFn: async () => Object.fromEntries(await Promise.all(all.map(async (p) => [p.id, await getApiKey(p.id).catch(() => null)] as const))),
+    queryFn: async () => Object.fromEntries(await Promise.all(all.map(async (p) => [p.id, await getModelKey(p.id).catch(() => null)] as const))),
   });
   return {
     presets: all,

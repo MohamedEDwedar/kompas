@@ -12,7 +12,7 @@ import { listSalaryDates } from '@/data/repos/engineInputs';
 import { getSetting } from '@/data/repos/settings';
 import { listCategories } from '@/data/repos/transactions';
 import { lookedUp, runChat, type ChatLlm } from '@/integrations/llm/chat';
-import { LlmError } from '@/integrations/llm/openaiCompatible';
+import { ModelError } from '@/integrations/model';
 import { afterAlertInputChange } from './usePlanWrites';
 
 // kompas-ui-spec.md §4 ChatBubble (24 Sep 2026): an answer leads with a figure card — the amount, a meta
@@ -126,7 +126,7 @@ export function useChat(opts: { llm?: ChatLlm } = {}): ChatModel {
       });
       return true;
     } catch (e) {
-      showToast(t(e instanceof LlmError && e.code === 'not-configured' ? 'set-up-a-provider-and-api-key-first' : 'provider-not-reachable', lang));
+      showToast(t(e instanceof ModelError && e.code === 'not-configured' ? 'set-up-a-provider-and-api-key-first' : 'provider-not-reachable', lang));
       return false;
     } finally {
       if (wrote) {

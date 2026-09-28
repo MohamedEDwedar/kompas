@@ -15,7 +15,7 @@ import { expectedCategory, evalSummary } from '@/i18n/compose';
 import { tr } from '@/i18n';
 import { SyncStatus } from '../SyncStatus';
 import { useAiTest } from '@/hooks/useAiTest';
-import { presets } from '@/integrations/llm/providers';
+import { presets } from '@/integrations/model';
 import { keyForCategoryName } from '@/integrations/llm/prompts/categorise.v1';
 import taxonomy from '@/data/seed/taxonomy.json';
 import { formatPercent } from '@/lib/money';
