@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -28,6 +28,43 @@ export async function listAlerts(db: Db): Promise<AlertRow[]> {
     scheduledFor: a.scheduledFor,
     tone: SEVERITY_TONE[a.severity] ?? 'default',
   }));
+}
+
+// ---- Performance A: the Inbox, a page at a time -------------------------------------------------------------------
+
+/** Read rows per page; the unread ones (at most INBOX_UNREAD_CAP) all come with the first page. */
+export const INBOX_PAGE = 50;
+export const INBOX_UNREAD_CAP = 100;
+/** A read alert older than this leaves the Inbox listing (the row stays in the table: dedupe, history). */
+export const INBOX_READ_DAYS = 90;
+export interface AlertCursor { at: string; id: number }
+export interface InboxPage { unread: AlertRow[]; read: AlertRow[]; next: AlertCursor | null }
+
+const toAlertRow = (a: typeof alerts.$inferSelect): AlertRow => ({
+  id: a.id, kind: a.kind, dedupeKey: a.dedupeKey, payloadJson: a.payloadJson, createdAt: a.createdAt, readAt: a.acknowledgedAt, scheduledFor: a.scheduledFor,
+  tone: SEVERITY_TONE[a.severity] ?? 'default',
+});
+
+/**
+ * One Inbox page, newest first: the first page carries every unread row (in the inbox at `now`, see inInbox) and the
+ * first INBOX_PAGE read ones of the last INBOX_READ_DAYS; the pages after it the next read ones. The demo shows its
+ * fixture as it is (no schedule, no age limit).
+ */
+export async function listInboxPage(db: Db, now: Date, cursor: AlertCursor | null, demo = false): Promise<InboxPage> {
+  const shown = demo ? undefined : or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)), inArray(alerts.kind, [...INBOX_AT_ONCE]));
+  const order = [desc(alerts.createdAt), desc(alerts.id)] as const;
+  const unread = cursor ? [] : await db.select().from(alerts).where(and(isNull(alerts.acknowledgedAt), shown)).orderBy(...order).limit(INBOX_UNREAD_CAP);
+  const since = demo ? undefined : gte(alerts.createdAt, new Date(now.getTime() - INBOX_READ_DAYS * 86_400_000).toISOString());
+  const after = cursor ? sql`(${alerts.createdAt}, ${alerts.id}) < (${cursor.at}, ${cursor.id})` : undefined;
+  const read = await db.select().from(alerts).where(and(isNotNull(alerts.acknowledgedAt), since, after, shown)).orderBy(...order).limit(INBOX_PAGE);
+  const last = read[read.length - 1];
+  return { unread: unread.map(toAlertRow), read: read.map(toAlertRow), next: read.length === INBOX_PAGE ? { at: last.createdAt, id: last.id } : null };
+}
+
+/** Alerts of these kinds, open or not (a screen that shows one kind's rows: a contract's reminders). */
+export async function listAlertsOfKinds(db: Db, kinds: string[]): Promise<AlertRow[]> {
+  if (!kinds.length) return [];
+  return (await db.select().from(alerts).where(inArray(alerts.kind, kinds)).orderBy(desc(alerts.createdAt))).map(toAlertRow);
 }
 
 /**
