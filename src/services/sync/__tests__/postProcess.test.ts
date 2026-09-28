@@ -145,3 +145,38 @@ test('a manual rename is untouched by a later categorise', async () => {
   const [tx] = await db.select().from(transactions);
   expect([tx.displayName, tx.categoryId]).toEqual(['Mijn AH', cat.id]);
 });
+
+// Stores follow-up 1 (stores spec §2.1): with no rule and no AI at all, a new row is filed under Overig with the
+// "?" marker (needs_review), so it shows in Overig and in the review flow. A later key re-files it.
+test('no keys: a row without a rule is filed under Overig and marked for review; the model re-files it later', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db);
+  const { transactions, categories } = require('@/data/schema');
+  const { eq } = require('drizzle-orm');
+  const { listUncategorised } = require('@/data/repos/transactions');
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   BAKKERIJ VAN DIJK,PAS1   NR:X, 12.09.26/08:00', -420, 'o1', acc)]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('no call expected'); }) as any });
+  expect(r.skippedLlm).toBe('not-configured');
+  const cat = async () => (await db.select({ key: categories.key, source: transactions.categorySource, review: transactions.needsReview, name: transactions.displayName }).from(transactions).innerJoin(categories, eq(categories.id, transactions.categoryId)))[0];
+  expect(await cat()).toEqual({ key: 'overig', source: null, review: 1, name: 'Bakkerij Van Dijk' });
+  // A model set up later: the row is open again (recategoriseOpenRows reads listUncategorised) and the model files it.
+  expect((await listUncategorised(db)).map((x: any) => x.id)).toEqual(inserted);
+  await setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const fetchImpl = (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'name:BAKKERIJ VAN DIJK', display_name: 'Bakkerij Van Dijk', category: 'Coffee/Snacks', subcategory: null, confidence: 0.95 }]) } }] }) })) as any;
+  await postProcessNew(db, inserted, { fetchImpl });
+  expect(await cat()).toEqual({ key: 'koffie', source: 'llm', review: 0, name: 'Bakkerij Van Dijk' });
+  const { variantsOfStore } = require('@/data/repos/stores');
+  expect((await variantsOfStore(db, 'name:BAKKERIJ VAN DIJK')).find((v: any) => v.source === 'bank').seenCount).toBe(1); // re-filing is not a new sighting
+});
+
+test('with a model: unchanged — an unreachable model leaves the row open, nothing goes to Overig by default', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db);
+  await setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const { transactions } = require('@/data/schema');
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   ONBEKEND,PAS1   NR:X, 12.09.26/14:31', -100, 'o2', acc)]);
+  const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  expect(r.skippedLlm).toBe('network');
+  const [tx] = await db.select().from(transactions);
+  expect([tx.categoryId, tx.needsReview]).toEqual([null, 0]); // waits for the next run, as before
+});

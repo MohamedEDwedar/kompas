@@ -6,6 +6,7 @@ import { accounts, syncRuns, transactions } from '@/data/schema';
 import { importCamtFiles, type ImportProgress } from '../importCamt';
 
 jest.mock('expo-file-system', () => ({ File: jest.fn() }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key
 const mockMaybeBackup = jest.fn(async (_db: unknown, _now: Date) => 'skipped');
 jest.mock('@/services/backup/BackupService', () => ({ maybeBackup: (db: unknown, now: Date) => mockMaybeBackup(db, now) }));
 // Post-processing is the real one unless a test makes it fail.
@@ -78,6 +79,8 @@ test('merchants the LLM could not reach last time are offered to it again on the
   const { db } = makeTestDb();
   await seedTaxonomy(db);
   await seedTestRules(db);
+  // A model is set up but offline (with no AI at all the rows would go under Overig for review instead).
+  await require('@/integrations/llm/settings').setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await run(db, ['full-month.xml']);
   const open = (await db.select().from(transactions)).filter((r) => r.categoryId == null && !r.merchantKey.startsWith('transfer:')).map((r) => r.merchantKey);
   expect(open.length).toBeGreaterThan(0);
