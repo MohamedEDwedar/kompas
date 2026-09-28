@@ -17,6 +17,7 @@ import type { Lang } from '@/state/session';
 import { complete } from './openaiCompatible';
 import type { ChatMessage } from './types';
 import { validateNumbers } from './validateNumbers';
+import { passesToneGuard } from './toneGuard';
 
 // Phase 8 Task 9 (build spec §26.4, §27.7): "Waar ging het geld heen?" — the model gets only the analytics JSON
 // and may only restate it. Prose quoting an amount the input lacks, or longer than 8 sentences, is dropped and
@@ -59,14 +60,16 @@ export function countSentences(text: string): number {
   return t ? t.split(/[.!?](?:\s+|$)/).filter((s) => s.trim()).length : 0;
 }
 
-export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm): Promise<string | null> {
+/** M8 (Jev everywhere): prose the tone guard blocks is dropped too. */
+export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { jevFetch?: typeof fetch } = {}): Promise<string | null> {
   const system = `Explain where the owner's money went this pay cycle compared with the previous one, in ${LANGUAGE[lang]}.
 Use only numbers present in the input, written as euros (12345 cents → € 123,45). Do not add causes, advice, or judgement. Max ${MAX_SENTENCES} sentences.`;
   const call = llm ?? (async (msgs: ChatMessage[]) => (await complete<string>(db, 'explain', msgs, { promptVersion: NARRATION_PROMPT_VERSION, maxTokens: 500 })).data);
   try {
     const prose = (await call([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }])).trim();
-    if (prose && countSentences(prose) <= MAX_SENTENCES && validateNumbers(prose, input)) return prose;
-    log.warn('narration: discarded (unknown amount or too long)');
+    if (prose && countSentences(prose) <= MAX_SENTENCES && validateNumbers(prose, input)) {
+      if (await passesToneGuard(db, prose, lang, opts)) return prose;
+    } else log.warn('narration: discarded (unknown amount or too long)');
   } catch (e) {
     log.info('narration: no model prose', String(e).slice(0, 80));
   }
