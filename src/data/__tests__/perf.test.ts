@@ -40,3 +40,23 @@ test('the hot queries stay under 20 ms on 5 000 transactions', async () => {
   expect(await time(() => listTransactions(db, { cycleStart: '2026-08-24', cycleEnd: '2026-09-23' }))).toBeLessThan(20);
   expect(await time(() => listPricedLines(db, '2025-09-13'))).toBeLessThan(20);
 });
+
+// Winkels Task 4, Review Focus 5: weekly groceries over years — a store with 300 purchases (and 150 receipts) on
+// top of the 5 000-row seed; the list and the detail each load under 50 ms.
+test('listStores and storeDetail stay under 50 ms with a 300-purchase store on 5 000 transactions', async () => {
+  const { db } = await seeded();
+  const { listStores, storeDetail } = require('@/services/stores/queries');
+  const [a] = await db.select({ id: accounts.id }).from(accounts);
+  const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
+  const week = (i: number) => new Date(Date.UTC(2020, 11, 5) + i * 7 * 86_400_000).toISOString().slice(0, 10);
+  await db.insert(transactions).values(Array.from({ length: 300 }, (_, i) => ({
+    accountId: a.id, bookingDate: week(i), amountCents: -4200 - i, currency: 'EUR', descriptionRaw: 'BEA LIDL', merchantKey: 'name:LIDL', displayName: 'Lidl',
+    categoryId: cat.id, source: 'camt' as const, dedupeHash: `lidl${i}`, needsReview: 0, createdAt: 't',
+  })));
+  const o = { cycle: { start: '2026-08-24', end: '2026-09-23' }, today: '2026-09-20' };
+  const time = async (fn: () => Promise<unknown>, n = 5) => { await fn(); const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
+  const detail = await storeDetail(db, 'name:LIDL', o);
+  expect(detail.purchases.length).toBeGreaterThanOrEqual(300);
+  expect(await time(() => listStores(db, { ...o, sort: 'spend', query: '' }))).toBeLessThan(50);
+  expect(await time(() => storeDetail(db, 'name:LIDL', o))).toBeLessThan(50);
+});
