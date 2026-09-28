@@ -16,8 +16,10 @@ export const BAND_CHECK: number = cfg.bands.check;
 /** Logged in llm_calls.prompt_version and on every category or rule set from the answers; bump when wording changes. */
 // v2 (28 Sep): an `iban:` merchant without a legal form is sent as NAME_WITHHELD with its cleaned descriptions,
 // and its category question points at the descriptions.
-export const CATEGORISE_JEV_VERSION = 'categorise.jev@v2';
-export const PAYLATER_JEV_VERSION = 'paylater.jev@v2';
+// v3 (28 Sep, Jev everywhere): the descriptions also mask the account holder's name in front of an IBAN (a Tikkie
+// remittance names the requester), samples.maskHolderBeforeIban.
+export const CATEGORISE_JEV_VERSION = 'categorise.jev@v3';
+export const PAYLATER_JEV_VERSION = 'paylater.jev@v3';
 export const ITEMS_JEV_VERSION = 'itemKinds.jev@v1';
 
 type Criterion = string | { what: string; not_for?: string; examples?: string[] };

@@ -13,12 +13,13 @@ export const withheldName = (key: string, name: string | null | undefined) => ke
 
 /**
  * Up to two PII-stripped descriptions per merchant, for Jev and the model alike. A withheld name is masked
- * wherever it appears before stripPii masks the rest ("Naam: …", IBANs); `clean` masks more (before the cut).
+ * wherever it appears before stripPii masks the rest ("Naam: …", IBANs); then the account holder's name in front of
+ * an IBAN (maskHolderBeforeIban), before the cut.
  */
-export function descriptionSamples(key: string, mine: { descriptionRaw: string; displayName: string | null }[], clean: (s: string) => string = (s) => s): string[] {
+export function descriptionSamples(key: string, mine: { descriptionRaw: string; displayName: string | null }[]): string[] {
   const names = [...new Set(mine.map((r) => r.displayName?.replace(/\s+/g, ' ').trim() ?? ''))].filter((n) => n.length >= 3 && withheldName(key, n));
   const mask = (d: string) => names.reduce((s, n) => s.replace(new RegExp(escapeRe(n), 'gi'), '[naam]'), d.replace(/\s+/g, ' '));
-  return [...new Set(mine.map((r) => clean(stripPii(mask(r.descriptionRaw))).slice(0, 120)))].slice(0, 2);
+  return [...new Set(mine.map((r) => maskHolderBeforeIban(stripPii(mask(r.descriptionRaw))).slice(0, 120)))].slice(0, 2);
 }
 
 /**

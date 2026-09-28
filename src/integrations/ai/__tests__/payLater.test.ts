@@ -48,7 +48,7 @@ test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its l
   const r = await postProcessNew(db, inserted, { fetchImpl: f });
   const [tx] = await db.select().from(transactions);
   expect([tx.merchantKey, tx.categoryId, tx.needsReview, tx.displayName]).toEqual([`iban:${KLARNA_IBAN}`, await openstaand(db), 0, 'Klarna']);
-  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ displayName: 'Klarna', source: 'llm', promptVersion: 'paylater.jev@v2', confidence: 0.9 });
+  expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ displayName: 'Klarna', source: 'llm', promptVersion: 'paylater.jev@v3', confidence: 0.9 });
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
 
   // The pay-later request for an iban: key: the counterparty name only when it is clearly a business ("AB"), the
@@ -179,7 +179,7 @@ test('"KLARNA BANK AB" (a name: variant no seed rule matches) is detected the sa
   expect((await listLiabilities(db)).map((l) => [l.label, l.provider])).toEqual([['Klarna', 'klarna']]);
 });
 
-// Review fix: without a TypeSafe key the model prompt (categorise@v2) offers Openstaand and routes Klarna, Riverty,
+// Review fix: without a TypeSafe key the model prompt (categorise@v3) offers Openstaand and routes Klarna, Riverty,
 // in3, AfterPay and Billink there instead of "Loan repayment", so the same liability flow runs.
 test('no Jev key, a model set up: a Klarna IBAN direct debit is categorised openstaand and the liability follows', async () => {
   mockKeys.clear();
@@ -195,7 +195,7 @@ test('no Jev key, a model set up: a Klarna IBAN direct debit is categorised open
   expect(prompt).toMatch(/Klarna, Riverty, in3, AfterPay, Billink[^"]*→ \\"Buy-now-pay-later\\"/);
   expect(prompt).not.toMatch(/NL12DEUT/);
   const [tx] = await db.select().from(transactions);
-  expect([tx.categoryId, tx.displayName, tx.promptVersion]).toEqual([await openstaand(db), 'Klarna', 'categorise@v2']);
+  expect([tx.categoryId, tx.displayName, tx.promptVersion]).toEqual([await openstaand(db), 'Klarna', 'categorise@v3']);
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
   expect((await listLiabilities(db)).map((l) => [l.label, l.provider])).toEqual([['Klarna', 'klarna']]);
 });

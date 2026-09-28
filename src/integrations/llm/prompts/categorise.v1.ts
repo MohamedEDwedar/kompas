@@ -4,7 +4,8 @@ import type { ChatMessage } from '../types';
 // Merchant categorisation (build spec §27.2). Every result stored from it carries PROMPT_VERSION.
 // v2 (Task 4b review, 27 Sep): Buy-now-pay-later (`openstaand`) is offered and Klarna, Riverty, in3, AfterPay,
 // Billink and ICS go there instead of "Loan repayment", so bank-side debt detection also works without TypeSafe.
-export const PROMPT_VERSION = 'categorise@v2';
+// v3 (28 Sep, Jev everywhere): the samples also mask the account holder's name in front of an IBAN (Tikkie).
+export const PROMPT_VERSION = 'categorise@v3';
 
 // The model sees phone spec §10.4's English category names; each maps to a taxonomy key. Several names can
 // share a key where the taxonomy has one category for them (Salary and Other income → inkomen).

@@ -5,7 +5,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurring';
 import { engineFor, jevKey } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
-import { descriptionSamples, maskHolderBeforeIban, withheldName } from '@/integrations/ai/samples';
+import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { buildBatch } from '@/integrations/typesafe/batch';
 import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
 import { log } from '@/lib/log';
@@ -69,7 +69,7 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
         cadence: c.cadence,
         amount: eur(c.medianAmountCents),
         dates: c.seen.slice(0, DATES_SHOWN),
-        descriptions: descriptionSamples(c.merchantKey, mine, maskHolderBeforeIban),
+        descriptions: descriptionSamples(c.merchantKey, mine),
       },
       questions: (path: string) => ({ [path]: kindQuestion(path, direction), ...(direction === 'out' && { [`${path}_contract`]: contractualQuestion(path) }) }),
     };
