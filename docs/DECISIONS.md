@@ -814,3 +814,46 @@ Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the sa
   language too. Ungrouped in English as well, so a pre-filled value reads the same way as one typed.
 - **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
   (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).
+
+## 2026-09-28 — Winkels (every store, every source)
+
+Spec `docs/superpowers/specs/2026-09-27-stores-design.md`; plan `docs/superpowers/plans/2026-09-27-stores.md`.
+Details: `docs/stores.md` (Winkels), `docs/typesafe.md` (store questions).
+
+- **No preset names or starter rules** (owner request, 27 Sep). The display-name spellings in the normaliser and the
+  107 starter merchant rules are gone; every store is named and labelled from the owner's own payments, receipts
+  and mail (title case at once, then the categorise call's clean name and category, then Jev's best name and
+  label). The starter rules survive only as a test fixture (`src/data/__tests__/fixtures/merchant-rules.fixture.json`).
+- **The demo keeps explicit rules** for its made-up merchants, so the demo's figures and references did not move;
+  the Winkels screens show the prototype's eight made-up stores from `src/data/demo/stores.ts`.
+- **Jev store questions and bands.** Match (Noul per candidate pair, at most 60 a sync), payee type, best name and
+  best label (Choice), one request per kind per sync, each logged under its own task and grouped under "Shops" in
+  Diagnose. Act at 0.80 or more; a match from 0.50 to 0.80 is a Yes / No card on the store page; below 0.50
+  nothing. Payee type only excludes a store for person, bill or own money at 0.80 or more (a store is never hidden
+  on a guess). Without a key the rules stand.
+- **Merge and split precedence.** The owner's rename, category, merge, split and Yes / No are `manual`: a manual
+  rule, a manual alias, a manual "same" or "not the same" pair. `manual` always wins over `link` and `ai`; a split
+  (a manual "not the same") is never undone by a later link or an AI match at any confidence. Merge is refused into
+  its own store; split never takes the store's own key.
+- **Performance.** Each screen reads one query path, under 50 ms on the perf seed with a 300-purchase store: the
+  list hook about 14 ms (17 ms with a search), the store hook about 26 ms. Both lists are virtualised with memoised
+  rows of one fixed height; the card is drawn once behind the rows; a store page draws at most 100 purchases a
+  month until "Show more". Writes refresh only `['stores']` and `['store', key]`.
+- **UI rulings made while building** (prototype first, no spec change needed):
+  - The store badge is the Avatar in the tile's 36 px box (`.avatar.store`), the first letter on the category colour.
+  - A store row's meta stays on one line (a fixed row height for the virtualised list); the Arabic count words
+    are short ("٤٨ شراءً · آخرها ١٢ سبتمبر") so the day fits.
+  - Store names are shown as the data has them: in Arabic a first-strong isolate keeps a Latin name ("bol.com",
+    "AH to go") in its own order, and composed sentences carry names the same way, so no pass touches their digits.
+  - "AI" stays "AI" in Arabic (as on the Settings hub), also in "AI 92 %".
+  - A refund row uses `fine`, as the spec asks (an incoming amount); the "not charged yet" chip is a plain chip.
+  - Winkels is a drawer destination with a back button to Today and Today active in the tab bar, like Te doen.
+  - A transaction's, receipt's or order's shop name opens its store only when the payee is a store by the list's
+    own rules (`storeOfKey`); cash, own money, income, bills and people stay plain text.
+  - Sheet/StoreMerge lists the other stores A–Z, at most 50 (the search narrows); Sheet/StoreSplit ticks with the
+    category picker's check mark (a row with `role="checkbox"`), not a new checkbox component; Save and Split wait
+    for input (`.btn:disabled`, a new Button state).
+  - Change category on a store opens the existing category sheet in a store mode: the store's rule becomes the
+    owner's and every key of the store follows (hand-set rows keep theirs); there is no "apply to earlier" switch.
+- **Dark references.** `stores` and `store-detail` join the dark capture list (`en-dark/`); like the others they are
+  checked by eye (or with `?theme=dark`), not by the visual test.
