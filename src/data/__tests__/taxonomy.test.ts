@@ -2,7 +2,7 @@ import { eq, getTableColumns } from 'drizzle-orm';
 import * as schema from '../schema';
 import { SUBCATEGORIES, itemKindOf } from '../seed/subcategories';
 import { makeTestDb } from './testDb';
-import { seedTaxonomyAndRules } from '../seed';
+import { seedTaxonomy } from '../seed';
 
 test('taxonomy tables and columns exist', () => {
   expect(getTableColumns(schema.products).canonicalName.isUnique).toBe(true);
@@ -27,10 +27,10 @@ test('item kind derives from the subcategory', () => {
 });
 test('the taxonomy seed writes the subcategories once', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const n = (await db.select().from(schema.subcategories)).length;
   expect(n).toBe(SUBCATEGORIES.length);
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   expect((await db.select().from(schema.subcategories)).length).toBe(n);
   const [fruit] = await db.select({ cat: schema.categories.key }).from(schema.subcategories).innerJoin(schema.categories, eq(schema.subcategories.categoryId, schema.categories.id)).where(eq(schema.subcategories.name, 'Fruit'));
   expect(fruit.cat).toBe('boodschappen');

@@ -1,4 +1,4 @@
-import { merchantKey, displayNameFrom, isBusinessName, stripPii } from '../merchant';
+import { merchantKey, displayNameFrom, isBusinessName, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -13,9 +13,17 @@ test('counterparty IBAN wins over the description; own IBAN → transfer', () =>
   expect(mk('SEPA Overboeking   Naam: Woningstichting', { counterpartyIban: 'NL99BANK0000009876' })).toBe('iban:NL99BANK0000009876');
   expect(mk('SEPA Overboeking   Naam: M. Dwedar', { counterpartyIban: 'NL00ABNA0000005678' })).toBe('transfer:own');
 });
-test('display name: alias and title case', () => {
-  expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00', ownIbans: own })).toBe('Albert Heijn');
+// Winkels Task 2 (stores spec §2.1): no preset spellings — a new store is named by the title case of its own
+// spelling until the owner's model or Jev picks a better one from the owner's own data.
+test('display name: title case of the bank\'s own spelling, no preset list', () => {
+  expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00', ownIbans: own })).toBe('Ah To Go');
+  expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'BEA, Betaalpas   BOL.COM,PAS1   NR:X, 1.1.26/1:00', ownIbans: own })).toBe('Bol.com');
   expect(displayNameFrom({ counterpartyIban: null, counterpartyName: 'Ziggo Services BV', descriptionRaw: '', ownIbans: own })).toBe('Ziggo Services BV');
+  expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12', ownIbans: own })).toBe('Geldautomaat');
+});
+test('storeKeyForName keys a receipt or purchase name like a bank row', () => {
+  expect(storeKeyForName('Lidl')).toBe('name:LIDL');
+  expect(storeKeyForName('  Albert Heijn 1427 ')).toBe('name:ALBERT HEIJN');
 });
 test('stripPii removes IBANs and person names', () => {
   expect(stripPii('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: J. de Vries   Omschrijving: Huur')).toBe('SEPA Overboeking IBAN: IBAN Naam: [naam] Omschrijving: Huur');

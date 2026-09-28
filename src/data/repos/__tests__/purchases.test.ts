@@ -38,8 +38,8 @@ test('the same order twice is one purchase; pending purchases count as spent thi
 // Phase 6c Task 6: the pending row's two actions (4b-extra-screens.html s-tx-detail-pending).
 test('"paid with gift card or cash" keeps the purchase counted as spent, now in its category; "dismiss" drops it', async () => {
   const { db } = makeTestDb();
-  const { seedTaxonomyAndRules } = require('@/data/seed') as typeof import('@/data/seed');
-  await seedTaxonomyAndRules(db);
+  const { seedTaxonomy } = require('@/data/seed') as typeof import('@/data/seed');
+  await seedTaxonomy(db);
   await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const a = await insertPurchase(db, bol, NOW);
   const b = await insertPurchase(db, { ...bol, orderId: '2', dedupeHash: 'mail:2', merchant: 'Coolblue', merchantKey: 'name:COOLBLUE' }, NOW);

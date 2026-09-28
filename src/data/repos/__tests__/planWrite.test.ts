@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { accounts, budgets, categories, commitments, goals, incomeSources, provisions, transactions } from '@/data/schema';
 import { getSetting } from '../settings';
 import { listCandidates } from '../candidates';
@@ -16,7 +16,7 @@ const cand = (over: Partial<Candidate> = {}): Candidate => ({
 });
 async function setup() {
   const t = makeTestDb();
-  await seedTaxonomyAndRules(t.db);
+  await seedTaxonomy(t.db);
   const catId = async (key: string) => (await t.db.select({ id: categories.id }).from(categories).where(eq(categories.key, key)))[0].id;
   return { ...t, catId };
 }

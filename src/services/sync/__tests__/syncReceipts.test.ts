@@ -1,5 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts } from '@/data/schema';
@@ -20,7 +20,7 @@ const fakeSource = (over: Partial<ReceiptSource> & { id?: string } = {}): Receip
   ...over,
 } as ReceiptSource);
 const now = new Date('2026-09-13T12:00:00Z');
-async function db() { const { db } = makeTestDb(); await seedTaxonomyAndRules(db); return db; }
+async function db() { const { db } = makeTestDb(); await seedTaxonomy(db); return db; }
 
 test('a receipt is stored once with its items, from the source it came from; a second sync skips it', async () => {
   const d = await db();

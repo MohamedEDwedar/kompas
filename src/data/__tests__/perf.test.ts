@@ -1,13 +1,13 @@
 import { makeTestDb } from './testDb';
 import { accounts, categories, receiptItems, receipts, transactions } from '../schema';
-import { seedTaxonomyAndRules } from '../seed';
+import { seedTaxonomy } from '../seed';
 import { listTransactions } from '../repos/transactions';
 import { listPricedLines } from '../repos/products';
 
 // Phase 9 Task 5 (phone spec §19): the hot queries use indexes and stay fast on 18 months of data.
 async function seeded() {
   const { db, raw } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const cats = (await db.select({ id: categories.id }).from(categories)).map((c) => c.id);
   const [a] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0123456789', name: 'Rekening', createdAt: 't' }).returning({ id: accounts.id });
   const day = (i: number) => new Date(Date.UTC(2025, 3, 1) + (i % 540) * 86_400_000).toISOString().slice(0, 10);

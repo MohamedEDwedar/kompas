@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { transactions } from '@/data/schema';
 import { useSession } from '@/state/session';
@@ -16,7 +16,7 @@ const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryCl
 
 async function row(categoryId: number | null) {
   mockDb = makeTestDb().db;
-  await seedTaxonomyAndRules(mockDb);
+  await seedTaxonomy(mockDb);
   const acc = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const { inserted: [id] } = await insertTransactions(mockDb, [{ accountId: acc, bookingDate: '2026-09-01', amountCents: -100, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:X', categoryId, source: 'camt', dedupeHash: 'h', needsReview: 1, createdAt: 't' }]);
   return id;

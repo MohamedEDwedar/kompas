@@ -3,7 +3,8 @@ import type { Db } from '@/data/db';
 import { accounts, categories, purchases, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
 import { setCategory } from '@/data/repos/transactions';
-import { merchantKey, displayNameFrom } from '@/normalise/merchant';
+import { merchantKey, displayNameFrom, rawName, type MerchantInput } from '@/normalise/merchant';
+import { recordVariant } from '@/data/repos/stores';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
@@ -16,6 +17,15 @@ import { rematchPurchases } from '@/integrations/mail/match';
 
 // Batch size for one categorise request (the prompt grows with every merchant).
 const LLM_BATCH = 50;
+
+// The spelling a bank row gives its store: the counterparty's name for an `iban:` key, else the name the key was
+// built from (the card line's shop, the SEPA "Naam:"), else the counterparty or the description's start.
+function bankSpelling(key: string, i: MerchantInput): string {
+  const raw = rawName(i);
+  const named = raw && raw !== 'atm' ? raw : null;
+  const first = key.startsWith('iban:') ? i.counterpartyName ?? named : named ?? i.counterpartyName;
+  return (first ?? i.descriptionRaw.slice(0, 40)).replace(/\s+/g, ' ').trim();
+}
 
 // After new rows land (a CAMT import now, Phase 5's SyncOrchestrator step 4 later): (1) merchant key and
 // display name from the normaliser, own transfers and ATM withdrawals by fixed rule; (2) merchant rules;
@@ -41,6 +51,9 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
     }
     const key = merchantKey(input);
     await db.update(transactions).set({ merchantKey: key, displayName: displayNameFrom(input) }).where(eq(transactions.id, r.id));
+    // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It
+    // stays on the phone; an `iban:` payee's name is only ever sent when it carries a legal form.
+    if (key !== 'transfer:own' && key !== 'atm') await recordVariant(db, key, bankSpelling(key, input), 'bank', r.bookingDate);
     const fixed = key === 'transfer:own' ? catId.get('overboeking') : key === 'atm' ? catId.get('contant') : undefined;
     if (fixed != null) {
       await setCategory(db, r.id, fixed, 'rule');

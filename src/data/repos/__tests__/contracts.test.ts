@@ -1,12 +1,12 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { alerts, categories, commitments } from '@/data/schema';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { deactivateContract, listContracts, upsertContract } from '../contracts';
 
 // Phase 6a Task 10 (F24): the ContractEdit sheet's writes.
 test('a new contract is stored with its linked fixed cost; saving again with its id updates it', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
   const [c] = await db.insert(commitments).values({ label: 'Eneco', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: cat.id }).returning({ id: commitments.id });
   const id = await upsertContract(db, { label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: c.id, endDate: '2027-03-01', noticeDays: 30 });

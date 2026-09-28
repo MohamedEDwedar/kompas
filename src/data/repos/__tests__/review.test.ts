@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories, commitments, cycles, transactions } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '../import';
 import { setSetting, getSetting } from '../settings';
@@ -12,7 +12,7 @@ const SUNDAY = new Date('2026-09-13T17:00:00+02:00');
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setSetting(db, 'payday', 24);
   const id = async (key: string) => (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key)))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });

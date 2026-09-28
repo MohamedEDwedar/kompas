@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { setSetting } from '@/data/repos/settings';
@@ -9,7 +9,7 @@ import { evaluateAlerts } from '../evaluateAlerts';
 // Phone spec §12.2 `leak_summary`: mid-cycle, when the top leak is over € 75 — info, inbox only, once a cycle.
 async function setup(visitCents: number) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setSetting(db, 'payday', 24);
   const koffie = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'koffie')))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { accounts, syncRuns, transactions } from '@/data/schema';
 import { importCamtFiles, type ImportProgress } from '../importCamt';
 
@@ -25,7 +25,8 @@ async function run(db: ReturnType<typeof makeTestDb>['db'], uris: string[]) {
 
 test('a month imports across two accounts, categorises by rule and reports counts; a re-import adds nothing', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const first = await run(db, ['full-month.xml']);
   expect(first.map((p) => p.stage)).toEqual(['reading', 'categorising', 'done']);
   // No provider is configured here, so merchants without a rule wait for the next run.
@@ -58,7 +59,8 @@ test('an unreadable file → error read', async () => {
 // unreachable) are picked up by the next import instead of waiting for the owner to save a key again.
 test('rows left unprocessed by a failed multi-file import are finished by the next import', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const failed: ImportProgress[] = [];
   await importCamtFiles(db, ['full-month.xml', 'broken.xml'], (p) => failed.push(p), {
     readText: async (uri) => (uri === 'broken.xml' ? '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt>' : readText(uri)),
@@ -74,7 +76,8 @@ test('rows left unprocessed by a failed multi-file import are finished by the ne
 
 test('merchants the LLM could not reach last time are offered to it again on the next import', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   await run(db, ['full-month.xml']);
   const open = (await db.select().from(transactions)).filter((r) => r.categoryId == null && !r.merchantKey.startsWith('transfer:')).map((r) => r.merchantKey);
   expect(open.length).toBeGreaterThan(0);
@@ -89,7 +92,8 @@ test('merchants the LLM could not reach last time are offered to it again on the
 // Phase 4 Task 10: every finished import ends with the automatic backup (it decides itself whether one is due).
 test('a finished import runs the automatic backup after reporting done', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   mockMaybeBackup.mockClear();
   const seen = await run(db, ['full-month.xml']);
   expect(seen.at(-1)?.stage).toBe('done');
@@ -100,7 +104,8 @@ test('a finished import runs the automatic backup after reporting done', async (
 // Phase 5 Task 10: the same import reads MT940 (ABN AMRO), sniffed from the content.
 test('an MT940 statement imports once; a re-import adds nothing; merchants are read from :86:', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const readMt = async () => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/mt940/abnamro.sta'), 'utf8');
   const seen: ImportProgress[] = [];
   await importCamtFiles(db, ['abnamro.sta'], (p) => seen.push(p), { readText: readMt, fetchImpl: offline });
@@ -115,7 +120,8 @@ test('an MT940 statement imports once; a re-import adds nothing; merchants are r
 
 test('categorising failing after the rows are in reports done with the counts, not a failed import', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   mockMaybeBackup.mockClear();
   mockPostProcessFail.on = true;
   try {

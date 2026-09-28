@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { categories } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '../import';
 import { insertReceipt, linkReceipt } from '../receipts';
@@ -14,7 +14,7 @@ const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep –
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setSetting(db, 'payday', 24);
   const cat = async (k: string) => (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, k)))[0].id;
   const [groceries, eatingOut] = [await cat('boodschappen'), await cat('uiteten')];

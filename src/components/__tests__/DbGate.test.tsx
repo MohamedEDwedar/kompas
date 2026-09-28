@@ -21,7 +21,7 @@ jest.mock('@/data/demo/seed', () => ({
 // The real database's taxonomy seed (Phase 1): observable per call, resolved immediately.
 const mockTaxonomySeeds: unknown[] = [];
 jest.mock('@/data/seed', () => ({
-  seedTaxonomyAndRules: (db: unknown) => { mockTaxonomySeeds.push(db); return Promise.resolve({ categories: 0, rules: 0 }); },
+  seedTaxonomy: (db: unknown) => { mockTaxonomySeeds.push(db); return Promise.resolve({ categories: 0 }); },
 }));
 
 // Phase 5: the sync orchestrator is started on open and on return to the foreground (outside demo).

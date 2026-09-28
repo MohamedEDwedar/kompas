@@ -4,6 +4,8 @@ import { receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
 import { nameNorm } from '@/normalise/item';
+import { storeKeyForName } from '@/normalise/merchant';
+import { recordVariant } from './stores';
 
 export interface ReceiptDetail {
   id: number;
@@ -101,6 +103,7 @@ export async function receiptExists(db: Db, source: NewReceipt['source'], extern
 /** A scanned or imported receipt with its lines; returns the receipt id and the item ids in line order. */
 export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem[]): Promise<{ id: number; itemIds: number[] }> {
   const [row] = await db.insert(receipts).values({ ...r, createdAt: getClock()().toISOString() }).returning({ id: receipts.id });
+  await recordReceiptVariant(db, r.merchant, r.source, r.purchasedAt);
   const itemIds: number[] = [];
   for (const i of items) {
     const [it] = await db.insert(receiptItems).values({ receiptId: row.id, name: i.name, qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }).returning({ id: receiptItems.id });
@@ -129,7 +132,16 @@ export async function insertManualReceipt(db: Db, imagePath: string | null, purc
 
 // Sheet/ReceiptStore (§5.35): the store name and town; an empty name leaves the receipt unnamed ("Bon").
 export async function setReceiptStore(db: Db, id: number, v: { merchant: string; store: string | null }): Promise<void> {
+  const [before] = await db.select({ merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt }).from(receipts).where(eq(receipts.id, id));
   await db.update(receipts).set({ merchant: v.merchant.trim(), store: v.store?.trim() || null }).where(eq(receipts.id, id));
+  if (before && before.merchant !== v.merchant.trim()) await recordReceiptVariant(db, v.merchant, before.source, before.purchasedAt);
+}
+
+// Winkels (stores spec §2.1): the store's spelling on a receipt, keyed like a bank row — a store app's receipt
+// as `app`, a photographed one as `photo`. An unnamed receipt has none yet.
+async function recordReceiptVariant(db: Db, merchant: string, source: NewReceipt['source'], purchasedAt: string): Promise<void> {
+  if (!merchant.trim()) return;
+  await recordVariant(db, storeKeyForName(merchant), merchant, source === 'photo' ? 'photo' : 'app', purchasedAt.slice(0, 10));
 }
 
 // A receipt typed in by hand has no printed total (raw_json is null): its total is the sum of its lines.
