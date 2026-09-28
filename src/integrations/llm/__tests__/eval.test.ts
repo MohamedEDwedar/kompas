@@ -1,7 +1,7 @@
 import { textOf } from '@/integrations/model';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { merchantRules, llmCalls } from '@/data/schema';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { runEval, scoreCategorise } from '../eval';
 import fixture from '../../../../tests/fixtures/llm/categorise/merchants.json';
 jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)

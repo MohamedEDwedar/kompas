@@ -7,7 +7,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts, categories, commitments, mailMessages, purchaseItems, purchases, tasks } from '@/data/schema';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { readSender, runMailStep, syncMail } from '../sync';
 import { matchesSender } from '../senders';
 import { MailAuthError, type MailHeader, type MailMessage, type MailProvider, type MailQuery } from '../types';

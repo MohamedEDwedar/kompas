@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions, merchantRules } from '@/data/schema';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '../tasks/categorise';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORY_NAMES } from '../prompts/categorise.v1';
 jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)

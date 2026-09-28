@@ -6,7 +6,7 @@ import { seedDemo } from '@/data/demo/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { receiptItems, receipts, llmCalls } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseWithModel } from '@/integrations/llm/tasks/categorise';
 import { classifyItems } from '@/integrations/receipts/classify';
 import { parseReceiptImages } from '@/integrations/receipts/vision';
@@ -17,7 +17,7 @@ import { classify } from '@/integrations/mail/classify';
 import { extract } from '@/integrations/mail/extract';
 import { extractTask } from '@/integrations/mail/extractTask';
 import { runEval } from '@/integrations/llm/eval';
-import { listModels } from '@/integrations/llm/providers';
+import { listModels } from '@/integrations/model';
 import fixture from '../../../../../tests/fixtures/llm/categorise/merchants.json';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk-wire') }));
@@ -177,6 +177,6 @@ test('the model list', async () => {
     sent.push({ url, method: init.method, headers: init.headers, body: init.body });
     return { ok: true, status: 200, json: async () => ({ data: [{ id: 'deepseek-chat' }] }) };
   }) as unknown as typeof fetch;
-  expect(await listModels('https://api.deepseek.com/v1/', 'sk-wire', f)).toEqual(['deepseek-chat']);
+  expect(await listModels('deepseek', 'https://api.deepseek.com/v1/', 'sk-wire', f)).toEqual(['deepseek-chat']);
   await check('models', sent, db);
 });

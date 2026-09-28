@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { getTaskConfig, setTaskConfig } from '@/integrations/llm/settings';
+import { getTaskConfig, setTaskConfig } from '@/integrations/model';
 import { engineFor, JEV_TASKS, visionReady } from '../route';
 
 // Task 4b: two AI choices. Classification tasks go to TypeSafe Jev when a key is set; everything else (and a

@@ -2,7 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { PROMPT_VERSION } from '@/integrations/llm/prompts/categorise.v1';
 import { jevFetch } from '@/test-utils/jevFetch';

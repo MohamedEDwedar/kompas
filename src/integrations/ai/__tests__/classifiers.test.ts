@@ -7,7 +7,7 @@ import { nameNorm } from '@/normalise/item';
 import { getSetting } from '@/data/repos/settings';
 import { SUBCATEGORIES } from '@/data/seed/subcategories';
 import { categories, llmCalls, merchantRules, receiptItems, receipts, transactions } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants, categoriseWithModel } from '@/integrations/llm/tasks/categorise';
 import { classifyItems } from '@/integrations/receipts/classify';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';

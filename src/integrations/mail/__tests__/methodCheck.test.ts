@@ -5,7 +5,7 @@ import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { llmCalls, purchases } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { JEV_TASKS } from '@/integrations/ai/route';
 import { runEval, type EvalSet, type RecordedResponse } from '@/integrations/typesafe/eval/run';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';

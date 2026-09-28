@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomyAndRules } from '@/data/seed';
 import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct } from '@/data/repos/products';
 import { receiptItems, receipts, corrections } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { nameNorm } from '@/normalise/item';
 import answer from '../../../../tests/fixtures/llm/items.json';
 import { classifyItems, classifyPending, correctItem } from '../classify';

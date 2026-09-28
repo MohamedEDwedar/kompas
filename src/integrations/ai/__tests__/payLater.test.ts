@@ -8,7 +8,7 @@ import { alerts, categories, liabilities, liabilityPayments, merchantRules, tran
 import { postProcessNew } from '@/services/sync/postProcess';
 import { getSetting } from '@/data/repos/settings';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
 import type { Db } from '@/data/db';
 

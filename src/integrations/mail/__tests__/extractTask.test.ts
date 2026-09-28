@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { MAIL_TASK_PROMPT } from '@/integrations/llm/prompts/mailTask';
 import { log } from '@/lib/log';
 import { extractTask } from '../extractTask';
