@@ -8,7 +8,7 @@ const PHONE_INTL = /\+\d{1,3}(?:[\s-]?\d){7,12}\b/g;
 const PHONE_NL = /\b0[1-9](?:[\s-]?\d){8}\b/g;
 const NINE = /\b\d{9}\b/g;
 // "Beste Jan," / "Geachte heer De Vries," / "Dear Ms. Jansen," opening a line: the name up to the comma.
-const SALUTATION = /^([ \t]*(?:Beste|Geachte|Hallo|Hoi|Hi|Dear))[ \t]+[^,\n:;!?]{1,60},/gim;
+const SALUTATION = /^([ \t]*(?:Beste|Geachte|Hallo|Hoi|Hi|Dear))[ \t]+([^,\n:;!?]{1,60}),/gim;
 // A postcode "1234 AB" / "1234AB" (upper case; never SA, SD or SS), optionally after "Straatnaam 12a," on the
 // same or the previous line. Two-letter words that follow a year or a number in upper-case text (OM, EN, OP …)
 // are not postcodes, and neither is a pair glued to a hyphen or more letters ("2026 NL-0042", "2026 EUR").
@@ -19,13 +19,44 @@ const POSTCODE = new RegExp(`(?:${STREET})?\\b[1-9]\\d{3} ?(?!(?:${NOT_POSTCODE}
 
 const isBsn = (s: string) => [...s].reduce((sum, d, i) => sum + Number(d) * (i === 8 ? -1 : 9 - i), 0) % 11 === 0;
 
+// E-mail addresses, IBANs, phone numbers and BSNs: masked for good, on every path.
+const maskFixed = (text: string) => text
+  .replace(EMAIL, '[email]')
+  .replace(IBAN, '[iban]')
+  .replace(PHONE_INTL, '[tel]')
+  .replace(PHONE_NL, '[tel]')
+  .replace(NINE, (n) => (isBsn(n) ? '[num]' : n));
+
 export function redact(text: string): string {
-  return text
-    .replace(EMAIL, '[email]')
-    .replace(IBAN, '[iban]')
-    .replace(PHONE_INTL, '[tel]')
-    .replace(PHONE_NL, '[tel]')
-    .replace(NINE, (n) => (isBsn(n) ? '[num]' : n))
+  return maskFixed(text)
     .replace(SALUTATION, '$1 …,')
     .replace(POSTCODE, '[adres]');
+}
+
+export interface Reversible { text: string; restore(s: string): string }
+
+/**
+ * The extraction path (extractTask): as redact, but a greeting's name and an address become numbered placeholders
+ * (`[naam-1]`, `[adres-1]`; the same value twice is one placeholder) kept in a map on the phone, so `restore` can
+ * put them back into what the model returns. A placeholder not in the map (one the model made up) is left as
+ * written; e-mail addresses, phones, IBANs and BSNs never come back.
+ */
+export function redactReversible(text: string): Reversible {
+  const values = new Map<string, string>();
+  const ids = new Map<string, string>();
+  const count = { naam: 0, adres: 0 };
+  const hold = (kind: 'naam' | 'adres', original: string) => {
+    const value = original.replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim();
+    let id = ids.get(`${kind}:${value}`);
+    if (!id) {
+      id = `[${kind}-${++count[kind]}]`;
+      ids.set(`${kind}:${value}`, id);
+      values.set(id, value);
+    }
+    return id;
+  };
+  const out = maskFixed(text)
+    .replace(SALUTATION, (_m, lead: string, name: string) => `${lead} ${hold('naam', name)},`)
+    .replace(POSTCODE, (m) => hold('adres', m));
+  return { text: out, restore: (s) => s.replace(/\[(?:naam|adres)-\d+\]/g, (id) => values.get(id) ?? id) };
 }

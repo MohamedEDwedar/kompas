@@ -7,7 +7,7 @@ import { extractTask } from '../extractTask';
 
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
-// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v1) for title,
+// Mail triage spec §4.3: an appointment or action mail → one call to the owner's model (mailTask@v2) for title,
 // summary, dates, place and action; dates are validated against the mail's receipt.
 
 /** A fetch that answers each chat call with the next content (a string is sent as-is), and keeps what was sent. */
@@ -53,10 +53,39 @@ test('maps a model answer and sends the domain, redacted subject and text, and t
   expect(user.content).toContain('SUBJECT: Uw afspraak op woensdag');
   expect(user.content).toContain('RECEIVED: 2026-09-28 10:15 (Monday)');
   expect(user.content).toContain('Bel [tel] bij verhindering.');
-  expect(user.content).toContain('Beste …, uw controle');
+  expect(user.content).toContain('Beste [naam-1], uw controle');
   expect(user.content).not.toContain('Jan');
   const [call] = await d.select().from(llmCalls);
-  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v1', ok: 1 });
+  expect(call).toMatchObject({ task: 'mailTask', promptVersion: 'mailTask@v2', ok: 1 });
+});
+
+// Follow-up to the privacy fix: addresses and greeting names are masked on the wire as numbered placeholders and
+// put back on the phone, so the saved task still says where to go.
+test('the model sees no address or name; the saved task has them back', async () => {
+  const d = await db();
+  const text = 'Beste Jan,\nUw afspraak is woensdag 30 september om 14:30 op Kerkstraat 12, 1234 AB Utrecht. Tot dan.';
+  const { f, sent } = llmWith({ ...ANSWER, title: 'Afspraak [naam-1]', summary: 'Afspraak op [adres-1] Utrecht.', place: '[adres-1] Utrecht', action: null });
+  const x = await extractTask(d, H, text, { fetchImpl: f });
+  const user = sent[0].messages[1].content;
+  expect(user).not.toMatch(/Kerkstraat|1234 AB|Jan\b/);
+  expect(user).toContain('op [adres-1] Utrecht');
+  expect(user).toContain('Beste [naam-1],');
+  expect(sent[0].messages[0].content).toMatch(/copy them exactly/);
+  expect(x).toMatchObject({ title: 'Afspraak Jan', summary: 'Afspraak op Kerkstraat 12, 1234 AB Utrecht.', place: 'Kerkstraat 12, 1234 AB Utrecht' });
+});
+
+test('a placeholder the model invents is left as written', async () => {
+  const d = await db();
+  const { f } = llmWith({ ...ANSWER, place: '[adres-4]' });
+  expect((await extractTask(d, H, 'Afspraak op Kerkstraat 12, 1234 AB Utrecht.', { fetchImpl: f }))!.place).toBe('[adres-4]');
+});
+
+test('a restored title still fits its 60 characters', async () => {
+  const d = await db();
+  const { f } = llmWith({ ...ANSWER, title: 'Afspraak op [adres-1] bij de tandarts voor controle' });
+  const x = await extractTask(d, H, 'Kom naar Prinses Margrietlaan 104-2, 1234 AB Utrecht.', { fetchImpl: f });
+  expect(x!.title.length).toBeLessThanOrEqual(60);
+  expect(x!.title).toMatch(/^Afspraak op Prinses Margrietlaan 104-2, 1234 AB/);
 });
 
 test('a start before the day before receipt or after 400 days becomes null, and so does an end before the start', async () => {

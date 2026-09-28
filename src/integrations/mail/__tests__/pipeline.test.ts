@@ -1,6 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
+import { redactReversible } from '../redact';
 import { htmlToText, redact, classifyByRules, classify, extract, type MailMessage } from '../index';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
@@ -126,4 +127,15 @@ test('extract retries once on schema failure and then throws', async () => {
   await expect(extract(d, bol.message, 'purchase', { fetchImpl: f })).rejects.toThrow(/schema/);
   expect(sent).toHaveLength(2);
   expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v1', ok: 0 }));
+});
+
+test('redactReversible numbers names and addresses so the phone can put them back; the rest stays masked for good', () => {
+  const r = redactReversible('Beste Jan,\nUw afspraak is op Kerkstraat 12, 1234 AB Utrecht. Beste Jan, tot dan.\nBel 06-12345678 of mail jan@example.com, IBAN NL91ABNA0417164300.\nVan Heemstralaan 7a\n5678CD Tilburg');
+  expect(r.text).toBe('Beste [naam-1],\nUw afspraak is op [adres-1] Utrecht. Beste Jan, tot dan.\nBel [tel] of mail [email], IBAN [iban].\n[adres-2] Tilburg');
+  expect(r.restore('[adres-1] Utrecht')).toBe('Kerkstraat 12, 1234 AB Utrecht');
+  expect(r.restore('Afspraak met [naam-1] op [adres-2]')).toBe('Afspraak met Jan op Van Heemstralaan 7a 5678CD');
+  // A placeholder the model made up stays as written; a masked phone or e-mail never comes back.
+  expect(r.restore('[adres-9] of [naam-3], [tel]')).toBe('[adres-9] of [naam-3], [tel]');
+  // The same address twice is one placeholder.
+  expect(redactReversible('Kerkstraat 12, 1234 AB en Kerkstraat 12, 1234 AB').text).toBe('[adres-1] en [adres-1]');
 });

@@ -38,7 +38,9 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 
 "Cleaned" mail text has e-mail addresses, phone numbers, IBANs, BSN-like numbers, the name after a greeting
 ("Beste …,") and a Dutch postcode with the street and house number before it masked; other names and details in
-the body can still reach TypeSafe and the model.
+the body can still reach TypeSafe and the model. For a flagged mail's task the greeting name and the address go to
+the model as numbered placeholders (`[naam-1]`, `[adres-1]`) and are put back on the phone, so the saved task still
+shows the place.
 
 ## Connecting a bank (Enable Banking)
 

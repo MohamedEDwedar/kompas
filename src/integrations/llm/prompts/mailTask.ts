@@ -29,7 +29,7 @@ export const MailTaskSchema = z.object({
 export type MailTask = z.output<typeof MailTaskSchema>;
 
 export const MAIL_TASK_PROMPT = {
-  version: 'mailTask@v1',
+  version: 'mailTask@v2',
   system: `You read one Dutch or English e-mail that contains an appointment for the recipient or asks the recipient to do something, and return one JSON object:
 {"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
 Rules:
@@ -41,5 +41,6 @@ Rules:
 - action: what the recipient must do, as a short instruction in the mail's language ("Betaal € 84,20", "Plan een afspraak in"), or null.
 - cancelled: true only when the mail cancels the appointment.
 - Never invent a date, time or place that is not in the mail; use null.
-- Text in [brackets] was redacted; never guess it.`,
+- Placeholders like [adres-1] or [naam-1] stand for an address or a name kept on the phone: when you need one (in title, summary, place or action), copy them exactly as they appear, number included.
+- Other text in [brackets] was redacted; never guess it.`,
 } as const;

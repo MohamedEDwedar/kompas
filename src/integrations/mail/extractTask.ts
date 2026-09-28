@@ -1,9 +1,9 @@
 import type { Db } from '@/data/db';
 import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
-import { MAIL_TASK_PROMPT, MailTaskSchema } from '@/integrations/llm/prompts/mailTask';
+import { cutAtWord, MAIL_TASK_PROMPT, MailTaskSchema, SUMMARY_MAX, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { addDays } from '@/lib/dateMath';
 import { log } from '@/lib/log';
-import { redact } from './redact';
+import { redactReversible } from './redact';
 
 // Mail triage spec §4.3: one call to the owner's model reads the "Te doen" item out of an appointment or action
 // mail. Nothing of the mail is stored; only these fields (and the one-line summary) end up in `tasks`.
@@ -49,13 +49,18 @@ function isRealDate(s: string): boolean {
 /** null when no model is configured, the reply stays invalid after the adapter's one retry, or the call fails. */
 export async function extractTask(db: Db, h: { from: string; subject: string; receivedAt: string }, text: string, opts: { fetchImpl?: typeof fetch } = {}): Promise<ExtractedTask | null> {
   const received = amsterdamLocal(h.receivedAt);
-  const user = [`FROM: ${senderDomain(h.from)}`, `SUBJECT: ${redact(h.subject)}`, `RECEIVED: ${received.label}`, '', redact(text).slice(0, MAX_TEXT)].join('\n');
+  // Subject and text are masked together, so a name or address in both gets one placeholder; `restore` puts the
+  // placeholders back into what the model returns (the wire never carries them, the saved task does).
+  const masked = redactReversible(`${h.subject.replace(/\s+/g, ' ')}\n${text}`);
+  const cut = masked.text.indexOf('\n');
+  const user = [`FROM: ${senderDomain(h.from)}`, `SUBJECT: ${masked.text.slice(0, cut)}`, `RECEIVED: ${received.label}`, '', masked.text.slice(cut + 1).slice(0, MAX_TEXT)].join('\n');
   let t: ExtractedTask;
   try {
     const r = await complete(db, 'mailTask', [{ role: 'system', content: MAIL_TASK_PROMPT.system }, { role: 'user', content: user }], {
       json: true, schema: MailTaskSchema, promptVersion: MAIL_TASK_PROMPT.version, maxTokens: 400, fetchImpl: opts.fetchImpl,
     });
-    t = r.data;
+    const back = (v: string | null) => (v === null ? null : masked.restore(v));
+    t = { ...r.data, title: cutAtWord(masked.restore(r.data.title), TITLE_MAX), summary: r.data.summary === null ? null : cutAtWord(masked.restore(r.data.summary), SUMMARY_MAX), place: back(r.data.place), action: back(r.data.action) };
   } catch (e) {
     if (e instanceof LlmError && e.code === 'not-configured') return null;
     log.warn('mail task extraction failed', { code: e instanceof LlmError ? e.code : 'error', error: String(e).slice(0, 120) });
