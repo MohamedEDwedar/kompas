@@ -611,6 +611,14 @@ export const isPayLater = (payee: string, lang: Lang) => verbatim('Is VALUE a pa
 // Jev everywhere: the Inbox's questions for an answer in the ask band (4-insights-settings.html hidden rows). Amounts go
 // in formatted for the language; a fixed cost's label (a stored value) through NAME.
 export const invoiceBelongsTo = (amount: string, label: string, lang?: Lang) => named(`Does this invoice of ${amount} belong to NAME?`, label, lang);
+// Two proper names verbatim: the sentence is translated around VALUE and SECOND, and both go in in one pass (so a name
+// that reads "SECOND" is never replaced).
+const verbatimPair = (sentence: string, first: string, second: string, lang: Lang = useSession.getState().lang) =>
+  isolateAmounts(tr(sentence, lang).replace(/VALUE|SECOND/g, (m) => (m === 'VALUE' ? first : second)), lang);
+// M3–M5: the shop, the payee and the wish as written; `day` is an English day label (formatDay(iso, 'en')).
+export const howDidYouPay = (shop: string, amount: string, lang?: Lang) => verbatim(`How did you pay at VALUE (${amount})?`, shop, lang);
+export const refundBelongsTo = (amount: string, shop: string, day: string, lang?: Lang) => verbatim(`Does this refund of ${amount} belong to VALUE on ${day}?`, shop, lang);
+export const paymentIsYourWish = (payee: string, wish: string, lang?: Lang) => verbatimPair('Is this payment to VALUE your SECOND?', payee, wish, lang);
 // Settings → AI's classifier section ("Fast sorting (TypeSafe Jev)"): the classifier's name (config/classifier.json
 // `displayName`) is a proper name and goes in verbatim, so another provider needs no new string.
 export const fastSorting = (classifierName: string, lang?: Lang) => verbatim('Fast sorting (VALUE)', classifierName, lang);

@@ -86,6 +86,10 @@ export const rules: Record<AlertKind, Rule> = {
   paylater_question: () => [],
   // Jev everywhere: raised by the mail step (match.ts) for an invoice tied to a fixed cost in the ask band.
   invoice_match_question: () => [],
+  // Jev everywhere M3–M5: raised by the mail step (methodCheck.ts, match.ts) and matchWishes in the ask band.
+  payment_method_question: () => [],
+  refund_match_question: () => [],
+  wish_match_question: () => [],
 };
 
 export function runRules(c: AlertContext): AlertDraft[] {

@@ -67,7 +67,18 @@ test('an open paylater_question row has Yes and No actions; an answered one has 
 });
 
 // Jev everywhere: the classifier's Inbox questions answer in the row the same way (Yes / No while open).
-test.each(['invoice_match_question'])('an open %s row has Yes and No actions; an answered one has none', (kind) => {
+test('an open payment_method_question row has Paid now (no debt) and Pay later (the debt) actions', () => {
+  const now = new Date('2026-09-13T12:00:00');
+  const payloadJson = JSON.stringify({ purchaseId: 4, shop: 'Zalando', cents: 8995, debt: 'klarna', direct: 'card', plan: null, route: null });
+  const [en] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'en', demo: false });
+  expect(en.actions).toEqual([{ key: 'paid-now', label: 'Paid now', yes: false }, { key: 'pay-later', label: 'Pay later', yes: true }]);
+  const [nl] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'nl', demo: false });
+  expect(nl.actions.map((a) => a.label)).toEqual(['Direct betaald', 'Achteraf betalen']);
+  const [ar] = inboxRows([row({ id: 1, kind: 'payment_method_question', payloadJson })], { now, lang: 'ar', demo: false });
+  expect(ar.actions.map((a) => a.label)).toEqual(['دُفع الآن', 'الدفع لاحقًا']);
+});
+
+test.each(['invoice_match_question', 'refund_match_question', 'wish_match_question'])('an open %s row has Yes and No actions; an answered one has none', (kind) => {
   const now = new Date('2026-09-13T12:00:00');
   const payloadJson = JSON.stringify({ commitmentId: 3, label: 'Energie', fromCents: 8500, toCents: 9700, sender: 'Vattenfall', route: null });
   const [open, answered] = inboxRows([row({ id: 1, kind, payloadJson }), row({ id: 2, kind, payloadJson, readAt: '2026-09-13T11:00:00.000Z' })], { now, lang: 'nl', demo: false });

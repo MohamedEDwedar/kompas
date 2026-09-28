@@ -200,14 +200,16 @@ export const REFUND_TASK = 'refundMatch';
 /**
  * M4 (Jev everywhere): which live purchase of the last 60 days a refund without an order number belongs to — one
  * Choice over them (shop, date, total, item names; the newest the provider's option cap allows) plus `none`, the refund
- * (shop, amount, date, items) as the state. The purchase at act (≥ 0.80), else undefined. Only with the mail check on (consent) and a key; a failure
- * gives undefined (today's rule already found nothing).
+ * (shop, amount, date, items) as the state. The purchase with its band (act or ask), else undefined. A purchase the
+ * owner said No to for this refund is not offered. Only with the mail check on (consent) and a key; a failure gives
+ * undefined (today's rule already found nothing).
  */
-async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typeof fetch): Promise<PurchaseDbRow | undefined> {
+async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typeof fetch): Promise<{ p: PurchaseDbRow; band: Band } | undefined> {
   if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'classifier') return undefined;
-  const open = await db.select().from(purchases)
+  const refused = await saidNoUnder(db, refundPairPrefix(e, day));
+  const open = (await db.select().from(purchases)
     .where(and(inArray(purchases.status, [...LIVE]), gte(purchases.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lte(purchases.purchasedAt, day)))
-    .orderBy(desc(purchases.purchasedAt), desc(purchases.id)).limit(MAX_REFUND_OPTIONS);
+    .orderBy(desc(purchases.purchasedAt), desc(purchases.id)).limit(MAX_REFUND_OPTIONS + refused.size)).filter((p) => !refused.has(String(p.id))).slice(0, MAX_REFUND_OPTIONS);
   if (!open.length) return undefined;
   const items = await db.select({ purchaseId: purchaseItems.purchaseId, name: purchaseItems.name }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, open.map((p) => p.id)));
   const options: Record<string, PurchaseOption> = Object.fromEntries(open.map((p) => [`p${p.id}`, { merchant: p.merchant, date: p.purchasedAt.slice(0, 10), total: eur(p.totalCents), items: items.filter((i) => i.purchaseId === p.id).map((i) => i.name) }]));
@@ -219,15 +221,19 @@ async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typ
     log.warn('refundMatch: jev failed', String(err).slice(0, 120));
     return undefined;
   }
-  if (a.choice === NO_PURCHASE || band(REFUND_TASK, a.confidence) !== 'act') return undefined;
-  return open.find((p) => `p${p.id}` === a.choice);
+  const b = band(REFUND_TASK, a.confidence);
+  const p = open.find((x) => `p${x.id}` === a.choice);
+  return a.choice === NO_PURCHASE || b === 'ignore' || !p ? undefined : { p, band: b };
 }
+
+/** The "not this one" pairs of one refund (shop, amount, day) and a purchase: `refund:<shop>:<cents>:<day>:<purchase id>`. */
+const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
 /**
  * A refund e-mail: the purchase (by order number, else same shop and amount within 60 days, else — M4 — Jev's
- * Choice among the live purchases) is refunded. On its bank row the refund date strikes it through; a placeholder
- * simply goes. A partial refund of a purchase not yet on the bank lowers what it counts. Raises refund_received
- * once per refund.
+ * Choice among the live purchases, at act; in the ask band the Inbox asks first, refund_match_question) is refunded.
+ * On its bank row the refund date strikes it through; a placeholder simply goes. A partial refund of a purchase not
+ * yet on the bank lowers what it counts. Raises refund_received once per refund.
  */
 export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { classifierFetch?: typeof fetch } = {}): Promise<void> {
   const day = e.purchased_at ?? amsterdamDay(now);
@@ -236,13 +242,39 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
   let [p] = orderId
     ? await db.select().from(purchases).where(and(live, eq(purchases.orderId, orderId)))
     : await db.select().from(purchases).where(and(live, eq(purchases.merchantKey, `name:${normaliseName(e.merchant)}`), eq(purchases.totalCents, e.total_cents), gte(purchases.purchasedAt, addDays(day, -60))));
-  if (!p && !orderId) p = await refundedPurchaseByJev(db, e, day, opts.classifierFetch) as typeof p;
+  if (!p && !orderId) {
+    const hit = await refundedPurchaseByJev(db, e, day, opts.classifierFetch);
+    if (hit?.band === 'ask') {
+      await raiseQuestion(db, {
+        kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.p.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.p.id}`,
+        payload: { purchaseId: hit.p.id, shop: hit.p.merchant, purchasedAt: hit.p.purchasedAt.slice(0, 10), cents: e.total_cents, day },
+      }, now);
+      return;
+    }
+    p = hit?.p as typeof p;
+  }
   if (!p) {
     log.info('mail.refund without purchase', { merchant: e.merchant });
     return;
   }
+  await refundPurchase(db, p, e.total_cents, day, now);
+}
+
+/** The owner's answer to refund_match_question: Yes settles the refund as the act band does; No keeps the pair. */
+export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
+  const cents = Number(q.payload.cents);
+  const day = String(q.payload.day ?? '');
+  if (yes && Number.isInteger(cents) && cents > 0 && day) {
+    const [p] = await db.select().from(purchases).where(and(eq(purchases.id, Number(q.payload.purchaseId)), inArray(purchases.status, [...LIVE])));
+    if (p) await refundPurchase(db, p, cents, day, now);
+  }
+  await closeQuestion(db, q, yes, now);
+}
+
+/** The refund arithmetic for one purchase (unchanged): refunded in full, or a pending purchase counts less. */
+async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
   const linked = await txById(db, p.transactionId);
-  if (e.total_cents >= p.totalCents) {
+  if (cents >= p.totalCents) {
     if (isPlaceholder(p, linked)) {
       await removePlaceholder(db, linked!.id, null);
       await db.update(purchases).set({ status: 'refunded', refundedAt: day, transactionId: null }).where(eq(purchases.id, p.id));
@@ -251,16 +283,16 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
       if (linked) await db.update(transactions).set({ refundedAt: day }).where(eq(transactions.id, linked.id));
     }
   } else if (p.status === 'pending' || p.status === 'needs_review') {
-    const left = p.totalCents - e.total_cents;
+    const left = p.totalCents - cents;
     await db.update(purchases).set({ totalCents: left }).where(eq(purchases.id, p.id));
     if (isPlaceholder(p, linked)) await db.update(transactions).set({ amountCents: -left }).where(eq(transactions.id, linked!.id));
   }
   // Paid through Klarna & co: the refund also lowers what is owed there.
   if (p.liabilityId != null) {
     const [l] = await db.select().from(liabilities).where(eq(liabilities.id, p.liabilityId));
-    if (l) await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - Math.min(e.total_cents, p.totalCents)), updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
+    if (l) await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - Math.min(cents, p.totalCents)), updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
   }
-  await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${e.total_cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: e.total_cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
+  await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;

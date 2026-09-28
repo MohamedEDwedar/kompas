@@ -960,3 +960,17 @@ Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec �
   extra statement) and its payments are not proposed as fixed costs (a candidate proposed earlier is withdrawn; a
   confirmed one stays). Income from a person is still proposed. Nothing is asked for this: the stored answer is read,
   and it keeps applying if the key is removed later, like Winkels' own store verdicts.
+- **The ask band of M3–M5 asks.** Before, these cases went to review (M3) or were dropped (M4, M5) without a prompt.
+  - M3 `payment_method_question`: when a review in the ask band is between a pay-later method a known provider files
+    (Klarna, Riverty, in3) and a direct one, "How did you pay at <shop> (<amount>)?" with "Paid now" / "Pay later",
+    once per purchase. Pay later → the provider's liability path (`onMailPurchase`, the mail's pay-later plan kept in the
+    payload); Paid now → the direct method, the purchase back to pending (no debt). Another provider's pay-later kind,
+    or two pay-later methods, stays review only (the buttons could not name the debt).
+  - M4 `refund_match_question`: "Does this refund of <amount> belong to <shop> on <day>?"; nothing is settled until
+    Yes (the same arithmetic as the act band); No keeps the pair (the refund's shop, amount and day with that purchase),
+    which is not offered for that refund again.
+  - M5 `wish_match_question`: "Is this payment to <payee> your <wish>?" for the likeliest wish of a payment in the ask
+    band; Yes links it as the act band does; No keeps the pair, which is neither asked about nor linked again.
+  Composed with English-anchored rules (NL/AR at the RULES/AR_RULES anchors); names verbatim (a second verbatim name
+  goes through `verbatimPair`), amounts and days per language. The payee shown in the wish question is the bank's
+  name, on the phone only.

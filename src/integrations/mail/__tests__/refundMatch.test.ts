@@ -8,6 +8,8 @@ import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import type { Extraction } from '../extract';
 import { applyRefund } from '../match';
+import { answerQuestion } from '@/services/alerts/answers';
+import { alertCopy } from '@/services/alerts/copy';
 
 // M4 (Jev everywhere, spec §3): a refund mail without an order number. Today's rule (same shop, same amount, 60
 // days) stays the fast path; when it finds nothing, Jev chooses among the live purchases of the last 60 days
@@ -81,6 +83,44 @@ test('only purchases of the last 60 days before the refund are offered', async (
   await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase('none', 0.9), sent) });
   expect(Object.keys(sent[0].questions.refund.options)).not.toContain(`p${old}`);
   expect(Object.keys(sent[0].questions.refund.options)).toHaveLength(3);
+});
+
+// The ask band asks the owner in the Inbox (refund_match_question, once per refund and purchase) before the refund is
+// settled: Yes settles it as the act band does; No is kept and that purchase is never offered for this refund again.
+describe('M4: the Inbox question', () => {
+  const questionsOf = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await db.select().from(alerts)).filter((a) => a.kind === 'refund_match_question');
+
+  test('0.6: nothing settled yet; a question names the amount, the shop and the purchase day', async () => {
+    const { db, zalando } = await setup();
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.6), []) });
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+    expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['refund_match_question']);
+    const [q] = await questionsOf(db);
+    expect(JSON.parse(q.payloadJson)).toMatchObject({ purchaseId: zalando, shop: 'Zalando', purchasedAt: '2026-09-03', cents: 3000, day: '2026-09-18' });
+    expect(alertCopy('refund_match_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that purchase.', action: null });
+  });
+
+  test('Yes settles the refund as the act band does', async () => {
+    const { db, zalando } = await setup();
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.6), []) });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, true, NOW);
+    expect(await getPurchase(db, zalando)).toMatchObject({ status: 'pending', totalCents: 5995 });
+    expect((await db.select().from(alerts)).map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['refund_match_question', true], ['refund_received', false]]);
+  });
+
+  test('No changes nothing, and the same refund never asks about that purchase again', async () => {
+    const { db, zalando } = await setup();
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.6), []) });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, false, NOW);
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+    const sent: any[] = [];
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.95), sent) });
+    expect((await getPurchase(db, zalando))!.totalCents).toBe(8995);
+    expect(Object.keys(sent[0].questions.refund.options)).not.toContain(`p${zalando}`);
+    expect(await questionsOf(db)).toHaveLength(1);
+  });
 });
 
 describe('without Jev: today\'s behaviour', () => {

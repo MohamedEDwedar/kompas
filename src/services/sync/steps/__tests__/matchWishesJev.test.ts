@@ -2,7 +2,9 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { addWish, listWishes } from '@/data/repos/wishlist';
 import { getSetting } from '@/data/repos/settings';
-import { llmCalls } from '@/data/schema';
+import { alerts, llmCalls } from '@/data/schema';
+import { answerQuestion } from '@/services/alerts/answers';
+import { alertCopy } from '@/services/alerts/copy';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
@@ -77,6 +79,51 @@ test('a private payee is withheld: no name, no IBAN in the request', async () =>
   await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.9), sent) });
   expect(JSON.stringify(sent)).not.toMatch(/Jan|Vries|NL11INGB|iban:/);
   expect(sent[0].state.w0.payment.payee).toBe(NAME_WITHHELD);
+});
+
+// The ask band asks the owner in the Inbox (wish_match_question, once per wish and payment): Yes marks the wish bought
+// with that payment; No is kept and the pair is never asked again.
+describe('M5: the Inbox question', () => {
+  const questionsOf = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await db.select().from(alerts)).filter((a) => a.kind === 'wish_match_question');
+
+  test('0.6: the wish stays parked; a question names the payee and the wish as written', async () => {
+    const { db, nike, inserted } = await setup([ZALANDO]);
+    expect(await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.6), []) })).toBe(0);
+    expect((await status(db, nike)).status).toBe('parked');
+    const [q] = await questionsOf(db);
+    expect(q).toMatchObject({ dedupeKey: `wish_match_question:${nike}:${inserted[0]}`, severity: 'info', scheduledFor: null });
+    expect(JSON.parse(q.payloadJson)).toMatchObject({ wishId: nike, transactionId: inserted[0], payee: 'Zalando', wish: 'Nike Air Max' });
+    expect(alertCopy('wish_match_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'Is this payment to Zalando your Nike Air Max?', body: 'If so, the wish is marked as bought.', action: null });
+  });
+
+  test('only the likeliest wish in the ask band is asked about', async () => {
+    const { db, nike, inserted } = await setup([ZALANDO]);
+    await addWish(db, { label: 'Staande lamp', amountCents: 13000 }, parked);
+    const pick: Pick = (id, _q, state) => (state[id]?.wish?.label === 'Staande lamp' ? { yes: 0.55 } : { yes: 0.7 });
+    await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(pick, []) });
+    expect((await questionsOf(db)).map((q) => JSON.parse(q.payloadJson).wishId)).toEqual([nike]);
+  });
+
+  test('Yes marks the wish bought with that payment', async () => {
+    const { db, nike, inserted } = await setup([ZALANDO]);
+    await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.6), []) });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, true, now);
+    expect(await status(db, nike)).toMatchObject({ status: 'bought', transactionId: inserted[0] });
+    expect((await questionsOf(db))[0].acknowledgedAt).not.toBeNull();
+  });
+
+  test('No keeps the wish parked and the pair is never asked again', async () => {
+    const { db, nike, inserted } = await setup([ZALANDO]);
+    await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.6), []) });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, false, now);
+    expect((await status(db, nike)).status).toBe('parked');
+    // The same payment seen again (a rescan): not linked at act either, and no new question.
+    expect(await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.95), []) })).toBe(0);
+    expect((await status(db, nike)).status).toBe('parked');
+    expect(await questionsOf(db)).toHaveLength(1);
+  });
 });
 
 describe('without Jev: today\'s rule', () => {

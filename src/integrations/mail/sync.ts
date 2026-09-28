@@ -26,7 +26,7 @@ import { TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
 import { setPurchaseStatus } from '@/data/repos/purchases';
-import { checkPaymentMethods } from './methodCheck';
+import { checkPaymentMethods, raisePaymentMethodQuestion } from './methodCheck';
 
 // Phase 6c Task 6 (phone spec §25.4, §7 step 3b): read the allow-listed senders' new mail, turn purchases into
 // pending purchases, refunds and invoices into their effects, then let the bank rows catch up.
@@ -204,6 +204,8 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
         if (check?.review) {
           // Jev and the model disagree about a debt: the purchase waits for the owner and no debt is made.
           await setPurchaseStatus(db, purchaseId, 'needs_review');
+          // In the ask band, and when "Pay later" names a provider, the Inbox asks how it was paid.
+          if (check.ask) await raisePaymentMethodQuestion(db, purchaseId, e, check.ask, now);
           stored++;
           continue;
         }
