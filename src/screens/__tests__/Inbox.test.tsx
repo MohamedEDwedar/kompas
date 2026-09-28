@@ -168,3 +168,34 @@ test('a failed answer shows the save-failed toast and is logged, not an unhandle
   logged.mockRestore();
   useSession.setState({ demo: true });
 });
+
+test('a failed acknowledge still opens the route, then toasts and logs', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  useOverlay.setState({ toast: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockAck.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByText } = await render(<Inbox />);
+  await fireEvent.press(getByText('New fixed cost'));
+  await act(async () => { await Promise.resolve(); });
+  expect(mockPush).toHaveBeenCalledWith('/plan/confirm');
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.acknowledge failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
+  useSession.setState({ demo: true });
+});
+
+test('a failed mute toasts and logs instead of the muted-until line', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  useOverlay.setState({ toast: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 9, title: 'Over budget' })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockMute.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByText } = await render(<Inbox />);
+  await fireEvent(getByText('Over budget'), 'longPress');
+  await act(async () => { await Promise.resolve(); });
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.mute failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
+  useSession.setState({ demo: true });
+});

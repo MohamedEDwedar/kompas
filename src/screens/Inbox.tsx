@@ -40,19 +40,21 @@ export function Inbox() {
 
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).
+  // A failed write says so (the shared "Opslaan mislukt" toast) and is logged, never an unhandled rejection.
+  const failed = (what: string) => (e: unknown) => { log.error(`inbox.${what} failed`, String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); };
   function press(row: InboxAlertModel) {
-    if (!demo && !row.read) void ack.mutateAsync(row.id);
+    if (!demo && !row.read) ack.mutateAsync(row.id).catch(failed('acknowledge'));
     if (row.link) router.push(row.link as Href);
     else if (row.toast) showToast(row.toast);
   }
   // §5.22: long-press mutes non-critical notifications for 24 hours.
-  const longPress = demo ? undefined : () => { void mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang))); };
+  const longPress = demo ? undefined : () => { mute.mutateAsync().then((until) => showToast(mutedUntil(formatTime(until), lang)), failed('mute')); };
   // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
   const pressable = (a: InboxAlertModel) => (!a.actions.length && (a.link || a.toast || (!demo && !a.read)) ? () => press(a) : undefined);
   // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").
   const actionsOf = (a: InboxAlertModel): AlertRowAction[] =>
     a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => {
-      answer.mutateAsync({ alertId: a.id, yes: x.key === 'paylater-yes' }).catch((e) => { log.error('inbox.answer failed', String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+      answer.mutateAsync({ alertId: a.id, yes: x.key === 'paylater-yes' }).catch(failed('answer'));
     } }));
 
   const isEmpty = state === 'empty' || data?.length === 0;
