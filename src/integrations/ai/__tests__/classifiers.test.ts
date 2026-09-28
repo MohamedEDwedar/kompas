@@ -112,6 +112,38 @@ describe('category bands', () => {
     expect(cat.questions.m0.instructions).toContain('`m0.descriptions`');
   });
 
+  test.each([
+    ['J. de Vries', /de Vries/],
+    ['Jan de Vries', /Jan|Vries/],
+    ['Abeba', /Abeba/],
+  ])('an iban: key named %s (no legal form) is withheld from Jev', async (name, leak) => {
+    const m = { key: 'iban:NL11INGB0001234567', name, desc: `SEPA Overboeking Naam: ${name} Omschrijving: Huur september`, cents: -45000 };
+    const db = await bankDb([m]);
+    const sent: any[] = [];
+    await categoriseMerchants(db, [m.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    expect(sent).toHaveLength(2);
+    for (const b of sent) {
+      expect(b.state.m0.payee).toBe(NAME_WITHHELD);
+      expect(JSON.stringify(b.state)).not.toMatch(leak);
+    }
+  });
+
+  test('an iban: key with a legal form keeps its name, for Jev and in the model samples alike', async () => {
+    const m = { key: 'iban:NL99BANK0000009876', name: 'Ziggo Services BV', desc: 'SEPA Incasso Omschrijving: Ziggo Services BV klantnr 1234', cents: -6500 };
+    const db = await bankDb([m]);
+    const sent: any[] = [];
+    await categoriseMerchants(db, [m.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    const cat = sent.find((b) => 'm0' in b.questions);
+    expect(cat.state.m0).toBe('Ziggo Services BV');
+    expect(cat.questions.m0.instructions).not.toContain('withheld');
+    expect(sent.find((b) => 'm0_credit' in b.questions).state.m0).toMatchObject({ payee: 'Ziggo Services BV', descriptions: [expect.stringContaining('Ziggo Services BV klantnr')] });
+    await setTaskConfig(db, 'default', MODEL);
+    const bodies: any[] = [];
+    await categoriseWithModel(db, [m.key], { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    const merchantsLine = String(bodies[0].messages[1].content).split('\n').find((l: string) => l.startsWith('MERCHANTS: '));
+    expect(merchantsLine).toContain('Ziggo Services BV klantnr');
+  });
+
   test('the model path gets the same stripped descriptions for an iban: key', async () => {
     const PRIVATE = { key: 'iban:NL11INGB0001234567', name: 'Jan de Vries', desc: 'SEPA Overboeking Naam: Jan de Vries Omschrijving: Huur september', cents: -45000 };
     const db = await bankDb([PRIVATE]);

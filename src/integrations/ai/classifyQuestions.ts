@@ -78,8 +78,9 @@ export type Direction = 'out' | 'in';
 export const CATEGORY_OPTIONS: Record<Direction, Record<string, Criterion>> = { out: SPEND, in: INCOME };
 
 /**
- * The payee sent for a merchant keyed by a counterparty IBAN (`iban:`): its name is the bank's counterparty name,
- * which may be a private person's, so Jev gets this placeholder and the PII-stripped descriptions instead.
+ * The payee sent for a merchant keyed by a counterparty IBAN (`iban:`) whose name carries no legal form
+ * (isBusinessName): the bank's counterparty name may be a private person's, so Jev gets this placeholder and the
+ * PII-stripped descriptions instead.
  */
 export const NAME_WITHHELD = '(name withheld)';
 
@@ -102,8 +103,8 @@ export function categoryQuestion(id: string, direction: Direction, withheld = fa
 
 // ─── Pay later / consumer credit ───
 // Asked for every new debit merchant: a Noul (is it a pay-later or credit provider being repaid in instalments)
-// and a Choice naming the provider. The state per merchant is its display name (NAME_WITHHELD for an `iban:` key,
-// whose name may be a private person's), two PII-stripped descriptions, and its latest amounts and dates — never
+// and a Choice naming the provider. The state per merchant is its display name (NAME_WITHHELD for an `iban:` key
+// whose name carries no legal form: it may be a private person's), two PII-stripped descriptions, and its latest amounts and dates — never
 // an IBAN or a person's name. A provider such as Klarna shows in the descriptions and creditor id.
 
 export const CREDIT_PROVIDERS = ['klarna', 'riverty', 'in3', 'afterpay', 'billink', 'credit_card', 'other_credit', 'none'] as const;
