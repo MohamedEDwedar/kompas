@@ -6,6 +6,8 @@ import { useOverlay } from '@/state/overlay';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { listAlerts } from '@/data/repos/alerts';
+import { act } from '@testing-library/react-native';
+import { log } from '@/lib/log';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -142,5 +144,19 @@ test('a question row shows Yes and No; each answers it; the row body is not a bu
   expect(mockAnswer).toHaveBeenLastCalledWith({ alertId: 5, yes: false });
   expect(getByText('Yes')).toBeTruthy();
   expect(getByText('No')).toBeTruthy();
+  useSession.setState({ demo: true });
+});
+
+test('a failed answer shows the save-failed toast and is logged, not an unhandled rejection', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockAnswer.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByTestId } = await render(<Inbox />);
+  await fireEvent.press(getByTestId('alert-5-paylater-yes'));
+  await act(async () => { await Promise.resolve(); });
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.answer failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
   useSession.setState({ demo: true });
 });

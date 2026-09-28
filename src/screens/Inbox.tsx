@@ -13,6 +13,7 @@ import { useInbox, type InboxAlertModel } from '@/hooks/useInbox';
 import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
 import { formatTime } from '@/lib/dates';
+import { log } from '@/lib/log';
 import { useAcknowledgeAlert, useAnswerPayLater, useMuteNotifications } from '@/hooks/useAlertWrites';
 import type { AlertRowAction } from '@/components/AlertRow';
 
@@ -50,7 +51,9 @@ export function Inbox() {
   const pressable = (a: InboxAlertModel) => (!a.actions.length && (a.link || a.toast || (!demo && !a.read)) ? () => press(a) : undefined);
   // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").
   const actionsOf = (a: InboxAlertModel): AlertRowAction[] =>
-    a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => { void answer.mutateAsync({ alertId: a.id, yes: x.key === 'paylater-yes' }); } }));
+    a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => {
+      answer.mutateAsync({ alertId: a.id, yes: x.key === 'paylater-yes' }).catch((e) => { log.error('inbox.answer failed', String(e)); showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+    } }));
 
   const isEmpty = state === 'empty' || data?.length === 0;
 
