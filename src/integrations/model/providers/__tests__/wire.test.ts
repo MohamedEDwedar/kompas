@@ -17,6 +17,8 @@ import { classify } from '@/integrations/mail/classify';
 import { extract } from '@/integrations/mail/extract';
 import { extractTask } from '@/integrations/mail/extractTask';
 import { runEval } from '@/integrations/llm/eval';
+import { storeInsight } from '@/services/stores/insight';
+import { CYCLE, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { listModels } from '@/integrations/model';
 import fixture from '../../../../../tests/fixtures/llm/categorise/merchants.json';
 
@@ -25,7 +27,9 @@ jest.mock('expo-file-system', () => ({ File: jest.fn().mockImplementation((uri: 
 
 // Byte-identity proof for the model layer: every task's exact HTTP request (URL, method, headers and the body as
 // the string sent) and the llm_calls row it logs, recorded from the adapter before the refactor. The adapter must
-// keep producing them byte for byte. `UPDATE_WIRE=1 npx jest wire` rewrites the fixtures; never do that to make a
+// keep producing them byte for byte. chat, explain, narration (the v3 prompts, chat's store_spend tool), categorise
+// (a transfer payee's name withheld) and storeInsight were re-recorded from the pre-layer adapter on the Jev
+// everywhere tree when it merged. `UPDATE_WIRE=1 npx jest wire` rewrites the fixtures; never do that to make a
 // refactor pass.
 const DIR = path.join(__dirname, 'fixtures', 'wire');
 const CFG = { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' };
@@ -161,6 +165,21 @@ test('mailTask', async () => {
   const { f, sent } = wire(JSON.stringify({ title: 'Tandarts', summary: null, startsAt: '2026-09-30T14:30', endsAt: null, previousStartsAt: null, dueAt: null, place: null, action: null, cancelled: false }));
   await extractTask(db, { from: 'Tandarts <afspraken@tandarts.example>', subject: 'Uw afspraak', receivedAt: '2026-09-28T08:15:00.000Z' }, 'Uw controle is woensdag 30 september om 14:30.', { fetchImpl: f });
   await check('mailTask', sent, db);
+});
+
+test('storeInsight', async () => {
+  const s = await storeDb();
+  await setTaskConfig(s.db, 'default', CFG);
+  await s.rule('name:ALBERT HEIJN', 'Albert Heijn', 'boodschappen');
+  await s.bank('name:ALBERT HEIJN', '2026-09-12', -6742);
+  const tx = await s.bank('name:ALBERT HEIJN', '2026-09-15', -1200);
+  const rid = await s.receipt('Albert Heijn', '2026-09-15', 1200, { source: 'ah', tx });
+  await s.db.insert(receiptItems).values([{ receiptId: rid, name: 'Doritos nacho cheese', lineTotalCents: 900, itemKind: 'snack' }, { receiptId: rid, name: 'Halfvolle melk', lineTotalCents: 300, itemKind: 'fresh' }]);
+  const line = 'Je gaf deze periode € 79,42 uit bij Albert Heijn, vooral aan snacks.';
+  const { f, sent } = wire(line);
+  global.fetch = f;
+  expect(await storeInsight(s.db, 'name:ALBERT HEIJN', 'nl', { cycle: CYCLE, today: TODAY })).toBe(line);
+  await check('storeInsight', sent, s.db);
 });
 
 test('eval', async () => {

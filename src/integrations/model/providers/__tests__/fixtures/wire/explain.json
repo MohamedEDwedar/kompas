@@ -15,7 +15,7 @@
       "task": "explain",
       "provider": "deepseek",
       "model": "deepseek-chat",
-      "promptVersion": "explain@v2",
+      "promptVersion": "explain@v3",
       "inputTokens": 101,
       "outputTokens": 11,
       "ok": 1,
