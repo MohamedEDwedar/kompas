@@ -30,6 +30,7 @@ import { analyticsFor } from '@/data/repos/analytics';
 import { listLiabilityPurchases } from '@/data/repos/liabilities';
 import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { dailySpendCents } from '@/engine/daily';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface BannerModel {
   tone: 'info' | 'tight' | 'over' | 'brand';
@@ -351,7 +352,7 @@ export function useToday() {
   const state = useSession((s) => s.state);
 
   return useQuery({
-    queryKey: ['today', demo, state, lang],
+    queryKey: ['today', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<TodayModel> => {
       const db = getDb();
       const payday = await getSetting<number>(db, 'payday');

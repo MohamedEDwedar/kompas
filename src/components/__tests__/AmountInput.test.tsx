@@ -45,6 +45,21 @@ test('AmountInput never mirrors in Arabic: row and text stay LTR, left-anchored'
   await act(async () => { useSession.setState({ lang: 'en' }); });
 });
 
+// Review M4: Fraunces has no Arabic-Indic figures, so an amount typed in Arabic-Indic digits takes the Arabic display face,
+// as Txt and MoneyText do; Latin digits (English, Dutch, Arabic with Latin chosen) keep Fraunces.
+test.each([
+  ['en', 'auto', 'Fraunces_600SemiBold'],
+  ['nl', 'auto', 'Fraunces_600SemiBold'],
+  ['ar', 'latn', 'Fraunces_600SemiBold'],
+  ['ar', 'auto', 'NotoNaskhArabic_600SemiBold'],
+  ['ar', 'arab', 'NotoNaskhArabic_600SemiBold'],
+] as const)('AmountInput digits take a face that has them (%s, %s digits)', async (lang, digits, face) => {
+  await act(async () => { useSession.setState({ lang, digits }); });
+  const { getByTestId } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} testID="amt" />);
+  expect(StyleSheet.flatten(getByTestId('amt-input').props.style).fontFamily).toBe(face);
+  await act(async () => { useSession.setState({ lang: 'en', digits: 'auto' }); });
+});
+
 test('Verdict shows the word and every line, tone per word', async () => {
   const { getByText } = await render(<Verdict word="tight" lines={["That's 2,13 days of your daily budget.", 'Then € 30 per day until payday.']} />);
   expect(getByText('Tight.')).toBeTruthy();

@@ -9,6 +9,7 @@ import { klarnaPlan as klarnaPlanText } from '@/i18n/compose';
 import { trStored, trName } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export type TransactionFilters = {
   cycleStart?: string;
@@ -92,7 +93,7 @@ export function useTransactions(filters: TransactionFilters = {}) {
   return useQuery({
     // lang: TxRowModel bakes in translated relativeDay() text. demo/state: same demo dataset switch as
     // useToday's key, so a session-mode change doesn't serve a stale cached result from the other database.
-    queryKey: ['transactions', demo, state, lang, filters],
+    queryKey: ['transactions', demo, state, lang, filters], meta: FORMATTED,
     queryFn: async () => {
       const db = getDb();
       const [rows, ctx] = await Promise.all([listTransactions(db, filters), pendingContext(db)]);

@@ -15,7 +15,12 @@ this.localizeNumbers = localizeNumbers; this.amountInputText = amountInputText; 
 const proto: { localizeNumbers: (s: string, l: string) => string; amountInputText: (v: string, l: string) => string; setDigits: (d: string) => void } = {} as never;
 vm.runInNewContext(js, proto);
 
-const samples = ['€ 1.284,50 · − € 12,50 · + € 3 · € 0,002 · € 2.000–2.750 · 2,8 s · 1.842 new · 4,5 % · 14:02 · 24 Sep 2026'];
+const samples = [
+  '€ 1.284,50 · − € 12,50 · + € 3 · € 0,002 · € 2.000–2.750 · 2,8 s · 1.842 new · 4,5 % · 14:02 · 24 Sep 2026',
+  // review I2 (identifiers and the translate="no" run) and M1 (a brand's "+")
+  'PSD2 · in3 · CAMT.053 · MT940 · Kompas.Api 0.8 · NL•• •••• 1234 · #88213 · NL91 ABNA 0417 1643 00 · \u206812345, 1.234,5\u2069 · 1,5L · 24th',
+  'Disney+ € 9,99 · 3+ € 2 · (+ € 6) · at \u206610:30\u2069',
+];
 
 test('English: every dictionary string and the samples read the same in the prototype and the app', () => {
   for (const s of [...Object.values(en as Record<string, string>), ...samples]) expect(localizeNumbers(s, 'en', 'latn')).toBe(proto.localizeNumbers(s, 'en'));

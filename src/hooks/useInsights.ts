@@ -13,6 +13,7 @@ import { formatCents } from '@/lib/money';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface InsightsBarPair {
   key: string;
@@ -103,7 +104,7 @@ export function useInsights() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['insights', demo, state, lang],
+    queryKey: ['insights', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<InsightsModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

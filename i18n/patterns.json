@@ -647,12 +647,12 @@
   {
     "source": "/^Appointment tomorrow: (.+) at (\\d{1,2}:\\d{2})$/",
     "nl": "Afspraak morgen: $1 om $2",
-    "ar": "موعد غدًا: $1 الساعة ⁦$2⁩"
+    "ar": "موعد غدًا: $1 الساعة \u2066$2\u2069"
   },
   {
     "source": "/^Appointment on (\\S+ \\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+) at (\\d{1,2}:\\d{2})$/",
     "nl": "Afspraak op $1: $2 om $3",
-    "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
+    "ar": "موعد يوم $1: $2 الساعة \u2066$3\u2069"
   },
   {
     "source": "/^Appointment tomorrow: (.+)$/",

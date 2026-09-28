@@ -497,7 +497,7 @@ test("ProviderPicker's API-key placeholder follows the selected provider's key_h
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);
   await fireEvent.press(getByText('Gemini'));
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('AIza…');
-  await fireEvent.press(getByText('Other')); // segment shows t('anders') — "Other" in English (i18n/en.json)
+  await fireEvent.press(getByText('Other')); // the custom preset's segment, "Other" in English
   expect(getByTestId('provider-api-key-input').props.placeholder).toBe('');
 });
 
@@ -506,7 +506,7 @@ test('ProviderPicker segment labels are short and single-line; the custom preset
   expect(getByText('DeepSeek')).toBeTruthy();
   expect(getByText('Gemini')).toBeTruthy();
   expect(getByText('OpenAI')).toBeTruthy();
-  expect(getByText('Other')).toBeTruthy(); // t('anders', 'en') — i18n/en.json's "anders" -> "Other"
+  expect(getByText('Other')).toBeTruthy(); // the custom preset, "Other" in English
   expect(queryByText('Google Gemini')).toBeNull();
   expect(queryByText('Anders (OpenAI-compatible)')).toBeNull();
 });

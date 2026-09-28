@@ -11,6 +11,7 @@ import { formatDay } from '@/lib/dates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export type CompareMode = 'previous' | 'year' | 'median';
 
@@ -81,7 +82,7 @@ export function useCompare(mode: CompareMode = 'previous') {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['compare', demo, state, lang, mode],
+    queryKey: ['compare', demo, state, lang, mode], meta: FORMATTED,
     queryFn: async (): Promise<CompareModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

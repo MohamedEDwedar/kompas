@@ -9,6 +9,7 @@ import { confirmAllHighConfidence, seenTimes } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // prototype/parts/7-js.html initials(): truncate at the first "·"/"," before splitting on whitespace.
 function initialsOf(name: string): string {
@@ -104,7 +105,7 @@ export function useConfirmQueue() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['confirmQueue', demo, state, lang],
+    queryKey: ['confirmQueue', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<ConfirmQueueModel> => {
       const db = getDb();
       const [candidates, senders, filterCounts] = await Promise.all([

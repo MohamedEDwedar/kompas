@@ -8,6 +8,7 @@ import { formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
 // a fallback for a liability without its own `initials` override (see src/data/schema.ts's comment —
@@ -100,7 +101,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       // Composed like useTransactions.ts's pending row (klarnaPlan over the next due day), not a literal.
       note: p.plan
         ? klarnaPlan(p.plan.parts, Math.round(p.amountCents / p.plan.parts), formatDay(nextMonthlyOccurrence(p.plan.dueDay, i.now), 'en'), i.lang)
-        : trStored(p.note, i.lang),
+        : tr(p.note, i.lang), // app-made English source text (liabilities.ts), not data
       chip: p.chip,
       route: p.route,
       assign: p.assign ?? null,
@@ -114,7 +115,7 @@ export function useLiabilities() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['liabilities', demo, state, lang],
+    queryKey: ['liabilities', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);

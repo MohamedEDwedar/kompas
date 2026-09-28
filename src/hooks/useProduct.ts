@@ -4,10 +4,11 @@ import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@
 import { getSetting } from '@/data/repos/settings';
 import { cycleFor } from '@/engine/cycle';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { trStored, trName, localizeText } from '@/i18n';
+import { tr, trStored, trName, localizeText } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface ProductModel {
   name: string;
@@ -38,9 +39,9 @@ export function buildProduct(i: ProductInput, sub: string, productName: string):
     name: trName(p.name || productName, i.lang),
     sub: trStored(p.sub || sub, i.lang),
     cents: p.cents,
-    delta: trStored(p.delta, i.lang),
+    delta: tr(p.delta, i.lang), // app-made English source text (analytics.ts): tr(), not the data path
     series: p.series,
-    pattern: p.pattern.map(([k, v]) => [trStored(k, i.lang), trStored(v, i.lang)] as [string, string]),
+    pattern: p.pattern.map(([k, v]) => [tr(k, i.lang), tr(v, i.lang)] as [string, string]),
     kiloprijsNuCents: p.kiloprijsNuCents,
     stores: p.stores.map((s) => ({ ...s, perKg: localizeText(s.perKg, i.lang) })), // a source-notation amount (analytics.ts)
     latestItem: p.latestItem ?? null,
@@ -53,7 +54,7 @@ export function useProduct(subSlug: string, productSlug: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['product', demo, state, lang, subSlug, productSlug],
+    queryKey: ['product', demo, state, lang, subSlug, productSlug], meta: FORMATTED,
     queryFn: async (): Promise<ProductModel> => {
       const db = getDb();
       const cycle = cycleFor((await getSetting<number>(db, 'payday')) ?? 1, now);
