@@ -9,6 +9,7 @@ import { cycleFor } from '@/engine/cycle';
 import { rawMonthYear } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // InsightsCategory's axis row under the 12-cycle chart (4-insights-settings.html, "Oct '25" … "Sep '26"):
 // the window ends on the current cycle's month and starts 11 months earlier, both taken from the current
@@ -66,7 +67,7 @@ export function useCategory(key: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['category', demo, state, lang, key],
+    queryKey: ['category', demo, state, lang, key], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

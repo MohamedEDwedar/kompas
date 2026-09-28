@@ -9,6 +9,7 @@ import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // Task 8b: a question alert answers in its row (the pay-later question's Yes / No).
 export type InboxActionKey = 'paylater-yes' | 'paylater-no';
@@ -97,7 +98,7 @@ export function useInbox() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['inbox', demo, state, lang],
+    queryKey: ['inbox', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<InboxAlertModel[]> => inboxRows(await listAlerts(getDb()), { now, lang, demo }),
   });
 }

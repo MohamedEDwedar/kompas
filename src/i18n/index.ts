@@ -41,8 +41,38 @@ export function t(id: string, lang: Lang = useSession.getState().lang, digits?: 
 // composed sentence may carry values already formatted for the language ("Item sum ١٢٫٣٤ يورو ✓"): they are read back
 // into the source notation first, so the sentence meets its dictionary entry or rule, and shown in the language's own after.
 export function tr(text: string, lang: Lang = useSession.getState().lang, digits?: Digits): string {
-  return localizeText(engine.translate(lang === 'en' ? text : sourceNotation(text), lang), lang, digits);
+  const d = digitsFor(lang, digits);
+  return memo('tr', lang, d, text, () => localizeNumbers(translate(lang === 'en' ? text : readBack(text), lang), lang, d));
 }
+
+// Performance (review M2, AGENTS.md §7): a dictionary hit is O(1), but a miss runs every pattern rule, and a list shows the
+// same merchants, labels and sentences over and over. tr(), trStored() and trName() remember their answers in a bounded LRU
+// keyed by the function, language, digits and text; it is cleared when the language or the digits change. A text without a
+// digit needs no sourceNotation.
+export const MEMO_MAX = 2000;
+const MEMO = new Map<string, string>();
+let misses = 0;
+function memo(fn: string, lang: Lang, digits: Digits, text: string, compute: () => string): string {
+  const key = `${fn}\u0000${lang}\u0000${digits}\u0000${text}`;
+  const hit = MEMO.get(key);
+  if (hit !== undefined) {
+    MEMO.delete(key); // most recently used last
+    MEMO.set(key, hit);
+    return hit;
+  }
+  const out = compute();
+  MEMO.set(key, out);
+  if (MEMO.size > MEMO_MAX) MEMO.delete(MEMO.keys().next().value as string);
+  return out;
+}
+useSession.subscribe((s, prev) => { if (s.lang !== prev.lang || s.digits !== prev.digits) MEMO.clear(); });
+/** How many texts the memo holds (tests). */
+export const memoSize = () => MEMO.size;
+/** How many times a text went to the translation engine (tests). */
+export const engineMisses = () => misses;
+const translate = (text: string, lang: Lang) => { misses++; return engine.translate(text, lang); };
+const hasDigit = (text: string) => /[0-9\u0660-\u0669]/.test(text);
+const readBack = (text: string) => (hasDigit(text) ? sourceNotation(text) : text);
 
 // A value from the database (a category or goal name, a merchant, a label the owner typed), not source copy. Stored
 // data from before English first, and whatever the owner typed in Dutch, is Dutch: a value that is a whole value of the
@@ -58,10 +88,12 @@ const dutchWords = (text: string, lang: Lang) => text.replace(WORD_RE, (w) => {
   return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
 });
 export function trStored(value: string, lang: Lang = useSession.getState().lang): string {
-  if (hasEntry(value)) return tr(value, lang);
-  const id = NL_TO_ID.get(value);
-  if (id) return t(id, lang);
-  return isolateAmounts(dutchWords(engine.translate(value, lang), lang), lang);
+  return memo('stored', lang, digitsFor(lang), value, () => {
+    if (hasEntry(value)) return tr(value, lang);
+    const id = NL_TO_ID.get(value);
+    if (id) return t(id, lang);
+    return isolateAmounts(dutchWords(translate(value, lang), lang), lang);
+  });
 }
 
 // A name from the data (a merchant as the bank wrote it, a receipt line as the shop printed it, a product): a proper
@@ -72,7 +104,7 @@ export function trName(value: string, lang: Lang = useSession.getState().lang): 
   const id = NL_TO_ID.get(value);
   if (id) return t(id, lang);
   if (lang === 'nl') return value;
-  return isolateAmounts(dutchWords(value, lang), lang);
+  return memo('name', lang, digitsFor(lang), value, () => isolateAmounts(dutchWords(value, lang), lang));
 }
 
 // The English source form of a stored value: an English value as it is, a whole Dutch dictionary value as its
@@ -84,7 +116,7 @@ export function englishOf(value: string): string {
 // Whether an English text is a whole value of the dictionary (so tr() translates it from its own entry); its amounts may be
 // in any language's notation.
 export function hasEntry(english: string): boolean {
-  return engine.idOfEnglish(english) !== undefined || engine.idOfEnglish(sourceNotation(english)) !== undefined;
+  return engine.idOfEnglish(english) !== undefined || (hasDigit(english) && engine.idOfEnglish(sourceNotation(english)) !== undefined);
 }
 
 export function useT() {

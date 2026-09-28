@@ -11,6 +11,7 @@ import { resolveBySlug, slugify, titleFromSlug } from '@/lib/slug';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface SubcategoryProductRow {
   slug: string;
@@ -72,7 +73,7 @@ export function useSubcategory(subSlug: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['subcategory', demo, state, lang, subSlug],
+    queryKey: ['subcategory', demo, state, lang, subSlug], meta: FORMATTED,
     queryFn: async (): Promise<SubcategoryModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

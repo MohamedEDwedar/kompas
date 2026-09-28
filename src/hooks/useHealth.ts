@@ -8,6 +8,7 @@ import { tr, trStored } from '@/i18n';
 import { useClock } from '@/lib/clock';
 import { sourceNumber } from '@/lib/format';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface HealthCardModel {
   value: string;
@@ -60,7 +61,7 @@ export function useHealth() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['health', demo, state, lang],
+    queryKey: ['health', demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<HealthCardModel[]> => {
       if (!demo) return buildHealthCards(await listHealth(getDb(), 12), lang);
       const cards = await getHealthSeries(getDb(), demo);

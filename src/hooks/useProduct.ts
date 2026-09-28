@@ -8,6 +8,7 @@ import { tr, trStored, trName, localizeText } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface ProductModel {
   name: string;
@@ -53,7 +54,7 @@ export function useProduct(subSlug: string, productSlug: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['product', demo, state, lang, subSlug, productSlug],
+    queryKey: ['product', demo, state, lang, subSlug, productSlug], meta: FORMATTED,
     queryFn: async (): Promise<ProductModel> => {
       const db = getDb();
       const cycle = cycleFor((await getSetting<number>(db, 'payday')) ?? 1, now);
