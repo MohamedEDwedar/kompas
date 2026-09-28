@@ -321,8 +321,9 @@ export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, $
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI-aanroepen deze maand: ${calls} · ${thousands(tokens)} tokens`, lang);
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
-// without calls is left out; no calls at all → null (no line).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'e-mailcontrole']];
+// without calls is left out; no calls at all → null (no line). Jev everywhere: the new Jev areas (H1 `recurringKind`)
+// count under the generic "Overig" until they get labels of their own (English-first strings, prototype first).
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'e-mailcontrole'], [['recurringKind'], 'overig']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? `${t('per-taak', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;

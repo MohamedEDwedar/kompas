@@ -10,7 +10,7 @@ import { log } from '@/lib/log';
 // "Slimme assistent" (the owner's model, `ai.default` plus hidden `ai.<task>` overrides) does everything else.
 // Every call site asks engineFor which of the two — or neither ('rules': nothing is sent) — does its task.
 export type Engine = 'jev' | 'model' | 'rules';
-export const JEV_TASKS = ['mailClassify', 'categorise', 'itemKinds', 'mailTriage', 'storeMatch', 'payeeType', 'storeName', 'storeLabel', 'listWord', 'productEquivalence'] as const;
+export const JEV_TASKS = ['mailClassify', 'categorise', 'itemKinds', 'mailTriage', 'storeMatch', 'payeeType', 'storeName', 'storeLabel', 'listWord', 'productEquivalence', 'recurringKind'] as const;
 export type JevTask = (typeof JEV_TASKS)[number];
 
 // The classification tasks that also have a model prompt, so the model can stand in for Jev without a key.

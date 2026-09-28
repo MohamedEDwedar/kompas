@@ -6,6 +6,7 @@ import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
 import type { Candidate } from '@/engine/recurring';
+import { KIND_SURE } from '@/services/recurring/recurringQuestions';
 
 // Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
 // rows of `commitments` and `income_sources` (phone spec §10.3); a dismissed merchant is remembered as
@@ -15,9 +16,12 @@ const DISMISSED = 'recurring.dismissed.';
 const SURE = 0.8;
 
 // detectedJson keeps the shape the Plan screens already read ({ seen: count, lastSeen, sure }) plus the
-// detector's own facts.
+// detector's own facts. H1 (Jev everywhere): with Jev's kind answer, "sure" also needs the kind at ≥ KIND_SURE,
+// and the answer is kept with the row; without one the JSON is as before.
 export function detectedJsonOf(c: Candidate): string {
-  return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure: c.confidence >= SURE, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role });
+  const sure = c.confidence >= SURE && (!c.jev || c.jev.kindConfidence >= KIND_SURE);
+  const jev = c.jev && { kind: c.jev.kind, kindConfidence: c.jev.kindConfidence, contractual: c.jev.contractual };
+  return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role, ...jev });
 }
 
 async function categoryIdByKey(db: Db, key: string): Promise<number | null> {
@@ -28,6 +32,23 @@ async function categoryIdByKey(db: Db, key: string): Promise<number | null> {
 export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   const rows = await db.select({ key: settings.key }).from(settings).where(like(settings.key, `${DISMISSED}%`));
   return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
+}
+
+/** `commitment:<merchantKey>` / `income:<merchantKey>` of every row the owner confirmed: never asked about again. */
+export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
+  const fixed = await db.select({ key: commitments.merchantKey }).from(commitments).where(eq(commitments.confirmed, 1));
+  const income = await db.select({ key: incomeSources.merchantKey }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
+  return new Set([...fixed.filter((r) => r.key).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key).map((r) => `income:${r.key}`)]);
+}
+
+/**
+ * H1: a proposal that turned out not to be a fixed cost (a transfer to a person, own savings, regular shopping) leaves
+ * the confirm queue. Only unconfirmed rows go, and nothing is marked dismissed: detection may propose it again.
+ */
+export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey'>[]): Promise<number> {
+  const keys = [...new Set(cs.map((c) => c.merchantKey))];
+  if (!keys.length) return 0;
+  return (await db.delete(commitments).where(and(inArray(commitments.merchantKey, keys), eq(commitments.confirmed, 0))).returning({ id: commitments.id })).length;
 }
 
 const sameName = (a: string, b: string) => {
@@ -142,10 +163,11 @@ export async function dismissCandidate(db: Db, kind: CandidateKind, id: number):
   await db.delete(table).where(eq(table.id, id));
 }
 
+// The stored flag decides (it may be false at a high formula confidence, H1); rows without one fall back to it.
 const sureOf = (json: string | null) => {
   try {
     const d = JSON.parse(json ?? '{}') as { sure?: boolean; confidence?: number };
-    return d.sure === true || (d.confidence ?? 0) >= SURE;
+    return typeof d.sure === 'boolean' ? d.sure : (d.confidence ?? 0) >= SURE;
   } catch {
     return false;
   }

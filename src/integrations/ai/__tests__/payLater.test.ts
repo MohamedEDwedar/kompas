@@ -113,7 +113,8 @@ test('Yes: the merchant rule becomes a manual openstaand rule, every row moves, 
   const sent: any[] = [];
   const r = await postProcessNew(db, (await insertTransactions(db, [ibanDebit(acc, 'k3', '2026-10-01')])).inserted, { fetchImpl: jevFetch(payLater(0.6), sent) });
   expect(r.liabilities).toEqual({ created: 0, payments: 1 });
-  expect(sent).toEqual([]);
+  // No categorise or pay-later call; the third instalment makes a recurring candidate, which H1 asks about (`r<n>`).
+  expect(sent.filter((b) => !Object.keys(b.questions).every((id) => /^r\d+(_contract)?$/.test(id)))).toEqual([]);
 });
 
 test('No: the rows keep their category and stop asking, and the key is never asked (nor made openstaand) again', async () => {

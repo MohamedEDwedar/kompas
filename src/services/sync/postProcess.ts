@@ -76,7 +76,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   // (4) recurring detection over all transactions (Phase 2): new candidates for Plan → Te bevestigen. A
   // failing step never blocks the rest of the import.
   try {
-    out.candidates = (await detectRecurringCandidates(db, getClock()())).inserted;
+    out.candidates = (await detectRecurringCandidates(db, getClock()(), opts)).inserted;
   } catch (e) {
     log.error('detectRecurring failed', String(e));
   }
