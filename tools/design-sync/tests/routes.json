@@ -73,6 +73,12 @@
       "group": "Winkels",
       "label": "Shops — empty"
     },
+    "store-detail": {
+      "route": "/stores/albert%20heijn",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shop detail"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",

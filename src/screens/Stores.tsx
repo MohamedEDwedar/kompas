@@ -7,8 +7,8 @@ import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { StoreRow, STORE_ROW_HEIGHT, type StoreRowView } from '@/components/StoreRow';
 import { Txt } from '@/components/primitives/Txt';
+import { CardBackdrop, CARD_PAD } from '@/components/CardBackdrop';
 import { useTheme } from '@/lib/theme';
-import { boxShadow } from '@/lib/shadow';
 import { useSession } from '@/state/session';
 import { useStores, type StoreSort } from '@/hooks/useStores';
 import { t } from '@/i18n';
@@ -18,7 +18,6 @@ import { t } from '@/i18n';
 // height, memoised), so the card is drawn once behind the rows (CardBackdrop) instead of around them. A search with no
 // hit says so with one button; with no purchases at all, the one line and the import button.
 const SORTS: { key: StoreSort; label: string }[] = [{ key: 'spend', label: 'spending' }, { key: 'recent', label: 'recent' }, { key: 'az', label: 'a-z' }];
-const CARD_PAD = 4;
 
 export function Stores() {
   const router = useRouter();
@@ -77,16 +76,3 @@ export function Stores() {
 
 const keyOf = (r: StoreRowView) => r.key;
 
-/**
- * `.list.card` behind a virtualised list (margin-top 16, padding 4 16): drawn once at the header's foot, `height` tall,
- * under the rows that follow it. The rows stay flat views, so a long list neither nests them in one card nor draws a
- * card per row.
- */
-export function CardBackdrop({ height }: { height: number }) {
-  const { color, radius, shadow } = useTheme();
-  return (
-    <View style={{ marginTop: 16, height: CARD_PAD }}>
-      <View pointerEvents="none" testID="card-backdrop" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height, backgroundColor: color.sheet, borderRadius: radius.card }, boxShadow(shadow.card)]} />
-    </View>
-  );
-}

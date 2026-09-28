@@ -627,3 +627,13 @@ export const storeMeta = (n: number, lastDay: string, lang?: Lang) => tr(`${n} $
 // A shop's name as the data has it, in its own direction: in Arabic a first-strong isolate keeps a Latin name
 // ("bol.com", "AH to go") from being reordered by the right-to-left text around it, and keeps its digits as written.
 export const storeName = (name: string, lang: Lang) => (lang === 'ar' ? `⁨${name}⁩` : name);
+// Winkels (stores spec §3.2): one store. Amounts go in formatted for the language (tr reads them back); a day is an
+// English day label (formatDay(iso, 'en')); a name from the data sits in a first-strong isolate so no pass touches it.
+const kept = (name: string) => `⁨${name}⁩`;
+export const storeYearMeta = (yearAmount: string, avgAmount: string, lang?: Lang) => tr(`12 months ${yearAmount} · avg ${avgAmount} per purchase`, lang);
+export const storeNameSeen = (firstDay: string, n: number, lastDay: string, lang?: Lang) => tr(`since ${firstDay} · ${n}× · last ${lastDay}`, lang);
+export const aiPercent = (pct: number, lang?: Lang) => tr(`AI ${pct} %`, lang);
+export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '${kept(other)}' the same shop as ${kept(store)}?`, lang);
+export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang);
+export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
+export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);

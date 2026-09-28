@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T07:47:45.242Z",
+  "generated": "2026-09-28T08:18:17.102Z",
   "size": {
     "width": 412,
     "height": 915
@@ -746,6 +746,17 @@
         "nl": "reference/nl/stores-empty.png",
         "ar": "reference/ar/stores-empty.png"
       }
+    },
+    {
+      "id": "store-detail",
+      "label": "Shop detail",
+      "group": "Winkels",
+      "component": "Screen/StoreDetail",
+      "files": {
+        "en": "reference/en/store-detail.png",
+        "nl": "reference/nl/store-detail.png",
+        "ar": "reference/ar/store-detail.png"
+      }
     }
   ],
   "sheets": [
@@ -933,6 +944,7 @@
     "reference/en-dark/insights.png",
     "reference/en-dark/transactions.png",
     "reference/en-dark/settings.png",
-    "reference/en-dark/stores.png"
+    "reference/en-dark/stores.png",
+    "reference/en-dark/store-detail.png"
   ]
 }

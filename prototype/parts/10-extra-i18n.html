@@ -64,6 +64,10 @@ Object.assign(NL, {
 'Search a shop':'Zoek een winkel','Recent':'Recent','A–Z':'A–Z','No purchases yet.':'Nog geen aankopen.','No shop found.':'Geen winkel gevonden.','App':'App','Pay later':'Achteraf betalen',
 /* Winkels: the demo stores' meta lines (the prototype runs every rule in turn, so its month pass would reach them first). */
 '48 purchases · last 12 Sep':'48 aankopen · laatst 12 sep','36 purchases · last 12 Sep':'36 aankopen · laatst 12 sep','4 purchases · last 11 Sep':'4 aankopen · laatst 11 sep','9 purchases · last 8 Sep':'9 aankopen · laatst 8 sep','14 purchases · last 11 Sep':'14 aankopen · laatst 11 sep','6 purchases · last 2 Sep':'6 aankopen · laatst 2 sep','12 purchases · last 6 Sep':'12 aankopen · laatst 6 sep','6 purchases · last 3 Sep':'6 aankopen · laatst 3 sep',
+/* Winkels (stores spec §3.2): one store — the insight line, the suggestion, the purchases, often bought, the names and the actions. */
+'You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.':'Je gaf deze periode € 17 meer uit bij Albert Heijn dan gemiddeld, vooral aan snacks.','Often bought':'Vaak gekocht','Names':'Namen','Change category':'Categorie wijzigen','Rename':'Naam wijzigen','Merge with…':'Samenvoegen met…','Split names':'Namen splitsen','not charged yet':'nog niet afgeschreven','Show more':'Toon meer','bank link':'bankkoppeling','by you':'door jou','1 item':'1 artikel','next instalment 5 Oct':'volgende termijn 5 okt','since 3 Mar · 124× · last 12 Sep':'sinds 3 mrt · 124× · laatst 12 sep','since 14 Jan · 48× · last 12 Sep':'sinds 14 jan · 48× · laatst 12 sep','since 2 Feb · 9× · last 11 Aug':'sinds 2 feb · 9× · laatst 11 aug','since 5 May · 2× · last 19 Jul':'sinds 5 mei · 2× · laatst 19 jul','since 10 Sep · 1× · last 10 Sep':'sinds 10 sep · 1× · laatst 10 sep',
+/* Winkels: the source of a spelling the owner's AI model wrote (the store's clean name). */
+'AI':'AI',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -169,6 +173,12 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^2 purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '2 aankopen · laatst $1'],
   [/^([3-9]|10) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 aankopen · laatst $2'],
   [/^(\d+) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 aankopen · laatst $2'],
+  [/^12 months (€ [\d.,]+) · avg (€ [\d.,]+) per purchase$/, '12 mnd $1 · gem. $2 per aankoop'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\d+)× · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'sinds $1 · $2× · laatst $3'],
+  [/^AI (\d+) %$/, 'AI $1 %'],
+  [/^Is '(.+)' the same shop as (.+)\?$/, 'Is \'$1\' dezelfde winkel als $2?'],
+  [/^All names \((\d+)\)$/, 'Alle namen ($1)'],
+  [/^next instalment (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'volgende termijn $1'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -235,6 +245,10 @@ Object.assign(AR, {
 'Search a shop':'ابحث عن متجر','Recent':'الأحدث','A–Z':'أ–ي','No purchases yet.':'لا توجد مشتريات بعد.','No shop found.':'لم يُعثر على متجر.','App':'التطبيق','Pay later':'الدفع لاحقًا',
 /* Winkels: the demo stores' meta lines (the prototype runs every rule in turn, so its month pass would reach them first). */
 '48 purchases · last 12 Sep':'48 شراءً · آخرها 12 سبتمبر','36 purchases · last 12 Sep':'36 شراءً · آخرها 12 سبتمبر','4 purchases · last 11 Sep':'4 مشتريات · آخرها 11 سبتمبر','9 purchases · last 8 Sep':'9 مشتريات · آخرها 8 سبتمبر','14 purchases · last 11 Sep':'14 شراءً · آخرها 11 سبتمبر','6 purchases · last 2 Sep':'6 مشتريات · آخرها 2 سبتمبر','12 purchases · last 6 Sep':'12 شراءً · آخرها 6 سبتمبر','6 purchases · last 3 Sep':'6 مشتريات · آخرها 3 سبتمبر',
+/* Winkels (stores spec §3.2): one store — the insight line, the suggestion, the purchases, often bought, the names and the actions. */
+'You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.':'أنفقت هذه الفترة € 17 أكثر من المعتاد لدى \u2068Albert Heijn\u2069، معظمها على الوجبات الخفيفة.','Often bought':'الأكثر شراءً','Names':'الأسماء','Change category':'تغيير الفئة','Rename':'تغيير الاسم','Merge with…':'دمج مع…','Split names':'فصل الأسماء','not charged yet':'لم يُخصم بعد','Show more':'عرض المزيد','bank link':'ربط بنكي','by you':'بواسطتك','1 item':'صنف واحد','next instalment 5 Oct':'القسط التالي 5 أكتوبر','since 3 Mar · 124× · last 12 Sep':'منذ 3 مارس · 124× · آخرها 12 سبتمبر','since 14 Jan · 48× · last 12 Sep':'منذ 14 يناير · 48× · آخرها 12 سبتمبر','since 2 Feb · 9× · last 11 Aug':'منذ 2 فبراير · 9× · آخرها 11 أغسطس','since 5 May · 2× · last 19 Jul':'منذ 5 مايو · 2× · آخرها 19 يوليو','since 10 Sep · 1× · last 10 Sep':'منذ 10 سبتمبر · 1× · آخرها 10 سبتمبر',
+/* Winkels: the source of a spelling the owner's AI model wrote (the store's clean name). */
+'AI':'AI',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -328,6 +342,12 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^2 purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'شراءان · آخرهما $1'],
   [/^([3-9]|10) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 مشتريات · آخرها $2'],
   [/^(\d+) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 شراءً · آخرها $2'],
+  [/^12 months (€ [\d.,]+) · avg (€ [\d.,]+) per purchase$/, '12 شهرًا $1 · المتوسط $2 لكل شراء'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\d+)× · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'منذ $1 · $2× · آخرها $3'],
+  [/^AI (\d+) %$/, 'AI $1 %'],
+  [/^Is '(.+)' the same shop as (.+)\?$/, 'هل \'$1\' هو المتجر $2 نفسه؟'],
+  [/^All names \((\d+)\)$/, 'كل الأسماء ($1)'],
+  [/^next instalment (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'القسط التالي $1'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

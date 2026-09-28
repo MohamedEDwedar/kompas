@@ -82,3 +82,30 @@ test('the Winkels list hook loads under 50 ms with a 300-purchase store on 5 000
   expect(ms.list).toBeLessThan(50);
   expect(ms.search).toBeLessThan(50);
 });
+
+// Winkels Task 8, Review Focus 5: the store screen's one query path — the detail, its spellings and the AI's open
+// questions, and every text of its rows (useStoreDetail) — for a store with 300 purchases and 150 receipts, joined keys,
+// spellings and an open "same store?" question, under 50 ms.
+test('the Winkels store hook loads under 50 ms for a 300-purchase store on 5 000 transactions', async () => {
+  const { db } = await seeded();
+  const { loadStoreDetail } = require('@/hooks/useStoreDetail');
+  const { setAlias, recordVariant, decidePair } = require('@/data/repos/stores');
+  const [a] = await db.select({ id: accounts.id }).from(accounts);
+  const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
+  const week = (i: number) => new Date(Date.UTC(2020, 11, 5) + i * 7 * 86_400_000).toISOString().slice(0, 10);
+  await db.insert(transactions).values(Array.from({ length: 300 }, (_, i) => ({
+    accountId: a.id, bookingDate: week(i), amountCents: -4200 - i, currency: 'EUR', descriptionRaw: 'BEA LIDL', merchantKey: i % 3 ? 'name:LIDL' : 'name:LIDL 0512',
+    displayName: 'Lidl', categoryId: cat.id, source: 'camt' as const, dedupeHash: `lidl${i}`, needsReview: 0, createdAt: 't',
+  })));
+  const now = new Date('2026-09-20T10:00:00Z');
+  await setAlias(db, 'name:LIDL 0512', 'name:LIDL', 'link', null, now);
+  for (const [k, n, src] of [['name:LIDL', 'Lidl', 'app'], ['name:LIDL', 'LIDL', 'bank'], ['name:LIDL 0512', 'LIDL 0512 VEGHEL', 'bank'], ['name:LIDL', 'Lidl', 'photo']] as const) await recordVariant(db, k, n, src, '2026-09-01');
+  await decidePair(db, 'name:LIDL', 'm7', true, 'ai', now, 0.7);
+  const time = async (fn: () => Promise<unknown>, n = 5) => { await fn(); const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
+  const view = await loadStoreDetail(db, 'name:LIDL', now, 'ar');
+  expect(view.months.reduce((n: number, m: { rows: unknown[] }) => n + m.rows.length, 0)).toBeGreaterThanOrEqual(450);
+  expect(view.suggestions).toHaveLength(1);
+  const ms = await time(() => loadStoreDetail(db, 'name:LIDL', now, 'nl'));
+  console.log(`perf Winkels store hook: ${ms.toFixed(1)} ms`);
+  expect(ms).toBeLessThan(50);
+});

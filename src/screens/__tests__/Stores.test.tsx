@@ -81,7 +81,7 @@ test('no purchases: one line and the import button (demo state and a real empty 
   expect(r.getByText('No purchases yet.')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Import CAMT')); });
   expect(mockPush).toHaveBeenCalledWith('/settings/import');
-  r.unmount();
+  await r.unmount();
   mockDb = (await storeDb()).db;
   useSession.setState({ demo: false, state: null });
   r = await renderStores();
