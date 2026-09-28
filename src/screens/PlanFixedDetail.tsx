@@ -30,7 +30,10 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
-  const { openSheet, openDialog, closeDialog, showToast: toast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const deactivate = useDeactivateCommitment();
   const { data: model } = useFixedDetail(id);

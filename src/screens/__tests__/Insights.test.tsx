@@ -18,8 +18,8 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
     variableCents: 64200,
     deltaCents: 12000,
     cycle: { start: '2026-08-24', end: '2026-09-23' },
-    // Labels deliberately don't reuse "Groceries" (the "Boodschappen" SectionHeader's own text,
-    // t('boodschappen', 'en')) — the real boodschappen row would collide with it there too, but this
+    // Labels deliberately don't reuse "Groceries" (the Groceries SectionHeader's own text) — the real
+    // boodschappen row would collide with it there too, but this
     // fixture only needs to prove the screen preserves array order, not real category names.
     barPairs: [
       { key: 'boodschappen', label: 'Staples', colorKey: 'boodschappen', plannedFraction: 0.77, actualFraction: 0.65, over: false, spentCents: 31200, limitCents: 48000 },
@@ -106,7 +106,7 @@ test('in Arabic the delta chip and donut centre keep their amounts in reading or
   const { getByText, getAllByText } = await render(<Insights />);
   expect(getByText(/^⁦\u061c\+١٢٠ يورو⁩ /)).toBeTruthy(); // the sign with the number, the currency word inside the isolate
   // The donut centre is a display-face figure (LtrText, direction ltr) since 24 Sep 2026: no isolate needed.
-  for (const el of getAllByText('٣١٢ يورو')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
+  for (const el of getAllByText('\u061c٣١٢ يورو')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
 });
 
 // Redesign (prototype insights.html, 24 Sep 2026): a Breakdown card of every budget, then the Trend card.

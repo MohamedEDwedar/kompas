@@ -61,7 +61,7 @@ export function ScanCamera() {
   const { color } = useTheme();
   // Demo: the prototype's toasts. On web outside demo there is no camera: the toast says so.
   const showToast = useActionToast();
-  const { showToast: toast } = useOverlay();
+  const toast = useOverlay((s) => s.showToast);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { mountCamera, granted } = useScan();

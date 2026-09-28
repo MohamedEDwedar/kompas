@@ -17,12 +17,16 @@ export function referenceRows(config: NibudConfig, household: string, keyToId: R
 export async function seedReferenceBudgets(db: Db, household: HouseholdType): Promise<{ inserted: number; updated: number }> {
   const cfg = NIBUD as NibudConfig;
   const keyToId = Object.fromEntries((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
+  // Performance A: every sync runs this; the household's rows for the year are read once and a row is written only
+  // when it is missing or its amount or source changed (it was a select and an update per row, every sync).
+  const have = new Map((await db.select({ id: referenceBudgets.id, categoryId: referenceBudgets.categoryId, monthlyCents: referenceBudgets.monthlyCents, source: referenceBudgets.source })
+    .from(referenceBudgets).where(and(eq(referenceBudgets.householdType, household), eq(referenceBudgets.validYear, cfg.validYear)))).map((r) => [r.categoryId, r]));
   let inserted = 0;
   let updated = 0;
   for (const r of referenceRows(cfg, household, keyToId)) {
-    const [row] = await db.select({ id: referenceBudgets.id }).from(referenceBudgets).where(and(eq(referenceBudgets.householdType, household), eq(referenceBudgets.categoryId, r.categoryId), eq(referenceBudgets.validYear, cfg.validYear)));
+    const row = have.get(r.categoryId);
     if (row) {
-      await db.update(referenceBudgets).set({ monthlyCents: r.monthlyCents, source: cfg.source }).where(eq(referenceBudgets.id, row.id));
+      if (row.monthlyCents !== r.monthlyCents || row.source !== cfg.source) await db.update(referenceBudgets).set({ monthlyCents: r.monthlyCents, source: cfg.source }).where(eq(referenceBudgets.id, row.id));
       updated++;
     } else {
       await db.insert(referenceBudgets).values({ householdType: household, categoryId: r.categoryId, monthlyCents: r.monthlyCents, source: cfg.source, validYear: cfg.validYear });

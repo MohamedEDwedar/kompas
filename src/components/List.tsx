@@ -1,8 +1,9 @@
 import { Children, createContext, isValidElement } from 'react';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { Card } from './Card';
 import { useTheme } from '@/lib/theme';
+import { boxShadow } from '@/lib/shadow';
 
 // Exact `.list > * + *{border-top}` for rows that can draw it themselves: a row component with a static
 // `ownsSeparator = true` reads this context (true for every row but the first) and puts the 1px top border
@@ -43,4 +44,40 @@ export function List({ children, card, autoHeight }: { children: ReactNode; card
     </View>
   );
   return card ? <Card>{body}</Card> : body;
+}
+
+// Card.tsx's own padding (paddingVertical 4, paddingHorizontal 16).
+const CARD_PAD = { h: 16, v: 4 };
+// Performance A: the room a slice leaves around its piece of the card for the card's shadow (theme shadow.card: 24px
+// blur, 8px down) — the slice clips there, so its shadow never falls on the neighbouring rows.
+const SHADOW_ROOM = 40;
+
+/**
+ * One row of a `<List card>` inside a virtualised list (FlatList/SectionList), where every row is its own cell: the
+ * slices of one section draw the same card as List + Card — the first rounds the top and adds the card's top padding,
+ * the last the bottom — and the same separators. Each slice paints its piece of one tall card (the background runs on
+ * past both clipped edges), so the side shadow is continuous and no seam shows between the rows.
+ */
+// `card` pads like a card the caller styled itself (the log viewer's 12/14 and its 12px top margin); `separators` off
+// for rows that are lines of one block rather than rows of a list.
+export function ListSlice({ index, count, autoHeight, children, card = CARD_PAD, separators = true, style }: { index: number; count: number; autoHeight?: boolean; children: ReactNode; card?: { h: number; v: number; marginTop?: number }; separators?: boolean; style?: ViewStyle }) {
+  const { color, radius, shadow } = useTheme();
+  const first = index === 0;
+  const last = index === count - 1;
+  const R = SHADOW_ROOM;
+  const row = !separators ? children : isValidElement(children) && (children.type as { ownsSeparator?: boolean }).ownsSeparator ? (
+    <ListSeparatorContext.Provider value={!first}>{children}</ListSeparatorContext.Provider>
+  ) : (
+    <View style={!first ? { borderTopWidth: 1, borderTopColor: color.rule, ...(autoHeight ? null : { marginBottom: -1 }) } : undefined}>{children}</View>
+  );
+  return (
+    // box-none: the shadow room reaches over the neighbouring cells (a header's link) and must not take their touches.
+    <View pointerEvents="box-none" style={{ overflow: 'hidden', marginHorizontal: -R, paddingHorizontal: R, ...(first && { marginTop: (card.marginTop ?? 0) - R, paddingTop: R }), ...(last && { marginBottom: -R, paddingBottom: R }) }}>
+      <View
+        pointerEvents="none"
+        style={[{ position: 'absolute', left: R, right: R, top: first ? R : -2 * R, bottom: last ? R : -2 * R, backgroundColor: color.sheet, borderRadius: radius.card }, boxShadow(shadow.card)]}
+      />
+      <View style={[{ paddingHorizontal: card.h, paddingTop: first ? card.v : 0, paddingBottom: last ? card.v : 0 }, style]}>{row}</View>
+    </View>
+  );
 }

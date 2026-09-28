@@ -1,5 +1,5 @@
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { findAlias, listProducts, subcategoryByName, upsertProduct } from '@/data/repos/products';
 import { getSetting } from '@/data/repos/settings';
 import { llmCalls, receiptItems, receipts } from '@/data/schema';
@@ -28,7 +28,8 @@ const sub = (db: Db, name: string) => subcategoryByName(db, 'boodschappen', name
 
 async function lidl(names: string[], opts: { model?: boolean } = {}) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   if (opts.model) await setTaskConfig(db, 'default', MODEL);
   const melk = await upsertProduct(db, 'halfvolle melk', await sub(db, 'Zuivel & eieren'), 'l');
   const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Lidl', purchasedAt: '2026-09-27', totalCents: 500, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });

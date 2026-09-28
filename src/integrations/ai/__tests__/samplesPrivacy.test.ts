@@ -1,5 +1,5 @@
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
@@ -20,7 +20,8 @@ const LEAK = /Sanne|Boer|NL12INGB|NL44ABNA/;
 
 async function tikkieDb() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   // Not the seeded name:TIKKIE key, so no seed rule decides it before a classifier sees it.
   await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-01', amountCents: -4500, currency: 'EUR', descriptionRaw: TIKKIE_DESC, merchantKey: 'name:AAB INZ TIKKIE', displayName: 'AAB INZ Tikkie', source: 'camt' as const, dedupeHash: 'h0', needsReview: 0, createdAt: 't' }]);

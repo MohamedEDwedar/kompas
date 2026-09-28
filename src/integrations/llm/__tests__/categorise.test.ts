@@ -1,5 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions, merchantRules } from '@/data/schema';
 import { setTaskConfig } from '../settings';
@@ -11,7 +11,7 @@ const reply = (rows: object[]) => (async () => ({ ok: true, status: 200, json: a
 
 async function setup(desc: string, key: string) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, [{ accountId: acc, bookingDate: '2026-09-01', amountCents: -1500, currency: 'EUR', descriptionRaw: desc, merchantKey: key, source: 'camt', dedupeHash: key, needsReview: 0, createdAt: 't' }]);

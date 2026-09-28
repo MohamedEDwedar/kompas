@@ -1,9 +1,15 @@
-# Store receipt sources (Lidl Plus, Albert Heijn, Jumbo)
+# Stores: the receipt sources and Winkels
+
+The first part is the store apps Kompas reads receipts from (Lidl Plus, Albert Heijn, Jumbo). The second part,
+[Winkels](#winkels--every-shop-every-source), is the screen that brings every shop and service together from every
+source.
+
+## Receipt sources
 
 Phase 7, phone spec §9.2, §9.3, §16.6. Both clients talk to the stores' **unofficial** app APIs. They can
 change any day, so a failure only means "photograph the receipt" (one inbox alert after three failed syncs).
 
-## Where the endpoints come from
+### Where the endpoints come from
 
 | Store | Mirrors | What is used |
 |---|---|---|
@@ -13,14 +19,14 @@ change any day, so a failure only means "photograph the receipt" (one inbox aler
 
 Only three calls per store are ported: refresh the token, list the receipts, fetch one receipt.
 
-## When a store stops working
+### When a store stops working
 
 1. **Lidl**: raise the app version first — Settings → Diagnose is not needed; set the setting `lidl.appVersion`
    to the version of the current Lidl Plus app (the default is ilidl's `16.45.5`).
 2. Record fresh fixtures (below) and compare them with `tests/fixtures/stores/*`.
 3. Port the changed call again from the upstream project.
 
-### Jumbo
+#### Jumbo
 
 Jumbo's app API has no login page and no refresh token: Settings → Bonnen → Jumbo → Inloggen shows the form
 of the prototype's login frame, the e-mail and password go to Jumbo once, and only the token is kept
@@ -28,7 +34,7 @@ of the prototype's login frame, the e-mail and password go to Jumbo once, and on
 (`PICKED_UP`/`DELIVERED`) are read; open ones can still change. If the login starts failing with a 4xx, Jumbo has
 probably moved to another login (the version in the URL first — `JUMBO_API` in `jumbo/client.ts`).
 
-## Fixtures
+### Fixtures
 
 `tests/fixtures/stores/lidl`, `tests/fixtures/stores/ah` and `tests/fixtures/stores/jumbo` hold **made-up** receipts in the documented shapes
 (the Lidl one follows the markup of ilidl's recorded receipt). To record real ones from your own account:
@@ -39,8 +45,83 @@ probably moved to another login (the version in the URL first — `JUMBO_API` in
 
 Never commit a token, a cookie or an account id.
 
-## Tokens
+### Tokens
 
 The refresh token of each store lives in SecureStore (`lidl.refreshToken`, `ah.refreshToken`; Jumbo's token as `jumbo.token`); the access
 token only in memory. The login runs in an incognito WebView, so no store cookie stays on the phone. Logging out
 deletes the token. Backups never contain tokens.
+
+## Winkels — every shop, every source
+
+Spec `docs/superpowers/specs/2026-09-27-stores-design.md`; plan `docs/superpowers/plans/2026-09-27-stores.md`. The
+side navigation's **Winkels** (Shopping group) lists every shop and service the owner buys from; a store's page
+shows everything Kompas knows about it from the bank, the store apps, photographed receipts, order e-mails and
+pay-later purchases together. A transaction's, receipt's or order's shop name opens its store.
+
+### Where it lives
+
+| Part | File |
+|---|---|
+| Identity: aliases, spellings, judged pairs | `src/data/repos/stores.ts` (tables `merchant_aliases`, `store_variants`, `store_pair_decisions`) |
+| Which keys are stores; link aliases | `src/services/stores/identity.ts` |
+| Each purchase once, from every source | `src/services/stores/purchases.ts` |
+| The list and one store | `src/services/stores/queries.ts` (`listStores`, `storeDetail`, `searchStores`) |
+| The store a detail screen's name opens | `src/services/stores/link.ts` (`storeOfKey`, `storeOfName`) |
+| The owner's changes | `src/services/stores/manual.ts` (`setStoreCategory`, `renameStore`, `mergeStores`, `splitKeys`) |
+| Jev's questions and bands | `src/services/stores/storeQuestions.ts`; the sync step in `storeAi.ts` |
+| The insight line | `src/services/stores/insight.ts`, prompt `src/integrations/llm/prompts/storeInsight.ts` |
+| The chat tool `store_spend` | `src/integrations/llm/tools/read.ts`, via `src/services/stores/find.ts` |
+| Screens and sheets | `src/screens/Stores.tsx`, `StoreDetail.tsx`; `src/components/sheets/StoreRename.tsx`, `StoreMerge.tsx`, `StoreSplit.tsx` |
+| Hooks | `useStores`, `useStoreDetail` (with `useStoreInsight`, `useAnswerSuggestion`), `useStoreWrites`, `useStoreLink` |
+| Demo | `src/data/demo/stores.ts` (the prototype's eight made-up stores) |
+
+### A store
+
+A store is one merchant key (`name:<NORMALISED>` or `iban:<IBAN>`); other keys join it through **one** alias hop,
+and aliases never chain. Nothing is preset: no brand list and no starter rules. Names and categories come from the
+owner's own payments, receipts and mail (the categorise call, then Jev's best name and label). Every spelling ever
+seen is kept with its source, first and last sighting and count (`store_variants`), and the store page lists them
+under **Names** with how each joined: a bank link, the AI at its confidence, or the owner.
+
+Not a store: cash, own transfers, income, savings, transfers, ignored rows, housing, taxes, loan repayments,
+payment requests (Tikkie, betaalverzoek), and a transfer to a person (an `iban:` key with no card payment, receipt
+or order, filed under Overig). An ambiguous payee is Jev's payee-type question; only an answer of person, bill or own
+money at 0.80 or more takes it out.
+
+### Counted once
+
+The bank row is the anchor. A receipt, an order or a pay-later purchase linked to it adds its source and its lines,
+never its amount. What is not on the bank yet is its own entry, marked "not charged yet"; a refund is a negative
+entry, shown as an incoming amount. A payment service's bank row (Mollie, Adyen, PayPal) belongs to the shop its
+order or receipt names. The totals, the chat tool and the insight all sum these entries, so they agree.
+
+### The owner always wins
+
+Rename, Change category, Merge, Split and the Yes / No on a suggestion are written as the owner's (`manual`): a
+manual rule, a manual alias, a manual "same" or "not the same" pair. No later bank link, sync or Jev answer at any
+confidence overwrites them; a split stays split.
+
+### Screens
+
+- **List** (`/stores`): search (names and every spelling), sort chips Spending (this period), Recent and A–Z. Each
+  row shows the store badge, the name, "n purchases · last <day>", this period's amount and the sources.
+- **Store** (`/stores/<key>`, any key of the store): this period and the last 12 months with bars, the insight line
+  (only when the owner's model wrote one), the AI's open "same shop?" questions, Outstanding (pay-later), the
+  purchases by month, Often bought, Names, and Manage (Change category, Rename, Merge with…, Split names — split
+  only when the store has more than its own key).
+- Both lists are virtualised and capped (at most 100 purchases a month until "Show more"); every row's text is made
+  once in the hook.
+
+### Performance
+
+The perf seed (`src/data/__tests__/perf.test.ts`: 5 000 transactions plus a store with 300 purchases and 150
+receipts) holds each screen's one query path under 50 ms: `listStores` and `storeDetail`, the list hook
+(`loadStoreRows`, about 13 ms, with a search about 16 ms) and the store hook (`loadStoreDetail`, about 23 ms; each the median of 7 runs) on the
+development machine.
+
+### What leaves the phone
+
+Store names, categories, dates and amounts go to TypeSafe (matching, payee type, best name and label) and to the
+owner's model (the insight line: the store's name and its period and monthly figures, plus item kinds). A name that
+may be a private person's (a transfer payee without a legal form) is withheld. Never IBANs, descriptions or receipt
+lines.

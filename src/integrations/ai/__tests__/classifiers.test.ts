@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { findAlias, subcategoryByName, upsertAlias, upsertProduct } from '@/data/repos/products';
 import { nameNorm } from '@/normalise/item';
@@ -24,7 +24,7 @@ const catId = async (db: Db, key: string) => (await db.select().from(categories)
 
 async function bankDb(merchants: { key: string; name: string | null; desc: string; cents: number }[]) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, merchants.map((m, i) => ({ accountId: acc, bookingDate: '2026-09-01', amountCents: m.cents, currency: 'EUR', descriptionRaw: m.desc, merchantKey: m.key, displayName: m.name, source: 'camt' as const, dedupeHash: `h${i}`, needsReview: 0, createdAt: 't' })));
   return db;
@@ -218,7 +218,7 @@ describe('Jev failure falls back to the model', () => {
 
   async function milkDb() {
     const { db } = makeTestDb();
-    await seedTaxonomyAndRules(db);
+    await seedTaxonomy(db);
     const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 139, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
     const [it] = await db.insert(receiptItems).values({ receiptId: r.id, name: 'AH HV MELK 1L', lineTotalCents: 139 }).returning({ id: receiptItems.id });
     return { db, items: [{ receiptItemId: it.id, name: 'AH HV MELK 1L', store: 'Albert Heijn', priceCents: 139 }] };
@@ -247,7 +247,7 @@ describe('Jev failure falls back to the model', () => {
 describe('receipt-line subcategory', () => {
   async function receiptDb(names: string[]) {
     const { db } = makeTestDb();
-    await seedTaxonomyAndRules(db);
+    await seedTaxonomy(db);
     const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 747, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
     const ids = await db.insert(receiptItems).values(names.map((name) => ({ receiptId: r.id, name, lineTotalCents: 100 }))).returning({ id: receiptItems.id });
     return { db, items: names.map((name, i) => ({ receiptItemId: ids[i].id, name, store: 'Albert Heijn', priceCents: 139 })) };

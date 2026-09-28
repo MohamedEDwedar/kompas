@@ -52,7 +52,7 @@ export function WeeklyReview() {
   const lang = useSession((s) => s.lang);
   const { color, space, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const review = useReview();
   const { data: narration } = useNarration();
   const demo = useSession((s) => s.demo);

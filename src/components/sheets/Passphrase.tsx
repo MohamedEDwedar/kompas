@@ -14,6 +14,7 @@ import { BackupError } from '@/services/backup/crypto';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { backupMade } from '@/i18n/compose';
+import { invalidate } from '@/hooks/queryKeys';
 
 // prototype/parts/5b-extra-sheets.html sh-passphrase, Sheet/Passphrase (kompas-ui-spec.md §5.29, §12 #16).
 // `set`: choose the passphrase (twice) and whether this phone remembers it. `backup`: the same, when a backup
@@ -26,7 +27,8 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const queryClient = useQueryClient();
   const entering = mode === 'restore';
   // The demo shows the prototype's filled-in state (two masked fields).
@@ -59,11 +61,10 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
     setBusy(true);
     try {
       await setPassphrase(db, first, remember);
-      await queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
+      await invalidate(queryClient, 'settings');
       if (mode === 'backup') {
         const r = await exportBackup(db, { includeImages, passphrase: first });
-        await queryClient.invalidateQueries({ queryKey: ['settings-snapshot'] });
-        await queryClient.invalidateQueries({ queryKey: ['backups'] });
+        await invalidate(queryClient, 'backup');
         closeSheet();
         showToast(backupMade(r.bytes, lang));
       } else {

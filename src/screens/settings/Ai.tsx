@@ -27,7 +27,8 @@ export function Ai() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const triage = useTriageSettings();
   const model = useSmartAssistant();
   // A pasted text that is not a key: nothing is stored and the section says so, until the next paste.

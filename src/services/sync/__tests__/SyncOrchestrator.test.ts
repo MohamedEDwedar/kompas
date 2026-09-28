@@ -78,3 +78,28 @@ test('a run over 5 s logs a warning with its duration; a quick one does not', as
   expect(warn).not.toHaveBeenCalledWith('sync slow', expect.anything());
   warn.mockRestore();
 });
+
+// Performance A: the run says what it changed; the screens refresh for that only, and not at all when nothing changed.
+test('the change summary: new bank rows and balances; a quiet run changes only the sync time; a failed quiet run nothing', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  const seen: unknown[] = [];
+  const d = (bank: EbClient | null, fail?: string): SyncDeps => ({ ...deps(db, [], { bank, fail }), invalidate: (c) => seen.push(c) });
+  const first = await createOrchestrator(d(client)).runSync('manual');
+  expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
+  expect(seen).toEqual([first.changes]);
+  const quiet = await createOrchestrator(d(null)).runSync('open');
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: true });
+  expect(seen).toHaveLength(2);
+  await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
+  expect(seen).toHaveLength(2);
+});
+
+// Winkels: a store refinement that merged, named, labelled or excluded a store refreshes the store screens; one that
+// did nothing (no TypeSafe key: rules only) leaves them.
+test('the change summary: the store step', async () => {
+  const { db } = makeTestDb();
+  const withStores = (r: Record<string, number>): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, refineStores: async () => r } });
+  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(false);
+  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(true);
+});

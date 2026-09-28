@@ -19,7 +19,7 @@ jest.mock('@/integrations/mail/sync', () => {
 import { runMailStep } from '@/integrations/mail/sync';
 import { onTaskSaved } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
-import { runAppSync, setSyncInvalidate, useSyncState } from '../appSync';
+import { FOREGROUND_GAP_MS, resetSyncThrottle, runAppSync, setSyncInvalidate, useSyncState } from '../appSync';
 
 test('a run without a bank: rollover, post-processing, alerts, backup; the screens refresh; state goes back to idle', async () => {
   const invalidate = jest.fn();
@@ -27,7 +27,7 @@ test('a run without a bank: rollover, post-processing, alerts, backup; the scree
   const p = runAppSync('open');
   expect(useSyncState.getState().running).toBe(true);
   const s = await p;
-  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'mail', 'postProcess', 'alerts', 'reschedule', 'backup']);
+  expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'mail', 'postProcess', 'stores', 'alerts', 'reschedule', 'backup']);
   expect(s.steps.find((x) => x.name === 'reschedule')?.status).toBe('ok');
   expect(s.steps.every((x) => x.status !== 'error')).toBe(true);
   expect(invalidate).toHaveBeenCalled();
@@ -54,4 +54,15 @@ test('after the sync, the period-close message is narrated in the app\'s languag
 test('the mail step hands each created or changed task to the task alerts', async () => {
   await runAppSync('manual');
   expect(runMailStep).toHaveBeenCalledWith(mockDb, expect.any(Date), expect.objectContaining({ force: true, onTask: onTaskSaved }));
+});
+
+// Performance A: the app's own syncs (open, foreground, background) run at most once per 15 minutes; pull-to-refresh always.
+test('a foreground sync within 15 minutes of the last one does nothing; a manual one runs', async () => {
+  resetSyncThrottle();
+  const first = await runAppSync('foreground');
+  expect(first.steps.length).toBeGreaterThan(0);
+  expect(await runAppSync('foreground')).toMatchObject({ steps: [] });
+  expect(await runAppSync('open')).toMatchObject({ steps: [] });
+  expect((await runAppSync('manual')).steps.length).toBeGreaterThan(0);
+  expect(FOREGROUND_GAP_MS).toBe(15 * 60_000);
 });

@@ -1,5 +1,5 @@
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -34,7 +34,8 @@ const model = (reply: unknown) => (async () => ({ ok: true, status: 200, json: a
 
 async function setup(opts: { check?: boolean } = {}) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'enablebanking', currency: 'EUR' });
   await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j•••@gmail.com', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });

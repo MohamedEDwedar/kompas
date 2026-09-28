@@ -110,6 +110,7 @@ const NOUNS: Record<string, string> = {
   get_liabilities: 'outstanding', get_contracts: 'contracts', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
   compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipt-coverage', get_health_score: 'health',
   simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishlist', log_cash: 'cash', acknowledge_alert: 'notifications',
+  store_spend: 'shops',
 };
 // Mid-sentence nouns start lower case, except a name (Nibud).
 const KEEP_CASE = new Set(['nibud-reference']);

@@ -1,10 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { budgets, categories, cycles } from '@/data/schema';
-import { getSetting } from '@/data/repos/settings';
+import { budgets, categories, cycles, healthScores } from '@/data/schema';
+import { getSettings } from '@/data/repos/today';
+import { categoryActualsMany, loadCycleInputsMany, savingsMovedMany } from '@/data/repos/cycleBatch';
 import { linkRecurringTransactions } from '@/data/repos/planWrite';
-import { categoryActuals, listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
-import { closeCycleRow, ensureCurrentCycle, listClosedCycles, openCyclesEndingBefore } from '@/data/repos/cycles';
+import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
+import { closeCycleRow, ensureCurrentCycle, listClosedCycles } from '@/data/repos/cycles';
 import { median6, type CycleCategoryTotals } from '@/engine/analytics';
 import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
@@ -24,34 +25,59 @@ export function planRollover(open: { id: number; end: string }[], today: string)
 
 // The first piece of the sync orchestrator (Phase 5 moves it into step 1): close every past cycle with its
 // summary, then make sure the current cycle has its row. Idempotent.
-export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ closed: number; currentCycleId: number }> {
-  await linkRecurringTransactions(db);
+// Performance A: the periods to close are read together (cycleBatch.ts: a handful of statements for any number of
+// them — the first sync after a five-year import closes ~60) and the health rows go in with one insert.
+export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ closed: number; currentCycleId: number; linked: number }> {
+  const linked = await linkRecurringTransactions(db);
+  const settings = await getSettings(db, ['householdType', 'payday']);
   // F17: the Nibud references for the owner's household type (cheap and idempotent, so a change applies on next open).
-  await seedReferenceBudgets(db, ((await getSetting<string>(db, 'householdType')) ?? 'single') as HouseholdType);
-  const payday = await getSetting<number>(db, 'payday');
+  await seedReferenceBudgets(db, ((settings.get('householdType') as string | undefined) ?? 'single') as HouseholdType);
+  const payday = (settings.get('payday') as number | undefined) ?? null;
   const salaryDates = await listSalaryDates(db);
   const today = toIso(now);
   // An open row made before there was a payday (a calendar month), or before the payday changed, no longer
   // starts a cycle: drop it rather than summarise the same days twice.
-  if (payday != null) {
-    for (const row of await db.select({ id: cycles.id, start: cycles.startDate }).from(cycles).where(eq(cycles.closed, 0))) {
-      if (cycleContaining(payday, row.start, salaryDates).start !== row.start) await db.delete(cycles).where(eq(cycles.id, row.id));
+  const open = await db.select({ id: cycles.id, start: cycles.startDate, end: cycles.endDate }).from(cycles).where(eq(cycles.closed, 0));
+  const kept = [];
+  for (const row of open) {
+    if (payday != null && cycleContaining(payday, row.start, salaryDates).start !== row.start) await db.delete(cycles).where(eq(cycles.id, row.id));
+    else kept.push(row);
+  }
+  const ids = planRollover(kept, today);
+  if (ids.length) {
+    const byId = new Map(kept.map((r) => [r.id, r]));
+    const toClose = ids.map((id) => ({ id, cycle: cycleContaining(payday, byId.get(id)!.start, salaryDates) }));
+    const periods = toClose.map((c) => c.cycle);
+    const [inputs, actuals, moved, goals, history, known] = await Promise.all([
+      loadCycleInputsMany(db, periods),
+      categoryActualsMany(db, periods),
+      savingsMovedMany(db, periods),
+      listGoals(db),
+      listClosedCycles(db, 6),
+      db.select({ cycleId: healthScores.cycleId }).from(healthScores).where(inArray(healthScores.cycleId, ids)),
+    ]);
+    // §11.8: each period's health reads the six newest closed periods — those closed before this run, and the ones
+    // this run has closed so far (in the order it closes them, as before).
+    const closedSoFar = history.map((c) => ({ start: c.start, summary: c.summary }));
+    const withHealth = new Set(known.map((k) => k.cycleId));
+    const fresh: (typeof healthScores.$inferInsert)[] = [];
+    const at = now.toISOString();
+    for (const [n, { id, cycle }] of toClose.entries()) {
+      const q = cycleQuantities(inputs[n]);
+      const summary = closeCycle(q, cycle, actuals[n], moved[n]);
+      await closeCycleRow(db, id, summary, q.incomeReceivedCents);
+      closedSoFar.push({ start: cycle.start, summary });
+      closedSoFar.sort((x, y) => (x.start < y.start ? 1 : x.start > y.start ? -1 : 0));
+      const health = healthOf(goals, closedSoFar.slice(0, 6), summary);
+      if (withHealth.has(id)) await writeHealth(db, id, health, at);
+      else fresh.push({ cycleId: id, ...health, computedAt: at });
     }
+    if (fresh.length) await db.insert(healthScores).values(fresh);
+    await writeBudgetMedians(db);
   }
-  let closed = 0;
-  for (const id of planRollover(await openCyclesEndingBefore(db, today), today)) {
-    const [row] = await db.select().from(cycles).where(eq(cycles.id, id));
-    const cycle = cycleContaining(payday, row.startDate, salaryDates);
-    const q = cycleQuantities(await loadCycleInputs(db, cycle));
-    const summary = closeCycle(q, cycle, await categoryActuals(db, cycle), await savingsMoved(db, cycle));
-    await closeCycleRow(db, id, summary, q.incomeReceivedCents);
-    await writeHealth(db, id, await healthOf(db, summary), now.toISOString());
-    closed++;
-  }
-  if (closed) await writeBudgetMedians(db);
   const current = cycleFor(payday, now, salaryDates);
-  const { id } = await ensureCurrentCycle(db, current, cycleQuantities(await loadCycleInputs(db, current)).incomeExpectedCents);
-  return { closed, currentCycleId: id };
+  const { id } = await ensureCurrentCycle(db, current, async () => cycleQuantities(await loadCycleInputs(db, current)).incomeExpectedCents);
+  return { closed: ids.length, currentCycleId: id, linked };
 }
 
 // "Jouw mediaan" (Plan → Budgetten, Insights): each budget's median over its last six closed cycles, taken
@@ -66,11 +92,10 @@ async function writeBudgetMedians(db: Db): Promise<void> {
 }
 
 // §11.8 for a cycle just closed: savings moved and discretionary spend from its summary, the Buffer's balance
-// (all goals without one), and the median variable spend of the last six closed cycles.
-async function healthOf(db: Db, summary: CycleSummary) {
-  const goals = await listGoals(db);
+// (all goals without one), and the median variable spend of the last six closed cycles (`lastSix`, newest first).
+function healthOf(goals: Awaited<ReturnType<typeof listGoals>>, lastSix: { summary: CycleSummary | null }[], summary: CycleSummary) {
   const buffer = goals.find((g) => g.isBuffer);
-  const variable = (await listClosedCycles(db, 6)).flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : []));
+  const variable = lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : []));
   return healthFor({
     incomeReceivedCents: summary.income.receivedCents,
     savingsTransfersCents: summary.savings.movedCents,

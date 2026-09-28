@@ -16,6 +16,10 @@ jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
 // Clearing the review flag writes to the database; the hook has its own test (useClearReview.test.tsx).
 jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
+// Winkels Task 7: the store a row's name opens (its own test: src/hooks/__tests__/useStoreLink.test.tsx).
+let mockStoreLink: string | null = '/stores/albert%20heijn';
+const mockUseStoreLink = jest.fn((_o: unknown) => mockStoreLink);
+jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
 const mockSettle = jest.fn(async (_id: number) => undefined);
 const mockDismissPurchase = jest.fn(async (_id: number) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({ useSettlePurchase: () => ({ mutateAsync: mockSettle }), useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }) }));
@@ -150,4 +154,23 @@ test('the screen hands its row to useClearReview, so opening a categorised row c
   const tx = base({ needsReview: true });
   await renderScreen(tx);
   expect(useClearReview).toHaveBeenCalledWith(tx);
+});
+
+test('Winkels: the store name opens the store', async () => {
+  mockStoreLink = '/stores/albert%20heijn';
+  const r = await renderScreen(base());
+  expect(mockUseStoreLink).toHaveBeenLastCalledWith({ key: 'albert heijn', hasDocs: true });
+  fireEvent.press(r.getByText('Albert Heijn'));
+  expect(mockPush).toHaveBeenCalledWith('/stores/albert%20heijn');
+  expect(r.getByRole('link', { name: 'Albert Heijn' })).toBeTruthy();
+});
+
+test('Winkels: a payee that is not a store is plain text', async () => {
+  mockPush.mockClear();
+  mockStoreLink = null;
+  const r = await renderScreen(base({ name: 'J. Jansen', merchantKey: 'iban:NL99BANK0000009876', receiptId: null, hasReceipt: false }));
+  expect(mockUseStoreLink).toHaveBeenLastCalledWith({ key: 'iban:NL99BANK0000009876', hasDocs: false });
+  fireEvent.press(r.getByText('J. Jansen'));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(r.queryByRole('link')).toBeNull();
 });

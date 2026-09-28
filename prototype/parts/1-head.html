@@ -165,6 +165,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .tile{width:var(--size-tile);height:var(--size-tile);border-radius:var(--radius-tile);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--c,var(--color-brand));background:color-mix(in srgb,var(--c,var(--color-brand)) 14%,transparent)}
 .avatar{width:var(--size-avatar);height:var(--size-avatar);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;flex:none;font:600 13px/1 var(--font-family);letter-spacing:.02em;color:color-mix(in srgb,var(--c,var(--color-ink-2)) 70%,var(--color-ink));background:color-mix(in srgb,var(--c,var(--color-ink-2)) 14%,transparent)}
 .avatar.income{color:#fff;background:var(--cat-inkomen)}
+/* Winkels (stores spec §3.1): a store's badge is the tile's 36 px box with the first letter on the category colour. */
+.avatar.store{width:var(--size-tile);height:var(--size-tile);border-radius:var(--radius-tile);font-size:15px}
 
 /* HeroNumber card */
 .hero{display:block;text-align:start;width:100%;margin-top:12px;padding:20px 22px 20px;border-radius:var(--radius-hero);color:#fff;background:linear-gradient(135deg,var(--color-hero-1) 0%,var(--color-hero-2) 100%);position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,63,152,.30),0 2px 6px rgba(30,63,152,.16)}
@@ -409,6 +411,19 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
 .row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
+/* StoreRow: this period's amount at the end, the sources the store has (bank, app, photo, e-mail, pay later) under it. */
+.row .store-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.src-icons{display:inline-flex;gap:4px;color:var(--color-ink-3)}
+.src-icons .i{width:14px;height:14px}
+/* A store row keeps one fixed height (a virtualised list): its meta stays on one line. */
+.row[data-component="StoreRow"] .main .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* StoreFigure: the current month in the store's category colour. StorePurchaseRow: a refund comes back in `fine`, as incoming amounts. */
+.bars12.store i.cur{background:var(--c)}
+/* A button that waits for input (Save on an empty name, Split with nothing ticked). */
+.btn:disabled{opacity:.45;pointer-events:none}
+/* A row that is ticked (Sheet/StoreSplit): the check at its end, as a picked category. */
+.row[role="checkbox"] .tick{visibility:hidden}
+.row[role="checkbox"][aria-checked="true"] .tick{visibility:visible}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 8px}
 .day-head:first-child{padding-top:8px}
 

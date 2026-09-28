@@ -43,7 +43,7 @@ function TelegramScreen() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const [notifyOn, setNotifyOn] = useState(true);
   const [commandsOn, setCommandsOn] = useState(true);
 

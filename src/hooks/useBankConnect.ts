@@ -8,6 +8,8 @@ import type { EbClient } from '@/integrations/bank/enableBanking';
 import { getClock } from '@/lib/clock';
 import { runAppSync } from '@/services/sync/appSync';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
+import { invalidate } from './queryKeys';
 
 // Phase 5: the owner's side of the bank connection — the application on this phone, the consent in the
 // browser (kompas://bank/callback brings the owner back to app/bank/callback.tsx), renew, disconnect and
@@ -22,12 +24,12 @@ async function needClient(): Promise<EbClient> {
 
 export function useBankApp() {
   const demo = useSession((s) => s.demo);
-  return useQuery({ queryKey: ['bankApp'], queryFn: hasApplication, enabled: !demo });
+  return useQuery({ queryKey: [qk.bankApp], queryFn: hasApplication, enabled: !demo });
 }
 
 export function useBankActions() {
   const client = useQueryClient();
-  const done = () => client.invalidateQueries();
+  const done = () => invalidate(client, 'bank');
   return {
     save: async (applicationId: string, privateKeyPem: string) => {
       await saveApplication({ applicationId, privateKeyPem }, { fetch: (...a) => fetch(...a), now });

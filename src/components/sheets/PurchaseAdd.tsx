@@ -25,7 +25,8 @@ const CATEGORY_OPTIONS = ['kleding', 'overig', 'boodschappen'] as const;
 export function PurchaseAdd() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   // Demo: the prototype's toast. Outside demo (Phase 4) the purchase is stored (it counts as spend today).
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

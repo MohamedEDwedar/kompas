@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct } from '@/data/repos/products';
 import { receiptItems, receipts, corrections } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
@@ -15,7 +15,7 @@ const offline = (async () => { throw new Error('offline'); }) as unknown as type
 
 async function setup(names: string[]) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setTaskConfig(db, 'itemKinds', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   const fruit = (await subcategoryByName(db, 'boodschappen', 'Fruit'))!;
   await upsertAlias(db, 'bananen', await upsertProduct(db, 'banaan', fruit, 'kg'), 'Lidl', 'llm');

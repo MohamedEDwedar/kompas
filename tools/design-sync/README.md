@@ -5,13 +5,13 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 | Artefact | Generated from | Consumed by | Guard |
 |---|---|---|---|
 | `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
-| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; a name that reads the same in every language is exempt) |
+| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; only a name on the prototype's `BRANDS` list in `9-i18n.html` whose entries read as the English is exempt) |
 | `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than its default threshold — 2 % for en/nl and EN-only sheets, 4 % for ar — or `KOMPAS_DIFF` when set (see "Tuning KOMPAS_DIFF" below) |
 
 ## Regenerate after a prototype change
 1. `python prototype/build.py`
 2. `node tools/design-sync/extract.mjs` → rewrites `design/tokens.json`, `design/strings.json`, `design/screens.json` from the prototype parts (no browser needed).
-3. `node tools/design-sync/capture-run.mjs` → serves `prototype/` on 127.0.0.1:8765 (`python -m http.server`), launches the repo's own Playwright Chromium at `deviceScaleFactor: 1` and runs `capture.mjs`. Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, five dark screens under `en-dark/` — 218 files, each clipped to exactly 412 × 915 from the `#phone` bounding box. Run `npx playwright install chromium` once beforehand.
+3. `node tools/design-sync/capture-run.mjs` → serves `prototype/` on 127.0.0.1:8765 (`python -m http.server`), launches the repo's own Playwright Chromium at `deviceScaleFactor: 1` and runs `capture.mjs`. Output: `design/reference/{en,nl,ar}/<id>.png`, sheets and dialogs under `en/`, the dark screens `capture.mjs` lists under `en-dark/` (the visual test does not compare them; check them by eye or with `?theme=dark`), each clipped to exactly 412 × 915 from the `#phone` bounding box. Run `npx playwright install chromium` once beforehand.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. `node tools/design-sync/gen-icons.mjs` → rewrites `src/components/icons.gen.ts` from the `<symbol id="i-…">` elements in `prototype/parts/2-shell.html`.
 6. Commit `design/`, `theme/`, `i18n/` together with the prototype change.

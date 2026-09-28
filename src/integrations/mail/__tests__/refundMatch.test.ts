@@ -1,5 +1,5 @@
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { getPurchase, insertPurchase, type PurchaseInput } from '@/data/repos/purchases';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { alerts, llmCalls } from '@/data/schema';
@@ -21,7 +21,8 @@ const refund = (o: Partial<Extraction> = {}): Extraction => ({ kind: 'refund', m
 
 async function setup(opts: { check?: boolean } = {}) {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   if (opts.check !== false) await setSetting(db, 'mailTriage', true);
   const purchase = (o: Partial<PurchaseInput>) => insertPurchase(db, {
     source: 'mail', merchant: 'Zalando', merchantKey: 'name:ZALANDO', orderId: null, purchasedAt: '2026-09-03', totalCents: 8995,

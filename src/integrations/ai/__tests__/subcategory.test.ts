@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { subcategoryByName } from '@/data/repos/products';
 import { llmCalls, merchantRules, subcategories, transactions } from '@/data/schema';
@@ -20,7 +20,8 @@ beforeEach(() => { mockKey = 'ts-key'; });
 const HAVEN = { key: 'name:RESTAURANT DE HAVEN', name: 'Restaurant De Haven', desc: 'BEA, Betaalpas RESTAURANT DE HAVEN,PAS1', cents: -6400 };
 async function bankDb(ms: (typeof HAVEN)[]): Promise<Db> {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
+  await seedTestRules(db);
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   await insertTransactions(db, ms.map((m, i) => ({ accountId: acc, bookingDate: '2026-09-01', amountCents: m.cents, currency: 'EUR', descriptionRaw: m.desc, merchantKey: m.key, displayName: m.name, source: 'camt' as const, dedupeHash: `h${i}`, needsReview: 0, createdAt: 't' })));
   return db;

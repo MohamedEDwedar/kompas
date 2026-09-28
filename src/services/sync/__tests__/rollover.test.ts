@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { categories, commitments, cycles, incomeSources, referenceBudgets, transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { setSetting } from '@/data/repos/settings';
@@ -18,7 +18,7 @@ test('planRollover closes every open cycle that ended before today', () => {
 
 async function twoCycles() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const cat = async (key: string) => (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key)))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR', balanceCents: 181240, balanceAsOf: '2026-09-12' });
   await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 245000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1, merchantKey: 'iban:NL01' });
@@ -67,7 +67,7 @@ test('rollover closes the past cycle with a summary once, and keeps one row for 
   expect(closed).toMatchObject({ start: '2026-07-24', end: '2026-08-21' });
   expect(closed.summary).toMatchObject({ income: { receivedCents: 245000 }, fixed: { dueCents: 115000, paidCents: 115000 } });
   expect(closed.summary!.variable.byCategory.find((c) => c.key === 'boodschappen')?.spentCents ?? 6000).toBe(6000);
-  expect(await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'))).toEqual({ closed: 0, currentCycleId: r.currentCycleId });
+  expect(await rolloverCyclesIfNeeded(db, new Date('2026-09-13T12:00:00+02:00'))).toEqual({ closed: 0, currentCycleId: r.currentCycleId, linked: 0 });
   expect((await db.select().from(cycles)).map((c) => [c.startDate, c.closed])).toEqual([['2026-07-24', 1], ['2026-08-22', 0]]);
   expect(await db.select().from(referenceBudgets)).toHaveLength(4); // F17 seeded for the default household
 });

@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
-import { List } from '@/components/List';
+import { ListSlice } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { EmptyState } from '@/components/EmptyState';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useTasks, type TaskChip, type TaskGroupKey, type TaskView } from '@/hooks/useTasks';
+import { useDoneTasks, useTasks, type TaskChip, type TaskGroupKey, type TaskView } from '@/hooks/useTasks';
 import { useTriageSettings } from '@/hooks/useTriageSettings';
 import { t } from '@/i18n';
 import { tasksDone } from '@/i18n/compose';
@@ -23,6 +23,23 @@ const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'is-this
 // Plain chips (`.chip.sm`): the status colours mean budget status only (AGENTS.md §3), so Urgent is not `tight`.
 const chipsOf = (v: TaskView, lang: Lang) => v.chips.map((c) => ({ label: t(CHIP_LABEL[c], lang) }));
 
+interface TodoSection { key: TaskGroupKey | 'done'; data: TaskView[]; first: boolean }
+// The rows mounted before the first layout (Performance A: the list, the done group included, is virtualised).
+const FIRST_RENDER = 20;
+
+const TaskRow = memo(function TaskRow({ v, index, count, onOpen }: { v: TaskView; index: number; count: number; onOpen?: (v: TaskView) => void }) {
+  const lang = useSession((s) => s.lang);
+  const { color } = useTheme();
+  const tile = { icon: v.kind === 'appointment' ? ('calendar' as const) : ('flag' as const), color: color.brand };
+  return (
+    <ListSlice index={index} count={count}>
+      {onOpen
+        ? <ListRow two chevron tile={tile} title={v.title} sub={v.meta} chips={chipsOf(v, lang)} onPress={() => onOpen(v)} />
+        : <ListRow two tile={tile} title={v.title} sub={v.meta} />}
+    </ListSlice>
+  );
+});
+
 export function Todo() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -32,51 +49,65 @@ export function Todo() {
   const data = useTasks();
   const triage = useTriageSettings();
   const [doneOpen, setDoneOpen] = useState(false);
+  const doneList = useDoneTasks(doneOpen && state !== 'empty');
 
   const empty = state === 'empty' || (data != null && data.groups.length === 0);
   const groups = state === 'empty' ? [] : data?.groups ?? [];
-  const done = state === 'empty' ? [] : data?.done ?? [];
-  const tile = (v: TaskView) => ({ icon: v.kind === 'appointment' ? ('calendar' as const) : ('flag' as const), color: color.brand });
+  const doneCount = state === 'empty' ? 0 : data?.doneCount ?? 0;
+  const doneRows = doneList.data ?? data?.done ?? [];
+
+  const sections = useMemo<TodoSection[]>(() => [
+    ...groups.map((g, i): TodoSection => ({ key: g.key, data: g.rows, first: i === 0 })),
+    ...(doneCount > 0 ? [{ key: 'done' as const, data: doneOpen ? doneRows : [], first: groups.length === 0 && !empty }] : []),
+  ], [groups, doneCount, doneOpen, doneRows, empty]);
+
+  const openTask = useCallback((v: TaskView) => openSheet('task', { task: v }), [openSheet]);
+  const renderItem = useCallback<SectionListRenderItem<TaskView, TodoSection>>(({ item, index, section }) => (
+    <TaskRow v={item} index={index} count={section.data.length} onOpen={section.key === 'done' ? undefined : openTask} />
+  ), [openTask]);
+  // prototype: the first section-header has its own inline margin-top:20px, like the Inbox.
+  const renderSectionHeader = useCallback(({ section }: { section: TodoSection }) => (section.key === 'done' ? (
+    <SectionHeader
+      title={tasksDone(doneCount, lang)}
+      marginTop={section.first ? 20 : undefined}
+      link={{ label: t(doneOpen ? 'hide' : 'show', lang), onPress: () => setDoneOpen((o) => !o) }}
+    />
+  ) : (
+    <SectionHeader title={t(GROUP_TITLE[section.key], lang)} marginTop={section.first ? 20 : undefined} />
+  )), [doneCount, doneOpen, lang]);
 
   return (
     <View testID={state === 'empty' ? 'screen-todo-empty' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('to-do', lang)}</Txt>
-        {empty && (
-          <EmptyState
-            icon="todo"
-            text={t('nothing-to-do-yet', lang)}
-            screen
-            action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/ai') }}
-          />
-        )}
-        {groups.map((g, i) => (
-          <View key={g.key}>
-            {/* prototype: the first section-header has its own inline margin-top:20px, like the Inbox. */}
-            <SectionHeader title={t(GROUP_TITLE[g.key], lang)} marginTop={i === 0 ? 20 : undefined} />
-            <List card>
-              {g.rows.map((v) => (
-                <ListRow key={v.id} two chevron tile={tile(v)} title={v.title} sub={v.meta} chips={chipsOf(v, lang)} onPress={() => openSheet('task', { task: v })} />
-              ))}
-            </List>
-          </View>
-        ))}
-        {done.length > 0 && (
+      <SectionList<TaskView, TodoSection>
+        testID="todo-list"
+        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={(
           <>
-            <SectionHeader
-              title={tasksDone(done.length, lang)}
-              marginTop={groups.length === 0 && !empty ? 20 : undefined}
-              link={{ label: t(doneOpen ? 'hide' : 'show', lang), onPress: () => setDoneOpen((o) => !o) }}
-            />
-            {doneOpen && (
-              <List card>
-                {done.map((v) => <ListRow key={v.id} two tile={tile(v)} title={v.title} sub={v.meta} />)}
-              </List>
+            <Txt style="title" textStyle={{ marginTop: 4 }}>{t('to-do', lang)}</Txt>
+            {empty && (
+              <EmptyState
+                icon="todo"
+                text={t('nothing-to-do-yet', lang)}
+                screen
+                action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/ai') }}
+              />
             )}
           </>
         )}
-      </ScrollView>
+        sections={sections}
+        keyExtractor={keyOf}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        initialNumToRender={FIRST_RENDER}
+        maxToRenderPerBatch={FIRST_RENDER}
+        windowSize={11}
+        onEndReached={doneOpen ? doneList.fetchNextPage : undefined}
+        onEndReachedThreshold={1}
+      />
     </View>
   );
 }
+
+const keyOf = (v: TaskView) => String(v.id);

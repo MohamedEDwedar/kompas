@@ -33,7 +33,8 @@ export function LinkReceipt({ aroundDay: aroundProp, days = 3, transactionId, ar
   const demo = useSession((s) => s.demo);
   const aroundDay = aroundProp ?? (demo ? '24 Aug' : null);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   // Demo (and the bare sheet): the prototype's toast; from a real transaction the link is stored first.
   const showToast = useActionToast();
   const real = !demo && transactionId != null;

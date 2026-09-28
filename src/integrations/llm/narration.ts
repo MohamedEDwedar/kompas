@@ -24,7 +24,7 @@ import { passesToneGuard } from './toneGuard';
 // and may only restate it. Prose quoting an amount the input lacks, or longer than 8 sentences, is dropped and
 // the screen keeps its own table of numbers.
 // v2 (English first): the amount example is in the owner's own notation, from the formatter.
-export const NARRATION_PROMPT_VERSION = 'narration@v2';
+export const NARRATION_PROMPT_VERSION = 'narration@v3';
 const MAX_SENTENCES = 8;
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
 export type NarrationLlm = (messages: ChatMessage[]) => Promise<string>;

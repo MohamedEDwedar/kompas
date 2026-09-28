@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { goals, incomeSources } from '@/data/schema';
 import { upsertCandidates } from '@/data/repos/planWrite';
 import { listCandidates } from '@/data/repos/candidates';
@@ -23,16 +23,23 @@ const cand = { kind: 'commitment' as const, merchantKey: 'name:ZIGGO', displayNa
 
 beforeEach(async () => {
   mockDb = makeTestDb().db;
-  await seedTaxonomyAndRules(mockDb);
+  await seedTaxonomy(mockDb);
 });
 
-test('confirm, dismiss and confirm-all write through the repo and refresh every screen', async () => {
+// Performance A: a plan write refreshes the queries that read the plan or its transactions — Today, Plan, the lists —
+// and leaves the rest (Chat, Diagnostics, the settings) cached.
+const rootsOf = (spy: jest.SpyInstance) => new Set(spy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey[0]));
+test('confirm, dismiss and confirm-all write through the repo and refresh the screens that show the plan', async () => {
   await upsertCandidates(mockDb, [cand, { ...cand, merchantKey: 'name:DISNEY', displayName: 'Disney+' }, { ...cand, merchantKey: 'name:ODIDO', displayName: 'Odido' }], new Set());
   const [a, b] = await listCandidates(mockDb, false);
   const { invalidate, wrapper } = setup();
   const confirm = (await renderHook(() => useConfirmCandidate(), { wrapper })).result;
   await act(() => confirm.current.mutateAsync({ kind: 'commitment', id: a.id, patch: { amountCents: 5000 } }));
-  expect(invalidate).toHaveBeenCalledTimes(1);
+  const roots = rootsOf(invalidate);
+  for (const r of ['today', 'plan', 'fixed', 'confirmQueue', 'transactions', 'budgets']) expect(roots).toContain(r);
+  for (const r of ['chat', 'diagnostics', 'settingsSnapshot', 'backups', 'tasks']) expect(roots).not.toContain(r);
+  expect(invalidate.mock.calls.every((c) => c[0] && (c[0] as { queryKey?: unknown[] }).queryKey)).toBe(true); // never all
+  const perWrite = invalidate.mock.calls.length;
   const dismiss = (await renderHook(() => useDismissCandidate(), { wrapper })).result;
   await act(() => dismiss.current.mutateAsync({ kind: 'commitment', id: b.id }));
   const all = (await renderHook(() => useConfirmAllSure(), { wrapper })).result;
@@ -40,7 +47,7 @@ test('confirm, dismiss and confirm-all write through the repo and refresh every 
   await act(async () => { n = await all.current.mutateAsync(); });
   expect(n).toBe(1);
   expect(await listCandidates(mockDb, false)).toEqual([]);
-  expect(invalidate).toHaveBeenCalledTimes(3);
+  expect(invalidate).toHaveBeenCalledTimes(3 * perWrite);
 });
 
 test('saveIncome with makePrimary creates the Buffer; saveGoal stores a goal', async () => {

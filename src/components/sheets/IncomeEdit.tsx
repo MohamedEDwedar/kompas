@@ -35,7 +35,8 @@ const CADENCE_OF = ['monthly', 'monthly', 'yearly'] as const;
 export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveIncome();
   const { data: model } = useToday();

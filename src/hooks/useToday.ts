@@ -1,18 +1,15 @@
 import { Platform } from 'react-native';
 import { listConnections } from '@/data/repos/bankConnections';
 import { reviewDue } from '@/engine/review';
-import { reviewInputFor } from '@/data/repos/review';
-import { saveNudgeFor } from '@/data/repos/payday';
 import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { countCommitmentsToConfirm, fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
-import { listSalaryDates, loadCycleInputs } from '@/data/repos/engineInputs';
-import { countReceiptsToConfirm, firstReceiptToConfirm } from '@/data/repos/receipts';
-import { getSetting } from '@/data/repos/settings';
-import { planTotals } from '@/data/repos/plan';
-import { firstImportedAt, listTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { loadCycleInputs } from '@/data/repos/engineInputs';
+import { dailySpend, firstImportAt, getSettings, salaryDates, todayCounts } from '@/data/repos/today';
+import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
+import { paydayNudge } from '@/engine/payday';
 import { listCandidates } from '@/data/repos/candidates';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
@@ -27,9 +24,11 @@ import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
 import { analyticsFor } from '@/data/repos/analytics';
-import { listLiabilityPurchases } from '@/data/repos/liabilities';
+import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
+import { qk } from './queryKeys';
 import { dailySpendCents } from '@/engine/daily';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface BannerModel {
   tone: 'info' | 'tight' | 'over' | 'brand';
@@ -333,15 +332,100 @@ async function foundMainIncome(db: Db): Promise<{ cents: number; day: number } |
   return c ? { cents: c.amountCents, day: c.day } : null;
 }
 
-// Banner 6's input: backups are phone-only (§5.29), and the demo shows the prototype's banners instead.
-async function backupBannerInput(db: Db, now: Date): Promise<TodayInput['backup']> {
-  const [folder, passphraseSet, dismissed, since] = await Promise.all([
-    getSetting<string>(db, 'backup.folderUri'),
-    getSetting<boolean>(db, 'backup.passphraseSet'),
-    getSetting<boolean>(db, 'backupBannerDismissed'),
-    firstImportedAt(db),
+// Performance A: the settings Today reads, in one statement.
+const SETTING_KEYS = ['payday', 'lastSyncAt', 'bankBannerDismissed', 'backup.folderUri', 'backup.passphraseSet', 'backupBannerDismissed', 'review.completedWeek', 'paydayBannerDismissed', 'householdType', 'firstImportAt'] as const;
+
+/**
+ * Today's model from the database. Performance A: a dozen statements (it was 52) — the settings in one `IN`, the
+ * cycle's figures once (loadCycleInputs, whose sums the hero, the explain sheet and the plan totals share), the budgets
+ * with their spend in one, the counts in one, the day bars as one GROUP BY, only the open pay-later purchases.
+ */
+export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolean; state: string | null }): Promise<TodayModel> {
+  const { now, lang, demo, state } = o;
+  const settings = await getSettings(db, SETTING_KEYS);
+  const get = <T,>(k: (typeof SETTING_KEYS)[number]) => (settings.get(k) ?? null) as T | null;
+  const payday = get<number>('payday');
+  // Real data (Phase 3): the cycle snaps to the salary's actual date, and the income and fixed costs come from the
+  // engine — confirmed fixed costs only, each in the cycle it is due. The demo keeps its fixture.
+  const dates = demo ? undefined : await salaryDates(db);
+  const cycle = payday != null ? cycleFor(payday, now, dates) : null;
+  const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
+  const q = !demo && inputs ? cycleQuantities(inputs) : null;
+
+  const [accounts, budgets, counts, latest, liabilityParts] = await Promise.all([
+    listAccounts(db),
+    cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end, get<string>('householdType')) : Promise.resolve([]),
+    todayCounts(db, cycle),
+    listRecentTransactions(db, 2),
+    // The bug the audit found: this read every purchase ever made, so the bar drew one segment per paid-off one too.
+    demo ? Promise.resolve(TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),
   ]);
-  return { set: !!folder && !!passphraseSet, days: since ? Math.floor((now.getTime() - Date.parse(since)) / 86_400_000) : 0, dismissed: !!dismissed };
+
+  // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the sum is invariant
+  // to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden" shows this total with no payday set
+  // at all). Only `next`'s occurrence math needs a real cycle, and nothing renders `next` when there is no cycle, so a
+  // same-day window is a safe placeholder. With the engine's quantities (real data in a cycle) it is not needed.
+  const fixedView: FixedDueAndPaid = q
+    ? { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: q.remaining[0] ? { label: q.remaining[0].label, date: q.remaining[0].dueDate, amountCents: q.remaining[0].amountCents } : null }
+    : await fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now));
+  const incomeCents = q ? q.incomeExpectedCents : inputs?.receivedIncomeCents ?? 0;
+  const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
+  const balance = inBudget.length
+    ? {
+        cents: inBudget.reduce((a, x) => a + (x.balanceCents ?? 0), 0),
+        asOf: inBudget.reduce<string | null>((min, x) => (x.balanceAsOf && (!min || x.balanceAsOf < min) ? x.balanceAsOf : min), null) ?? '',
+        accounts: inBudget.length,
+      }
+    : null;
+  // Banner 6's input: backups are phone-only (§5.29), and the demo shows the prototype's banners instead.
+  const since = demo || Platform.OS === 'web' ? null : await firstImportAt(db, get<string>('firstImportAt'));
+  const backup = demo || Platform.OS === 'web' ? null : {
+    set: !!get<string>('backup.folderUri') && !!get<boolean>('backup.passphraseSet'),
+    days: since ? Math.floor((now.getTime() - Date.parse(since)) / 86_400_000) : 0,
+    dismissed: !!get<boolean>('backupBannerDismissed'),
+  };
+  // Phase 6b (§15.2): the payday banner — the main income's credit in this cycle (newest first in `dates`), the Buffer
+  // goal and what already moved to the owner's savings accounts.
+  const saveNudge = !demo && cycle ? paydayNudge({
+    today: amsterdamDay(now),
+    cycleStart: cycle.start,
+    salaryDate: dates?.find((d) => d >= cycle.start && d <= cycle.end) ?? null,
+    goal: counts.buffer,
+    movedCents: counts.buffer ? counts.savingsMovedCents : 0,
+    dismissedFor: get<string>('paydayBannerDismissed'),
+    payday,
+  }) : null;
+
+  return buildToday({
+    now,
+    lang,
+    state,
+    payday,
+    cycle,
+    incomeCents,
+    fixed: fixedView,
+    budgets,
+    provisionsCents: counts.provisionsCents,
+    savingsCents: counts.savingsCents,
+    liabilitiesCents: counts.liabilitiesCents,
+    balance,
+    toConfirm: { fixed: counts.commitmentsToConfirm, receipts: counts.receiptsToConfirm, receiptId: counts.firstReceiptId },
+    latest,
+    lastSyncAt: get<string>('lastSyncAt'),
+    bankBannerDismissed: !!get<boolean>('bankBannerDismissed'),
+    backup,
+    demo,
+    foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
+    saveNudge,
+    // First-run checklist (§5.1): the bank step is done once a connection exists.
+    bankConnected: !demo && latest.length === 0 ? (await listConnections(db, now)).find((c) => c.status !== 'revoked')?.aspspName ?? null : null,
+    reviewDue: !demo && reviewDue(amsterdamDay(now), get<string>('review.completedWeek')) ? { todo: counts.needsReviewTx } : null,
+    // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the days from the
+    // cycle's transactions and has no balance history yet.
+    dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, toIso(now), budgets.map((b) => b.key)) : [],
+    balanceSeries: analyticsFor(demo).balance7,
+    liabilityParts,
+  });
 }
 
 export function useToday() {
@@ -349,79 +433,8 @@ export function useToday() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
-
   return useQuery({
-    queryKey: ['today', demo, state, lang],
-    queryFn: async (): Promise<TodayModel> => {
-      const db = getDb();
-      const payday = await getSetting<number>(db, 'payday');
-      // Real data (Phase 3): the cycle snaps to the salary's actual date, and the income and fixed costs come
-      // from the engine — confirmed fixed costs only, each in the cycle it is due. The demo keeps its fixture.
-      const salaryDates = demo ? undefined : await listSalaryDates(db);
-      const cycle = payday != null ? cycleFor(payday, now, salaryDates) : null;
-      const q = !demo && cycle ? cycleQuantities(await loadCycleInputs(db, cycle)) : null;
-
-      // Found/due fixed-cost totals (dueCents + paidCents) don't need a cycle window to be correct — the
-      // sum is invariant to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden"
-      // shows this total with no payday set at all). Only `next`'s occurrence math needs a real cycle, and
-      // nothing renders `next` when there is no cycle, so a same-day window is a safe placeholder.
-      const [accounts, budgets, fixed, plan, lastSyncAt, toConfirmFixed, toConfirmReceipts, cycleTx, latest, receiptId, liabilityPurchases] = await Promise.all([
-        listAccounts(db),
-        cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end) : Promise.resolve([]),
-        fixedDueAndPaid(db, cycle?.start ?? toIso(now), cycle?.end ?? toIso(now)),
-        planTotals(db),
-        getSetting<string>(db, 'lastSyncAt'),
-        countCommitmentsToConfirm(db),
-        countReceiptsToConfirm(db),
-        cycle ? listTransactions(db, { cycleStart: cycle.start, cycleEnd: cycle.end }) : Promise.resolve([]),
-        listTransactions(db, { limit: 2 }),
-        firstReceiptToConfirm(db),
-        demo ? Promise.resolve([]) : listLiabilityPurchases(db, false),
-      ]);
-
-      const incomeCents = q ? q.incomeExpectedCents : cycleTx.filter((r) => r.incomeSourceId != null).reduce((a, r) => a + r.amountCents, 0);
-      const fixedView: FixedDueAndPaid = q
-        ? { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: q.remaining[0] ? { label: q.remaining[0].label, date: q.remaining[0].dueDate, amountCents: q.remaining[0].amountCents } : null }
-        : fixed;
-      const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
-      const balance = inBudget.length
-        ? {
-            cents: inBudget.reduce((a, x) => a + (x.balanceCents ?? 0), 0),
-            asOf: inBudget.reduce<string | null>((min, x) => (x.balanceAsOf && (!min || x.balanceAsOf < min) ? x.balanceAsOf : min), null) ?? '',
-            accounts: inBudget.length,
-          }
-        : null;
-
-      return buildToday({
-        now,
-        lang,
-        state,
-        payday,
-        cycle,
-        incomeCents,
-        fixed: fixedView,
-        budgets,
-        provisionsCents: plan.provisionsMonthlyCents,
-        savingsCents: plan.savingsMonthlyCents,
-        liabilitiesCents: plan.liabilitiesOutstandingCents,
-        balance,
-        toConfirm: { fixed: toConfirmFixed, receipts: toConfirmReceipts, receiptId },
-        latest,
-        lastSyncAt,
-        bankBannerDismissed: !!(await getSetting<boolean>(db, 'bankBannerDismissed')),
-        backup: demo || Platform.OS === 'web' ? null : await backupBannerInput(db, now),
-        demo,
-        foundIncome: !demo && payday == null ? await foundMainIncome(db) : null,
-        saveNudge: !demo && cycle ? await saveNudgeFor(db, cycle, now, payday) : null,
-        // First-run checklist (§5.1): the bank step is done once a connection exists.
-        bankConnected: !demo && latest.length === 0 ? (await listConnections(db, now)).find((c) => c.status !== 'revoked')?.aspspName ?? null : null,
-        reviewDue: !demo && reviewDue(amsterdamDay(now), (await getSetting<string>(db, 'review.completedWeek')) ?? null) ? { todo: (await reviewInputFor(db, now)).housekeeping.needsReviewTx } : null,
-        // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the
-        // days from the cycle's transactions and has no balance history yet.
-        dailyCents: demo ? analyticsFor(true).daily : cycle ? dailySpendCents(cycleTx, cycle.start, toIso(now), new Set(budgets.map((b) => b.key))) : [],
-        balanceSeries: analyticsFor(demo).balance7,
-        liabilityParts: demo ? TODAY_LIABILITY_PARTS : liabilityPurchases.map((p) => ({ name: p.name, cents: Math.abs(p.amountCents) })),
-      });
-    },
+    queryKey: [qk.today, demo, state, lang], meta: FORMATTED,
+    queryFn: (): Promise<TodayModel> => loadToday(getDb(), { now, lang, demo, state }),
   });
 }

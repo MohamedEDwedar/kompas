@@ -1,4 +1,5 @@
 import { t, tr } from '@/i18n';
+import months from '@i18n/months.json';
 import type { Lang, Digits } from '@/state/session';
 import { toDigits } from './format';
 import { currentDigits } from './money';
@@ -25,8 +26,14 @@ export function rawMonthYear(iso: string, monthsBack = 0): string {
 }
 // A day in the language's own words and digits: "24 Sep" / "24 sep" / "٢٤ سبتمبر" (year: "24 Sep 2026" /
 // "24 sep 2026" / "٢٤ سبتمبر ٢٠٢٦"). formatDay(iso, 'en') is also the English source label a composer puts in its sentence.
+// Built straight from the months table (i18n/months.json, the prototype's NL_MONTHS / AR_MONTHS) and the digits: it reads
+// as tr() of the English label did, without a pass over every pattern rule for each row (review M2, AGENTS.md §7).
+const MONTHS = months as Record<'nl' | 'ar', Record<string, string>>;
 export function formatDay(iso: string, lang: Lang, o: { year?: boolean; digits?: Digits } = {}): string {
-  return tr(o.year ? `${rawDayMonth(iso)} ${iso.slice(0, 4)}` : rawDayMonth(iso), lang, o.digits);
+  const [y, m, d] = iso.split('-');
+  const abbr = MONTH_ABBR[Number(m) - 1];
+  const label = `${Number(d)} ${lang === 'en' ? abbr : MONTHS[lang][abbr]}${o.year ? ` ${y}` : ''}`;
+  return lang === 'en' ? label : toDigits(label, o.digits ?? currentDigits(lang));
 }
 // A month's full name in the language ("June" / "juni" / "يونيو"), month 1–12.
 const MONTH_IDS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'] as const;
@@ -50,8 +57,8 @@ export function formatDayWithWeekday(iso: string, lang: Lang, digits?: Digits): 
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
 export function relativeDay(iso: string, now: Date, lang: Lang, today: string = toIso(now)): string {
-  if (iso === today) return tr('today', lang);
-  if (iso === addDays(today, -1)) return tr('yesterday', lang);
+  if (iso === today) return t('today-2', lang); // "today" (lower case; the id "today" is the tab's "Today")
+  if (iso === addDays(today, -1)) return t('yesterday', lang);
   return formatDay(iso, lang);
 }
 // "14:02" in the language's digits ("١٤:٠٢" in Arabic unless Latin is chosen), the Europe/Amsterdam wall-clock time

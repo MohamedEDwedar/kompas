@@ -14,18 +14,11 @@ export interface PlanTotals {
 }
 
 export async function planTotals(db: Db): Promise<PlanTotals> {
-  const [provisionsRow] = await db
-    .select({ v: sql<number>`coalesce(sum(${provisions.monthlySetAsideCents}), 0)`.mapWith(Number) })
-    .from(provisions)
-    .where(eq(provisions.active, 1));
-  const [savingsRow] = await db
-    .select({ v: sql<number>`coalesce(sum(${goals.monthlyContributionCents}), 0)`.mapWith(Number) })
-    .from(goals)
-    .where(eq(goals.active, 1));
-  const [liabilitiesRow] = await db
-    .select({ v: sql<number>`coalesce(sum(${liabilities.currentBalanceCents}), 0)`.mapWith(Number) })
-    .from(liabilities)
-    .where(eq(liabilities.active, 1));
+  // Performance A: the three sums in one statement (it was three).
+  const [sums] = await db.values<[number, number, number]>(sql`select
+    (select coalesce(sum(${provisions.monthlySetAsideCents}), 0) from ${provisions} where ${provisions.active} = 1),
+    (select coalesce(sum(${goals.monthlyContributionCents}), 0) from ${goals} where ${goals.active} = 1),
+    (select coalesce(sum(${liabilities.currentBalanceCents}), 0) from ${liabilities} where ${liabilities.active} = 1)`);
 
   const [b] = await db
     .select({
@@ -42,9 +35,9 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
     .limit(1);
 
   return {
-    provisionsMonthlyCents: provisionsRow?.v ?? 0,
-    savingsMonthlyCents: savingsRow?.v ?? 0,
-    liabilitiesOutstandingCents: liabilitiesRow?.v ?? 0,
+    provisionsMonthlyCents: Number(sums?.[0] ?? 0),
+    savingsMonthlyCents: Number(sums?.[1] ?? 0),
+    liabilitiesOutstandingCents: Number(sums?.[2] ?? 0),
     buffer: b ? { targetCents: b.targetCents, savedCents: savedCentsOf(b), monthlyCents: b.monthlyContributionCents } : null,
   };
 }

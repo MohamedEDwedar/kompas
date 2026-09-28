@@ -10,6 +10,7 @@ import { classifierKey, classifierKeyRefused, classify, ClassifierAuthError, for
 import { getClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { TRIAGE_BACKLOG_DAYS } from '@/integrations/mail/triageQuestions';
+import { qk } from './queryKeys';
 
 export type TriageTestResult = 'ok' | 'auth' | 'network';
 
@@ -74,7 +75,7 @@ export interface TriageSettings {
   test(): Promise<TriageTestResult>;
 }
 
-const QUERY_KEY = ['triage-settings'];
+const QUERY_KEY = [qk.triageSettings];
 interface TriageState { hasKey: boolean; masked: string | null; enabled: boolean; refused: boolean }
 const NONE: TriageState = { hasKey: false, masked: null, enabled: false, refused: false };
 

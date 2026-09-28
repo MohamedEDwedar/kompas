@@ -1,10 +1,9 @@
 import { act, render, fireEvent } from '@testing-library/react-native';
-import { sliceGroups, Transactions, groupByDay, filterRows } from '../Transactions';
+import { Transactions, groupByDay, SEARCH_DEBOUNCE_MS } from '../Transactions';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { accounts, transactions } from '@/data/schema';
-import { listTransactions } from '@/data/repos/transactions';
-import { mapTxRow } from '@/hooks/useTransactions';
-import { useTransactions } from '@/hooks/useTransactions';
+import { listTransactionsPage } from '@/data/repos/transactions';
+import { useTransactions, type TransactionFilters } from '@/hooks/useTransactions';
 import { useSession } from '@/state/session';
 import { useToday } from '@/hooks/useToday';
 import type { TxRowModel } from '@/components/TransactionRow';
@@ -47,9 +46,29 @@ const ROWS: TxRowModel[] = [
   row({ id: 4, name: 'Werkgever B.V.', searchHaystack: 'werkgever b.v. sepa salarisbetaling · werkgever b.v.', dateLabel: '24 Aug', amountCents: 330000, income: true, categoryKey: 'inkomen' }),
 ];
 
+// Performance A: the hook filters in SQL; the mock does what the query does, on the rows handed in.
+const mockFetchNextPage = jest.fn();
+function answer(rows: TxRowModel[] | undefined, f: TransactionFilters) {
+  const q = f.search?.toLowerCase();
+  return {
+    data: rows?.filter((r) => (!f.needsReview || r.needsReview) && (!q || r.searchHaystack.includes(q))),
+    any: rows === undefined ? undefined : rows.length > 0,
+    reviewCount: (rows ?? []).filter((r) => r.needsReview).length,
+    hasNextPage: false,
+    fetchNextPage: mockFetchNextPage,
+  };
+}
+async function typeSearch(screen: { getByPlaceholderText: (t: string) => unknown }, text: string) {
+  await fireEvent.changeText(screen.getByPlaceholderText('Search shop or description') as never, text);
+  await act(async () => { jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 function renderScreen(rows: TxRowModel[] | undefined, state: string | null = null) {
   useSession.setState({ state, lang: 'en' });
-  mockUseTransactions.mockReturnValue({ data: rows });
+  mockUseTransactions.mockImplementation((f: TransactionFilters) => answer(rows, f));
   if (!mockUseToday.getMockImplementation()) mockUseToday.mockReturnValue({ data: PERIOD });
   return render(<Transactions />);
 }
@@ -80,19 +99,33 @@ test('the review chip filters to needsReview rows only', async () => {
 });
 
 test('search narrows the list and shows the no-results empty state when nothing matches', async () => {
-  const { getByPlaceholderText, getByText, queryByText } = await renderScreen(ROWS);
-  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'lidl');
+  const screen = await renderScreen(ROWS);
+  const { getByText, queryByText } = screen;
+  await typeSearch(screen, 'lidl');
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ search: 'lidl' });
   expect(getByText('Lidl')).toBeTruthy();
   expect(queryByText('Albert Heijn')).toBeNull();
-  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'zzz');
+  await typeSearch(screen, 'zzz');
   expect(getByText("Nothing found for 'zzz'")).toBeTruthy();
   await fireEvent.press(getByText('Clear search'));
+  await act(async () => { jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
   expect(getByText('Albert Heijn')).toBeTruthy();
 });
 
+test('the search waits for a pause in typing before it queries', async () => {
+  const screen = await renderScreen(ROWS);
+  await fireEvent.changeText(screen.getByPlaceholderText('Search shop or description'), 'li');
+  await fireEvent.changeText(screen.getByPlaceholderText('Search shop or description'), 'lid');
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({});
+  await act(async () => { jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ search: 'lid' });
+  expect(mockUseTransactions).not.toHaveBeenCalledWith({ search: 'li' });
+});
+
 test('search matches the raw bank description, not just the displayed merchant name', async () => {
-  const { getByPlaceholderText, getByText, queryByText } = await renderScreen(ROWS);
-  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'kiosk');
+  const screen = await renderScreen(ROWS);
+  const { getByText, queryByText } = screen;
+  await typeSearch(screen, 'kiosk');
   expect(getByText('Coffee Company')).toBeTruthy();
   expect(queryByText('Lidl')).toBeNull();
 });
@@ -135,11 +168,9 @@ test('the review filter excludes reviewed rows of a real (non-demo) database', a
     source: 'camt' as const, dedupeHash: `t-${id}`, needsReview, createdAt: '2026-09-10T10:00:00.000Z',
   });
   await db.insert(transactions).values([tx(1, 'Jumbo', 0), tx(2, 'Kiosk', 1), tx(3, 'Action', 0), tx(4, 'Bakker', 1)]);
-  const rows = (await listTransactions(db, {})).map((r) => mapTxRow(r, new Date('2026-09-20T12:00:00Z'), 'en'));
-  expect(filterRows(rows, '', true).map((r) => r.name)).toEqual(['Bakker', 'Kiosk']);
-  expect(filterRows(rows, '', false)).toHaveLength(4);
-  // Same rule as the repository's own filter.
-  expect((await listTransactions(db, { needsReview: true })).map((r) => r.id).sort()).toEqual([2, 4]);
+  // The "To check" chip's filter is the repository's own (the partial index transactions_needs_review_idx).
+  expect((await listTransactionsPage(db, { needsReview: true }, null)).rows.map((r) => r.displayName)).toEqual(['Bakker', 'Kiosk']);
+  expect((await listTransactionsPage(db, {}, null)).rows).toHaveLength(4);
 });
 
 // Redesign (prototype transactions.html, 24 Sep 2026): a PeriodBar card above the list, each day on a card.
@@ -151,12 +182,18 @@ test('shows the PeriodBar with the budgets as the stack legend', async () => {
 
 test('no PeriodBar when the search finds nothing or there is no daily series', async () => {
   const empty = await renderScreen(ROWS);
-  await fireEvent.changeText(empty.getByPlaceholderText('Search shop or description'), 'zzz');
+  await typeSearch(empty, 'zzz');
   expect(empty.queryByTestId('period-bar')).toBeNull();
   mockUseToday.mockReturnValue({ data: { ...PERIOD, daily: null } });
   const noDaily = await renderScreen(ROWS);
   expect(noDaily.queryByTestId('period-bar')).toBeNull();
   mockUseToday.mockReturnValue({ data: PERIOD });
+});
+
+test('the "To check" chip passes the review filter to the query', async () => {
+  const { getByText } = await renderScreen(ROWS);
+  await fireEvent.press(getByText('To check · 1'));
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ needsReview: true });
 });
 
 test('outside demo the Rekening chip steps through the accounts and filters the list', async () => {
@@ -173,22 +210,23 @@ test('outside demo the Rekening chip steps through the accounts and filters the 
   useSession.setState({ demo: true });
 });
 
-// Phase 9 Task 5 (§19): a long history renders in slices — the first 100 rows, the next 100 when the list
-// nears its end — while search and "Te controleren" still see every row.
-test('sliceGroups keeps whole days up to the row budget, cutting only the last day', () => {
-  const g = (label: string, n: number) => ({ label, subtotalCents: 0, rows: Array.from({ length: n }, (_, i) => row({ id: i, dateLabel: label })) });
-  const out = sliceGroups([g('a', 60), g('b', 60), g('c', 10)], 100);
-  expect(out.map((x) => [x.label, x.rows.length])).toEqual([['a', 60], ['b', 40]]);
-  expect(sliceGroups([g('a', 3)], 100).map((x) => x.rows.length)).toEqual([3]);
+// Performance A: a long history is a virtualised SectionList — only a screenful of rows is mounted, and the next page
+// (150 rows, useTransactions) is asked for as the scroll nears the end.
+test('250 rows: only the first screenful of rows mounts', async () => {
+  const many = Array.from({ length: 250 }, (_, i) => row({ id: i + 1, name: `Shop ${i + 1}`, searchHaystack: `shop ${i + 1}`, dateLabel: `day ${Math.floor(i / 5)}` }));
+  mockFetchNextPage.mockClear();
+  const { getAllByTestId } = await renderScreen(many);
+  expect(getAllByTestId(/^tx-row-/).length).toBeLessThanOrEqual(20);
 });
 
-test('250 rows: 100 render, scrolling near the end shows 100 more; search still finds a row not yet shown', async () => {
-  const many = Array.from({ length: 250 }, (_, i) => row({ id: i + 1, name: `Shop ${i + 1}`, searchHaystack: `shop ${i + 1}`, dateLabel: `day ${Math.floor(i / 5)}` }));
-  const { getAllByTestId, getByTestId, getByPlaceholderText, getByText } = await renderScreen(many);
-  expect(getAllByTestId(/^tx-row-/)).toHaveLength(100);
+test('the list asks for the next page when its end comes into view', async () => {
+  mockFetchNextPage.mockClear();
+  const { getByTestId } = await renderScreen(ROWS);
   const scroll = getByTestId('tab-scroll');
-  await act(async () => { fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 9000 }, contentSize: { height: 10000 }, layoutMeasurement: { height: 800 } } }); });
-  expect(getAllByTestId(/^tx-row-/)).toHaveLength(200);
-  await fireEvent.changeText(getByPlaceholderText('Search shop or description'), 'shop 240');
-  expect(getByText('Shop 240')).toBeTruthy();
+  await act(async () => {
+    fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } } });
+    fireEvent(scroll, 'contentSizeChange', 400, 900);
+    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 100 }, contentSize: { width: 400, height: 900 }, layoutMeasurement: { width: 400, height: 800 } } });
+  });
+  expect(mockFetchNextPage).toHaveBeenCalled();
 });

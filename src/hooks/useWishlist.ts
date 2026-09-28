@@ -7,6 +7,8 @@ import { formatCents } from '@/lib/money';
 import { daysBetween, toIso } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface WishlistItemModel {
   id: number;
@@ -51,7 +53,7 @@ export function useWishlist() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['wishlist', demo, state, lang],
+    queryKey: [qk.wishlist, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<WishlistModel> => {
       const wishlist = await listWishlist(getDb());
       return buildWishlist({ now, lang, wishlist });

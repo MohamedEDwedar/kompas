@@ -70,14 +70,33 @@ function chainOf(source: string, merchant: string): string {
 const LABELS: Record<string, string> = { lidl: 'Lidl', ah: 'Albert Heijn', jumbo: 'Jumbo' };
 export const storeLabel = (store: string): string => LABELS[store] ?? store;
 
+/**
+ * The priced lines of the `limit` products bought most often since `since` (the staples, basket.ts's staples()): the
+ * counting happens in SQL, and only those products' lines come back (~500 of the year's ~4 000). basketCompare over
+ * them gives what it gives over every line: a store without a staple line is below any coverage anyway.
+ */
+export async function listStapleLines(db: Db, since: string, limit = 30): Promise<PricedLine[]> {
+  // CROSS JOIN fixes the order: the year's receipts by date first (the planner otherwise walks every line by product).
+  const top = (await db.values<[number]>(sql`select ri.product_id from receipts r cross join receipt_items ri on ri.receipt_id = r.id
+    where ri.product_id is not null and r.purchased_at >= ${since}
+    group by ri.product_id order by count(*) desc, ri.product_id limit ${limit}`)) as unknown as [number][];
+  if (!top.length) return [];
+  type V = [number, string, string, string, number, number | null, string | null, number, number];
+  const rows = (await db.values<V>(sql`select ri.product_id, r.source, r.merchant, substr(r.purchased_at, 1, 10), ri.qty, ri.quantity_norm, ri.unit_norm, ri.line_total_cents, ri.discount_cents
+    from receipt_items ri join receipts r on r.id = ri.receipt_id
+    where ri.product_id in (${sql.join(top.map(([id]) => sql`${id}`), sql`, `)}) and r.purchased_at >= ${since}
+    order by r.purchased_at, ri.id`)) as unknown as V[];
+  return rows.map(([productId, source, merchant, date, qty, quantityNorm, unitNorm, lineTotalCents, discountCents]) => ({ productId, store: chainOf(source, merchant), date, qty, quantityNorm, unitNorm: (unitNorm as PricedLine['unitNorm']) ?? null, lineTotalCents, discountCents }));
+}
+
 /** Receipt lines with a product, bought on or after `since` (yyyy-MM-dd), oldest first. */
 export async function listPricedLines(db: Db, since: string): Promise<PricedLine[]> {
-  const day = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
-  const rows = await db
-    .select({ productId: receiptItems.productId, source: receipts.source, merchant: receipts.merchant, date: day, qty: receiptItems.qty, quantityNorm: receiptItems.quantityNorm, unitNorm: receiptItems.unitNorm, lineTotalCents: receiptItems.lineTotalCents, discountCents: receiptItems.discountCents })
-    .from(receiptItems)
-    .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
-    .where(and(isNotNull(receiptItems.productId), gte(day, since)))
-    .orderBy(asc(receipts.purchasedAt), asc(receiptItems.id));
-  return rows.map((r) => ({ productId: r.productId!, store: chainOf(r.source, r.merchant), date: r.date, qty: r.qty, quantityNorm: r.quantityNorm, unitNorm: (r.unitNorm as PricedLine['unitNorm']) ?? null, lineTotalCents: r.lineTotalCents, discountCents: r.discountCents }));
+  // Performance A: a range on purchased_at (receipts_purchased_at_idx; a timestamp is >= its own day) instead of
+  // substr() over every line, read as value rows.
+  type V = [number, string, string, string, number, number | null, string | null, number, number];
+  const rows = (await db.values<V>(sql`select ri.product_id, r.source, r.merchant, substr(r.purchased_at, 1, 10), ri.qty, ri.quantity_norm, ri.unit_norm, ri.line_total_cents, ri.discount_cents
+    from receipt_items ri join receipts r on r.id = ri.receipt_id
+    where ri.product_id is not null and r.purchased_at >= ${since}
+    order by r.purchased_at, ri.id`)) as unknown as V[];
+  return rows.map(([productId, source, merchant, date, qty, quantityNorm, unitNorm, lineTotalCents, discountCents]) => ({ productId, store: chainOf(source, merchant), date, qty, quantityNorm, unitNorm: (unitNorm as PricedLine['unitNorm']) ?? null, lineTotalCents, discountCents }));
 }
