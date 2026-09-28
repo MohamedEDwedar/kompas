@@ -7,6 +7,7 @@ import migrations from './migrations/migrations';
 import * as schema from './schema';
 import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
+import { optimizeDb } from './optimize';
 
 /**
  * One repository implementation serves both platforms: every query is awaited. Native runs the synchronous
@@ -68,6 +69,8 @@ export function getDb(): Db {
   return openDb(dbNameFor(useSession.getState().demo));
 }
 
+const OPTIMIZE_DELAY_MS = 3000;
+
 // One migration run per database file, kept so a second switch back is instant.
 const migrated = new Map<DbName, Promise<unknown>>();
 function migrateOnce(name: DbName): Promise<unknown> {
@@ -75,7 +78,11 @@ function migrateOnce(name: DbName): Promise<unknown> {
   if (!run) {
     log.info('migrate', `${name} starting (${Object.keys(migrations.migrations ?? {}).length} files, journal ${(migrations.journal?.entries ?? []).length} entries)`);
     run = migrate(nativeDb(name), migrations).then(
-      () => { log.info('migrate', `${name} ok`); },
+      () => {
+        log.info('migrate', `${name} ok`);
+        // Performance A: the planner's statistics, once the first screen is up (never on the start path).
+        setTimeout(() => { void optimizeDb(openDb(name)); }, OPTIMIZE_DELAY_MS);
+      },
       (e) => {
         // Surface the driver's own message: drizzle wraps it and the wrapper says nothing useful.
         const cause = e instanceof Error && e.cause ? ` — ${String((e.cause as Error).message ?? e.cause)}` : '';

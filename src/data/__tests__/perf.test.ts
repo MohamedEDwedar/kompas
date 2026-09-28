@@ -33,6 +33,21 @@ test('EXPLAIN QUERY PLAN: the hot queries use indexes', async () => {
   expect(plan(`SELECT * FROM receipt_items WHERE product_id = 7`)).toMatch(/USING INDEX receipt_items_product_idx/);
 });
 
+// Performance A (migration 0020): the plans the audit found reading the wrong index, or none.
+test('EXPLAIN QUERY PLAN: the Performance A indexes', async () => {
+  const { raw } = await seeded();
+  const plan = (sql: string) => (raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map((r) => r.detail).join(' | ');
+  // Variable spend of a cycle (budgets.ts, leaks.ts): one range of (commitment_id, booking_date), not every row without a commitment.
+  expect(plan(`SELECT category_id, SUM(amount_cents) FROM transactions WHERE booking_date >= '2026-08-24' AND booking_date <= '2026-09-23' AND amount_cents < 0 AND commitment_id IS NULL GROUP BY category_id`))
+    .toMatch(/USING INDEX transactions_commitment_booking_idx \(commitment_id=\? AND booking_date>\? AND booking_date<\?\)/);
+  expect(plan(`SELECT booking_date FROM transactions WHERE commitment_id = 3 AND booking_date >= '2025-01-01' ORDER BY booking_date DESC`)).not.toMatch(/TEMP B-TREE/);
+  expect(plan(`SELECT count(*) FROM transactions WHERE needs_review = 1`)).toMatch(/transactions_needs_review_idx/);
+  expect(plan(`SELECT id FROM transactions WHERE needs_review = 1 ORDER BY booking_date DESC, id DESC LIMIT 150`)).toMatch(/transactions_needs_review_idx/);
+  expect(plan(`SELECT * FROM alerts ORDER BY created_at DESC, id DESC LIMIT 50`)).toMatch(/alerts_created_at_idx/);
+  expect(plan(`SELECT count(*) FROM alerts WHERE acknowledged_at IS NULL`)).toMatch(/alerts_unread_idx/);
+  expect(plan(`SELECT id FROM receipts WHERE status = 'needs_review'`)).toMatch(/receipts_status_idx/);
+});
+
 test('the hot queries stay under 20 ms on 5 000 transactions', async () => {
   const { db, raw } = await seeded();
   const time = async (fn: () => unknown, n = 10) => { const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
