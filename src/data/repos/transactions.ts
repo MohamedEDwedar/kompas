@@ -223,6 +223,12 @@ export async function listTransactionsPage(db: Db, f: TxListFilter, cursor: TxCu
   return { rows: all, next: { date: end.bookingDate, id: end.id } };
 }
 
+/** Rows with the "?" flag (the partial index transactions_needs_review_idx). */
+export async function countNeedsReview(db: Db): Promise<number> {
+  const [r] = await db.values<[number]>(sql`select count(*) from transactions where needs_review = 1`);
+  return Number(r?.[0] ?? 0);
+}
+
 /** The newest `limit` rows (Today's two), in the list's shape — the raw page query without the page logic. */
 export async function listRecentTransactions(db: Db, limit: number): Promise<TxRowRaw[]> {
   return pageRows(db, [], limit);
@@ -355,6 +361,29 @@ export async function listTransactionsLite(db: Db): Promise<{ merchantKey: strin
     .from(transactions)
     .where(notLike(transactions.merchantKey, 'transfer:%'));
   return rows.map((r) => ({ ...r, displayName: r.displayName ?? r.merchantKey }));
+}
+
+/**
+ * Performance A: the detector's rows after a sync — the whole history of the merchants that have new rows, and of every
+ * merchant an income source (confirmed or proposed) was found at (the main income is the largest monthly one of them
+ * all), by the merchant-key index. Not every transaction, on every sync.
+ */
+export async function listTransactionsLiteFor(db: Db, ids: number[]): Promise<{ merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[]> {
+  if (!ids.length) return [];
+  const keys = new Set<string>();
+  for (let i = 0; i < ids.length; i += 500) {
+    for (const [k] of (await db.values<[string]>(sql`select distinct merchant_key from transactions where id in (${sql.join(ids.slice(i, i + 500).map((id) => sql`${id}`), sql`, `)})`)) as unknown as [string][]) keys.add(k);
+  }
+  if (![...keys].some((k) => !k.startsWith('transfer:'))) return [];
+  for (const [k] of (await db.values<[string | null]>(sql`select merchant_key from income_sources where merchant_key is not null`)) as unknown as [string | null][]) if (k) keys.add(k);
+  const list = [...keys].filter((k) => !k.startsWith('transfer:'));
+  const out: { merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[] = [];
+  for (let i = 0; i < list.length; i += 500) {
+    const rows = (await db.values<[string, string, string, number, number | null]>(sql`select merchant_key, coalesce(display_name, merchant_key), booking_date, amount_cents, category_id from transactions
+      where merchant_key in (${sql.join(list.slice(i, i + 500).map((k) => sql`${k}`), sql`, `)})`)) as unknown as [string, string, string, number, number | null][];
+    for (const [merchantKey, displayName, bookingDate, amountCents, categoryId] of rows) out.push({ merchantKey, displayName, bookingDate, amountCents, categoryId });
+  }
+  return out;
 }
 
 /** Debits booked within ±`days` of `date` (receipt matching, §9.1), latest first. */

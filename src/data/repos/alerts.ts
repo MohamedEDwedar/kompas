@@ -97,6 +97,14 @@ export interface AlertInsert { kind: string; dedupeKey: string; severity: Severi
 export async function seenDedupeKeys(db: Db): Promise<Set<string>> {
   return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts)).map((r) => r.k));
 }
+/** Which of `keys` are stored already, open or acknowledged (one lookup by the dedupe-key index). */
+export async function seenAmong(db: Db, keys: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < keys.length; i += 500) {
+    for (const r of await db.select({ k: alerts.dedupeKey }).from(alerts).where(inArray(alerts.dedupeKey, keys.slice(i, i + 500)))) out.add(r.k);
+  }
+  return out;
+}
 export async function openDedupeKeys(db: Db): Promise<Set<string>> {
   return new Set((await db.select({ k: alerts.dedupeKey }).from(alerts).where(isNull(alerts.acknowledgedAt))).map((r) => r.k));
 }

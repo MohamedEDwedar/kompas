@@ -69,6 +69,8 @@ export const transactions = sqliteTable('transactions', {
   // Performance A: the rows still to check ("To check", its count, the weekly review), newest first — a partial
   // index holds only them.
   index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
+  // Performance A: an income source's credits (the salary dates every screen's cycle snaps to), newest first.
+  index('transactions_income_booking_idx').on(t.incomeSourceId, t.bookingDate).where(sql`income_source_id is not null`),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -130,6 +132,8 @@ export const receiptItems = sqliteTable('receipt_items', {
   index('receipt_items_receipt_id_idx').on(t.receiptId),
   // Phase 9 (§19): a product's lines (the product page, price history, the basket).
   index('receipt_items_product_idx').on(t.productId),
+  // Performance A: the lines still without a subcategory (classifyPending after every sync) — a partial index of the few.
+  index('receipt_items_unclassified_idx').on(t.receiptId).where(sql`subcategory_id is null`),
 ]);
 
 export const itemKindCache = sqliteTable('item_kind_cache', {
