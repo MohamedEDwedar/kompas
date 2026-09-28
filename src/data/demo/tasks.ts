@@ -6,7 +6,7 @@ import type { TaskSource } from '@/hooks/useTasks';
 // (DEMO_NOW); titles, summaries, places and senders are as a mail would give them (shown untranslated).
 const item = (s: Partial<TaskSource> & Pick<TaskSource, 'id' | 'kind' | 'title' | 'sender'>): TaskSource => ({
   summary: null, startsAt: null, endsAt: null, dueAt: null, place: null, urgency: 0, needsCheck: 0, change: null,
-  mail: { provider: 'gmail_api', messageId: `demo-${s.id}` }, ...s,
+  mail: { provider: 'gmail_api', messageId: `demo-${s.id}`, address: null }, ...s,
 });
 
 export const DEMO_TASKS: { open: TaskSource[]; done: TaskSource[] } = {

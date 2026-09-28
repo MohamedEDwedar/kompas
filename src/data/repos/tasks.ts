@@ -94,17 +94,17 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
   return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
 }
 
-export interface TaskMailLink { provider: 'gmail_api' | 'graph'; messageId: string }
+export interface TaskMailLink { provider: 'gmail_api' | 'graph'; messageId: string; /** the mailbox's own address (null in the demo) */ address: string | null }
 /** The mail each task was read from (its message id and mailbox provider), for "Open e-mail"; a task whose mail
  *  row or mailbox is gone has no entry. */
 export async function taskMailLinks(db: Db, taskIds: number[]): Promise<Map<number, TaskMailLink>> {
   if (!taskIds.length) return new Map();
-  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider })
+  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider, address: mailAccounts.address })
     .from(tasks)
     .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
     .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
     .where(inArray(tasks.id, taskIds));
-  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId }]));
+  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId, address: r.address }]));
 }
 
 /** Review B6: open appointments whose day (start, else due day) is before `today` (Amsterdam) are done as of `now`.
