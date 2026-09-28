@@ -494,6 +494,49 @@ describe('mail triage', () => {
     expect(all.find((t) => t.id === id)).toMatchObject({ change: 'changed', startsAt: '2026-09-29T08:30', dueAt: null });
   });
 
+  // Review B2: a reminder (or a second confirmation) of an appointment already on the list refreshes that task.
+  test.each(['reminder', 'new'])('a %s mail for a day the sender already has a task on refreshes that task, no second one', async (kind) => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    const { provider } = mailbox([mail('rem', 'agenda@kapper.nl', 'Herinnering: uw afspraak', 'x')]);
+    const j = jev({ 'Herinnering: uw afspraak': { appointment: [kind, 0.9] } });
+    const onTask = jest.fn(async () => undefined);
+    const r = await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, title: 'Herinnering kapper', startsAt: '2026-09-23T10:00', endsAt: '2026-09-23T10:30', place: 'Salon Zuid' }).f, triageFetch: j.f, onTask });
+    expect(r.tasks).toBe(1);
+    const all = await db.select().from(tasks);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id, title: 'Kapper', startsAt: '2026-09-23T10:00', endsAt: '2026-09-23T10:30', place: 'Salon Zuid', change: null, status: 'open' });
+    expect(onTask).toHaveBeenCalledWith(db, id, NOW);
+  });
+
+  test('a reminder for an appointment already done or dismissed brings nothing back', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    await db.update(tasks).set({ status: 'dismissed' });
+    const { provider } = mailbox([mail('rem', 'agenda@kapper.nl', 'Herinnering: uw afspraak', 'x')]);
+    const j = jev({ 'Herinnering: uw afspraak': { appointment: ['reminder', 0.9] } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, startsAt: '2026-09-23T10:00' }).f, triageFetch: j.f })).tasks).toBe(0);
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.status])).toEqual([[id, 'dismissed']]);
+  });
+
+  test('a confirmation from the same sender for another day is its own task', async () => {
+    const { db, account } = await setupTriage();
+    await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' });
+    const { provider } = mailbox([mail('new', 'agenda@kapper.nl', 'Bevestiging afspraak', 'x')]);
+    const j = jev({ 'Bevestiging afspraak': { appointment: ['new', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ ...TASK, startsAt: '2026-10-07T10:00' }).f, triageFetch: j.f });
+    expect((await db.select().from(tasks)).map((t) => t.startsAt)).toEqual(['2026-09-23T10:00', '2026-10-07T10:00']);
+  });
+
+  test('a reminder without an extraction refreshes the sender\'s only upcoming task instead of adding one', async () => {
+    const { db, account } = await setupTriage();
+    const id = (await insertTask(db, { source: 'mail', mailMessageId: null, kind: 'appointment', title: 'Kapper', sender: 'agenda@kapper.nl', startsAt: '2026-09-23T10:00', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: 't' }))!;
+    const { provider } = mailbox([mail('rem', 'agenda@kapper.nl', 'Herinnering: uw afspraak', 'x')]);
+    const j = jev({ 'Herinnering: uw afspraak': { appointment: ['reminder', 0.9] } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ garbage: 1 }).f, triageFetch: j.f })).tasks).toBe(1);
+    expect((await db.select().from(tasks)).map((t) => [t.id, t.title, t.change])).toEqual([[id, 'Kapper', null]]);
+  });
+
   test('at most 200 Jev calls per sync: 250 eligible mails → 200 triaged, 50 pending untouched; the next sync takes the 50', async () => {
     const { db, account } = await setupTriage();
     const many = Array.from({ length: 250 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, `Mail ${i}`, 'x'));

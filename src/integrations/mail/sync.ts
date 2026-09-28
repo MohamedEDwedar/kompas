@@ -5,7 +5,7 @@ import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
-import { bumpTriageTries, findChangeTarget, insertTask, markTriaged, pendingTriage, updateTask, type TaskRow } from '@/data/repos/tasks';
+import { bumpTriageTries, findChangeTarget, findTaskOnDay, insertTask, markTriaged, pendingTriage, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { TypeSafeAuthError, TypeSafeRateLimited } from '@/integrations/typesafe/client';
 import { engineFor, jevKey } from '@/integrations/ai/route';
@@ -22,7 +22,7 @@ import { applyInvoice, applyRefund, flagStalePurchases, rematchPurchases } from 
 import { providers } from './index';
 import { tokenFor as defaultTokenFor } from './oauth';
 import { discoverSenders, displayNameFor, matchesSender } from './senders';
-import { taskWanted, triageMail, type Triage } from './triage';
+import { taskWanted, triageMail, type AppointmentKind, type Triage } from './triage';
 import { BAND_ACT, TRIAGE_BACKLOG_DAYS } from './triageQuestions';
 import { bareAddress, MailAuthError, type MailHeader, type MailMessage, type MailProvider } from './types';
 import { liabilitySources } from '@/integrations/liabilities/registry';
@@ -295,7 +295,7 @@ async function actOnTriage(db: Db, account: MailAccountRow, h: MailHeader, msgId
     const want = taskWanted(t);
     if (!want || t.bulk >= BAND_ACT) return 0;
     const x = await extractTask(db, h, await text(), opts);
-    const id = await saveTask(db, msgId, h, want, x, now);
+    const id = await saveTask(db, msgId, h, want, t.appointment.kind, x, now);
     if (id === null) return 0;
     if (opts.onTask) await opts.onTask(db, id, now);
     return 1;
@@ -324,10 +324,33 @@ function movedTo(target: TaskRow, x: ExtractedTask): Partial<TaskRow> {
   return {};
 }
 
-/** Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6). */
-async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, x: ExtractedTask | null, now: Date): Promise<number | null> {
+/** A reminder's fresh details for the appointment it repeats: its time, end and place when the mail gives them. */
+function refreshed(same: TaskRow, x: ExtractedTask | null): Partial<TaskRow> {
+  if (!x) return {};
+  const place = x.place ?? same.place;
+  const summary = same.summary ?? x.summary;
+  if (same.kind !== 'appointment' || !x.startsAt) return { place, summary };
+  return { startsAt: x.startsAt, endsAt: x.endsAt ?? same.endsAt, dueAt: null, place, summary };
+}
+
+/**
+ * Without an extraction (no model, or it failed) the task still exists, titled by the subject (spec §6). A reminder
+ * or a second confirmation of an appointment the sender already has a task on that day refreshes that task (a
+ * reminder without a day: the sender's only upcoming one); one already done or dismissed stays as it is.
+ */
+async function saveTask(db: Db, msgId: number, h: MailHeader, want: Wanted, appointment: AppointmentKind, x: ExtractedTask | null, now: Date): Promise<number | null> {
   const sender = bareAddress(h.from);
   const change = want.change ? (x?.cancelled ? 'cancelled' : 'changed') : null;
+  if (want.kind === 'appointment' && (appointment === 'reminder' || appointment === 'new')) {
+    const day = (x?.startsAt ?? x?.dueAt)?.slice(0, 10) ?? null;
+    const same = day ? await findTaskOnDay(db, sender, day) : appointment === 'reminder' ? await findChangeTarget(db, sender, null, amsterdamDay(now)) : null;
+    if (same && same.status !== 'open') return null;
+    if (same) {
+      const patch = refreshed(same, x);
+      if (Object.keys(patch).length) await updateTask(db, same.id, patch);
+      return same.id;
+    }
+  }
   if (change) {
     // The task this mail moves or cancels: same sender, on the appointment's previous day ± 1 (a cancellation's own
     // day), else the sender's only open task in the next 60 days. Updated in place; onTask then moves its alerts.

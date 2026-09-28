@@ -32,6 +32,9 @@ async function taskNear(db: Db, sender: string, day: string, slack: number): Pro
   return row ?? null;
 }
 
+/** The task from `sender` on `day` (any status, an open one first): what a reminder or a second confirmation repeats. */
+export const findTaskOnDay = (db: Db, sender: string, day: string) => taskNear(db, sender, day, 0);
+
 /**
  * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
  * ± 1. A task found there that is no longer open is returned as it is, so the caller leaves it alone. Without a day,
