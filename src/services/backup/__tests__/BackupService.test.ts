@@ -263,3 +263,15 @@ test('restore writes only plain receipts/<file> names; a path that climbs out or
   await restoreBackup(db, 'mem://t.enc', 'pw');
   expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg']);
 });
+
+// Settings keyed by a mailbox id (`mail.discoveredAt.<id>`, `mail.accountKind.<id>`) belong to the mailboxes the scrub
+// removes, so they go with them; other settings stay.
+test('a backup drops the per-mailbox settings with the mailboxes', async () => {
+  const { raw } = await ready();
+  raw.exec(`INSERT INTO settings (key, value, updated_at) VALUES ('mail.discoveredAt.1', '"2026-09-01"', 't'), ('mail.accountKind.1', '"work"', 't'), ('mailTriage', 'true', 't');`);
+  const copy = new Database(raw.serialize());
+  copy.exec(BACKUP_SCRUB.join(';\n'));
+  const keys = (copy.prepare("SELECT key FROM settings WHERE key LIKE 'mail%' ORDER BY key").all() as { key: string }[]).map((r) => r.key);
+  expect(keys).toEqual(['mailTriage']);
+  copy.close();
+});

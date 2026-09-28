@@ -99,7 +99,13 @@ export async function listBackups(db: Db): Promise<BackupEntry[]> {
 // Tasks from mail travel like purchases, but lose their message id first: a dangling id could block a later
 // message's task (unique) or open the wrong mail (mail triage, T6 ruling). They keep source_ref (a hash of provider
 // and provider message id, review B3), so a resync after a restore does not make them again.
-export const BACKUP_SCRUB = ['UPDATE tasks SET mail_message_id = NULL', 'DELETE FROM mail_messages', 'DELETE FROM mail_accounts'];
+// Mailboxes (and their messages) never travel; neither do the settings keyed by a mailbox id.
+export const BACKUP_SCRUB = [
+  'UPDATE tasks SET mail_message_id = NULL',
+  'DELETE FROM mail_messages',
+  'DELETE FROM mail_accounts',
+  "DELETE FROM settings WHERE key LIKE 'mail.discoveredAt.%' OR key LIKE 'mail.accountKind.%'",
+];
 
 export async function exportBackup(db: Db, opts: { includeImages: boolean; passphrase?: string; now?: Date }): Promise<{ uri: string; bytes: number; name: string }> {
   const folder = await getSetting<string>(db, 'backup.folderUri');
