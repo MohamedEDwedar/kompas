@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
@@ -9,12 +10,19 @@ import { color as palette } from '@theme';
 // prototype/parts/1-head.html `.icon-btn`: 40 × 40, radius 13, sheet fill with a rule hairline (no shadow
 // since the 24 Sep 2026 redesign). `glass` is `.screen.sky .icon-btn` — on the Today sky: white 14 % fill,
 // white 22 % hairline, white icon. `round` is CycleSelector's 32 px paper button (no hairline).
-export function IconButton({ name, onPress, count, label, glass, round }: { name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean }) {
+type ViewRef = Ref<View>;
+
+// `ref`: the menu button hands itself to the drawer, which gives it the screen reader's focus back on close.
+// `hitSlop`: grows the touch target past the drawn box (the 40 px menu button to 44 px, spec 2026-09-27 §2.1).
+export function IconButton({ name, onPress, count, label, glass, round, ref, hitSlop }: { name: IconName; onPress: () => void; count?: number; label: string; glass?: boolean; round?: boolean; ref?: ViewRef; hitSlop?: number }) {
   const { color } = useTheme();
   const white = palette.light['on-brand'];
   return (
     <Press
+      ref={ref}
+      hitSlop={hitSlop}
       onPress={onPress}
+      accessibilityRole="button"
       accessibilityLabel={label}
       style={{
         width: round ? 32 : 40,

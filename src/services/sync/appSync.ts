@@ -6,6 +6,7 @@ import { maybeBackup } from '@/services/backup/BackupService';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';
 import { narrateClosedCycle } from '@/integrations/llm/narration';
+import { onTaskSaved } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
@@ -33,8 +34,9 @@ const make = () => createOrchestrator({
     rolloverCyclesIfNeeded,
     // Phase 7: Lidl Plus and Albert Heijn receipts (every 6 h per store).
     syncReceipts: (db, now, force) => syncReceipts(db, { force, now }),
-    // Phase 6c: the mailboxes (every 2 h), then announced purchases meet the bank rows already there.
-    syncMail: (db, now, force) => runMailStep(db, now, { force }),
+    // Phase 6c: the mailboxes (every 2 h), then announced purchases meet the bank rows already there. Mail triage:
+    // each task the step creates, moves or cancels re-evaluates its alerts (task_urgent, appointment_soon).
+    syncMail: (db, now, force) => runMailStep(db, now, { force, onTask: onTaskSaved }),
     postProcess: (db, ids) => postProcessNew(db, ids),
     maybeBackup,
     // Phase 6a: the local notifications follow the alerts just evaluated.

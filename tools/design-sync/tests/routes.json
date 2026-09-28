@@ -49,6 +49,18 @@
       "group": "Vandaag",
       "label": "Chat"
     },
+    "todo": {
+      "route": "/todo",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "To do"
+    },
+    "todo-empty": {
+      "route": "/todo?state=empty",
+      "status": "done",
+      "group": "Vandaag",
+      "label": "To do — empty"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",
@@ -62,10 +74,10 @@
       "label": "Chat — empty"
     },
     "chat-live": {
-      "route": "/chat",
-      "status": "planned",
+      "route": "/chat?state=live",
+      "status": "done",
       "group": "Vandaag",
-      "label": "Chat — live (model answer, pending question; needs a configured AI provider)"
+      "label": "Chat — live (demo: a model answer and a question in progress)"
     },
     "transactions": {
       "route": "/transactions",
@@ -406,6 +418,8 @@
     "sh-passphrase": { "route": "/?sheet=sh-passphrase", "status": "done", "label": "Passphrase" },
     "sh-budget": { "route": "/?sheet=sh-budget", "status": "done", "label": "BudgetEdit" },
     "sh-nibud": { "route": "/?sheet=sh-nibud", "status": "done", "label": "NibudProfile" },
-    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" }
+    "sh-receipt-store": { "route": "/?sheet=sh-receipt-store", "status": "done", "label": "ReceiptStore" },
+    "sh-menu": { "route": "/?sheet=sh-menu", "status": "done", "label": "Menu" },
+    "sh-task": { "route": "/?sheet=sh-task", "status": "done", "label": "Task" }
   }
 }

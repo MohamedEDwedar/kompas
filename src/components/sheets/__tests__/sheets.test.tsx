@@ -453,9 +453,14 @@ test('ProviderPicker Test closes and hands off to AiTest', async () => {
   expect(useOverlay.getState().sheet?.id).toBe('ai-test');
 });
 
-test('ProviderPicker falls back to the first task when opened with no props (visual gate)', async () => {
-  const { getByText } = await renderSheet(<ProviderPicker />);
-  expect(getByText('Categorise')).toBeTruthy();
+// Task 4b: without props (Settings → AI's "Slimme assistent" row and the visual gate) the sheet edits ai.default.
+test('ProviderPicker without a task edits the smart assistant (ai.default)', async () => {
+  mockSaveProvider.mockClear();
+  const { getByText, getByTestId } = await renderSheet(<ProviderPicker />);
+  expect(getByText('Smart assistant')).toBeTruthy();
+  await fireEvent.changeText(getByTestId('provider-model-input'), 'deepseek-chat');
+  await fireEvent.press(getByText('Save'));
+  await waitFor(() => expect(mockSaveProvider).toHaveBeenCalledWith(expect.objectContaining({ task: 'default', providerId: 'deepseek', model: 'deepseek-chat' })));
 });
 
 test('ProviderPicker switching provider updates the API-key field label', async () => {

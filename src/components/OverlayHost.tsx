@@ -3,6 +3,7 @@ import { useOverlay, type DialogId } from '@/state/overlay';
 import { Sheet } from './Sheet';
 import { Dialog } from './Dialog';
 import { Toast } from './Toast';
+import { NavDrawer } from './NavDrawer';
 import { SHEETS } from './sheets';
 
 type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode };
@@ -19,7 +20,9 @@ export function OverlayHost() {
     <>
       {/* A sheet opened from another sheet (Check's category picker) can pass `onDismiss` to go back there
           instead of closing everything when its scrim is tapped. */}
-      {sheet && SheetContent && (
+      {/* The side navigation (sh-menu) is a sheet in the store, but its frame is the start-edge panel. */}
+      {sheet?.id === 'menu' && <NavDrawer onClose={closeSheet} instant={sheet.instant} returnFocus={sheet.props?.returnFocus} />}
+      {sheet && sheet.id !== 'menu' && SheetContent && (
         <Sheet onClose={(sheet.props?.onDismiss as (() => void) | undefined) ?? closeSheet} instant={sheet.instant}>
           <SheetContent {...sheet.props} />
         </Sheet>

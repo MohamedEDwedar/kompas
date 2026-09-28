@@ -128,7 +128,7 @@ export function Transactions() {
           icon="tx"
           text={t('nog-geen-transacties', lang)}
           action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
-          paddingTop={96}
+          screen
         />
       ) : rows === undefined ? null : allGroups.length === 0 ? (
         <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />

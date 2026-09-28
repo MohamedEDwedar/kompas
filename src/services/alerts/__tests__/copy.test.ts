@@ -27,6 +27,9 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   commitment_amount_changed: { label: 'Netflix', fromCents: 1200, toCents: 1399 },
   refund_received: { merchant: 'Zalando', cents: 3995, purchasedAt: '2026-09-02' },
   mail_account_expired: { address: 'j•••@gmail.com' },
+  task_urgent: { taskId: 2, title: 'Machtiging terugsturen', sender: 'post@utrecht.nl', startsAt: null, kind: 'action' },
+  appointment_soon: { taskId: 1, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T10:30', kind: 'appointment' },
+  paylater_question: { merchantKey: 'iban:NL12DEUT0265186420', payee: 'Klarna Bank AB', label: 'Klarna' },
 };
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
@@ -72,4 +75,12 @@ test('cycle_summary: the narration in the app\'s language as the body, else the 
   const p = { start: '2026-08-24', end: '2026-09-23', incomeCents: 330000, spentCents: 250000, savedCents: 25000, narration_en: 'A quiet period.' };
   expect(alertCopy('cycle_summary', p, 'en').body).toBe('A quiet period.');
   expect(alertCopy('cycle_summary', p, 'nl').body).toBe(alertCopy('cycle_summary', { ...p, narration_en: null }, 'nl').body);
+});
+
+// Task 8b: the pay-later question names the payee as the bank wrote it: never translated, in every language.
+test('paylater_question: "Is <payee> a pay-later provider?" in nl, en and ar, the payee verbatim', () => {
+  const p = { merchantKey: 'name:BOODSCHAPPEN KREDIET', payee: 'Boodschappen Krediet voor later', label: 'Boodschappen Krediet voor later' };
+  expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst voor achteraf betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
+  expect(alertCopy('paylater_question', p, 'en')).toEqual({ title: 'Is Boodschappen Krediet voor later a pay-later provider?', body: 'If so, its payments go under Outstanding.', action: null });
+  expect(alertCopy('paylater_question', p, 'ar')).toEqual({ title: 'هل Boodschappen Krediet voor later خدمة للدفع لاحقًا؟', body: 'إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق.', action: null });
 });

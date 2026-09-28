@@ -2,9 +2,10 @@ import Database from 'better-sqlite3';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import type { BackupPlatform } from '../platform';
-import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup } from '../BackupService';
+import { exportBackup, restoreBackup, listBackups, pickFolder, setPassphrase, backupName, shouldBackup, prune, maybeBackup, BACKUP_SCRUB } from '../BackupService';
 import { encrypt } from '../crypto';
 import { pack } from '../archive';
+import { sha256Hex } from '@/lib/hash';
 
 // An in-memory folder, keystore and receipts directory stand in for SAF, SecureStore and the app's documents.
 const mockFolder = new Map<string, { bytes: Uint8Array; modifiedAt: number }>();
@@ -110,6 +111,38 @@ test('a backup leaves out the seen mail messages and the mailboxes; purchases an
   expect([count('mail_messages'), count('mail_accounts'), count('mail_senders'), count('purchases')]).toEqual([0, 0, 1, 1]);
   expect((raw.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(1); // this phone keeps its own
   expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes)).not.toContain('accessToken');
+});
+
+// Mail triage (T6 ruling): tasks travel like purchases, without their link to the scrubbed mail messages — also
+// where foreign keys are not enforced, so a dangling id can never point at a later message.
+test('a backup keeps the tasks but drops their mail message id', async () => {
+  const { raw } = await ready();
+  raw.exec(`INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'm1', 'praktijk@tandarts.nl', 'Uw afspraak', 't');
+    INSERT INTO tasks (source, mail_message_id, kind, title, sender, confidence, created_at) VALUES ('mail', 1, 'appointment', 'Tandarts', 'praktijk@tandarts.nl', 0.9, 't');`);
+  const copy = new Database(raw.serialize());
+  copy.pragma('foreign_keys = OFF');
+  copy.exec(BACKUP_SCRUB.join(';\n'));
+  expect(copy.prepare('SELECT title, mail_message_id AS m FROM tasks').all()).toEqual([{ title: 'Tandarts', m: null }]);
+  expect((copy.prepare('SELECT count(*) AS n FROM mail_messages').get() as { n: number }).n).toBe(0);
+  copy.close();
+});
+
+// Review B3: the task's source reference survives the scrub, so a resync after a restore finds it again.
+test('a backup keeps each task\'s source reference, filled in from its mail first when it had none', async () => {
+  const { raw, db } = await ready();
+  raw.exec(`INSERT INTO mail_accounts (provider, address, display, status, secret_ref, created_at) VALUES ('gmail_api', 'jan@gmail.com', 'j', 'connected', 'mail.token.1', 't');
+    INSERT INTO mail_messages (mail_account_id, message_id, sender, subject, received_at) VALUES (1, 'm1', 'praktijk@tandarts.nl', 'Uw afspraak', 't');
+    INSERT INTO tasks (source, mail_message_id, kind, title, sender, confidence, created_at) VALUES ('mail', 1, 'appointment', 'Tandarts', 'praktijk@tandarts.nl', 0.9, 't');`);
+  const serialize = mockPlatform.serializeDb;
+  mockPlatform.serializeDb = async () => new Uint8Array(raw.serialize()); // the live database, as on the phone
+  try {
+    const r = await exportBackup(db, { includeImages: false, now: NOW });
+    await restoreBackup(db, r.uri, 'correct horse');
+  } finally {
+    mockPlatform.serializeDb = serialize;
+  }
+  const restored = new Database(Buffer.from(mockDb.replaced!));
+  expect(restored.prepare('SELECT title, mail_message_id AS m, source_ref AS ref FROM tasks').all()).toEqual([{ title: 'Tandarts', m: null, ref: sha256Hex('gmail_api:m1') }]);
 });
 
 test('restore with the wrong passphrase touches nothing', async () => {
@@ -229,4 +262,16 @@ test('restore writes only plain receipts/<file> names; a path that climbs out or
   mockFolder.set('t.enc', { bytes: encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
   await restoreBackup(db, 'mem://t.enc', 'pw');
   expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg']);
+});
+
+// Settings keyed by a mailbox id (`mail.discoveredAt.<id>`, `mail.accountKind.<id>`) belong to the mailboxes the scrub
+// removes, so they go with them; other settings stay.
+test('a backup drops the per-mailbox settings with the mailboxes', async () => {
+  const { raw } = await ready();
+  raw.exec(`INSERT INTO settings (key, value, updated_at) VALUES ('mail.discoveredAt.1', '"2026-09-01"', 't'), ('mail.accountKind.1', '"work"', 't'), ('mailTriage', 'true', 't');`);
+  const copy = new Database(raw.serialize());
+  copy.exec(BACKUP_SCRUB.join(';\n'));
+  const keys = (copy.prepare("SELECT key FROM settings WHERE key LIKE 'mail%' ORDER BY key").all() as { key: string }[]).map((r) => r.key);
+  expect(keys).toEqual(['mailTriage']);
+  copy.close();
 });

@@ -32,7 +32,7 @@ export function BrandBar({ icons, iconGap = 0, light }: { icons?: { name: IconNa
       <Press onLongPress={devToggleDemo} disabled={!devToggleDemo} hitSlop={12}>
         <Brand size={30} ring={light} />
       </Press>
-      <Txt style="title" color={light ? white : color.ink} textStyle={{ fontSize: 21, lineHeight: 24, letterSpacing: -0.21, flex: 1 }}>{t('kompas')}</Txt>
+      <Wordmark color={light ? white : color.ink} grow>{t('kompas')}</Wordmark>
       {/* 1-head.html:115 `.brandbar .h-icons{margin-inline-end:-8px}` only: the `gap:4px` and the
           buttons' `margin-inline-start:4px` are `.header .h-icons` rules (lines 101/103), which never
           match inside `.brandbar` (7-js.html:268-271 moves .h-icons there). What separates the buttons is
@@ -46,4 +46,11 @@ export function BrandBar({ icons, iconGap = 0, light }: { icons?: { name: IconNa
       )}
     </View>
   );
+}
+
+// 1-head.html `.wordmark{font:600 21px/24px var(--font-display);letter-spacing:-.01em}`: the brand name next to the
+// mark, here and in the side navigation's head (`.drawer-head .wordmark{flex:none}`). The display face at a size
+// between the `figure` and `title` type styles, so it is the one place those numbers are written.
+export function Wordmark({ color, grow, children }: { color?: string; grow?: boolean; children: string }) {
+  return <Txt style="title" color={color} textStyle={{ fontSize: 21, lineHeight: 24, letterSpacing: -0.21, flex: grow ? 1 : undefined }}>{children}</Txt>;
 }

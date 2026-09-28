@@ -9,7 +9,7 @@ export interface AlertRow {
   payloadJson: string;
   createdAt: string;
   readAt: string | null;
-  scheduledFor: string | null; // Phase 6a: a notification's local time; the inbox shows the row from then on
+  scheduledFor: string | null; // Phase 6a: a notification's local time; the inbox shows the row from then on (INBOX_AT_ONCE: at once)
   tone: 'default' | 'warn' | 'critical';
 }
 
@@ -30,9 +30,20 @@ export async function listAlerts(db: Db): Promise<AlertRow[]> {
   }));
 }
 
-/** Today's bell-icon badge count: unread rows that are due (a scheduled one counts from its time on). */
+/**
+ * Kinds whose inbox row shows as soon as it is raised, while scheduled_for only times the notification (and so keeps
+ * quiet hours): task_urgent is scheduled a minute ahead because the scheduler takes future times only.
+ */
+export const INBOX_AT_ONCE: readonly string[] = ['task_urgent'];
+
+/** True when the row belongs in the inbox at `now`: unscheduled, due, or a kind shown at once. */
+export function inInbox(a: { kind: string; scheduledFor: string | null }, now: Date): boolean {
+  return a.scheduledFor == null || a.scheduledFor <= localStamp(now) || INBOX_AT_ONCE.includes(a.kind);
+}
+
+/** Today's bell-icon badge count: unread rows that are in the inbox (a scheduled one counts from its time on). */
 export async function countUnreadAlerts(db: Db, now: Date = new Date()): Promise<number> {
-  const [row] = await db.select({ n: count() }).from(alerts).where(and(isNull(alerts.acknowledgedAt), or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)))));
+  const [row] = await db.select({ n: count() }).from(alerts).where(and(isNull(alerts.acknowledgedAt), or(isNull(alerts.scheduledFor), lte(alerts.scheduledFor, localStamp(now)), inArray(alerts.kind, [...INBOX_AT_ONCE]))));
   return row?.n ?? 0;
 }
 const pad2 = (n: number) => String(n).padStart(2, '0');

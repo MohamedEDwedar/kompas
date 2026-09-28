@@ -319,9 +319,10 @@ export const evalSummary = (correct: number, total: number, avgMs: number, costP
 export const backupMade = (bytes: number, lang?: Lang) => tr(`Back-up gemaakt, ${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`, lang);
 // Diagnose's AI line ("AI-aanroepen deze maand: 12 · 3.400 tokens"); the token count takes a thousands dot.
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI-aanroepen deze maand: ${calls} · ${thousands(tokens)} tokens`, lang);
-// Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the two mail tasks count as
-// one "E-mail". A task without calls is left out; no calls at all → null (no line).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract'], 'e-mail-2']];
+// Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
+// count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
+// without calls is left out; no calls at all → null (no line).
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'e-mailcontrole']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? `${t('per-taak', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;
@@ -360,6 +361,12 @@ export const boughtAs = (categoryLabel: string, lang?: Lang) => tr('Gekocht, gen
 // two senders; any other name degrades to a partial token pass.
 export const addSender = (name: string, lang?: Lang) => tr(`Afzender toevoegen? ${name}`, lang);
 // SenderCard's "Toevoegen" toast (task-6-brief.md senderAdded): any count (10-extra-i18n.html rule), one singular.
+// A proper name or a mail's own title goes into a sentence verbatim: the sentence is translated around the WAARDE
+// placeholder and the value is put in afterwards, so the word-level pass never touches it ("Gemeente" stays).
+const verbatim = (sentence: string, value: string, lang: Lang = useSession.getState().lang) => isolateAmounts(tr(sentence, lang).replace('WAARDE', () => value), lang);
+// Te doen (mail triage): the task's title as read from the mail (its own language), or — no subject and no
+// extraction — named after the sender (displayNameFor(task.sender)) in the owner's language, the name verbatim.
+export const taskTitle = (title: string, senderName: string, lang?: Lang) => (title.trim() ? title : verbatim('Mail van WAARDE', senderName, lang));
 export const senderAdded = (n: number, lang?: Lang) => tr(n === 1 ? 'Afzender toegevoegd, 1 bestelling gelezen' : `Afzender toegevoegd, ${n} bestellingen gelezen`, lang);
 // GoalEdit's "Saldo" segment ("Spaarrekening NL•• 5678"): literal for the demo's own account mask.
 export const savingsAccount = (mask: string, lang?: Lang) => tr(`Spaarrekening ${mask}`, lang);
@@ -610,6 +617,30 @@ export const notUpdatedDays = (days: number, lang?: Lang) => tr(`Kompas is ${day
 export const purchaseNotSeen = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant} ${amount} niet gezien op je bankrekening`, lang);
 export const amountChanged = (label: string, from: string, to: string, lang?: Lang) => tr(`${label}: ${from} → ${to}`, lang);
 export const refundedAmount = (merchant: string, amount: string, lang?: Lang) => tr(`${merchant}: ${amount} teruggestort`, lang);
+// Te doen alerts (spec §4.5, 4-insights-settings.html hidden inbox rows): the task's title and the sender's name
+// go in verbatim (see `verbatim`); the time keeps Latin digits and the Arabic rule isolates it. `dayNl` is a Dutch "dinsdag 13 okt".
+export const appointmentTomorrow = (title: string, time: string, lang: Lang) => verbatim(`Afspraak morgen: WAARDE om ${time}`, title, lang);
+export const appointmentOn = (dayNl: string, title: string, time: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE om ${time}`, title, lang);
+// An appointment known by its day only (review B5): the same sentences without a time.
+export const appointmentTomorrowDay = (title: string, lang: Lang) => verbatim('Afspraak morgen: WAARDE', title, lang);
+export const appointmentOnDay = (dayNl: string, title: string, lang: Lang) => verbatim(`Afspraak op ${dayNl}: WAARDE`, title, lang);
+export const todoToday = (title: string, lang: Lang) => verbatim('Vandaag regelen: WAARDE', title, lang);
+export const fromMailOf = (sender: string, lang: Lang) => verbatim('Uit een mail van WAARDE.', sender, lang);
+// Te doen screen and task sheet (spec §5, 4b-extra-screens.html Screen/Todo, 5b-extra-sheets.html Sheet/Task).
+// `dayNl` is "vandaag", "morgen" or a Dutch "17 sep"; the time (or "10:30 – 11:00") keeps Latin digits and sits in
+// an LTR isolate in Arabic. The meta line joins the sender's name, the day and the place; names and places are
+// shown as read from the mail and never go through tr().
+const ltrIsolate = (s: string, lang: Lang) => (lang === 'ar' ? `\u2066${s}\u2069` : s);
+export const taskWhen = (dayNl: string, time: string, lang: Lang) => `${tr(dayNl, lang)} ${ltrIsolate(time, lang)}`;
+export const taskDue = (dayNl: string, lang: Lang) => tr(`uiterlijk ${dayNl}`, lang);
+/** An appointment known by its day only (review B5): "op 14 okt", or just "vandaag" / "morgen". */
+export const taskOn = (dayNl: string, lang: Lang) => tr(dayNl === 'vandaag' || dayNl === 'morgen' ? dayNl : `op ${dayNl}`, lang);
+/** The sheet's "Wanneer" of such an appointment: the day alone ("14 okt", "morgen"). */
+export const taskDay = (dayNl: string, lang: Lang) => tr(dayNl, lang);
+export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
+export const tasksDone = (n: number, lang?: Lang) => tr(`Gedaan (${n})`, lang);
+// Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
+export const isPayLater = (payee: string, lang: Lang) => verbatim('Is WAARDE een dienst voor achteraf betalen?', payee, lang);
 /** `dayNl` is a Dutch day label ("2 sep"); the rule translates the month. */
 export const settledAgainst = (dayNl: string, lang?: Lang) => tr(`Verrekend met de aankoop van ${dayNl}.`, lang);
 

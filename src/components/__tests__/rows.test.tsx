@@ -210,6 +210,17 @@ test('Switch toggles and shows label/sub', async () => {
   expect(onChange).toHaveBeenCalledWith(true);
 });
 
+// 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check without a key).
+test('a disabled Switch is dimmed, says so, and ignores presses', async () => {
+  const onChange = jest.fn();
+  const { getByText } = await render(<Switch value={false} onChange={onChange} label="Meldingen" disabled />);
+  const press = getByText('Meldingen').parent?.parent;
+  expect(press?.props.accessibilityState).toEqual({ checked: false, disabled: true });
+  expect(flat(press?.props.style).opacity).toBe(0.5);
+  fireEvent.press(getByText('Meldingen'));
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 // 1-head.html:285-287: the knob carries --shadow-knob and slides 3 -> 21 (inset-inline-start) over
 // --dur-row (180 ms) while the track fades rule -> brand; reduced motion makes that instant.
 const flat = (st: unknown) => Object.assign({}, ...[st].flat(Infinity as 1));

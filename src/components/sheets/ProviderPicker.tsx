@@ -15,25 +15,24 @@ import { useSettingsSnapshot } from '@/hooks/useSettingsData';
 import { useAiSettings } from '@/hooks/useAiSettings';
 import { log } from '@/lib/log';
 
-// prototype/parts/5b-extra-sheets.html:132-146 Sheet/ProviderPicker, opened only from Screen/SettingsAI's
-// Categoriseren row. Provider list (controller ruling P, task-6 fix round 1): the prototype itself was
-// updated to kompas-ui-spec.md §4.2's presets (config/providers.json — "the provider list is rendered
-// from providers.json, so adding a preset is config, not UI") to match the app. Segment labels (ruling U,
-// fix round 2): the Segmented control shows each preset's short, single-line name (`provider.short`, or
-// the translated `anders` string for the one preset that has none — "Anders" is copy, not a brand name);
-// the full display name still shows via the API-key field label below, same as the prototype. `task` is
-// the task key the sheet was opened for (task-6-brief: `openSheet('provider', { task: 'categorise' })`);
-// undefined (the `?sheet=sh-provider` visual-gate route) falls back to the first task, matching the
-// prototype's only wired call site.
-export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][number]['key'] } = {}) {
+// prototype/parts/5b-extra-sheets.html Sheet/ProviderPicker. Task 4b: opened from Settings → AI's "Slimme assistent"
+// row, it edits the one model choice (`ai.default`, title "Slimme assistent"); `task` still accepts an LlmTask for a
+// hidden per-task override (title: that task's label). Provider list (controller ruling P, task-6 fix round 1): the
+// prototype itself was updated to kompas-ui-spec.md §4.2's presets (config/providers.json — "the provider list is
+// rendered from providers.json, so adding a preset is config, not UI") to match the app. Segment labels (ruling U,
+// fix round 2): the Segmented control shows each preset's short, single-line name (`provider.short`, or the
+// translated `anders` string for the one preset that has none — "Anders" is copy, not a brand name); the full
+// display name still shows via the API-key field label below, same as the prototype.
+export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['tasks'][number]['key'] | 'default' } = {}) {
   const lang = useSession((s) => s.lang);
   const { closeSheet, openSheet, showToast } = useOverlay();
   // Only the task labels and the provider presets (config/providers.json) are read here — neither is demo data.
   const { tasks, providers } = aiSettingsModel(lang);
-  const activeTask = tasks.find((tk) => tk.key === task) ?? tasks[0];
+  const title = task === 'default' ? t('slimme-assistent', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('slimme-assistent', lang);
 
-  // Outside demo the sheet opens on the task's saved choice, if any (the snapshot the AI screen loaded).
-  const saved = useSettingsSnapshot()?.ai[activeTask.key];
+  // Outside demo the sheet opens on the saved choice, if any (the snapshot the AI screen loaded).
+  const snap = useSettingsSnapshot();
+  const saved = task === 'default' ? snap?.aiDefault : snap?.ai[task];
   const [providerIndex, setProviderIndex] = useState(() => Math.max(0, providers.findIndex((p) => p.id === saved?.providerId)));
   const [model, setModel] = useState(saved?.model ?? 'deepseek-chat');
   // "Anders" (custom) has no base_url of its own: the sheet asks for one (kompas-ui-spec.md §5.27 states).
@@ -72,7 +71,7 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
     setErrors(next);
     if (next.model || next.baseUrl) return;
     try {
-      const r = await ai.saveProvider({ task: activeTask.key, providerId: provider.id, baseUrl: url, model: model.trim(), apiKey: key });
+      const r = await ai.saveProvider({ task, providerId: provider.id, baseUrl: url, model: model.trim(), apiKey: key });
       if ('error' in r) {
         setErrors({ key: t(r.error === 'auth' ? 'sleutel-niet-geaccepteerd' : 'aanbieder-niet-bereikbaar', lang) });
         return;
@@ -101,7 +100,7 @@ export function ProviderPicker({ task }: { task?: AiSettingsModel['tasks'][numbe
 
   return (
     <>
-      <Txt style="title">{activeTask.label}</Txt>
+      <Txt style="title">{title}</Txt>
       <FieldShell label={t('aanbieder', lang)}>
         <Segmented options={providers.map((p) => p.short ?? t('anders', lang))} value={providerIndex} onChange={pickProvider} />
       </FieldShell>

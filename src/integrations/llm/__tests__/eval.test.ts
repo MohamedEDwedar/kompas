@@ -3,7 +3,7 @@ import { merchantRules, llmCalls } from '@/data/schema';
 import { setTaskConfig } from '../settings';
 import { runEval, scoreCategorise } from '../eval';
 import fixture from '../../../../tests/fixtures/llm/categorise/merchants.json';
-jest.mock('../secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 test('scoreCategorise counts matches and lists the misses as got → expected', () => {
   const rows = fixture.map((f, i) => ({ merchant_key: f.merchant_key, display_name: f.expected.display_name, category: i < 2 ? 'Other' : f.expected.category, subcategory: null, confidence: 0.9 }));

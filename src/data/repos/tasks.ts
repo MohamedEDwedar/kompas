@@ -1,0 +1,169 @@
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
+import { sha256Hex } from '@/lib/hash';
+import type { Db } from '../db';
+import { mailAccounts, mailMessages, settings, tasks } from '../schema';
+
+// Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
+export type TaskRow = typeof tasks.$inferSelect;
+export type NewTask = Omit<typeof tasks.$inferInsert, 'id' | 'status' | 'feedback' | 'doneAt'>;
+
+/**
+ * A task's source that outlives the local mail row (review B3): sha-256 hex of '<provider>:<provider message id>'.
+ * A backup scrubs mail_messages and a reconnect renumbers them; this stays, and says nothing of the message id.
+ */
+export const taskSourceRef = (provider: string, messageId: string) => sha256Hex(`${provider}:${messageId}`);
+
+/**
+ * One task per mail (unique indexes on the mail row and on the source reference): a second insert for the same
+ * mail returns null — also after a restore or a reconnect, when the mail comes back under a new local row.
+ */
+export async function insertTask(db: Db, t: NewTask): Promise<number | null> {
+  const [r] = await db.insert(tasks).values(t).onConflictDoNothing().returning({ id: tasks.id });
+  return r?.id ?? null;
+}
+
+const shiftDay = (day: string, by: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + by);
+  return d.toISOString().slice(0, 10);
+};
+
+/** The day a task is on: its start's, else its due day (an appointment known by its day only). */
+const taskDay = sql<string>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
+/** How far ahead a change mail without a matching day looks for the sender's one open task. */
+const CHANGE_FALLBACK_DAYS = 60;
+
+/** The task from `sender` on `day` ± `slack` days, of any status: an open one first, then the closest day, then the newest. */
+async function taskNear(db: Db, sender: string, day: string, slack: number): Promise<TaskRow | null> {
+  const [row] = await db.select().from(tasks)
+    .where(and(eq(tasks.sender, sender), gte(taskDay, shiftDay(day, -slack)), lte(taskDay, shiftDay(day, slack))))
+    .orderBy(sql`${tasks.status} <> 'open'`, sql`abs(julianday(${taskDay}) - julianday(${day}))`, desc(tasks.id))
+    .limit(1);
+  return row ?? null;
+}
+
+/** The task from `sender` on `day` (any status, an open one first): what a reminder or a second confirmation repeats. */
+export const findTaskOnDay = (db: Db, sender: string, day: string) => taskNear(db, sender, day, 0);
+
+/**
+ * The task a "changed or cancelled" mail refers to (spec §4.3): same sender, on `day` (the appointment's previous day)
+ * ± 1. Without a day, or with nothing on it: the sender's tasks in the next 60 days, open ones first — the only open
+ * one (several → null, which one is not known), else one already done or dismissed. A task returned that is no longer
+ * open is returned as it is, so the caller leaves it alone (a change mail resynced after a restore adds nothing).
+ */
+export async function findChangeTarget(db: Db, sender: string, day: string | null, today: string): Promise<TaskRow | null> {
+  const near = day ? await taskNear(db, sender, day, 1) : null;
+  if (near) return near;
+  const upcoming = await db.select().from(tasks)
+    .where(and(eq(tasks.sender, sender), gte(taskDay, today), lte(taskDay, shiftDay(today, CHANGE_FALLBACK_DAYS))))
+    .orderBy(sql`${tasks.status} <> 'open'`, asc(taskDay), desc(tasks.id));
+  const open = upcoming.filter((t) => t.status === 'open');
+  if (open.length) return open.length === 1 ? open[0] : null;
+  return upcoming[0] ?? null;
+}
+
+/** Tasks made before migration 0019 get their source reference from the mail row they still point at; run before
+ *  that link is lost (a backup's scrub, a removed mailbox) and at every mail step. Returns how many were filled. */
+export async function backfillSourceRefs(db: Db): Promise<number> {
+  const rows = await db.select({ id: tasks.id, provider: mailAccounts.provider, messageId: mailMessages.messageId })
+    .from(tasks)
+    .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
+    .where(and(isNull(tasks.sourceRef), isNotNull(tasks.mailMessageId)));
+  let filled = 0;
+  for (const r of rows) {
+    // A second task of the same source (possible before 0019) keeps no reference rather than breaking the index.
+    const done = await db.update(tasks).set({ sourceRef: taskSourceRef(r.provider, r.messageId) }).where(and(eq(tasks.id, r.id), sql`not exists (select 1 from ${tasks} t2 where t2.source_ref = ${taskSourceRef(r.provider, r.messageId)})`)).returning({ id: tasks.id });
+    filled += done.length;
+  }
+  return filled;
+}
+
+export async function getTask(db: Db, id: number): Promise<TaskRow | null> {
+  const [row] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+  return row ?? null;
+}
+
+export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>): Promise<void> {
+  await db.update(tasks).set(patch).where(eq(tasks.id, id));
+}
+
+/** Open: by start or due date (no date last), then the most urgent. Done: the latest first. Dismissed: neither. */
+export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRow[]> {
+  const when = sql`coalesce(${tasks.startsAt}, ${tasks.dueAt})`;
+  const order = status === 'open'
+    ? [sql`${when} is null`, asc(when), desc(tasks.urgency), asc(tasks.id)]
+    : [desc(tasks.doneAt), desc(tasks.id)];
+  return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
+}
+
+export interface TaskMailLink {
+  provider: 'gmail_api' | 'graph';
+  messageId: string;
+  /** the mailbox's own address (null in the demo) */
+  address: string | null;
+  /** a Microsoft mailbox's kind as its sign-in told it (settings `mail.accountKind.<id>`); null when not known */
+  kind: 'consumer' | 'work' | null;
+}
+/** The mail each task was read from (its message id and mailbox provider), for "Open e-mail"; a task whose mail
+ *  row or mailbox is gone has no entry. */
+export async function taskMailLinks(db: Db, taskIds: number[]): Promise<Map<number, TaskMailLink>> {
+  if (!taskIds.length) return new Map();
+  const rows = await db.select({ id: tasks.id, messageId: mailMessages.messageId, provider: mailAccounts.provider, address: mailAccounts.address, kind: settings.value })
+    .from(tasks)
+    .innerJoin(mailMessages, eq(mailMessages.id, tasks.mailMessageId))
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.mailAccountId))
+    .leftJoin(settings, eq(settings.key, sql`'mail.accountKind.' || ${mailAccounts.id}`))
+    .where(inArray(tasks.id, taskIds));
+  const kindOf = (v: string | null) => (v === '"consumer"' ? 'consumer' : v === '"work"' ? 'work' : null);
+  return new Map(rows.map((r) => [r.id, { provider: r.provider, messageId: r.messageId, address: r.address, kind: kindOf(r.kind) }]));
+}
+
+/** Review B6: open appointments whose day (start, else due day) is before `today` (Amsterdam) are done as of `now`.
+ *  Actions stay open when overdue. Returns the ids closed, so their pending alerts can be dropped. */
+export async function closePastAppointments(db: Db, today: string, now: Date): Promise<number[]> {
+  const rows = await db.update(tasks).set({ status: 'done', doneAt: now.toISOString() })
+    .where(and(eq(tasks.status, 'open'), eq(tasks.kind, 'appointment'), lt(taskDay, today)))
+    .returning({ id: tasks.id });
+  return rows.map((r) => r.id);
+}
+
+export async function countOpenTasks(db: Db): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(tasks).where(eq(tasks.status, 'open'));
+  return r?.n ?? 0;
+}
+
+/** `done_at` is set when a task is done and cleared otherwise. */
+export async function setTaskStatus(db: Db, id: number, status: 'open' | 'done' | 'dismissed', now: Date): Promise<void> {
+  await db.update(tasks).set({ status, doneAt: status === 'done' ? now.toISOString() : null }).where(eq(tasks.id, id));
+}
+
+export async function setTaskFeedback(db: Db, id: number, feedback: 'right' | 'wrong'): Promise<void> {
+  await db.update(tasks).set({ feedback }).where(eq(tasks.id, id));
+}
+
+/** Mail not yet triaged and under the try limit, newest first (spec §6: at most `maxTries` tries); one mailbox's with `accountId`. */
+export async function pendingTriage(db: Db, maxTries: number, limit: number, accountId?: number): Promise<{ id: number; mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }[]> {
+  return db.select({ id: mailMessages.id, mailAccountId: mailMessages.mailAccountId, messageId: mailMessages.messageId, sender: mailMessages.sender, subject: mailMessages.subject, receivedAt: mailMessages.receivedAt })
+    .from(mailMessages)
+    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.triageTries, maxTries), accountId === undefined ? undefined : eq(mailMessages.mailAccountId, accountId)))
+    .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.id))
+    .limit(limit);
+}
+
+export async function markTriaged(db: Db, mailMessageId: number, now: Date): Promise<void> {
+  await db.update(mailMessages).set({ triagedAt: now.toISOString() }).where(eq(mailMessages.id, mailMessageId));
+}
+
+export async function bumpTriageTries(db: Db, mailMessageId: number): Promise<void> {
+  await db.update(mailMessages).set({ triageTries: sql`${mailMessages.triageTries} + 1` }).where(eq(mailMessages.id, mailMessageId));
+}
+
+/** Switching the mail check on (Settings → AI): untriaged mail received before `before` is marked triaged, so the
+ *  first pass only checks recent mail. Returns how many rows it marked. */
+export async function markOldMailTriaged(db: Db, before: string, now: Date): Promise<number> {
+  const rows = await db.update(mailMessages).set({ triagedAt: now.toISOString() })
+    .where(and(isNull(mailMessages.triagedAt), lt(mailMessages.receivedAt, before)))
+    .returning({ id: mailMessages.id });
+  return rows.length;
+}

@@ -228,6 +228,14 @@ test.each([
   ['senderAdded any count', () => compose.senderAdded(12, 'en'), 'Sender added, 12 orders read'],
   ['loginAt', () => compose.loginAt('Lidl Plus', 'en'), "Sign in at Lidl Plus; you'll return here automatically."],
   ['senderAdded one', () => compose.senderAdded(1, 'en'), 'Sender added, 1 order read'],
+  // Mail triage (T6): a task with no title from the mail is named after its sender.
+  ['taskTitle without a title', () => compose.taskTitle('', 'Kapper', 'en'), 'Mail from Kapper'],
+  ['taskTitle without a title (nl)', () => compose.taskTitle('  ', 'Kapper', 'nl'), 'Mail van Kapper'],
+  ['taskTitle without a title (ar)', () => compose.taskTitle('', 'Kapper', 'ar'), 'بريد من Kapper'],
+  // Review fix: a sender's name is a proper name and is never translated word by word ("Gemeente" is a dictionary word).
+  ['taskTitle keeps the sender name (en)', () => compose.taskTitle('', 'Gemeente', 'en'), 'Mail from Gemeente'],
+  ['taskTitle keeps the sender name (ar)', () => compose.taskTitle('', 'Gemeente', 'ar'), 'بريد من Gemeente'],
+  ['taskTitle keeps the mail\'s own title', () => compose.taskTitle('Tandarts controle', 'Tandarts-zuid', 'en'), 'Tandarts controle'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 aug', '23 sep', 'en'), '24 Aug – 23 Sep against the previous period'],
   ['ofLimitOnTrack (demo)', () => compose.ofLimitOnTrack('€ 480', 'fine', 'en'), 'of € 480 · on track'],

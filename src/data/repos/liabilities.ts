@@ -5,7 +5,10 @@ import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilit
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
+import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
+import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
+import typesafe from '../../../config/typesafe.json';
 
 export interface LiabilityRow {
   id: number;
@@ -30,6 +33,8 @@ export interface Instalment { due: string; amountCents: number }
 const scheduleOf = (json: string | null): Instalment[] => (json ? (JSON.parse(json) as Instalment[]) : []);
 
 const needsBalanceKey = (id: number) => `liability.${id}.needsBalance`;
+// The act band of config/typesafe.json: an `llm` rule for Openstaand below it is only a suggestion.
+const LIABILITY_MIN_CONFIDENCE: number = typesafe.bands.act;
 
 export async function listLiabilities(db: Db, now: Date = getClock()()): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
@@ -90,13 +95,17 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
   const out = { created: 0, payments: 0 };
   if (!newTransactionIds.length) return out;
   const rows = await db
-    .select({ id: transactions.id, date: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, ruleId: merchantRules.id, ruleName: merchantRules.displayName })
+    .select({ id: transactions.id, date: transactions.bookingDate, amountCents: transactions.amountCents, merchantKey: transactions.merchantKey, displayName: transactions.displayName, categorySource: transactions.categorySource, ruleId: merchantRules.id, ruleName: merchantRules.displayName, ruleSource: merchantRules.source, ruleConfidence: merchantRules.confidence })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(merchantRules, eq(merchantRules.merchantKey, transactions.merchantKey))
     .where(and(inArray(transactions.id, newTransactionIds), eq(categories.key, 'openstaand')));
-  for (const t of rows.filter((r) => r.amountCents < 0).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
-    const label = t.ruleName ?? t.displayName ?? t.merchantKey;
+  // Task 4b: an AI guess below the act band (Jev's pay-later check band) waits for the owner's confirmation
+  // (changeCategory to Openstaand) before a liability and its balance question exist.
+  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || (r.ruleConfidence ?? 0) >= LIABILITY_MIN_CONFIDENCE;
+  for (const t of rows.filter((r) => r.amountCents < 0 && confirmed(r)).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
+    // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
+    const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
     const provider = normaliseName(label).toLowerCase() || t.merchantKey;
     const l = await liabilityFor(db, provider, label, t.ruleId);
     if (l.created) {
@@ -128,7 +137,7 @@ export async function setBalance(db: Db, liabilityId: number, cents: number, ins
   await db.delete(settings).where(eq(settings.key, needsBalanceKey(liabilityId)));
 }
 
-const PROVIDER_LABEL: Record<string, string> = { klarna: 'Klarna' };
+const PROVIDER_LABEL: Record<string, string> = PAYLATER_PROVIDER_LABEL;
 const PARTS = { pay_later_30: 1, in_3: 3, financing: 12 } as const;
 
 /**

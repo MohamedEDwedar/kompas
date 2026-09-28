@@ -79,6 +79,11 @@ export const rules: Record<AlertKind, Rule> = {
   commitment_amount_changed: () => [],
   refund_received: () => [],
   mail_account_expired: () => [],
+  // Mail triage: raised per task by src/services/alerts/tasks.ts when the mail step saves one.
+  task_urgent: () => [],
+  appointment_soon: () => [],
+  // Task 8b: raised by categorise (src/data/repos/payLater.ts) for a pay-later guess in the check band.
+  paylater_question: () => [],
 };
 
 export function runRules(c: AlertContext): AlertDraft[] {

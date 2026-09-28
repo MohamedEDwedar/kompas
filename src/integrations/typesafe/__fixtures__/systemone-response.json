@@ -1,0 +1,23 @@
+{
+  "model": "jev-1.13.0",
+  "answers": {
+    "payment": {
+      "type": "choice",
+      "choice": "invoice",
+      "confidence": 0.91,
+      "probabilities": { "invoice": 0.94, "reminder": 0.04, "none": 0.02 }
+    },
+    "urgency": {
+      "type": "score",
+      "score": 2.6,
+      "confidence": 0.7,
+      "legend": { "0": "Nothing to do", "1": "Can wait", "2": "This week", "3": "Today" },
+      "probabilities": { "0": 0.02, "1": 0.08, "2": 0.18, "3": 0.72 }
+    },
+    "needs_action": {
+      "type": "noul",
+      "noul": 0.83
+    }
+  },
+  "usage": { "input_tokens": 212, "output_tokens": 0 }
+}

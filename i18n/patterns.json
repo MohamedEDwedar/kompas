@@ -640,6 +640,61 @@
     "ar": "آخر مزامنة: $1 ث"
   },
   {
+    "source": "/^Mail van (.+)$/",
+    "en": "Mail from $1",
+    "ar": "بريد من $1"
+  },
+  {
+    "source": "/^Afspraak morgen: (.+) om (\\d{1,2}:\\d{2})$/",
+    "en": "Appointment tomorrow: $1 at $2",
+    "ar": "موعد غدًا: $1 الساعة ⁦$2⁩"
+  },
+  {
+    "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+) om (\\d{1,2}:\\d{2})$/",
+    "en": "Appointment on $1: $2 at $3",
+    "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
+  },
+  {
+    "source": "/^Afspraak morgen: (.+)$/",
+    "en": "Appointment tomorrow: $1",
+    "ar": "موعد غدًا: $1"
+  },
+  {
+    "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+)$/",
+    "en": "Appointment on $1: $2",
+    "ar": "موعد يوم $1: $2"
+  },
+  {
+    "source": "/^Vandaag regelen: (.+)$/",
+    "en": "To do today: $1",
+    "ar": "للإنجاز اليوم: $1"
+  },
+  {
+    "source": "/^Uit een mail van (.+)\\.$/",
+    "en": "In an e-mail from $1.",
+    "ar": "في بريد إلكتروني من $1."
+  },
+  {
+    "source": "/^Is (.+) een dienst voor achteraf betalen\\?$/",
+    "en": "Is $1 a pay-later provider?",
+    "ar": "هل $1 خدمة للدفع لاحقًا؟"
+  },
+  {
+    "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
+    "en": "by $1",
+    "ar": "قبل $1"
+  },
+  {
+    "source": "/^op (\\d{1,2} [a-z]{3})$/",
+    "en": "on $1",
+    "ar": "في $1"
+  },
+  {
+    "source": "/^Gedaan \\((\\d+)\\)$/",
+    "en": "Done ($1)",
+    "ar": "تم ($1)"
+  },
+  {
     "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",
     "en": "Sender added, $1 orders read",
     "ar": "أُضيف المرسل، الطلبات المقروءة: $1"

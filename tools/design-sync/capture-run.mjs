@@ -42,7 +42,8 @@ try {
   }
   if (!up) throw new Error(`prototype server did not answer on ${PORT} within 10s`);
 
-  browser = await chromium.launch({ args: ['--disable-lcd-text'] }); // same text antialiasing as the visual test (playwright.config.ts)
+  // KOMPAS_CHROMIUM: a Chromium binary to use when the one Playwright pins is not installed (playwright.config.ts reads it too).
+  browser = await chromium.launch({ args: ['--disable-lcd-text'], executablePath: process.env.KOMPAS_CHROMIUM || undefined }); // same text antialiasing as the visual test (playwright.config.ts)
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   console.log(await capture(page));
 } finally {

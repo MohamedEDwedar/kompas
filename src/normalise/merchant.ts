@@ -40,3 +40,22 @@ export function displayNameFrom(i: MerchantInput): string {
 export function stripPii(description: string): string {
   return description.replace(/\s+/g, ' ').replace(/\b[A-Z]{2}\d{2}[A-Z]{4}\d{10}\b/g, 'IBAN').replace(/Naam:\s*[A-Z]\.?\s?(?:de |van |der |den )?[A-Za-z-]+/g, 'Naam: [naam]').trim();
 }
+
+// Legal forms that make a counterparty name clearly a business's (a structural rule, not a brand list). A form
+// written with dots also counts without them ("B.V." / "BV" / "b.v"); a form listed without dots counts only as
+// written, so a person's initials ("A.B. Jansen") never read as "AB".
+const LEGAL_FORMS_DOTTED = ['B.V.', 'N.V.', 'V.O.F.', 'C.V.', 'S.A.R.L.'];
+const LEGAL_FORMS = ['BV', 'NV', 'VOF', 'CV', 'SARL', 'Stichting', 'Vereniging', 'Coöperatie', 'GmbH', 'AG', 'AB', 'SA', 'SE', 'Ltd', 'Limited', 'LLC', 'Inc', 'PLC', 'Oy', 'AS', 'ApS'];
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const FORMS = new Set(LEGAL_FORMS.map(fold));
+const DOTTED = new Set(LEGAL_FORMS_DOTTED.map((f) => fold(f).replace(/\./g, '')));
+
+/** Whether a counterparty name carries a legal-form token as a whole word (Klarna Bank AB, Ziggo B.V.). */
+export function isBusinessName(name: string): boolean {
+  return name.split(/[\s,;:()\/&+]+/).some((raw) => {
+    const w = fold(raw);
+    if (FORMS.has(w)) return true;
+    // "b.v." / "b.v" / "bv.": letters with optional dots between and after them.
+    return /^([a-z]\.?)+$/.test(w) && w.includes('.') && DOTTED.has(w.replace(/\./g, ''));
+  });
+}

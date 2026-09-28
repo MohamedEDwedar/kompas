@@ -38,29 +38,24 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('Ai', () => {
-  test('renders the privacy paragraph, all five task rows and the masked key field', async () => {
-    const { getByTestId, getByText } = await render(withQueryClient(<Ai />));
+  test('renders the privacy paragraph and the two choices; the demo model is DeepSeek · deepseek-chat', async () => {
+    const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Ai />));
     expect(getByTestId('screen-settings-ai')).toBeTruthy();
     expect(getByText('AI')).toBeTruthy();
-    expect(getByText(/Kompas only sends shop names/)).toBeTruthy();
-    expect(getByText('Categorise')).toBeTruthy();
+    // Review fix: the paragraph says what goes to TypeSafe and what to the owner's model.
+    expect(getByText(/^TypeSafe receives shop and item names, and cleaned-up descriptions and amounts\. Your AI model receives .*the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose/)).toBeTruthy();
+    expect(queryByText(/Kompas only sends shop names/)).toBeNull();
+    expect(getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
+    expect(getByText('Smart assistant (your AI model)')).toBeTruthy();
     expect(getByText('DeepSeek · deepseek-chat')).toBeTruthy();
-    expect(getByText('Read receipts')).toBeTruthy();
-    expect(getByText('OpenRouter · gemini-flash')).toBeTruthy();
-    expect(getByText('Classify items')).toBeTruthy();
-    expect(getByText('Explanations')).toBeTruthy();
-    expect(getByText('Chat')).toBeTruthy();
-    expect(getByText('Ollama (LAN)')).toBeTruthy();
-    expect(getByText('sk-••••••••••••••••4f2a')).toBeTruthy();
+    // Task 4b: no per-task rows and no provider key field on the screen any more.
+    for (const gone of ['Categorise', 'Read receipts', 'Ollama (LAN)', 'OpenRouter · gemini-flash', 'sk-••••••••••••••••4f2a']) expect(queryByText(gone)).toBeNull();
   });
 
-  test('only the first (Categorise) row opens ProviderPicker; the others have no handler', async () => {
+  test('the model row opens ProviderPicker for the smart assistant (ai.default)', async () => {
     const { getByText } = await render(withQueryClient(<Ai />));
-    await fireEvent.press(getByText('Categorise'));
-    expect(useOverlay.getState().sheet).toEqual({ id: 'provider', props: { task: 'categorise' } });
-    await act(async () => { useOverlay.setState({ sheet: null }); });
-    await fireEvent.press(getByText('Read receipts'));
-    expect(useOverlay.getState().sheet).toBeNull();
+    await fireEvent.press(getByText('Provider and model'));
+    expect(useOverlay.getState().sheet).toEqual({ id: 'provider', props: { task: 'default' } });
   });
 
   test('Test opens the AiTest sheet', async () => {
@@ -195,23 +190,20 @@ describe('Backup', () => {
 describe('Ai outside demo', () => {
   beforeEach(() => { jest.useRealTimers(); mockDb = makeTestDb().db; useSession.setState({ demo: false }); });
 
-  test('nothing configured: every task and the key read "Nothing yet", no demo providers or key', async () => {
-    const { getAllByText, queryByText, getByText } = await render(withQueryClient(<Ai />));
-    await waitFor(() => expect(getAllByText('Nothing yet')).toHaveLength(6)); // five tasks and the key field
-    expect(getByText('DeepSeek API key')).toBeTruthy(); // the default preset (owner decision #5)
-    for (const demoValue of ['DeepSeek · deepseek-chat', 'OpenRouter · gemini-flash', 'Ollama (LAN)', 'sk-••••••••••••••••4f2a']) expect(queryByText(demoValue)).toBeNull();
+  test('nothing configured: the model reads "Nothing yet", no demo provider', async () => {
+    const { findByText, queryByText } = await render(withQueryClient(<Ai />));
+    expect(await findByText('Nothing yet')).toBeTruthy();
+    expect(queryByText('DeepSeek · deepseek-chat')).toBeNull();
   });
 
-  test('stored task configs show provider and model; vision is not filled from ai.default', async () => {
+  test('the stored ai.default shows as provider · model; a hidden ai.<task> override does not', async () => {
     await mockDb.insert(settings).values([
-      { key: 'ai.default', value: JSON.stringify({ providerId: 'gemini', model: 'gemini-2.5-flash' }), updatedAt: 'x' },
+      { key: 'ai.default', value: JSON.stringify({ providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' }), updatedAt: 'x' },
       { key: 'ai.chat', value: JSON.stringify({ providerId: 'openai', model: 'gpt-4o-mini' }), updatedAt: 'x' },
     ]);
-    const { findAllByText, getByText, getAllByText } = await render(withQueryClient(<Ai />));
-    expect(await findAllByText('Google Gemini · gemini-2.5-flash')).toHaveLength(3); // categorise, items, explain
-    expect(getByText('OpenAI (GPT) · gpt-4o-mini')).toBeTruthy();
-    expect(getAllByText('Nothing yet')).toHaveLength(2); // read receipts, and the key field
-    expect(getByText('API key (Google Gemini)')).toBeTruthy();
+    const { findByText, queryByText } = await render(withQueryClient(<Ai />));
+    expect(await findByText('Google Gemini · gemini-2.5-flash')).toBeTruthy();
+    expect(queryByText('OpenAI (GPT) · gpt-4o-mini')).toBeNull();
   });
 });
 

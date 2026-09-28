@@ -6,6 +6,10 @@ import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
 import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
 import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
+import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
+import { BAND_ACT, BAND_CHECK, ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
+import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
+import { setSetting } from '@/data/repos/settings';
 import { buildItemMessages, ItemMapSchema, ITEM_PRODUCTS_PROMPT, type ItemMapRow } from '@/integrations/llm/prompts/itemProducts';
 import { log } from '@/lib/log';
 
@@ -33,7 +37,7 @@ async function grocerySubcategories(db: Db): Promise<Subs> {
   return out;
 }
 
-async function writeItem(db: Db, id: number, rawName: string, v: { productId: number | null; canonicalName: string | null; subcategory: string; subcategoryId: number; source: 'alias' | 'llm'; review: boolean; unit?: Unit | null; quantity?: number | null }) {
+async function writeItem(db: Db, id: number, rawName: string, v: { productId: number | null; canonicalName: string | null; subcategory: string; subcategoryId: number; source: 'alias' | 'llm' | 'jev'; review: boolean; unit?: Unit | null; quantity?: number | null }) {
   // The pack size from the printed name (else the model's reading of it), times the line's count: the
   // quantity the line total pays for, so a price per kilo or litre stays right on "2 × …" lines.
   const size = extractQuantity(rawName) ?? (v.quantity != null && v.unit ? { quantity: v.quantity, unit: v.unit } : null);
@@ -54,17 +58,25 @@ async function resolveProduct(db: Db, canonical: string, subcategoryId: number, 
   return { id: await upsertProduct(db, canonical, subcategoryId, unit), canonicalName: canonical, subcategoryId };
 }
 
+type Miss = ItemInput & { norm: string };
+type Out = { classified: number; needsReview: number; llmCalls: number };
+
 /**
- * §26.2 steps 1–4: normalise, alias hit (no LLM), misses batched per store to the LLM with the subcategory
- * list and the known products; confidence < 0.7 or an unknown subcategory → review. An unreachable or
- * unconfigured LLM leaves the misses unclassified for classifyPending to retry.
+ * §26.2 steps 1–4: normalise, alias hit (no call), misses batched per store (one receipt from the pipeline) to the
+ * classifier engineFor names. Task 4b: with a TypeSafe key, Jev picks each line's grocery subcategory (≥ 0.80
+ * applied, 0.50–0.80 applied with review; the item kind follows with itemKindOf). The product mapping is unchanged:
+ * the model, when set up, still names every line's product (one request), keeping Jev's subcategory where Jev
+ * decided and deciding the lines below 0.50 itself; without a model those go to review and the product stays empty.
+ * Without a key the model maps products and subcategories
+ * (< 0.7 or an unknown subcategory → review). A failed Jev call hands the lines to the model when set up. An
+ * unreachable or unconfigured classifier leaves the misses unclassified for classifyPending to retry.
  */
-export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<{ classified: number; needsReview: number; llmCalls: number }> {
-  const out = { classified: 0, needsReview: 0, llmCalls: 0 };
+export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<Out> {
+  const out: Out = { classified: 0, needsReview: 0, llmCalls: 0 };
   if (!items.length) return out;
   const subs = await grocerySubcategories(db);
   const nameOfSub = new Map([...subs].map(([n, id]) => [id, n]));
-  const misses: (ItemInput & { norm: string })[] = [];
+  const misses: Miss[] = [];
   for (const it of items) {
     const norm = nameNorm(it.name);
     const hit = norm ? await findAlias(db, norm) : null;
@@ -72,58 +84,144 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
     await writeItem(db, it.receiptItemId, it.name, { productId: hit.productId, canonicalName: hit.canonicalName, subcategory: nameOfSub.get(hit.subcategoryId) ?? '', subcategoryId: hit.subcategoryId, source: 'alias', review: false });
     out.classified++;
   }
+  if (!misses.length) return out;
+  let engine = await engineFor(db, 'itemKinds');
+  if (engine === 'rules') return out;
 
-  const byStore = new Map<string, typeof misses>();
+  const byStore = new Map<string, Miss[]>();
   for (const m of misses) byStore.set(m.store ?? '', [...(byStore.get(m.store ?? '') ?? []), m]);
   for (const [store, group] of byStore) {
-    for (let i = 0; i < group.length; i += BATCH) {
-      const batch = group.slice(i, i + BATCH);
-      const known: Record<string, string[]> = {};
-      for (const p of await listProducts(db)) {
-        const n = nameOfSub.get(p.subcategoryId);
-        if (n) (known[n] ??= []).push(p.canonicalName);
-      }
-      const uniq = [...new Map(batch.map((b) => [b.norm, { name_norm: b.norm, name: b.name, price_cents: b.priceCents }])).values()];
-      let answer: ItemMapRow[];
-      try {
-        out.llmCalls++;
-        answer = (await complete(db, 'itemKinds', buildItemMessages({ store: store || null, items: uniq, subcategories: GROCERY, knownProducts: known }), { json: true, schema: ItemMapSchema, promptVersion: ITEM_PRODUCTS_PROMPT.version, maxTokens: 80 * uniq.length + 200, fetchImpl: opts.fetchImpl })).data;
-      } catch (e) {
-        if (e instanceof LlmError && SKIP.includes(e.code)) { out.llmCalls--; return out; }
-        // Invalid output twice (the adapter already retried once): these items ask the owner.
-        log.warn('itemKinds gave up', { code: e instanceof LlmError ? e.code : String(e) });
-        await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, batch.map((b) => b.receiptItemId)));
-        out.needsReview += batch.length;
-        continue;
-      }
-      const byNorm = new Map(answer.map((a) => [a.name_norm, a]));
-      for (const it of batch) {
-        const a = byNorm.get(it.norm);
-        if (!a) continue; // left for the next run
-        const subName = PLAIN_HYPHEN(a.subcategory);
-        const subId = subs.get(subName);
-        const unknown = subs.get('Onbekend')!;
-        if (subId == null || subName === 'Onbekend' || !a.product_canonical) {
-          const review = subId == null || subName === 'Onbekend' || a.confidence < REVIEW;
-          await writeItem(db, it.receiptItemId, it.name, { productId: null, canonicalName: null, subcategory: subId == null ? 'Onbekend' : subName, subcategoryId: subId ?? unknown, source: 'llm', review, unit: a.unit, quantity: a.quantity });
-          out.classified++;
-          if (review) out.needsReview++;
+    for (let i = 0; i < group.length; i += engine === 'jev' ? MAX_QUESTIONS : BATCH) {
+      const batch = group.slice(i, i + (engine === 'jev' ? MAX_QUESTIONS : BATCH));
+      let fixed: Fixed | undefined;
+      if (engine === 'jev') {
+        const r = await jevBatch(db, store, batch, subs, out, opts);
+        if (r === null) {
+          // Jev failed (refused, network, timeout, 5xx, 422, 429): the model takes this and every later batch when
+          // set up; without one every line waits for the next run.
+          if (!(await modelReady(db, 'itemKinds'))) return out;
+          engine = 'model';
+        } else if (!(await modelReady(db, 'itemKinds'))) {
+          await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, r.low.map((b) => b.receiptItemId)));
+          out.needsReview += r.low.length;
           continue;
+        } else {
+          // The model still names the product of every line (price per unit, equivalence); Jev's subcategory stays.
+          fixed = r.fixed;
         }
-        const canonical = nameNorm(a.product_canonical);
-        const p = await resolveProduct(db, canonical, subId, a.unit ?? null);
-        await upsertAlias(db, it.norm, p.id, it.store, 'llm');
-        // A manual alias made meanwhile (or before) wins over this answer.
-        const owner = await findAlias(db, it.norm);
-        const product = owner && owner.source === 'manual' ? { id: owner.productId, canonicalName: owner.canonicalName, subcategoryId: owner.subcategoryId } : p;
-        const review = owner?.source !== 'manual' && a.confidence < REVIEW;
-        await writeItem(db, it.receiptItemId, it.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: nameOfSub.get(product.subcategoryId) ?? subName, subcategoryId: product.subcategoryId, source: 'llm', review, unit: a.unit, quantity: a.quantity });
-        out.classified++;
-        if (review) out.needsReview++;
       }
+      if ((await modelBatch(db, store, batch, subs, nameOfSub, out, opts, fixed)) === 'stop') return out;
     }
   }
   return out;
+}
+
+/** Lines Jev decided (≥ 0.50): the subcategory and review flag the model's product step must keep. */
+type Fixed = Map<number, { sub: string; subId: number; review: boolean }>;
+
+/**
+ * One Jev request for one receipt's lines (per distinct name): the state is the store and the printed names only.
+ * Lines at ≥ 0.50 are written at once (no product yet) and returned in `fixed`; the rest (below 0.50 or `unknown`)
+ * in `low`. null when the call failed (a refused key is marked, so later runs skip Jev).
+ */
+async function jevBatch(db: Db, store: string, batch: Miss[], subs: Subs, out: Out, opts: { fetchImpl?: typeof fetch }): Promise<{ fixed: Fixed; low: Miss[] } | null> {
+  const key = await jevKey(db);
+  if (!key) return null;
+  const names = [...new Map(batch.map((b) => [b.norm, b.name])).entries()];
+  const idOf = new Map(names.map(([norm], n) => [norm, `i${n}`]));
+  let answers: Record<string, Answer>;
+  try {
+    answers = await systemOne(db, key, {
+      state: { store: store || 'unknown', ...Object.fromEntries(names.map(([norm, name]) => [idOf.get(norm)!, name])) },
+      questions: Object.fromEntries(names.map(([norm]) => [idOf.get(norm)!, itemQuestion(idOf.get(norm)!)])),
+    }, opts.fetchImpl, { task: 'itemKinds', promptVersion: ITEMS_JEV_VERSION });
+  } catch (e) {
+    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
+    log.warn('itemKinds: jev failed', String(e).slice(0, 120));
+    return null;
+  }
+  const low: Miss[] = [];
+  const fixed: Fixed = new Map();
+  for (const it of batch) {
+    const a = answers[idOf.get(it.norm)!] as Extract<Answer, { type: 'choice' }>;
+    const sub = a.choice === 'unknown' ? undefined : ITEM_OPTIONS[a.choice]?.sub;
+    const subId = sub ? subs.get(sub) : undefined;
+    if (!sub || subId == null || a.confidence < BAND_CHECK) { low.push(it); continue; }
+    const review = a.confidence < BAND_ACT;
+    await writeItem(db, it.receiptItemId, it.name, { productId: null, canonicalName: null, subcategory: sub, subcategoryId: subId, source: 'jev', review });
+    fixed.set(it.receiptItemId, { sub, subId, review });
+    out.classified++;
+    if (review) out.needsReview++;
+  }
+  return { fixed, low };
+}
+
+/**
+ * One model request for a batch: products and subcategories. For lines in `fixed` (Jev decided the subcategory) only
+ * the product is taken; a missing product leaves the line as Jev wrote it. 'stop' when the model is away (the lines
+ * Jev did not decide are retried later).
+ */
+async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, nameOfSub: Map<number, string>, out: Out, opts: { fetchImpl?: typeof fetch }, fixed?: Fixed): Promise<'stop' | 'ok'> {
+  const known: Record<string, string[]> = {};
+  for (const p of await listProducts(db)) {
+    const n = nameOfSub.get(p.subcategoryId);
+    if (n) (known[n] ??= []).push(p.canonicalName);
+  }
+  const uniq = [...new Map(batch.map((b) => [b.norm, { name_norm: b.norm, name: b.name, price_cents: b.priceCents }])).values()];
+  let answer: ItemMapRow[];
+  try {
+    out.llmCalls++;
+    answer = (await complete(db, 'itemKinds', buildItemMessages({ store: store || null, items: uniq, subcategories: GROCERY, knownProducts: known }), { json: true, schema: ItemMapSchema, promptVersion: ITEM_PRODUCTS_PROMPT.version, maxTokens: 80 * uniq.length + 200, fetchImpl: opts.fetchImpl })).data;
+  } catch (e) {
+    if (e instanceof LlmError && SKIP.includes(e.code)) { out.llmCalls--; return 'stop'; }
+    // Invalid output twice (the adapter already retried once): these items ask the owner.
+    log.warn('itemKinds gave up', { code: e instanceof LlmError ? e.code : String(e) });
+    const open = batch.filter((b) => !fixed?.has(b.receiptItemId));
+    await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, open.map((b) => b.receiptItemId)));
+    out.needsReview += open.length;
+    return 'ok';
+  }
+  const byNorm = new Map(answer.map((a) => [a.name_norm, a]));
+  for (const it of batch) {
+    const a = byNorm.get(it.norm);
+    if (!a) continue; // left for the next run (a Jev line keeps what Jev wrote)
+    const jev = fixed?.get(it.receiptItemId);
+    if (jev) {
+      if (a.product_canonical && PLAIN_HYPHEN(a.subcategory) !== 'Statiegeld & korting') await productForJevLine(db, it, a, jev);
+      continue;
+    }
+    const subName = PLAIN_HYPHEN(a.subcategory);
+    const subId = subs.get(subName);
+    const unknown = subs.get('Onbekend')!;
+    if (subId == null || subName === 'Onbekend' || !a.product_canonical) {
+      const review = subId == null || subName === 'Onbekend' || a.confidence < REVIEW;
+      await writeItem(db, it.receiptItemId, it.name, { productId: null, canonicalName: null, subcategory: subId == null ? 'Onbekend' : subName, subcategoryId: subId ?? unknown, source: 'llm', review, unit: a.unit, quantity: a.quantity });
+      out.classified++;
+      if (review) out.needsReview++;
+      continue;
+    }
+    const canonical = nameNorm(a.product_canonical);
+    const p = await resolveProduct(db, canonical, subId, a.unit ?? null);
+    await upsertAlias(db, it.norm, p.id, it.store, 'llm');
+    // A manual alias made meanwhile (or before) wins over this answer.
+    const owner = await findAlias(db, it.norm);
+    const product = owner && owner.source === 'manual' ? { id: owner.productId, canonicalName: owner.canonicalName, subcategoryId: owner.subcategoryId } : p;
+    const review = owner?.source !== 'manual' && a.confidence < REVIEW;
+    await writeItem(db, it.receiptItemId, it.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: nameOfSub.get(product.subcategoryId) ?? subName, subcategoryId: product.subcategoryId, source: 'llm', review, unit: a.unit, quantity: a.quantity });
+    out.classified++;
+    if (review) out.needsReview++;
+  }
+  return 'ok';
+}
+
+/** The model's product for a line whose subcategory Jev decided: same product mapping, Jev's subcategory and flag. */
+async function productForJevLine(db: Db, it: Miss, a: ItemMapRow, jev: { sub: string; subId: number; review: boolean }): Promise<void> {
+  const p = await resolveProduct(db, nameNorm(a.product_canonical!), jev.subId, a.unit ?? null);
+  await upsertAlias(db, it.norm, p.id, it.store, 'llm');
+  // A manual alias made meanwhile (or before) wins over this answer.
+  const owner = await findAlias(db, it.norm);
+  const product = owner && owner.source === 'manual' ? { id: owner.productId, canonicalName: owner.canonicalName } : p;
+  await writeItem(db, it.receiptItemId, it.name, { productId: product.id, canonicalName: product.canonicalName, subcategory: jev.sub, subcategoryId: jev.subId, source: 'jev', review: jev.review, unit: a.unit, quantity: a.quantity });
 }
 
 /** Items never classified (an LLM that was away): retried after each sync. Items waiting on review are left. */

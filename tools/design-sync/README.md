@@ -42,6 +42,13 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
   ```
   Demo mode seeds `kompas-demo.db` from `src/data/demo/`; `?state=` selects an overlay from `src/data/demo/states.ts`.
 
+  Set `KOMPAS_CHROMIUM=<path>` when the Chromium build Playwright pins is not installed (a sandbox with a preinstalled
+  browser, e.g. `/opt/pw-browsers/chromium`): `capture-run.mjs` and `playwright.config.ts` both launch that binary. Use
+  it only to check a screen against the prototype locally. The committed references come from Windows Chromium
+  (`capture-references.yml`), so throw away locally captured PNGs (`git checkout -- design/reference && git clean -fd
+  design/reference`). Also expect a few percent of font-only difference when Google Fonts is unreachable and the
+  prototype falls back to system fonts.
+
   Set `KOMPAS_RATIO_LOG=1` to print each test's actual pixel-diff ratio (`RATIO <lang> <id> <ratio>`) to the console — a diagnostic added for the static-export comparison (own pixel-compare, not Playwright's internal algorithm, so it's for comparing runs to each other, not a substitute for the `maxDiffPixelRatio` gate itself).
 
   Font rendering differs slightly between the prototype (Chrome) and a device — but only for Arabic. `visual.spec.ts`'s

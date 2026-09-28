@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-27T19:54:03.189Z",
+  "generated": "2026-09-28T00:29:19.407Z",
   "size": {
     "width": 412,
     "height": 915
@@ -96,6 +96,28 @@
         "en": "reference/en/chat.png",
         "nl": "reference/nl/chat.png",
         "ar": "reference/ar/chat.png"
+      }
+    },
+    {
+      "id": "todo",
+      "label": "To do",
+      "group": "Vandaag",
+      "component": "Screen/Todo",
+      "files": {
+        "en": "reference/en/todo.png",
+        "nl": "reference/nl/todo.png",
+        "ar": "reference/ar/todo.png"
+      }
+    },
+    {
+      "id": "todo-empty",
+      "label": "To do — empty",
+      "group": "Vandaag",
+      "component": "Screen/Todo-Empty",
+      "files": {
+        "en": "reference/en/todo-empty.png",
+        "nl": "reference/nl/todo-empty.png",
+        "ar": "reference/ar/todo-empty.png"
       }
     },
     {
@@ -829,6 +851,16 @@
       "id": "sh-passphrase",
       "component": "Sheet/Passphrase",
       "file": "reference/en/sh-passphrase.png"
+    },
+    {
+      "id": "sh-task",
+      "component": "Sheet/Task",
+      "file": "reference/en/sh-task.png"
+    },
+    {
+      "id": "sh-menu",
+      "component": "Sheet/Menu",
+      "file": "reference/en/sh-menu.png"
     }
   ],
   "dialogs": [

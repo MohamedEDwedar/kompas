@@ -8,7 +8,7 @@ import { ReceiptSchema } from '@/integrations/receipts/schema';
 import raw from '../../../../tests/fixtures/receipts/01-synthetic/llm-response.json';
 import { runReceiptPipeline, PipelineError } from '../ReceiptPipeline';
 
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 const mockParse = jest.fn();
 jest.mock('@/integrations/receipts/vision', () => ({ parseReceiptImages: (...a: unknown[]) => mockParse(...a) }));
 

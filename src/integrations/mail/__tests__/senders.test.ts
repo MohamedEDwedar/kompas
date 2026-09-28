@@ -45,6 +45,15 @@ test('seeding is idempotent; discovery stores proposals; a blocked sender is nev
   expect((await listSenders(db, 'proposed')).map((s) => s.displayName)).toEqual(['Y']);
 });
 
+// Review A1: the owner's own order-like mail (a forwarded receipt, a sent invoice) never proposes the owner.
+test("discovery never proposes the mailbox's own address", async () => {
+  const { db } = makeTestDb();
+  const own = [{ id: '6', from: 'jan@gmail.com', subject: 'Fwd: je bestelling', receivedAt: '2026-09-10T10:00:00Z' }];
+  const provider = { listHeaders: jest.fn(async () => own) } as unknown as MailProvider;
+  expect(await discoverSenders(db, provider, 'tok', 1, '2026-06-15', 'jan@gmail.com')).toBe(0);
+  expect(await listSenders(db, 'proposed')).toEqual([]);
+});
+
 // Plan → Te bevestigen → E-mail on real data: the proposals, with address, sample subject and date.
 test('proposed senders feed the confirm queue; confirming makes a sender active', async () => {
   const { db } = makeTestDb();

@@ -1,7 +1,10 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage, listMailAccounts } from '@/data/repos/mail';
-import { mailMessages } from '@/data/schema';
-import { disconnectMailbox, maskAddress, mailConfigured, needsRefresh, redirectFor, storedTokenKey, tokenFor } from '../oauth';
+import { mailMessages, tasks } from '@/data/schema';
+import { insertTask, taskSourceRef } from '@/data/repos/tasks';
+import { accountKindKey, disconnectMailbox, graphAccountKind, maskAddress, mailConfigured, needsRefresh, recordAccountKind, redirectFor, storedTokenKey, tokenFor } from '../oauth';
+import { getSetting } from '@/data/repos/settings';
+import mailCfg from '../../../../config/mail.json';
 import appJson from '../../../../app.json';
 import { MailAuthError } from '../types';
 
@@ -64,6 +67,56 @@ test('disconnect revokes (Google), deletes the token, the seen messages and the 
   expect(mockSecrets.has('mail.token.1')).toBe(false);
   expect(await db.select().from(mailMessages)).toEqual([]);
   expect(await listMailAccounts(db)).toEqual([]);
+});
+
+// Review B9: native runs with foreign keys off, so ON DELETE SET NULL does not fire there; the mailbox's tasks lose
+// their mail link explicitly (and keep their source reference), while other mailboxes' tasks keep theirs.
+test('disconnect with foreign keys off: the mailbox\'s tasks stay, without their mail link; another mailbox\'s keep it', async () => {
+  const { raw, db } = makeTestDb();
+  raw.pragma('foreign_keys = OFF');
+  const id = await insertMailAccount(db, { provider: 'gmail_api', address: 'mo@gmail.com', display: 'm', status: 'connected', secretRef: 'mail.token.1', createdAt: '' });
+  const other = await insertMailAccount(db, { provider: 'graph', address: 'mo@outlook.com', display: 'm', status: 'connected', secretRef: 'mail.token.2', createdAt: '' });
+  const mine = await insertMessage(db, { mailAccountId: id, messageId: 'x', sender: 's', subject: 's', receivedAt: '' });
+  const theirs = await insertMessage(db, { mailAccountId: other, messageId: 'y', sender: 's', subject: 's', receivedAt: '' });
+  const base = { source: 'mail' as const, kind: 'action' as const, title: 't', sender: 's', urgency: 0, confidence: 0.9, needsCheck: 0, createdAt: '' };
+  const a = (await insertTask(db, { ...base, mailMessageId: mine }))!;
+  const b = (await insertTask(db, { ...base, mailMessageId: theirs }))!;
+  await disconnectMailbox(db, id);
+  const rows = new Map((await db.select().from(tasks)).map((t) => [t.id, t]));
+  expect(rows.get(a)).toMatchObject({ mailMessageId: null, sourceRef: taskSourceRef('gmail_api', 'x') });
+  expect(rows.get(b)).toMatchObject({ mailMessageId: theirs });
+  expect((await db.select().from(mailMessages)).map((m) => m.id)).toEqual([theirs]);
+});
+
+// Follow-up to B8: whether a Microsoft mailbox is a personal account or a work or school one comes from the sign-in:
+// the tokens' `tid` claim is 9188040d-… for personal accounts. Only the payload is read (a display choice, no trust).
+const jwt = (payload: object) => `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+const CONSUMER = '9188040d-6c67-4c5b-b112-36a304b66dad';
+
+test('graphAccountKind: the tid of the id token (else the access token); an unreadable token says nothing', () => {
+  expect(graphAccountKind({ idToken: jwt({ tid: CONSUMER }), accessToken: 'EwB-opaque' })).toBe('consumer');
+  expect(graphAccountKind({ idToken: jwt({ tid: '72f988bf-86f1-41af-91ab-2d7cd011db47' }) })).toBe('work');
+  expect(graphAccountKind({ accessToken: jwt({ tid: CONSUMER, aud: 'https://graph.microsoft.com' }) })).toBe('consumer');
+  expect(graphAccountKind({ idToken: 'not-a-jwt', accessToken: 'EwB-opaque' })).toBeNull();
+  expect(graphAccountKind({ idToken: jwt({ sub: 'x' }) })).toBeNull();
+  expect(graphAccountKind({})).toBeNull();
+});
+
+test('the Microsoft sign-in asks for an id token (openid), so the account kind is known at connect', () => {
+  expect(mailCfg.graph.scopes).toContain('openid');
+});
+
+test('recordAccountKind stores a Microsoft mailbox\'s kind per mailbox (not for Gmail); disconnect removes it', async () => {
+  const { db } = makeTestDb();
+  const id = await insertMailAccount(db, { provider: 'graph', address: 'j@bedrijf.nl', display: 'j', status: 'connected', secretRef: 'mail.token.1', createdAt: '' });
+  await recordAccountKind(db, id, 'graph', { idToken: jwt({ tid: 'another-tenant' }) });
+  expect(await getSetting(db, accountKindKey(id))).toBe('work');
+  await recordAccountKind(db, 99, 'gmail_api', { idToken: jwt({ tid: CONSUMER }) });
+  expect(await getSetting(db, accountKindKey(99))).toBeNull();
+  await recordAccountKind(db, 98, 'graph', { accessToken: 'EwB-opaque' });
+  expect(await getSetting(db, accountKindKey(98))).toBeNull();
+  await disconnectMailbox(db, id);
+  expect(await getSetting(db, accountKindKey(id))).toBeNull();
 });
 
 // Google's Android OAuth clients only take a redirect whose scheme is the app's package name

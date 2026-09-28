@@ -199,6 +199,8 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
             kompas://plan/wishlist/{id} · kompas://review · kompas://inbox · kompas://settings/bank
 ```
 
+**Side navigation (Sheet/Menu, `sh-menu`, 27 Sep 2026 — spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md` §2).** The four tab roots (and their states) put a menu button (`i-menu`, `.icon-btn`, label "Menu") first in the header, before the title / sync line; pushed screens keep their back button. It opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and sheet shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide. Content: mark + wordmark; groups per purpose (owner, 27 Sep), each collapsible — **Overzicht** (Vandaag, Inzicht, Financiële gezondheid), **Uitgaven** (Transacties, Bonnen scannen, Lekken, Stijgers en dalers, Vergelijken), **Plannen & sparen** (Plan, Budgetten, Inkomen, Vaste lasten, Reserveringen, Spaardoelen, Wat als…), **Verplichtingen** (Contracten, Openstaand), **Winkelen** (Boodschappenlijst and Winkels once their screens exist, Boodschappen, Wensenlijst), **Te doen & berichten** (Te doen with the open-item count, Inbox with the unread count), **Assistent** (Chat); footer row Instellingen above a rule. A group title is a 48 px button (13/18 semibold `ink-2`, 12 px above and 4 below the text) with a 16 px `ink-3` chevron at the end: toward the end while closed (mirrored in Arabic), a quarter turn down while open; `aria-expanded`. Open until the owner chooses: Overzicht, Uitgaven, Te doen & berichten; the choice is kept (setting `drawer.groups`; in memory in the demo), and the current screen's group always opens. A closed group shows the sum of its rows' counts as a count pill before the chevron. Rows are 48 px, icon + label, `radius.button`; the current screen's row is `brand-soft` with `brand` text and icon; counts are `brand` pills with `on-brand` digits (`size.badge` 22 px high and wide at least, `size.badge-inset` 7 px side padding, fully round, `small` 600 centred). The rows come from one registry (`src/navigation/features.ts`).
+
 Tab bar labels are always visible (no icon‑only tabs). The Scan FAB is a 56‑px circle in `ink` with a white "+" (camera on long‑press shows "Kies uit galerij").
 
 ---
@@ -265,7 +267,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **ConfirmCard** — used in the Plan "To confirm" queue and the Inbox for candidates. Content: what was detected (merchant, cadence, amount, "gezien 7×, laatste 3 sep"), suggested category chip, two actions: **Bevestigen** (primary) and **Negeren**; tap opens the edit sheet. Supports swipe right = confirm, left = dismiss; on swipe the card collapses.
 
-**AlertRow** — Inbox item. Left: 8‑px dot in severity colour (info = `ink‑3`, warn = `tight`, critical = `over`). Title (`body`), one‑line detail (`meta`), time. Tap navigates; long‑press shows "Markeer als gelezen".
+**AlertRow** — Inbox item. Left: 8‑px dot in severity colour (info = `ink‑3`, warn = `tight`, critical = `over`). Title (`body`), one‑line detail (`meta`), time. Tap navigates; long‑press shows "Markeer als gelezen". A question alert (§5.22's pay‑later question) carries small actions under its detail and is not tappable itself.
 
 **SectionHeader** — `section` text, optional 13 px `ink-2` note after it ("nog 11 dagen"), optional trailing action link ("Alles" / "Bewerken"). No divider above; 28‑px space above.
 
@@ -542,6 +544,8 @@ Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je i
 ### 5.22 Inbox
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
 Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → Insights → Lekken.
+Pay‑later question (`paylater_question`, Task 8b, 27 Sep 2026): a pay‑later guess in the check band (0.50–0.80) asks once per merchant — title `Is <payee> een dienst voor achteraf betalen?` (the payee as the bank wrote it, never translated), body `Dan komen de betalingen onder Openstaand.`, and ConfirmCard's small actions under the text (`Ja` primary, `Nee` text). The row itself is not a button; an answer files it under Eerder without its buttons. Ja → the merchant goes to Openstaand and its liability asks for the balance; Nee → the category stays and the merchant is never asked again. Real data only (hidden in the demo frame).
+Urgent Te doen items (`task_urgent`) are in the Inbox as soon as they are raised; their notification follows a minute later, and waits for the end of quiet hours.
 
 ### 5.23 Chat
 Title "Chat" with the one-line promise under it ("Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets."). Thread of ChatBubbles: user in the brand gradient, assistant plain on `paper` led by the Kompas mark, with an answer-figure card when the answer has a number (the figure plus its chart: StackBar + legend for "waar ging mijn geld heen", MiniBars per shop for "snacks"), the prose, a provenance line ("opgezocht: periodeoverzicht" / "opgezocht: bonnen deze periode") and follow-up pills (at most two: "Stijgers en dalers", "Vergelijk met vorige periode"; "Per bon", "Bekijk boodschappen"). Suggested prompts are pills above the composer; on the empty screen an intro block (mark + promise) and the prompts as rows: "Waar ging mijn geld heen deze periode?", "Wat als ik de sportschool opzeg?", "Hoeveel gaf ik uit aan snacks?", "Waar gaat mijn boodschappengeld naartoe en wat verandert er?". Amounts in answers formatted with MoneyText style. Composer: pill input + round gradient send button; streaming text.
@@ -588,28 +592,29 @@ Rendered from the source registry, so new stores appear without UI changes. Sect
 Footer: `Winkel toevoegen?` opens a short sheet: "Nieuwe winkels worden als module toegevoegd. Tot die tijd: scan de bon." with a text field to note the store name (stored as a request in settings for the developer).
 
 ### 5.27 Settings — AI
-Purpose: a normal user pastes one key and is done; a power user can go per task.
+Purpose (Task 4b, owner request 27 Sep): two choices only. **Snel sorteren (TypeSafe Jev)** answers every classification task (categories, receipt lines, mail); **Slimme assistent (jouw AI‑model)** does everything else. Per‑task and per‑provider choices stay in the backend (`ai.<task>` overrides, `ai.default`) without UI.
 ```
-│ AI‑aanbieder                                  │
-│ (•) DeepSeek   ( ) Google Gemini   ( ) OpenAI │
-│ ( ) Anders (OpenAI‑compatibel)                │
-│ API‑sleutel  [ sk-••••••••••••••••  ]  👁      │
-│ Waar haal ik een sleutel? › (link per provider)│
-│ [ Sleutel testen ]     ✓ geldig, 14 modellen  │
-│                                                │
-│ Model voor tekst      [ deepseek-… ▾ ]         │
-│ Model voor bonnen     [ deepseek-… ▾ ] 📷      │
-│                                                │
-│ Per taak instellen ›   (advanced, collapsed)   │
-│                                                │
-│ Kompas stuurt alleen winkelnamen, artikelnamen │
-│ en bonfoto's naar de AI‑aanbieder — nooit      │
-│ rekeningnummers, namen of saldo's.             │
-│ Gegevensbeleid van DeepSeek ›                  │
+│ AI                                             │
+│ Naar TypeSafe gaan winkel- en artikelnamen, en │
+│ voor de controle op achteraf betalen opge‑     │
+│ schoonde omschrijvingen en bedragen. Naar je   │
+│ AI‑model gaan … Nooit rekeningnummers.         │
+│ SNEL SORTEREN (TYPESAFE JEV)                   │
+│ Sleutel              niet ingesteld  Plakken   │
+│ Alle e‑mail controleren op afspraken…   [ o]   │
+│ Gebruikt voor: categorieën, artikelen op bonnen│
+│ en e‑mail sorteren.                            │
+│ Test verbinding                                │
+│ SLIMME ASSISTENT (JOUW AI‑MODEL)               │
+│ Aanbieder en model  DeepSeek · deepseek-chat › │
+│ Gebruikt voor: chat, uitleg, bonnen lezen en   │
+│ e‑mails uitlezen.                              │
+│ Zonder TypeSafe‑sleutel sorteert dit model ook.│
+│ [ Test ]                                       │
 ```
-States: no key (model pickers disabled, hint "Plak eerst je sleutel") · key invalid (`over` inline: "Sleutel niet geaccepteerd. Controleer de sleutel of de aanbieder.") · key valid (model lists populated from the provider; recommended defaults pre‑selected; models without image support are greyed in the "bonnen" picker with "geen afbeeldingen") · "Anders" selected (extra field: base URL) · test running (spinner + per‑task accuracy result sheet: "Categoriseren 19/20, Bonnen 9/10, Artikelen 10/10").
-Below the model pickers: **Nauwkeurigheid** block — per task the last eval result ("Categoriseren 19/20 · Bonnen 9/10" rendered as separate chips), correction rate over the last 200 outputs, `Voorbeelden vernieuwen` (rebuilds few‑shot examples from your corrections) and `Test opnieuw`. Every manual correction anywhere in the app (category, product, receipt line, sender kind) silently feeds this.
-Advanced sheet ("Per taak instellen"): rows Categoriseren / Bonnen lezen / Artikelen indelen / Uitleg / Chat, each with provider + model; "Zelfde als standaard" toggle per row.
+The paragraph under the title says what leaves the phone for each choice: "Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers." (the mail check's own sub-line covers the mail sent to TypeSafe).
+**Snel sorteren** (mail triage spec §3.3): a row `Sleutel` with its value (`niet ingesteld`, or the masked key) and a text button `Plakken` (reads the clipboard; a pasted text that is not a key is not stored and shows the `over` line "Deze sleutel klopt niet") or `Vergeten` once a key is stored (forgetting it also turns the check off); the switch **"Alle e‑mail controleren op afspraken en acties"** with the sub‑line "Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.", off by default and dimmed/disabled (opacity .5) without a key — switching it on marks mail older than 14 days as checked, so the first pass reads only recent mail; an `over` line "Sleutel geweigerd" after TypeSafe refused the key (cleared by a new key); the meta line "Gebruikt voor: …"; and a text button `Test verbinding` (one tiny request) that toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" — or "Plak eerst een sleutel" without a key. The demo has no key.
+**Slimme assistent**: the row `Aanbieder en model` shows "provider · model" (or "Nog niets") and opens Sheet/ProviderPicker (title "Slimme assistent"; writes `ai.default`); the meta line "Gebruikt voor: …", and "Zonder TypeSafe‑sleutel sorteert dit model ook." while Snel sorteren has no key; `Test` opens Sheet/AiTest. Real data only: when the model cannot read receipt photos, a two‑line row `Bonnen lezen` / "Dit model kan geen bonfoto's lezen." with the provider's recommended vision model and a text button `Gebruiken`, which stores it as `ai.receiptVision` and toasts "Bonnen lezen ingesteld" (no button when the provider has no such model).
 The provider list is rendered from `providers.json`, so adding a preset is config, not UI.
 
 ### 5.28 Settings — Import
@@ -696,6 +701,10 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 
 ### 5.53 Settings — Telegram, Language & theme, About, Log viewer
 **Telegram**: intro with the commands, bot card (`verbonden`, chat id, last message), token field, toggles "Meldingen via Telegram" / "Opdrachten toestaan", `Stuur testbericht`. **Taal & thema** (redesigned 27 Sep 2026, owner: the segmented controls were unclear): section `Taal` — a card list, each language written in itself (Nederlands, English, العربية; never translated), its name in the current language under it except on the one in use, a brand tick on the chosen row; section `Thema` — three previews side by side (Licht, Donker, Systeem = half light / half dark), each drawing that theme's own sky, paper and cards, selected with a brand border and radio; section `Cijfers` — **only in Arabic**: two rows `0 1 2 3` / `٠ ١ ٢ ٣` with a sample amount, and the choice is real: with Arabic‑Indic digits every number shown turns ٠–٩ (typed input accepts both); note that amounts and dates always use Dutch notation. Checked in NL/EN/AR × light/dark. **Over**: stacked lockup, tagline, promise card, version, server, Licenties, Privacy. **Logboek**: filter chips, monospace LogViewer (always LTR), `Exporteer logboek`. Notifications adds the Quiet-hours sheet and shows all nine designs from §10. Backup `Herstellen` → Dialog. Diagnostics adds `Bekijk logboek`.
+
+### 5.54 Te doen and the task sheet (27 Sep 2026 — spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md` §5)
+**Te doen** (`todo`, route `/todo`, a hidden tab route with Vandaag active, like the Inbox; from the side navigation and from the `task_urgent` / `appointment_soon` notifications): back button Vandaag, title "Te doen", then the open items read out of mail in groups — **Vandaag & urgent** (a day of `startsAt ?? dueAt` today or earlier in Amsterdam time, or urgency 3), **Deze week** (the next six days), **Later**, **Zonder datum** — an undated item by urgency (3 → Vandaag & urgent, 2 → Deze week, else Zonder datum, most urgent first); an empty group is left out. Rows are ListRows (`row two`) with a `brand` tile — `i-calendar` for an appointment, `i-flag` for an action — the title as read from the mail (never translated; an empty one is "Mail van <afzender>"), l1 chips **Urgent** (urgency 3), **Klopt dit?** (needs check), **Gewijzigd** / **Geannuleerd** — all the plain `chip sm` (paper, `ink-2`), never a status colour: `fine`/`tight`/`over` mean budget status only; l2 "Afzender · morgen 10:30 · Plaats" (`vandaag` / `morgen` / "17 sep", an action's due day as "uiterlijk 17 sep", an appointment known by its day only as "op 17 sep" — or `vandaag` / `morgen`); sender names and places verbatim, times with Latin digits in an LTR isolate. Last, **Gedaan (n)** with a `Tonen` / `Verbergen` link, collapsed. **Empty** (`todo-empty`): EmptyState `i-todo` "Nog niets te doen." and, while the mail check is off, the one button "E-mailcontrole aanzetten" → Settings → AI.
+**Task sheet** (`sh-task`): title, the one-line summary (`ink-2`, as read from the mail), chips, then kv rows Soort (Afspraak / Actie) · Wanneer · Uiterlijk · Locatie · Van (only those the item has). Sticky: **Gedaan** (primary) and **Niet relevant** (secondary) — both close the sheet and drop the item's pending reminder — and the text button **Open e-mail** (the message in Gmail or Outlook on the web; hidden when the item has no mail any more). A "Klopt dit?" item asks first: the line "Klopt dit?" and **Ja** / **Nee** in place of Gedaan / Niet relevant; Nee stores the feedback and dismisses the item, Ja stores it, clears the flag and shows the normal buttons.
 
 ---
 

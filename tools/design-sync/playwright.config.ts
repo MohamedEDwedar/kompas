@@ -16,7 +16,8 @@ export default defineConfig({
     viewport: { width: 412, height: 915 },
     deviceScaleFactor: 1,
     colorScheme: 'light',
-    launchOptions: { args: ['--disable-lcd-text'] }, // references are captured with the same flag (capture-run.mjs)
+    // KOMPAS_CHROMIUM: a Chromium binary to use when the one Playwright pins is not installed (capture-run.mjs reads it too).
+    launchOptions: { args: ['--disable-lcd-text'], executablePath: process.env.KOMPAS_CHROMIUM || undefined }, // references are captured with the same flag (capture-run.mjs)
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 } }],
 });

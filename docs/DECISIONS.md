@@ -672,3 +672,89 @@ screens that show them are built (the prototype is the source of truth, so the p
     opens the system list (IGNORE_BATTERY_OPTIMIZATION_SETTINGS), which needs no permission, rather than the direct
     "allow" dialog, which needs REQUEST_IGNORE_BATTERY_OPTIMIZATIONS and Play review (expo-intent-launcher ~57.0.1).
   - The basket text names the real staple count, singular and plural, in all three languages (bbf6f06).
+
+## 2026-09-27 — Task 4b: two AI choices; Jev for classification app-wide; pay-later detection fixed
+
+- **Two choices on screen.** Settings → AI shows "Snel sorteren (TypeSafe Jev)" and "Slimme assistent (jouw
+  AI-model)" only; ProviderPicker edits `ai.default`. Earlier `ai.<task>` entries stay as hidden overrides and still
+  win for model tasks. `src/integrations/ai/route.ts` decides per task: `engineFor` → `jev` for the classification
+  tasks (`JEV_TASKS`) when a TypeSafe key is stored and not refused, else `model` when one is set up and the task has
+  a model prompt (categorise, itemKinds, mailClassify), else `rules` (nothing is sent).
+- **Vision.** `receiptVision` falls back to `ai.default` when that model reads images (its id matches the provider's
+  recommended vision patterns in config/providers.json). Otherwise the screen offers the provider's recommended
+  vision model from its model list (kept at save time as `ai.models.<provider>`, else one GET /models) as a one-tap
+  `ai.receiptVision`.
+- **Category on Jev.** One Choice per merchant over the taxonomy for its money direction (debits: spending, fixed
+  costs, `openstaand`, savings, transfer; credits: income kinds, refund, transfer, correction), with the display
+  name as the only state. Bands: ≥ 0.80 applied; 0.50–0.80 applied with the "?" review flag; below 0.50 the model
+  prompt when one is set up, else left for the owner. The SEPA Incasso post-rule (−0.2 on a variable category)
+  applies to Jev answers too. Jev does not name merchants: the rule keeps the normaliser's display name; the model
+  names only the merchants it decides.
+- **Pay-later fix (Jev audit).** Per new debit merchant a Noul ("a buy-now-pay-later or consumer-credit provider
+  being repaid in instalments?") and a provider Choice, over the display name, two PII-stripped descriptions and
+  the latest six dates and amounts. ≥ 0.80: `openstaand`, named for the provider (Klarna, Riverty, in3, AfterPay,
+  Billink; credit cards and other credit keep the merchant's name), so `updateLiabilitiesFromInstalments` sees
+  `iban:` and `name:` variants alike. 0.50–0.80: `openstaand` with review, and bank-side detection skips an `llm`
+  rule below 0.80 until the owner picks Openstaand (CategoryPicker), which then records the merchant's debits and
+  asks for the balance. The balance is never written by AI. Without a TypeSafe key the model prompt does the same
+  (categorise@v2, review fix): it offers "Buy-now-pay-later" (`openstaand`) and routes Klarna, Riverty, in3,
+  AfterPay, Billink and ICS there instead of "Loan repayment"; its answers below 0.80 wait for confirmation too.
+- **Receipt lines on Jev.** One Choice per distinct line name over the 17 grocery subcategories, one request per
+  receipt (store and printed names only); `itemKind` follows with `itemKindOf`, `kind_source` is `jev`. Same bands
+  and model fallback. Product mapping is unchanged (review fix): an alias hit skips both; otherwise, when a model
+  is set up, one model request still names every line's product, keeping Jev's subcategory and review flag where
+  Jev decided (≥ 0.50) and deciding the rest itself. Without a model, Jev lines have no product until one is set up.
+- **Logging.** `systemOne` takes `opts.task`; Jev calls are logged as `categorise` (`categorise.jev@v1`,
+  `paylater.jev@v1`; v2 since 28 Sep, when `iban:` payees without a legal form went out as "(name withheld)") and `itemKinds` (`itemKinds.jev@v1`). A 401 marks the key refused (as the mail step does), so
+  the next run uses the model.
+- **Privacy copy (review fix).** The paragraph under Settings → AI names what goes to TypeSafe and what to the
+  model; README "What leaves the phone" lists TypeSafe as its own host.
+- **Jest ignores agent worktrees** (`<rootDir>/.claude/` in testPathIgnorePatterns and modulePathIgnorePatterns), so a
+  plain `npx jest` runs while other worktrees exist.
+
+## 2026-09-27 — Side navigation and the mail check (TypeSafe Jev)
+
+Spec `docs/superpowers/specs/2026-09-27-nav-drawer-and-mail-triage-design.md`; plan of the same name.
+
+- **Drawer.** The menu button on the four tab roots opens Sheet/Menu. Its rows come from one registry,
+  `src/navigation/features.ts`. The rows are grouped by purpose: Overzicht, Uitgaven, Plan, Vaste verplichtingen,
+  Boodschappen, Te doen & berichten, Assistent, with Instellingen as the footer. The bottom tab bar stays. A group
+  title collapses its group, and a collapsed group shows the sum of its counts. The current screen's group always
+  opens. There are no receipts or purchases list screens, so Uitgaven lists Scan and the insight screens. Rows
+  whose screen comes with a later plan (Boodschappenlijst, Winkels) are marked `planned` and hidden until then.
+- **Wire shape.** `POST https://api.typesafe.ai/v1/systemone` with `model: jev-latest`. The version that answered
+  (`response.model`) is logged in `llm_calls.model`, so drift in the thresholds after an alias move can be traced.
+  Error handling:
+  - 401: the key is refused and the check counts as off.
+  - 422: our own bug; it is logged with the field and counts as a try.
+  - 429 or 529: one retry after `retry-after` (capped at 5 s), then triage stops for this sync.
+
+  The response schema ignores unknown fields. Details are in `docs/typesafe.md`.
+- **Questions and bands.** One fan-out request per mail over `{ mail: { from, subject, text, received }, today }`:
+  - payment (Choice);
+  - appointment (Choice);
+  - needs_action (Noul);
+  - urgency (Score);
+  - is_bulk (Noul).
+
+  All question texts are in English and live in `src/integrations/mail/triageQuestions.ts`. The bands are in
+  `config/typesafe.json`:
+  - act at 0.80 or more;
+  - "Klopt dit?" from 0.50 to 0.80;
+  - ignore below 0.50.
+
+  Bulk mail (0.80 or more) never becomes a task.
+- **What is kept.** No mail body is stored. A task keeps its title, a summary of at most 140 characters, the day,
+  time, place and sender (bare address; the screens show the display name). It also keeps the provider's message
+  id for "Open e-mail". Backups carry tasks but scrub `mail_message_id`, because mail messages are scrubbed.
+- **Backlog.** When the check is switched on, stored mail older than 14 days is marked triaged and never reaches
+  Jev. At most 200 mails are triaged per sync; the rest wait for the next one, so none are lost.
+- **Alerts.** An urgent task shows in the Inbox at once. Its notification fires a minute later and respects quiet
+  hours. An appointment gets an evening-before reminder. Done or dismissed tasks drop their alerts.
+- **Chips.** Urgent, Klopt dit?, Gewijzigd and Geannuleerd are plain chips. Status colours stay reserved for budget
+  status (AGENTS.md).
+- **Pay-later question (8b).** A pay-later guess between 0.50 and 0.80 asks "Is <payee> a pay-later provider?" in
+  the Inbox. The guess keeps its category until the owner answers Yes; only Yes moves it to Openstaand. The
+  liability is named after the provider on every path.
+- **References.** CI captures the committed references on Windows Chromium. A local check runs with
+  `KOMPAS_CHROMIUM` (tools/design-sync/README.md), and its PNGs are never committed.

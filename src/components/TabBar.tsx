@@ -24,6 +24,7 @@ const TABS = {
 // prototype/parts/4-insights-settings.html:132 etc.). Adding a hidden route is one line here.
 export const HIDDEN_ROUTES: Record<string, keyof typeof TABS> = {
   inbox: 'index',
+  todo: 'index',
   chat: 'index',
   'receipts/[id]': 'transactions',
   'purchases/[id]': 'transactions',

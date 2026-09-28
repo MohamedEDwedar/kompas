@@ -1,7 +1,8 @@
 import { t, tr } from '@/i18n';
 import * as c from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { formatDay, rawDayMonth } from '@/lib/dates';
+import { displayNameFor } from '@/integrations/mail/senders';
 import type { Lang } from '@/state/session';
 import type { AlertKind, AlertPayload } from './types';
 
@@ -14,6 +15,28 @@ const eurShort = (v: unknown) => (Number(v ?? 0) % 100 === 0 ? eur(v) : eurExact
 const str = (v: unknown) => String(v ?? '');
 const num = (v: unknown) => Number(v ?? 0);
 const dayNl = (iso: unknown) => formatDay(str(iso), 'nl');
+
+// Te doen (spec §4.5): the title as the "Te doen" screen shows it (an empty one is named after the sender), the
+// appointment's Amsterdam day and time from tasks.starts_at ('YYYY-MM-DDTHH:mm').
+const taskTitleOf = (p: AlertPayload, lang: Lang) => c.taskTitle(str(p.title), displayNameFor(str(p.sender)), lang);
+const taskCopy = (kind: 'task_urgent' | 'appointment_soon', p: AlertPayload, lang: Lang): AlertCopy => {
+  const title = taskTitleOf(p, lang);
+  const startsAt = typeof p.startsAt === 'string' && p.startsAt.length >= 16 ? p.startsAt : null;
+  const onlyDay = typeof p.dueAt === 'string' && p.dueAt.length === 10 ? p.dueAt : null; // review B5: no time known
+  const body = c.fromMailOf(displayNameFor(str(p.sender)), lang);
+  if (p.kind === 'appointment' && !startsAt && onlyDay) {
+    const on = `${c.weekdayOf(onlyDay, 'nl')} ${rawDayMonth(onlyDay)}`;
+    return { title: kind === 'appointment_soon' ? c.appointmentTomorrowDay(title, lang) : c.appointmentOnDay(on, title, lang), body, action: null };
+  }
+  if (p.kind !== 'appointment' || !startsAt) return { title: c.todoToday(title, lang), body, action: null };
+  const day = startsAt.slice(0, 10);
+  const time = startsAt.slice(11, 16);
+  return {
+    title: kind === 'appointment_soon' ? c.appointmentTomorrow(title, time, lang) : c.appointmentOn(`${c.weekdayOf(day, 'nl')} ${rawDayMonth(day)}`, title, time, lang),
+    body,
+    action: null,
+  };
+};
 
 /**
  * Title, body and action of one alert, in the app's language (Phase 6a Task 3). The notification and the inbox
@@ -83,6 +106,12 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.refundedAmount(str(p.merchant), eurExact(p.cents), lang), body: c.settledAgainst(dayNl(p.purchasedAt), lang), ...none };
     case 'mail_account_expired':
       return { title: t('e-mailkoppeling-verlopen', lang), body: t('vernieuw-je-toestemming-in-instellingen', lang), action: t('vernieuwen', lang) };
+    case 'task_urgent':
+    case 'appointment_soon':
+      return taskCopy(kind, p, lang);
+    case 'paylater_question':
+      // Answered in the Inbox row itself (Yes / No, useInbox's actions), so no notification action.
+      return { title: c.isPayLater(str(p.payee), lang), body: t('dan-komen-de-betalingen-onder-openstaand', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: tr(kind, lang), body: '', ...none };

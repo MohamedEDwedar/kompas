@@ -1,7 +1,7 @@
       <!-- ================= TODAY: payday + Sunday ================= -->
       <section class="screen sky" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -26,7 +26,7 @@
       <!-- ================= TODAY: negative / income missing / stale ================= -->
       <section class="screen sky negative" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -55,7 +55,7 @@
       <!-- ================= TODAY: no payday ================= -->
       <section class="screen sky" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -81,7 +81,7 @@
 
       <!-- ================= TRANSACTIONS: empty ================= -->
       <section class="screen" id="s-transactions-empty" data-tab="transactions" data-component="Screen/Transactions-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
           <label class="input search"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label>
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Nog geen transacties</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
@@ -154,7 +154,7 @@
 
       <!-- ================= PLAN: empty ================= -->
       <section class="screen" id="s-plan-empty" data-tab="plan" data-component="Screen/Plan-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Plan</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>
         <div class="scroll">
           <div class="section-header" style="margin-top:8px"><span class="t-section">Te bevestigen</span></div>
           <div class="empty" style="padding:24px 16px" data-component="EmptyState"><svg class="i"><use href="#i-upload"/></svg><div>Na het importeren vind ik hier je vaste lasten.</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
@@ -267,5 +267,51 @@
           <p class="t-meta ink-2" style="margin:12px 0 0">Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.</p>
           <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-kleding)">BC</span>Afzender toevoegen? bol.com</span></div><div class="meta" style="padding-left:52px">noreply@bol.com · 'Je bestelling 12345' · 11 sep</div><div class="actions"><button class="btn primary" onclick="toast('Afzender toegevoegd, 6 bestellingen gelezen')">Toevoegen</button><button class="btn text" onclick="toast('Afzender geblokkeerd')">Blokkeren</button></div></div>
           <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-uiteten)">TB</span>Afzender toevoegen? Thuisbezorgd</span></div><div class="meta" style="padding-left:52px">no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep</div><div class="actions"><button class="btn primary" onclick="toast('Afzender toegevoegd, 3 bestellingen gelezen')">Toevoegen</button><button class="btn text" onclick="toast('Afzender geblokkeerd')">Blokkeren</button></div></div>
+        </div>
+      </section>
+
+      <!-- ================= TE DOEN (mail triage, spec 2026-09-27 §5) =================
+           Appointments and actions read out of mail. Groups by the Amsterdam day of startsAt ?? dueAt (Vandaag & urgent:
+           today, earlier or urgency 3; Deze week: the next 6 days; Later), undated items by urgency (3 → Vandaag & urgent,
+           2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
+           status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
+           as read from the mail (translate="no"); times keep Latin digits in an LTR isolate. Demo day: Sun 13 Sep. -->
+      <section class="screen" id="s-todo" data-tab="today" data-component="Screen/Todo">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Te doen</div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag &amp; urgent</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Deze week</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>morgen</span> <span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Formulier school terugsturen</span><span class="chip sm">Klopt dit?</span></div><div class="l2"><span translate="no">School</span> · <span>uiterlijk 17 sep</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <!-- Real data only: an appointment moved or cancelled by a later mail. -->
+          <div class="section-header" hidden><span class="t-section">Later</span></div>
+          <div class="list card" hidden>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Keuring auto</span><span class="chip sm">Gewijzigd</span></div><div class="l2"><span translate="no">Garage</span> · <span>2 okt</span> <span dir="ltr">09:00</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Informatieavond</span><span class="chip sm">Geannuleerd</span></div><div class="l2"><span translate="no">School</span> · <span>8 okt</span> <span dir="ltr">19:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Zonder datum</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Huurverhoging bekijken</span></div><div class="l2"><span translate="no">Woonstad</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Gedaan (2)</span><a href="#" onclick="toggleTodoDone(this);return false">Tonen</a></div>
+          <div class="list card" id="todo-done" hidden>
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Rijbewijs ophalen</span></div><div class="l2"><span translate="no">Utrecht</span></div></div></div>
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Oudergesprek</span></div><div class="l2"><span translate="no">School</span> · <span>10 sep</span> <span dir="ltr">19:00</span></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Te doen, nothing open: one line; with the mail check off (Settings → AI) the one button turns it on there. -->
+      <section class="screen" id="s-todo-empty" data-tab="today" data-component="Screen/Todo-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Te doen</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nog niets te doen.</div><button class="btn secondary" onclick="go('settings-ai')">E-mailcontrole aanzetten</button></div>
         </div>
       </section>

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-27T19:54:03.189Z",
+  "generated": "2026-09-28T00:29:19.407Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.",
-  "count": 1062,
+  "count": 1123,
   "missingAr": 1,
   "strings": {
     "artikel-toevoegen": {
@@ -2305,6 +2305,316 @@
       "en": "Log cash?",
       "ar": "تسجيل مبلغ نقدي؟"
     },
+    "vandaag-urgent": {
+      "nl": "Vandaag & urgent",
+      "en": "Today & urgent",
+      "ar": "اليوم والعاجل"
+    },
+    "zonder-datum": {
+      "nl": "Zonder datum",
+      "en": "No date",
+      "ar": "بلا تاريخ"
+    },
+    "tonen": {
+      "nl": "Tonen",
+      "en": "Show",
+      "ar": "إظهار"
+    },
+    "verbergen": {
+      "nl": "Verbergen",
+      "en": "Hide",
+      "ar": "إخفاء"
+    },
+    "urgent": {
+      "nl": "Urgent",
+      "en": "Urgent",
+      "ar": "عاجل"
+    },
+    "klopt-dit": {
+      "nl": "Klopt dit?",
+      "en": "Is this right?",
+      "ar": "هل هذا صحيح؟"
+    },
+    "gewijzigd": {
+      "nl": "Gewijzigd",
+      "en": "Changed",
+      "ar": "تغيّر"
+    },
+    "geannuleerd": {
+      "nl": "Geannuleerd",
+      "en": "Cancelled",
+      "ar": "أُلغي"
+    },
+    "morgen": {
+      "nl": "morgen",
+      "en": "tomorrow",
+      "ar": "غدًا"
+    },
+    "nog-niets-te-doen": {
+      "nl": "Nog niets te doen.",
+      "en": "Nothing to do yet.",
+      "ar": "لا شيء للقيام به بعد."
+    },
+    "e-mailcontrole-aanzetten": {
+      "nl": "E-mailcontrole aanzetten",
+      "en": "Turn on mail check",
+      "ar": "تشغيل فحص البريد"
+    },
+    "afspraak": {
+      "nl": "Afspraak",
+      "en": "Appointment",
+      "ar": "موعد"
+    },
+    "actie": {
+      "nl": "Actie",
+      "en": "Action",
+      "ar": "إجراء"
+    },
+    "wanneer": {
+      "nl": "Wanneer",
+      "en": "When",
+      "ar": "متى"
+    },
+    "locatie": {
+      "nl": "Locatie",
+      "en": "Location",
+      "ar": "المكان"
+    },
+    "uiterlijk": {
+      "nl": "Uiterlijk",
+      "en": "Due",
+      "ar": "آخر موعد"
+    },
+    "ja": {
+      "nl": "Ja",
+      "en": "Yes",
+      "ar": "نعم"
+    },
+    "nee": {
+      "nl": "Nee",
+      "en": "No",
+      "ar": "لا"
+    },
+    "niet-relevant": {
+      "nl": "Niet relevant",
+      "en": "Not relevant",
+      "ar": "غير مهم"
+    },
+    "open-e-mail": {
+      "nl": "Open e-mail",
+      "en": "Open e-mail",
+      "ar": "فتح البريد"
+    },
+    "dan-komen-de-betalingen-onder-openstaand": {
+      "nl": "Dan komen de betalingen onder Openstaand.",
+      "en": "If so, its payments go under Outstanding.",
+      "ar": "إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق."
+    },
+    "naar-typesafe-gaan-winkel-en-artikelnamen-en-opg": {
+      "nl": "Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.",
+      "en": "TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.",
+      "ar": "يتلقى TypeSafe أسماء المتاجر والأصناف، وأوصافًا منقّحة ومبالغ. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والنص المنقّح للرسائل التي علّمها فحص البريد كموعد أو إجراء وللرسائل من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا."
+    },
+    "snel-sorteren-typesafe-jev": {
+      "nl": "Snel sorteren (TypeSafe Jev)",
+      "en": "Fast sorting (TypeSafe Jev)",
+      "ar": "فرز سريع (TypeSafe Jev)"
+    },
+    "gebruikt-voor-categorie-n-artikelen-op-bonnen-en": {
+      "nl": "Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.",
+      "en": "Used for: categories, receipt items and sorting mail.",
+      "ar": "يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد."
+    },
+    "slimme-assistent-jouw-ai-model": {
+      "nl": "Slimme assistent (jouw AI-model)",
+      "en": "Smart assistant (your AI model)",
+      "ar": "المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)"
+    },
+    "slimme-assistent": {
+      "nl": "Slimme assistent",
+      "en": "Smart assistant",
+      "ar": "المساعد الذكي"
+    },
+    "aanbieder-en-model": {
+      "nl": "Aanbieder en model",
+      "en": "Provider and model",
+      "ar": "المزوّد والنموذج"
+    },
+    "dit-model-kan-geen-bonfoto-s-lezen": {
+      "nl": "Dit model kan geen bonfoto's lezen.",
+      "en": "This model can't read receipt photos.",
+      "ar": "لا يستطيع هذا النموذج قراءة صور الإيصالات."
+    },
+    "gebruiken": {
+      "nl": "Gebruiken",
+      "en": "Use",
+      "ar": "استخدام"
+    },
+    "gebruikt-voor-chat-uitleg-bonnen-lezen-en-e-mail": {
+      "nl": "Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.",
+      "en": "Used for: chat, explanations, reading receipts and reading mail.",
+      "ar": "يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد."
+    },
+    "zonder-typesafe-sleutel-sorteert-dit-model-ook": {
+      "nl": "Zonder TypeSafe-sleutel sorteert dit model ook.",
+      "en": "Without a TypeSafe key, this model does the sorting too.",
+      "ar": "بدون مفتاح TypeSafe يتولى هذا النموذج الفرز أيضًا."
+    },
+    "bonnen-lezen-ingesteld": {
+      "nl": "Bonnen lezen ingesteld",
+      "en": "Receipt reading set up",
+      "ar": "تم إعداد قراءة الإيصالات"
+    },
+    "overzicht": {
+      "nl": "Overzicht",
+      "en": "Overview",
+      "ar": "نظرة عامة"
+    },
+    "uitgaven": {
+      "nl": "Uitgaven",
+      "en": "Spending",
+      "ar": "الإنفاق"
+    },
+    "plannen-sparen": {
+      "nl": "Plannen & sparen",
+      "en": "Plan & save",
+      "ar": "التخطيط والادخار"
+    },
+    "verplichtingen": {
+      "nl": "Verplichtingen",
+      "en": "Commitments",
+      "ar": "الالتزامات"
+    },
+    "winkelen": {
+      "nl": "Winkelen",
+      "en": "Shopping",
+      "ar": "التسوق"
+    },
+    "assistent": {
+      "nl": "Assistent",
+      "en": "Assistant",
+      "ar": "المساعد"
+    },
+    "financi-le-gezondheid": {
+      "nl": "Financiële gezondheid",
+      "en": "Financial health",
+      "ar": "الصحة المالية"
+    },
+    "bonnen-scannen": {
+      "nl": "Bonnen scannen",
+      "en": "Scan receipts",
+      "ar": "مسح الإيصالات"
+    },
+    "vergelijken": {
+      "nl": "Vergelijken",
+      "en": "Compare",
+      "ar": "مقارنة"
+    },
+    "reserveringen": {
+      "nl": "Reserveringen",
+      "en": "Provisions",
+      "ar": "المخصصات"
+    },
+    "boodschappenlijst": {
+      "nl": "Boodschappenlijst",
+      "en": "Shopping list",
+      "ar": "قائمة التسوق"
+    },
+    "winkels": {
+      "nl": "Winkels",
+      "en": "Shops",
+      "ar": "المتاجر"
+    },
+    "e-mailcontrole": {
+      "nl": "E-mailcontrole",
+      "en": "Mail check",
+      "ar": "فحص البريد"
+    },
+    "snelle-e-mailcontrole-typesafe-jev": {
+      "nl": "Snelle e-mailcontrole (TypeSafe Jev)",
+      "en": "Quick mail check (TypeSafe Jev)",
+      "ar": "فحص سريع للبريد (TypeSafe Jev)"
+    },
+    "sleutel": {
+      "nl": "Sleutel",
+      "en": "Key",
+      "ar": "المفتاح"
+    },
+    "niet-ingesteld": {
+      "nl": "niet ingesteld",
+      "en": "not set",
+      "ar": "غير مُعدّ"
+    },
+    "plakken": {
+      "nl": "Plakken",
+      "en": "Paste",
+      "ar": "لصق"
+    },
+    "vergeten": {
+      "nl": "Vergeten",
+      "en": "Forget",
+      "ar": "نسيان"
+    },
+    "test-verbinding": {
+      "nl": "Test verbinding",
+      "en": "Test connection",
+      "ar": "اختبار الاتصال"
+    },
+    "alle-e-mail-controleren-op-afspraken-en-acties": {
+      "nl": "Alle e-mail controleren op afspraken en acties",
+      "en": "Check all mail for appointments and actions",
+      "ar": "فحص كل البريد بحثًا عن المواعيد والمهام"
+    },
+    "afzender-onderwerp-en-het-begin-van-de-tekst-opg": {
+      "nl": "Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.",
+      "en": "Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.",
+      "ar": "يُرسَل المرسل والموضوع وبداية النص (بعد التنقيح: دون العناوين والأرقام والتحية) إلى TypeSafe."
+    },
+    "sleutel-geweigerd": {
+      "nl": "Sleutel geweigerd",
+      "en": "Key refused",
+      "ar": "رُفض المفتاح"
+    },
+    "deze-sleutel-klopt-niet": {
+      "nl": "Deze sleutel klopt niet",
+      "en": "This key is not valid",
+      "ar": "هذا المفتاح غير صالح"
+    },
+    "verbinding-werkt": {
+      "nl": "Verbinding werkt",
+      "en": "Connection works",
+      "ar": "الاتصال يعمل"
+    },
+    "geen-verbinding": {
+      "nl": "Geen verbinding",
+      "en": "No connection",
+      "ar": "لا يوجد اتصال"
+    },
+    "plak-eerst-een-sleutel": {
+      "nl": "Plak eerst een sleutel",
+      "en": "Paste a key first",
+      "ar": "الصق مفتاحًا أولًا"
+    },
+    "menu": {
+      "nl": "Menu",
+      "en": "Menu",
+      "ar": "القائمة"
+    },
+    "te-doen-berichten": {
+      "nl": "Te doen & berichten",
+      "en": "To do & messages",
+      "ar": "المهام والرسائل"
+    },
+    "te-doen": {
+      "nl": "Te doen",
+      "en": "To do",
+      "ar": "المهام"
+    },
+    "scannen": {
+      "nl": "Scannen",
+      "en": "Scan",
+      "ar": "مسح"
+    },
     "android-stelt-achtergrondwerk-soms-uit-om-de-bat": {
       "nl": "Android stelt achtergrondwerk soms uit om de batterij te sparen.",
       "en": "Android sometimes delays background work to save battery.",
@@ -3954,11 +4264,6 @@
       "nl": "Termijn",
       "en": "Instalment",
       "ar": "القسط"
-    },
-    "test-verbinding": {
-      "nl": "Test verbinding",
-      "en": "Test connection",
-      "ar": "اختبار الاتصال"
     },
     "test-categoriseren": {
       "nl": "Test: categoriseren",
@@ -5956,6 +6261,61 @@
       "source": "/^Laatste sync: (\\d+(?:,\\d)?) s$/",
       "en": "Last sync: $1 s",
       "ar": "آخر مزامنة: $1 ث"
+    },
+    {
+      "source": "/^Mail van (.+)$/",
+      "en": "Mail from $1",
+      "ar": "بريد من $1"
+    },
+    {
+      "source": "/^Afspraak morgen: (.+) om (\\d{1,2}:\\d{2})$/",
+      "en": "Appointment tomorrow: $1 at $2",
+      "ar": "موعد غدًا: $1 الساعة ⁦$2⁩"
+    },
+    {
+      "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+) om (\\d{1,2}:\\d{2})$/",
+      "en": "Appointment on $1: $2 at $3",
+      "ar": "موعد يوم $1: $2 الساعة ⁦$3⁩"
+    },
+    {
+      "source": "/^Afspraak morgen: (.+)$/",
+      "en": "Appointment tomorrow: $1",
+      "ar": "موعد غدًا: $1"
+    },
+    {
+      "source": "/^Afspraak op (\\S+ \\d{1,2} [a-z]{3}): (.+)$/",
+      "en": "Appointment on $1: $2",
+      "ar": "موعد يوم $1: $2"
+    },
+    {
+      "source": "/^Vandaag regelen: (.+)$/",
+      "en": "To do today: $1",
+      "ar": "للإنجاز اليوم: $1"
+    },
+    {
+      "source": "/^Uit een mail van (.+)\\.$/",
+      "en": "In an e-mail from $1.",
+      "ar": "في بريد إلكتروني من $1."
+    },
+    {
+      "source": "/^Is (.+) een dienst voor achteraf betalen\\?$/",
+      "en": "Is $1 a pay-later provider?",
+      "ar": "هل $1 خدمة للدفع لاحقًا؟"
+    },
+    {
+      "source": "/^uiterlijk (\\d{1,2} [a-z]{3})$/",
+      "en": "by $1",
+      "ar": "قبل $1"
+    },
+    {
+      "source": "/^op (\\d{1,2} [a-z]{3})$/",
+      "en": "on $1",
+      "ar": "في $1"
+    },
+    {
+      "source": "/^Gedaan \\((\\d+)\\)$/",
+      "en": "Done ($1)",
+      "ar": "تم ($1)"
     },
     {
       "source": "/^Afzender toegevoegd, (\\d+) bestellingen gelezen$/",

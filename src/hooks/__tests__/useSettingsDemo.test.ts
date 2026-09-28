@@ -184,7 +184,7 @@ describe('loadSettingsSnapshot on a real database', () => {
     const snap = await loadSettingsSnapshot(makeTestDb().db, new Date('2026-09-13T12:00:00Z'));
     expect(snap).toEqual({
       quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
-      ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null },
+      ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
       receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } },
     });

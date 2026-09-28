@@ -5,7 +5,7 @@ import { transactions, merchantRules } from '@/data/schema';
 import { setTaskConfig } from '../settings';
 import { categoriseMerchants } from '../tasks/categorise';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORY_NAMES } from '../prompts/categorise.v1';
-jest.mock('../secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 const reply = (rows: object[]) => (async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(rows) } }] }) })) as unknown as typeof fetch;
 
@@ -46,7 +46,7 @@ test('0.7-0.85 creates the rule and categorises, but still flags review; a key t
   const r = await categoriseMerchants(db, ['name:KAPSALON ZUID'], { fetchImpl: reply([{ merchant_key: 'name:KAPSALON ZUID', display_name: 'Kapsalon Zuid', category: 'Personal care', subcategory: null, confidence: 0.8 }, { merchant_key: 'name:ELSE', display_name: 'Else', category: 'Other', subcategory: null, confidence: 0.99 }]) });
   expect(r).toEqual({ rulesCreated: 1, needsReview: 1, skipped: null });
   const [tx] = await db.select().from(transactions);
-  expect(tx).toEqual(expect.objectContaining({ categorySource: 'llm', promptVersion: 'categorise@v1', needsReview: 1 }));
+  expect(tx).toEqual(expect.objectContaining({ categorySource: 'llm', promptVersion: 'categorise@v2', needsReview: 1 }));
   expect((await db.select().from(merchantRules)).find((x) => x.merchantKey === 'name:ELSE')).toBeUndefined();
 });
 

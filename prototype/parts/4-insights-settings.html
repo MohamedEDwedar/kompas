@@ -1,6 +1,6 @@
       <!-- ================= INSIGHTS ================= -->
       <section class="screen" id="s-insights" data-tab="insights" data-component="Screen/Insights">
-        <div class="header"><div class="h-left"><div class="t-title">Inzicht</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Inzicht</div></div></div>
         <div class="scroll">
           <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Vorige periode"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 aug – 23 sep</span><button class="icon-btn" aria-label="Volgende periode"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
@@ -87,6 +87,12 @@
           <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag</span></div>
           <div class="list card" data-component="AlertRow">
             <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Nieuwe vaste last gevonden: Disney+ € 9<small>Gezien 3×, laatste 11 sep. Bevestig in Plan.</small></div><span class="time">09:10</span></button>
+            <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
+            <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Vandaag regelen: Machtiging terugsturen<small>Uit een mail van Utrecht.</small></div><span class="time">09:05</span></button>
+            <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Afspraak morgen: Controle tandarts om 10:30<small>Uit een mail van Tandarts.</small></div><span class="time">18:00</span></button>
+            <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
+                 Real data only, hidden in the demo frame. -->
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB een dienst voor achteraf betalen?<small>Dan komen de betalingen onder Openstaand.</small><div class="actions"><button class="btn primary">Ja</button><button class="btn text">Nee</button></div></div><span class="time">09:12</span></div>
             <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bon van Lidl te controleren<small>Som artikelen wijkt € 0,50 af van het totaal.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energie loopt af 1 mrt, opzegtermijn 30 dagen')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energiecontract loopt af op 1 mrt<small>Opzegtermijn tot 30 jan. Vergelijk aanbieders.</small></div><span class="time">08:00</span></button>
           </div>
@@ -230,17 +236,34 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">AI</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Kompas stuurt alleen winkelnamen, artikelnamen en bonfoto's naar de AI-aanbieder — nooit rekeningnummers of saldo's.</p>
-          <div class="section-header"><span class="t-section">Per taak</span></div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.</p>
+          <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
+               task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
+               Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
+               Snel sorteren: the Jev key, the opt-in mail check and a one-call connection test. The demo has no key
+               ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key with
+               "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not a
+               key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
+          <div class="section-header"><span class="t-section">Snel sorteren (TypeSafe Jev)</span></div>
           <div class="list card">
-            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Categoriseren</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Bonnen lezen</span></div></div><span class="val">OpenRouter · gemini-flash</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Artikelen indelen</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Uitleg</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Chat</span></div></div><span class="val">Ollama (LAN)</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
+            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
           </div>
-          <div class="section-header"><span class="t-section">Aanbieders</span></div>
-          <div class="field"><label>DeepSeek API-sleutel</label><label class="input"><input value="sk-••••••••••••••••4f2a" readonly></label></div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.</p>
+          <button class="btn text" style="margin-top:8px" onclick="toast('Plak eerst een sleutel')">Test verbinding</button>
+          <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
+               shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
+               only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
+               recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
+          <div class="section-header"><span class="t-section">Slimme assistent (jouw AI-model)</span></div>
+          <div class="list card">
+            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Aanbieder en model</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Bonnen lezen</span></div><div class="l2">Dit model kan geen bonfoto's lezen.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Gebruiken</button></div>
+          </div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.</p>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Zonder TypeSafe-sleutel sorteert dit model ook.</p>
           <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
         </div>
       </section>

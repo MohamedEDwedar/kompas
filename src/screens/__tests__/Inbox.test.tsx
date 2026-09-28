@@ -6,6 +6,9 @@ import { useOverlay } from '@/state/overlay';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { listAlerts } from '@/data/repos/alerts';
+import { act } from '@testing-library/react-native';
+import { log } from '@/lib/log';
+import { StyleSheet } from 'react-native';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -13,7 +16,7 @@ jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox')
 const mockUseInbox = useInbox as unknown as jest.Mock;
 
 function row(overrides: Partial<InboxAlertModel> = {}): InboxAlertModel {
-  return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', ...overrides };
+  return { id: 1, kind: 'x', title: 'Title', body: 'Body', tone: 'default', link: null, toast: null, read: false, time: '09:10', actions: [], ...overrides };
 }
 
 // Deliberately NOT pre-grouped by read status (fix-round-1: the previous version had all 3 unread rows
@@ -102,6 +105,13 @@ test('state=empty shows the empty state and no alert rows', async () => {
   expect(queryByText('Disney+')).toBeNull();
 });
 
+// 4c-extra-screens.html Screen/Inbox-Empty: the empty state 96 px down; `.scroll` ends 24 px under the content.
+test('the empty state and the scroll keep the prototype paddings', async () => {
+  const { getByText } = await renderScreen(ROWS, 'empty');
+  expect(StyleSheet.flatten(getByText('Nothing new.').parent!.props.style)).toMatchObject({ paddingTop: 96, paddingBottom: 48 });
+  expect(StyleSheet.flatten(getByText('Inbox').parent!.parent!.props.contentContainerStyle)).toMatchObject({ paddingBottom: 24 }); // the ScrollView
+});
+
 test('a real empty inbox (no ?state=) shows the empty state, not two empty section cards', async () => {
   const { getByText, queryByText } = await renderScreen([]);
   expect(getByText('Nothing new.')).toBeTruthy();
@@ -111,7 +121,8 @@ test('a real empty inbox (no ?state=) shows the empty state, not two empty secti
 // Phase 6a Task 9: outside demo a press marks the alert read, then opens its screen; a long press mutes (§5.22).
 const mockAck = jest.fn(async (_id: number) => undefined);
 const mockMute = jest.fn(async () => '2026-09-14T12:00:00.000Z');
-jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }) }));
+const mockAnswer = jest.fn(async (_v: { alertId: number; yes: boolean }) => undefined);
+jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }), useAnswerPayLater: () => ({ mutateAsync: mockAnswer }) }));
 test('outside demo: a press acknowledges and opens the route; a row without a route is acknowledged too; long press mutes 24 h', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
   mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' }), row({ id: 9, title: 'Over budget' })] });
@@ -123,5 +134,68 @@ test('outside demo: a press acknowledges and opens the route; a row without a ro
   expect(mockAck).toHaveBeenCalledWith(9);
   await fireEvent(getByText('Over budget'), 'longPress');
   expect(mockMute).toHaveBeenCalled();
+  useSession.setState({ demo: true });
+});
+
+// Task 8b: the pay-later question answers in the row (Yes / No as small buttons, like ConfirmCard's actions); the row
+// itself does nothing on a press, so a stray tap never files it as read without an answer.
+test('a question row shows Yes and No; each answers it; the row body is not a button', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  mockAck.mockClear();
+  const { getByText, getByTestId } = await render(<Inbox />);
+  await fireEvent.press(getByText('Is Klarna Bank AB a pay-later provider?'));
+  expect(mockAck).not.toHaveBeenCalled();
+  await fireEvent.press(getByTestId('alert-5-paylater-yes'));
+  expect(mockAnswer).toHaveBeenLastCalledWith({ alertId: 5, yes: true });
+  await fireEvent.press(getByTestId('alert-5-paylater-no'));
+  expect(mockAnswer).toHaveBeenLastCalledWith({ alertId: 5, yes: false });
+  expect(getByText('Yes')).toBeTruthy();
+  expect(getByText('No')).toBeTruthy();
+  useSession.setState({ demo: true });
+});
+
+test('a failed answer shows the save-failed toast and is logged, not an unhandled rejection', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockAnswer.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByTestId } = await render(<Inbox />);
+  await fireEvent.press(getByTestId('alert-5-paylater-yes'));
+  await act(async () => { await Promise.resolve(); });
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.answer failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
+  useSession.setState({ demo: true });
+});
+
+test('a failed acknowledge still opens the route, then toasts and logs', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  useOverlay.setState({ toast: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockAck.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByText } = await render(<Inbox />);
+  await fireEvent.press(getByText('New fixed cost'));
+  await act(async () => { await Promise.resolve(); });
+  expect(mockPush).toHaveBeenCalledWith('/plan/confirm');
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.acknowledge failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
+  useSession.setState({ demo: true });
+});
+
+test('a failed mute toasts and logs instead of the muted-until line', async () => {
+  useSession.setState({ demo: false, lang: 'en', state: null });
+  useOverlay.setState({ toast: null });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 9, title: 'Over budget' })] });
+  const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
+  mockMute.mockRejectedValueOnce(new Error('database is locked'));
+  const { getByText } = await render(<Inbox />);
+  await fireEvent(getByText('Over budget'), 'longPress');
+  await act(async () => { await Promise.resolve(); });
+  expect(useOverlay.getState().toast?.text).toBe("Couldn't save. Try again.");
+  expect(logged).toHaveBeenCalledWith('inbox.mute failed', expect.stringContaining('database is locked'));
+  logged.mockRestore();
   useSession.setState({ demo: true });
 });

@@ -1,8 +1,9 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
+import { redactReversible } from '../redact';
 import { htmlToText, redact, classifyByRules, classify, extract, type MailMessage } from '../index';
-jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async () => 'sk' }));
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 // Phase 6c Task 5 (phone spec §25.4, build spec §27.5): rules first, the LLM only when they cannot tell; the
 // extraction reply is zod-checked. LLM replies are recorded in tests/fixtures/mail/llm.
@@ -41,6 +42,36 @@ test('redact masks addresses, phone numbers, IBANs and BSN-valid 9-digit numbers
   expect(redact('mail me at jan@example.com or 06-12345678, IBAN NL91ABNA0417164300')).toBe('mail me at [email] or [tel], IBAN [iban]');
   expect(redact('bel +31 20 123 4567 of 030-3103018')).toBe('bel [tel] of [tel]');
   expect(redact('BSN 111222333, bestelling 123456789 en 1027443188, totaal € 103,00')).toBe('BSN [num], bestelling 123456789 en 1027443188, totaal € 103,00');
+});
+
+test('redact masks the name in a salutation line', () => {
+  expect(redact('Beste Jan,\nuw pakket komt morgen.')).toBe('Beste …,\nuw pakket komt morgen.');
+  expect(redact('Geachte heer De Vries,\n\nHierbij')).toBe('Geachte …,\n\nHierbij');
+  expect(redact('Hallo Sanne-Marie, je bestelling')).toBe('Hallo …, je bestelling');
+  expect(redact('  Hi Tom,')).toBe('  Hi …,');
+  expect(redact('Dear Ms. Jansen,\nThanks')).toBe('Dear …,\nThanks');
+  expect(redact('Beste klant, uw afspraak')).toBe('Beste …, uw afspraak');
+  // Only a salutation that opens a line; the words mid-sentence and a bare "Hallo," stay.
+  expect(redact('Dit is de beste keuze, zeker weten. Hallo, welkom')).toBe('Dit is de beste keuze, zeker weten. Hallo, welkom');
+});
+
+test('redact masks a Dutch postcode and the street and house number before it', () => {
+  expect(redact('Kerkstraat 12, 1234 AB Amsterdam')).toBe('[adres] Amsterdam');
+  expect(redact('Afleveradres: Van Heemstralaan 7a\n1234AB Utrecht')).toBe('Afleveradres: [adres] Utrecht');
+  expect(redact('postcode 5461 KL')).toBe('postcode [adres]');
+  expect(redact('Prins Hendrikkade 104-2, 1011 AJ AMSTERDAM')).toBe('[adres] AMSTERDAM');
+});
+
+test('redact leaves dates, times, amounts and order numbers alone', () => {
+  const plain = [
+    'Uw afspraak is op 12-10-2026 om 14:30 uur, € 1.234,56 of 1234,56 EUR.',
+    'OP 30 SEPT 2026 OM 14:30 EN 2026 OP TIJD, 1030 AM, € 2026,00',
+    'Bestelling 4402 is verzonden op 2026-09-28T10:15, totaal 49,95. Levering tussen 9:00 en 17:00.',
+    'Kerkstraat 1. Bel ons op werkdagen.',
+    'Factuur 2026 NL-0042 van 12 sept.',
+  ];
+  for (const t of plain) expect(redact(t)).toBe(t);
+  expect(redact('Beste Jan, uw afspraak is op 30-09-2026 om 14:30 voor € 45,00.')).toBe('Beste …, uw afspraak is op 30-09-2026 om 14:30 voor € 45,00.');
 });
 
 test('rules classify the obvious cases without an LLM', () => {
@@ -96,4 +127,15 @@ test('extract retries once on schema failure and then throws', async () => {
   await expect(extract(d, bol.message, 'purchase', { fetchImpl: f })).rejects.toThrow(/schema/);
   expect(sent).toHaveLength(2);
   expect((await d.select().from(llmCalls))[0]).toEqual(expect.objectContaining({ task: 'mailExtract', promptVersion: 'mailExtract@v1', ok: 0 }));
+});
+
+test('redactReversible numbers names and addresses so the phone can put them back; the rest stays masked for good', () => {
+  const r = redactReversible('Beste Jan,\nUw afspraak is op Kerkstraat 12, 1234 AB Utrecht. Beste Jan, tot dan.\nBel 06-12345678 of mail jan@example.com, IBAN NL91ABNA0417164300.\nVan Heemstralaan 7a\n5678CD Tilburg');
+  expect(r.text).toBe('Beste [naam-1],\nUw afspraak is op [adres-1] Utrecht. Beste Jan, tot dan.\nBel [tel] of mail [email], IBAN [iban].\n[adres-2] Tilburg');
+  expect(r.restore('[adres-1] Utrecht')).toBe('Kerkstraat 12, 1234 AB Utrecht');
+  expect(r.restore('Afspraak met [naam-1] op [adres-2]')).toBe('Afspraak met Jan op Van Heemstralaan 7a 5678CD');
+  // A placeholder the model made up stays as written; a masked phone or e-mail never comes back.
+  expect(r.restore('[adres-9] of [naam-3], [tel]')).toBe('of, [tel]'); // unknown placeholders are dropped; fixed masks stay
+  // The same address twice is one placeholder.
+  expect(redactReversible('Kerkstraat 12, 1234 AB en Kerkstraat 12, 1234 AB').text).toBe('[adres-1] en [adres-1]');
 });

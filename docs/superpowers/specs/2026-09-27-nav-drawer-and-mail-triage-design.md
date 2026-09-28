@@ -109,9 +109,14 @@ before anything builds on it. Until then, fixtures are made up in the documented
 
 - When the switch is on, each mail step lists **all** new mail since the account's last sync (at most 200 per
   sync), not only approved senders. Newsletters and marketing are dropped before any call:
-  - Gmail: the query adds `-category:promotions -category:social -category:forums`.
-  - Graph: `inferenceClassification eq 'focused'`.
+  - Gmail: the query adds `-category:promotions -category:social -category:forums`, and
+    `-in:sent -in:drafts -in:chats -in:spam -in:trash` so the owner's own mail is never listed.
+  - Graph: `inferenceClassification eq 'focused'` over `/me/messages`, dropping mail whose `parentFolderId` is one
+    of the well-known `sentitems`, `drafts`, `junkemail` or `deleteditems` folders (resolved once per sync; a folder
+    that answers 404 is skipped), so Archive and Inbox subfolders are still read. The approved senders' listing
+    keeps every folder.
   - Both: the existing marketing subject rule (`nieuwsbrief|newsletter|aanbieding|korting|sale`).
+  - Both: mail from the mailbox's own address is marked checked without a call and never proposed as a sender.
 - Approved senders keep today's payment path (§4.3), and their mail is also checked for appointments and
   actions like any other mail.
 - With the switch off, nothing changes from today.
@@ -188,6 +193,9 @@ class, as today. No mail body is stored.
   retried on the next sync (`triaged_at` stays empty, `triage_tries` counts up), at most 3 tries.
 - 401: the switch shows "Sleutel geweigerd" in Settings → AI; no further calls until the key changes.
 - 429: stop triage for this sync; the rest waits for the next one.
+- Three failures in a row (timeout, network, 5xx), or the pass's time budget (`triageBudgetMs`, 20 s) spent: stop
+  triage for this sync; mail not tried waits for the next one without using a try. Post-processing, alerts and the
+  screen refresh run after the mail step, so triage must not hold them.
 - Extraction failure: the item is still created with the subject as title.
 - One bad mail never stops the rest (as today).
 

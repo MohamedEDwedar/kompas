@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 
 // The LLM layer's shared types (phone spec §4.2, build spec §27.1).
-export type LlmTask = 'categorise' | 'itemKinds' | 'receiptVision' | 'chat' | 'explain' | 'mailClassify' | 'mailExtract';
+export type LlmTask = 'categorise' | 'itemKinds' | 'receiptVision' | 'chat' | 'explain' | 'mailClassify' | 'mailExtract' | 'mailTask';
 export interface TaskConfig { providerId: string; baseUrl: string; model: string }
 export interface ToolCall { id: string; name: string; arguments: string }
 export interface WireToolCall { id: string; type: 'function'; function: { name: string; arguments: string } }

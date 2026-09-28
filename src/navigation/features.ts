@@ -1,0 +1,91 @@
+import type { IconName } from '@/components/icons.gen';
+
+// The side navigation's one registry (spec 2026-09-27 §2.2; prototype/parts/5b-extra-sheets.html `sh-menu`): the
+// drawer renders these rows in this order, so adding a feature is one entry here. Groups are categories per
+// purpose (owner, 27 Sep; task-3b-brief.md), each collapsible. `labelId` is an i18n id; `badge` names the count
+// shown at the row's end (Te doen: open tasks, Inbox: unread alerts). `planned` marks a row whose screen a later
+// plan builds: it is not rendered until the route exists (and the route test skips it).
+export type FeatureGroup = 'overview' | 'spending' | 'plan' | 'commitments' | 'shopping' | 'todo' | 'assistant';
+export interface Feature {
+  key: string;
+  route: string;
+  icon: IconName;
+  labelId: string;
+  /** 'footer': Instellingen, below the groups. */
+  group: FeatureGroup | 'footer';
+  badge?: 'openTasks' | 'unreadAlerts';
+  planned?: true;
+}
+
+export const FEATURES: Feature[] = [
+  { key: 'index', route: '/', icon: 'sun', labelId: 'vandaag', group: 'overview' },
+  { key: 'insights', route: '/insights', icon: 'insight', labelId: 'inzicht', group: 'overview' },
+  { key: 'health', route: '/insights/health', icon: 'heart', labelId: 'financi-le-gezondheid', group: 'overview' },
+
+  { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transacties', group: 'spending' },
+  { key: 'scan', route: '/scan', icon: 'camera', labelId: 'bonnen-scannen', group: 'spending' },
+  { key: 'leaks', route: '/insights/leaks', icon: 'drop', labelId: 'lekken', group: 'spending' },
+  { key: 'movers', route: '/insights/movers', icon: 'trend', labelId: 'stijgers-en-dalers', group: 'spending' },
+  { key: 'compare', route: '/insights/compare', icon: 'compare', labelId: 'vergelijken', group: 'spending' },
+
+  // The Plan hub's own icons (prototype plan screen), except Reserveringen (i-plan is the Plan row's).
+  { key: 'plan', route: '/plan', icon: 'plan', labelId: 'plan', group: 'plan' },
+  { key: 'budgets', route: '/plan/budgets', icon: 'scale', labelId: 'budgetten', group: 'plan' },
+  { key: 'income', route: '/plan/income', icon: 'cash', labelId: 'inkomen', group: 'plan' },
+  { key: 'fixed', route: '/plan/fixed', icon: 'bank', labelId: 'vaste-lasten', group: 'plan' },
+  { key: 'provisions', route: '/plan/provisions', icon: 'shield', labelId: 'reserveringen', group: 'plan' },
+  { key: 'goals', route: '/plan/goals', icon: 'star', labelId: 'spaardoelen', group: 'plan' },
+  { key: 'what-if', route: '/plan/what-if', icon: 'activity', labelId: 'wat-als', group: 'plan' },
+
+  { key: 'contracts', route: '/plan/contracts', icon: 'file', labelId: 'contracten', group: 'commitments' },
+  { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'openstaand', group: 'commitments' },
+
+  // Boodschappenlijst and Winkels: spec 2026-09-27 Boodschappenlijst, built by its own plan.
+  { key: 'lists', route: '/lists', icon: 'list', labelId: 'boodschappenlijst', group: 'shopping', planned: true },
+  { key: 'stores', route: '/stores', icon: 'store', labelId: 'winkels', group: 'shopping', planned: true },
+  { key: 'groceries', route: '/insights/groceries', icon: 'cart', labelId: 'boodschappen', group: 'shopping' },
+  { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wensenlijst', group: 'shopping' },
+
+  { key: 'todo', route: '/todo', icon: 'todo', labelId: 'te-doen', group: 'todo', badge: 'openTasks' },
+  { key: 'inbox', route: '/inbox', icon: 'inbox', labelId: 'inbox', group: 'todo', badge: 'unreadAlerts' },
+
+  { key: 'chat', route: '/chat', icon: 'chat', labelId: 'chat', group: 'assistant' },
+];
+
+// The footer row, below a rule.
+export const SETTINGS_FEATURE: Feature = { key: 'settings', route: '/settings', icon: 'settings', labelId: 'instellingen', group: 'footer' };
+
+// Groups in drawer order, their titles, and the ones open until the owner chooses (setting `drawer.groups`).
+export const GROUP_ORDER: FeatureGroup[] = ['overview', 'spending', 'plan', 'commitments', 'shopping', 'todo', 'assistant'];
+export const GROUP_LABEL: Record<FeatureGroup, string> = {
+  overview: 'overzicht',
+  spending: 'uitgaven',
+  plan: 'plannen-sparen',
+  commitments: 'verplichtingen',
+  shopping: 'winkelen',
+  todo: 'te-doen-berichten',
+  assistant: 'assistent',
+};
+export const GROUP_DEFAULT_OPEN: FeatureGroup[] = ['overview', 'spending', 'todo'];
+
+function currentFeature(pathname: string): Feature | null {
+  let best: Feature | null = null;
+  for (const f of [...FEATURES, SETTINGS_FEATURE]) {
+    if (f.planned) continue;
+    const hit = f.route === '/' ? pathname === '/' : pathname === f.route || pathname.startsWith(`${f.route}/`);
+    if (hit && (!best || f.route.length > best.route.length)) best = f;
+  }
+  return best;
+}
+
+// The row of the screen the drawer was opened on: the longest route the path starts with (so /plan/wishlist is
+// Wensenlijst, /plan/proposal is Plan); '/' only on Today itself.
+export function currentFeatureKey(pathname: string): string | null {
+  return currentFeature(pathname)?.key ?? null;
+}
+
+// The group of that row, which the drawer always opens; none for Instellingen or a screen with no row.
+export function groupOf(pathname: string): FeatureGroup | null {
+  const g = currentFeature(pathname)?.group;
+  return g && g !== 'footer' ? g : null;
+}

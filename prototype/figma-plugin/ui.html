@@ -40,7 +40,7 @@
 :root {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
   --space-screen:20px; --space-sheet:24px; --space-section:32px;
-  --size-row:56px; --size-row-2:64px; --size-button:48px; --size-chip:28px; --size-fab:56px; --size-icon:20px; --size-icon-tab:24px; --size-avatar:40px; --size-tile:36px;
+  --size-row:56px; --size-row-2:64px; --size-button:48px; --size-chip:28px; --size-fab:56px; --size-icon:20px; --size-icon-tab:24px; --size-avatar:40px; --size-tile:36px; --size-badge:22px; --size-badge-inset:7px;
   --radius-button:14px; --radius-chip:14px; --radius-sheet:28px; --radius-input:14px; --radius-card:20px; --radius-hero:28px; --radius-tile:12px;
   --font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --font-display:"Fraunces",Georgia,"Times New Roman",serif; --font-family-ar:"Noto Sans Arabic","Manrope",system-ui,sans-serif; --font-display-ar:"Noto Naskh Arabic","Noto Sans Arabic",serif;
   --dur-sheet:220ms; --dur-row:180ms; --dur-hero:300ms;
@@ -101,6 +101,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .screen.no-tabs .scroll{padding-bottom:32px}
 .header{display:flex;align-items:flex-start;gap:12px;padding:12px var(--space-screen) 8px}
 .header .h-left{flex:1;min-width:0}
+/* Tab roots: the menu button (opens the side navigation, sh-menu) sits before the title / sync line. */
+.header .h-left:has(> .menu){display:flex;align-items:center;gap:12px}
 .header .h-icons{display:flex;gap:4px;margin-inline-end:-8px}
 .icon-btn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;color:var(--color-ink-2);position:relative;background:var(--color-sheet);border:1px solid var(--color-rule)}
 .header .h-icons .icon-btn{margin-inline-start:4px}
@@ -449,6 +451,10 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .alert .main small{display:block;color:var(--color-ink-2);font-size:14px;line-height:20px;font-weight:400}
 .alert .time{color:var(--color-ink-3);font-size:13px;padding-top:2px}
 .alert.read{color:var(--color-ink-2)} .alert.read .main{font-weight:400} .alert.read .dot{color:var(--color-ink-3);background:var(--color-paper)}
+/* A question alert (the pay-later question): not a button itself; Yes / No as ConfirmCard's small actions under the text. */
+.alert .actions{display:flex;gap:12px;margin-top:12px;align-items:center}
+.alert .actions .btn{height:36px;flex:0 0 auto;width:auto;padding:0 18px;font-size:14px;border-radius:10px;box-shadow:none}
+.alert .actions .btn.text{padding:0 8px}
 
 /* Inputs */
 .input{height:48px;border-radius:var(--radius-input);background:var(--color-sheet);border:1px solid var(--color-rule);padding:0 14px;display:flex;align-items:center;gap:10px;width:100%;color:var(--color-ink)}
@@ -466,6 +472,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .switch{width:44px;height:26px;border-radius:13px;background:var(--color-rule);position:relative;flex:none;transition:background var(--dur-row)}
 .switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start var(--dur-row);box-shadow:var(--shadow-knob)}
 .switch[aria-checked="true"]{background:var(--color-brand)} .switch[aria-checked="true"]::after{inset-inline-start:21px}
+.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}
 .seg{display:flex;border-radius:var(--radius-button);padding:3px;background:var(--color-paper)}
 .seg button{flex:1;height:36px;font-size:14px;color:var(--color-ink-2);border-radius:9px}
 .seg button[aria-pressed="true"]{color:var(--color-brand);font-weight:600;background:var(--color-sheet);box-shadow:var(--shadow-card)}
@@ -481,6 +488,29 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .sheet .sheet-body{overflow-y:auto;min-height:0;flex:1}
 .sheet .sticky{padding-top:16px;flex:none}
 .sheet .block{background:var(--color-paper);border-radius:var(--radius-input);padding:12px 14px;margin-top:12px}
+/* Side navigation (sh-menu): a panel from the start edge (left in NL/EN, right in AR), full height, the sheet
+   surface and shadow, rounded on its end corners only; 48 px rows, the current screen in brand-soft / brand. */
+#sheets .sheet.drawer{top:0;bottom:0;right:auto;left:auto;inset-inline-start:0;max-height:none;width:min(300px,84%);border-radius:0;border-start-end-radius:var(--radius-sheet);border-end-end-radius:var(--radius-sheet);padding:12px 12px 16px;transform:translateX(-100%);animation-name:drawer-in}
+.phone[dir="rtl"] #sheets .sheet.drawer{transform:translateX(100%)}
+@keyframes drawer-in{to{transform:none}}
+.drawer .drawer-head{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
+.drawer .drawer-head .wordmark{flex:none}
+/* Group titles (owner, 27 Sep): a 48 px button, the 13/18 semibold ink-2 title sitting low (12 px above, 4 below);
+   a 16 px ink-3 chevron at the end that turns a quarter to point down when the group is open (mirrored in AR);
+   a collapsed group shows the sum of its counts as the rows' brand pill before the chevron. */
+.drawer .drawer-group-title{display:flex;align-items:center;gap:8px;width:100%;height:48px;padding:12px 12px 4px;border-radius:var(--radius-button);font-size:13px;line-height:18px;font-weight:600;color:var(--color-ink-2);text-align:start}
+.drawer .drawer-group-title .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .drawer-group-title .chev{flex:none;width:16px;height:16px;color:var(--color-ink-3);transition:transform var(--dur-row)}
+.drawer .drawer-group-title[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.phone[dir="rtl"] .drawer .drawer-group-title[aria-expanded="true"] .chev{transform:scaleX(-1) rotate(90deg)}
+.drawer .drawer-group-title[aria-expanded="true"] .badge{display:none}
+.drawer .drawer-row{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 12px;border-radius:var(--radius-button);color:var(--color-ink);font-size:16px;line-height:22px;font-weight:500;text-align:start}
+.drawer .drawer-row svg.i{color:var(--color-ink-2)}
+.drawer .drawer-row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .drawer-row .badge,.drawer .drawer-group-title .badge{flex:none;min-width:var(--size-badge);height:var(--size-badge);padding:0 var(--size-badge-inset);border-radius:calc(var(--size-badge)/2);background:var(--color-brand);color:var(--color-on-brand);font-size:12px;line-height:var(--size-badge);font-weight:600;text-align:center}
+.drawer .drawer-row[aria-current="page"]{background:var(--color-brand-soft);color:var(--color-brand);font-weight:600}
+.drawer .drawer-row[aria-current="page"] svg.i{color:var(--color-brand)}
+.drawer .drawer-foot{flex:none;border-top:1px solid var(--color-rule);padding-top:8px;margin-top:8px}
 .verdict{margin-top:20px;padding:14px 16px;border-radius:14px;background:var(--color-paper)}
 .verdict .word{font:600 26px/30px var(--font-display)}
 .verdict p{margin:4px 0 0;color:var(--color-ink);font-size:15px}
@@ -707,6 +737,18 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
   <symbol id="i-kompas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 2v2.4"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
 </svg>
 
 <div class="shell">
@@ -737,7 +779,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY (data) ================= -->
       <section class="screen sky" id="s-today" data-tab="today" data-component="Screen/Today">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync" id="sync" data-component="SyncStatus">bijgewerkt 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync" id="sync" data-component="SyncStatus">bijgewerkt 14:02</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -782,7 +824,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY (first run) ================= -->
       <section class="screen sky" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">nog niet bijgewerkt</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync">nog niet bijgewerkt</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -826,7 +868,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= TRANSACTIONS ================= -->
       <section class="screen" id="s-transactions" data-tab="transactions" data-component="Screen/Transactions">
-        <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
           <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Zoek winkel of omschrijving" oninput="renderTx()"></label>
           <div class="chips scroll-x" style="margin-top:12px">
@@ -941,7 +983,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= PLAN HUB ================= -->
       <section class="screen" id="s-plan" data-tab="plan" data-component="Screen/Plan">
-        <div class="header"><div class="h-left"><div class="t-title">Plan</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>
         <div class="scroll">
           <div class="section-header" style="margin-top:8px"><span class="t-section">Te bevestigen</span><a href="#" onclick="go('plan-confirm');return false">Alle 14 bekijken</a></div>
           <div class="chips"><button class="chip count" onclick="go('plan-confirm')"><svg class="i" style="width:16px;height:16px"><use href="#i-bank"/></svg>12 vaste lasten</button><button class="chip count" onclick="go('plan-confirm')"><svg class="i" style="width:16px;height:16px"><use href="#i-cash"/></svg>2 inkomen</button><button class="chip count" onclick="go('plan-confirm-mail')"><svg class="i" style="width:16px;height:16px"><use href="#i-chat"/></svg>2 afzenders</button></div>
@@ -1109,7 +1151,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       </section>
       <!-- ================= INSIGHTS ================= -->
       <section class="screen" id="s-insights" data-tab="insights" data-component="Screen/Insights">
-        <div class="header"><div class="h-left"><div class="t-title">Inzicht</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Inzicht</div></div></div>
         <div class="scroll">
           <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Vorige periode"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 aug – 23 sep</span><button class="icon-btn" aria-label="Volgende periode"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
@@ -1196,6 +1238,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag</span></div>
           <div class="list card" data-component="AlertRow">
             <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Nieuwe vaste last gevonden: Disney+ € 9<small>Gezien 3×, laatste 11 sep. Bevestig in Plan.</small></div><span class="time">09:10</span></button>
+            <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
+            <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Vandaag regelen: Machtiging terugsturen<small>Uit een mail van Utrecht.</small></div><span class="time">09:05</span></button>
+            <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Afspraak morgen: Controle tandarts om 10:30<small>Uit een mail van Tandarts.</small></div><span class="time">18:00</span></button>
+            <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
+                 Real data only, hidden in the demo frame. -->
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB een dienst voor achteraf betalen?<small>Dan komen de betalingen onder Openstaand.</small><div class="actions"><button class="btn primary">Ja</button><button class="btn text">Nee</button></div></div><span class="time">09:12</span></div>
             <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bon van Lidl te controleren<small>Som artikelen wijkt € 0,50 af van het totaal.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energie loopt af 1 mrt, opzegtermijn 30 dagen')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energiecontract loopt af op 1 mrt<small>Opzegtermijn tot 30 jan. Vergelijk aanbieders.</small></div><span class="time">08:00</span></button>
           </div>
@@ -1339,17 +1387,34 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">AI</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Kompas stuurt alleen winkelnamen, artikelnamen en bonfoto's naar de AI-aanbieder — nooit rekeningnummers of saldo's.</p>
-          <div class="section-header"><span class="t-section">Per taak</span></div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.</p>
+          <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
+               task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
+               Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
+               Snel sorteren: the Jev key, the opt-in mail check and a one-call connection test. The demo has no key
+               ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key with
+               "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not a
+               key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
+          <div class="section-header"><span class="t-section">Snel sorteren (TypeSafe Jev)</span></div>
           <div class="list card">
-            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Categoriseren</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Bonnen lezen</span></div></div><span class="val">OpenRouter · gemini-flash</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Artikelen indelen</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Uitleg</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row"><div class="main"><div class="l1"><span class="name">Chat</span></div></div><span class="val">Ollama (LAN)</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
+            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
           </div>
-          <div class="section-header"><span class="t-section">Aanbieders</span></div>
-          <div class="field"><label>DeepSeek API-sleutel</label><label class="input"><input value="sk-••••••••••••••••4f2a" readonly></label></div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.</p>
+          <button class="btn text" style="margin-top:8px" onclick="toast('Plak eerst een sleutel')">Test verbinding</button>
+          <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
+               shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
+               only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
+               recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
+          <div class="section-header"><span class="t-section">Slimme assistent (jouw AI-model)</span></div>
+          <div class="list card">
+            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Aanbieder en model</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Bonnen lezen</span></div><div class="l2">Dit model kan geen bonfoto's lezen.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Gebruiken</button></div>
+          </div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.</p>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Zonder TypeSafe-sleutel sorteert dit model ook.</p>
           <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
         </div>
       </section>
@@ -1451,7 +1516,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: payday + Sunday ================= -->
       <section class="screen sky" id="s-today-payday" data-tab="today" data-component="Screen/Today-Payday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync"><span class="spin"></span>bijwerken…</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -1476,7 +1541,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: negative / income missing / stale ================= -->
       <section class="screen sky negative" id="s-today-negative" data-tab="today" data-component="Screen/Today-Negative">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync tight">niet bijgewerkt sinds 3 dagen</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -1505,7 +1570,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
       <!-- ================= TODAY: no payday ================= -->
       <section class="screen sky" id="s-today-nopayday" data-tab="today" data-component="Screen/Today-NoPayday">
         <div class="header">
-          <div class="h-left"><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync">bijgewerkt 14:02</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
@@ -1531,7 +1596,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= TRANSACTIONS: empty ================= -->
       <section class="screen" id="s-transactions-empty" data-tab="transactions" data-component="Screen/Transactions-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Transacties</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transacties</div></div></div>
         <div class="scroll">
           <label class="input search"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek winkel of omschrijving"></label>
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-tx"/></svg><div>Nog geen transacties</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
@@ -1604,7 +1669,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
       <!-- ================= PLAN: empty ================= -->
       <section class="screen" id="s-plan-empty" data-tab="plan" data-component="Screen/Plan-Empty">
-        <div class="header"><div class="h-left"><div class="t-title">Plan</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>
         <div class="scroll">
           <div class="section-header" style="margin-top:8px"><span class="t-section">Te bevestigen</span></div>
           <div class="empty" style="padding:24px 16px" data-component="EmptyState"><svg class="i"><use href="#i-upload"/></svg><div>Na het importeren vind ik hier je vaste lasten.</div><button class="btn secondary" onclick="go('settings-import')">Importeer CAMT</button></div>
@@ -1717,6 +1782,52 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <p class="t-meta ink-2" style="margin:12px 0 0">Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.</p>
           <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-kleding)">BC</span>Afzender toevoegen? bol.com</span></div><div class="meta" style="padding-left:52px">noreply@bol.com · 'Je bestelling 12345' · 11 sep</div><div class="actions"><button class="btn primary" onclick="toast('Afzender toegevoegd, 6 bestellingen gelezen')">Toevoegen</button><button class="btn text" onclick="toast('Afzender geblokkeerd')">Blokkeren</button></div></div>
           <div class="confirm" data-component="SenderCard"><div class="head"><span class="who"><span class="avatar" style="--c:var(--cat-uiteten)">TB</span>Afzender toevoegen? Thuisbezorgd</span></div><div class="meta" style="padding-left:52px">no-reply@thuisbezorgd.nl · 'Bestelbevestiging #88213' · 9 sep</div><div class="actions"><button class="btn primary" onclick="toast('Afzender toegevoegd, 3 bestellingen gelezen')">Toevoegen</button><button class="btn text" onclick="toast('Afzender geblokkeerd')">Blokkeren</button></div></div>
+        </div>
+      </section>
+
+      <!-- ================= TE DOEN (mail triage, spec 2026-09-27 §5) =================
+           Appointments and actions read out of mail. Groups by the Amsterdam day of startsAt ?? dueAt (Vandaag & urgent:
+           today, earlier or urgency 3; Deze week: the next 6 days; Later), undated items by urgency (3 → Vandaag & urgent,
+           2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
+           status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
+           as read from the mail (translate="no"); times keep Latin digits in an LTR isolate. Demo day: Sun 13 Sep. -->
+      <section class="screen" id="s-todo" data-tab="today" data-component="Screen/Todo">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Te doen</div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag &amp; urgent</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span translate="no">Utrecht</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Deze week</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Tandarts — controle</span></div><div class="l2"><span translate="no">Tandarts</span> · <span>morgen</span> <span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Formulier school terugsturen</span><span class="chip sm">Klopt dit?</span></div><div class="l2"><span translate="no">School</span> · <span>uiterlijk 17 sep</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <!-- Real data only: an appointment moved or cancelled by a later mail. -->
+          <div class="section-header" hidden><span class="t-section">Later</span></div>
+          <div class="list card" hidden>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Keuring auto</span><span class="chip sm">Gewijzigd</span></div><div class="l2"><span translate="no">Garage</span> · <span>2 okt</span> <span dir="ltr">09:00</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Informatieavond</span><span class="chip sm">Geannuleerd</span></div><div class="l2"><span translate="no">School</span> · <span>8 okt</span> <span dir="ltr">19:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Zonder datum</span></div>
+          <div class="list card">
+            <button class="row two" onclick="openSheet('sh-task')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Huurverhoging bekijken</span></div><div class="l2"><span translate="no">Woonstad</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Gedaan (2)</span><a href="#" onclick="toggleTodoDone(this);return false">Tonen</a></div>
+          <div class="list card" id="todo-done" hidden>
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Rijbewijs ophalen</span></div><div class="l2"><span translate="no">Utrecht</span></div></div></div>
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Oudergesprek</span></div><div class="l2"><span translate="no">School</span> · <span>10 sep</span> <span dir="ltr">19:00</span></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Te doen, nothing open: one line; with the mail check off (Settings → AI) the one button turns it on there. -->
+      <section class="screen" id="s-todo-empty" data-tab="today" data-component="Screen/Todo-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Te doen</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nog niets te doen.</div><button class="btn secondary" onclick="go('settings-ai')">E-mailcontrole aanzetten</button></div>
         </div>
       </section>
       <!-- ================= INSIGHTS: groceries (subcategories) ================= -->
@@ -2355,7 +2466,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="sheet" id="sh-provider" hidden data-component="Sheet/ProviderPicker">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title">Categoriseren</div>
+            <!-- Task 4b: the sheet edits the one model choice (ai.default), opened from Settings → AI's "Slimme assistent". -->
+            <div class="t-title">Slimme assistent</div>
             <!-- controller ruling P (task-6 fix round 1): presets follow kompas-ui-spec.md §4.2/config/providers.json
                  ("the provider list is rendered from providers.json, so adding a preset is config, not UI") instead
                  of the four this sheet used to show — was DeepSeek/OpenRouter/Ollama (LAN)/Custom.
@@ -2394,7 +2506,104 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Opgeslagen')">Opslaan</button></div>
         </div>
 
+        <!-- Te doen item (spec 2026-09-27 §5): every field the mail gave; title, summary, sender and place as read from the
+             mail (translate="no"), times in an LTR isolate. Gedaan / Niet relevant close it and drop its pending reminder;
+             Open e-mail opens the message in Gmail or Outlook on the web (hidden when the mailbox was removed). A
+             "Klopt dit?" item (needs check) asks Ja / Nee first (hidden rows below): Nee stores the feedback and dismisses
+             the item, Ja stores it and clears the flag, and the sheet then shows the buttons of this default state. -->
+        <div class="sheet" id="sh-task" hidden data-component="Sheet/Task">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" translate="no">Tandarts — controle</div>
+            <div class="t-meta ink-2" style="margin-top:4px" translate="no">Halfjaarlijkse controle; neem je zorgpas mee.</div>
+            <div class="list t-body" style="margin-top:12px">
+              <div class="kv" style="min-height:40px"><span class="k">Soort</span><span>Afspraak</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Wanneer</span><span><span>morgen</span> <span dir="ltr">10:30 – 11:00</span></span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Locatie</span><span translate="no">Tandartspraktijk Centrum</span></div>
+              <div class="kv" style="min-height:40px"><span class="k">Van</span><span translate="no">Tandarts</span></div>
+              <div class="kv" style="min-height:40px" hidden><span class="k">Uiterlijk</span><span>17 sep</span></div>
+            </div>
+            <div class="t-section" style="margin-top:16px" hidden>Klopt dit?</div>
+          </div>
+          <div class="sticky">
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet()">Gedaan</button><button class="btn secondary" onclick="closeSheet()">Niet relevant</button></div>
+            <div class="btn-row" style="margin-top:0" hidden><button class="btn primary" onclick="closeSheet()">Ja</button><button class="btn secondary" onclick="closeSheet()">Nee</button></div>
+            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet()">Open e-mail</button>
+          </div>
+        </div>
+
         <!-- Dialogs (destructive confirmations, consent) -->
+        <!-- Side navigation (spec 2026-09-27 §2): opened by the menu button on the four tab roots; one row per
+             src/navigation/features.ts entry, in its order. The current screen's row is aria-current (markMenu). -->
+        <div class="sheet drawer" id="sh-menu" data-component="Sheet/Menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+          <div class="drawer-head"><span class="mark-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><span class="wordmark">Kompas</span></div>
+          <nav class="sheet-body" aria-label="Menu">
+            <!-- Groups per purpose (owner, 27 Sep). A title toggles its group (aria-expanded; the chevron turns a quarter);
+                 a collapsed group shows the sum of its counts. Open by default: Overzicht, Uitgaven, Te doen & berichten;
+                 the group of the current screen always opens. Rows marked data-planned wait for their screen (hidden). -->
+            <div class="drawer-group" data-group="overview">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Overzicht</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="today" aria-current="page" onclick="go('today')"><svg class="i"><use href="#i-sun"/></svg><span class="lbl">Vandaag</span></button>
+                <button class="drawer-row" data-screen="insights" onclick="go('insights')"><svg class="i"><use href="#i-insight"/></svg><span class="lbl">Inzicht</span></button>
+                <button class="drawer-row" data-screen="insights-health" onclick="go('insights-health')"><svg class="i"><use href="#i-heart"/></svg><span class="lbl">Financiële gezondheid</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="spending">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Uitgaven</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="transactions" onclick="go('transactions')"><svg class="i"><use href="#i-tx"/></svg><span class="lbl">Transacties</span></button>
+                <button class="drawer-row" data-screen="scan-camera" onclick="go('scan-camera')"><svg class="i"><use href="#i-camera"/></svg><span class="lbl">Bonnen scannen</span></button>
+                <button class="drawer-row" data-screen="insights-leaks" onclick="go('insights-leaks')"><svg class="i"><use href="#i-drop"/></svg><span class="lbl">Lekken</span></button>
+                <button class="drawer-row" data-screen="insights-movers" onclick="go('insights-movers')"><svg class="i"><use href="#i-trend"/></svg><span class="lbl">Stijgers en dalers</span></button>
+                <button class="drawer-row" data-screen="insights-compare" onclick="go('insights-compare')"><svg class="i"><use href="#i-compare"/></svg><span class="lbl">Vergelijken</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="plan">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Plannen &amp; sparen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="plan" onclick="go('plan')"><svg class="i"><use href="#i-plan"/></svg><span class="lbl">Plan</span></button>
+                <button class="drawer-row" data-screen="plan-budgets" onclick="go('plan-budgets')"><svg class="i"><use href="#i-scale"/></svg><span class="lbl">Budgetten</span></button>
+                <button class="drawer-row" data-screen="plan-income" onclick="go('plan-income')"><svg class="i"><use href="#i-cash"/></svg><span class="lbl">Inkomen</span></button>
+                <button class="drawer-row" data-screen="plan-fixed" onclick="go('plan-fixed')"><svg class="i"><use href="#i-bank"/></svg><span class="lbl">Vaste lasten</span></button>
+                <button class="drawer-row" data-screen="plan-provisions" onclick="go('plan-provisions')"><svg class="i"><use href="#i-shield"/></svg><span class="lbl">Reserveringen</span></button>
+                <button class="drawer-row" data-screen="plan-goals" onclick="go('plan-goals')"><svg class="i"><use href="#i-star"/></svg><span class="lbl">Spaardoelen</span></button>
+                <button class="drawer-row" data-screen="plan-whatif" onclick="go('plan-whatif')"><svg class="i"><use href="#i-activity"/></svg><span class="lbl">Wat als…</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="commitments">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Verplichtingen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="plan-contracts" onclick="go('plan-contracts')"><svg class="i"><use href="#i-file"/></svg><span class="lbl">Contracten</span></button>
+                <button class="drawer-row" data-screen="plan-liabilities" onclick="go('plan-liabilities')"><svg class="i"><use href="#i-coins"/></svg><span class="lbl">Openstaand</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="shopping">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Winkelen</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="lists" data-planned hidden><svg class="i"><use href="#i-list"/></svg><span class="lbl">Boodschappenlijst</span></button>
+                <button class="drawer-row" data-screen="stores" data-planned hidden><svg class="i"><use href="#i-store"/></svg><span class="lbl">Winkels</span></button>
+                <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Boodschappen</span></button>
+                <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wensenlijst</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="todo">
+              <button class="drawer-group-title" aria-expanded="true" onclick="toggleDrawerGroup(this)"><span class="lbl">Te doen &amp; berichten</span><span class="badge">7</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows">
+                <button class="drawer-row" data-screen="todo" onclick="go('todo')"><svg class="i"><use href="#i-todo"/></svg><span class="lbl">Te doen</span><span class="badge">4</span></button>
+                <button class="drawer-row" data-screen="inbox" onclick="go('inbox')"><svg class="i"><use href="#i-inbox"/></svg><span class="lbl">Inbox</span><span class="badge">3</span></button>
+              </div>
+            </div>
+            <div class="drawer-group" data-group="assistant">
+              <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Assistent</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <div class="drawer-group-rows" hidden>
+                <button class="drawer-row" data-screen="chat" onclick="go('chat')"><svg class="i"><use href="#i-chat"/></svg><span class="lbl">Chat</span></button>
+              </div>
+            </div>
+          </nav>
+          <div class="drawer-foot"><button class="drawer-row" data-screen="settings" onclick="go('settings')"><svg class="i"><use href="#i-settings"/></svg><span class="lbl">Instellingen</span></button></div>
+        </div>
+
         <div class="dialog" id="dlg-inactive" hidden data-component="Dialog"><div class="t-section">Huur niet meer actief?</div><p>De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Huur op niet actief gezet')">Niet meer actief</button></div></div>
         <div class="dialog" id="dlg-restore" hidden data-component="Dialog"><div class="t-section">Back-up herstellen?</div><p>Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren 14:00.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Hersteld')">Herstellen</button></div></div>
         <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Verbinding met ABN AMRO verbreken?</div><p>Nieuwe transacties komen niet meer binnen. Je bestaande gegevens blijven bewaard.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Annuleren</button><button class="btn text danger" onclick="closeSheet();toast('Verbinding verbroken')">Verbreken</button></div></div>
@@ -2538,7 +2747,7 @@ const HEALTH = [
   { n:'18 %', t:'Discretionair', m:'deel van je inkomen dat vrij besteed werd', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
 ];
 const SCREENS = [
-  ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat']]],
+  ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat'],['todo','To do'],['todo-empty','To do — empty']]],
   ['Transacties', [['transactions','Transactions'],['tx-detail','Transaction detail'],['receipt-detail','Receipt detail']]],
   ['Scan', [['scan-camera','Camera'],['scan-processing','Processing'],['scan-review','Receipt review']]],
   ['Plan', [['plan','Plan hub'],['plan-confirm','To confirm'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
@@ -2810,7 +3019,7 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-check') runCheck(); if(id==='sh-menu') markMenu(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
@@ -2915,6 +3124,13 @@ const moverRow = m => `<div class="row two" data-component="MoverRow"><span clas
 $('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
 const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
 $('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Totaal</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
+/* Side navigation (sh-menu): the current row is the open screen's own row if it has one, else its tab's; its group
+   always opens. A group title toggles its rows (the open state stays for the next opening, like the app's setting). */
+function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }
+function setDrawerGroup(g, open){ $('.drawer-group-title', g).setAttribute('aria-expanded', String(open)); $('.drawer-group-rows', g).hidden = !open; }
+function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getAttribute('aria-expanded') !== 'true'); }
+/* Te doen: the Gedaan group opens and closes from its section header link. */
+function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Tonen' : 'Verbergen'; }
 </script>
 <script>
 /* ===== Arabic string set (keys are the Dutch source strings, same as EN). Western digits, Dutch money format. ===== */
@@ -2981,7 +3197,7 @@ const AR_RULES = [
   /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
   [/^Top 3: (.+)$/, 'الأعلى 3: $1'], [/^(.+), (\d{1,2} [a-z]{3})$/, '$1، $2'],
   /* First-run checklist (27 Sep 2026): "1 van 4". */
-  [/^(.+) (€ [\d.,]+) niet gezien op je bankrekening$/, '$1 $2 لم يظهر في حسابك البنكي'], [/^(.+): (€ [\d.,]+) teruggestort$/, '$1: $2 مستردة'], [/^Verrekend met de aankoop van (\d{1,2} [a-z]{3})\.$/, 'تمت التسوية مع عملية شراء $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Log in bij (.+); daarna keer je vanzelf terug\.$/, 'سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها.'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 1 bon$/, 'آخر مزامنة $1 · إيصال واحد'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 2 bonnen$/, 'آخر مزامنة $1 · إيصالان'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · ([3-9]|10) bonnen$/, 'آخر مزامنة $1 · $2 إيصالات'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · (\d+) bonnen$/, 'آخر مزامنة $1 · $2 إيصالًا'], [/^bestellingen van goedgekeurde afzenders · (\d+) deze periode$/, 'طلبات من مرسلين معتمدين · $1 هذه الفترة'], [/^(.+) gekoppeld$/, 'تم ربط $1'], [/^(.+)-betaling van (€ [\d.,]+) gezien op (\d{1,2} [a-z]{3})\. Bij welke aankoop hoort die\?$/, 'دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟'], [/^gezien op bank (\d{1,2} [a-z]{3}) · wijs een winkel toe$/, 'شوهد في البنك $1 · عيّن متجرًا'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mnd$/, '$1 شهر'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Je medianen liggen (€ [\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\.$/, 'متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.'], [/^Dit voorstel verlaagt 1 categorie met (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح فئة واحدة بمقدار $1.'], [/^Dit voorstel verlaagt (\d+) categorieën met samen (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح $1 فئات بما مجموعه $2.'], [/^Er blijft (€ [\d.,]+) tekort; kijk ook naar je vaste lasten\.$/, 'يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Laatste achtergrondrun: (.+)$/, 'آخر تشغيل في الخلفية: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Je 1 vaste boodschap tegen de laatste prijs per winkel\.$/, 'مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر.'], [/^Je (\d+) vaste boodschappen tegen de laatste prijs per winkel\.$/, 'مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Laatste sync: (\d+(?:,\d)?) s$/, 'آخر مزامنة: $1 ث'], [/^Afzender toegevoegd, (\d+) bestellingen gelezen$/, 'أُضيف المرسل، الطلبات المقروءة: $1'], [/^(\d) van (\d)$/, '$1 من $2'], [/^(1|21|31)e$/, '$1'], [/^(2|22)e$/, '$1'], [/^(3|23)e$/, '$1'], [/^(\d{1,2})e$/, '$1'],
+  [/^(.+) (€ [\d.,]+) niet gezien op je bankrekening$/, '$1 $2 لم يظهر في حسابك البنكي'], [/^(.+): (€ [\d.,]+) teruggestort$/, '$1: $2 مستردة'], [/^Verrekend met de aankoop van (\d{1,2} [a-z]{3})\.$/, 'تمت التسوية مع عملية شراء $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Log in bij (.+); daarna keer je vanzelf terug\.$/, 'سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها.'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 1 bon$/, 'آخر مزامنة $1 · إيصال واحد'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 2 bonnen$/, 'آخر مزامنة $1 · إيصالان'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · ([3-9]|10) bonnen$/, 'آخر مزامنة $1 · $2 إيصالات'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · (\d+) bonnen$/, 'آخر مزامنة $1 · $2 إيصالًا'], [/^bestellingen van goedgekeurde afzenders · (\d+) deze periode$/, 'طلبات من مرسلين معتمدين · $1 هذه الفترة'], [/^(.+) gekoppeld$/, 'تم ربط $1'], [/^(.+)-betaling van (€ [\d.,]+) gezien op (\d{1,2} [a-z]{3})\. Bij welke aankoop hoort die\?$/, 'دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟'], [/^gezien op bank (\d{1,2} [a-z]{3}) · wijs een winkel toe$/, 'شوهد في البنك $1 · عيّن متجرًا'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mnd$/, '$1 شهر'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Je medianen liggen (€ [\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\.$/, 'متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.'], [/^Dit voorstel verlaagt 1 categorie met (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح فئة واحدة بمقدار $1.'], [/^Dit voorstel verlaagt (\d+) categorieën met samen (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح $1 فئات بما مجموعه $2.'], [/^Er blijft (€ [\d.,]+) tekort; kijk ook naar je vaste lasten\.$/, 'يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Laatste achtergrondrun: (.+)$/, 'آخر تشغيل في الخلفية: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Je 1 vaste boodschap tegen de laatste prijs per winkel\.$/, 'مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر.'], [/^Je (\d+) vaste boodschappen tegen de laatste prijs per winkel\.$/, 'مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Laatste sync: (\d+(?:,\d)?) s$/, 'آخر مزامنة: $1 ث'], /* Te doen (mail triage): a task without a title from its mail is named after the sender. */ [/^Mail van (.+)$/, 'بريد من $1'], /* Te doen alerts (mail triage, spec §4.5): the time keeps Latin digits in an LTR isolate. */ [/^Afspraak morgen: (.+) om (\d{1,2}:\d{2})$/, 'موعد غدًا: $1 الساعة \u2066$2\u2069'], [/^Afspraak op (\S+ \d{1,2} [a-z]{3}): (.+) om (\d{1,2}:\d{2})$/, 'موعد يوم $1: $2 الساعة \u2066$3\u2069'], /* Review B5: an appointment known by its day only (no time). */ [/^Afspraak morgen: (.+)$/, 'موعد غدًا: $1'], [/^Afspraak op (\S+ \d{1,2} [a-z]{3}): (.+)$/, 'موعد يوم $1: $2'], [/^Vandaag regelen: (.+)$/, 'للإنجاز اليوم: $1'], [/^Uit een mail van (.+)\.$/, 'في بريد إلكتروني من $1.'], /* Inbox: the pay-later question (Task 8b); the payee as the bank wrote it. */ [/^Is (.+) een dienst voor achteraf betalen\?$/, 'هل $1 خدمة للدفع لاحقًا؟'], /* Te doen (mail triage, spec §5): an action's due day; the collapsed done group's count. */ [/^uiterlijk (\d{1,2} [a-z]{3})$/, 'قبل $1'], /* Review B5: the day of an appointment known by its day only. */ [/^op (\d{1,2} [a-z]{3})$/, 'في $1'], [/^Gedaan \((\d+)\)$/, 'تم ($1)'], [/^Afzender toegevoegd, (\d+) bestellingen gelezen$/, 'أُضيف المرسل، الطلبات المقروءة: $1'], [/^(\d) van (\d)$/, '$1 من $2'], [/^(1|21|31)e$/, '$1'], [/^(2|22)e$/, '$1'], [/^(3|23)e$/, '$1'], [/^(\d{1,2})e$/, '$1'],
   /* Phase 6c: a real mailbox row (Settings → E-mail). */
   [/^alleen lezen · laatste sync (\d{1,2}:\d{2})$/, 'قراءة فقط · آخر مزامنة $1'], [/^alleen lezen · laatste sync (\d{1,2} [a-z]{3})$/, 'قراءة فقط · آخر مزامنة $1'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
@@ -3073,7 +3289,7 @@ const RULES = [
   /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
   [/^Top 3: (.+)$/, 'Top 3: $1'], [/^(.+), (\d{1,2} [a-z]{3})$/, '$1, $2'],
   /* First-run checklist (27 Sep 2026): "1 van 4". */
-  [/^(.+) (€ [\d.,]+) niet gezien op je bankrekening$/, '$1 $2 not seen on your bank account'], [/^(.+): (€ [\d.,]+) teruggestort$/, '$1: $2 refunded'], [/^Verrekend met de aankoop van (\d{1,2} [a-z]{3})\.$/, 'Offset against the purchase of $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Log in bij (.+); daarna keer je vanzelf terug\.$/, 'Sign in at $1; you\'ll return here automatically.'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 1 bon$/, 'last sync $1 · 1 receipt'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 2 bonnen$/, 'last sync $1 · 2 receipts'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · ([3-9]|10) bonnen$/, 'last sync $1 · $2 receipts'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · (\d+) bonnen$/, 'last sync $1 · $2 receipts'], [/^bestellingen van goedgekeurde afzenders · (\d+) deze periode$/, 'orders from approved senders · $1 this period'], [/^(.+) gekoppeld$/, '$1 connected'], [/^(.+)-betaling van (€ [\d.,]+) gezien op (\d{1,2} [a-z]{3})\. Bij welke aankoop hoort die\?$/, '$1 payment of $2 seen on $3. Which purchase is it for?'], [/^gezien op bank (\d{1,2} [a-z]{3}) · wijs een winkel toe$/, 'seen on bank $1 · assign a shop'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mnd$/, '$1 mo'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Je medianen liggen (€ [\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\.$/, 'Your medians are $1 above what is left after fixed costs, provisions and savings.'], [/^Dit voorstel verlaagt 1 categorie met (€ [\d.,]+)\.$/, 'This proposal lowers 1 category by $1.'], [/^Dit voorstel verlaagt (\d+) categorieën met samen (€ [\d.,]+)\.$/, 'This proposal lowers $1 categories by $2 in total.'], [/^Er blijft (€ [\d.,]+) tekort; kijk ook naar je vaste lasten\.$/, 'That still leaves $1 short; look at your fixed costs too.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Laatste achtergrondrun: (.+)$/, 'Last background run: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Je 1 vaste boodschap tegen de laatste prijs per winkel\.$/, 'Your 1 staple grocery at the latest price per store.'], [/^Je (\d+) vaste boodschappen tegen de laatste prijs per winkel\.$/, 'Your $1 staple groceries at the latest price per store.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Laatste sync: (\d+(?:,\d)?) s$/, 'Last sync: $1 s'], [/^Afzender toegevoegd, (\d+) bestellingen gelezen$/, 'Sender added, $1 orders read'], [/^(\d) van (\d)$/, '$1 of $2'], [/^(1|21|31)e$/, '$1st'], [/^(2|22)e$/, '$1nd'], [/^(3|23)e$/, '$1rd'], [/^(\d{1,2})e$/, '$1th'],
+  [/^(.+) (€ [\d.,]+) niet gezien op je bankrekening$/, '$1 $2 not seen on your bank account'], [/^(.+): (€ [\d.,]+) teruggestort$/, '$1: $2 refunded'], [/^Verrekend met de aankoop van (\d{1,2} [a-z]{3})\.$/, 'Offset against the purchase of $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Log in bij (.+); daarna keer je vanzelf terug\.$/, 'Sign in at $1; you\'ll return here automatically.'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 1 bon$/, 'last sync $1 · 1 receipt'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · 2 bonnen$/, 'last sync $1 · 2 receipts'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · ([3-9]|10) bonnen$/, 'last sync $1 · $2 receipts'], [/^laatste sync (\d{1,2}:\d{2}|\d{1,2} [a-z]{3}|—) · (\d+) bonnen$/, 'last sync $1 · $2 receipts'], [/^bestellingen van goedgekeurde afzenders · (\d+) deze periode$/, 'orders from approved senders · $1 this period'], [/^(.+) gekoppeld$/, '$1 connected'], [/^(.+)-betaling van (€ [\d.,]+) gezien op (\d{1,2} [a-z]{3})\. Bij welke aankoop hoort die\?$/, '$1 payment of $2 seen on $3. Which purchase is it for?'], [/^gezien op bank (\d{1,2} [a-z]{3}) · wijs een winkel toe$/, 'seen on bank $1 · assign a shop'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mnd$/, '$1 mo'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Je medianen liggen (€ [\d.,]+) boven wat er na vaste lasten, potjes en sparen overblijft\.$/, 'Your medians are $1 above what is left after fixed costs, provisions and savings.'], [/^Dit voorstel verlaagt 1 categorie met (€ [\d.,]+)\.$/, 'This proposal lowers 1 category by $1.'], [/^Dit voorstel verlaagt (\d+) categorieën met samen (€ [\d.,]+)\.$/, 'This proposal lowers $1 categories by $2 in total.'], [/^Er blijft (€ [\d.,]+) tekort; kijk ook naar je vaste lasten\.$/, 'That still leaves $1 short; look at your fixed costs too.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Laatste achtergrondrun: (.+)$/, 'Last background run: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Je 1 vaste boodschap tegen de laatste prijs per winkel\.$/, 'Your 1 staple grocery at the latest price per store.'], [/^Je (\d+) vaste boodschappen tegen de laatste prijs per winkel\.$/, 'Your $1 staple groceries at the latest price per store.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Laatste sync: (\d+(?:,\d)?) s$/, 'Last sync: $1 s'], /* Te doen (mail triage): a task without a title from its mail is named after the sender. */ [/^Mail van (.+)$/, 'Mail from $1'], /* Te doen alerts (mail triage, spec §4.5): an urgent item and the evening before an appointment; the title stays as read from the mail. */ [/^Afspraak morgen: (.+) om (\d{1,2}:\d{2})$/, 'Appointment tomorrow: $1 at $2'], [/^Afspraak op (\S+ \d{1,2} [a-z]{3}): (.+) om (\d{1,2}:\d{2})$/, 'Appointment on $1: $2 at $3'], /* Review B5: an appointment known by its day only (no time). */ [/^Afspraak morgen: (.+)$/, 'Appointment tomorrow: $1'], [/^Afspraak op (\S+ \d{1,2} [a-z]{3}): (.+)$/, 'Appointment on $1: $2'], [/^Vandaag regelen: (.+)$/, 'To do today: $1'], [/^Uit een mail van (.+)\.$/, 'In an e-mail from $1.'], /* Inbox: the pay-later question (Task 8b); the payee as the bank wrote it. */ [/^Is (.+) een dienst voor achteraf betalen\?$/, 'Is $1 a pay-later provider?'], /* Te doen (mail triage, spec §5): an action's due day; the collapsed done group's count. */ [/^uiterlijk (\d{1,2} [a-z]{3})$/, 'by $1'], /* Review B5: the day of an appointment known by its day only. */ [/^op (\d{1,2} [a-z]{3})$/, 'on $1'], [/^Gedaan \((\d+)\)$/, 'Done ($1)'], [/^Afzender toegevoegd, (\d+) bestellingen gelezen$/, 'Sender added, $1 orders read'], [/^(\d) van (\d)$/, '$1 of $2'], [/^(1|21|31)e$/, '$1st'], [/^(2|22)e$/, '$1nd'], [/^(3|23)e$/, '$1rd'], [/^(\d{1,2})e$/, '$1th'],
   /* Phase 6c: a real mailbox row (Settings → E-mail). */
   [/^alleen lezen · laatste sync (\d{1,2}:\d{2})$/, 'read-only · last sync $1'], [/^alleen lezen · laatste sync (\d{1,2} [a-z]{3})$/, 'read-only · last sync $1'],
   [/^Dit vervangt alle gegevens op deze telefoon met de back-up van vandaag (\d{1,2}:\d{2})\.$/, 'This replaces all data on this phone with the backup from today $1.'],
@@ -3141,7 +3357,21 @@ Object.assign(EN, {
 'opgezocht: periodeoverzicht':'looked up: period overview',
 /* Phase 8 chat: the "opgezocht: …" source line joins these per tool; the loop's stop message. */
 'opgezocht':'looked up','periodeoverzicht':'period overview','categoriegeschiedenis':'category history','bonregels':'receipt lines','bonnen deze periode':'receipts this period','wat eraan komt':'what is coming','doelen':'goals','terugkerende betalingen':'recurring payments','aankoopcheck':'purchase check','Nibud-referentie':'Nibud reference','kalender':'calendar','uitgavenboom':'spend tree','grootste uitgaven':'biggest spends','patronen':'patterns','bondekking':'receipt coverage','simulatie':'simulation','Te veel stappen nodig. Stel de vraag kleiner.':'Too many steps needed. Ask a smaller question.',
-'Hoeveel gaf ik vorige periode uit aan snacks?':'How much did I spend on snacks last period?','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.','Zet een koptelefoon van € 249 op mijn wensenlijst':'Put headphones of € 249 on my wishlist','Kompas zoekt het op…':'Kompas is looking it up…','opgezocht: wensenlijst':'looked up: wishlist','Op je wensenlijst zetten?':'Add to your wishlist?','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'Headphones · € 249,00. Chat only changes something if you allow it.','Chat verandert alleen iets als jij het toestaat.':'Chat only changes something if you allow it.','Toestaan':'Allow','Contant noteren?':'Log cash?','Android stelt achtergrondwerk soms uit om de batterij te sparen.':'Android sometimes delays background work to save battery.','Batterijoptimalisatie uitzetten':'Turn off battery optimisation',
+'Hoeveel gaf ik vorige periode uit aan snacks?':'How much did I spend on snacks last period?','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.','Zet een koptelefoon van € 249 op mijn wensenlijst':'Put headphones of € 249 on my wishlist','Kompas zoekt het op…':'Kompas is looking it up…','opgezocht: wensenlijst':'looked up: wishlist','Op je wensenlijst zetten?':'Add to your wishlist?','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'Headphones · € 249,00. Chat only changes something if you allow it.','Chat verandert alleen iets als jij het toestaat.':'Chat only changes something if you allow it.','Toestaan':'Allow','Contant noteren?':'Log cash?',
+/* Te doen (mail triage, spec 2026-09-27 §5): the screen, its empty state and the task sheet. */
+'Vandaag & urgent':'Today & urgent','Zonder datum':'No date','Tonen':'Show','Verbergen':'Hide','Urgent':'Urgent','Klopt dit?':'Is this right?','Gewijzigd':'Changed','Geannuleerd':'Cancelled','morgen':'tomorrow','Nog niets te doen.':'Nothing to do yet.','E-mailcontrole aanzetten':'Turn on mail check','Afspraak':'Appointment','Actie':'Action','Wanneer':'When','Locatie':'Location','Uiterlijk':'Due','Ja':'Yes','Nee':'No','Niet relevant':'Not relevant','Open e-mail':'Open e-mail',
+/* Inbox: the pay-later question (Task 8b). */
+'Dan komen de betalingen onder Openstaand.':'If so, its payments go under Outstanding.',
+'Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto\'s, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.':'TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.',
+'Snel sorteren (TypeSafe Jev)':'Fast sorting (TypeSafe Jev)','Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.':'Used for: categories, receipt items and sorting mail.','Slimme assistent (jouw AI-model)':'Smart assistant (your AI model)','Slimme assistent':'Smart assistant','Aanbieder en model':'Provider and model','Dit model kan geen bonfoto\'s lezen.':'This model can\'t read receipt photos.','Gebruiken':'Use','Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.':'Used for: chat, explanations, reading receipts and reading mail.','Zonder TypeSafe-sleutel sorteert dit model ook.':'Without a TypeSafe key, this model does the sorting too.','Bonnen lezen ingesteld':'Receipt reading set up',
+/* Side navigation groups per purpose (owner, 27 Sep): group titles and the rows that had no string yet. */
+'Overzicht':'Overview','Uitgaven':'Spending','Plannen & sparen':'Plan & save','Verplichtingen':'Commitments','Winkelen':'Shopping','Assistent':'Assistant','Financiële gezondheid':'Financial health','Bonnen scannen':'Scan receipts','Vergelijken':'Compare','Reserveringen':'Provisions','Boodschappenlijst':'Shopping list','Winkels':'Shops',
+'E-mailcontrole':'Mail check',
+/* Settings → AI: the TypeSafe Jev mail check. */
+'Snelle e-mailcontrole (TypeSafe Jev)':'Quick mail check (TypeSafe Jev)','Sleutel':'Key','niet ingesteld':'not set','Plakken':'Paste','Vergeten':'Forget','Test verbinding':'Test connection','Alle e-mail controleren op afspraken en acties':'Check all mail for appointments and actions','Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.':'Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.','Sleutel geweigerd':'Key refused','Deze sleutel klopt niet':'This key is not valid','Verbinding werkt':'Connection works','Geen verbinding':'No connection','Plak eerst een sleutel':'Paste a key first',
+/* Side navigation (sh-menu). */
+'Menu':'Menu','Te doen & berichten':'To do & messages','Te doen':'To do','Scannen':'Scan',
+'Android stelt achtergrondwerk soms uit om de batterij te sparen.':'Android sometimes delays background work to save battery.','Batterijoptimalisatie uitzetten':'Turn off battery optimisation',
 'Per taak: Categoriseren 8 · Chat 3 · Uitleg 1':'Per task: Categorise 8 · Chat 3 · Explanations 1',
 'Achtergrond bijwerken':'Update in the background','Probeert elke paar uur bij te werken; de app rekent er niet op.':'Tries to update every few hours; the app never relies on it.','Laatste achtergrondrun: nog niet':'Last background run: not yet','nog niet':'not yet','Niet beschikbaar op dit toestel':'Not available on this device',
 'Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.':'Your medians fit within what is left after fixed costs, provisions and savings.','Je budgetten volgen dan je medianen.':'Your budgets then follow your medians.','Melding als gelezen markeren?':'Mark the alert as read?',
@@ -3231,7 +3461,21 @@ Object.assign(AR, {
 'opgezocht: periodeoverzicht':'تم البحث: ملخص الفترة',
 /* Phase 8 chat: the "opgezocht: …" source line joins these per tool; the loop's stop message. */
 'opgezocht':'تم البحث','periodeoverzicht':'ملخص الفترة','categoriegeschiedenis':'سجل الفئة','bonregels':'بنود الإيصالات','bonnen deze periode':'إيصالات هذه الفترة','wat eraan komt':'ما هو قادم','doelen':'الأهداف','terugkerende betalingen':'المدفوعات المتكررة','aankoopcheck':'فحص الشراء','Nibud-referentie':'مرجع Nibud','kalender':'التقويم','uitgavenboom':'شجرة الإنفاق','grootste uitgaven':'أكبر النفقات','patronen':'الأنماط','bondekking':'تغطية الإيصالات','simulatie':'محاكاة','Te veel stappen nodig. Stel de vraag kleiner.':'تحتاج خطوات كثيرة. اطرح سؤالًا أصغر.',
-'Hoeveel gaf ik vorige periode uit aan snacks?':'كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات.','Zet een koptelefoon van € 249 op mijn wensenlijst':'ضع سماعات بقيمة € 249 في قائمة أمنياتي','Kompas zoekt het op…':'كومباس يبحث…','opgezocht: wensenlijst':'تم البحث: قائمة الأمنيات','Op je wensenlijst zetten?':'إضافة إلى قائمة أمنياتك؟','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Chat verandert alleen iets als jij het toestaat.':'لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Toestaan':'سماح','Contant noteren?':'تسجيل مبلغ نقدي؟','Android stelt achtergrondwerk soms uit om de batterij te sparen.':'قد يؤجّل أندرويد العمل في الخلفية لتوفير البطارية.','Batterijoptimalisatie uitzetten':'إيقاف تحسين البطارية',
+'Hoeveel gaf ik vorige periode uit aan snacks?':'كم أنفقت على الوجبات الخفيفة في الفترة السابقة؟','Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.':'في الفترة السابقة أنفقت € 41,20 على الوجبات الخفيفة في إيصالاتك، و€ 18,40 على المشروبات.','Zet een koptelefoon van € 249 op mijn wensenlijst':'ضع سماعات بقيمة € 249 في قائمة أمنياتي','Kompas zoekt het op…':'كومباس يبحث…','opgezocht: wensenlijst':'تم البحث: قائمة الأمنيات','Op je wensenlijst zetten?':'إضافة إلى قائمة أمنياتك؟','Koptelefoon · € 249,00. Chat verandert alleen iets als jij het toestaat.':'سماعات · € 249,00. لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Chat verandert alleen iets als jij het toestaat.':'لا تغيّر المحادثة شيئًا إلا إذا سمحت بذلك.','Toestaan':'سماح','Contant noteren?':'تسجيل مبلغ نقدي؟',
+/* Te doen (mail triage, spec 2026-09-27 §5): the screen, its empty state and the task sheet. */
+'Vandaag & urgent':'اليوم والعاجل','Zonder datum':'بلا تاريخ','Tonen':'إظهار','Verbergen':'إخفاء','Urgent':'عاجل','Klopt dit?':'هل هذا صحيح؟','Gewijzigd':'تغيّر','Geannuleerd':'أُلغي','morgen':'غدًا','Nog niets te doen.':'لا شيء للقيام به بعد.','E-mailcontrole aanzetten':'تشغيل فحص البريد','Afspraak':'موعد','Actie':'إجراء','Wanneer':'متى','Locatie':'المكان','Uiterlijk':'آخر موعد','Ja':'نعم','Nee':'لا','Niet relevant':'غير مهم','Open e-mail':'فتح البريد',
+/* Inbox: the pay-later question (Task 8b). */
+'Dan komen de betalingen onder Openstaand.':'إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق.',
+'Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto\'s, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.':'يتلقى TypeSafe أسماء المتاجر والأصناف، وأوصافًا منقّحة ومبالغ. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والنص المنقّح للرسائل التي علّمها فحص البريد كموعد أو إجراء وللرسائل من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا.',
+'Snel sorteren (TypeSafe Jev)':'فرز سريع (TypeSafe Jev)','Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.':'يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد.','Slimme assistent (jouw AI-model)':'المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)','Slimme assistent':'المساعد الذكي','Aanbieder en model':'المزوّد والنموذج','Dit model kan geen bonfoto\'s lezen.':'لا يستطيع هذا النموذج قراءة صور الإيصالات.','Gebruiken':'استخدام','Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.':'يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد.','Zonder TypeSafe-sleutel sorteert dit model ook.':'بدون مفتاح TypeSafe يتولى هذا النموذج الفرز أيضًا.','Bonnen lezen ingesteld':'تم إعداد قراءة الإيصالات',
+/* Side navigation groups per purpose (owner, 27 Sep): group titles and the rows that had no string yet. */
+'Overzicht':'نظرة عامة','Uitgaven':'الإنفاق','Plannen & sparen':'التخطيط والادخار','Verplichtingen':'الالتزامات','Winkelen':'التسوق','Assistent':'المساعد','Financiële gezondheid':'الصحة المالية','Bonnen scannen':'مسح الإيصالات','Vergelijken':'مقارنة','Reserveringen':'المخصصات','Boodschappenlijst':'قائمة التسوق','Winkels':'المتاجر',
+'E-mailcontrole':'فحص البريد',
+/* Settings → AI: the TypeSafe Jev mail check. */
+'Snelle e-mailcontrole (TypeSafe Jev)':'فحص سريع للبريد (TypeSafe Jev)','Sleutel':'المفتاح','niet ingesteld':'غير مُعدّ','Plakken':'لصق','Vergeten':'نسيان','Test verbinding':'اختبار الاتصال','Alle e-mail controleren op afspraken en acties':'فحص كل البريد بحثًا عن المواعيد والمهام','Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.':'يُرسَل المرسل والموضوع وبداية النص (بعد التنقيح: دون العناوين والأرقام والتحية) إلى TypeSafe.','Sleutel geweigerd':'رُفض المفتاح','Deze sleutel klopt niet':'هذا المفتاح غير صالح','Verbinding werkt':'الاتصال يعمل','Geen verbinding':'لا يوجد اتصال','Plak eerst een sleutel':'الصق مفتاحًا أولًا',
+/* Side navigation (sh-menu). */
+'Menu':'القائمة','Te doen & berichten':'المهام والرسائل','Te doen':'المهام','Scannen':'مسح',
+'Android stelt achtergrondwerk soms uit om de batterij te sparen.':'قد يؤجّل أندرويد العمل في الخلفية لتوفير البطارية.','Batterijoptimalisatie uitzetten':'إيقاف تحسين البطارية',
 'Per taak: Categoriseren 8 · Chat 3 · Uitleg 1':'لكل مهمة: التصنيف 8 · محادثة 3 · الشرح 1',
 'Achtergrond bijwerken':'التحديث في الخلفية','Probeert elke paar uur bij te werken; de app rekent er niet op.':'يحاول التحديث كل بضع ساعات؛ لا يعتمد التطبيق على ذلك.','Laatste achtergrondrun: nog niet':'آخر تشغيل في الخلفية: ليس بعد','nog niet':'ليس بعد','Niet beschikbaar op dit toestel':'غير متاح على هذا الجهاز',
 'Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.':'متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.','Je budgetten volgen dan je medianen.':'تتبع ميزانياتك حينها متوسطاتك.','Melding als gelezen markeren?':'وضع علامة مقروء على التنبيه؟',

@@ -1,4 +1,4 @@
-import { merchantKey, displayNameFrom, stripPii } from '../merchant';
+import { merchantKey, displayNameFrom, isBusinessName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -19,4 +19,14 @@ test('display name: alias and title case', () => {
 });
 test('stripPii removes IBANs and person names', () => {
   expect(stripPii('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: J. de Vries   Omschrijving: Huur')).toBe('SEPA Overboeking IBAN: IBAN Naam: [naam] Omschrijving: Huur');
+});
+
+// A counterparty name goes to TypeSafe only when it is clearly a business: a legal-form token as a whole word.
+test.each([
+  'Klarna Bank AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',
+  'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Adyen N.V.', 'Allianz SE', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
+  'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Wolt Oy', 'Norwegian AS', 'Pleo ApS', 'Nestlé SA', 'Siemens AG', 'Van Dijk C.V.', 'VOF De Hoek',
+])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
+test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas'])('%s is not', (name) => {
+  expect(isBusinessName(name)).toBe(false);
 });

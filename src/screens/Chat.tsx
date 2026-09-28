@@ -21,8 +21,9 @@ import { useChat } from '@/hooks/useChat';
 import { t, tr } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
-// prototype/parts/4-insights-settings.html Screen/Chat + 4c-extra-screens.html Screen/Chat-Empty. Both
-// states keep the same composer bar at the bottom (fixed, outside the scroll) — only the thread/intro
+// prototype/parts/4-insights-settings.html Screen/Chat + 4c-extra-screens.html Screen/Chat-Empty and
+// Screen/Chat-Live (`?state=live`: a model answer and a question in progress; its send opens the confirm
+// dialog, useChat.ts). All states keep the same composer bar at the bottom (fixed, outside the scroll) — only the thread/intro
 // and the suggestion set above it differ (useChat.ts).
 export function Chat() {
   const router = useRouter();
@@ -120,7 +121,7 @@ export function Chat() {
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
+        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : state === 'live' ? () => void send(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
           <LinearGradient colors={[color.brand, color['brand-deep']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, boxShadow(shadow.button)]}>
             <Icon name="send" size={20} strokeWidth={2} color={palette.light['on-brand']} />
           </LinearGradient>

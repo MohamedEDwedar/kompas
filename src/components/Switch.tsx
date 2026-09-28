@@ -17,7 +17,9 @@ const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 // supplies its own matching text style (see Telegram.tsx).
 // labelStyle: the label's text style — body by default; 'meta' where the prototype's `.toggle` wraps its
 // label in `.t-meta` (5-sheets.html:111, CategoryPicker's sticky "Ook toepassen op …").
-export function Switch({ value, onChange, label, sub, labelStyle = 'body' }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta' }) {
+// disabled: 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check
+// without a key) — dimmed, announced as disabled, and presses do nothing.
+export function Switch({ value, onChange, label, sub, labelStyle = 'body', disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta'; disabled?: boolean }) {
   const { color, shadow } = useTheme();
   const knob = palette.light['on-brand']; // prototype .switch::after is literally white in both themes
   // 1-head.html:285-287: the track's background and the knob's inset-inline-start (3 -> 21) both
@@ -36,7 +38,14 @@ export function Switch({ value, onChange, label, sub, labelStyle = 'body' }: { v
     return () => anim.stop();
   }, [on, target, duration]);
   return (
-    <Press onPress={() => onChange(!value)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%' }} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
+    <Press
+      onPress={() => onChange(!value)}
+      disabled={disabled}
+      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%', ...(disabled && { opacity: 0.5 }) }}
+      accessibilityRole="switch"
+      accessibilityState={disabled ? { checked: value, disabled: true } : { checked: value }}
+      accessibilityLabel={label}
+    >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt style={labelStyle}>{label}</Txt>
         {sub && (typeof sub === 'string' ? <Txt style="meta" color={color['ink-2']}>{sub}</Txt> : sub)}
