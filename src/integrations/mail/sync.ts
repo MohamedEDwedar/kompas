@@ -117,6 +117,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   let tasks = 0;
   const tried = new Set<number>();
   const own = account.address.toLowerCase();
+  const texts: MailTexts = new Map(); // this run's mail text by message id: the payment path and triage share one fetch
   for (const h of headers) {
     const sender = active.find((s) => matchesSender(s.addressPattern, h.from));
     if (!sender && !run) continue; // belt and braces: never read a sender the owner did not allow
@@ -125,7 +126,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     const row = await findMessage(db, account.id, h.id);
     if (row && (row.processedAt !== null || !sender)) continue;
     const msgId = row?.id ?? await insertMessage(db, { mailAccountId: account.id, messageId: h.id, sender: h.from, subject: h.subject, receivedAt: h.receivedAt });
-    const mail = lazyMessage(provider, token, h.id);
+    const mail = lazyMessage(provider, token, h.id, texts);
     let t: Triage | null = null;
     if (run && !row) {
       // Only the spec's drops are marked checked without a call: a bulk tab (known only when the listing was
@@ -140,7 +141,7 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
     if (sender) stored += await readPayments(db, account, h, sender, msgId, mail.get, t, now, opts);
     if (t) tasks += await actOnTriage(db, account, h, msgId, t, !!sender, mail.text, now, opts);
   }
-  if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, now, opts);
+  if (run) tasks += await triageBacklog(db, account, provider, token, run, active, tried, texts, now, opts);
   if (opts.onlySenderId == null) {
     const key = `mail.discoveredAt.${account.id}`;
     const last = await getSetting<string>(db, key);
@@ -153,14 +154,25 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   return { fetched: headers.length, stored, tasks };
 }
 
-/** One message body per mail at most, fetched only when something needs it; `text` is HTML turned into text. */
-function lazyMessage(provider: MailProvider, token: string, id: string) {
+/** One sync run's mail text by message id, so a mail read by the payment path is not fetched again for triage. */
+type MailTexts = Map<string, Promise<string>>;
+
+/**
+ * One message body per mail at most, fetched only when something needs it; `text` is HTML turned into text. The
+ * text is kept in `texts` for the rest of the run (only the text: the full message with its attachments is not).
+ */
+function lazyMessage(provider: MailProvider, token: string, id: string, texts: MailTexts) {
   let message: Promise<MailMessage> | null = null;
-  const get = () => (message ??= provider.getMessage(token, id));
-  const text = async () => {
-    const m = await get();
-    return m.html ? htmlToText(m.html) : m.text;
+  const get = () => {
+    if (!message) {
+      message = provider.getMessage(token, id);
+      const t = message.then((m) => (m.html ? htmlToText(m.html) : m.text));
+      t.catch(() => texts.delete(id)); // a failed fetch is not remembered
+      texts.set(id, t);
+    }
+    return message;
   };
+  const text = () => texts.get(id) ?? (get(), texts.get(id)!);
   return { get, text };
 }
 
@@ -255,7 +267,7 @@ async function triageOne(db: Db, run: TriageRun, msgId: number, h: MailHeader, t
 }
 
 /** Mail stored earlier and not yet triaged (a failed try, a stopped sync, the 200 limit), newest first. */
-async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, now: Date, opts: MailSyncDeps): Promise<number> {
+async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProvider, token: string, run: TriageRun, active: MailSenderRow[], tried: Set<number>, texts: MailTexts, now: Date, opts: MailSyncDeps): Promise<number> {
   let tasks = 0;
   for (const r of await pendingTriage(db, cfg.maxTriageTries, run.left + tried.size, account.id)) {
     if (!triageOpen(run, opts)) break;
@@ -265,7 +277,7 @@ async function triageBacklog(db: Db, account: MailAccountRow, provider: MailProv
       await markTriaged(db, r.id, now);
       continue;
     }
-    const mail = lazyMessage(provider, token, h.id);
+    const mail = lazyMessage(provider, token, h.id, texts);
     const t = await triageOne(db, run, r.id, h, mail.text, now, opts);
     if (t) tasks += await actOnTriage(db, account, h, r.id, t, active.some((s) => matchesSender(s.addressPattern, h.from)), mail.text, now, opts);
   }

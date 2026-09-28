@@ -510,7 +510,18 @@ describe('mail triage', () => {
     const r = await syncMail(db, await fresh(db), NOW, { provider: again.provider, tokenFor, fetchImpl: model({ class: 'other' }).f, triageFetch: jev().f });
     expect(again.skipped).toEqual([{ allMail: false, ids: ['bol-order'] }, { allMail: true, ids: ['bol-order', 'nf', 'x'] }]);
     expect(r.fetched).toBe(1);
-    expect(new Set(again.read)).toEqual(new Set(['nf'])); // read for payments, and its body again by the triage backlog
+    expect(again.read).toEqual(['nf']);
+  });
+
+  test("an approved sender's stored, untriaged mail is fetched once per sync: the payment path and the backlog share its body", async () => {
+    const { db, account } = await setupTriage();
+    await insertMessage(db, { mailAccountId: account.id, messageId: 'nf', sender: 'info@account.netflix.com', subject: 'Je factuur', receivedAt: '2026-09-19T08:00:00Z' });
+    const { provider, read } = mailbox([mail('nf', 'info@account.netflix.com', 'Je factuur', 'Betaal voor 1 oktober.')]);
+    const j = jev({ 'Je factuur': { action: 0.9, urgency: 2 } });
+    const m = model({ class: 'other' }, { ...TASK, title: 'Netflix betalen', startsAt: null, place: null });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: m.f, triageFetch: j.f })).tasks).toBe(1);
+    expect(j.states.map((s) => s.mail.text)).toEqual(['Betaal voor 1 oktober.']);
+    expect(read).toEqual(['nf']);
   });
 
   test('stored mail left out of a full all-mail listing still counts toward its cap', async () => {
