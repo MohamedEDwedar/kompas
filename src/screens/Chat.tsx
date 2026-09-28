@@ -18,7 +18,7 @@ import { useToday } from '@/hooks/useToday';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useChat } from '@/hooks/useChat';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/4-insights-settings.html Screen/Chat + 4c-extra-screens.html Screen/Chat-Empty and
@@ -33,7 +33,7 @@ export function Chat() {
   const { color, space, shadow } = useTheme();
   // The stack chart in an answer is the period's budget spend (the Today model, like PeriodBar).
   const { data: today } = useToday();
-  const stackItems = (today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: tr(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }));
+  const stackItems = (today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: trStored(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }));
   const insets = useSafeAreaInsets();
   const { ring, inputStyle, focusProps } = useFocusRing();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.

@@ -16,7 +16,7 @@ import { useReceipt } from '@/hooks/useReceipt';
 import { useDeleteReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored, trName } from '@/i18n';
 import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
@@ -27,7 +27,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 // enum (schema.ts's receiptItems.itemKind), not that vocabulary directly.
 // Exported so ReceiptReview (Task 10) can label the same receipt items the same way instead of
 // re-declaring this lookup.
-export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'vers', snack: 'snack', drink: 'drank', alcohol: 'drank', ready_meal: 'kant-en-klaar', household: 'huishouden', personal_care: 'verzorging', nonfood: 'non-food', other: 'non-food' };
+export const KIND_WORD: Record<string, string> = { staple: 'staple', fresh: 'fresh', snack: 'snack', drink: 'drink', alcohol: 'drink', ready_meal: 'ready-made', household: 'household', personal_care: 'personal care', nonfood: 'non-food', other: 'non-food' };
 export const KIND_COLOR: Record<string, string> = { staple: 'boodschappen', fresh: 'vers', snack: 'uiteten', drink: 'vervoer', alcohol: 'vervoer', ready_meal: 'kleding', household: 'huishouden', personal_care: 'sparen', nonfood: 'overig', other: 'overig' };
 
 const VISIBLE_ROWS = 6; // prototype/parts/3-scan-plan.html:58-64: 6 rows shown (5 items + 1 discount), then "… N meer"
@@ -96,7 +96,7 @@ export function ReceiptDetail({ id }: { id: string }) {
             <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}>
               <ListRow
                 title={tx.name}
-                sub={tx.categoryKey ? `${tx.dateLabel} · ${tr(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
+                sub={tx.categoryKey ? `${tx.dateLabel} · ${trStored(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
                 value={formatCents(tx.amountCents)}
                 chevron
                 onPress={() => router.push(`/transactions/${tx.id}`)}
@@ -110,7 +110,7 @@ export function ReceiptDetail({ id }: { id: string }) {
           {visible.map((item) => (
             <ReceiptItemRow
               key={`${item.name}-${item.priceCents}`}
-              name={tr(item.name, lang)}
+              name={trName(item.name, lang)}
               qty={item.qty > 1 ? `${item.qty}×` : undefined}
               kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
               kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}

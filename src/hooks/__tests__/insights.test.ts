@@ -194,7 +194,7 @@ test('movers up/down, in the prototype order', () => {
 });
 test('category detail (Boodschappen) carries the 12-cycle series and store list', () => {
   const m = buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 21, days: 31, end: '2026-09-23' }, budgets: input.budgets, analytics: demoAnalytics }, 'boodschappen');
-  expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620, axisStartNl: "okt '25", axisEndNl: "sep '26" }));
+  expect(m).toEqual(expect.objectContaining({ label: 'Boodschappen', limitCents: 48000, medianCents: 54000, referenceCents: 42000, seriesMax: 620, axisStart: "Oct '25", axisEnd: "Sep '26" }));
   expect(m!.cycle).toEqual({ elapsed: 21, days: 31 });
   expect(m!.series).toHaveLength(12);
   expect(m!.stores.map((s) => s.name)).toEqual(['Albert Heijn', 'Lidl', 'Jumbo']);
@@ -207,13 +207,13 @@ test('category detail (Boodschappen) carries the 12-cycle series and store list'
 });
 test('category chart axis labels come from the current cycle, not the demo literals', () => {
   const at = (end: string) => buildCategory({ now: DEMO_NOW, lang: 'nl', cycle: { elapsed: 3, days: 28, end }, budgets: input.budgets, analytics: EMPTY_ANALYTICS }, 'boodschappen')!;
-  expect([at('2027-03-23').axisStartNl, at('2027-03-23').axisEndNl]).toEqual(["apr '26", "mrt '27"]);
-  expect([at('2027-01-05').axisStartNl, at('2027-01-05').axisEndNl]).toEqual(["feb '26", "jan '27"]);
+  expect([at('2027-03-23').axisStart, at('2027-03-23').axisEnd]).toEqual(["Apr '26", "Mar '27"]);
+  expect([at('2027-01-05').axisStart, at('2027-01-05').axisEnd]).toEqual(["Feb '26", "Jan '27"]);
 });
 
 // Redesign (prototype insights.html, 24 Sep 2026): the Trend card's twelve cycles of variable spend.
 test('overview trend: twelve cycles, the median line and the month axis; none without history', () => {
   const m = buildInsights(input);
-  expect(m.trend).toEqual({ values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStartNl: "okt '25", axisEndNl: "sep '26" });
+  expect(m.trend).toEqual({ values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStart: "Oct '25", axisEnd: "Sep '26" });
   expect(buildInsights({ ...input, demo: false, analytics: { ...demoAnalytics, variable12: [] } }).trend).toBeNull();
 });

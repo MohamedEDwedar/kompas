@@ -13,7 +13,7 @@ import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
 import { useAccountsSheet, type AccountsSheetRow } from '@/hooks/useAccounts';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { relativeDay } from '@/lib/dates';
 import { savingsGoalSub } from '@/i18n/compose';
 
@@ -32,7 +32,7 @@ function AccountRow({ a, index, now, lang }: { a: AccountsSheetRow; index: numbe
       <Tile icon={icon} color={tint} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1}>{tr(a.name, lang)}</Txt>
+          <Txt weight="500" numberOfLines={1}>{trStored(a.name, lang)}</Txt>
           {!a.inBudget && <Chip sm label={t('not-counted', lang)} />}
         </View>
         <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</LtrText>

@@ -46,7 +46,7 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
       { value: '75 %', label: 'Fixed costs', meaning: 'share of income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 74, 75, 75, 75], colorKey: 'wonen' },
       { value: '18 %', label: 'Discretionary', meaning: 'share of income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 21, 19, 18], colorKey: 'uiteten' },
     ],
-    trend: { values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStartNl: "okt '25", axisEndNl: "sep '26" },
+    trend: { values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStart: "Oct '25", axisEnd: "Sep '26" },
     ...overrides,
   };
 }

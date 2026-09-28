@@ -41,7 +41,7 @@ export function Wish({ amountText, categoryKey = null, label: sharedLabel }: { a
     closeSheet();
     try {
       const { decideAfter } = await add.mutateAsync({ label, amountCents, categoryKey, url: /^https?:\/\//i.test(link.trim()) ? link.trim() : null });
-      toast(parkedUntil(formatDay(decideAfter, 'nl'), lang));
+      toast(parkedUntil(formatDay(decideAfter, 'en'), lang));
     } catch (e) {
       log.error('wishlist.add failed', String(e));
       toast(t('couldn-t-save-try-again', lang));

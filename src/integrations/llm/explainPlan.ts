@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import type { PlanProposal } from '@/engine/plan';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { log } from '@/lib/log';
 import { formatCents } from '@/lib/money';
 import type { Lang } from '@/state/session';
@@ -18,17 +18,17 @@ const euros = (c: number) => formatCents(Math.abs(c), { whole: true });
 export function proposalTemplate(e: Explanation, lang: Lang): string {
   const cutTotal = e.cut.reduce((a, c) => a - c.deltaCents, 0);
   const parts = [
-    e.gapCents > 0 ? tr(`Je medianen liggen ${euros(e.gapCents)} boven wat er na vaste lasten, potjes en sparen overblijft.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
-    e.cut.length === 1 ? tr(`Dit voorstel verlaagt 1 categorie met ${euros(cutTotal)}.`, lang)
-      : e.cut.length > 1 ? tr(`Dit voorstel verlaagt ${e.cut.length} categorieën met samen ${euros(cutTotal)}.`, lang)
+    e.gapCents > 0 ? tr(`Your medians are ${euros(e.gapCents)} above what is left after fixed costs, provisions and savings.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
+    e.cut.length === 1 ? tr(`This proposal lowers 1 category by ${euros(cutTotal)}.`, lang)
+      : e.cut.length > 1 ? tr(`This proposal lowers ${e.cut.length} categories by ${euros(cutTotal)} in total.`, lang)
       : e.gapCents <= 0 ? t('your-budgets-then-follow-your-medians', lang) : '',
-    e.remainingGapCents > 0 ? tr(`Er blijft ${euros(e.remainingGapCents)} tekort; kijk ook naar je vaste lasten.`, lang) : '',
+    e.remainingGapCents > 0 ? tr(`That still leaves ${euros(e.remainingGapCents)} short; look at your fixed costs too.`, lang) : '',
   ];
   return parts.filter(Boolean).join(' ');
 }
 
 export async function explainPlan(db: Db, e: Explanation, labels: Record<string, string>, lang: Lang, llm?: ExplainLlm): Promise<string> {
-  const label = (k: string) => tr(labels[k] ?? k, lang);
+  const label = (k: string) => trStored(labels[k] ?? k, lang);
   const input = {
     gap_cents: e.gapCents, gap: euros(e.gapCents),
     kept_at_median: e.keptAtMedian.map(label),

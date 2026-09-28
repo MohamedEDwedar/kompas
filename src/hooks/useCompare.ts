@@ -4,7 +4,7 @@ import { analyticsFor, getComparison } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -55,7 +55,7 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
     const deltaCents = b.spentCents - previousCents;
     return {
       key: b.key,
-      label: tr(b.label, i.lang),
+      label: trStored(b.label, i.lang),
       current: formatCents(b.spentCents, { whole: true }),
       previous: formatCents(previousCents, { whole: true }),
       delta: deltaCell(deltaCents, i.lang),
@@ -68,8 +68,8 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
   const a = i.demo ? i.analytics.variableHeadlineCents : i.budgets.reduce((s, x) => s + x.spentCents, 0);
   const b = i.demo ? i.analytics.variablePrevHeadlineCents : i.budgets.reduce((s, x) => s + (i.analytics.prev[x.key] ?? 0), 0);
   return {
-    currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
-    previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'nl'), formatDay(i.previousCycle.end, 'nl'), i.lang),
+    currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
+    previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'en'), formatDay(i.previousCycle.end, 'en'), i.lang),
     rows,
     totals: { a: formatCents(a, { whole: true }), b: formatCents(b, { whole: true }), delta: deltaCell(a - b, i.lang) },
   };

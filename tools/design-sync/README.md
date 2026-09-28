@@ -30,10 +30,10 @@ Ids are slugs of the English (`tools/design-sync/ids.mjs`). A second Dutch or Ar
 English for a missing translation and `--check` fails on it. The prototype opens in English; `NL`, `AR`, `RULES` and
 `AR_RULES` give Dutch and Arabic.
 
-Until the English-first codemod (Task 3 of `docs/superpowers/plans/2026-09-27-english-first.md`) lands, `gen-strings.mjs`
-also writes three bridge files the app reads: `i18n/legacy-ids.json` (old Dutch id → English id, from
-`english-first/id-map.json`), `i18n/legacy-patterns.json` and `i18n/legacy-months.json` (the Dutch-source rules and month
-names `tr()` used before the switch). The codemod removes them.
+Every rule the app runs is anchored to a whole sentence (`^…$`): a rule that rewrites a word wherever it stands would
+mangle plain English copy (`src/i18n/__tests__/fragmentRules.test.ts`). The app's `tr()` takes the first rule that
+matches, the prototype's `t()` runs them all in turn, so a rule for a sentence shape goes above any broader rule it
+would otherwise fall under.
 
 ## Wire into the app
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.

@@ -8,7 +8,7 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { t } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSetBalance } from '@/hooks/useLiabilityWrites';
@@ -57,10 +57,10 @@ export function LiabilityEdit({ liabilityId, label, currentBalanceCents, instalm
 
   return (
     <>
-      <Txt style="title">{demo ? t('klarna', lang) : real ? tr(label ?? '', lang) : t('outstanding', lang)}</Txt>
+      <Txt style="title">{demo ? t('klarna', lang) : real ? trStored(label ?? '', lang) : t('outstanding', lang)}</Txt>
       {(demo || (real && firstPaymentDate)) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-          {demo ? t('first-payment-seen-on-5-aug-what-is-still-outsta', lang) : tr(`Eerste betaling gezien op ${formatDay(firstPaymentDate!, 'nl')}. Wat staat er nog open?`, lang)}
+          {demo ? t('first-payment-seen-on-5-aug-what-is-still-outsta', lang) : tr(`First payment seen on ${formatDay(firstPaymentDate!, 'en')}. What is still outstanding?`, lang)}
         </Txt>
       )}
       <View style={{ marginTop: 16 }}>

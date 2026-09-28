@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useClock } from '@/lib/clock';
-import { t, tr } from '@/i18n';
+import { t, tr, trName } from '@/i18n';
 import { linkedTo, itemSumOk, itemSumMismatch, tapItemToCorrect, receiptSavedLinked } from '@/i18n/compose';
 import { formatDayWithWeekday, relativeDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -75,7 +75,7 @@ export function ReceiptReview({ id }: { id: string }) {
 
   const sumCents = receipt.items.reduce((s, i) => s + i.priceCents, 0);
   const sumOk = sumCents === receipt.totalCents;
-  const dayNl = relativeDay(receipt.purchasedAt.slice(0, 10), now, 'nl');
+  const day = relativeDay(receipt.purchasedAt.slice(0, 10), now, 'en');
 
   return (
     <View testID="screen-scan-review" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -103,7 +103,7 @@ export function ReceiptReview({ id }: { id: string }) {
 
         {receipt.transactionId != null && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <Txt style="meta" color={color['ink-2']}>{linkedTo(merchant, receipt.totalCents, dayNl, lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']}>{linkedTo(merchant, receipt.totalCents, day, lang)}</Txt>
             <Icon name="check" size={ICON_SM} color={color.fine} />
           </View>
         )}
@@ -115,14 +115,14 @@ export function ReceiptReview({ id }: { id: string }) {
             {receipt.items.map((item, i) => (
               <ReceiptItemRow
                 key={`${item.name}-${i}`}
-                name={tr(item.name, lang)}
+                name={trName(item.name, lang)}
                 qty={item.qty > 1 ? `${item.qty}×` : undefined}
                 kind={item.discount ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
                 kindKey={item.discount ? undefined : KIND_COLOR[item.kind ?? 'other']}
                 priceCents={item.priceCents}
                 discount={item.discount}
-                discountLabel={item.discount ? tr('korting', lang) : undefined}
-                onPress={() => openSheet('item-edit', demo ? { name: tr(item.name, lang), priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined })}
+                discountLabel={item.discount ? tr('discount', lang) : undefined}
+                onPress={() => openSheet('item-edit', demo ? { name: trName(item.name, lang), priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined })}
               />
             ))}
           </List>

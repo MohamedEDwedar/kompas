@@ -2,11 +2,11 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailSenders } from '../schema';
 import { SENDERS, type SenderRaw } from '../demo/senders';
+import { rawDayMonth } from '@/lib/dates';
 
 export type { SenderRaw };
 
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-const dayLabel = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS_NL[Number(iso.slice(5, 7)) - 1]}`;
+const dayLabel = (iso: string) => rawDayMonth(iso);
 
 // Plan → Te bevestigen → E-mail: the senders discovery proposed (Phase 6c; headers only). The demo keeps the
 // prototype's two cards. `meta` is the Dutch source line SenderCard translates itself.

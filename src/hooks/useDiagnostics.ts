@@ -102,10 +102,10 @@ export function useNotificationDiagnostics(): NotificationDiagnostics | undefine
   return useQuery({ queryKey: ['diagnostics-notifications', lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
 }
 
-// Phase 9 (F30): Diagnose → "Achtergrond bijwerken", real data only (hidden in the prototype's demo frame).
+// Phase 9 (F30): Diagnostics → "Background updates", real data only (hidden in the prototype's demo frame).
 export function backgroundLastRun(iso: string | null, lang: Lang): string {
   if (!iso) return t('last-background-run-not-yet', lang);
-  return tr(`Laatste achtergrondrun: ${formatDay(amsterdamDay(new Date(iso)), 'nl')} ${formatTime(iso)}`, lang);
+  return tr(`Last background run: ${formatDay(amsterdamDay(new Date(iso)), 'en')} ${formatTime(iso)}`, lang);
 }
 export interface BackgroundSyncModel { enabled: boolean; available: boolean; lastRun: string }
 export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; setEnabled: (on: boolean) => void } {

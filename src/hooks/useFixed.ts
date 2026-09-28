@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixedDueAndPaid, listCommitmentDetails, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { getSetting } from '@/data/repos/settings';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -64,7 +64,7 @@ function cycleMonthsBetween(startA: string, startB: string): number {
  *   payday cycles between the cycle containing `lastSeenIso` and the current cycle. For Gemeente
  *   (lastSeen 1 Jul, cycle "24 Jun-23 Jul") against "now" (13 Sep, cycle "24 Aug-23 Sep") that is 2 —
  *   the "24 Jul-23 Aug" and "24 Aug-23 Sep" cycles, neither of which has seen it again.
- * Composer arguments are Dutch-source (formatDay(iso, 'nl')) per the composer contract (task-5-fix1.md
+ * Composer arguments are Dutch-source (formatDay(iso, 'en')) per the composer contract (task-5-fix1.md
  * ruling R3) — passing an already-localised label double-translates for en/ar.
  */
 function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: Lang): FixedRow['status'] {
@@ -75,7 +75,7 @@ function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: 
     return { text: notSeenPeriods(missed, lang), tone: 'tight' };
   }
   const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
-  const label = formatDay(iso, 'nl');
+  const label = formatDay(iso, 'en');
   return c.dueDay <= now.getDate() ? { text: paidOn(label, lang), tone: 'ink-2' } : { text: expectedOn(label, lang), tone: 'ink-2' };
 }
 
@@ -126,10 +126,10 @@ export function buildFixed(i: FixedInput): FixedModel {
     if (!rows.length) return [];
     return [{
       categoryKey: key,
-      title: tr(rows[0].categoryLabel, i.lang),
+      title: trStored(rows[0].categoryLabel, i.lang),
       rows: rows.map((c) => ({
         id: c.id,
-        label: tr(c.label, i.lang),
+        label: trStored(c.label, i.lang),
         amountCents: c.amountCents,
         day: c.cadence === 'monthly' ? c.dueDay : null,
         cadenceLabel: cadenceLabel(c, i.lang),

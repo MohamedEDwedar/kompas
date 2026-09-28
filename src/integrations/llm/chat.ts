@@ -55,7 +55,7 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
     }
   }
   log.warn('chat: too many tool rounds');
-  onEvent({ type: 'error', message: tr('Te veel stappen nodig. Stel de vraag kleiner.', ctx.lang) });
+  onEvent({ type: 'error', message: tr('Too many steps needed. Ask a smaller question.', ctx.lang) });
   return '';
 }
 

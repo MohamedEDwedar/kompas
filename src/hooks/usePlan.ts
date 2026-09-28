@@ -63,7 +63,7 @@ function contractEndingRow(contracts: PlanHubInput['contracts'], alerts: PlanHub
   const contractId = contractIdFromAlerts(alerts);
   const contract = contractId != null ? contracts.find((c) => c.id === contractId) : contracts.find((c) => c.endDate);
   if (!contract?.endDate) return t('contracts', lang);
-  return contractEndingShort(t(labelIdOf(contract.kind), 'nl'), formatDay(contract.endDate, 'nl'), lang);
+  return contractEndingShort(labelIdOf(contract.kind), formatDay(contract.endDate, 'en'), lang);
 }
 
 export function buildPlanHub(i: PlanHubInput): PlanHubModel {

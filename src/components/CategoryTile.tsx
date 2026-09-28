@@ -6,7 +6,7 @@ import { Chip } from './Chip';
 import { Card } from './Card';
 import { CompassRing } from './CompassRing';
 import { useTheme, categoryColor, statusColor } from '@/lib/theme';
-import { tr } from '@/i18n';
+import { tr, trStored } from '@/i18n';
 import { paceWord, rulerLabel } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
@@ -27,10 +27,10 @@ export function CategoryTile({ categoryKey, label, spentCents, limitCents, statu
           </CompassRing>
           <Chip variant="status" status={status} sm label={chip} />
         </View>
-        <Txt weight="500" textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 2 }} numberOfLines={1}>{tr(label)}</Txt>
+        <Txt weight="500" textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 2 }} numberOfLines={1}>{trStored(label)}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <LtrText style="figure" textStyle={{ fontSize: 21, lineHeight: 26 }}>{formatCents(spentCents, { whole: true })}</LtrText>
-          <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 26 }}>{` ${tr(`van ${formatCents(limitCents, { whole: true })}`)}`}</Txt>
+          <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 26 }}>{` ${tr(`of ${formatCents(limitCents, { whole: true })}`)}`}</Txt>
         </View>
       </Card>
     </Press>

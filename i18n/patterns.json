@@ -1,8 +1,8 @@
 [
   {
-    "source": "/seen (\\d+)×, last/gi",
-    "nl": "gezien $1×, laatste",
-    "ar": "شوهد $1×، آخر مرة"
+    "source": "/^seen (\\d+)×, last (.+)$/",
+    "nl": "gezien $1×, laatste $2",
+    "ar": "شوهد $1×، آخر مرة $2"
   },
   {
     "source": "/^of$/",
@@ -26,7 +26,7 @@
   },
   {
     "source": "/^(.+) would then be at (.+) of (.+)\\.$/",
-    "nl": "$1 staat dan op $2 van $3.",
+    "nl": "(function)",
     "ar": "(function)"
   },
   {
@@ -41,7 +41,7 @@
   },
   {
     "source": "/^Category (.+) saved, also applied to 14 earlier transactions$/",
-    "nl": "Categorie $1 opgeslagen, ook toegepast op 14 eerdere transacties",
+    "nl": "(function)",
     "ar": "(function)"
   },
   {
@@ -70,7 +70,7 @@
     "ar": "المجموع $1 ≠ الإجمالي $2"
   },
   {
-    "source": "/· tap an item to correct/",
+    "source": "/^· tap an item to correct$/",
     "nl": "· tik een artikel om te corrigeren",
     "ar": "· اضغط على صنف لتصحيحه"
   },
@@ -250,7 +250,7 @@
     "ar": "$1 مرة، الوسيط $2."
   },
   {
-    "source": "/^(.+) (€ [\\d.,]+) on ((?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "source": "/^(.+) (€ [\\d.,]+) on ((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "$1 $2 op $3",
     "ar": "$1 $2 في $3"
   },
@@ -770,34 +770,34 @@
     "ar": "(function)"
   },
   {
-    "source": "/\\bmonthly\\b/g",
-    "nl": "maandelijks",
-    "ar": "شهريًا"
+    "source": "/^monthly · seen (\\d+)×, last (.+)$/",
+    "nl": "maandelijks · gezien $1×, laatste $2",
+    "ar": "شهريًا · شوهد $1×، آخر مرة $2"
   },
   {
-    "source": "/\\bquarterly\\b/g",
-    "nl": "per kwartaal",
-    "ar": "كل ربع سنة"
+    "source": "/^quarterly · seen (\\d+)×, last (.+)$/",
+    "nl": "per kwartaal · gezien $1×, laatste $2",
+    "ar": "كل ربع سنة · شوهد $1×، آخر مرة $2"
   },
   {
-    "source": "/\\byearly\\b/g",
-    "nl": "jaarlijks",
-    "ar": "سنويًا"
+    "source": "/^yearly · seen (\\d+)×, last (.+)$/",
+    "nl": "jaarlijks · gezien $1×, laatste $2",
+    "ar": "سنويًا · شوهد $1×، آخر مرة $2"
   },
   {
-    "source": "/\\bpaid\\b/g",
-    "nl": "betaald",
-    "ar": "مدفوع"
+    "source": "/^paid( \\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))?$/",
+    "nl": "betaald$1",
+    "ar": "مدفوع$1"
   },
   {
-    "source": "/\\bexpected\\b/g",
-    "nl": "verwacht",
-    "ar": "متوقع"
+    "source": "/^expected (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "verwacht $1",
+    "ar": "متوقع $1"
   },
   {
-    "source": "/\\bmedian\\b/g",
-    "nl": "mediaan",
-    "ar": "الوسيط"
+    "source": "/^median (€ [\\d.,]+)$/",
+    "nl": "mediaan $1",
+    "ar": "الوسيط $1"
   },
   {
     "source": "/^(\\d+) receipt to check$/",
@@ -815,24 +815,24 @@
     "ar": "$1 إيصالًا للمراجعة"
   },
   {
-    "source": "/(\\d+) visits\\b/g",
+    "source": "/^(\\d+) visits$/",
     "nl": "$1 bezoeken",
     "ar": "$1 زيارات"
   },
   {
-    "source": "/(\\d+) orders\\b/g",
+    "source": "/^(\\d+) orders$/",
     "nl": "$1 bestellingen",
     "ar": "$1 طلبات"
   },
   {
-    "source": "/(\\d+) receipts\\b/g",
+    "source": "/^(\\d+) receipts$/",
     "nl": "$1 bonnen",
     "ar": "$1 إيصالات"
   },
   {
-    "source": "/of groceries/g",
-    "nl": "van boodschappen",
-    "ar": "من البقالة"
+    "source": "/^(\\d+) % of groceries · (\\d+) visits$/",
+    "nl": "$1 % van boodschappen · $2 bezoeken",
+    "ar": "$1 % من البقالة · $2 زيارات"
   },
   {
     "source": "/^Bank requests today: (\\d+) of (\\d+)$/",
@@ -840,14 +840,14 @@
     "ar": "طلبات البنك اليوم: $1 من $2"
   },
   {
-    "source": "/\\byesterday\\b/g",
-    "nl": "gisteren",
-    "ar": "أمس"
+    "source": "/^(.+)(,| ·) yesterday$/",
+    "nl": "$1$2 gisteren",
+    "ar": "$1$2 أمس"
   },
   {
-    "source": "/\\btoday\\b/g",
-    "nl": "vandaag",
-    "ar": "اليوم"
+    "source": "/^(€ [\\d.,]+) today$/",
+    "nl": "$1 vandaag",
+    "ar": "$1 اليوم"
   },
   {
     "source": "/\\b(\\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b/g",
@@ -860,7 +860,7 @@
     "ar": "(function)"
   },
   {
-    "source": "/\\b(Groceries|Eating out|Delivery|Coffee & snacks|Transport|Clothing|Other|Income|Outstanding|Subscriptions|Housing)\\b/g",
+    "source": "/^(.+ counts in )(Groceries|Eating out|Delivery|Coffee & snacks|Transport|Clothing|Other|Income|Outstanding|Subscriptions|Housing)( already\\.)$/",
     "nl": "(function)",
     "ar": "(function)"
   },
@@ -955,7 +955,7 @@
     "ar": "حُفظ الإيصال، مرتبط بـ $1 $2"
   },
   {
-    "source": "/^(\\d+)× this period · usually (maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)$/",
+    "source": "/^(\\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/",
     "nl": "$1× deze periode · meestal $2",
     "ar": "$1× هذه الفترة · غالبًا $2"
   },
@@ -985,7 +985,7 @@
     "ar": "شوهدت أول دفعة في $1. كم المتبقي؟"
   },
   {
-    "source": "/^(.+) vs last period · (stijgend|dalend|stabiel)$/",
+    "source": "/^(.+) vs last period · (rising|falling|stable)$/",
     "nl": "$1 vs vorige periode · $2",
     "ar": "$1 مقارنة بالفترة السابقة · $2"
   },
@@ -1190,37 +1190,37 @@
     "ar": "قرّر بعد $1 يومًا"
   },
   {
-    "source": "/\\b([3-9]|10) items\\b/g",
+    "source": "/^([3-9]|10) items$/",
     "nl": "$1 artikelen",
     "ar": "$1 أصناف"
   },
   {
-    "source": "/(\\d+) items\\b/g",
+    "source": "/^(\\d+) items$/",
     "nl": "$1 artikelen",
     "ar": "$1 صنفًا"
   },
   {
-    "source": "/(\\d+) visit\\b/g",
+    "source": "/^(\\d+) visit$/",
     "nl": "$1 bezoek",
     "ar": "$1 زيارة"
   },
   {
-    "source": "/(\\d+) receipt\\b/g",
+    "source": "/^(\\d+) receipt$/",
     "nl": "$1 bon",
     "ar": "$1 إيصال"
   },
   {
-    "source": "/\\b([3-9]|10) senders\\b/g",
+    "source": "/^([3-9]|10) senders$/",
     "nl": "$1 afzenders",
     "ar": "$1 مرسلين"
   },
   {
-    "source": "/(\\d+) senders\\b/g",
+    "source": "/^(\\d+) senders$/",
     "nl": "$1 afzenders",
     "ar": "$1 مرسلًا"
   },
   {
-    "source": "/\\bupdated (\\d{1,2}:\\d{1,2})/g",
+    "source": "/^updated (\\d{1,2}:\\d{2})$/",
     "nl": "bijgewerkt $1",
     "ar": "حُدّث $1"
   },
@@ -1243,5 +1243,375 @@
     "source": "/^(\\d+) active$/",
     "nl": "$1 actief",
     "ar": "$1 نشطًا"
+  },
+  {
+    "source": "/^The (\\d+) items disappear from your insights\\. The transaction stays\\.$/",
+    "nl": "De $1 artikelen verdwijnen uit je inzichten. De transactie blijft staan.",
+    "ar": "تختفي الأصناف الـ $1 من رؤاك. تبقى المعاملة."
+  },
+  {
+    "source": "/^(\\d+) visits · median (€ [\\d.,]+)$/",
+    "nl": "$1 bezoeken · mediaan $2",
+    "ar": "$1 زيارات · الوسيط $2"
+  },
+  {
+    "source": "/^(\\d+) orders · median (€ [\\d.,]+)$/",
+    "nl": "$1 bestellingen · mediaan $2",
+    "ar": "$1 طلبات · الوسيط $2"
+  },
+  {
+    "source": "/^median 6 periods (€ [\\d.,]+)$/",
+    "nl": "mediaan 6 periodes $1",
+    "ar": "وسيط 6 فترات $1"
+  },
+  {
+    "source": "/^payday (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "salaris $1",
+    "ar": "الراتب $1"
+  },
+  {
+    "source": "/^You are (€ [\\d.,]+) below zero this period$/",
+    "nl": "Je zit $1 onder nul deze periode",
+    "ar": "أنت $1 تحت الصفر هذه الفترة"
+  },
+  {
+    "source": "/^not updated for 1 day$/",
+    "nl": "niet bijgewerkt sinds 1 dag",
+    "ar": "لم يُحدَّث منذ يوم واحد"
+  },
+  {
+    "source": "/^not updated for ([3-9]|10) days$/",
+    "nl": "niet bijgewerkt sinds $1 dagen",
+    "ar": "لم يُحدَّث منذ $1 أيام"
+  },
+  {
+    "source": "/^not updated for (\\d+) days$/",
+    "nl": "niet bijgewerkt sinds $1 dagen",
+    "ar": "لم يُحدَّث منذ $1 يومًا"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) short$/",
+    "nl": "$1 tekort",
+    "ar": "نقص $1"
+  },
+  {
+    "source": "/^Per day, ([3-9]|10) days$/",
+    "nl": "Per dag, $1 dagen",
+    "ar": "في اليوم، $1 أيام"
+  },
+  {
+    "source": "/^Per day, (\\d+) days$/",
+    "nl": "Per dag, $1 dagen",
+    "ar": "في اليوم، $1 يومًا"
+  },
+  {
+    "source": "/^Receipts without a transaction, ± (\\d+) days around (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Bonnen zonder transactie, ± $1 dagen rond $2",
+    "ar": "إيصالات بلا معاملة، ± $1 أيام حول $2"
+  },
+  {
+    "source": "/^Part of fixed cost: (.+)$/",
+    "nl": "Onderdeel van vaste last: $1",
+    "ar": "جزء من التكلفة الثابتة: $1"
+  },
+  {
+    "source": "/^Also apply to (\\d+) earlier (.+) transactions$/",
+    "nl": "Ook toepassen op $1 eerdere transacties van $2",
+    "ar": "طبّق أيضًا على $1 معاملة سابقة من $2"
+  },
+  {
+    "source": "/^Linked to: (.+) (€ [\\d.,]+) (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Gekoppeld aan: $1 $2 $3",
+    "ar": "مرتبط بـ: $1 $2 $3"
+  },
+  {
+    "source": "/^Parked on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "Geparkeerd op $1",
+    "ar": "أُوقف في $1"
+  },
+  {
+    "source": "/^Add sender\\? (.+)$/",
+    "nl": "Afzender toevoegen? $1",
+    "ar": "إضافة المرسل؟ $1"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) on the (1|21|31)st$/",
+    "nl": "$1 op de $2e",
+    "ar": "$1 في يوم $2"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) on the (2|22)nd$/",
+    "nl": "$1 op de $2e",
+    "ar": "$1 في يوم $2"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) on the (3|23)rd$/",
+    "nl": "$1 op de $2e",
+    "ar": "$1 في يوم $2"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) on the (\\d{1,2})th$/",
+    "nl": "$1 op de $2e",
+    "ar": "$1 في يوم $2"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month, 1 item$/",
+    "nl": "$1 per maand, 1 post",
+    "ar": "$1 شهريًا، بند واحد"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month, ([3-9]|10) items$/",
+    "nl": "$1 per maand, $2 posten",
+    "ar": "$1 شهريًا، $2 بنود"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month, (\\d+) items$/",
+    "nl": "$1 per maand, $2 posten",
+    "ar": "$1 شهريًا، $2 بندًا"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month set aside$/",
+    "nl": "$1 per maand opzij",
+    "ar": "$1 شهريًا جانبًا"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month$/",
+    "nl": "$1 per maand",
+    "ar": "$1 شهريًا"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month · on track$/",
+    "nl": "$1 per maand · op koers",
+    "ar": "$1 شهريًا · على المسار"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per month · payday the (\\d{1,2})(?:st|nd|rd|th)$/",
+    "nl": "$1 per maand · salarisdag de $2e",
+    "ar": "$1 شهريًا · يوم الراتب $2"
+  },
+  {
+    "source": "/^(.+) ends (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 loopt af $2",
+    "ar": "$1 تنتهي $2"
+  },
+  {
+    "source": "/^monthly, (\\d{1,2})(?:st|nd|rd|th)$/",
+    "nl": "maandelijks, $1e",
+    "ar": "شهريًا، يوم $1"
+  },
+  {
+    "source": "/^(.+) · monthly, (\\d{1,2})(?:st|nd|rd|th)$/",
+    "nl": "$1 · maandelijks, $2e",
+    "ar": "$1 · شهريًا، يوم $2"
+  },
+  {
+    "source": "/^yearly, (January|February|March|April|May|June|July|August|September|October|November|December)$/",
+    "nl": "jaarlijks, $1",
+    "ar": "سنويًا، $1"
+  },
+  {
+    "source": "/^yearly, (January|February|March|April|May|June|July|August|September|October|November|December) · not confirmed$/",
+    "nl": "jaarlijks, $1 · niet bevestigd",
+    "ar": "سنويًا، $1 · غير مؤكد"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) per period · (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) – (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 per periode · $2 – $3",
+    "ar": "$1 في الفترة · $2 – $3"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) at 1 provider · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 bij 1 aanbieder · volgende termijn $2",
+    "ar": "$1 لدى مزوّد واحد · القسط التالي $2"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) at (\\d+) providers · next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 bij $2 aanbieders · volgende termijn $3",
+    "ar": "$1 لدى $2 مزوّدين · القسط التالي $3"
+  },
+  {
+    "source": "/^1 contract · (\\d+) ends soon$/",
+    "nl": "1 contract · $1 loopt binnenkort af",
+    "ar": "عقد واحد · $1 ينتهي قريبًا"
+  },
+  {
+    "source": "/^(\\d+) contracts · 1 ends soon$/",
+    "nl": "$1 contracten · 1 loopt binnenkort af",
+    "ar": "$1 عقود · واحد ينتهي قريبًا"
+  },
+  {
+    "source": "/^(\\d+) contracts · (\\d+) ends soon$/",
+    "nl": "$1 contracten · $2 loopt binnenkort af",
+    "ar": "$1 عقود · $2 ينتهي قريبًا"
+  },
+  {
+    "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) – (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) against the previous period$/",
+    "nl": "$1 – $2 tegenover de vorige periode",
+    "ar": "$1 – $2 مقابل الفترة السابقة"
+  },
+  {
+    "source": "/^of (€ [\\d.,]+) · on track$/",
+    "nl": "van $1 · op schema",
+    "ar": "من $1 · على المسار"
+  },
+  {
+    "source": "/^of (€ [\\d.,]+) · ahead of pace$/",
+    "nl": "van $1 · voor op schema",
+    "ar": "من $1 · متقدّم"
+  },
+  {
+    "source": "/^of (€ [\\d.,]+) · over$/",
+    "nl": "van $1 · over",
+    "ar": "من $1 · تجاوز"
+  },
+  {
+    "source": "/^(€ [\\d.,]+) without receipt · scan or link receipts to see everything$/",
+    "nl": "$1 zonder bon · scan of koppel bonnen om alles te zien",
+    "ar": "$1 بلا إيصال · امسح أو اربط إيصالات لرؤية كل شيء"
+  },
+  {
+    "source": "/^coverage (\\d+) %$/",
+    "nl": "dekking $1 %",
+    "ar": "تغطية $1 %"
+  },
+  {
+    "source": "/^([−+±] ?(?:€ [\\d.,]+|0)) vs last period$/",
+    "nl": "$1 vs vorige periode",
+    "ar": "$1 مقارنة بالفترة السابقة"
+  },
+  {
+    "source": "/^this period, day (\\d+) of (\\d+)$/",
+    "nl": "deze periode, $1 van $2 dagen",
+    "ar": "هذه الفترة، اليوم $1 من $2"
+  },
+  {
+    "source": "/^(\\d+) % of variable$/",
+    "nl": "$1 % van variabel",
+    "ar": "$1 % من المتغير"
+  },
+  {
+    "source": "/^today (\\d{1,2}:\\d{2})$/",
+    "nl": "vandaag $1",
+    "ar": "اليوم $1"
+  },
+  {
+    "source": "/^yesterday (\\d{1,2}:\\d{2})$/",
+    "nl": "gisteren $1",
+    "ar": "أمس $1"
+  },
+  {
+    "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
+    "nl": "$1 $2",
+    "ar": "$1 $2"
+  },
+  {
+    "source": "/^Balance after other fixed costs: (€ [\\d.,]+)\\.$/",
+    "nl": "Saldo na overige vaste lasten: $1.",
+    "ar": "الرصيد بعد باقي التكاليف الثابتة: $1."
+  },
+  {
+    "source": "/^On (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) you are (€ [\\d.,]+) short\\. Open Kompas for options\\.$/",
+    "nl": "Op $1 kom je $2 tekort. Open Kompas voor opties.",
+    "ar": "يوم $1 ستنقصك $2. افتح كومباس للخيارات."
+  },
+  {
+    "source": "/^Seen (\\d+)×, last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\. Confirm in Plan\\.$/",
+    "nl": "Gezien $1×, laatste $2. Bevestig in Plan.",
+    "ar": "شوهد $1×، آخر مرة $2. أكّده في الخطة."
+  },
+  {
+    "source": "/^(.+) — decide now$/",
+    "nl": "$1 — beslis nu",
+    "ar": "$1 — قرّر الآن"
+  },
+  {
+    "source": "/^2 minutes\\. (\\d+) transactions to categorise\\.$/",
+    "nl": "2 minuten. $1 transacties om in te delen.",
+    "ar": "دقيقتان. $1 معاملات للتصنيف."
+  },
+  {
+    "source": "/^([3-9]|10) minutes\\. (\\d+) transactions to categorise\\.$/",
+    "nl": "$1 minuten. $2 transacties om in te delen.",
+    "ar": "$1 دقائق. $2 معاملات للتصنيف."
+  },
+  {
+    "source": "/^(\\d+) minutes\\. (\\d+) transactions to categorise\\.$/",
+    "nl": "$1 minuten. $2 transacties om in te delen.",
+    "ar": "$1 دقيقة. $2 معاملات للتصنيف."
+  },
+  {
+    "source": "/^Notice period until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\. Compare providers\\.$/",
+    "nl": "Opzegtermijn tot $1. Vergelijk aanbieders.",
+    "ar": "مهلة الإلغاء حتى $1. قارن المزوّدين."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) expected\\.$/",
+    "nl": "$1 verwacht.",
+    "ar": "$1 متوقع."
+  },
+  {
+    "source": "/^Bank connection expires in ([3-9]|10) days$/",
+    "nl": "Bankkoppeling verloopt over $1 dagen",
+    "ar": "ربط البنك ينتهي بعد $1 أيام"
+  },
+  {
+    "source": "/^Bank connection expires in (\\d+) days$/",
+    "nl": "Bankkoppeling verloopt over $1 dagen",
+    "ar": "ربط البنك ينتهي بعد $1 يومًا"
+  },
+  {
+    "source": "/^Fixed costs · (\\d+)$/",
+    "nl": "Vaste lasten · $1",
+    "ar": "التكاليف الثابتة · $1"
+  },
+  {
+    "source": "/^2 steps to go$/",
+    "nl": "Nog 2 stappen",
+    "ar": "بقيت خطوتان"
+  },
+  {
+    "source": "/^([3-9]|10) steps to go$/",
+    "nl": "Nog $1 stappen",
+    "ar": "بقيت $1 خطوات"
+  },
+  {
+    "source": "/^(\\d+) steps to go$/",
+    "nl": "Nog $1 stappen",
+    "ar": "بقيت $1 خطوة"
+  },
+  {
+    "source": "/^(today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · 1 account$/",
+    "nl": "$1 · 1 rekening",
+    "ar": "$1 · حساب واحد"
+  },
+  {
+    "source": "/^(today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · ([3-9]|10) accounts$/",
+    "nl": "$1 · $2 rekeningen",
+    "ar": "$1 · $2 حسابات"
+  },
+  {
+    "source": "/^(today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+) accounts$/",
+    "nl": "$1 · $2 rekeningen",
+    "ar": "$1 · $2 حسابًا"
+  },
+  {
+    "source": "/^(.+) → expected (.+)$/",
+    "nl": "$1 → verwacht $2",
+    "ar": "$1 → المتوقع $2"
+  },
+  {
+    "source": "/^(.+), ([3-9]|10) items$/",
+    "nl": "$1, $2 artikelen",
+    "ar": "$1، $2 أصناف"
+  },
+  {
+    "source": "/^(.+), (\\d+) items$/",
+    "nl": "$1, $2 artikelen",
+    "ar": "$1، $2 صنفًا"
+  },
+  {
+    "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
+    "nl": "$1 · foto",
+    "ar": "$1 · صورة"
   }
 ]

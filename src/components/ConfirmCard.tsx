@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { useDur } from '@/lib/motion';
 import { useSession } from '@/state/session';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 
 export interface CandidateModel {
   id: number;
@@ -77,7 +77,7 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
         <Press onPress={onEdit} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 }}>
           <Avatar initials={c.initials} categoryKey={c.categoryKey} />
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{tr(c.name, lang)}</Txt>
+          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{trStored(c.name, lang)}</Txt>
         </Press>
         <MoneyText cents={c.amountCents} size="m" />
       </View>

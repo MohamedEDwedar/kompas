@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GoalEditRow } from '@/components/sheets/GoalEdit';
 import { getDb } from '@/data/db';
 import { listGoals, type GoalRow } from '@/data/repos/goals';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
@@ -38,7 +38,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
     // contribution is 0, i.e. it's waiting for the buffer to fill first (fixture.ts's Nieuwe laptop row).
     afterBuffer: rest.map((g) => ({
       id: g.id,
-      label: tr(g.label, i.lang),
+      label: trStored(g.label, i.lang),
       sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { whole: true }), i.lang) : formatCents(g.targetCents, { whole: true }),
       valueCents: g.savedCents,
     })),

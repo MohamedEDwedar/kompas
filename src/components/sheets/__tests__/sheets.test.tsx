@@ -665,7 +665,7 @@ test('outside demo ItemEdit: picking another subcategory is a correction too', a
 test('outside demo LinkReceipt from a transaction lists receipts around its date and links one', async () => {
   mockLink.mockClear();
   (useUnlinkedReceipts as jest.Mock).mockClear();
-  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDateNl="24 aug" />);
+  const { getByText } = await renderSheet(<LinkReceipt transactionId={5} aroundDate="2026-08-24" aroundDay="24 Aug" />);
   expect(useUnlinkedReceipts).toHaveBeenCalledWith('2026-08-24', 3);
   await fireEvent.press(getByText('Jumbo, 8 items'));
   expect(mockLink).toHaveBeenCalledWith({ receiptId: expect.any(Number), transactionId: 5 });

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { nibudProfileLine, perPeriodRange } from '@/i18n/compose';
 import { DEFAULT_PROFILE, getNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
 import { formatCents } from '@/lib/money';
@@ -59,8 +59,8 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
     ? t('eur-1-120-per-period-24-aug-23-sep', i.lang)
     : perPeriodRange(
         formatCents(i.budgets.reduce((a, b) => a + b.limitCents, 0), { whole: true }),
-        formatDay(i.cycle.start, 'nl'),
-        formatDay(i.cycle.end, 'nl'),
+        formatDay(i.cycle.start, 'en'),
+        formatDay(i.cycle.end, 'en'),
         i.lang,
       );
   const cycle = cycleFor(i.payday, i.now);
@@ -69,7 +69,7 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
     categoryId: b.categoryId,
     referenceCents: b.referenceCents,
     medianCents: b.medianCents,
-    label: tr(b.label, i.lang),
+    label: trStored(b.label, i.lang),
     nibud: b.referenceCents != null ? formatCents(b.referenceCents, { whole: true }) : '—',
     median: b.medianCents != null ? formatCents(b.medianCents, { whole: true }) : '—',
     limit: formatCents(b.limitCents, { whole: true }),

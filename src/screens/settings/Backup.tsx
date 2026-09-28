@@ -66,10 +66,10 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   }
 
   // `from` is the backup's Dutch date label, or the file's own name when the name carries no date.
-  const confirmRestore = (from: { whenNl: string } | { fileName: string }, onConfirm: () => void) =>
+  const confirmRestore = (from: { when: string } | { fileName: string }, onConfirm: () => void) =>
     openDialog('restore', {
       title: t('restore-backup', lang),
-      body: 'whenNl' in from ? restoreBody(from.whenNl, lang) : restoreBodyFile(from.fileName, lang),
+      body: 'when' in from ? restoreBody(from.when, lang) : restoreBodyFile(from.fileName, lang),
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         { label: t('restore', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },
@@ -80,8 +80,8 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   // install has no folder yet, so restoring does not need one.
   async function restore() {
     if (demo) {
-      if (!backup.restoreFromNl) return actionToast(t('restored', lang));
-      return confirmRestore({ whenNl: backup.restoreFromNl }, () => actionToast(t('restored', lang)));
+      if (!backup.restoreFrom) return actionToast(t('restored', lang));
+      return confirmRestore({ when: backup.restoreFrom }, () => actionToast(t('restored', lang)));
     }
     let file: Awaited<ReturnType<typeof actions.pickRestoreFile>>;
     try {
@@ -92,7 +92,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
     }
     if (!file) return;
     const { uri, createdAt } = file;
-    confirmRestore(createdAt ? { whenNl: backupLabel(createdAt, now, 'nl') } : { fileName: fileNameOf(uri) }, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
+    confirmRestore(createdAt ? { when: backupLabel(createdAt, now, 'en') } : { fileName: fileNameOf(uri) }, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
   }
 
   return (

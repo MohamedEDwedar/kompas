@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { t, tr } from '@/i18n';
+import { MONTH_ABBR } from '@/lib/dates';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveIncome } from '@/hooks/usePlanWrites';
@@ -30,8 +31,7 @@ export interface IncomeEditRow { id: number; label: string; amountCents: number;
 // Segmented order: Maandelijks, Per 4 weken, Jaarlijks. income_sources has no four-weekly cadence, so
 // "per 4 weken" is stored as monthly (a four-weekly salary lands on a different day each month anyway).
 const CADENCE_OF = ['monthly', 'monthly', 'yearly'] as const;
-// A yearly income's month (vakantiegeld in mei): twelve chips, the Dutch source names (§5.11, §12 item 17).
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'] as const;
+// A yearly income's month (holiday allowance in May): twelve chips, the English month abbreviations (§5.11, §12 item 17).
 
 // prototype/parts/5-sheets.html:53-63 Sheet/IncomeEdit. Demo mode: Confirm only closes the sheet and
 // toasts. Name/day default to the detected demo income; the amount comes from useToday()'s own total
@@ -65,7 +65,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
     const d = parseDayOfMonth(day);
     // The main income's day is the payday: without one Kompas cannot start the period (owner report 27 Sep).
     if (mainIncome && CADENCE_OF[frequency] === 'monthly' && d == null) return setDayError(t('enter-the-day-your-salary-arrives-1-31', lang));
-    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('income', 'nl'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d, month: frequency === 2 ? month : null, makePrimary: mainIncome };
+    const input = { ...(edit && { id: edit.id }), label: name.trim() || t('income', 'en'), amountCents, cadence: CADENCE_OF[frequency], dayOfMonth: d, month: frequency === 2 ? month : null, makePrimary: mainIncome };
     closeSheet();
     try {
       await save.mutateAsync(input);
@@ -94,7 +94,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
       {frequency === 2 && (
         <FieldShell label={t('month', lang)}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {MONTHS_NL.map((m, i) => <Chip key={m} variant="filter" label={tr(m, lang)} pressed={month === i + 1} onPress={() => setMonth(i + 1)} />)}
+            {MONTH_ABBR.map((m, i) => <Chip key={m} variant="filter" label={tr(m, lang)} pressed={month === i + 1} onPress={() => setMonth(i + 1)} />)}
           </View>
         </FieldShell>
       )}

@@ -55,7 +55,7 @@ export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   async function saveGoal() {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (targetCents == null || targetCents <= 0) return setError(t('enter-an-amount', lang));
-    const input = { ...(edit && { id: edit.id }), label: edit?.label ?? t('buffer', 'nl'), targetCents, monthlyContributionCents: perMonthCents ?? 0, deadline: parseDeadline(targetDate), manualBalanceCents: edit?.manualBalanceCents ?? null };
+    const input = { ...(edit && { id: edit.id }), label: edit?.label ?? t('buffer', 'en'), targetCents, monthlyContributionCents: perMonthCents ?? 0, deadline: parseDeadline(targetDate), manualBalanceCents: edit?.manualBalanceCents ?? null };
     closeSheet();
     try {
       await save.mutateAsync(input);

@@ -69,11 +69,11 @@ test('a purchase raises the balance, counts as spend now (a manual transaction) 
   expect(await listLiabilityPurchases(db, false)).toEqual([expect.objectContaining({ name: 'Zalando', amountCents: 9000, categoryKey: 'kleding', plan: { parts: 3, dueDay: 13 }, chip: null })]);
 });
 
-test('instalments without a known purchase show one "aankoop onbekend" row per liability', async () => {
+test('instalments without a known purchase show one "purchase unknown" row per liability', async () => {
   const { db, insertTx } = await setup();
   const id = await insertTx({ displayName: 'Klarna', merchantKey: 'name:KLARNA', amountCents: -10300, bookingDate: '2026-09-05' });
   await updateLiabilitiesFromInstalments(db, [id], now);
-  expect(await listLiabilityPurchases(db, false)).toEqual([expect.objectContaining({ name: 'Klarna (aankoop onbekend)', amountCents: 10300, categoryKey: 'openstaand', chip: 'unknown' })]);
+  expect(await listLiabilityPurchases(db, false)).toEqual([expect.objectContaining({ name: 'Klarna (purchase unknown)', amountCents: 10300, categoryKey: 'openstaand', chip: 'unknown' })]);
 });
 
 test('liabilities stay inactive-proof: a deactivated one is not listed', async () => {
@@ -103,7 +103,7 @@ describe('assigning a shop to an unknown purchase', () => {
     const db = await bankOnly(3434);
     const [row] = await listLiabilityPurchases(db, false);
     const [l] = await listLiabilities(db);
-    expect(row).toMatchObject({ name: 'Klarna (aankoop onbekend)', chip: 'unknown', amountCents: 3434, noteNl: 'gezien op bank 5 aug · wijs een winkel toe', assign: { liabilityId: l.id, label: 'Klarna', amountCents: 3434, date: '2026-08-05' } });
+    expect(row).toMatchObject({ name: 'Klarna (purchase unknown)', chip: 'unknown', amountCents: 3434, note: 'seen on bank 5 Aug · assign a shop', assign: { liabilityId: l.id, label: 'Klarna', amountCents: 3434, date: '2026-08-05' } });
   });
 
   test('a shop, amount and plan make it a purchase: counted as spend on that day, balance = purchase − paid', async () => {

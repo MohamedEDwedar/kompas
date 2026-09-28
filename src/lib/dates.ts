@@ -2,44 +2,47 @@ import { tr } from '@/i18n';
 import type { Lang } from '@/state/session';
 export { toIso, addDays } from './dateMath';
 import { toIso, addDays } from './dateMath';
-const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-// The raw "D mon" Dutch fragment, split out of formatDay so a caller composing a bigger Dutch sentence
-// around a date (Task 10's cycleRange, e.g. "24 aug – 23 sep") can tr() the whole composed string once
-// instead of pre-translating each side (which would double-translate — tr() only matches Dutch source).
+// English is the source language (English first): a day label is built in English and tr() translates it.
+export const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+// The full month names, the English source of i18n's month-name entries ("May" → "mei").
+export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+// The raw English "D Mon" fragment, split out of formatDay so a caller composing a bigger sentence around a
+// date (Task 10's cycleRange, e.g. "24 Aug – 23 Sep") can tr() the whole composed string once instead of
+// pre-translating each side (which would double-translate — tr() only matches English source).
 export function rawDayMonth(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${NL_MONTHS[m - 1]}`;
+  return `${d} ${MONTH_ABBR[m - 1]}`;
 }
-// The raw Dutch "mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
-// rawMonthYear('2026-09-23') = "sep '26", rawMonthYear('2026-09-23', 11) = "okt '25"); tr() translates it
-// through the month-year rule in src/i18n/index.ts.
+// The raw English "Mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
+// rawMonthYear('2026-09-23') = "Sep '26", rawMonthYear('2026-09-23', 11) = "Oct '25"); tr() translates it
+// through the month-year token pass in src/i18n/engine.ts.
 export function rawMonthYear(iso: string, monthsBack = 0): string {
   const [y, m] = iso.split('-').map(Number);
   const idx = y * 12 + (m - 1) - monthsBack;
-  return `${NL_MONTHS[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
+  return `${MONTH_ABBR[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
 }
 export function formatDay(iso: string, lang: Lang): string {
   return tr(rawDayMonth(iso), lang);
 }
-// ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html:37 "ma 12 sep" — a weekday
+// ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html "Mon 12 Sep" — a weekday
 // abbreviation the other date labels above never show). This can't compute the weekday from the ISO
 // date the way formatDay computes day/month: the demo's fictional 2026 calendar doesn't track real
 // weekday math (12 Sep 2026 is actually a Saturday, not the "ma"/Monday the prototype hand-picked), so
 // a real getDay() would just show a different, equally wrong, weekday. It only knows the demo's own
-// hand-picked days (a literal dictionary id, i18n/nl.json's "ma-12-sep") and falls back to a plain
+// hand-picked days (a dictionary entry, "Mon 12 Sep") and falls back to a plain
 // formatDay (no weekday, but a correct day/month) for anything else.
-const KNOWN_WEEKDAYS: Record<string, string> = { '2026-09-12': 'ma' };
+const KNOWN_WEEKDAYS: Record<string, string> = { '2026-09-12': 'Mon' };
 export function formatDayWithWeekday(iso: string, lang: Lang): string {
   const wd = KNOWN_WEEKDAYS[iso];
   if (!wd) return formatDay(iso, lang);
   const [, m, d] = iso.split('-').map(Number);
-  return tr(`${wd} ${d} ${NL_MONTHS[m - 1]}`, lang);
+  return tr(`${wd} ${d} ${MONTH_ABBR[m - 1]}`, lang);
 }
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
 export function relativeDay(iso: string, now: Date, lang: Lang, today: string = toIso(now)): string {
-  if (iso === today) return tr('vandaag', lang);
-  if (iso === addDays(today, -1)) return tr('gisteren', lang);
+  if (iso === today) return tr('today', lang);
+  if (iso === addDays(today, -1)) return tr('yesterday', lang);
   return formatDay(iso, lang);
 }
 // Amounts, dates and times never mirror per language (AGENTS.md §3); "14:02" is the same in all three, so

@@ -8,7 +8,7 @@ import { MoneyText } from './MoneyText';
 import { Card } from './Card';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { amountOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
@@ -32,7 +32,7 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar initials={initials} categoryKey="openstaand" />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
+          <Txt weight="600" numberOfLines={1}>{trStored(name, lang)}</Txt>
           {sourcesLabel && <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>}
         </View>
         {/* prototype/parts/4b-extra-screens.html:218 `.t-amount-l` shows the headline as whole euros

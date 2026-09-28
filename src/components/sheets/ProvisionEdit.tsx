@@ -12,7 +12,7 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveProvision } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
@@ -37,7 +37,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
   const save = useSaveProvision();
   // Outside demo the sheet opens empty rather than on the demo's "APK + onderhoud € 400".
   const demo = useSession((s) => s.demo);
-  const [name, setName] = useState(edit ? tr(edit.label, lang) : demo ? t('mot-maintenance', lang) : '');
+  const [name, setName] = useState(edit ? trStored(edit.label, lang) : demo ? t('mot-maintenance', lang) : '');
   const [yearlyCents, setYearlyCents] = useState<number | null>(edit ? edit.annualAmountCents : demo ? 40000 : null);
   const dueMonth = edit?.nextDue ? Number(edit.nextDue.slice(5, 7)) : null;
   const [month, setMonth] = useState(edit ? (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) : 0);
@@ -57,7 +57,7 @@ export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
     if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (yearlyCents == null || yearlyCents <= 0) return setError(t('enter-an-amount', lang));
     // An unchanged name keeps the stored (Dutch source) label; a typed one is stored as typed.
-    const label = edit && name === tr(edit.label, lang) ? edit.label : name.trim() || t('pot', 'nl');
+    const label = edit && name === trStored(edit.label, lang) ? edit.label : name.trim() || t('pot', 'en');
     const nextDue = edit && month === (dueMonth === 4 ? 0 : dueMonth === 10 ? 1 : 2) ? edit.nextDue : nextDueFor(month);
     closeSheet();
     try {

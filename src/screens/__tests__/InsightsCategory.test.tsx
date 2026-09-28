@@ -15,8 +15,8 @@ function baseModel(overrides: Partial<CategoryModel> = {}): CategoryModel {
     cycle: { elapsed: 21, days: 31 },
     series: [452, 489, 510, 533, 498, 571, 544, 520, 602, 556, 538, 312],
     seriesMax: 620,
-    axisStartNl: "okt '25",
-    axisEndNl: "sep '26",
+    axisStart: "Oct '25",
+    axisEnd: "Sep '26",
     medianCents: 54000,
     referenceCents: 42000,
     stores: [

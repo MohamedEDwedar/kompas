@@ -4,7 +4,7 @@ import { Avatar } from './Avatar';
 import { Chip } from './Chip';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { t, tr } from '@/i18n';
+import { t } from '@/i18n';
 
 // prototype/parts/4c-extra-screens.html:172-176 (Screen/SettingsMail, data-component="SenderRow"): a
 // plain `.row` (56px, not the `.row.two` 64px other settings rows use) even though it shows l1+l2 —
@@ -23,14 +23,12 @@ export function SenderRow({ name, initials, categoryKey, sub, status }: {
   // Only 'active' has prototype markup and an i18n id (every sender this task's data renders is
   // active — the mail model's five bol.com/Klarna/Coolblue/Netflix/Tikkie rows). 'proposed'/'blocked'
   // are accepted here only so /plan/confirm's own sender list (a different task) can reuse this
-  // component; with no prototype chip and no dedicated i18n id for the bare word, they fall back to
-  // the untranslated Dutch through tr() — the same documented fallback useSettingsDemo.ts's HUB_DEFS
-  // uses for its AI/Telegram labels.
+  // component; the bare words have their own dictionary entries (prototype/parts/10-extra-i18n.html).
   const chip = status === 'active'
     ? { variant: 'status' as const, status: 'fine' as const, label: t('active', lang) }
     : status === 'blocked'
-    ? { variant: 'status' as const, status: 'over' as const, label: tr('Geblokkeerd', lang) }
-    : { variant: 'default' as const, label: tr('Voorgesteld', lang) };
+    ? { variant: 'status' as const, status: 'over' as const, label: t('blocked', lang) }
+    : { variant: 'default' as const, label: t('proposed', lang) };
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 8, width: '100%' }}>

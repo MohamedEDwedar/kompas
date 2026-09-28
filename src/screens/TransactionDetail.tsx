@@ -25,7 +25,7 @@ import { useTransaction } from '@/hooks/useTransaction';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -152,7 +152,7 @@ export function TransactionDetail({ id }: { id: string }) {
         <SectionHeader title={t('category', lang)} link={{ label: t('change', lang), onPress: () => openSheet('category', { txId: tx.id, merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
         {tx.categoryKey && (
           <View style={{ flexDirection: 'row' }}>
-            <Chip label={tr(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />
+            <Chip label={trStored(tx.categoryLabel ?? '', lang)} variant="category" categoryKey={tx.categoryKey} />
           </View>
         )}
 
@@ -175,7 +175,7 @@ export function TransactionDetail({ id }: { id: string }) {
                 <RowChevron />
               </Press>
             ) : (
-              <Button label={t('link-receipt', lang)} variant="secondary" onPress={() => openSheet('link-receipt', { transactionId: tx.id, ...(tx.valueDate ? { aroundDate: tx.valueDate, aroundDateNl: formatDay(tx.valueDate, 'nl') } : {}) })} />
+              <Button label={t('link-receipt', lang)} variant="secondary" onPress={() => openSheet('link-receipt', { transactionId: tx.id, ...(tx.valueDate ? { aroundDate: tx.valueDate, aroundDay: formatDay(tx.valueDate, 'en') } : {}) })} />
             )}
           </>
         )}

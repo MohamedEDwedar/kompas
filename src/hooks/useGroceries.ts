@@ -4,7 +4,7 @@ import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { slugify } from '@/lib/slug';
@@ -51,14 +51,14 @@ export function buildGroceries(i: GroceriesInput): GroceriesModel {
   const limitCents = b?.limitCents ?? 0;
   const hasReceiptData = i.analytics.subcats.length > 0;
   return {
-    title: tr(b?.label ?? 'Boodschappen', i.lang),
-    rangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    title: b ? trStored(b.label, i.lang) : t('groceries', i.lang),
+    rangeLabel: cycleRange(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
     spentCents,
     limitCents,
     status: paceStatus(spentCents, limitCents, i.cycle),
     // slug is derived from the Dutch source name (never the translated one), so it stays stable across
     // languages — see src/lib/slug.ts's header comment on the Phase-4 stub this routes against.
-    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: tr(s.name, i.lang), delta: tr(s.delta, i.lang) })),
+    rows: i.analytics.subcats.map((s) => ({ ...s, slug: slugify(s.name), name: trStored(s.name, i.lang), delta: trStored(s.delta, i.lang) })),
     // No receipt data at all (a real install before Phase 4's receipt analytics, EMPTY_ANALYTICS): nothing
     // is covered by a receipt, so coverage is 0 % and all of the period's spend is "zonder bon" — never
     // 100 % coverage of nothing.

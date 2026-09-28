@@ -29,10 +29,10 @@ const CLEANUP_LABEL = { tx: uncategorised, receipts: receiptsToCheck, candidates
 export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEnd: string }, lang: Lang): ReviewModel {
   const whole = (c: number) => formatCents(c, { whole: true });
   return {
-    rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'nl'), lang),
+    rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'en'), lang),
     variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variable', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
     top3Label: f.top3.length ? topMerchants(f.top3.map((r) => ({ name: r.name, amount: whole(r.cents) })), lang) : '',
-    upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'nl'), lang), cents: u.amountCents })),
+    upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'en'), lang), cents: u.amountCents })),
     balanceAfter: f.balanceAfterCents == null ? null : { label: t('balance-after', lang), cents: f.balanceAfterCents },
     narration: null,
     cleanup: f.cleanup.map((c) => ({ label: CLEANUP_LABEL[c.kind](c.count, lang), link: c.link })),
@@ -62,7 +62,7 @@ function demoReview(lang: Lang): ReviewModel {
   const balanceAfterCents = 178540;
 
   return {
-    rangeLabel: weekRange('7', formatDay('2026-09-13', 'nl'), lang),
+    rangeLabel: weekRange('7', formatDay('2026-09-13', 'en'), lang),
     variable: {
       spentCents,
       limitCents,

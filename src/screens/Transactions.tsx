@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 import { useAccountList } from '@/hooks/useAccounts';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useToday } from '@/hooks/useToday';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { tabBadge, nothingFoundFor, perDayAverage, todayLower } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
@@ -119,7 +119,7 @@ export function Transactions() {
             label={account ? account.short : t('account', lang)}
             onPress={accounts.length ? () => setAccountIdx((i) => (i + 1 < accounts.length ? i + 1 : -1)) : undefined}
           />
-          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
+          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('To check', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}
 
@@ -144,7 +144,7 @@ export function Transactions() {
             startLabel={formatDay(period.cycle.start, lang)}
             todayLabel={todayLower(lang)}
             endLabel={formatDay(period.cycle.end, lang)}
-            items={(today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: tr(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }))}
+            items={(today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: trStored(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }))}
           />
         )}
         {groups.map((g) => (

@@ -223,7 +223,7 @@ function buildBanners(
   if (state === 'nopayday') return [paydayBanner(lang, t('found-eur-3-300-on-the-24th', lang))];
   if (state === 'negative') {
     return [
-      { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '', sheet: 'income', action: t('view-2', lang) },
+      { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
       { tone: 'tight', title: t('bank-not-reachable-your-data-is-from-3-days-ago', lang), sub: t('try-again-later', lang), route: '/settings/diagnostics', action: t('diagnostics', lang) },
     ];
   }

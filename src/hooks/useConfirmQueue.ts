@@ -33,7 +33,7 @@ export function mapCandidate(raw: CandidateRaw, now: Date, lang: Lang): Candidat
     cadence: raw.cadence,
     cadenceLabel: t(CADENCE_ID[raw.cadence], lang),
     // Composer arguments are Dutch-source (task-5-fix1.md ruling R3) — seenTimes itself calls tr().
-    seenLabel: seenTimes(raw.seenCount, formatDay(raw.lastSeenIso, 'nl'), lang),
+    seenLabel: seenTimes(raw.seenCount, formatDay(raw.lastSeenIso, 'en'), lang),
     sure: raw.sure,
     day: raw.day,
     // The detector's own dates (real rows); the demo's candidates only know their last one.

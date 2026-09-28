@@ -1,50 +1,18 @@
 import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
-// English first bridge: tr() still translates Dutch text through the Dutch-source rules and month names until the
-// composers are English (the next step of Task 3).
-import patterns from '@i18n/legacy-patterns.json';
-import months from '@i18n/legacy-months.json';
+import patterns from '@i18n/patterns.json';
+import months from '@i18n/months.json';
 import { useSession, type Lang } from '@/state/session';
+import { makeTranslator } from './engine';
 
+// English is the source language (English first, docs/superpowers/specs/2026-09-27-english-first-design.md): string ids
+// are slugs of the English, DICT.en is the source and the final fallback, and tr() translates English text.
 type Dict = Record<string, string>;
 const DICT: Record<Lang, Dict> = { en, nl, ar };
+const engine = makeTranslator({ dict: DICT, patterns, months });
 
-// Dutch value → id, so tr() can translate an exact Dutch sentence without knowing its id.
-const NL_TO_ID = new Map<string, string>(Object.entries(nl as Dict).map(([id, v]) => [v, id]));
-
-type Rule = { re: RegExp; en: string; ar: string };
-// extract.mjs serialises a JS replacer function as the literal string "(function)" (not an
-// actual function value), so the plain `typeof === 'string'` check alone doesn't filter it —
-// skip that sentinel explicitly. Also skip any entry whose `source` isn't a parseable
-// `/regex/flags` string, rather than throwing at import time.
-const RULES: Rule[] = (patterns as { source: string; en: unknown; ar: unknown }[])
-  .filter((p) => typeof p.en === 'string' && typeof p.ar === 'string' && p.en !== '(function)' && p.ar !== '(function)')
-  .flatMap((p) => {
-    const m = /^\/(.*)\/([a-z]*)$/s.exec(p.source);
-    return m ? [{ re: new RegExp(m[1], m[2]), en: p.en as string, ar: p.ar as string }] : [];
-  });
-
-export function ruleCount(): number { return RULES.length; }
-
-const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
-
-// Month abbreviations and other single tokens left over after a pattern replace.
-const MONTH = Object.keys(months.en).join('|');
-const DAY_MONTH_RE = new RegExp(`\\b(\\d{1,2}) (${MONTH})\\b`, 'g');
-const MONTH_YEAR_RE = new RegExp(`\\b(${MONTH}) '(\\d\\d)\\b`, 'g');
-
-// The prototype's two date rules are JS functions (sentinels above), so they run here: "24 sep" and
-// "sep '26" take the full month name from i18n/months.json; a bare "sep" keeps its short dictionary form.
-function tokenPass(text: string, lang: Lang): string {
-  if (lang === 'nl') return text;
-  const m = months[lang] as Record<string, string>;
-  const dated = text.replace(DAY_MONTH_RE, (_, d, mo) => `${d} ${m[mo]}`).replace(MONTH_YEAR_RE, (_, mo, y) => `${m[mo]} '${y}`);
-  return dated.replace(WORD_RE, (w) => {
-    const wid = NL_TO_ID.get(w);
-    return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
-  });
-}
+export function ruleCount(): number { return engine.ruleCount(); }
 
 export function dirOf(lang: Lang): 'ltr' | 'rtl' { return lang === 'ar' ? 'rtl' : 'ltr'; }
 
@@ -64,45 +32,51 @@ export function t(id: string, lang: Lang = useSession.getState().lang): string {
   return isolateAmounts(DICT[lang][id] ?? DICT.en[id] ?? id, lang);
 }
 
-// Applies one matched rule against the ORIGINAL Dutch text (never against already-tokenised
-// text — a rule's own regex may contain literal Dutch words, e.g. "totaal", that would stop
-// matching if tokenPass ran on the whole string first and happened to translate that word on
-// its own). Only the regex's captured fragments get tokenPass'd through `$1`/`$2` placeholders
-// in the template, so the rule's own English/Arabic literal text is never re-translated. Any
-// text the rule's regex does not cover (leading/trailing, or between repeated matches for a
-// global rule) is still Dutch and gets tokenPass'd on its own.
-function applyRule(nlText: string, re: RegExp, template: string, lang: Lang): string {
-  let out = '';
-  let last = 0;
-  re.lastIndex = 0;
-  let m = re.exec(nlText);
-  while (m) {
-    out += tokenPass(nlText.slice(last, m.index), lang);
-    out += template.replace(/\$(\d)/g, (_, n) => tokenPass(m![Number(n)] ?? '', lang));
-    last = m.index + m[0].length;
-    if (!re.global) break;
-    if (m[0].length === 0) re.lastIndex += 1;
-    m = re.exec(nlText);
-  }
-  out += tokenPass(nlText.slice(last), lang);
-  return out;
+// English text → the language: the dictionary, else the first pattern rule, else the token pass (src/i18n/engine.ts).
+export function tr(text: string, lang: Lang = useSession.getState().lang): string {
+  return isolateAmounts(engine.translate(text, lang), lang);
 }
 
-export function tr(nlText: string, lang: Lang = useSession.getState().lang): string {
-  return isolateAmounts(translate(nlText, lang), lang);
+// A value from the database (a category or goal name, a merchant, a label the owner typed), not source copy. Stored
+// data from before English first, and whatever the owner typed in Dutch, is Dutch: a value that is a whole Dutch value
+// of the dictionary translates from that entry; any other value goes through tr() (English), and a run of words the
+// token pass leaves alone may still be a Dutch dictionary word ("Energie · Vattenfall" → "Energy · Vattenfall").
+const NL_TO_ID = new Map<string, string>();
+for (const [id, v] of Object.entries(nl as Dict)) if (!NL_TO_ID.has(v)) NL_TO_ID.set(v, id);
+const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
+export function trStored(value: string, lang: Lang = useSession.getState().lang): string {
+  if (engine.idOfEnglish(value)) return tr(value, lang);
+  const id = NL_TO_ID.get(value);
+  if (id) return t(id, lang);
+  const out = engine.translate(value, lang).replace(WORD_RE, (w) => {
+    const wid = NL_TO_ID.get(w);
+    return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
+  });
+  return isolateAmounts(out, lang);
 }
 
-function translate(nlText: string, lang: Lang): string {
-  if (lang === 'nl') return nlText;
-  const id = NL_TO_ID.get(nlText);
-  if (id && DICT[lang][id]) return DICT[lang][id];
-  for (const r of RULES) {
-    r.re.lastIndex = 0;
-    if (r.re.test(nlText)) {
-      return applyRule(nlText, r.re, lang === 'ar' ? r.ar : r.en, lang);
-    }
-  }
-  return tokenPass(nlText, lang);
+// A name from the data (a merchant as the bank wrote it, a receipt line as the shop printed it, a product): a proper
+// name that may be, or contain, a Dutch dictionary value ("Huur · Woningstichting", "Banaan"), never an English word
+// to translate — the shop "Action" stays "Action". Only its Dutch reading is translated.
+export function trName(value: string, lang: Lang = useSession.getState().lang): string {
+  const id = NL_TO_ID.get(value);
+  if (id) return t(id, lang);
+  if (lang === 'nl') return value;
+  return isolateAmounts(value.replace(WORD_RE, (w) => {
+    const wid = NL_TO_ID.get(w);
+    return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
+  }), lang);
+}
+
+// The English source form of a stored value: an English value as it is, a whole Dutch dictionary value as its
+// English ("Huur" → "Rent"), anything else (a name) unchanged. A composer puts it in its English sentence so the
+// whole sentence can hit its own dictionary entry ("Rent, 24 Sep").
+export function englishOf(value: string): string {
+  return trStored(value, 'en');
+}
+// Whether an English text is a whole value of the dictionary (so tr() translates it from its own entry).
+export function hasEntry(english: string): boolean {
+  return engine.idOfEnglish(english) !== undefined;
 }
 
 export function useT() {

@@ -113,7 +113,7 @@ function realHubValue(key: HubKey, lang: Lang, r: HubReal): string {
     case 'import': return tr('CAMT', lang);
     case 'backup': {
       const at = r.snap.backup.lastAt;
-      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'nl'), formatTime(at), lang) : nothing;
+      return at ? lastBackup(relativeDay(amsterdamDay(new Date(at)), r.now, 'en'), formatTime(at), lang) : nothing;
     }
     // 22:00–07:00 is the real default (docs/DECISIONS.md, defaults implied by the owner's answers).
     case 'notifications': return quietHoursValue(r.snap.quiet?.from ?? '22:00', r.snap.quiet?.to ?? '07:00', lang);
@@ -385,7 +385,7 @@ export function realReceiptSourcesModel(snap: SettingsSnapshot, lang: Lang, now:
   const store = (source: 'lidl' | 'ah' | 'jumbo', name: string): ReceiptSourceRow => {
     const s = snap.receiptSources[source];
     if (!s) return { name, sub: t(source === 'jumbo' ? 'online-orders-only' : 'not-signed-in', lang), action: { label: t('sign-in', lang), kind: 'login' }, source };
-    const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync) : formatDay(amsterdamDay(new Date(s.lastSync)), 'nl');
+    const when = !s.lastSync ? '—' : amsterdamDay(new Date(s.lastSync)) === amsterdamDay(now) ? formatTime(s.lastSync) : formatDay(amsterdamDay(new Date(s.lastSync)), 'en');
     return {
       name, status: s.status === 'error' ? t('error', lang) : t('signed-in', lang), tone: s.status === 'error' ? 'tight' : 'fine',
       sub: lastSyncReceipts(when, s.receipts, lang), action: { label: t('sign-out', lang), kind: 'logout' }, source,
@@ -434,9 +434,9 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
     mailboxes: data.mailboxes,
     activeMeta: activeCount(active.length, lang),
     chips: {
-      active: tabBadge('Actief', active.length, lang),
-      proposed: tabBadge('Voorgesteld', data.proposed, lang),
-      blocked: tabBadge('Geblokkeerd', blocked, lang),
+      active: tabBadge('Active', active.length, lang),
+      proposed: tabBadge('Proposed', data.proposed, lang),
+      blocked: tabBadge('Blocked', blocked, lang),
     },
     senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' })),
     more: more > 0 ? moreItems(more, lang) : null,
@@ -500,7 +500,7 @@ export interface BackupModel {
   includeReceipts: boolean;
   history: { label: string; size: string }[];
   // Dutch-source label of the backup Restore would use ("gisteren 14:00"), for restoreBody().
-  restoreFromNl: string | null;
+  restoreFrom: string | null;
 }
 export function backupModel(lang: Lang): BackupModel {
   return {
@@ -511,9 +511,9 @@ export function backupModel(lang: Lang): BackupModel {
     history: [
       { label: t('today-14-02', lang), size: '4,2 MB' },
       { label: t('yesterday-14-00', lang), size: '4,1 MB' },
-      { label: tr('11 sep', lang), size: '4,1 MB' },
+      { label: tr('11 Sep', lang), size: '4,1 MB' },
     ],
-    restoreFromNl: 'gisteren 14:00',
+    restoreFrom: 'yesterday 14:00',
   };
 }
 // Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
@@ -523,7 +523,7 @@ export function backupModel(lang: Lang): BackupModel {
 const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
 const HISTORY = 5;
 export function backupLabel(iso: string, now: Date, lang: Lang): string {
-  return backupWhen(relativeDay(amsterdamDay(new Date(iso)), now, 'nl'), formatTime(iso), lang);
+  return backupWhen(relativeDay(amsterdamDay(new Date(iso)), now, 'en'), formatTime(iso), lang);
 }
 export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, backups?: BackupEntry[]): BackupModel {
   const { folderUri, passphraseSet, includeImages, lastAt, lastBytes } = snap.backup;
@@ -537,7 +537,7 @@ export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, b
     passphrase: passphraseSet ? t('set', lang) : nothing,
     includeReceipts: includeImages,
     history,
-    restoreFromNl: lastAt ? backupLabel(lastAt, now, 'nl') : null,
+    restoreFrom: lastAt ? backupLabel(lastAt, now, 'en') : null,
   };
 }
 export function useBackup(backups?: BackupEntry[]): BackupModel | undefined {

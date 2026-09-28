@@ -14,7 +14,7 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites';
@@ -26,9 +26,9 @@ const CADENCE_INDEX: Record<'monthly' | 'quarterly' | 'yearly', number> = { mont
 const CADENCES = ['monthly', 'quarterly', 'yearly'] as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_SEEN = [
-  { date: '11 sep', cents: 899 },
-  { date: '11 aug', cents: 899 },
-  { date: '11 jul', cents: 899 },
+  { date: '11 Sep', cents: 899 },
+  { date: '11 Aug', cents: 899 },
+  { date: '11 Jul', cents: 899 },
 ];
 
 // prototype/parts/5-sheets.html:64-81 Sheet/CandidateEdit + 7-js.html:143 openCandidate() (the
@@ -71,7 +71,7 @@ export function CandidateEdit({
   const confirmMut = useConfirmCandidate();
   const dismissMut = useDismissCandidate();
   const real = !demo && kind != null && id != null;
-  const [name, setName] = useState(tr(initialName, lang));
+  const [name, setName] = useState(trStored(initialName, lang));
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[cadence]);
   const [day, setDay] = useState(dayOrdinal(initialDay, lang));
@@ -130,7 +130,7 @@ export function CandidateEdit({
       <TextField label={t('day', lang)} value={day} onChangeText={setDay} />
       <FieldShell label={t('category', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Chip label={tr(categoryLabel, lang)} />
+          <Chip label={trStored(categoryLabel, lang)} />
           <Button label={t('change', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
         </View>
       </FieldShell>

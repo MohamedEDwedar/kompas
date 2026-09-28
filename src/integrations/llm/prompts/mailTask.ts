@@ -32,17 +32,18 @@ export type MailTask = z.output<typeof MailTaskSchema>;
 export const MAIL_TASK_PROMPT = {
   // v2 (review fixes): previousStartsAt, so a moved appointment is found by its old day; bracketed name and
   // address placeholders are copied exactly and restored on the phone.
-  version: 'mailTask@v2',
+  // v3 (English first): the examples are English, with their Dutch variant for a Dutch mail.
+  version: 'mailTask@v3',
   system: `You read one Dutch or English e-mail that contains an appointment for the recipient or asks the recipient to do something, and return one JSON object:
 {"title":string,"summary":string|null,"startsAt":"yyyy-MM-ddTHH:mm"|null,"endsAt":"yyyy-MM-ddTHH:mm"|null,"previousStartsAt":"yyyy-MM-ddTHH:mm"|"yyyy-MM-dd"|null,"dueAt":"yyyy-MM-dd"|null,"place":string|null,"action":string|null,"cancelled":boolean}
 Rules:
-- title: at most ${TITLE_MAX} characters, in the mail's language, naming what it is and with whom ("Tandarts controle", "Factuur Vattenfall betalen").
+- title: at most ${TITLE_MAX} characters, in the mail's language, naming what it is and with whom ("Dentist check-up", "Pay the Vattenfall invoice"; in a Dutch mail "Tandarts controle", "Factuur Vattenfall betalen").
 - summary: one line of at most ${SUMMARY_MAX} characters, in the mail's language, saying what the mail asks or confirms.
 - startsAt / endsAt: the appointment's start and end in Europe/Amsterdam local time. Resolve words like "morgen" or "next Tuesday" from RECEIVED. An appointment with a day but no time: startsAt null and dueAt that day. No end stated: endsAt null. A mail that cancels an appointment: startsAt is the cancelled appointment's start.
 - previousStartsAt: only when the mail moves an appointment to another time: the old start as the mail states it (just the day, "yyyy-MM-dd", when it gives no time); startsAt is then the new start. Otherwise null.
 - dueAt: the day by which the recipient must act (pay, reply, book), or null.
 - place: the location as written in the mail, or null.
-- action: what the recipient must do, as a short instruction in the mail's language ("Betaal € 84,20", "Plan een afspraak in"), or null.
+- action: what the recipient must do, as a short instruction in the mail's language ("Pay € 84,20", "Book an appointment"; in a Dutch mail "Betaal € 84,20", "Plan een afspraak in"), or null.
 - cancelled: true only when the mail cancels the appointment.
 - Never invent a date, time or place that is not in the mail; use null.
 - Placeholders like [adres-1] or [naam-1] stand for an address or a name kept on the phone: when you need one (in title, summary, place or action), copy them exactly as they appear, number included.

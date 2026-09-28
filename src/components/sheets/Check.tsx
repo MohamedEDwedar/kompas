@@ -12,7 +12,7 @@ import { useOverlay } from '@/state/overlay';
 import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { checkVerdict } from '@/hooks/usePurchaseCheck';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:16-25 Sheet/Check + 7-js.html runCheck(): amount, an optional variable
@@ -76,7 +76,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
       </View>
       <SelectField
         label={t('category-optional', lang)}
-        valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
+        valueLabel={catKey && catLabel ? trStored(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,
           onSelect: (key: string | null) => openSheet('check', { categoryKey: key, amountText: text, label }, true),

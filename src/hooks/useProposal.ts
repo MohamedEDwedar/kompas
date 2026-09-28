@@ -7,7 +7,7 @@ import { applyBudgetLimits } from '@/data/repos/planWrite';
 import { proposePlan, type PlanProposal } from '@/engine/plan';
 import { explainPlan, proposalTemplate } from '@/integrations/llm/explainPlan';
 import { propose, type ProposalBudget, type ProposalRow } from '@/engine/proposal';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { cycleContaining, cycleFor } from '@/engine/cycle';
 import { addDays } from '@/lib/dateMath';
@@ -54,7 +54,7 @@ export interface ProposalInput {
 function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
   return {
     key: r.key,
-    label: tr(r.label, lang),
+    label: trStored(r.label, lang),
     current: formatCents(r.currentCents, { whole: true }),
     proposed: formatCents(r.proposedCents, { whole: true }),
     delta: r.deltaCents === 0 ? { text: '—', tone: 'ink-2' } : { text: formatCents(r.deltaCents, { sign: 'plus', whole: true }), tone: 'tight' },

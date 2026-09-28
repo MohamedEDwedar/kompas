@@ -7,7 +7,7 @@ import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { buildLeaks, type LeaksModel } from './useLeaks';
 import { buildHealth, type HealthCardModel } from './useHealth';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { receiptCount } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -36,7 +36,7 @@ export interface InsightsModel {
   health: HealthCardModel[];
   // Trend card: the last twelve cycles' variable spend in euros, its median line and the month axis
   // (Dutch source labels, translated at render like InsightsCategory's). Null without history.
-  trend: { values: number[]; max: number; median: number; axisStartNl: string; axisEndNl: string } | null;
+  trend: { values: number[]; max: number; median: number; axisStart: string; axisEnd: string } | null;
 }
 
 export interface InsightsInput {
@@ -58,7 +58,7 @@ export function buildInsights(i: InsightsInput): InsightsModel {
     const max = Math.max(b.limitCents, b.spentCents) || 1;
     return {
       key: b.key,
-      label: tr(b.label, i.lang),
+      label: trStored(b.label, i.lang),
       colorKey: b.key,
       plannedFraction: b.limitCents / max,
       actualFraction: b.spentCents / max,
@@ -88,11 +88,11 @@ export function buildInsights(i: InsightsInput): InsightsModel {
       centerTop: formatCents(groceries?.spentCents ?? 0, { whole: true }),
       centerBottom: receiptCount(i.receiptsN, i.lang),
     },
-    online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: tr(i.analytics.online.breakdown, i.lang) },
+    online: { cents: i.analytics.online.cents, pct: i.analytics.online.pct, breakdown: trStored(i.analytics.online.breakdown, i.lang) },
     leaks,
     health,
     trend: i.analytics.variable12.length
-      ? { values: i.analytics.variable12, max: i.analytics.variableMax, median: i.analytics.variableMedian, axisStartNl: rawMonthYear(i.cycle.end, i.analytics.variable12.length - 1), axisEndNl: rawMonthYear(i.cycle.end) }
+      ? { values: i.analytics.variable12, max: i.analytics.variableMax, median: i.analytics.variableMedian, axisStart: rawMonthYear(i.cycle.end, i.analytics.variable12.length - 1), axisEnd: rawMonthYear(i.cycle.end) }
       : null,
   };
 }

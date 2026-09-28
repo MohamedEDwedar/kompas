@@ -13,7 +13,7 @@ import { useToday } from '@/hooks/useToday';
 import { useCategories } from '@/hooks/useCategories';
 import { useAddCash } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:44-51 Sheet/Cash's chip filter is a curated 5, not the demo's full 7
@@ -71,7 +71,7 @@ export function Cash() {
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('category', lang)}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {categories.map((c) => (
-            <Chip key={c.categoryKey} variant="filter" label={tr(c.label, lang)} pressed={categoryKey === c.categoryKey} onPress={() => setCategoryKey(c.categoryKey)} />
+            <Chip key={c.categoryKey} variant="filter" label={trStored(c.label, lang)} pressed={categoryKey === c.categoryKey} onPress={() => setCategoryKey(c.categoryKey)} />
           ))}
         </View>
       </View>

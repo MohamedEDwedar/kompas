@@ -65,7 +65,7 @@ test('an existing contract opens with its values and can be removed', async () =
   expect(getByDisplayValue('Eneco')).toBeTruthy();
   expect(getByDisplayValue('1-3-2027')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Opslaan')); });
-  expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
+  expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energy · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
   await act(async () => { fireEvent.press(getByText('Verwijderen')); });
   expect(mockDeactivate).toHaveBeenCalledWith(4);
 });

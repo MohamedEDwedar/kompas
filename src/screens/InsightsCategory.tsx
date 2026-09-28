@@ -53,12 +53,12 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
             // has a chart in the prototype, so theirs stays a flat bar in their own colour.
             currentColorEnd={categoryKey === 'boodschappen' ? categoryColor('boodschappen-deep') : undefined}
             median={model.medianCents != null ? model.medianCents / 100 : undefined}
-            medianLabel={model.medianCents != null ? tr(`mediaan ${formatCents(model.medianCents, { whole: true })}`, lang) : undefined}
+            medianLabel={model.medianCents != null ? tr(`median ${formatCents(model.medianCents, { whole: true })}`, lang) : undefined}
             reference={model.referenceCents != null ? { value: model.referenceCents / 100, label: nibudReference(formatCents(model.referenceCents, { whole: true }), lang) } : undefined}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-            <Txt style="small" color={color['ink-2']}>{tr(model.axisStartNl, lang)}</Txt>
-            <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisStart, lang)}</Txt>
+            <Txt style="small" color={color['ink-2']}>{tr(model.axisEnd, lang)}</Txt>
           </View>
           {model.medianCents != null && model.referenceCents != null && (
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>

@@ -57,7 +57,7 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
   const { data: fixed } = useFixed();
   const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((edit?.kind ?? 'energie') as ContractKind)));
   const [provider, setProvider] = useState(edit?.provider ?? (demo ? 'Eneco' : ''));
-  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo ? tr('1 mrt 2027', lang) : '');
+  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo ? tr('1 Mar 2027', lang) : '');
   const [noticeDays, setNoticeDays] = useState(edit ? String(edit.noticeDays) : '30');
   const [commitmentId, setCommitmentId] = useState<number | null>(edit?.commitmentId ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
     const k = KIND_OPTIONS[kind];
     closeSheet();
     try {
-      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'nl')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
+      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'en')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.contract save failed', String(e));
@@ -130,7 +130,7 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
           )}
           {parsedEnd && (
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-              {contractReminderLine(formatDay(noticeDeadline(parsedEnd, notice), 'nl'), lang)}
+              {contractReminderLine(formatDay(noticeDeadline(parsedEnd, notice), 'en'), lang)}
             </Txt>
           )}
           {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 12 }}>{error}</Txt> : null}

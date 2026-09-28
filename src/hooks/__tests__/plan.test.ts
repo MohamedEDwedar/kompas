@@ -121,7 +121,7 @@ test('fixed cost detail (Huur, prototype/parts/4b-extra-screens.html:191-206)', 
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: true, commitments: v.commitments, series: demoAnalytics.fixedSeries, paidThisCycle: null }, 1);
   expect(m).toEqual(expect.objectContaining({
     label: 'Huur',
-    provider: 'Woningstichting',
+    provider: 'Housing association',
     meta: 'Woningstichting · maandelijks, 24e',
     amountCents: 115000,
     status: { text: 'verwacht 24 sep', tone: 'fine' },

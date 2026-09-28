@@ -58,7 +58,7 @@ test("discovery never proposes the mailbox's own address", async () => {
 test('proposed senders feed the confirm queue; confirming makes a sender active', async () => {
   const { db } = makeTestDb();
   const id = await upsertSender(db, { addressPattern: 'orders@hema.nl', displayName: 'Hema', kindHint: null, status: 'proposed', seeded: 0, sampleSubject: 'Bedankt voor je bestelling', sampleDate: '2026-09-10', messageCount: 2 }, '');
-  expect(await listQueue(db, false)).toEqual([{ id, name: 'Hema', avatarKey: 'overig', initials: 'HE', meta: "orders@hema.nl · 'Bedankt voor je bestelling' · 10 sep", ordersRead: 2 }]);
+  expect(await listQueue(db, false)).toEqual([{ id, name: 'Hema', avatarKey: 'overig', initials: 'HE', meta: "orders@hema.nl · 'Bedankt voor je bestelling' · 10 Sep", ordersRead: 2 }]);
   expect(await confirmSender(db, id)).toEqual({ parsed: 0 });
   expect((await listSenders(db, 'active')).map((s) => s.displayName)).toEqual(['Hema']);
 });

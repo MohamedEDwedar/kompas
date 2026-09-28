@@ -40,11 +40,11 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
   async function choose(outcome: 'bought' | 'dropped' | 'wait') {
     closeSheet();
     if (demo || wishId == null) {
-      return showToast(outcome === 'bought' ? t('bought-recorded-as-clothing', lang) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, '20 sep', lang));
+      return showToast(outcome === 'bought' ? t('bought-recorded-as-clothing', lang) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, '20 Sep', lang));
     }
     try {
       const next = await decide.mutateAsync({ id: wishId, outcome });
-      toast(outcome === 'bought' ? (categoryLabel ? boughtAs(categoryLabel, lang) : t('bought', lang)) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, formatDay(next ?? '', 'nl'), lang));
+      toast(outcome === 'bought' ? (categoryLabel ? boughtAs(categoryLabel, lang) : t('bought', lang)) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, formatDay(next ?? '', 'en'), lang));
     } catch (e) {
       log.error('wishlist.decide failed', String(e));
       toast(t('couldn-t-save-try-again', lang));
@@ -66,7 +66,7 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
       {demo ? (
         <>
           <Txt style="title">{wishTitle('Sneakers', 8000, lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn('6 sep', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn('6 Sep', lang)}</Txt>
           <Verdict
             word="fits"
             lines={[
@@ -79,7 +79,7 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
       ) : (
         <>
           <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wishlist', lang)}</Txt>
-          {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn(formatDay(amsterdamDay(new Date(createdAt)), 'nl'), lang)}</Txt>}
+          {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn(formatDay(amsterdamDay(new Date(createdAt)), 'en'), lang)}</Txt>}
           {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
         </>
       )}

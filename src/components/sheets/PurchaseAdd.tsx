@@ -41,7 +41,7 @@ export function PurchaseAdd() {
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     closeSheet();
     try {
-      await add.mutateAsync({ merchant: shop.trim() || t('klarna', 'nl'), amountCents, plan: PLAN_OF[plan], categoryKey: CATEGORY_OPTIONS[category] });
+      await add.mutateAsync({ merchant: shop.trim() || t('klarna', 'en'), amountCents, plan: PLAN_OF[plan], categoryKey: CATEGORY_OPTIONS[category] });
       toast(t('purchase-added', lang));
     } catch (e) {
       log.error('purchase.add failed', String(e));

@@ -22,9 +22,9 @@ import taxonomy from '@/data/seed/taxonomy.json';
 // prototype/parts/5b-extra-sheets.html:119-131 Sheet/AiTest's three misclassified rows — its own fixed
 // demo content, not derived from useAiSettings (no misclassified-rows shape there).
 const MISCLASSIFIED = [
-  { name: 'Bakkerij Van Dijk', got: 'Boodschappen', expected: 'Koffie & snacks' },
-  { name: 'Q-Park', got: 'Overig', expected: 'Vervoer' },
-  { name: 'Etos', got: 'Boodschappen', expected: 'Verzorging' },
+  { name: 'Bakkerij Van Dijk', got: 'Groceries', expected: 'Coffee & snacks' },
+  { name: 'Q-Park', got: 'Other', expected: 'Transport' },
+  { name: 'Etos', got: 'Groceries', expected: 'Personal care' },
 ];
 
 export function AiTest() {

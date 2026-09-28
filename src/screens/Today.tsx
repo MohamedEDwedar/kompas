@@ -134,7 +134,7 @@ export function Today() {
   const next = model.fixed.next;
   const nextLine = next && (
     <FigureMeta>
-      <FigureMetaText>{commitmentDue(next.label, formatDay(next.date, 'nl'), lang)}</FigureMetaText>
+      <FigureMetaText>{commitmentDue(next.label, formatDay(next.date, 'en'), lang)}</FigureMetaText>
       <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('on-track', lang) : shortfall(next.shortCents ?? 0, lang)} />
     </FigureMeta>
   );

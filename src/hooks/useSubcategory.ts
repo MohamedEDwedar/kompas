@@ -3,7 +3,7 @@ import { getDb } from '@/data/db';
 import { getGroceriesTree, getProducts, getSubcategoryExtras } from '@/data/repos/analytics';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { tr, trStored, trName } from '@/i18n';
 import { cycleRange, shareOfParentVisits, vsPreviousPeriod, median6Periods } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -54,15 +54,15 @@ export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryM
     // delta is either a formatted amount (never mirrors per language, AGENTS.md §3) or the literal "nieuw"
     // (Aardbeien has no prior-period data) — tr() only actually translates the latter (task-5-fix1.md
     // ruling R7), same as name.
-    sub: tr(sub, i.lang),
-    rangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
+    sub: trStored(sub, i.lang),
+    rangeLabel: cycleRange(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
     amountCents: row?.cents ?? 0,
     // lowercase "boodschappen" — the prototype's own mid-sentence text (4c-extra-screens.html:25 "13 %
     // van boodschappen"), distinct from the capitalised category title used elsewhere.
-    metaLabel: shareOfParentVisits(row?.pct ?? 0, 'boodschappen', extra.visits, i.lang),
+    metaLabel: shareOfParentVisits(row?.pct ?? 0, 'groceries', extra.visits, i.lang),
     deltaChip: vsPreviousPeriod(row?.delta ?? '± 0', i.lang),
     medianChip: extra.medianCents != null ? median6Periods(formatCents(extra.medianCents, { whole: true }), i.lang) : null,
-    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: tr(p.name, i.lang), delta: tr(p.delta, i.lang) })),
+    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: trStored(p.delta, i.lang) })),
   };
 }
 

@@ -20,7 +20,7 @@ export async function loadMailData(db: ReturnType<typeof getDb>, now: Date, lang
       expired: a.status !== 'connected',
       label: `${PROVIDER_NAME[a.provider]} · ${a.display}`,
       sub: a.lastSync
-        ? tr(`alleen lezen · laatste sync ${amsterdamDay(new Date(a.lastSync)) === today ? formatTime(a.lastSync) : formatDay(amsterdamDay(new Date(a.lastSync)), 'nl')}`, lang)
+        ? tr(`read-only · last sync ${amsterdamDay(new Date(a.lastSync)) === today ? formatTime(a.lastSync) : formatDay(amsterdamDay(new Date(a.lastSync)), 'en')}`, lang)
         : t('read-only-not-synced-yet', lang),
     })),
     senders: senders.filter((s) => s.status !== 'proposed').map((s) => ({ name: s.displayName, status: s.status as 'active' | 'blocked', sub: s.addressPattern })),

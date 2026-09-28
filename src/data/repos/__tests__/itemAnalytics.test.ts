@@ -55,7 +55,7 @@ test('the groceries tree: subcategories with share, delta and trend, then the sp
   expect(await getGroceriesTree(db, cycle, false)).toEqual([
     { name: 'Snacks & zoet', cents: 796, pct: 35, delta: '+ € 2,75', trend: 'up', discretionary: true },
     { name: 'Fruit', cents: 604, pct: 26, delta: '+ € 4,25', trend: 'up', discretionary: false },
-    { name: 'Zuivel & eieren', cents: 400, pct: 17, delta: 'nieuw', trend: 'up', discretionary: false },
+    { name: 'Zuivel & eieren', cents: 400, pct: 17, delta: 'new', trend: 'up', discretionary: false },
   ]);
   expect(await getWithoutReceipt(db, cycle, false)).toEqual({ cents: 500, pct: 22 });
   // The groceries screen reads both from one load of the analytics input.
@@ -67,14 +67,14 @@ test('products of a subcategory and one product in detail', async () => {
   const db = await setup();
   expect(await getProducts(db, 'fruit', false, cycle)).toEqual([{ name: 'banaan', buys: 2, cents: 604, delta: '+ € 4,25', trend: 'up' }]);
   const p = await getProduct(db, 'fruit', 'banaan', false, cycle);
-  expect(p).toMatchObject({ name: 'banaan', sub: 'Fruit', cents: 604, delta: '+ € 4,25 vs vorige periode · stijgend', kiloprijsNuCents: 201 });
+  expect(p).toMatchObject({ name: 'banaan', sub: 'Fruit', cents: 604, delta: '+ € 4,25 vs last period · rising', kiloprijsNuCents: 201 });
   expect(p.series).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.79, 6.04]);
   expect(p.pattern).toEqual([
-    ['Gekocht', '2× deze periode · meestal zaterdag'],
-    ['Per keer', '1 kg · € 2,04'],
-    ['Kiloprijs nu', '€ 2,01'],
-    ['Kiloprijs 6 periodes geleden', '—'],
-    ['Vorig jaar deze maand', '—'],
+    ['Bought', '2× this period · usually Saturday'],
+    ['Per buy', '1 kg · € 2,04'],
+    ['Price per kg now', '€ 2,01'],
+    ['Price per kg 6 periods ago', '—'],
+    ['Same month last year', '—'],
   ]);
   expect(p.stores.map((s) => [s.name, s.fraction, s.perKg])).toEqual([['Lidl', 1, '€ 2,00'], ['Albert Heijn', 0.9575, '€ 1,92']]);
   expect(p.latestItem).toMatchObject({ name: 'x', priceCents: 400 });
@@ -83,8 +83,8 @@ test('products of a subcategory and one product in detail', async () => {
 test('a product priced per litre says so', async () => {
   const db = await setup();
   const p = await getProduct(db, 'zuivel-eieren', 'halfvolle melk', false, cycle);
-  expect(p.pattern[2]).toEqual(['Literprijs nu', '€ 2,00']);
-  expect(p.pattern[3][0]).toBe('Literprijs 6 periodes geleden');
+  expect(p.pattern[2]).toEqual(['Price per litre now', '€ 2,00']);
+  expect(p.pattern[3][0]).toBe('Price per litre 6 periods ago');
 });
 
 test('movers: subcategories and products against the previous cycle, with their category', async () => {

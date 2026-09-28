@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr } from '@/i18n';
-import { INCOME_BAND_NL } from '@/i18n/compose';
+import { INCOME_BAND } from '@/i18n/compose';
 import { HOUSEHOLDS, INCOME_BANDS, type Household, type IncomeBand } from '@/data/repos/nibudProfile';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSaveNibudProfile } from '@/hooks/usePlanWrites';
@@ -54,7 +54,7 @@ export function NibudProfile({ household = 'single', band = '2000-2750' }: { hou
       </FieldShell>
       <FieldShell label={t('net-income-per-month', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {INCOME_BANDS.map((x) => <Chip key={x} variant="filter" label={tr(INCOME_BAND_NL[x], lang)} pressed={b === x} onPress={() => setB(x)} />)}
+          {INCOME_BANDS.map((x) => <Chip key={x} variant="filter" label={tr(INCOME_BAND[x], lang)} pressed={b === x} onPress={() => setB(x)} />)}
         </View>
       </FieldShell>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 16 }}>{t('source-nibud-budget-handbook-an-amount-not-given', lang)}</Txt>

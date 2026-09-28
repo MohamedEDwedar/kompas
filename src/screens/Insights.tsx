@@ -74,12 +74,12 @@ export function Insights() {
               currentColor={categoryColor('boodschappen')}
               currentColorEnd={categoryColor('boodschappen-deep')}
               median={model.trend.median}
-              medianLabel={tr(`mediaan ${formatCents(model.trend.median * 100, { whole: true })}`, lang)}
+              medianLabel={tr(`median ${formatCents(model.trend.median * 100, { whole: true })}`, lang)}
               height={96}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisStartNl, lang)}</Txt>
-              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisEndNl, lang)}</Txt>
+              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisStart, lang)}</Txt>
+              <Txt style="small" color={color['ink-2']}>{tr(model.trend.axisEnd, lang)}</Txt>
             </View>
           </Card>
         </>
@@ -101,7 +101,7 @@ export function Insights() {
               // `.barpair .amt`: 14/20 ink-2 with the spent amount bold in ink.
               <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
                 <LtrText style="meta" weight="600" color={color.ink} textStyle={{ lineHeight: 20, fontSize: 14 }}>{formatCents(b.spentCents, { whole: true })}</LtrText>
-                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 20, fontSize: 14 }}>{` ${tr(`van ${formatCents(b.limitCents, { whole: true })}`, lang)}`}</Txt>
+                <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 20, fontSize: 14 }}>{` ${tr(`of ${formatCents(b.limitCents, { whole: true })}`, lang)}`}</Txt>
               </View>
             }
           />

@@ -54,7 +54,7 @@ test('a negative free amount marks the hero negative and the banners explain why
   expect(m.hero?.negative).toBe(true);
   expect(m.hero!.safeCents).toBeLessThan(0);
   expect(m.banners.map((b) => b.tone)).toEqual(['over', 'tight']);
-  expect(m.banners[0].sub).toBe(expectedOn('24 sep', 'nl'));
+  expect(m.banners[0].sub).toBe(expectedOn('24 Sep', 'nl'));
   expect(m.banners[1].route).toBe('/settings/diagnostics');
 });
 

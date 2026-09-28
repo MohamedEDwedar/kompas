@@ -11,7 +11,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useCategories } from '@/hooks/useCategories';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { applyToEarlier, categorySaved } from '@/i18n/compose';
 import { useSetCategory } from '@/hooks/useSetCategory';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -58,7 +58,7 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
   );
 
   const groups = useMemo(() => {
-    const rows = (categories ?? []).filter((c) => !query || tr(c.label, lang).toLowerCase().includes(query.toLowerCase()));
+    const rows = (categories ?? []).filter((c) => !query || trStored(c.label, lang).toLowerCase().includes(query.toLowerCase()));
     const variable = { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') };
     // Openstaand is a liability's instalments, never a fixed cost the owner picks.
     if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== 'openstaand') }];
@@ -118,7 +118,7 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
                 accessibilityState={{ selected: c.key === selectedKey }}
                 style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 || (onSelect && group === 'variable' && gi === 0) ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
               >
-                <Txt>{tr(c.label, lang)}</Txt>
+                <Txt>{trStored(c.label, lang)}</Txt>
                 {c.key === selectedKey && <Icon name="check" color={color.brand} />}
               </Press>
             ))}

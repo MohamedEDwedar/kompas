@@ -7,7 +7,7 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { nibudAndMedian } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -50,7 +50,7 @@ export function BudgetEdit({ categoryId, label = 'Boodschappen', referenceCents 
 
   return (
     <>
-      <Txt style="title">{tr(label, lang)}</Txt>
+      <Txt style="title">{trStored(label, lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{nibudAndMedian(whole(referenceCents), whole(medianCents), lang)}</Txt>
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('limit-per-period', lang)}</Txt>

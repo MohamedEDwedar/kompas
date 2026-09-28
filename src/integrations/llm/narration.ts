@@ -11,7 +11,7 @@ import { listCategories } from '@/data/repos/transactions';
 import { cycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 import { compare, movers } from '@/engine/itemAnalytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { log } from '@/lib/log';
 import type { Lang } from '@/state/session';
 import { complete } from './openaiCompatible';
@@ -43,11 +43,11 @@ export async function narrationInput(db: Db, cycle: Cycle, previous: Cycle, lang
   const a = await loadAnalyticsInput(db, cycle);
   const rows = compare(a, a.current, a.current - 1, 'category', null).filter((r) => variable.has(r.key) && (r.aCents || r.bCents));
   const m = movers(a, a.current);
-  const mover = (r: (typeof m.up)[number]) => ({ label: tr(r.label, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
+  const mover = (r: (typeof m.up)[number]) => ({ label: trStored(r.label, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
   return {
     cycle_start: cycle.start, cycle_end: cycle.end,
     variable_cents: now.variableSpentCents, previous_variable_cents: before.variableSpentCents, delta_cents: now.variableSpentCents - before.variableSpentCents,
-    categories: rows.sort((x, y) => y.aCents - x.aCents).slice(0, 8).map((r) => ({ category: tr(r.label, lang), cents: r.aCents, previous_cents: r.bCents, delta_cents: r.deltaCents })),
+    categories: rows.sort((x, y) => y.aCents - x.aCents).slice(0, 8).map((r) => ({ category: trStored(r.label, lang), cents: r.aCents, previous_cents: r.bCents, delta_cents: r.deltaCents })),
     movers_up: m.up.slice(0, 3).map(mover),
     movers_down: m.down.slice(0, 3).map(mover),
   };

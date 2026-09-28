@@ -1,4 +1,4 @@
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import * as c from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay, rawDayMonth } from '@/lib/dates';
@@ -14,7 +14,7 @@ const eurExact = (v: unknown) => formatCents(Math.abs(Number(v ?? 0)));
 const eurShort = (v: unknown) => (Number(v ?? 0) % 100 === 0 ? eur(v) : eurExact(v));
 const str = (v: unknown) => String(v ?? '');
 const num = (v: unknown) => Number(v ?? 0);
-const dayNl = (iso: unknown) => formatDay(str(iso), 'nl');
+const dayNl = (iso: unknown) => formatDay(str(iso), 'en');
 
 // Te doen (spec §4.5): the title as the "Te doen" screen shows it (an empty one is named after the sender), the
 // appointment's Amsterdam day and time from tasks.starts_at ('YYYY-MM-DDTHH:mm').
@@ -25,14 +25,14 @@ const taskCopy = (kind: 'task_urgent' | 'appointment_soon', p: AlertPayload, lan
   const onlyDay = typeof p.dueAt === 'string' && p.dueAt.length === 10 ? p.dueAt : null; // review B5: no time known
   const body = c.fromMailOf(displayNameFor(str(p.sender)), lang);
   if (p.kind === 'appointment' && !startsAt && onlyDay) {
-    const on = `${c.weekdayOf(onlyDay, 'nl')} ${rawDayMonth(onlyDay)}`;
+    const on = `${c.weekdayOf(onlyDay, 'en')} ${rawDayMonth(onlyDay)}`;
     return { title: kind === 'appointment_soon' ? c.appointmentTomorrowDay(title, lang) : c.appointmentOnDay(on, title, lang), body, action: null };
   }
   if (p.kind !== 'appointment' || !startsAt) return { title: c.todoToday(title, lang), body, action: null };
   const day = startsAt.slice(0, 10);
   const time = startsAt.slice(11, 16);
   return {
-    title: kind === 'appointment_soon' ? c.appointmentTomorrow(title, time, lang) : c.appointmentOn(`${c.weekdayOf(day, 'nl')} ${rawDayMonth(day)}`, title, time, lang),
+    title: kind === 'appointment_soon' ? c.appointmentTomorrow(title, time, lang) : c.appointmentOn(`${c.weekdayOf(day, 'en')} ${rawDayMonth(day)}`, title, time, lang),
     body,
     action: null,
   };
@@ -54,9 +54,9 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'daily_allowance':
       return { title: c.allowanceToday(formatCents(num(p.perDayEuros) * 100, { whole: true }), lang), body: c.daysToPayday(num(p.daysLeft), !!p.fixedCovered, lang), ...none };
     case 'commitment_due':
-      return { title: c.commitmentOn(str(p.label), eur(p.amountCents), c.weekdayOf(str(p.dueDate), 'nl'), lang), body: c.balanceAfterFixed(eur(p.balanceAfterCents), lang), ...none };
+      return { title: c.commitmentOn(str(p.label), eur(p.amountCents), c.weekdayOf(str(p.dueDate), 'en'), lang), body: c.balanceAfterFixed(eur(p.balanceAfterCents), lang), ...none };
     case 'commitment_risk':
-      return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'nl'), eur(p.shortCents), lang), action: t('open', lang) };
+      return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'en'), eur(p.shortCents), lang), action: t('open', lang) };
     case 'payday_save':
       return { title: t('salary-expected-today', lang), body: c.setAsideFor(eur(p.saveCents), str(p.goal), lang), action: t('open-abn-amro', lang) };
     case 'savings_not_moved':
@@ -90,7 +90,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'bank_session_expiring':
       return { title: p.expired ? t('bank-connection-expired', lang) : c.bankExpiresIn(num(p.days), lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'receipt_needs_review':
-      return { title: c.receiptToCheck(str(p.merchant) || t('receipt', 'nl'), lang), body: t('check-the-items-and-the-total', lang), ...none };
+      return { title: c.receiptToCheck(str(p.merchant) || t('receipt', 'en'), lang), body: t('check-the-items-and-the-total', lang), ...none };
     case 'receipt_source_failing':
       return { title: c.sourceFailing(str(p.source), lang), body: t('failed-three-times-log-in-again-or-scan-the-rece', lang), ...none };
     case 'cycle_summary':
@@ -114,6 +114,6 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.isPayLater(str(p.payee), lang), body: t('if-so-its-payments-go-under-outstanding', lang), ...none };
     case 'valid_until':
     case 'decide_after':
-      return { title: tr(kind, lang), body: '', ...none };
+      return { title: trStored(kind, lang), body: '', ...none };
   }
 }
