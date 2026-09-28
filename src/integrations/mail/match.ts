@@ -1,14 +1,15 @@
 import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, commitments, liabilities, purchaseItems, purchases, transactions } from '@/data/schema';
+import { categories, commitments, liabilities, purchaseItems, purchases, settings, transactions } from '@/data/schema';
 import { raiseAlert } from '@/data/repos/alerts';
 import { removePlaceholder } from '@/data/repos/purchases';
 import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
-import { getSetting } from '@/data/repos/settings';
+import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
-import { withheldName } from '@/integrations/ai/samples';
-import { band, classify, type Band, type ChoiceAnswer } from '@/integrations/classifier';
+import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
+import { band, buildBatch, classify, type Band, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { ORDER_MATCH_TASK, ORDER_MATCH_VERSION, orderMatchQuestion } from './matchQuestions';
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
 import { addDays, daysBetween } from '@/lib/dateMath';
@@ -48,10 +49,13 @@ export function merchantSimilarity(merchant: string, names: (string | null | und
 export interface PurchaseForMatch { merchant: string; merchantKey: string; totalCents: number; purchasedAt: string }
 export interface TxCandidate { displayName: string | null; merchantKey: string; amountCents: number; bookingDate: string; descriptionRaw: string; counterpartyName: string | null }
 
+/** The amount (±1 cent) and the date (±5 days): what every candidate bank row must pass. */
+const passesFilters = (p: PurchaseForMatch, t: TxCandidate) =>
+  t.amountCents < 0 && Math.abs(-t.amountCents - p.totalCents) <= 1 && Math.abs(daysBetween(p.purchasedAt.slice(0, 10), t.bookingDate)) <= MATCH_DAYS;
+
 /** 0..1: the amount (±1 cent) and the date (±5 days) are required; then the merchant, or an intermediary. */
 export function scoreMatch(p: PurchaseForMatch, t: TxCandidate): number {
-  if (t.amountCents >= 0 || Math.abs(-t.amountCents - p.totalCents) > 1) return 0;
-  if (Math.abs(daysBetween(p.purchasedAt.slice(0, 10), t.bookingDate)) > MATCH_DAYS) return 0;
+  if (!passesFilters(p, t)) return 0;
   const m = merchantSimilarity(p.merchant, [t.displayName, t.counterpartyName, t.merchantKey]);
   if (m > 0) return m;
   if (!isIntermediary(t.counterpartyName ?? t.displayName ?? '', t.descriptionRaw)) return 0;
@@ -64,16 +68,74 @@ type PurchaseDbRow = typeof purchases.$inferSelect;
 const isPlaceholder = (p: PurchaseDbRow, t: TxRow | undefined) => !!t && t.source === 'manual' && t.dedupeHash === `purchase:${p.id}`;
 const txById = async (db: Db, id: number | null) => (id == null ? undefined : (await db.select().from(transactions).where(eq(transactions.id, id)))[0]);
 
+interface Waiting { p: PurchaseDbRow; linked: TxRow | undefined; day: string; candidates: TxRow[]; fast: boolean }
+const pairKey = (p: PurchaseDbRow, t: TxRow) => `${p.id}:${t.id}`;
+/** M1: the classifier's answer per purchase and bank row, kept so a pair is asked once. */
+const ORDER_ANSWER = 'orderMatch.answer.';
+
+/**
+ * M1 (Jev everywhere): the classifier's yes per purchase and bank row for the purchases without a same-name row (one
+ * fan-out request for all pairs not answered before; answers are kept). null without a key or when the classifier
+ * fails: today's scoring decides then.
+ */
+async function orderAnswers(db: Db, waiting: Waiting[], f?: typeof fetch): Promise<Map<string, number> | null> {
+  const asked = waiting.filter((w) => !w.fast);
+  if (!asked.length || (await engineFor(db, ORDER_MATCH_TASK)) !== 'classifier') return null;
+  const pairs = asked.flatMap((w) => w.candidates.map((t) => ({ w, t })));
+  const out = new Map<string, number>();
+  const keys = pairs.map(({ w, t }) => ORDER_ANSWER + pairKey(w.p, t));
+  for (const s of await db.select().from(settings).where(inArray(settings.key, keys))) {
+    const v = Number(s.value);
+    if (Number.isFinite(v)) out.set(s.key.slice(ORDER_ANSWER.length), v);
+  }
+  const todo = pairs.filter(({ w, t }) => !out.has(pairKey(w.p, t)));
+  if (!todo.length) return out;
+  const items = await db.select({ purchaseId: purchaseItems.purchaseId, name: purchaseItems.name }).from(purchaseItems).where(inArray(purchaseItems.purchaseId, [...new Set(todo.map(({ w }) => w.p.id))]));
+  const batch = todo.map(({ w, t }) => {
+    // A private person's name never leaves the phone: an `iban:` key's name only with a legal form.
+    const name = t.counterpartyName ?? t.displayName;
+    const payee = name && !withheldName(t.merchantKey, name) ? name : NAME_WITHHELD;
+    return {
+      w, t,
+      state: {
+        order: { shop: w.p.merchant, date: w.day, total: eur(w.p.totalCents), items: items.filter((i) => i.purchaseId === w.p.id).map((i) => i.name) },
+        payment: { payee, description: descriptionSamples(t.merchantKey, [{ descriptionRaw: t.descriptionRaw, displayName: name }])[0] ?? '', amount: eur(-t.amountCents), date: t.bookingDate },
+      },
+      questions: (path: string) => ({ [path]: orderMatchQuestion(path) }),
+    };
+  });
+  const pathOf = (_: unknown, i: number) => `m${i}`;
+  const answers: Record<string, YesNoAnswer> = {};
+  try {
+    for (const req of buildBatch(batch, pathOf)) Object.assign(answers, await classify(db, { task: ORDER_MATCH_TASK, promptVersion: ORDER_MATCH_VERSION, ...req }, { fetch: f }));
+  } catch (e) {
+    log.warn('orderMatch: jev failed', String(e).slice(0, 120));
+    return null;
+  }
+  for (const [i, { w, t }] of batch.entries()) {
+    const a = answers[pathOf(null, i)];
+    if (!a) continue;
+    out.set(pairKey(w.p, t), a.yes);
+    await setSetting(db, ORDER_ANSWER + pairKey(w.p, t), a.yes);
+  }
+  return out;
+}
+
 /**
  * Every purchase still waiting for its bank row (pending, in review, or refunded before the debit arrived) tries
  * the debits around its date; `txIds` limits the candidates to newly arrived rows. One bank row serves one
- * purchase. Returns how many merged and how many bank rows were renamed from an intermediary.
+ * purchase. A row with the shop's own name is the fast path (today's scoring). M1 (Jev everywhere): with a key, the
+ * classifier judges the other candidates — the highest yes at act merges, the best in the ask band sends a pending
+ * purchase to review; without a key, or when it fails, today's scoring (the name, else the intermediary list).
+ * Returns how many merged and how many bank rows were renamed to the shop (an intermediary's, or a payee the
+ * classifier matched that does not name the shop).
  */
-export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matched: number; upgraded: number }> {
+export async function rematchPurchases(db: Db, txIds?: number[], opts: { classifierFetch?: typeof fetch } = {}): Promise<{ matched: number; upgraded: number }> {
   const out = { matched: 0, upgraded: 0 };
   if (txIds && !txIds.length) return out;
   const open = await db.select().from(purchases).where(inArray(purchases.status, ['pending', 'needs_review', 'refunded'])).orderBy(asc(purchases.purchasedAt), asc(purchases.id));
   const used = new Set((await db.select({ id: purchases.transactionId }).from(purchases)).map((r) => r.id).filter((id): id is number => id != null));
+  const waiting: Waiting[] = [];
   for (const p of open) {
     if (p.liabilityId != null) continue; // paid through Klarna & co: no bank row carries it
     const linked = await txById(db, p.transactionId);
@@ -84,20 +146,37 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
       gte(transactions.bookingDate, addDays(day, -MATCH_DAYS)), lte(transactions.bookingDate, addDays(day, MATCH_DAYS)),
       txIds ? inArray(transactions.id, txIds) : undefined,
     ));
-    let best: { t: TxRow; score: number } | null = null;
-    for (const t of around) {
-      if (used.has(t.id)) continue;
-      const score = scoreMatch(p, t);
-      const closer = best && score === best.score && Math.abs(daysBetween(day, t.bookingDate)) < Math.abs(daysBetween(day, best.t.bookingDate));
-      if (score >= MIN_SCORE && (!best || score > best.score || closer)) best = { t, score };
+    const candidates = around.filter((t) => !used.has(t.id) && passesFilters(p, t));
+    if (candidates.length) waiting.push({ p, linked, day, candidates, fast: candidates.some((t) => scoreMatch(p, t) === 1) });
+  }
+  const jev = await orderAnswers(db, waiting, opts.classifierFetch);
+  for (const { p, linked, day, candidates, fast } of waiting) {
+    const free = candidates.filter((t) => !used.has(t.id));
+    let bank: TxRow | undefined;
+    let byJev = false;
+    if (jev && !fast) {
+      const best = free.map((t) => ({ t, yes: jev.get(pairKey(p, t)) ?? 0 })).sort((a, b) => b.yes - a.yes)[0];
+      const b = best ? band(ORDER_MATCH_TASK, best.yes) : 'ignore';
+      if (b === 'ask' && p.status === 'pending') await db.update(purchases).set({ status: 'needs_review' }).where(eq(purchases.id, p.id));
+      if (b !== 'act') continue;
+      bank = best.t;
+      byJev = true;
+    } else {
+      let best: { t: TxRow; score: number } | null = null;
+      for (const t of free) {
+        const score = scoreMatch(p, t);
+        const closer = best && score === best.score && Math.abs(daysBetween(day, t.bookingDate)) < Math.abs(daysBetween(day, best.t.bookingDate));
+        if (score >= MIN_SCORE && (!best || score > best.score || closer)) best = { t, score };
+      }
+      bank = best?.t;
     }
-    if (!best) continue;
-    const bank = best.t;
+    if (!bank) continue;
     used.add(bank.id);
     // The owner's own category on the placeholder, else the purchase's, fills a bank row nobody categorised by hand.
     const categoryId = linked?.categorySource === 'manual' ? linked.categoryId : p.categoryId;
     const patch: Partial<TxRow> = {};
-    if (isIntermediary(bank.counterpartyName ?? bank.displayName ?? '', bank.descriptionRaw)) {
+    const namesShop = merchantSimilarity(p.merchant, [bank.displayName, bank.counterpartyName, bank.merchantKey]) > 0;
+    if (isIntermediary(bank.counterpartyName ?? bank.displayName ?? '', bank.descriptionRaw) || (byJev && !namesShop)) {
       Object.assign(patch, { displayName: p.merchant, merchantKey: p.merchantKey });
       out.upgraded++;
     }

@@ -945,3 +945,18 @@ Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec �
   today's update and `commitment_amount_changed`; ask → `invoice_match_question` ("Does this invoice of € 97 belong to
   Energy?", body "In an e-mail from Vattenfall.") once per invoice and fixed cost, no amount changes until Yes; No
   keeps the pair (the invoice's merchant and that fixed cost), which is not offered again; below, or `none`, nothing.
+- **M1 · payments ↔ orders** (`orderMatch`, `orderMatch.jev@v1`, `src/integrations/mail/matchQuestions.ts`, `match.ts`
+  `rematchPurchases`). A bank row with the shop's own name stays the fast path (today's scoring). For the other
+  purchases, every debit that passes today's amount (±1 cent) and date (±5 days) filters is asked about in one fan-out
+  request ("is this bank payment the payment for this order?", yes/no; the order's shop, date, total and item names,
+  the payment's payee — withheld for a private person's —, one PII-stripped description, amount and date). The highest
+  yes at act merges (and a payee that does not name the shop takes the shop's name and key, as an intermediary's row
+  does, so a SumUp row needs no regex); the best in the ask band sends a pending purchase to the review list
+  (`needs_review`); below, nothing. Answers are kept per purchase and bank row (`orderMatch.answer.<purchase>:<row>`)
+  and never asked again. No key, or a failed call: today's scoring, the intermediary list included. No Inbox question
+  here: the review list is the existing place for an unsure order.
+- **M2 · payee type everywhere.** Winkels already keeps the classifier's payee type for every `iban:` key
+  (`payeeTypeOf`). A key typed `person` at act is left out of the leaks (a subquery in the leaks' grouped query, so no
+  extra statement) and its payments are not proposed as fixed costs (a candidate proposed earlier is withdrawn; a
+  confirmed one stays). Income from a person is still proposed. Nothing is asked for this: the stored answer is read,
+  and it keeps applying if the key is removed later, like Winkels' own store verdicts.

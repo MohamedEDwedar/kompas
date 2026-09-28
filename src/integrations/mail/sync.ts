@@ -428,7 +428,7 @@ export async function runMailStep(db: Db, now: Date, opts: { force?: boolean } &
       await db.insert(syncRuns).values({ job: `mail:${a.id}`, startedAt, finishedAt: new Date().toISOString(), status: 'error', inserted: 0, skipped: 0, error: String(e).slice(0, 200) });
     }
   }
-  const { matched } = await rematchPurchases(db);
+  const { matched } = await rematchPurchases(db, undefined, { classifierFetch: opts.triageFetch });
   const stale = await flagStalePurchases(db, now);
   return { stored, matched, stale, tasks };
 }
@@ -444,6 +444,6 @@ export async function readSender(db: Db, senderId: number, now: Date, deps: Mail
       log.warn('mail read sender failed', String(e).slice(0, 120));
     }
   }
-  if (stored) await rematchPurchases(db);
+  if (stored) await rematchPurchases(db, undefined, { classifierFetch: deps.triageFetch });
   return stored;
 }
