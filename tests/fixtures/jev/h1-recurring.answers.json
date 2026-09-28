@@ -1,0 +1,181 @@
+{
+  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "model": "jev-1.13.0",
+  "answers": {
+    "c0": {
+      "type": "choice",
+      "choice": "subscription",
+      "confidence": 0.96,
+      "probabilities": {
+        "subscription": 0.98,
+        "membership": 0.02
+      }
+    },
+    "c1": {
+      "type": "choice",
+      "choice": "utility_telecom",
+      "confidence": 0.93,
+      "probabilities": {
+        "utility_telecom": 0.965,
+        "other": 0.035
+      }
+    },
+    "c2": {
+      "type": "choice",
+      "choice": "transfer_to_person",
+      "confidence": 0.88,
+      "probabilities": {
+        "transfer_to_person": 0.94,
+        "regular_shopping": 0.06
+      }
+    },
+    "c3": {
+      "type": "choice",
+      "choice": "savings_transfer",
+      "confidence": 0.91,
+      "probabilities": {
+        "savings_transfer": 0.955,
+        "transfer_to_person": 0.045
+      }
+    },
+    "c4": {
+      "type": "choice",
+      "choice": "regular_shopping",
+      "confidence": 0.72,
+      "probabilities": {
+        "regular_shopping": 0.86,
+        "subscription": 0.14
+      }
+    },
+    "c5": {
+      "type": "choice",
+      "choice": "insurance",
+      "confidence": 0.95,
+      "probabilities": {
+        "insurance": 0.975,
+        "other": 0.025
+      }
+    },
+    "c6": {
+      "type": "choice",
+      "choice": "housing",
+      "confidence": 0.9,
+      "probabilities": {
+        "housing": 0.95,
+        "other": 0.05
+      }
+    },
+    "c7": {
+      "type": "choice",
+      "choice": "loan_or_pay_later",
+      "confidence": 0.86,
+      "probabilities": {
+        "loan_or_pay_later": 0.93,
+        "other": 0.07
+      }
+    },
+    "c8": {
+      "type": "choice",
+      "choice": "loan_or_pay_later",
+      "confidence": 0.83,
+      "probabilities": {
+        "loan_or_pay_later": 0.915,
+        "regular_shopping": 0.085
+      }
+    },
+    "c9": {
+      "type": "choice",
+      "choice": "tax_or_levy",
+      "confidence": 0.89,
+      "probabilities": {
+        "tax_or_levy": 0.945,
+        "utility_telecom": 0.055
+      }
+    },
+    "c10": {
+      "type": "choice",
+      "choice": "subscription",
+      "confidence": 0.64,
+      "probabilities": {
+        "subscription": 0.82,
+        "membership": 0.18
+      }
+    },
+    "c11": {
+      "type": "choice",
+      "choice": "salary",
+      "confidence": 0.97,
+      "probabilities": {
+        "salary": 0.985,
+        "other": 0.015
+      }
+    },
+    "c12": {
+      "type": "choice",
+      "choice": "holiday_pay",
+      "confidence": 0.84,
+      "probabilities": {
+        "holiday_pay": 0.92,
+        "salary": 0.08
+      }
+    },
+    "c13": {
+      "type": "choice",
+      "choice": "thirteenth_month",
+      "confidence": 0.58,
+      "probabilities": {
+        "thirteenth_month": 0.79,
+        "salary": 0.21
+      }
+    },
+    "c14": {
+      "type": "choice",
+      "choice": "benefit_or_allowance",
+      "confidence": 0.92,
+      "probabilities": {
+        "benefit_or_allowance": 0.96,
+        "other": 0.04
+      }
+    },
+    "c15": {
+      "type": "choice",
+      "choice": "transfer_to_person",
+      "confidence": 0.41,
+      "probabilities": {
+        "transfer_to_person": 0.705,
+        "other": 0.295
+      }
+    },
+    "c16": {
+      "type": "choice",
+      "choice": "other",
+      "confidence": 0.35,
+      "probabilities": {
+        "other": 0.675,
+        "transfer_to_person": 0.325
+      }
+    },
+    "c17": {
+      "type": "choice",
+      "choice": "utility_telecom",
+      "confidence": 0.81,
+      "probabilities": {
+        "utility_telecom": 0.905,
+        "subscription": 0.095
+      }
+    },
+    "c18": {
+      "type": "choice",
+      "choice": "regular_shopping",
+      "confidence": 0.82,
+      "probabilities": {
+        "regular_shopping": 0.91,
+        "loan_or_pay_later": 0.09
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 4210,
+    "output_tokens": 0
+  }
+}

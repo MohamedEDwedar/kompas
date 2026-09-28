@@ -1,0 +1,17 @@
+{
+  "_note": "H3 (spec §2): which known product a receipt line is, labelled by hand. Made up but realistic; no real personal data. The state is the line name, store, price in euros and the receipt's other line names; the options are the products already known in the line's subcategory plus `new`.",
+  "name": "h3-products",
+  "task": "productPick",
+  "cases": [
+    { "id": "c0", "expected": "halfvolle melk", "options": ["halfvolle melk", "volle melk", "magere yoghurt", "jong belegen kaas", "new"], "state": { "line": "BIO HV MELK", "store": "Lidl", "price": 1.29, "subcategory": "Zuivel & eieren", "otherLines": ["BANANEN", "VOLKORENBROOD", "PINDAKAAS"] } },
+    { "id": "c1", "expected": "volle melk", "options": ["halfvolle melk", "volle melk", "magere yoghurt", "jong belegen kaas", "new"], "state": { "line": "AH VOLLE MELK 1L", "store": "Albert Heijn", "price": 1.35, "subcategory": "Zuivel & eieren", "otherLines": ["AH HAGELSLAG", "KIPFILET 600G"] } },
+    { "id": "c2", "expected": "jong belegen kaas", "options": ["halfvolle melk", "volle melk", "magere yoghurt", "jong belegen kaas", "new"], "state": { "line": "GOUDA JONG BEL 48+", "store": "Jumbo", "price": 5.49, "subcategory": "Zuivel & eieren", "otherLines": ["BOLLETJES 6ST"] } },
+    { "id": "c3", "expected": "new", "options": ["halfvolle melk", "volle melk", "magere yoghurt", "jong belegen kaas", "new"], "state": { "line": "KARNEMELK 1L", "store": "Lidl", "price": 0.99, "subcategory": "Zuivel & eieren", "otherLines": ["BANANEN"] } },
+    { "id": "c4", "expected": "banaan", "options": ["banaan", "appel", "mandarijnen", "new"], "state": { "line": "BANANEN", "store": "Lidl", "price": 2.1, "subcategory": "Fruit", "otherLines": ["BIO HV MELK"] } },
+    { "id": "c5", "expected": "appel", "options": ["banaan", "appel", "mandarijnen", "new"], "state": { "line": "PINK LADY 4ST", "store": "Albert Heijn", "price": 2.99, "subcategory": "Fruit", "otherLines": ["AH VOLLE MELK 1L"] } },
+    { "id": "c6", "expected": "new", "options": ["banaan", "appel", "mandarijnen", "new"], "state": { "line": "HANDSINAAS 2KG", "store": "Jumbo", "price": 3.49, "subcategory": "Fruit", "otherLines": ["GOUDA JONG BEL 48+"] } },
+    { "id": "c7", "expected": "paprika chips", "options": ["paprika chips", "naturel chips", "stroopwafels", "new"], "state": { "line": "CHIPS PAPRIKA 225G", "store": "Lidl", "price": 1.15, "subcategory": "Snacks & zoet", "otherLines": ["COLA ZERO 1,5L"] } },
+    { "id": "c8", "expected": "naturel chips", "options": ["paprika chips", "naturel chips", "stroopwafels", "new"], "state": { "line": "LAYS NATUREL", "store": "Jumbo", "price": 2.29, "subcategory": "Snacks & zoet", "otherLines": ["BOLLETJES 6ST"] } },
+    { "id": "c9", "expected": "cola", "options": ["cola", "sinaasappelsap", "koffiebonen", "new"], "state": { "line": "COLA ZERO 1,5L", "store": "Lidl", "price": 1.89, "subcategory": "Frisdrank & koffie", "otherLines": ["CHIPS PAPRIKA 225G"] } }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "model": "jev-1.13.0",
+  "answers": {
+    "c0": {
+      "type": "choice",
+      "choice": "halfvolle melk",
+      "confidence": 0.91,
+      "probabilities": {
+        "halfvolle melk": 0.955,
+        "volle melk": 0.045
+      }
+    },
+    "c1": {
+      "type": "choice",
+      "choice": "volle melk",
+      "confidence": 0.94,
+      "probabilities": {
+        "volle melk": 0.97,
+        "halfvolle melk": 0.03
+      }
+    },
+    "c2": {
+      "type": "choice",
+      "choice": "jong belegen kaas",
+      "confidence": 0.87,
+      "probabilities": {
+        "jong belegen kaas": 0.935,
+        "new": 0.065
+      }
+    },
+    "c3": {
+      "type": "choice",
+      "choice": "new",
+      "confidence": 0.77,
+      "probabilities": {
+        "new": 0.885,
+        "halfvolle melk": 0.115
+      }
+    },
+    "c4": {
+      "type": "choice",
+      "choice": "banaan",
+      "confidence": 0.97,
+      "probabilities": {
+        "banaan": 0.985,
+        "new": 0.015
+      }
+    },
+    "c5": {
+      "type": "choice",
+      "choice": "appel",
+      "confidence": 0.62,
+      "probabilities": {
+        "appel": 0.81,
+        "new": 0.19
+      }
+    },
+    "c6": {
+      "type": "choice",
+      "choice": "mandarijnen",
+      "confidence": 0.55,
+      "probabilities": {
+        "mandarijnen": 0.775,
+        "new": 0.225
+      }
+    },
+    "c7": {
+      "type": "choice",
+      "choice": "paprika chips",
+      "confidence": 0.93,
+      "probabilities": {
+        "paprika chips": 0.965,
+        "naturel chips": 0.035
+      }
+    },
+    "c8": {
+      "type": "choice",
+      "choice": "paprika chips",
+      "confidence": 0.45,
+      "probabilities": {
+        "paprika chips": 0.725,
+        "naturel chips": 0.275
+      }
+    },
+    "c9": {
+      "type": "choice",
+      "choice": "cola",
+      "confidence": 0.9,
+      "probabilities": {
+        "cola": 0.95,
+        "new": 0.05
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 1630,
+    "output_tokens": 0
+  }
+}

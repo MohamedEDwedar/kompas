@@ -1,0 +1,64 @@
+{
+  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "model": "jev-1.13.0",
+  "answers": {
+    "c0": {
+      "type": "choice",
+      "choice": "f1",
+      "confidence": 0.6,
+      "probabilities": {
+        "f1": 0.8,
+        "none": 0.2
+      }
+    },
+    "c1": {
+      "type": "choice",
+      "choice": "f2",
+      "confidence": 0.92,
+      "probabilities": {
+        "f2": 0.96,
+        "none": 0.04
+      }
+    },
+    "c2": {
+      "type": "choice",
+      "choice": "none",
+      "confidence": 0.95,
+      "probabilities": {
+        "none": 0.975,
+        "f1": 0.025
+      }
+    },
+    "c3": {
+      "type": "choice",
+      "choice": "f3",
+      "confidence": 0.97,
+      "probabilities": {
+        "f3": 0.985,
+        "none": 0.015
+      }
+    },
+    "c4": {
+      "type": "choice",
+      "choice": "f1",
+      "confidence": 0.81,
+      "probabilities": {
+        "f1": 0.905,
+        "none": 0.095
+      }
+    },
+    "c5": {
+      "type": "choice",
+      "choice": "f1",
+      "confidence": 0.52,
+      "probabilities": {
+        "f1": 0.76,
+        "none": 0.24
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 2480,
+    "output_tokens": 0
+  }
+}

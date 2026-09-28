@@ -1,0 +1,17 @@
+{
+  "_note": "M3 (spec §3): how an order mail says it was paid, labelled by hand. Made up but realistic; no real personal data. The state is the redacted order mail (sender, subject, a short text).",
+  "name": "m3-payment-method",
+  "task": "paymentMethod",
+  "options": ["ideal", "card", "paypal", "klarna", "riverty", "in3", "giftcard", "unknown", "pay_later_30", "pay_in_3", "financing", "none"],
+  "cases": [
+    { "id": "c0", "expected": "ideal", "state": { "mail": { "from": "bol.com <bestelling@bol.com>", "subject": "Bedankt voor je bestelling", "text": "Bestelnummer 1027443188. Betaalmethode: iDEAL. Totaal € 34,99." } } },
+    { "id": "c1", "expected": "klarna", "state": { "mail": { "from": "Zalando <info@zalando.nl>", "subject": "Je bestelling is bevestigd", "text": "Je betaalt achteraf met Klarna. Je hebt 30 dagen om te betalen. Totaal € 89,95." } } },
+    { "id": "c2", "expected": "card", "state": { "mail": { "from": "Coolblue <bestelling@coolblue.nl>", "subject": "Orderbevestiging", "text": "Betaald met Visa eindigend op [kaart]. Totaal € 42,10." } } },
+    { "id": "c3", "expected": "in3", "state": { "mail": { "from": "MediaMarkt <noreply@mediamarkt.nl>", "subject": "Je bestelling", "text": "Je betaalt in 3 termijnen met in3, zonder rente. Eerste termijn € 133,00." } } },
+    { "id": "c4", "expected": "riverty", "state": { "mail": { "from": "Wehkamp <service@wehkamp.nl>", "subject": "Bestelbevestiging", "text": "Achteraf betalen via Riverty. Je ontvangt de betaalinstructies per e-mail." } } },
+    { "id": "c5", "expected": "giftcard", "state": { "mail": { "from": "Bijenkorf <online@debijenkorf.nl>", "subject": "Je bestelling", "text": "Betaald met cadeaukaart. Resterend saldo € 5,00." } } },
+    { "id": "c6", "expected": "paypal", "state": { "mail": { "from": "IKEA <noreply@ikea.nl>", "subject": "Orderbevestiging", "text": "Betaalmethode: PayPal. Totaal € 129,00." } } },
+    { "id": "c7", "expected": "financing", "state": { "mail": { "from": "Wehkamp <service@wehkamp.nl>", "subject": "Je bestelling", "text": "Je betaalt gespreid via je Wehkamp-krediet; de termijnen staan op je maandoverzicht." } } },
+    { "id": "c8", "expected": "unknown", "state": { "mail": { "from": "Thuisbezorgd <noreply@thuisbezorgd.nl>", "subject": "Je bestelling is onderweg", "text": "Je bestelling bij Pizzeria Roma wordt om 18:45 bezorgd." } } }
+  ]
+}
