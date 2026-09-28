@@ -53,7 +53,8 @@ function toRaw(kind: 'commitment' | 'income', id: number, name: string, category
     id, kind, name, categoryKey, amountCents, cadence,
     seenCount: d.seen ?? 0,
     lastSeenIso,
-    sure: d.sure === true || (d.confidence ?? 0) >= 0.8,
+    // The stored flag decides (H1: false at a high formula confidence when Jev is unsure of the kind).
+    sure: typeof d.sure === 'boolean' ? d.sure : (d.confidence ?? 0) >= 0.8,
     day: day ?? (lastSeenIso ? Number(lastSeenIso.slice(8, 10)) : 1),
     month,
     role: d.role ?? null,

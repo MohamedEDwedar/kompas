@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
+import { generate, ModelError, system, user as userMessage } from '@/integrations/model';
 import { cutAtWord, MAIL_TASK_PROMPT, MailTaskSchema, SUMMARY_MAX, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { addDays } from '@/lib/dateMath';
 import { log } from '@/lib/log';
@@ -58,14 +58,14 @@ export async function extractTask(db: Db, h: { from: string; subject: string; re
   const user = [`FROM: ${senderDomain(h.from)}`, `SUBJECT: ${masked.text.slice(0, cut)}`, `RECEIVED: ${received.label}`, '', masked.text.slice(cut + 1).slice(0, MAX_TEXT)].join('\n');
   let t: ExtractedTask;
   try {
-    const r = await complete(db, 'mailTask', [{ role: 'system', content: MAIL_TASK_PROMPT.system }, { role: 'user', content: user }], {
-      json: true, schema: MailTaskSchema, promptVersion: MAIL_TASK_PROMPT.version, maxTokens: 400, fetchImpl: opts.fetchImpl,
-    });
+    const r = await generate(db, {
+      task: 'mailTask', promptVersion: MAIL_TASK_PROMPT.version, messages: [system(MAIL_TASK_PROMPT.system), userMessage(user)], output: { json: MailTaskSchema }, maxTokens: 400,
+    }, { fetchImpl: opts.fetchImpl });
     const back = (v: string | null) => (v === null ? null : masked.restore(v) || null);
     t = { ...r.data, title: cutAtWord(masked.restore(r.data.title), TITLE_MAX), summary: r.data.summary === null ? null : cutAtWord(masked.restore(r.data.summary), SUMMARY_MAX), place: back(r.data.place), action: back(r.data.action) };
   } catch (e) {
-    if (e instanceof LlmError && e.code === 'not-configured') return null;
-    log.warn('mail task extraction failed', { code: e instanceof LlmError ? e.code : 'error', error: String(e).slice(0, 120) });
+    if (e instanceof ModelError && e.code === 'not-configured') return null;
+    log.warn('mail task extraction failed', { code: e instanceof ModelError ? e.code : 'error', error: String(e).slice(0, 120) });
     return null;
   }
 

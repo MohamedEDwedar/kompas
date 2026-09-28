@@ -1,9 +1,9 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { getTaskConfig, setTaskConfig } from '@/integrations/llm/settings';
-import { engineFor, JEV_TASKS, visionReady } from '../route';
+import { getTaskConfig, setTaskConfig } from '@/integrations/model';
+import { engineFor, CLASSIFIER_TASKS, visionReady } from '../route';
 
-// Task 4b: two AI choices. Classification tasks go to TypeSafe Jev when a key is set; everything else (and a
+// Task 4b: two AI choices. Classification tasks go to the classifier (TypeSafe Jev) when its key is set; everything else (and a
 // classification task without a key, when it has a model prompt) goes to the owner's model; else rules.
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => mockKeys.get(id) ?? null }));
@@ -14,21 +14,21 @@ const WITH_PROMPT = ['mailClassify', 'categorise', 'itemKinds'];
 
 beforeEach(() => mockKeys.clear());
 
-test('every JEV_TASKS entry goes to jev with a TypeSafe key', async () => {
+test('every CLASSIFIER_TASKS entry goes to the classifier with its key (keystore name typesafe)', async () => {
   const { db } = makeTestDb();
   mockKeys.set('typesafe', 'ts-key');
   await setTaskConfig(db, 'default', DEEPSEEK);
-  for (const task of JEV_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, 'jev']);
+  for (const task of CLASSIFIER_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, 'classifier']);
 });
 
 test('without a key: model when configured and the task has a model prompt, else rules', async () => {
   const { db } = makeTestDb();
-  for (const task of JEV_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, 'rules']);
+  for (const task of CLASSIFIER_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, 'rules']);
   await setTaskConfig(db, 'default', DEEPSEEK);
-  for (const task of JEV_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, WITH_PROMPT.includes(task) ? 'model' : 'rules']);
+  for (const task of CLASSIFIER_TASKS) expect([task, await engineFor(db, task)]).toEqual([task, WITH_PROMPT.includes(task) ? 'model' : 'rules']);
 });
 
-test('a key Jev refused counts as no key', async () => {
+test('a key the classifier refused counts as no key', async () => {
   const { db } = makeTestDb();
   mockKeys.set('typesafe', 'ts-key');
   await setSetting(db, 'mailTriage.keyRefused', true);

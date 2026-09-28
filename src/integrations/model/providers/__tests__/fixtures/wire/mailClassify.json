@@ -1,0 +1,34 @@
+{
+  "requests": [
+    {
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer sk-wire"
+      },
+      "body": "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"system\",\"content\":\"You classify Dutch and English e-mails from web shops, payment providers and subscription services.\\nAnswer with one class from this closed set: purchase | receipt | bnpl | invoice | refund | shipping | marketing | other.\\n- purchase: an order confirmation (\\\"order confirmed\\\", \\\"bestelbevestiging\\\", \\\"je bestelling\\\").\\n- receipt: a payment confirmation without an order (\\\"betaalverzoek\\\", \\\"Tikkie\\\", \\\"iDEAL betaling geslaagd\\\").\\n- bnpl: Klarna, Riverty or in3 payment plans and reminders, unless it is marketing.\\n- invoice: a bill or monthly statement from a subscription (\\\"factuur\\\", \\\"invoice\\\", \\\"je maandoverzicht\\\").\\n- refund: money returned (\\\"terugbetaling\\\", \\\"refund\\\", \\\"geld teruggestort\\\").\\n- shipping: parcel updates (\\\"verzonden\\\", \\\"onderweg\\\", \\\"bezorgd\\\").\\n- marketing: newsletters, offers and discounts.\\n- other: anything else.\\nReturn JSON: {\\\"class\\\": \\\"<one class>\\\"}.\"},{\"role\":\"user\",\"content\":\"{\\\"from\\\":\\\"[email]\\\",\\\"subject\\\":\\\"Uw aankoop\\\",\\\"text\\\":\\\"Bedankt voor uw aankoop van € 12,50. Groet, Jan\\\"}\\nReturn only JSON. No prose, no markdown fences.\"}],\"temperature\":0,\"top_p\":1,\"max_tokens\":50,\"response_format\":{\"type\":\"json_object\"}}"
+    },
+    {
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer sk-wire"
+      },
+      "body": "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"system\",\"content\":\"You classify Dutch and English e-mails from web shops, payment providers and subscription services.\\nAnswer with one class from this closed set: purchase | receipt | bnpl | invoice | refund | shipping | marketing | other.\\n- purchase: an order confirmation (\\\"order confirmed\\\", \\\"bestelbevestiging\\\", \\\"je bestelling\\\").\\n- receipt: a payment confirmation without an order (\\\"betaalverzoek\\\", \\\"Tikkie\\\", \\\"iDEAL betaling geslaagd\\\").\\n- bnpl: Klarna, Riverty or in3 payment plans and reminders, unless it is marketing.\\n- invoice: a bill or monthly statement from a subscription (\\\"factuur\\\", \\\"invoice\\\", \\\"je maandoverzicht\\\").\\n- refund: money returned (\\\"terugbetaling\\\", \\\"refund\\\", \\\"geld teruggestort\\\").\\n- shipping: parcel updates (\\\"verzonden\\\", \\\"onderweg\\\", \\\"bezorgd\\\").\\n- marketing: newsletters, offers and discounts.\\n- other: anything else.\\nReturn JSON: {\\\"class\\\": \\\"<one class>\\\"}.\"},{\"role\":\"user\",\"content\":\"{\\\"from\\\":\\\"[email]\\\",\\\"subject\\\":\\\"Uw aankoop\\\",\\\"text\\\":\\\"Bedankt voor uw aankoop van € 12,50. Groet, Jan\\\"}\\nReturn only JSON. No prose, no markdown fences.\"},{\"role\":\"assistant\",\"content\":\"{\\\"class\\\": \\\"nope\\\"}\"},{\"role\":\"user\",\"content\":\"Your previous output failed: schema: [\\n  {\\n    \\\"code\\\": \\\"invalid_value\\\",\\n    \\\"values\\\": [\\n      \\\"purchase\\\",\\n      \\\"receipt\\\",\\n      \\\"bnpl\\\",\\n      \\\"invoice\\\",\\n      \\\"refund\\\",\\n      \\\"shipping\\\",\\n      \\\"marketing\\\",\\n      \\\"other\\\"\\n    ],\\n    \\\"path. Return corrected JSON only.\"}],\"temperature\":0,\"top_p\":1,\"max_tokens\":50,\"response_format\":{\"type\":\"json_object\"}}"
+    }
+  ],
+  "llmCalls": [
+    {
+      "task": "mailClassify",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "promptVersion": "mailClassify@v1",
+      "inputTokens": 102,
+      "outputTokens": 12,
+      "ok": 1,
+      "error": null
+    }
+  ]
+}

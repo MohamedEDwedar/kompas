@@ -1,41 +1,43 @@
 import { eq } from 'drizzle-orm';
 import { decidePair, pairDecision, recordVariant, removeAlias, resolveStore, setAlias } from '@/data/repos/stores';
 import { llmCalls, merchantRules, transactions } from '@/data/schema';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { bandsFor } from '@/integrations/classifier';
+import { failingClassifierFetch } from '@/integrations/classifier/testing';
+import { classifierFetch, type Pick, type Sent } from '@/test-utils/classifierFetch';
 import { CYCLE, NOW, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { log } from '@/lib/log';
 import { listStores, storeDetail } from '../queries';
 import { answerSuggestion, candidatePairs, pendingSuggestions, refineStores } from '../storeAi';
-import { STORE_BANDS } from '../storeQuestions';
+import { PAYEE_TYPE_TASK, STORE_LABEL_TASK, STORE_MATCH_TASK, STORE_NAME_TASK } from '../storeQuestions';
 
 let mockKey: string | null = 'ts-key';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async (id: string) => (id === 'typesafe' ? mockKey : null)) }));
 beforeEach(() => { mockKey = 'ts-key'; });
 
-// Winkels Task 5 (stores spec §2.5.1, .2, .5, .6): Jev for name matching, payee type, best name and best label.
+// Winkels Task 5 (stores spec §2.5.1, .2, .5, .6): the classifier for name matching, payee type, best name and best label.
 // Code owns the flow; the bands decide; the owner's choices always win; nothing but names, categories, dates,
 // amounts and item kinds leaves the phone.
 
 type Answers = { match?: number; type?: [string, number]; name?: [string, number]; label?: [string, number] };
-/** Jev's fake answers: every match Noul, payee-type, name and label Choice gets the given value. */
-function jev(a: Answers, sent: any[]): typeof fetch {
+/** The classifier's fake answers (neutral): every match yes/no, payee-type, name and label Choice gets the given value. */
+function jev(a: Answers, sent: Sent[]): typeof fetch {
   const pick: Pick = (id, q) => {
-    if (id.startsWith('match_')) return { noul: a.match ?? 0.1 };
+    if (id.startsWith('match_')) return { yes: a.match ?? 0.1 };
     if (id.startsWith('type_')) return a.type ? { choice: a.type[0], confidence: a.type[1] } : { choice: 'shop', confidence: 0.3 };
     if (id.startsWith('name_')) {
       if (!a.name) return { choice: 'none', confidence: 0.3 };
-      const opt = Object.entries(q.criteria ?? {}).find(([, v]) => v === a.name![0])?.[0] ?? 'none';
+      const opt = (q.kind === 'choice' ? Object.entries(q.options).find(([, v]) => v === a.name![0])?.[0] : undefined) ?? 'none';
       return { choice: opt, confidence: a.name[1] };
     }
     if (id.startsWith('label_')) return a.label ? { choice: a.label[0], confidence: a.label[1] } : { choice: 'unknown', confidence: 0.3 };
     return undefined;
   };
-  return jevFetch(pick, sent);
+  return classifierFetch(pick, sent);
 }
 const questionsOf = (sent: any[], prefix: string) => sent.flatMap((b) => Object.keys(b.questions).filter((k) => k.startsWith(prefix)));
 
 test('bands come from config: act at 0.80, ask from 0.50', () => {
-  expect(STORE_BANDS).toEqual({ act: 0.8, ask: 0.5 });
+  for (const task of [STORE_MATCH_TASK, PAYEE_TYPE_TASK, STORE_NAME_TASK, STORE_LABEL_TASK]) expect(bandsFor(task)).toEqual({ act: 0.8, ask: 0.5 });
 });
 
 describe('candidatePairs', () => {
@@ -285,8 +287,8 @@ describe('best name', () => {
     await refineStores(db, NOW, { fetch: jev({}, third) });
     expect(questionsOf(third, 'name_')).toHaveLength(1);
     const q = third.find((b) => Object.keys(b.questions).some((k) => k.startsWith('name_')));
-    expect(Object.values(q.questions)[0]).toMatchObject({ type: 'choice' });
-    expect(Object.values((Object.values(q.questions)[0] as any).criteria)).toEqual(expect.arrayContaining(['Lidl', 'LIDL VEGHEL', 'Lidl Veghel', 'Lidl Plus']));
+    expect(Object.values(q.questions)[0]).toMatchObject({ kind: 'choice' });
+    expect(Object.values((Object.values(q.questions)[0] as any).options)).toEqual(expect.arrayContaining(['Lidl', 'LIDL VEGHEL', 'Lidl Veghel', 'Lidl Plus']));
   });
 });
 
@@ -368,12 +370,11 @@ test('no key: no call and no change', async () => {
 
 test('a refused key is marked and nothing changes; 429 changes nothing and logs', async () => {
   const { db } = await shops();
-  const status = (code: number) => (async () => ({ ok: false, status: code, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => ({ error: { message: 'x' } }) })) as unknown as typeof fetch;
   const warn = jest.spyOn(log, 'warn');
-  expect(await refineStores(db, NOW, { fetch: status(429) })).toEqual({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 });
+  expect(await refineStores(db, NOW, { fetch: failingClassifierFetch('rateLimited') })).toEqual({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 });
   expect(warn.mock.calls.some((c) => String(c[0]).startsWith('stores:'))).toBe(true);
   expect(await db.select().from(merchantRules).where(eq(merchantRules.promptVersion, 'storeName@v1'))).toEqual([]);
-  await refineStores(db, NOW, { fetch: status(401) });
+  await refineStores(db, NOW, { fetch: failingClassifierFetch('auth') });
   const { getSetting } = require('@/data/repos/settings');
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
   warn.mockRestore();

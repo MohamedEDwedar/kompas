@@ -7,10 +7,11 @@ import { nameNorm } from '@/normalise/item';
 import { getSetting } from '@/data/repos/settings';
 import { SUBCATEGORIES } from '@/data/seed/subcategories';
 import { categories, llmCalls, merchantRules, receiptItems, receipts, transactions } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants, categoriseWithModel } from '@/integrations/llm/tasks/categorise';
 import { classifyItems } from '@/integrations/receipts/classify';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
+import { failingClassifierFetch, fakeClassifierFetch, type FakeOutcome } from '@/integrations/classifier/testing';
 import { ITEM_OPTIONS, NAME_WITHHELD } from '../classifyQuestions';
 import type { Db } from '@/data/db';
 
@@ -41,18 +42,18 @@ describe('category bands', () => {
   ] as const)('confidence %s → category %s, review %s (no model set up)', async (confidence, key, review) => {
     const db = await bankDb([KAPSALON]);
     const sent: any[] = [];
-    const r = await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: jevFetch(category({ 'Kapsalon Zuid': { choice: 'verzorging', confidence } }), sent) });
+    const r = await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: classifierFetch(category({ 'Kapsalon Zuid': { choice: 'verzorging', confidence } }), sent) });
     expect(r).toEqual({ rulesCreated: key ? 1 : 0, needsReview: review, skipped: null });
     const [tx] = await db.select().from(transactions);
     expect([tx.categoryId, tx.needsReview]).toEqual([key ? await catId(db, key) : null, review]);
     const rules = await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, KAPSALON.key));
-    expect(rules.map((x) => [x.source, x.promptVersion, x.confidence, x.displayName])).toEqual(key ? [['llm', 'categorise.jev@v2', confidence, 'Kapsalon Zuid']] : []);
-    if (key) expect(tx).toMatchObject({ categorySource: 'llm', promptVersion: 'categorise.jev@v2' });
+    expect(rules.map((x) => [x.source, x.promptVersion, x.confidence, x.displayName])).toEqual(key ? [['llm', 'categorise.jev@v3', confidence, 'Kapsalon Zuid']] : []);
+    if (key) expect(tx).toMatchObject({ categorySource: 'llm', promptVersion: 'categorise.jev@v3' });
   });
 
   test('"unknown" at any confidence is never applied', async () => {
     const db = await bankDb([KAPSALON]);
-    const r = await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: jevFetch(category({ 'Kapsalon Zuid': { choice: 'unknown', confidence: 0.95 } }), []) });
+    const r = await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: classifierFetch(category({ 'Kapsalon Zuid': { choice: 'unknown', confidence: 0.95 } }), []) });
     expect(r).toEqual({ rulesCreated: 0, needsReview: 1, skipped: null });
     expect((await db.select().from(transactions))[0].categoryId).toBeNull();
   });
@@ -63,32 +64,32 @@ describe('category bands', () => {
     const modelBodies: any[] = [];
     const model = (body: any) => { modelBodies.push(body); return [{ merchant_key: 'name:ALBERTO', display_name: 'Alberto', category: 'Eating out', subcategory: null, confidence: 0.9 }]; };
     const pick = category({ 'Kapsalon Zuid': { choice: 'verzorging', confidence: 0.92 }, Alberto: { choice: 'overig', confidence: 0.3 } });
-    const r = await categoriseMerchants(db, [KAPSALON.key, 'name:ALBERTO'], { fetchImpl: jevFetch(pick, [], model) });
+    const r = await categoriseMerchants(db, [KAPSALON.key, 'name:ALBERTO'], { fetchImpl: classifierFetch(pick, [], model) });
     expect(r).toEqual({ rulesCreated: 2, needsReview: 0, skipped: null });
     expect(modelBodies).toHaveLength(1);
     expect(JSON.stringify(modelBodies[0].messages)).toContain('name:ALBERTO');
     expect(JSON.stringify(modelBodies[0].messages)).not.toContain('KAPSALON');
     const rules = await db.select().from(merchantRules);
-    expect(rules.find((x) => x.merchantKey === 'name:ALBERTO')).toMatchObject({ promptVersion: 'categorise@v2', categoryId: await catId(db, 'uiteten') });
-    expect(rules.find((x) => x.merchantKey === KAPSALON.key)).toMatchObject({ promptVersion: 'categorise.jev@v2' });
+    expect(rules.find((x) => x.merchantKey === 'name:ALBERTO')).toMatchObject({ promptVersion: 'categorise@v3', categoryId: await catId(db, 'uiteten') });
+    expect(rules.find((x) => x.merchantKey === KAPSALON.key)).toMatchObject({ promptVersion: 'categorise.jev@v3' });
   });
 
   test('credits are asked over the income categories; the calls are logged as categorise', async () => {
     const db = await bankDb([{ key: 'name:WERKGEVER BV', name: 'Werkgever BV', desc: 'SEPA Overboeking Naam: Werkgever BV Salaris', cents: 310000 }]);
     const sent: any[] = [];
-    await categoriseMerchants(db, ['name:WERKGEVER BV'], { fetchImpl: jevFetch(category({ 'Werkgever BV': { choice: 'inkomen', confidence: 0.97 } }), sent) });
+    await categoriseMerchants(db, ['name:WERKGEVER BV'], { fetchImpl: classifierFetch(category({ 'Werkgever BV': { choice: 'inkomen', confidence: 0.97 } }), sent) });
     expect(sent).toHaveLength(1); // no pay-later question for money coming in
-    expect(Object.keys(sent[0].questions.m0.criteria)).toEqual(expect.arrayContaining(['inkomen', 'toeslagen', 'terugbetaling', 'unknown']));
-    expect(Object.keys(sent[0].questions.m0.criteria)).not.toContain('boodschappen');
+    expect(Object.keys(sent[0].questions.m0.options)).toEqual(expect.arrayContaining(['inkomen', 'toeslagen', 'terugbetaling', 'unknown']));
+    expect(Object.keys(sent[0].questions.m0.options)).not.toContain('boodschappen');
     expect((await db.select().from(transactions))[0].categoryId).toBe(await catId(db, 'inkomen'));
-    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion])).toEqual([['categorise', 'typesafe', 'categorise.jev@v2']]);
+    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion])).toEqual([['categorise', 'typesafe', 'categorise.jev@v3']]);
   });
 
   test('the category request holds merchant names only; no request carries an IBAN', async () => {
     const db = await bankDb([KAPSALON, { key: 'iban:NL99BANK0000009876', name: 'Woningstichting Zuid', desc: 'SEPA Incasso Naam: Woningstichting Zuid IBAN: NL99BANK0000009876 Huur', cents: -95000 }]);
     const sent: any[] = [];
-    await categoriseMerchants(db, [KAPSALON.key, 'iban:NL99BANK0000009876'], { fetchImpl: jevFetch(() => undefined, sent) });
-    const cat = sent.find((b) => b.questions.m0.type === 'choice' && 'boodschappen' in b.questions.m0.criteria);
+    await categoriseMerchants(db, [KAPSALON.key, 'iban:NL99BANK0000009876'], { fetchImpl: classifierFetch(() => undefined, sent) });
+    const cat = sent.find((b) => b.questions.m0.kind === 'choice' && 'boodschappen' in b.questions.m0.options);
     // An iban: key's name is the bank's counterparty name (maybe a private person): Jev gets descriptions only.
     expect(cat.state).toEqual({ m0: 'Kapsalon Zuid', m1: { payee: NAME_WITHHELD, descriptions: [expect.stringContaining('Huur')] } });
     expect(Object.keys(cat.questions).sort()).toEqual(['m0', 'm1']);
@@ -101,7 +102,7 @@ describe('category bands', () => {
     const PRIVATE = { key: 'iban:NL11INGB0001234567', name: 'Jan de Vries', desc: 'SEPA Overboeking IBAN: NL11INGB0001234567 BIC: INGBNL2A Naam: Jan de Vries Omschrijving: Huur september', cents: -45000 };
     const db = await bankDb([PRIVATE]);
     const sent: any[] = [];
-    await categoriseMerchants(db, [PRIVATE.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    await categoriseMerchants(db, [PRIVATE.key], { fetchImpl: classifierFetch(() => undefined, sent) });
     expect(sent).toHaveLength(2); // category, and pay-later for a debit
     for (const b of sent) {
       expect(JSON.stringify(b)).not.toMatch(/Jan|Vries|NL11INGB/);
@@ -109,7 +110,7 @@ describe('category bands', () => {
     }
     // The category question says the name is withheld and points at the descriptions.
     const cat = sent.find((b) => 'm0' in b.questions);
-    expect(cat.questions.m0.instructions).toContain('`m0.descriptions`');
+    expect(cat.questions.m0.prompt).toContain('`m0.descriptions`');
   });
 
   test.each([
@@ -120,7 +121,7 @@ describe('category bands', () => {
     const m = { key: 'iban:NL11INGB0001234567', name, desc: `SEPA Overboeking Naam: ${name} Omschrijving: Huur september`, cents: -45000 };
     const db = await bankDb([m]);
     const sent: any[] = [];
-    await categoriseMerchants(db, [m.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    await categoriseMerchants(db, [m.key], { fetchImpl: classifierFetch(() => undefined, sent) });
     expect(sent).toHaveLength(2);
     for (const b of sent) {
       expect(b.state.m0.payee).toBe(NAME_WITHHELD);
@@ -132,14 +133,14 @@ describe('category bands', () => {
     const m = { key: 'iban:NL99BANK0000009876', name: 'Ziggo Services BV', desc: 'SEPA Incasso Omschrijving: Ziggo Services BV klantnr 1234', cents: -6500 };
     const db = await bankDb([m]);
     const sent: any[] = [];
-    await categoriseMerchants(db, [m.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    await categoriseMerchants(db, [m.key], { fetchImpl: classifierFetch(() => undefined, sent) });
     const cat = sent.find((b) => 'm0' in b.questions);
     expect(cat.state.m0).toBe('Ziggo Services BV');
-    expect(cat.questions.m0.instructions).not.toContain('withheld');
+    expect(cat.questions.m0.prompt).not.toContain('withheld');
     expect(sent.find((b) => 'm0_credit' in b.questions).state.m0).toMatchObject({ payee: 'Ziggo Services BV', descriptions: [expect.stringContaining('Ziggo Services BV klantnr')] });
     await setTaskConfig(db, 'default', MODEL);
     const bodies: any[] = [];
-    await categoriseWithModel(db, [m.key], { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    await categoriseWithModel(db, [m.key], { fetchImpl: classifierFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
     const merchantsLine = String(bodies[0].messages[1].content).split('\n').find((l: string) => l.startsWith('MERCHANTS: '));
     expect(merchantsLine).toContain('Ziggo Services BV klantnr');
   });
@@ -149,7 +150,7 @@ describe('category bands', () => {
     const db = await bankDb([PRIVATE]);
     const bodies: any[] = [];
     await setTaskConfig(db, 'default', MODEL);
-    await categoriseWithModel(db, [PRIVATE.key], { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    await categoriseWithModel(db, [PRIVATE.key], { fetchImpl: classifierFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
     expect(bodies).toHaveLength(1);
     // The fixed examples mention "J. de Vries"; the merchants line is what this row sends.
     const merchantsLine = String(bodies[0].messages[1].content).split('\n').find((l: string) => l.startsWith('MERCHANTS: '));
@@ -159,30 +160,27 @@ describe('category bands', () => {
 
   test('a refused key stops Jev: the rows wait and the key is marked refused', async () => {
     const db = await bankDb([KAPSALON]);
-    const f = (async () => ({ ok: false, status: 401, headers: { get: () => null }, json: async () => ({ error: 'bad key' }) })) as unknown as typeof fetch;
+    const f = failingClassifierFetch('auth');
     expect(await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: f })).toEqual({ rulesCreated: 0, needsReview: 0, skipped: 'network' });
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
     expect((await db.select().from(transactions))[0]).toMatchObject({ categoryId: null, needsReview: 0 });
   });
 });
 
-// Task 4b fallback: a TypeSafe outage (network, timeout, 5xx, 422, 429) must not stop classification while the
+// Task 4b fallback: a classifier outage (network, timeout, 5xx, 422, 429) must not stop classification while the
 // owner's model works; a refused key (401) is marked and the model takes the same call.
 type JevFailure = 'network' | 401 | 422 | 429 | 503;
+const OUTCOME: Record<JevFailure, FakeOutcome> = { network: 'network', 401: 'auth', 422: 'invalid', 429: 'rateLimited', 503: 'unavailable' };
 function failingJev(failure: JevFailure, model?: (body: any) => object[]): { f: typeof fetch; jevCalls: () => number; modelCalls: () => number } {
   let jev = 0;
   let calls = 0;
-  const f = (async (url: string, init: { body: string }) => {
-    if (String(url).includes('typesafe')) {
-      jev++;
-      if (failure === 'network') throw new Error('ECONNRESET');
-      return { ok: false, status: failure, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => ({ error: 'x' }) };
-    }
+  const owner = (async (_url: string, init: { body: string }) => {
     if (!model) throw new Error('offline');
     calls++;
     const content = JSON.stringify(model(JSON.parse(init.body)));
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ choices: [{ message: { content } }] }) };
   }) as unknown as typeof fetch;
+  const f = fakeClassifierFetch(() => { jev++; return { fail: OUTCOME[failure], retryAfterS: 0 }; }, owner);
   return { f, jevCalls: () => jev, modelCalls: () => calls };
 }
 
@@ -197,7 +195,7 @@ describe('Jev failure falls back to the model', () => {
     expect(jevCalls()).toBeGreaterThan(0);
     expect(modelCalls()).toBe(1);
     expect(r).toEqual({ rulesCreated: 1, needsReview: 0, skipped: null });
-    expect((await db.select().from(transactions))[0]).toMatchObject({ categoryId: await catId(db, 'verzorging'), promptVersion: 'categorise@v2' });
+    expect((await db.select().from(transactions))[0]).toMatchObject({ categoryId: await catId(db, 'verzorging'), promptVersion: 'categorise@v3' });
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBeNull();
   });
 
@@ -269,7 +267,7 @@ describe('receipt-line subcategory', () => {
     [0.49, null, 1],
   ] as const)('confidence %s → subcategory %s, review %s (no model set up)', async (confidence, sub, review) => {
     const { db, items } = await receiptDb(['AH HV MELK 1L']);
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence } }), []) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence } }), []) });
     expect(r).toEqual({ classified: sub ? 1 : 0, needsReview: review, llmCalls: 0 });
     const [row] = await db.select().from(receiptItems);
     expect([row.subcategoryId, row.itemKind, row.needsReview, row.productId]).toEqual([sub ? await subcategoryByName(db, 'boodschappen', sub) : null, sub ? 'staple' : null, review, null]);
@@ -285,7 +283,7 @@ describe('receipt-line subcategory', () => {
       { name_norm: 'ah halfvolle melk', product_canonical: 'halfvolle melk', subcategory: 'Voorraad', confidence: 0.5 },
       { name_norm: 'doritos nacho', product_canonical: 'tortilla chips', subcategory: 'Snacks & zoet', confidence: 0.95 },
     ]; };
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.95 }, 'DORITOS NACHO': { choice: 'unknown', confidence: 0.4 } }), [], model) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.95 }, 'DORITOS NACHO': { choice: 'unknown', confidence: 0.4 } }), [], model) });
     expect(r).toEqual({ classified: 2, needsReview: 0, llmCalls: 1 });
     const sentToModel = JSON.parse(modelBodies[0].messages[1].content.split('\n')[0]); // the JSON rule rides on a second line
     expect(sentToModel.items.map((i: any) => i.name)).toEqual(['AH HV MELK 1L', 'DORITOS NACHO']);
@@ -305,7 +303,7 @@ describe('receipt-line subcategory', () => {
     const banaan = await upsertProduct(db, 'banaan', fruit, 'kg');
     await upsertAlias(db, nameNorm('BANANEN'), banaan, null, 'manual');
     const sent: any[] = [];
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), sent) });
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), sent) });
     expect(r).toEqual({ classified: 2, needsReview: 0, llmCalls: 0 });
     expect(Object.values(sent[0].state)).toEqual(['Albert Heijn', 'AH HV MELK 1L']);
     const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
@@ -315,7 +313,7 @@ describe('receipt-line subcategory', () => {
   test('a model that is away leaves the Jev lines as Jev decided them', async () => {
     const { db, items } = await receiptDb(['AH HV MELK 1L']);
     await setTaskConfig(db, 'default', MODEL);
-    const r = await classifyItems(db, items, { fetchImpl: jevFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), []) }); // no model reply: offline
+    const r = await classifyItems(db, items, { fetchImpl: classifierFetch(lines({ 'AH HV MELK 1L': { choice: 'dairy_eggs', confidence: 0.9 } }), []) }); // no model reply: offline
     expect(r).toEqual({ classified: 1, needsReview: 0, llmCalls: 0 });
     const [row] = await db.select().from(receiptItems);
     expect([row.itemKind, row.kindSource, row.productId, row.needsReview]).toEqual(['staple', 'jev', null, 0]);
@@ -324,7 +322,7 @@ describe('receipt-line subcategory', () => {
   test('one request per receipt holds the store and item names only, and is logged as itemKinds', async () => {
     const { db, items } = await receiptDb(['AH HV MELK 1L', 'BANANEN', 'AH HV MELK 1L']);
     const sent: any[] = [];
-    await classifyItems(db, items, { fetchImpl: jevFetch(() => undefined, sent) });
+    await classifyItems(db, items, { fetchImpl: classifierFetch(() => undefined, sent) });
     expect(sent).toHaveLength(1);
     expect(sent[0].state).toEqual({ store: 'Albert Heijn', i0: 'AH HV MELK 1L', i1: 'BANANEN' });
     expect(Object.keys(sent[0].questions)).toEqual(['i0', 'i1']);

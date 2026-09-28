@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../types';
+import { system, type ModelMessage } from '@/integrations/model/types';
 
 // Build spec §27.3, verbatim.
 export const RECEIPT_VISION_PROMPT = {
@@ -18,14 +18,14 @@ Return only JSON matching the schema.`,
 } as const;
 
 // Data minimisation (§4.2): the model gets the image(s) and the instruction, nothing else.
-export function buildVisionMessages(base64Images: string[], retryHint?: string): ChatMessage[] {
+export function buildVisionMessages(base64Images: string[], retryHint?: string): ModelMessage[] {
   const text = [
     'Transcribe this receipt.',
     base64Images.length > 1 ? 'These are two overlapping photos of one long receipt; merge and dedupe the overlap.' : '',
     retryHint ?? '',
   ].filter(Boolean).join(' ');
   return [
-    { role: 'system', content: RECEIPT_VISION_PROMPT.system },
-    { role: 'user', content: [{ type: 'text', text }, ...base64Images.map((b) => ({ type: 'image_url' as const, image_url: { url: `data:image/jpeg;base64,${b}` } }))] },
+    system(RECEIPT_VISION_PROMPT.system),
+    { role: 'user', parts: [{ type: 'text', text }, ...base64Images.map((b) => ({ type: 'image' as const, mime: 'image/jpeg', dataUrl: `data:image/jpeg;base64,${b}` }))] },
   ];
 }

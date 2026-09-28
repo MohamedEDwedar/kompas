@@ -21,9 +21,9 @@ jest.mock('@/integrations/llm/secrets', () => ({
 }));
 const mockClipboard = jest.fn(async () => '');
 jest.mock('expo-clipboard', () => ({ getStringAsync: () => mockClipboard() }));
-const mockSystemOne = jest.fn();
-jest.mock('@/integrations/typesafe/client', () => ({ ...jest.requireActual('@/integrations/typesafe/client'), systemOne: (...a: unknown[]) => mockSystemOne(...a) }));
-const { TypeSafeAuthError } = jest.requireActual('@/integrations/typesafe/client');
+const mockClassify = jest.fn();
+jest.mock('@/integrations/classifier', () => ({ ...jest.requireActual('@/integrations/classifier'), classify: (...a: unknown[]) => mockClassify(...a) }));
+const { ClassifierAuthError, ClassifierUnavailable } = jest.requireActual('@/integrations/classifier');
 
 const KEY = 'ts-live-abcdef123456';
 
@@ -32,7 +32,7 @@ beforeEach(() => {
   mockKeys.clear();
   mockSetApiKey.mockClear();
   mockClipboard.mockReset();
-  mockSystemOne.mockReset();
+  mockClassify.mockReset();
   useSession.setState({ lang: 'en', demo: false, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -58,7 +58,7 @@ test('demo: no key ("not set"), the switch is off and disabled, the test asks fo
   for (const hidden of ['Forget', 'Key refused', 'This key is not valid']) expect(r.queryByText(hidden)).toBeNull();
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
   expect(useOverlay.getState().toast?.text).toBe('Paste a key first');
-  expect(mockSystemOne).not.toHaveBeenCalled();
+  expect(mockClassify).not.toHaveBeenCalled();
 });
 
 // 1-head.html `.row .val`: 13/18, at most 48 % of the row — the key's value and the model's.
@@ -114,22 +114,22 @@ test('Test connection asks one tiny question and toasts per result', async () =>
   const r = await show();
   await waitFor(() => expect(r.getByText('ts-••••3456')).toBeTruthy());
 
-  mockSystemOne.mockResolvedValueOnce({ ok: { type: 'noul', noul: 0.97 } });
+  mockClassify.mockResolvedValueOnce({ ok: { kind: 'yesno', yes: 0.97, confidence: 0.94 } });
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
-  expect(mockSystemOne).toHaveBeenCalledTimes(1);
-  const [, key, req] = mockSystemOne.mock.calls[0];
-  expect(key).toBe(KEY);
+  expect(mockClassify).toHaveBeenCalledTimes(1);
+  const [, req, opts] = mockClassify.mock.calls[0];
+  expect(opts.key).toBe(KEY);
   expect(req.state).toEqual({ text: 'test' });
   expect(Object.keys(req.questions)).toEqual(['ok']);
-  expect(req.questions.ok.type).toBe('noul');
+  expect(req.questions.ok.kind).toBe('yesno');
   expect(useOverlay.getState().toast?.text).toBe('Connection works');
 
-  mockSystemOne.mockRejectedValueOnce(new Error('typesafe 500'));
+  mockClassify.mockRejectedValueOnce(new ClassifierUnavailable('typesafe 500'));
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
   expect(useOverlay.getState().toast?.text).toBe('No connection');
   expect(r.queryByText('Key refused')).toBeNull();
 
-  mockSystemOne.mockRejectedValueOnce(new TypeSafeAuthError('typesafe 401'));
+  mockClassify.mockRejectedValueOnce(new ClassifierAuthError('typesafe 401'));
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
   expect(useOverlay.getState().toast?.text).toBe('Key refused');
   expect(await getSetting(mockDb, 'mailTriage.keyRefused')).toBe(true);

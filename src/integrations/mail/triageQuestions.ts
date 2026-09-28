@@ -1,19 +1,15 @@
-import cfg from '../../../config/typesafe.json';
-import type { Question } from '@/integrations/typesafe/client';
+import type { ChoiceQuestion, Question } from '@/integrations/classifier';
 
-// Mail triage (spec §4.2, T5 rulings): every question sent to TypeSafe Jev and every threshold the answers are
-// judged by, in one file so the wording can be reviewed and tuned in one place (docs /agent-skill).
+// Mail triage (spec §4.2, T5 rulings): every question sent to the classifier, in one file so the wording can be
+// reviewed and tuned in one place (docs/classifier.md). The answers are judged by band('mailTriage', …)
+// (config/classifier.json): act ≥ 0.80, check (ask) ≥ 0.50, ignore below.
 //
 // One request per mail, five atomic questions asked in parallel ("speculative fan-out") over the structured
 // state { mail: { from, subject, received, text }, today }. Question ids are ours and never reach the model: each question is
-// written out in English in `instructions` (Jev's best language; the mail itself stays as received) and points
+// written out in English in `prompt` (the classifier's best language; the mail itself stays as received) and points
 // at the state by path in backticks. Combining the answers is code's job (triage.ts), not the model's.
 
-/** Confidence bands (config/typesafe.json): act ≥ 0.80, check ≥ 0.50, ignore below. */
-export const BAND_ACT: number = cfg.bands.act;
-export const BAND_CHECK: number = cfg.bands.check;
-
-/** The urgency score's levels, low → high; index = the level Jev's `score` rounds to (tasks.urgency 0–3). */
+/** The urgency score's levels, low → high; index = the level the answer's `score` rounds to (tasks.urgency 0–3). */
 export const ACTION_LEVELS = ['none', 'can_wait', 'this_week', 'today'] as const;
 /** An action becomes a task from this level up (spec §4.3: `this_week` or `today`). */
 export const ACTION_TASK_MIN_LEVEL = 2;
@@ -22,33 +18,33 @@ export const ACTION_TASK_MIN_LEVEL = 2;
 // v2 (T6 ruling): the state carries `mail.received` and `today`, and urgency is judged against them.
 export const TRIAGE_PROMPT_VERSION = 'triage@v2';
 
-/** Mail received longer ago than this is never sent to Jev (switching on, a first read, a confirmed sender's 90 days). */
+/** Mail received longer ago than this is never classified (switching on, a first read, a confirmed sender's 90 days). */
 export const TRIAGE_BACKLOG_DAYS = 14;
 
 export const TRIAGE_QUESTIONS = {
   payment: {
-    type: 'choice',
-    instructions: 'Which kind of money or shopping e-mail is `mail`? Judge by `mail.from`, `mail.subject` and `mail.text`.',
-    criteria: {
+    kind: 'choice',
+    prompt: 'Which kind of money or shopping e-mail is `mail`? Judge by `mail.from`, `mail.subject` and `mail.text`.',
+    options: {
       none: 'Not about a purchase, payment, bill, refund or delivery.',
       purchase: {
         what: 'An order confirmation: the recipient bought goods or a service from a shop.',
-        not_for: 'a payment confirmation without an order (receipt); a delivery update (shipping); a subscription bill (invoice)',
+        notFor: 'a payment confirmation without an order (receipt); a delivery update (shipping); a subscription bill (invoice)',
         examples: ['Je bestelling is bevestigd', 'Order confirmation #1027443188'],
       },
       receipt: {
         what: 'Confirms that a payment was made, without an order.',
-        not_for: 'an order confirmation (purchase); a request to pay (invoice)',
+        notFor: 'an order confirmation (purchase); a request to pay (invoice)',
         examples: ['Je Tikkie is betaald', 'iDEAL-betaling geslaagd', 'Payment received'],
       },
       bnpl: {
         what: 'A buy-now-pay-later plan, instalment or reminder from Klarna, Riverty, in3 or Afterpay.',
-        not_for: 'advertising from those providers',
+        notFor: 'advertising from those providers',
         examples: ['Betaal in 3 delen: je betaalplan', 'Je Klarna-betaling vervalt over 3 dagen'],
       },
       invoice: {
         what: 'A bill or statement the recipient has to pay or is charged, often for a subscription, utility or service.',
-        not_for: 'an order confirmation from a shop (purchase); a buy-now-pay-later plan (bnpl)',
+        notFor: 'an order confirmation from a shop (purchase); a buy-now-pay-later plan (bnpl)',
         examples: ['Je factuur van oktober', 'Uw jaarafrekening', 'Your monthly statement'],
       },
       refund: {
@@ -57,19 +53,19 @@ export const TRIAGE_QUESTIONS = {
       },
       shipping: {
         what: 'A parcel or delivery update for an order.',
-        not_for: 'the order confirmation itself (purchase)',
+        notFor: 'the order confirmation itself (purchase)',
         examples: ['Je pakket is onderweg', 'Your order has shipped'],
       },
     },
   },
   appointment: {
-    type: 'choice',
-    instructions: 'Is `mail` about an appointment, meeting, reservation or visit of the recipient at a set time, and if so, which kind?',
-    criteria: {
+    kind: 'choice',
+    prompt: 'Is `mail` about an appointment, meeting, reservation or visit of the recipient at a set time, and if so, which kind?',
+    options: {
       none: 'Not about an appointment, meeting, reservation or visit at a set time.',
       new: {
         what: 'Confirms or invites the recipient to an appointment, meeting, reservation or visit at a date and time.',
-        not_for: 'moving or cancelling an appointment the recipient already had (changed_or_cancelled); a reminder of one already booked (reminder)',
+        notFor: 'moving or cancelling an appointment the recipient already had (changed_or_cancelled); a reminder of one already booked (reminder)',
         examples: ['Bevestiging: uw afspraak op 14 oktober om 10:30', 'Invitation: team meeting Thu 1 Oct 15:00', 'Je reservering bij Restaurant De Haven'],
       },
       changed_or_cancelled: {
@@ -78,28 +74,26 @@ export const TRIAGE_QUESTIONS = {
       },
       reminder: {
         what: 'Reminds the recipient of an appointment that was already made.',
-        not_for: 'the first confirmation of a new appointment (new)',
+        notFor: 'the first confirmation of a new appointment (new)',
         examples: ['Herinnering: uw afspraak morgen om 9:00', 'Reminder: your appointment tomorrow'],
       },
       needs_booking: {
         what: 'Asks the recipient to make or schedule an appointment themselves.',
-        not_for: 'advertising that merely suggests booking something',
+        notFor: 'advertising that merely suggests booking something',
         examples: ['Plan uw APK-keuring in', 'Maak een afspraak voor uw jaarlijkse controle', 'Please book a time for your check-up'],
       },
     },
   },
   needs_action: {
-    type: 'noul',
-    instructions: 'Does `mail` ask the recipient personally to do something themselves, such as pay, reply, sign, send a document, confirm, book or collect something?',
-    criteria: {
-      true: 'The mail asks the recipient to take a concrete step.',
-      false: 'The mail only informs, confirms something already done, or advertises.',
-    },
+    kind: 'yesno',
+    prompt: 'Does `mail` ask the recipient personally to do something themselves, such as pay, reply, sign, send a document, confirm, book or collect something?',
+    yes: 'The mail asks the recipient to take a concrete step.',
+    no: 'The mail only informs, confirms something already done, or advertises.',
   },
   urgency: {
-    type: 'score',
-    instructions: 'By when does the recipient have to act on `mail`, as seen from `today`? `mail.received` is the day the mail arrived and `today` is the current day (both YYYY-MM-DD); relative words in the mail ("tomorrow", "within 5 days") count from `mail.received`.',
-    criteria: [
+    kind: 'score',
+    prompt: 'By when does the recipient have to act on `mail`, as seen from `today`? `mail.received` is the day the mail arrived and `today` is the current day (both YYYY-MM-DD); relative words in the mail ("tomorrow", "within 5 days") count from `mail.received`.',
+    levels: [
       'Nothing is asked of the recipient: information, a confirmation of something already done, or advertising.',
       'Something is asked, but without a deadline or with a deadline more than a week away.',
       'Something has to be done within about a week: a payment due soon, a reply or appointment this week.',
@@ -107,23 +101,23 @@ export const TRIAGE_QUESTIONS = {
     ],
   },
   is_bulk: {
-    type: 'noul',
-    instructions: 'Is `mail` a newsletter, advertisement or other bulk mail sent to many people, rather than a message about the recipient\'s own order, account, appointment or request?',
+    kind: 'yesno',
+    prompt: 'Is `mail` a newsletter, advertisement or other bulk mail sent to many people, rather than a message about the recipient\'s own order, account, appointment or request?',
   },
 } satisfies Record<string, Question>;
 
 /**
- * Asked alone, in a second request over the same state, only for a mail Jev called `changed_or_cancelled` when no
+ * Asked alone, in a second request over the same state, only for a mail classified `changed_or_cancelled` when no
  * model can read it (review B4): the mail step then marks the appointment's task cancelled or changed. An answer
  * under the check band counts as `other` (changed).
  */
 export const CHANGE_QUESTION = {
-  type: 'choice',
-  instructions: '`mail` is about an appointment, meeting, reservation or visit the recipient already had. What happens to it?',
-  criteria: {
+  kind: 'choice',
+  prompt: '`mail` is about an appointment, meeting, reservation or visit the recipient already had. What happens to it?',
+  options: {
     cancelled: {
       what: 'The appointment is cancelled and does not take place.',
-      not_for: 'an appointment moved to another day or time (moved)',
+      notFor: 'an appointment moved to another day or time (moved)',
       examples: ['Uw afspraak is geannuleerd', 'Your reservation has been cancelled', 'Helaas gaat uw afspraak niet door'],
     },
     moved: {
@@ -132,7 +126,7 @@ export const CHANGE_QUESTION = {
     },
     other: 'Something else about the appointment changes, such as the place or the person, or it is not clear what changes.',
   },
-} satisfies Question;
+} satisfies ChoiceQuestion;
 
 /** Logged in llm_calls.prompt_version for CHANGE_QUESTION; bump when its wording or options change. */
 export const CHANGE_PROMPT_VERSION = 'triage-change@v1';

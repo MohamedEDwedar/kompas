@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { purchaseItems, purchases, receiptItems, receipts } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { modelReady } from '@/integrations/ai/route';
-import { complete } from '@/integrations/llm/openaiCompatible';
+import { generate, system as systemMessage, textOf, user as userMessage } from '@/integrations/model';
 import { countSentences } from '@/integrations/llm/narration';
 import { buildStoreInsightMessages, STORE_INSIGHT_MAX_CHARS, STORE_INSIGHT_VERSION, type StoreInsightInput } from '@/integrations/llm/prompts/storeInsight';
 import { validateNumbers } from '@/integrations/llm/validateNumbers';
@@ -61,8 +61,8 @@ export async function storeInsight(db: Db, key: string, lang: Lang, o: { cycle: 
   const hash = hashOf(JSON.stringify(input));
   const cached = await getSetting<{ hash: string; prose: string | null }>(db, cacheKey);
   if (cached?.hash === hash) return cached.prose;
-  const [system, user] = buildStoreInsightMessages(input, lang).map((m) => String(m.content));
-  const call: StoreInsightLlm = llm ?? (async (sys, usr) => (await complete<string>(db, 'storeInsight', [{ role: 'system', content: sys }, { role: 'user', content: usr }], { promptVersion: STORE_INSIGHT_VERSION, maxTokens: 120 })).data);
+  const [system, user] = buildStoreInsightMessages(input, lang).map(textOf);
+  const call: StoreInsightLlm = llm ?? (async (sys, usr) => (await generate(db, { task: 'storeInsight', promptVersion: STORE_INSIGHT_VERSION, messages: [systemMessage(sys), userMessage(usr)], output: 'text', maxTokens: 120 })).text);
   let prose: string | null = null;
   try {
     const text = (await call(system, user)).trim();

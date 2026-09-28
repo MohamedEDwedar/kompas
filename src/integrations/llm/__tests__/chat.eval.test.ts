@@ -6,7 +6,7 @@ import { addDays } from '@/lib/dateMath';
 import questions from '../../../../tests/fixtures/llm/chat/eval.json';
 import { runChat, type ChatEvent } from '../chat';
 import { explainWhereMoneyWent, narrationInput } from '../narration';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { amountsIn } from '../validateNumbers';
 
 // Phase 8 Task 11 (build spec §27.8): the chat and narration against a real provider, on the demo database. Opt-in —

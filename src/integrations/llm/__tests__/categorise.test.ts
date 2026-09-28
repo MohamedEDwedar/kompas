@@ -1,8 +1,9 @@
+import { textOf } from '@/integrations/model';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions, merchantRules } from '@/data/schema';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '../tasks/categorise';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORY_NAMES } from '../prompts/categorise.v1';
 jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
@@ -20,9 +21,9 @@ async function setup(desc: string, key: string) {
 
 test('the prompt carries the build spec system text, the category list and the schema, never an IBAN', () => {
   const msgs = buildCategoriseMessages({ categories: [{ name: 'Groceries', key: 'boodschappen', definition: 'x' }], merchants: [{ merchant_key: 'name:X', samples: ['BEA X'], typical_amount_cents: 100, count: 1 }], examples: [] });
-  expect(String(msgs[0].content)).toMatch(/^You classify Dutch bank transaction counterparties/);
-  expect(String(msgs[1].content)).toMatch(/^CATEGORIES: /);
-  expect(String(msgs[1].content)).toContain('SCHEMA: [{"merchant_key":string');
+  expect(textOf(msgs[0])).toMatch(/^You classify Dutch bank transaction counterparties/);
+  expect(textOf(msgs[1])).toMatch(/^CATEGORIES: /);
+  expect(textOf(msgs[1])).toContain('SCHEMA: [{"merchant_key":string');
 });
 
 test('the schema accepts a taxonomy name or unknown and trims display names to 40 characters', () => {
@@ -34,7 +35,8 @@ test('the schema accepts a taxonomy name or unknown and trims display names to 4
 
 test('a SEPA Incasso sample on a variable category loses 0.2 confidence: 0.8 becomes review', async () => {
   const db = await setup('SEPA Incasso algemeen doorlopend Naam: Fitness Vijf', 'name:FITNESS VIJF');
-  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'name:FITNESS VIJF', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
+  // A direct debit's "Naam:" line without a legal form may be a person's: the model sees the key as `ref:1`.
+  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'ref:1', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
   expect(r).toEqual({ rulesCreated: 0, needsReview: 1, skipped: null });
   const [tx] = await db.select().from(transactions);
   expect(tx.categoryId).toBeNull();
@@ -46,7 +48,7 @@ test('0.7-0.85 creates the rule and categorises, but still flags review; a key t
   const r = await categoriseMerchants(db, ['name:KAPSALON ZUID'], { fetchImpl: reply([{ merchant_key: 'name:KAPSALON ZUID', display_name: 'Kapsalon Zuid', category: 'Personal care', subcategory: null, confidence: 0.8 }, { merchant_key: 'name:ELSE', display_name: 'Else', category: 'Other', subcategory: null, confidence: 0.99 }]) });
   expect(r).toEqual({ rulesCreated: 1, needsReview: 1, skipped: null });
   const [tx] = await db.select().from(transactions);
-  expect(tx).toEqual(expect.objectContaining({ categorySource: 'llm', promptVersion: 'categorise@v2', needsReview: 1 }));
+  expect(tx).toEqual(expect.objectContaining({ categorySource: 'llm', promptVersion: 'categorise@v3', needsReview: 1 }));
   expect((await db.select().from(merchantRules)).find((x) => x.merchantKey === 'name:ELSE')).toBeUndefined();
 });
 

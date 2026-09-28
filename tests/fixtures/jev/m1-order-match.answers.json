@@ -1,0 +1,42 @@
+{
+  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "model": "jev-1.13.0",
+  "answers": {
+    "c0": {
+      "type": "noul",
+      "noul": 0.95
+    },
+    "c1": {
+      "type": "noul",
+      "noul": 0.86
+    },
+    "c2": {
+      "type": "noul",
+      "noul": 0.74
+    },
+    "c3": {
+      "type": "noul",
+      "noul": 0.04
+    },
+    "c4": {
+      "type": "noul",
+      "noul": 0.62
+    },
+    "c5": {
+      "type": "noul",
+      "noul": 0.91
+    },
+    "c6": {
+      "type": "noul",
+      "noul": 0.83
+    },
+    "c7": {
+      "type": "noul",
+      "noul": 0.3
+    }
+  },
+  "usage": {
+    "input_tokens": 1390,
+    "output_tokens": 0
+  }
+}

@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { complete } from '@/integrations/llm/openaiCompatible';
+import { generate, system, user as userMessage } from '@/integrations/model';
 import { MAIL_CLASSIFY_PROMPT } from '@/integrations/llm/prompts/mailClassify';
 import { redact } from './redact';
 import type { Band, PaymentClass } from './triage';
@@ -40,8 +40,8 @@ export async function classify(db: Db, h: ClassifyHeader, text: string, opts: { 
   if (byRules) return byRules;
   if (opts.payment && opts.payment.band !== 'ignore') return opts.payment.cls === 'none' ? 'other' : opts.payment.cls;
   const user = JSON.stringify({ from: redact(h.from), subject: redact(h.subject), text: redact(text).slice(0, 600) });
-  const r = await complete(db, 'mailClassify', [{ role: 'system', content: MAIL_CLASSIFY_PROMPT.system }, { role: 'user', content: user }], {
-    json: true, schema: MAIL_CLASSIFY_PROMPT.schema, promptVersion: MAIL_CLASSIFY_PROMPT.version, maxTokens: 50, fetchImpl: opts.fetchImpl,
-  });
+  const r = await generate(db, {
+    task: 'mailClassify', promptVersion: MAIL_CLASSIFY_PROMPT.version, messages: [system(MAIL_CLASSIFY_PROMPT.system), userMessage(user)], output: { json: MAIL_CLASSIFY_PROMPT.schema }, maxTokens: 50,
+  }, { fetchImpl: opts.fetchImpl });
   return r.data.class;
 }

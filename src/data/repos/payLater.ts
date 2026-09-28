@@ -4,7 +4,7 @@ import { alerts } from '../schema';
 import { raiseAlert } from './alerts';
 import { getSetting, setSetting } from './settings';
 
-// Task 8b: the pay-later question. A pay-later guess in the check band (0.50–0.80, Jev's Noul or the model's
+// Task 8b: the pay-later question. A pay-later guess in the check band (0.50–0.80, the classifier's yes/no or the model's
 // Buy-now-pay-later answer) no longer files the merchant under Openstaand; it asks the owner once, in the Inbox:
 // "Is <payee> a pay-later provider?" (alert `paylater_question`, one per merchant key). The answer is kept per key
 // (`paylater.answer:<merchantKey>`, 'yes' | 'no') so the key is never asked again and a later AI guess never

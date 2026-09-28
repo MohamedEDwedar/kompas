@@ -1,7 +1,7 @@
 import raw from '../../../config/providers.json';
 import fixture from '../../../tests/fixtures/llm/categorise/merchants.json';
 import { buildCategoriseMessages, CATEGORIES, EXAMPLES, type CategoriseRow } from './prompts/categorise.v1';
-import type { ChatMessage } from './types';
+import type { ModelMessage } from '@/integrations/model/types';
 import { buildItemMessages } from './prompts/itemProducts';
 import { nameNorm, levenshtein } from '@/normalise/item';
 import { SUBCATEGORIES } from '@/data/seed/subcategories';
@@ -37,7 +37,7 @@ export type ItemEvalFixture = { name: string; store: string; price_cents: number
 const plainHyphen = (s: string) => s.replace(/[‐-―]/g, '-').trim();
 
 /** The real item prompt over the fixture's names (one store hint per call is the app's; here the first). */
-export function itemEvalMessages(fx: ItemEvalFixture): ChatMessage[] {
+export function itemEvalMessages(fx: ItemEvalFixture): ModelMessage[] {
   return buildItemMessages({
     store: fx[0]?.store ?? null,
     items: fx.map((f) => ({ name_norm: nameNorm(f.name), name: f.name, price_cents: f.price_cents })),

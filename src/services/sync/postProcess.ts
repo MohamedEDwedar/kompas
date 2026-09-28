@@ -98,7 +98,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   // (4) recurring detection over all transactions (Phase 2): new candidates for Plan → Te bevestigen. A
   // failing step never blocks the rest of the import.
   try {
-    out.candidates = (await detectRecurringCandidates(db, getClock()(), ids)).inserted;
+    out.candidates = (await detectRecurringCandidates(db, getClock()(), ids, opts)).inserted;
   } catch (e) {
     log.error('detectRecurring failed', String(e));
   }
@@ -110,7 +110,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   }
   // Phase 6b: a debit that pays a parked wish closes it (§15.5).
   try {
-    out.wishesBought = await matchWishes(db, ids, getClock()());
+    out.wishesBought = await matchWishes(db, ids, getClock()(), opts);
   } catch (e) {
     log.error('matchWishes failed', String(e));
   }

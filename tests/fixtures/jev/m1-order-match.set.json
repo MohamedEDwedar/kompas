@@ -1,0 +1,15 @@
+{
+  "_note": "M1 (spec §3): is this bank row the payment for this mail order, labelled by hand (a Noul; expected true or false). Made up but realistic; no real personal data. Every pair already passed the amount (±1 ct) and date (±5 d) filters. The state is the order (merchant, date, total in euros, item names) and the payment (payee, date, amount, PII-stripped description).",
+  "name": "m1-order-match",
+  "task": "orderMatch",
+  "cases": [
+    { "id": "c0", "expected": true, "state": { "order": { "merchant": "bol.com", "date": "2026-09-10", "total": 34.99, "items": ["Philips Hue lamp E27"] }, "payment": { "payee": "Bol.com", "date": "2026-09-10", "amount": -34.99, "description": "iDEAL bol.com bestelling 1027443188" } } },
+    { "id": "c1", "expected": true, "state": { "order": { "merchant": "Koffiebranderij Het Anker", "date": "2026-09-14", "total": 27.5, "items": ["Espresso bonen 1 kg"] }, "payment": { "payee": "SumUp", "date": "2026-09-15", "amount": -27.5, "description": "BEA, Betaalpas SumUp *Koffiebranderij,PAS123" } } },
+    { "id": "c2", "expected": true, "state": { "order": { "merchant": "Zalando", "date": "2026-09-03", "total": 89.95, "items": ["Sneakers maat 42"] }, "payment": { "payee": "Stichting Mollie Payments", "date": "2026-09-04", "amount": -89.95, "description": "iDEAL Mollie ref 88213 via Zalando" } } },
+    { "id": "c3", "expected": false, "state": { "order": { "merchant": "Coolblue", "date": "2026-09-08", "total": 42.1, "items": ["HDMI kabel 2 m"] }, "payment": { "payee": "Albert Heijn", "date": "2026-09-09", "amount": -42.1, "description": "BEA, Betaalpas Albert Heijn 1427,PAS123" } } },
+    { "id": "c4", "expected": false, "state": { "order": { "merchant": "Thuisbezorgd", "date": "2026-09-05", "total": 23.4, "items": ["Pizza margherita", "Tiramisu"] }, "payment": { "payee": "Thuisbezorgd", "date": "2026-09-09", "amount": -23.4, "description": "iDEAL Thuisbezorgd.nl order 7HX2" } } },
+    { "id": "c5", "expected": true, "state": { "order": { "merchant": "Zalando", "date": "2026-09-18", "total": 59.9, "items": ["Jas"] }, "payment": { "payee": "Adyen", "date": "2026-09-18", "amount": -59.9, "description": "iDEAL Adyen Zalando SE" } } },
+    { "id": "c6", "expected": true, "state": { "order": { "merchant": "IKEA", "date": "2026-09-20", "total": 129, "items": ["KALLAX kast"] }, "payment": { "payee": "PayPal", "date": "2026-09-22", "amount": -129, "description": "PayPal Europe PP*IKEA" } } },
+    { "id": "c7", "expected": false, "state": { "order": { "merchant": "Wehkamp", "date": "2026-09-11", "total": 60, "items": ["Dekbed"] }, "payment": { "payee": "Klarna", "date": "2026-09-12", "amount": -60, "description": "SEPA Incasso Naam: Klarna Bank AB Termijn 1 van 3" } } }
+  ]
+}

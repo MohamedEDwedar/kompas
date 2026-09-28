@@ -9,7 +9,7 @@ import { recordVariant } from './stores';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
 import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
-import typesafe from '../../../config/typesafe.json';
+import { band } from '@/integrations/classifier';
 
 export interface LiabilityRow {
   id: number;
@@ -34,8 +34,8 @@ export interface Instalment { due: string; amountCents: number }
 const scheduleOf = (json: string | null): Instalment[] => (json ? (JSON.parse(json) as Instalment[]) : []);
 
 const needsBalanceKey = (id: number) => `liability.${id}.needsBalance`;
-// The act band of config/typesafe.json: an `llm` rule for Openstaand below it is only a suggestion.
-const LIABILITY_MIN_CONFIDENCE: number = typesafe.bands.act;
+// Below the categorise act band (config/classifier.json) an `llm` rule for Openstaand is only a suggestion.
+const confident = (c: number | null) => band('categorise', c ?? 0) === 'act';
 
 export async function listLiabilities(db: Db, now: Date = getClock()()): Promise<LiabilityRow[]> {
   const rows = await db.select().from(liabilities).where(eq(liabilities.active, 1));
@@ -109,7 +109,7 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     .where(and(inArray(transactions.id, newTransactionIds), eq(categories.key, 'openstaand')));
   // Task 4b: an AI guess below the act band (Jev's pay-later check band) waits for the owner's confirmation
   // (changeCategory to Openstaand) before a liability and its balance question exist.
-  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || (r.ruleConfidence ?? 0) >= LIABILITY_MIN_CONFIDENCE;
+  const confirmed = (r: (typeof rows)[number]) => r.categorySource === 'manual' || r.ruleSource !== 'llm' || confident(r.ruleConfidence);
   for (const t of rows.filter((r) => r.amountCents < 0 && confirmed(r)).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
     // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
     const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));

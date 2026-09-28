@@ -1,0 +1,91 @@
+{
+  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "model": "jev-1.13.0",
+  "answers": {
+    "c0": {
+      "type": "choice",
+      "choice": "ideal",
+      "confidence": 0.96,
+      "probabilities": {
+        "ideal": 0.98,
+        "unknown": 0.02
+      }
+    },
+    "c1": {
+      "type": "choice",
+      "choice": "klarna",
+      "confidence": 0.88,
+      "probabilities": {
+        "klarna": 0.94,
+        "pay_later_30": 0.06
+      }
+    },
+    "c2": {
+      "type": "choice",
+      "choice": "card",
+      "confidence": 0.93,
+      "probabilities": {
+        "card": 0.965,
+        "unknown": 0.035
+      }
+    },
+    "c3": {
+      "type": "choice",
+      "choice": "in3",
+      "confidence": 0.85,
+      "probabilities": {
+        "in3": 0.925,
+        "pay_in_3": 0.075
+      }
+    },
+    "c4": {
+      "type": "choice",
+      "choice": "riverty",
+      "confidence": 0.67,
+      "probabilities": {
+        "riverty": 0.835,
+        "pay_later_30": 0.165
+      }
+    },
+    "c5": {
+      "type": "choice",
+      "choice": "giftcard",
+      "confidence": 0.9,
+      "probabilities": {
+        "giftcard": 0.95,
+        "unknown": 0.05
+      }
+    },
+    "c6": {
+      "type": "choice",
+      "choice": "paypal",
+      "confidence": 0.94,
+      "probabilities": {
+        "paypal": 0.97,
+        "unknown": 0.03
+      }
+    },
+    "c7": {
+      "type": "choice",
+      "choice": "pay_in_3",
+      "confidence": 0.52,
+      "probabilities": {
+        "pay_in_3": 0.76,
+        "financing": 0.24
+      }
+    },
+    "c8": {
+      "type": "choice",
+      "choice": "unknown",
+      "confidence": 0.48,
+      "probabilities": {
+        "unknown": 0.74,
+        "none": 0.26
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 1270,
+    "output_tokens": 0
+  }
+}

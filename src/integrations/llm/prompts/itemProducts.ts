@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ChatMessage } from '../types';
+import { system, user, type ModelMessage } from '@/integrations/model/types';
 
 // Build spec §27.4, verbatim.
 export const ITEM_PRODUCTS_PROMPT = {
@@ -30,9 +30,9 @@ export type ItemMapRow = z.infer<typeof ItemMapSchema>[number];
 
 // Data minimisation (§4.2): item names, prices and the store — nothing about the owner. `name_norm` is the
 // key the answer comes back under.
-export function buildItemMessages(i: { store: string | null; items: { name_norm: string; name: string; price_cents: number }[]; subcategories: string[]; knownProducts: Record<string, string[]> }): ChatMessage[] {
+export function buildItemMessages(i: { store: string | null; items: { name_norm: string; name: string; price_cents: number }[]; subcategories: string[]; knownProducts: Record<string, string[]> }): ModelMessage[] {
   return [
-    { role: 'system', content: ITEM_PRODUCTS_PROMPT.system },
-    { role: 'user', content: JSON.stringify({ store: i.store, items: i.items, SUBCATEGORIES: i.subcategories, KNOWN_PRODUCTS: i.knownProducts, SCHEMA }) },
+    system(ITEM_PRODUCTS_PROMPT.system),
+    user(JSON.stringify({ store: i.store, items: i.items, SUBCATEGORIES: i.subcategories, KNOWN_PRODUCTS: i.knownProducts, SCHEMA })),
   ];
 }

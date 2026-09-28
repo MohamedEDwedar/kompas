@@ -1,4 +1,4 @@
-import { and, eq, like, ne } from 'drizzle-orm';
+import { and, eq, inArray, like, ne } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receipts, transactions } from '@/data/schema';
 import { resolveStore, setAlias } from '@/data/repos/stores';
@@ -46,10 +46,11 @@ export async function linkAlias(db: Db, docKey: string, txKey: string, now: Date
 /**
  * Privacy (stores follow-up 2): the `name:` keys whose every bank row is named by a SEPA transfer's or direct
  * debit's "Naam:" line (no card payment). Such a name may be a private person's, like an `iban:` counterparty.
+ * `keys` limits the look to those keys.
  */
-export async function transferNamedKeys(db: Db): Promise<Set<string>> {
+export async function transferNamedKeys(db: Db, keys?: string[]): Promise<Set<string>> {
   const rows = await db.select({ key: transactions.merchantKey, description: transactions.descriptionRaw }).from(transactions)
-    .where(and(like(transactions.merchantKey, 'name:%'), ne(transactions.source, 'manual')));
+    .where(and(keys ? inArray(transactions.merchantKey, keys.filter((k) => k.startsWith('name:'))) : like(transactions.merchantKey, 'name:%'), ne(transactions.source, 'manual')));
   const card = new Set<string>();
   const transfer = new Set<string>();
   for (const r of rows) (isTransferNamed(r.description) ? transfer : card).add(r.key);

@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { seedTestRules } from '@/data/__tests__/testDb';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { postProcessNew } from '../postProcess';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 const row = (desc: string, cents: number, hash: string, accountId: number) => ({ accountId, bookingDate: '2026-09-12', amountCents: cents, currency: 'EUR', descriptionRaw: desc, merchantKey: '', source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });
@@ -14,11 +14,12 @@ test('seed rule hit → category without LLM; unknown → LLM → rule cached; l
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const { inserted } = await insertTransactions(db, [row('BEA, Betaalpas   ALBERT HEIJN 1633,PAS1   NR:X, 12.09.26/14:31', -6742, 'h1', acc), row('BEA, Betaalpas   BAKKERIJ VAN DIJK,PAS1   NR:X, 12.09.26/08:00', -420, 'h2', acc), row('SEPA Overboeking   Naam: J. Jansen', -2500, 'h3', acc)]);
   const bodies: any[] = [];
-  const fetchImpl = (async (_u: string, init: any) => { bodies.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'name:BAKKERIJ VAN DIJK', display_name: 'Bakkerij Van Dijk', category: 'Coffee/Snacks', subcategory: null, confidence: 0.92 }, { merchant_key: 'name:J. JANSEN', display_name: 'J. Jansen', category: 'Other', subcategory: null, confidence: 0.5 }]) } }] }) }; }) as any;
+  // J. Jansen is named by a transfer's "Naam:" line without a legal form: the model sees it only as a `ref:` alias.
+  const fetchImpl = (async (_u: string, init: any) => { bodies.push(JSON.parse(init.body)); const ref = init.body.match(/ref:\d+/)?.[0]; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'name:BAKKERIJ VAN DIJK', display_name: 'Bakkerij Van Dijk', category: 'Coffee/Snacks', subcategory: null, confidence: 0.92 }, { merchant_key: ref, display_name: 'J. Jansen', category: 'Other', subcategory: null, confidence: 0.5 }]) } }] }) }; }) as any;
   const r = await postProcessNew(db, inserted, { fetchImpl });
   expect(r).toMatchObject({ ruled: 1, llm: 2, review: 1 });
   const sent = JSON.stringify(bodies[0].messages);
-  expect(sent).not.toMatch(/NL00ABNA/); expect(sent).toContain('name:BAKKERIJ VAN DIJK');
+  expect(sent).not.toMatch(/NL00ABNA|Jansen|JANSEN/); expect(sent).toContain('name:BAKKERIJ VAN DIJK');
   // second run: the bakery is now a rule, no LLM call
   const { inserted: more } = await insertTransactions(db, [row('BEA, Betaalpas   BAKKERIJ VAN DIJK,PAS1   NR:Y, 13.09.26/08:00', -420, 'h4', acc)]);
   const r2 = await postProcessNew(db, more, { fetchImpl });

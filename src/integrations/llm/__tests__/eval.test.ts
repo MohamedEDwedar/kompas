@@ -1,6 +1,7 @@
+import { textOf } from '@/integrations/model';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { merchantRules, llmCalls } from '@/data/schema';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { runEval, scoreCategorise } from '../eval';
 import fixture from '../../../../tests/fixtures/llm/categorise/merchants.json';
 jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
@@ -43,8 +44,8 @@ test('scoreItems: subcategory must match; the product exactly or within two edit
 
 test('the item eval sends the real prompt with the names keyed by their normalised name', () => {
   const [system, user] = itemEvalMessages(itemsEval);
-  expect(String(system.content)).toMatch(/^You map Dutch receipt item names/);
-  const body = JSON.parse(String(user.content));
+  expect(textOf(system)).toMatch(/^You map Dutch receipt item names/);
+  const body = JSON.parse(textOf(user));
   expect(body.items[0]).toEqual({ name_norm: 'biologisch halfvolle melk', name: 'BIO HV MELK 1L', price_cents: 159 });
   expect(body.SUBCATEGORIES).toContain('Statiegeld & korting');
 });
