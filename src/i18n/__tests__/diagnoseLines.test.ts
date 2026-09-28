@@ -21,7 +21,7 @@ test('the store checks and the store insight count together under Shops', () => 
   const n = { storeMatch: 2, payeeType: 1, storeName: 1, storeLabel: 3, storeInsight: 4, chat: 1 };
   expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: Chat 1 · Winkels 11');
   expect(aiCallsPerTask(n, 'en')).toBe('Per task: Chat 1 · Shops 11');
-  expect(aiCallsPerTask({ storeMatch: 2 }, 'ar')).toBe('لكل مهمة: المتاجر 2');
+  expect(aiCallsPerTask({ storeMatch: 2 }, 'ar')).toBe('لكل مهمة: المتاجر ٢');
 });
 
 test('the last sync\'s duration in seconds, one decimal', () => {
