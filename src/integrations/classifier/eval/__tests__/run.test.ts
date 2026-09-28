@@ -1,15 +1,6 @@
 import { buildBatch, classifierLimits, estimateTokens, questionTokens, type Batch, type BatchItem, type Question, type Answer } from '@/integrations/classifier';
-import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '../run';
-import h1 from '../../../../../tests/fixtures/jev/h1-recurring.set.json';
-import h1Answers from '../../../../../tests/fixtures/jev/h1-recurring.answers.json';
-import h2 from '../../../../../tests/fixtures/jev/h2-invoice.set.json';
-import h2Answers from '../../../../../tests/fixtures/jev/h2-invoice.answers.json';
-import h3 from '../../../../../tests/fixtures/jev/h3-products.set.json';
-import h3Answers from '../../../../../tests/fixtures/jev/h3-products.answers.json';
-import m1 from '../../../../../tests/fixtures/jev/m1-order-match.set.json';
-import m1Answers from '../../../../../tests/fixtures/jev/m1-order-match.answers.json';
-import m3 from '../../../../../tests/fixtures/jev/m3-payment-method.set.json';
-import m3Answers from '../../../../../tests/fixtures/jev/m3-payment-method.answers.json';
+import { actAt, runEval, type EvalCase, type EvalSet } from '../run';
+import { AREAS, areaById } from '../areas';
 
 // Task 1 (Jev everywhere, spec §4): the shared fan-out builder with the provider's state cap, and the eval harness that
 // reports accuracy per confidence band on recorded answers.
@@ -83,32 +74,34 @@ const plain = (c: EvalCase, path: string): Question =>
   typeof c.expected === 'boolean'
     ? { kind: 'yesno', prompt: `Is \`${path}\` a match?` }
     : { kind: 'choice', prompt: `Which option fits \`${path}\`?`, options: Object.fromEntries((c.options ?? []).map((o) => [o, null])) };
-const withOptions = (set: { options?: string[]; cases: EvalCase[] } & Omit<EvalSet, 'cases'>): EvalSet => ({ ...set, cases: set.cases.map((c) => ({ ...c, options: c.options ?? set.options })) });
 /** A live asker answering every question with the same neutral answer. */
 const askingAll = (a: Answer) => async (req: Batch) => Object.fromEntries(Object.keys(req.questions).map((id) => [id, a]));
 const choiceAt = (confidence: number, choice = 'a'): Answer => ({ kind: 'choice', choice, confidence, probabilities: { [choice]: confidence } });
 
 describe('runEval', () => {
-  test('reports per-band accuracy on the recorded H1 answers', async () => {
-    const r = await runEval(withOptions(h1 as any), plain, h1Answers as RecordedResponse);
+  test('reports per-band accuracy on recorded answers, the answering model and the wrong ones (M1, live Jev)', async () => {
+    const { set, question, answers } = areaById('orderMatch');
+    const r = await runEval(set, question, answers);
+    // orderMatch acts from 0.90 (config/classifier.json, calibrated in Task 9).
     expect(r.perBand.act).toEqual({ n: 14, correct: 13, accuracy: 13 / 14 });
-    expect(r.perBand.ask).toEqual({ n: 3, correct: 2, accuracy: 2 / 3 });
-    expect(r.perBand.ignore).toEqual({ n: 2, correct: 1, accuracy: 0.5 });
     expect(r.model).toBe('jev-1.13.0');
-    // The wrong ones are listed for tuning.
     expect(r.cases.filter((c) => !c.correct).map((c) => [c.id, c.band, c.predicted])).toEqual([
-      ['c10', 'ask', 'subscription'],
-      ['c16', 'ignore', 'other'],
-      ['c18', 'act', 'regular_shopping'],
+      ['c4', 'act', true],
+      ['c7', 'ask', true],
     ]);
+    // At the default 0.80 the act band was 14 of 16: under the 90 % rule.
+    expect(actAt(r, 0.8)).toEqual({ n: 16, correct: 14, accuracy: 14 / 16 });
   });
 
-  test("a yes/no predicts yes from 0.50 up; its band is the answer's own yes value (M1)", async () => {
-    const r = await runEval(m1 as unknown as EvalSet, plain, m1Answers as RecordedResponse);
+  test("a yes/no predicts yes from 0.50 up; its band is the answer's own yes value", async () => {
+    const set: EvalSet = { name: 'yn', cases: ['c0', 'c1', 'c2', 'c3'].map((id, i) => ({ id, state: id, expected: i % 2 === 0 })) };
+    const yes: Record<string, number> = { c0: 0.9, c1: 0.6, c2: 0.55, c3: 0.1 };
+    const ask = async (req: Batch) => Object.fromEntries(Object.keys(req.questions).map((id) => [id, { kind: 'yesno', yes: yes[id], confidence: Math.abs(2 * yes[id] - 1) } as Answer]));
+    const r = await runEval(set, plain, ask);
     expect(r.perBand).toEqual({
-      act: { n: 4, correct: 4, accuracy: 1 },
+      act: { n: 1, correct: 1, accuracy: 1 },
       ask: { n: 2, correct: 1, accuracy: 0.5 },
-      ignore: { n: 2, correct: 2, accuracy: 1 },
+      ignore: { n: 1, correct: 1, accuracy: 1 },
     });
   });
 
@@ -131,16 +124,14 @@ describe('runEval', () => {
     expect((await runEval({ ...set, task: 'toneGuard' }, plain, askingAll(choiceAt(0.6)))).perBand.act).toEqual({ n: 1, correct: 1, accuracy: 1 });
   });
 
-  test.each([
-    ['h1', h1, h1Answers],
-    ['h2', h2, h2Answers],
-    ['h3', h3, h3Answers],
-    ['m1', m1, m1Answers],
-    ['m3', m3, m3Answers],
-  ] as const)('the recorded %s answers cover every case with a valid answer', async (_n, set, answers) => {
-    const r = await runEval(withOptions(set as any), plain, answers as RecordedResponse);
-    const total = r.perBand.act.n + r.perBand.ask.n + r.perBand.ignore.n;
-    expect(total).toBe(set.cases.length);
+  // Task 9: every area's labelled set with the answers recorded live from Jev (tools/jev-eval.ts --record).
+  test.each(AREAS.map((a) => [a.id, a] as const))('%s: the recorded answers cover every case, and the act band is at least 90 %% right at the task’s bands', async (_id, area) => {
+    expect(area.set.cases.length).toBeGreaterThanOrEqual(29);
+    const r = await runEval(area.set, area.question, area.answers);
+    expect(r.perBand.act.n + r.perBand.ask.n + r.perBand.ignore.n).toBe(area.set.cases.length);
+    expect(r.model).toBe('jev-1.13.0');
+    expect(r.perBand.act.n).toBeGreaterThanOrEqual(10);
+    expect(r.perBand.act.accuracy).toBeGreaterThanOrEqual(0.9);
   });
 
   test('a live run asks through the batch builder: one request per batch, the case ids as paths', async () => {

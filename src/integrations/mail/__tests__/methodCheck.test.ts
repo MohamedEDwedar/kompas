@@ -9,15 +9,14 @@ import { answerQuestion } from '@/services/alerts/answers';
 import { alertCopy } from '@/services/alerts/copy';
 import { setTaskConfig } from '@/integrations/model';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
-import { runEval, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
+import { runEval } from '@/integrations/classifier/eval/run';
+import { areaById } from '@/integrations/classifier/eval/areas';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import { readSender } from '../sync';
 import { decideMethod } from '../methodCheck';
 import { METHOD_OPTIONS, methodQuestion } from '../extractQuestions';
 import type { MailHeader, MailMessage, MailProvider } from '../types';
-import m3 from '../../../../tests/fixtures/jev/m3-payment-method.set.json';
-import m3Answers from '../../../../tests/fixtures/jev/m3-payment-method.answers.json';
 
 // M3 (Jev everywhere, spec §3): Jev checks the payment method the model read from an order mail. ≥ 0.80 a
 // different answer wins; 0.50–0.80 a disagreement about a debt sends the purchase to review, no debt. Only with the
@@ -182,8 +181,8 @@ describe('M3: the Inbox question', () => {
   });
 });
 
-test('on the recorded M3 set the act band is at least 90 % right', async () => {
-  // The recorded set also offers `none`; no recorded answer uses it, and the real question folds it into `unknown`.
-  const r = await runEval(m3 as unknown as EvalSet, (_c, path) => methodQuestion(path), m3Answers as RecordedResponse);
+test('on the recorded M3 set (live Jev answers, Task 9) the act band is at least 90 % right', async () => {
+  const { set, question, answers } = areaById('paymentMethod');
+  const r = await runEval(set, question, answers);
   expect(r.perBand.act.accuracy).toBeGreaterThanOrEqual(0.9);
 });

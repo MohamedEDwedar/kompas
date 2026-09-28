@@ -6,14 +6,13 @@ import { llmCalls, receiptItems, receipts } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { aiCallsPerTask } from '@/i18n/compose';
-import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
+import { runEval } from '@/integrations/classifier/eval/run';
+import { areaById } from '@/integrations/classifier/eval/areas';
 import { nameNorm } from '@/normalise/item';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { fakeClassifierFetch } from '@/integrations/classifier/testing';
 import { classifyItems, classifyPending } from '../classify';
 import { MAX_PRODUCT_OPTIONS, NEW_PRODUCT, productQuestion } from '../productQuestions';
-import h3 from '../../../../tests/fixtures/jev/h3-products.set.json';
-import h3Answers from '../../../../tests/fixtures/jev/h3-products.answers.json';
 import type { Db } from '@/data/db';
 
 // H3 (Jev everywhere, spec §2): after Jev's subcategory, a Choice over the products already known in that
@@ -204,9 +203,9 @@ describe('H3: questions and logging', () => {
     expect(aiCallsPerTask({ itemKinds: 1, receiptProduct: 2 }, 'en')).toBe('Per task: Classify items 3');
   });
 
-  test('on the recorded H3 set the act band is at least 90 % right', async () => {
-    const q = (c: EvalCase, path: string) => productQuestion(path, (c.state as { subcategory: string }).subcategory, (c.options ?? []).filter((o) => o !== NEW_PRODUCT));
-    const r = await runEval(h3 as unknown as EvalSet, q, h3Answers as RecordedResponse);
+  test('on the recorded H3 set (live Jev answers, Task 9) the act band is at least 90 % right', async () => {
+    const { set, question, answers } = areaById('product');
+    const r = await runEval(set, question, answers);
     expect(r.perBand.act.accuracy).toBeGreaterThanOrEqual(0.9);
   });
 

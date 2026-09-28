@@ -18,6 +18,7 @@ src/integrations/classifier/
   config.ts       config/classifier.json, typed
   registry.ts     which adapter answers (config `provider`), registerProvider()
   eval/run.ts     runEval() over labelled sets (tests/fixtures/jev/), liveAsk()
+  eval/areas.ts   every area's labelled set, its question and its recorded Jev answers (Calibration)
   testing.ts      test support: fakeClassifierFetch() plays the active provider's server in neutral terms
   providers/
     types.ts      the ClassifierProvider interface
@@ -81,12 +82,13 @@ and `no` may be structured (`{ what, examples }`) like a Choice option.
 `config/classifier.json`:
 
 ```json
-"bands": { "act": 0.8, "ask": 0.5, "tasks": { "toneGuard": { "act": 0.5 } } }
+"bands": { "act": 0.8, "ask": 0.5, "tasks": { "toneGuard": { "act": 0.5 }, "orderMatch": { "act": 0.9 } } }
 ```
 
 `band(task, confidence)` is `act` from `act`, `ask` from `ask`, else `ignore`, with the task's overrides on top of
 the defaults (an override names only the thresholds it changes; `0 ≤ ask ≤ act ≤ 1` or it throws). `task` is the
-llm_calls task name. The tone guard blocks from 0.50 on purpose (spec §3 M8), so its override sets `act` to 0.50.
+llm_calls task name. The tone guard blocks from 0.50 on purpose (spec §3 M8), so its override sets `act` to 0.50;
+`orderMatch` merges from 0.90 (see Calibration).
 No threshold is written anywhere else: questions files and call sites call `band()` (triage shows `ask` as its
 `check`). The eval harness judges a set by its task's bands, or by bands passed in for tuning.
 
@@ -100,7 +102,7 @@ info alert, deduped per key) and keeps a No per pair (`question.no:<pair>`, neve
 | Task (questions file) | Act (≥ 0.80) | Ask (0.50–0.80) | Inbox kind, English title |
 |---|---|---|---|
 | `invoiceMatch` (`mail/invoiceQuestions.ts`) | the fixed cost's amount is updated (2 % rule) | ask first | `invoice_match_question` "Does this invoice of € 97 belong to Energy?" |
-| `orderMatch` (`mail/matchQuestions.ts`) | the highest yes merges order and payment | the review list (`needs_review`) | — |
+| `orderMatch` (`mail/matchQuestions.ts`) | the highest yes merges order and payment (act from 0.90) | the review list (`needs_review`, 0.50–0.90) | — |
 | `paymentMethod` (`mail/extractQuestions.ts`) | a different method wins | review, and ask when it decides a known provider's debt | `payment_method_question` "How did you pay at Zalando (€ 89,95)?" (Paid now / Pay later) |
 | `refundMatch` (`mail/extractQuestions.ts`) | the refund is settled | ask first | `refund_match_question` "Does this refund of € 30 belong to Zalando on 3 Sep?" |
 | `wishMatch` (`services/wishes/wishQuestions.ts`) | the wish is bought | ask about the likeliest wish | `wish_match_question` "Is this payment to Zalando your Sneakers?" |
@@ -108,6 +110,55 @@ info alert, deduped per key) and keeps a No per pair (`question.no:<pair>`, neve
 Winkels' payee type (`payeeType`) is read, not asked, elsewhere: an `iban:` key typed `person` at act is no leak and
 no fixed cost (`stores/queries.ts` `personPayeeKeys`). Diagnose counts every task under a label of its own
 (`compose.ts` `TASK_ORDER`).
+
+## Calibration
+
+Task 9 (28 Sep 2026) set the bands on live answers. Every area has a hand-labelled set in `tests/fixtures/jev/`
+(`<file>.set.json`: invented Dutch/English cases, no real personal data, hard and borderline cases included) and the
+answers Jev gave to it (`<file>.answers.json`, the provider's response shape, answers only).
+`src/integrations/classifier/eval/areas.ts` pairs each set with the area's own question from its questions file and
+says how the call site asks: batched (each case at its path) or one request per item with the item's state at the
+root (a mail, a text, a chat question, a receipt line with its receipt).
+
+- `npx tsx tools/jev-eval.ts [--area a,b] [--record] [--wrong]` asks Jev every case (key from `KOMPAS_TYPESAFE_KEY`,
+  never written anywhere; llm_calls go to an in-memory test database) and prints per area n, the accuracy per band
+  and the act band's accuracy at 0.75 / 0.80 / 0.85 / 0.90; `--record` rewrites the answers files; `--offline`
+  reports on the recorded answers without a call. The run is the opt-in jest suite
+  `eval/__tests__/jev.live.test.ts` (the app's modules load under jest only).
+- Plain `npx jest` judges the recorded answers (`eval/__tests__/run.test.ts`): every area's act band is at least
+  90 % right, on at least 10 answers, at its task's bands.
+- Rule: an area whose act band is under 90 % at 0.80 gets the lowest candidate act threshold that reaches 90 % on
+  at least 10 answers, as a per-task override in `config/classifier.json` (never in code). Thresholds are not
+  lowered.
+- Re-run `tools/jev-eval.ts --record` after a Jev model update (the answering model is in each answers file and in
+  llm_calls.model) and re-apply the rule.
+
+Results, model `jev-1.13.0`, 247 live calls. Accuracy is right / n; a yes/no is right in the act and ask bands when
+the case's answer is yes, in the ignore band when it is no.
+
+| Area (task) | n | act | ask | ignore | act at 0.75 / 0.80 / 0.85 / 0.90 | act threshold |
+|---|---|---|---|---|---|---|
+| Mail triage, `payment` (`mailTriage`) | 36 | 33 · 100 % | 3 · 100 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
+| Categorise (`categorise`) | 42 | 38 · 100 % | 4 · 50 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
+| Recurring kind (`recurringKind`) | 37 | 35 · 100 % | 2 · 50 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
+| Receipt product (`receiptProduct`) | 36 | 31 · 97 % | 3 · 67 % | 2 · 0 % | 97 / 97 / 97 / 97 % | 0.80 |
+| Payment method (`paymentMethod`) | 34 | 33 · 100 % | 1 · 100 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
+| Refund (`refundMatch`) | 32 | 27 · 100 % | 3 · 100 % | 2 · 50 % | 100 / 100 / 100 / 100 % | 0.80 |
+| Invoice (`invoiceMatch`) | 32 | 24 · 96 % | 6 · 83 % | 2 · 0 % | 96 / 96 / 96 / 100 % | 0.80 |
+| Order match (`orderMatch`) | 32 | 16 · 88 % | 1 · 100 % | 15 · 100 % | 88 / 88 / 93 / 93 % | **0.80 → 0.90** |
+| Wish (`wishMatch`) | 32 | 16 · 100 % | 1 · 0 % | 15 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
+| Sender, transactional (`senderDiscovery`) | 30 | 15 · 100 % | 1 · 100 % | 14 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
+| Tone guard, advice (`toneGuard`) | 34 | 17 · 100 % (at 0.50) | 0 | 17 · 100 % | 100 / 100 / 100 / 100 % | 0.50 (spec §3 M8) |
+| Chat routing, intent (`chatRouting`) | 36 | 35 · 100 % | 1 · 100 % | 0 | 100 / 100 / 100 / 100 % | 0.80 |
+| Store match (`storeMatch`) | 29 | 16 · 100 % | 0 | 13 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
+| Payee type (`payeeType`) | 32 | 28 · 100 % | 0 | 4 · 100 % | 100 / 100 / 100 / 100 % | 0.80 |
+
+The bands are those before the change (0.80 / 0.50; the tone guard's act 0.50). Order match: two "no" pairs answered
+yes with high confidence — a Thuisbezorgd order paid by iDEAL four days later (another order), and a Klarna
+"Termijn 1 van 3" debit of an order's full total — so its act band at 0.80 was 14 of 16. The recorded run puts the
+second at 0.84 (0.85 would reach 13 of 14); a trial run the same day put it at 0.86 (0.85: 13 of 15, 87 %), so the
+override is 0.90, the lowest candidate that holds on both runs. No ask band had enough answers (at most 6) to say it
+is almost always right, so no area is a candidate for a lower act threshold yet.
 
 ## Limits
 
