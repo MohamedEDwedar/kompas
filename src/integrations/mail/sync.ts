@@ -12,7 +12,7 @@ import { engineFor, jevKey } from '@/integrations/ai/route';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
-import { normaliseName } from '@/normalise/merchant';
+import { storeKeyForName } from '@/normalise/merchant';
 import cfg from '../../../config/typesafe.json';
 import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './classify';
 import { extract, type Extraction } from './extract';
@@ -50,7 +50,7 @@ export interface MailSyncDeps {
   clock?: () => number;
 }
 
-const merchantKeyOf = (merchant: string) => `name:${normaliseName(merchant)}`;
+const merchantKeyOf = storeKeyForName;
 
 /** One extracted purchase → a pending purchase (and its placeholder row); idempotent per order. */
 export async function storePurchase(db: Db, e: Extraction, ref: { messageRef: string; receivedAt: string }, now: Date): Promise<number> {

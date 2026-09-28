@@ -6,21 +6,18 @@ import { removePlaceholder } from '@/data/repos/purchases';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName } from '@/normalise/merchant';
+import { INTERMEDIARIES, isIntermediary } from '@/normalise/intermediary';
+import { linkAlias } from '@/services/stores/identity';
+import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import type { Extraction } from './extract';
 
 // Phase 6c Task 6 (phone spec §25.4 step 5): an announced purchase meets its bank row. The pending purchase is a
 // manual placeholder transaction (Task 1); on a match the bank row stays, the placeholder goes, and a payment
 // intermediary on the bank side (Mollie, Adyen…) is renamed to the shop the e-mail named.
-export const INTERMEDIARIES: RegExp[] = [/mollie/i, /adyen/i, /buckaroo/i, /pay\.?nl/i, /paypal/i, /stripe/i, /multisafepay/i, /sisow/i, /ingenico|worldline/i];
+export { INTERMEDIARIES, isIntermediary };
 export const MATCH_DAYS = 5;
 const MIN_SCORE = 0.6;
-
-/** The bank counterparty (or, without one, the description) is a payment service, not the shop. */
-export function isIntermediary(counterparty: string, description: string): boolean {
-  const who = counterparty.trim() || description;
-  return INTERMEDIARIES.some((r) => r.test(who));
-}
 
 // Words that say nothing about which shop it is ("bol.com B.V." and "Bol.com" are the same merchant).
 const GENERIC = new Set(['com', 'nl', 'de', 'be', 'eu', 'www', 'bv', 'nv', 'the', 'shop', 'store', 'webshop', 'online', 'payments', 'payment', 'betaling']);
@@ -101,6 +98,9 @@ export async function rematchPurchases(db: Db, txIds?: number[]): Promise<{ matc
     if (Object.keys(patch).length) await db.update(transactions).set(patch).where(eq(transactions.id, bank.id));
     if (linked) await removePlaceholder(db, linked.id, bank.id);
     await db.update(purchases).set({ status: p.status === 'refunded' ? 'refunded' : 'matched', transactionId: bank.id }).where(eq(purchases.id, p.id));
+    // Winkels: the shop's key and a bank key of its own (an iban: debit, another spelling) become one store. An
+    // intermediary's row took the shop's key above, so nothing is merged into Mollie.
+    await linkAlias(db, p.merchantKey, patch.merchantKey ?? bank.merchantKey, getClock()());
     out.matched++;
   }
   return out;

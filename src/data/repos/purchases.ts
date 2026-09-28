@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, categories, liabilityPurchases, merchantRules, purchaseItems, purchases, receipts, transactions, wishlist } from '../schema';
+import { recordVariant } from './stores';
 
 // Phase 6c Task 1 (phone spec §25.5, §11.2): a purchase an e-mail (or a store, or the owner) announced before
 // the bank posts it. The owner sees it as the pending row the app already knows — a manual transaction without
@@ -40,6 +41,9 @@ export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promi
     paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'pending', liabilityId: p.liabilityId ?? null,
     messageRef: p.messageRef, rawJson: p.rawJson, dedupeHash: p.dedupeHash, createdAt: now.toISOString(),
   }).returning({ id: purchases.id });
+  // Winkels (stores spec §2.1): the shop's spelling from an e-mail (`mail`) or a store (`app`); the owner's own
+  // entry is not a spelling seen anywhere.
+  if (p.source !== 'manual') await recordVariant(db, p.merchantKey, p.merchant, p.source === 'mail' ? 'mail' : 'app', p.purchasedAt.slice(0, 10));
   if (p.items.length) await db.insert(purchaseItems).values(p.items.map((i) => ({ purchaseId: row.id, name: i.name, qty: i.qty, lineTotalCents: i.lineTotalCents })));
   // The pending row on the timeline (needs an account to hang on; without one the purchase still counts).
   const [account] = await db.select({ id: accounts.id }).from(accounts).limit(1);

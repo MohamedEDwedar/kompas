@@ -11,6 +11,7 @@ import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
 import { postProcessNew } from './postProcess';
+import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
 
@@ -38,6 +39,8 @@ const make = () => createOrchestrator({
     // each task the step creates, moves or cancels re-evaluates its alerts (task_urgent, appointment_soon).
     syncMail: (db, now, force) => runMailStep(db, now, { force, onTask: onTaskSaved }),
     postProcess: (db, ids) => postProcessNew(db, ids),
+    // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
+    refineStores: (db, now) => refineStores(db, now),
     maybeBackup,
     // Phase 6a: the local notifications follow the alerts just evaluated.
     reschedule: (db, now) => NotificationScheduler.reschedule(db, now),

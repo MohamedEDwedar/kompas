@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { categories, receiptItems, receipts } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { cycleFor } from '@/engine/cycle';
@@ -12,7 +12,7 @@ const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
 
 test('merchant stats count, total and median per merchant over variable debits in the cycle', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const cat = async (k: string) => (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, k)))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const koffie = await cat('koffie');
@@ -35,7 +35,7 @@ test('receipt kind totals over the cycle', async () => {
 // §11.10 on real data: Insights → Lekken and the mid-cycle alert read the same computation.
 test('outside demo getLeaks gives this cycle\'s leaks with their last six cycles, oldest first', async () => {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setSetting(db, 'payday', 24);
   const koffie = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'koffie')))[0].id;
   const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });

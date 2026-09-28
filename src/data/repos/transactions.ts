@@ -203,14 +203,28 @@ export async function listMerchantSuggestedCategories(db: Db): Promise<MerchantC
     .innerJoin(categories, eq(merchantRules.categoryId, categories.id));
 }
 
-// Phase 1 categorisation: rows without a category, never own transfers (`transfer:own` goes straight to the
-// transfer category and never to the LLM). `ids` narrows to one import's new rows.
+/**
+ * Stores follow-up (stores spec §2.1): a row no rule and no AI could file is put under Overig with the "?" marker
+ * and no category source. That pair — Overig without a source — marks it as filed by default: still open for a
+ * model or a rule that arrives later. Every other filing records its source (setCategory).
+ */
+export const filedByDefault = sql`(${transactions.categorySource} IS NULL AND ${transactions.categoryId} = (SELECT id FROM categories WHERE key = 'overig'))`;
+
+export async function fileByDefault(db: Db, ids: number[]): Promise<void> {
+  if (!ids.length) return;
+  const [overig] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'overig'));
+  if (!overig) return;
+  await db.update(transactions).set({ categoryId: overig.id, categorySource: null, promptVersion: null, needsReview: 1 }).where(and(inArray(transactions.id, ids), isNull(transactions.categoryId)));
+}
+
+// Phase 1 categorisation: rows without a category (or filed under Overig by default), never own transfers
+// (`transfer:own` goes straight to the transfer category and never to the LLM). `ids` narrows to one import's rows.
 export async function listUncategorised(db: Db, ids?: number[]): Promise<{ id: number; merchantKey: string; descriptionRaw: string; amountCents: number }[]> {
   if (ids && !ids.length) return [];
   return db
     .select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents })
     .from(transactions)
-    .where(and(isNull(transactions.categoryId), notLike(transactions.merchantKey, 'transfer:%'), ids ? inArray(transactions.id, ids) : undefined))
+    .where(and(or(isNull(transactions.categoryId), filedByDefault), notLike(transactions.merchantKey, 'transfer:%'), ids ? inArray(transactions.id, ids) : undefined))
     .orderBy(asc(transactions.id));
 }
 

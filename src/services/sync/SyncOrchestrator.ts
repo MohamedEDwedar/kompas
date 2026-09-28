@@ -24,6 +24,8 @@ export interface SyncDeps {
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
+    /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
+    refineStores?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
   };
@@ -41,8 +43,9 @@ function bankStatus(r: SyncBankResult): StepStatus {
 
 /**
  * Phone spec §7: (1) close crossed cycles, (2) the banks, (3) receipts and (3b) mail when a later phase
- * provides them, (4) post-processing of the new rows, (5) alerts, (6) reschedule, (7) backup; then refresh
- * the screens and record the run. Every step is isolated; a second call while one runs returns at once.
+ * provides them, (4) post-processing of the new rows, (4b) the Jev store checks, (5) alerts, (6) reschedule,
+ * (7) backup; then refresh the screens and record the run. Every step is isolated; a second call while one runs
+ * returns at once.
  */
 export function createOrchestrator(deps: SyncDeps) {
   let running = false;
@@ -82,6 +85,7 @@ export function createOrchestrator(deps: SyncDeps) {
       // and it stops after a few Jev failures in a row; the mail it did not reach waits for the next sync.
       if (deps.steps.syncMail) await run('mail', () => deps.steps.syncMail!(db, deps.now(), trigger === 'manual'));
       await run('postProcess', () => deps.steps.postProcess(db, bank?.newTransactionIds ?? []));
+      if (deps.steps.refineStores) await run('stores', () => deps.steps.refineStores!(db, deps.now()));
       await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: bank?.newTransactionIds ?? [] }));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       await run('backup', () => deps.steps.maybeBackup(db, deps.now()));

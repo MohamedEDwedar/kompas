@@ -315,3 +315,77 @@
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nothing to do yet.</div><button class="btn secondary" onclick="go('settings-ai')">Turn on mail check</button></div>
         </div>
       </section>
+
+      <!-- ================= WINKELS (stores spec 2026-09-27 §3.1) =================
+           Every shop and service bought from, with this period's spend, over every source. Reached from the side
+           navigation (Shopping) and from a transaction's, receipt's or purchase's store name. Rows (StoreRow,
+           rendered from STORES in 7b-extra-js.html): a 36 px badge (the first letter on the category colour), the
+           name as the data has it (translate="no", its own direction: a Latin name never mirrors), "n purchases ·
+           last <day>", this period's amount at the end with the sources under it (bank, app, photo, e-mail, pay
+           later). Sort chips: Spending (this period, default), Recent, A–Z. A search that finds nothing shows the
+           hidden "No shop found." state with one button. -->
+      <section class="screen" id="s-stores" data-tab="today" data-component="Screen/Stores">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a shop"></label>
+          <div class="chips" style="margin-top:12px"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Spending</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">Recent</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">A–Z</button></div>
+          <div class="list card" style="margin-top:16px" id="stores-list"></div>
+          <div class="empty" hidden data-component="EmptyState"><svg class="i"><use href="#i-search"/></svg><div>No shop found.</div><button class="btn secondary">Clear search</button></div>
+        </div>
+      </section>
+
+      <!-- Winkels, nothing bought yet: one line and the one button that brings the first payments in. -->
+      <section class="screen" id="s-stores-empty" data-tab="today" data-component="Screen/Stores-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-store"/></svg><div>No purchases yet.</div><button class="btn secondary" onclick="go('settings-import')">Import CAMT</button></div>
+        </div>
+      </section>
+
+      <!-- ================= WINKELS: one store (stores spec 2026-09-27 §3.2; demo: Albert Heijn) =================
+           The name as the data has it (translate="no", its own direction). StoreFigure: this period's spend, the last
+           12 months' spend and the average per purchase, and the 12 months as bars (the current month in the
+           category colour). The insight line only when the owner's model wrote one; the suggestion card only for an
+           AI match between 0.50 and 0.80 (Yes joins the name for good, No keeps it apart for good). Outstanding only
+           with a pay-later purchase at the store (the bol.com variant, hidden here). Purchases by month, each purchase
+           once with where Kompas heard of it (StorePurchaseRow): a refund in `fine` as an incoming amount, a receipt
+           or order not on the bank yet with "not charged yet"; a row opens its transaction, receipt or order. At most
+           100 rows per month, then "Show more". Often bought: the top 5 receipt and order lines. Names: every
+           spelling with its source, first and last sighting and count, and how it joined this store (bank link,
+           AI n %, by you); three shown, the rest behind "All names (n)". Manage: change the category, rename,
+           merge, and split names (only when the store has more than its own key). -->
+      <section class="screen" id="s-store-detail" data-tab="today" data-component="Screen/StoreDetail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shops</button></div>
+        <div class="scroll">
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar store" style="--c:var(--cat-boodschappen)">A</span><div class="t-title" translate="no" dir="auto">Albert Heijn</div></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px 12px" data-component="StoreFigure">
+            <div class="t-kicker ink-2">This period</div>
+            <div class="t-amount-xl">€ 168,20</div>
+            <div class="t-meta ink-2">12 months € 1.809 · avg € 37,69 per purchase</div>
+            <div class="bars12 store" id="store-bars" style="--c:var(--cat-boodschappen);height:72px;margin-top:14px"></div>
+            <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
+          </div>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.</p>
+          <div class="confirm" data-component="StoreSuggestion"><div class="head"><span class="who">Is 'AH XL Veghel' the same shop as Albert Heijn?</span></div><div class="actions"><button class="btn primary" onclick="this.closest('.confirm').classList.add('gone')">Yes</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">No</button></div></div>
+          <!-- Pay-later only (the bol.com store): what is still to pay and the next due day. -->
+          <div class="section-header" hidden><span class="t-section">Outstanding</span></div>
+          <div class="list card" hidden>
+            <button class="row two" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-coins"/></svg></span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">next instalment 5 Oct</div></div><span class="t-amount">€ 68,66</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <div class="section-header"><span class="t-section">Purchases</span></div>
+          <div id="store-purchases"></div>
+          <div class="section-header"><span class="t-section">Often bought</span></div>
+          <div class="list card" id="store-items"></div>
+          <div class="section-header"><span class="t-section">Names</span><a href="#" onclick="toggleStoreNames(this);return false">All names (5)</a></div>
+          <div class="list card" id="store-names"></div>
+          <div class="section-header"><span class="t-section">Manage</span></div>
+          <div class="list card" data-component="ListRow">
+            <button class="row" onclick="openSheet('sh-category')"><div class="main"><div class="l1"><span class="name">Change category</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-rename')"><div class="main"><div class="l1"><span class="name">Rename</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-merge')"><div class="main"><div class="l1"><span class="name">Merge with…</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-store-split')"><div class="main"><div class="l1"><span class="name">Split names</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>

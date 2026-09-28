@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { goals, incomeSources } from '@/data/schema';
 import { upsertCandidates } from '@/data/repos/planWrite';
 import { listCandidates } from '@/data/repos/candidates';
@@ -23,7 +23,7 @@ const cand = { kind: 'commitment' as const, merchantKey: 'name:ZIGGO', displayNa
 
 beforeEach(async () => {
   mockDb = makeTestDb().db;
-  await seedTaxonomyAndRules(mockDb);
+  await seedTaxonomy(mockDb);
 });
 
 test('confirm, dismiss and confirm-all write through the repo and refresh every screen', async () => {

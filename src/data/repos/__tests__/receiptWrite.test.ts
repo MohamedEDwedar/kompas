@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '../import';
 import { receiptItems, receipts, transactions } from '../../schema';
 import { addItem, confirmReceipt, countSameNameNorm, deleteReceipt, getReceipt, insertManualReceipt, insertReceipt, linkReceipt, listUnlinkedAround, setReceiptStore, updateItem } from '../receipts';
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const { inserted } = await insertTransactions(db, [{ accountId, bookingDate: '2026-09-12', amountCents: -1047, currency: 'EUR', descriptionRaw: 'LIDL', merchantKey: 'name:LIDL', source: 'camt', dedupeHash: 'x', needsReview: 0, createdAt: 't' }]);
   const base = { source: 'photo' as const, store: null, totalCents: 1047, imagePath: 'file:///r.jpg', rawJson: '{}', status: 'parsed' as const };

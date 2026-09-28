@@ -314,7 +314,9 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
 // without calls is left out; no calls at all → null (no line).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check']];
+// Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
+// existing label).
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
@@ -618,3 +620,22 @@ export const storeConnected = (store: string, lang?: Lang) => named('NAME connec
 // Sheet/PurchaseAssign's meta ("Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?"): any
 // provider, amount (formatted) and English day label.
 export const paymentSeenFor = (provider: string, amount: string, day: string, lang?: Lang) => tr(`${provider} payment of ${amount} seen on ${day}. Which purchase is it for?`, lang);
+
+// Winkels (stores spec §3.1): a store row's meta, "48 purchases · last 12 Sep" (the last 12 months' purchases and the
+// last one's English day label, formatDay(iso, 'en')).
+export const storeMeta = (n: number, lastDay: string, lang?: Lang) => tr(`${n} ${plural(n, 'purchase', 'purchases')} · last ${lastDay}`, lang);
+// A shop's name as the data has it, in its own direction: in Arabic a first-strong isolate keeps a Latin name
+// ("bol.com", "AH to go") from being reordered by the right-to-left text around it, and keeps its digits as written.
+export const storeName = (name: string, lang: Lang) => (lang === 'ar' ? `⁨${name}⁩` : name);
+// Winkels (stores spec §3.2): one store. Amounts go in formatted for the language (tr reads them back); a day is an
+// English day label (formatDay(iso, 'en')); a name from the data sits in a first-strong isolate so no pass touches it.
+const kept = (name: string) => `⁨${name}⁩`;
+export const storeYearMeta = (yearAmount: string, avgAmount: string, lang?: Lang) => tr(`12 months ${yearAmount} · avg ${avgAmount} per purchase`, lang);
+export const storeNameSeen = (firstDay: string, n: number, lastDay: string, lang?: Lang) => tr(`since ${firstDay} · ${n}× · last ${lastDay}`, lang);
+export const aiPercent = (pct: number, lang?: Lang) => tr(`AI ${pct} %`, lang);
+export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '${kept(other)}' the same shop as ${kept(store)}?`, lang);
+export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang);
+export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
+export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
+// Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
+export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);

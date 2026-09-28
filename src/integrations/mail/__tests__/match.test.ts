@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { getPurchase, insertPurchase, pendingPurchaseCents, type PurchaseInput } from '@/data/repos/purchases';
 import { alerts, categories, commitments, transactions } from '@/data/schema';
@@ -35,7 +35,7 @@ test('amount off by 2 cents, 6 days apart, a credit or another shop does not mat
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'enablebanking', currency: 'EUR' });
   const [kleding] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'kleding'));
   const purchase = (o: Partial<PurchaseInput> = {}) => insertPurchase(db, {
