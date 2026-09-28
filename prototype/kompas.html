@@ -1790,7 +1790,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
            today, earlier or urgency 3; Deze week: the next 6 days; Later), undated items by urgency (3 → Vandaag & urgent,
            2 → Deze week, else Zonder datum), then Gedaan (n), collapsed. Chips are the plain `chip sm`, never a
            status colour (fine/tight/over mean budget status only). A title, a sender's name and a place are shown
-           as read from the mail (translate="no"); times keep Latin digits in an LTR isolate. Demo day: Sun 13 Sep. -->
+           as read from the mail (translate="no"); times sit in an LTR isolate (Arabic-Indic digits unless Latin is chosen). Demo day: Sun 13 Sep. -->
       <section class="screen" id="s-todo" data-tab="today" data-component="Screen/Todo">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
@@ -2076,8 +2076,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           </div>
           <div class="digits-field" data-component="DigitsPicker"><div class="section-header"><span class="t-section">Digits</span></div>
             <div class="list card lang-list">
-              <button class="row" aria-pressed="true" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr">€ 1.234,56</bdi></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
-              <button class="row" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">٠ ١ ٢ ٣</bdi></span></div><div class="l2"><bdi dir="ltr">€ ١.٢٣٤,٥٦</bdi></div></div><span class="pick"></span></button>
+              <button class="row" data-digits="latn" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr" translate="no">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr" translate="no">1٬234٫56 يورو</bdi></div></div><span class="pick"></span></button>
+              <button class="row" data-digits="arab" aria-pressed="true" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr" translate="no">٠ ١ ٢ ٣</bdi></span></div><div class="l2"><bdi dir="ltr" translate="no">١٬٢٣٤٫٥٦ يورو</bdi></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
             </div>
           </div>
           <p class="t-meta ink-2" style="margin:20px 4px 0">Amounts and dates always use Dutch notation: € 1.234,56 and 12 Sep.</p>
@@ -3046,7 +3046,8 @@ function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-l
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Category ${name} saved, also applied to 14 earlier transactions`, 'Undo'); }
-function digitsPress(b){ b.parentElement.querySelectorAll('.row').forEach(x => { x.setAttribute('aria-pressed', x===b); x.querySelector('.pick').innerHTML = x===b ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+// Settings → Language & theme → Digits (Arabic's own): every number the prototype shows follows the choice (9-i18n.html numDigits).
+function digitsPress(b){ digitsChoice = b.dataset.digits; setLang(lang); }
 function themePress(b){ b.parentElement.querySelectorAll('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x===b)); }
 function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x.dataset.theme === t)); $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
 
@@ -3135,7 +3136,8 @@ function toggleDrawerGroup(b){ setDrawerGroup(b.closest('.drawer-group'), b.getA
 function toggleTodoDone(a){ const l = $('#todo-done'); l.hidden = !l.hidden; a.textContent = l.hidden ? 'Show' : 'Hide'; }
 </script>
 <script>
-/* ===== Arabic string set (keys are the English source strings, same as NL). Western digits, Dutch money format. ===== */
+/* ===== Arabic string set (keys are the English source strings, same as NL). Numbers are written in the source notation (€ 1.234,56);
+   t() shows them in Arabic's own: Arabic-Indic digits unless Latin is chosen, ٫ and ٬, the amount then يورو (9-i18n.html NUMBER_FORMATS). ===== */
 const AR = {
 '+ Add item':'+ إضافة صنف','+ € 120 compared with last period':'+ € 120 مقارنة بالفترة السابقة','1 visit':'زيارة واحدة','1 receipt to check':'إيصال واحد للمراجعة','1 wish to decide':'أمنية واحدة للبتّ فيها','11th':'11','24th':'24','13:58 · 0 receipts':'13:58 · 0 إيصالات','13:58 · 1 receipt':'13:58 · إيصال واحد','14 items':'14 صنفًا','14 days from € 250':'14 يومًا ابتداءً من € 250','14 found':'14 مكتشفة','14:02 · 3 new, 0 duplicates':'14:02 · 3 جديدة، 0 مكررة','08:00 · timed out after 30 s':'08:00 · انتهت المهلة بعد 30 ث','2 receipts':'إيصالان','not seen for 2 periods':'لم تُرَ منذ فترتين','2 fixed costs to confirm':'تكلفتان ثابتتان للتأكيد','3 fixed costs':'3 تكاليف ثابتة','4 visits':'4 زيارات','5 visits':'5 زيارات','4 transactions without a category':'4 معاملات بلا فئة','7 – 13 Sep':'7 – 13 سبتمبر',
 'Providers':'مزوّدو الخدمة','Subscriptions':'الاشتراكات','Albert Heijn, 14 items':'Albert Heijn، 14 صنفًا','View all 14':'عرض الـ 14 كلها','online orders only':'الطلبات عبر الإنترنت فقط','All':'الكل','All confirmed. New items will appear here by themselves.':'تم تأكيد كل شيء. ستظهر البنود الجديدة هنا تلقائيًا.','Cancel':'إلغاء','MOT & maintenance':'الفحص الفني والصيانة','April · € 400 per year':'أبريل · € 400 في السنة','Items':'الأصناف','Classify items':'تصنيف الأصناف','Classifying items…':'جارٍ تصنيف الأصناف…','Car insurance':'تأمين السيارة',
@@ -3199,7 +3201,7 @@ const AR_RULES = [
   /* Phase 6b weekly review: top merchants and the upcoming rows ("Odido, 15 sep"). */
   [/^Top 3: (.+)$/, 'الأعلى 3: $1'], [/^(.+), (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1، $2'],
   /* First-run checklist (27 Sep 2026): "1 van 4". */
-  [/^(.+) (€ [\d.,]+) not seen on your bank account$/, '$1 $2 لم يظهر في حسابك البنكي'], [/^(.+): (€ [\d.,]+) refunded$/, '$1: $2 مستردة'], [/^Offset against the purchase of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'تمت التسوية مع عملية شراء $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Sign in at (.+); you'll return here automatically\.$/, 'سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها.'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · 1 receipt$/, 'آخر مزامنة $1 · إيصال واحد'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · 2 receipts$/, 'آخر مزامنة $1 · إيصالان'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · ([3-9]|10) receipts$/, 'آخر مزامنة $1 · $2 إيصالات'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · (\d+) receipts$/, 'آخر مزامنة $1 · $2 إيصالًا'], [/^orders from approved senders · (\d+) this period$/, 'طلبات من مرسلين معتمدين · $1 هذه الفترة'], [/^(.+) connected$/, 'تم ربط $1'], [/^(.+) payment of (€ [\d.,]+) seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. Which purchase is it for\?$/, 'دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟'], [/^seen on bank (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · assign a shop$/, 'شوهد في البنك $1 · عيّن متجرًا'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mo$/, '$1 شهر'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Your medians are (€ [\d.,]+) above what is left after fixed costs, provisions and savings\.$/, 'متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.'], [/^This proposal lowers 1 category by (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح فئة واحدة بمقدار $1.'], [/^This proposal lowers (\d+) categories by (€ [\d.,]+) in total\.$/, 'يخفّض هذا المقترح $1 فئات بما مجموعه $2.'], [/^That still leaves (€ [\d.,]+) short; look at your fixed costs too\.$/, 'يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Last background run: (.+)$/, 'آخر تشغيل في الخلفية: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Your 1 staple grocery at the latest price per store\.$/, 'مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر.'], [/^Your (\d+) staple groceries at the latest price per store\.$/, 'مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Last sync: (\d+(?:,\d)?) s$/, 'آخر مزامنة: $1 ث'], /* Te doen (mail triage): a task without a title from its mail is named after the sender. */ [/^Mail from (.+)$/, 'بريد من $1'], /* Te doen alerts (mail triage, spec §4.5): the time keeps Latin digits in an LTR isolate. */ [/^Appointment tomorrow: (.+) at (\d{1,2}:\d{2})$/, 'موعد غدًا: $1 الساعة ⁦$2⁩'], [/^Appointment on (\S+ \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+) at (\d{1,2}:\d{2})$/, 'موعد يوم $1: $2 الساعة ⁦$3⁩'], /* Review B5: an appointment known by its day only (no time). */ [/^Appointment tomorrow: (.+)$/, 'موعد غدًا: $1'], [/^Appointment on (\S+ \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+)$/, 'موعد يوم $1: $2'], [/^To do today: (.+)$/, 'للإنجاز اليوم: $1'], [/^In an e-mail from (.+)\.$/, 'في بريد إلكتروني من $1.'], /* Inbox: the pay-later question (Task 8b); the payee as the bank wrote it. */ [/^Is (.+) a pay-later provider\?$/, 'هل $1 خدمة للدفع لاحقًا؟'], /* Te doen (mail triage, spec §5): an action's due day; the collapsed done group's count. */ [/^by (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'قبل $1'], /* Review B5: the day of an appointment known by its day only. */ [/^on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'في $1'], [/^Done \((\d+)\)$/, 'تم ($1)'], [/^Sender added, (\d+) orders read$/, 'أُضيف المرسل، الطلبات المقروءة: $1'], [/^(\d) of (\d)$/, '$1 من $2'], [/^(1|21|31)st$/, '$1'], [/^(2|22)nd$/, '$1'], [/^(3|23)rd$/, '$1'], [/^(\d{1,2})th$/, '$1'],
+  [/^(.+) (€ [\d.,]+) not seen on your bank account$/, '$1 $2 لم يظهر في حسابك البنكي'], [/^(.+): (€ [\d.,]+) refunded$/, '$1: $2 مستردة'], [/^Offset against the purchase of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'تمت التسوية مع عملية شراء $1.'], [/^(.+): (€ [\d.,]+) → (€ [\d.,]+)$/, '$1: $2 → $3'], [/^Sign in at (.+); you'll return here automatically\.$/, 'سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها.'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · 1 receipt$/, 'آخر مزامنة $1 · إيصال واحد'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · 2 receipts$/, 'آخر مزامنة $1 · إيصالان'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · ([3-9]|10) receipts$/, 'آخر مزامنة $1 · $2 إيصالات'], [/^last sync (\d{1,2}:\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · (\d+) receipts$/, 'آخر مزامنة $1 · $2 إيصالًا'], [/^orders from approved senders · (\d+) this period$/, 'طلبات من مرسلين معتمدين · $1 هذه الفترة'], [/^(.+) connected$/, 'تم ربط $1'], [/^(.+) payment of (€ [\d.,]+) seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. Which purchase is it for\?$/, 'دفعة $1 بقيمة $2 ظهرت في $3. لأي عملية شراء هي؟'], [/^seen on bank (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · assign a shop$/, 'شوهد في البنك $1 · عيّن متجرًا'], /* Insights → Gezondheid, Buffer (Phase 8): any number of months. */ [/^(\d+,\d) mo$/, '$1 شهر'], /* Plan → Voorstel without a model (Phase 8): the generator's own explanation. */ [/^Your medians are (€ [\d.,]+) above what is left after fixed costs, provisions and savings\.$/, 'متوسطاتك أعلى بـ $1 مما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.'], [/^This proposal lowers 1 category by (€ [\d.,]+)\.$/, 'يخفّض هذا المقترح فئة واحدة بمقدار $1.'], [/^This proposal lowers (\d+) categories by (€ [\d.,]+) in total\.$/, 'يخفّض هذا المقترح $1 فئات بما مجموعه $2.'], [/^That still leaves (€ [\d.,]+) short; look at your fixed costs too\.$/, 'يبقى عجز قدره $1؛ انظر أيضًا إلى تكاليفك الثابتة.'], /* Diagnose, background sync (Phase 9): the last run's day and time. */ [/^Last background run: (.+)$/, 'آخر تشغيل في الخلفية: $1'], /* Mandje vergelijken (deferred item 6): the real number of staples. */ [/^Your 1 staple grocery at the latest price per store\.$/, 'مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر.'], [/^Your (\d+) staple groceries at the latest price per store\.$/, 'مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر.'], /* Diagnose (deferred item 4): the last sync's duration. */ [/^Last sync: (\d+(?:,\d)?) s$/, 'آخر مزامنة: $1 ث'], /* Te doen (mail triage): a task without a title from its mail is named after the sender. */ [/^Mail from (.+)$/, 'بريد من $1'], /* Te doen alerts (mail triage, spec §4.5): the time sits in an LTR isolate. */ [/^Appointment tomorrow: (.+) at (\d{1,2}:\d{2})$/, 'موعد غدًا: $1 الساعة ⁦$2⁩'], [/^Appointment on (\S+ \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+) at (\d{1,2}:\d{2})$/, 'موعد يوم $1: $2 الساعة ⁦$3⁩'], /* Review B5: an appointment known by its day only (no time). */ [/^Appointment tomorrow: (.+)$/, 'موعد غدًا: $1'], [/^Appointment on (\S+ \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)): (.+)$/, 'موعد يوم $1: $2'], [/^To do today: (.+)$/, 'للإنجاز اليوم: $1'], [/^In an e-mail from (.+)\.$/, 'في بريد إلكتروني من $1.'], /* Inbox: the pay-later question (Task 8b); the payee as the bank wrote it. */ [/^Is (.+) a pay-later provider\?$/, 'هل $1 خدمة للدفع لاحقًا؟'], /* Te doen (mail triage, spec §5): an action's due day; the collapsed done group's count. */ [/^by (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'قبل $1'], /* Review B5: the day of an appointment known by its day only. */ [/^on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'في $1'], [/^Done \((\d+)\)$/, 'تم ($1)'], [/^Sender added, (\d+) orders read$/, 'أُضيف المرسل، الطلبات المقروءة: $1'], [/^(\d) of (\d)$/, '$1 من $2'], [/^(1|21|31)st$/, '$1'], [/^(2|22)nd$/, '$1'], [/^(3|23)rd$/, '$1'], [/^(\d{1,2})th$/, '$1'],
   /* Phase 6c: a real mailbox row (Settings → E-mail). */
   [/^read-only · last sync (\d{1,2}:\d{2})$/, 'قراءة فقط · آخر مزامنة $1'], [/^read-only · last sync (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'قراءة فقط · آخر مزامنة $1'],
   [/^This replaces all data on this phone with the backup from today (\d{1,2}:\d{2})\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بنسخة اليوم $1.'],
@@ -3222,7 +3224,8 @@ const AR_RULES = [
 <script>
 /* ===== Language: English (the source and the default) / Dutch / Arabic. NL and AR are keyed by the English source text; RULES and AR_RULES
    match English composed sentences and produce Dutch and Arabic. A key "<English>@2" is a second translation of the same English
-   (English first collision rule); English shows it without the marker. Numbers and dates keep Dutch formatting (spec §9). ===== */
+   (English first collision rule); English shows it without the marker. Numbers, amounts, dates and times are written in the source
+   notation (Dutch's own) and shown in each language's own by t() (NUMBER_FORMATS below). ===== */
 const NL = {
 '+ Add item':'+ Artikel toevoegen','+ € 120 compared with last period':'+ € 120 ten opzichte van vorige periode','1 visit':'1 bezoek','1 receipt to check':'1 bon te controleren','1 wish to decide':'1 wens te beslissen','11th':'11e','24th':'24e','13:58 · 0 receipts':'13:58 · 0 bonnen','13:58 · 1 receipt':'13:58 · 1 bon','14 items':'14 artikelen','14 days from € 250':'14 dagen vanaf € 250','14 found':'14 gevonden','14:02 · 3 new, 0 duplicates':'14:02 · 3 nieuw, 0 dubbel','08:00 · timed out after 30 s':'08:00 · time-out na 30 s','2 receipts':'2 bonnen','not seen for 2 periods':'2 periodes niet gezien','2 fixed costs to confirm':'2 vaste lasten te bevestigen','3 fixed costs':'3 vaste lasten','4 visits':'4 bezoeken','5 visits':'5 bezoeken','4 transactions without a category':'4 transacties zonder categorie','7 – 13 Sep':'7 – 13 sep',
 'Providers':'Aanbieders','Subscriptions':'Abonnementen','Albert Heijn, 14 items':'Albert Heijn, 14 artikelen','View all 14':'Alle 14 bekijken','online orders only':'alleen online bestellingen','All':'Alles','All confirmed. New items will appear here by themselves.':'Alles bevestigd. Nieuwe posten verschijnen hier vanzelf.','Cancel':'Annuleren','MOT & maintenance':'APK & onderhoud','April · € 400 per year':'april · € 400 per jaar','Items':'Artikelen','Classify items':'Artikelen indelen','Classifying items…':'Artikelen indelen…','Car insurance':'Autoverzekering',
@@ -3244,6 +3247,19 @@ const NL = {
 };
 const NL_CATS = { 'Groceries':'Boodschappen','Eating out':'Uit eten','Delivery':'Bezorgd','Coffee & snacks':'Koffie & snacks','Transport':'Vervoer','Clothing':'Kleding','Other':'Overig','Income':'Inkomen','Outstanding':'Openstaand','Subscriptions':'Abonnementen','Housing':'Wonen' };
 const NL_MONTHS = { Jan:'jan',Feb:'feb',Mar:'mrt',Apr:'apr',May:'mei',Jun:'jun',Jul:'jul',Aug:'aug',Sep:'sep',Oct:'okt',Nov:'nov',Dec:'dec' };
+/* Numbers per language (English first, 27 Sep 2026): the source text writes every number in one notation, Dutch's own
+   (€ 1.234,56 · − € 12,50 · 2,8 s), and the dictionaries and rules match that notation. t() shows each number in the
+   language's own notation from this table (localizeNumbers below); the app's formatter reads the same table
+   (i18n/numbers.json). A new currency or language is one entry here.
+   currency.gap: what joins the currency label to the number — none, a space, or (Arabic) a no-break space, so the word
+   never wraps away from its number. sign.gap: what follows a sign. sign.mark: an invisible bidi mark before the sign —
+   Arabic's is the Arabic letter mark (U+061C, as in CLDR's Arabic minus), which keeps the sign with the number in any
+   direction ("−١٢٫٥٠ يورو" reads minus, number, word, also inside an LTR isolate). */
+const NUMBER_FORMATS = {
+  en: { decimal: '.', group: ',', currency: { symbol: '€', position: 'before', gap: '' }, sign: { gap: '', mark: '' }, digits: 'latn' },
+  nl: { decimal: ',', group: '.', currency: { symbol: '€', position: 'before', gap: ' ' }, sign: { gap: ' ', mark: '' }, digits: 'latn' },
+  ar: { decimal: '٫', group: '٬', currency: { symbol: 'يورو', position: 'after', gap: '\u00a0' }, sign: { gap: '', mark: '\u061c' }, digits: 'arab' },
+};
 const RULES = [
   [/^seen (\d+)×, last (.+)$/, 'gezien $1×, laatste $2'],
   [/^of$/, 'van'],
@@ -3312,24 +3328,77 @@ const RULES = [
   [/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) '(\d\d)\b/g, (m,mo,y)=>`${NL_MONTHS[mo]} '${y}`],
   [/^(.+ counts in )(Groceries|Eating out|Delivery|Coffee & snacks|Transport|Clothing|Other|Income|Outstanding|Subscriptions|Housing)( already\.)$/, (m,a,c,b)=>a+NL_CATS[c]+b],
 ];
+/* The number pass after translation — the same algorithm as the app's localizeText (src/lib/format.ts). An amount already in a
+   language's own notation stays as it is; an amount or number in the source notation (NUMBER_SOURCE) takes the language's; then
+   Arabic-Indic digits when they apply; in Arabic every amount — number, currency word and sign — sits in one LTR isolate
+   (LRI…PDI), so right-to-left text never splits it or moves its sign ("من ⁦٤٨٠ يورو⁩"). A bare space before an amount stays
+   outside the isolate, and the isolate ends at the amount's last character (a full stop after it belongs to the sentence). */
+const NUMBER_SOURCE = 'nl';
+let digitsChoice = 'auto'; // Settings → Language & theme → Digits, Arabic's own choice: 'auto' is Arabic-Indic in Arabic
+const numDigits = l => (l === 'ar' && digitsChoice !== 'auto' ? digitsChoice : NUMBER_FORMATS[l].digits);
+const ARAB_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const toDigits = (s, d) => (d === 'arab' ? s.replace(/[0-9]/g, x => ARAB_DIGITS[x]) : s);
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const numShape = f => `[0-9٠-٩]+(?:${reEsc(f.group)}[0-9٠-٩]{3})*(?:${reEsc(f.decimal)}[0-9٠-٩]+)?`;
+function amountShape(f){ // one language's amount, a range "€ 2.000–2.750" included; a sign may carry a space and a bidi mark
+  const num = `${numShape(f)}(?:–${numShape(f)})?`, c = f.currency, sym = reEsc(c.symbol), gap = c.gap ? '[ \\u00a0]' : '';
+  return `(?:\\u061c?[−+][ \\u00a0]?)?` + (c.position === 'before' ? `${sym}${gap}${num}` : `${num}${gap}${sym}`);
+}
+const OWN_AMOUNTS = Object.keys(NUMBER_FORMATS).filter(l => l !== NUMBER_SOURCE).map(l => amountShape(NUMBER_FORMATS[l])).join('|');
+const SRC_AMOUNT = /^([−+])?[ \u00a0]?€[ \u00a0](\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:–(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?)?$/;
+const NUMBER_RE = new RegExp(`(${OWN_AMOUNTS})|((?:[−+][ \\u00a0]?)?€[ \\u00a0]\\d(?:[\\d.,–]*\\d)?)|((?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+,\\d+)(?![\\d]|[.,]\\d))`, 'g');
+const ISOLATE_RE = new RegExp(`⁦[^⁩]*⁩|${Object.keys(NUMBER_FORMATS).map(l => amountShape(NUMBER_FORMATS[l])).join('|')}`, 'g');
+const fmtNum = (int, frac, l) => int.replace(/\./g, '').replace(/\B(?=(\d{3})+(?!\d))/g, NUMBER_FORMATS[l].group) + (frac != null ? NUMBER_FORMATS[l].decimal + frac : '');
+const fmtSign = (sign, l) => (sign ? NUMBER_FORMATS[l].sign.mark + sign + NUMBER_FORMATS[l].sign.gap : '');
+function fmtAmount(sign, num, l){
+  const c = NUMBER_FORMATS[l].currency;
+  return fmtSign(sign, l) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
+}
+function localizeNumbers(s, l){
+  if (l === NUMBER_SOURCE) return s;
+  const r = s.replace(NUMBER_RE, (m, own, amt, plain, at, str) => {
+    if (own) return m;
+    if (/[\d.,]/.test(str[at - 1] || '')) return m; // the tail of a longer number ("1.12.345"), not a number of its own
+    if (amt){ const a = SRC_AMOUNT.exec(amt); if (!a) return m; return fmtAmount(a[1], fmtNum(a[2], a[3], l) + (a[4] ? '–' + fmtNum(a[4], a[5], l) : ''), l); }
+    const [i, d] = plain.split(','); return fmtNum(i, d, l);
+  });
+  const out = toDigits(r, numDigits(l));
+  return l === 'ar' ? out.replace(ISOLATE_RE, a => (a.startsWith('⁦') ? a : '⁦' + a + '⁩')) : out;
+}
+/* The Today hero ("€ 412,<span class=cents>30</span>"): the cents are their own element, so the hero is laid out per language as
+   a whole — English "€412.30", Arabic "٤١٢٫٣٠ يورو" with the currency word after the cents, at the cents' size. */
+const heroSrc = new WeakMap();
+function localizeHero(n){
+  if (!heroSrc.has(n)) heroSrc.set(n, n.innerHTML);
+  const src = heroSrc.get(n), a = /^([−+])?\s?€ ([\d.]+),<span class="cents">(\d+)<\/span>$/.exec(src.trim());
+  let html = src;
+  if (a && lang !== NUMBER_SOURCE){
+    const f = NUMBER_FORMATS[lang], c = f.currency, d = numDigits(lang);
+    const head = fmtSign(a[1], lang) + (c.position === 'before' ? c.symbol + c.gap : '') + fmtNum(a[2], undefined, lang) + f.decimal;
+    const cents = a[3] + (c.position === 'after' ? c.gap + c.symbol : '');
+    html = toDigits(head, d) + `<span class="cents">${toDigits(cents, d)}</span>`;
+  }
+  if (n.innerHTML !== html) n.innerHTML = html;
+}
 const DICTS = { nl: NL, ar: AR }, RULESETS = { nl: RULES, ar: AR_RULES };
 function t(s){
-  if (lang === 'en') return s.replace(/@\d+(?=\s*$)/, '');
+  if (lang === 'en') return localizeNumbers(s.replace(/@\d+(?=\s*$)/, ''), 'en');
   const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2]; if (!core) return s;
   let r = DICTS[lang][core];
   if (r === undefined){ r = core; for (const [re, rep] of RULESETS[lang]) r = r.replace(re, rep); }
-  if (lang === 'ar') r = r.replace(/(?:[−+]\s?)?€\s?\d(?:[\d.,]*\d)?/g, a => '⁦' + a + '⁩'); // LTR isolate around every amount, ending at its last digit (a full stop after it belongs to the sentence) (a sign may carry its space; a bare leading space stays outside, so "من € 480" keeps its gap)
-  return m[1] + r + m[3];
+  return m[1] + localizeNumbers(r, lang) + m[3];
 }
 let lang = 'en';
 const origText = new WeakMap(), lastSet = new WeakMap(), origAttr = new WeakMap();
 function translateNode(n){
   if (n.nodeType === 3){
+    if (n.parentElement && n.parentElement.closest('[data-hero]')) return; // laid out whole by localizeHero
     if (!origText.has(n) || (n.nodeValue !== lastSet.get(n) && n.nodeValue !== origText.get(n))) { origText.set(n, n.nodeValue); lastSet.delete(n); }
     const v = t(origText.get(n));
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
     if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)
+    if (n.classList.contains('t-hero') && (n.dataset.hero || n.querySelector('.cents'))){ n.dataset.hero = '1'; localizeHero(n); return; }
     let attrs = origAttr.get(n); if (!attrs){ attrs = {}; origAttr.set(n, attrs); }
     for (const a of ['placeholder','aria-label','title']) if (n.hasAttribute(a)){ if (!(a in attrs)) attrs[a] = n.getAttribute(a); n.setAttribute(a, t(attrs[a])); }
     if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === attrs.shown || n.value === NL[attrs.value] || n.value === AR[attrs.value]) n.value = attrs.shown = t(attrs.value); }
@@ -3349,6 +3418,10 @@ function setLang(l){
     const on = r.dataset.lang === l; r.setAttribute('aria-pressed', on);
     r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : '';
     r.querySelector('.l2').hidden = on;
+  });
+  document.querySelectorAll('[data-component="DigitsPicker"] .row').forEach(r => {
+    const on = r.dataset.digits === numDigits('ar'); r.setAttribute('aria-pressed', on);
+    r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : '';
   });
 }
 let savedLang = null; try { savedLang = localStorage.getItem('kompas-lang'); } catch(e){}

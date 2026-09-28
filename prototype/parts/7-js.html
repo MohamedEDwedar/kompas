@@ -350,7 +350,8 @@ function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-l
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Category ${name} saved, also applied to 14 earlier transactions`, 'Undo'); }
-function digitsPress(b){ b.parentElement.querySelectorAll('.row').forEach(x => { x.setAttribute('aria-pressed', x===b); x.querySelector('.pick').innerHTML = x===b ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+// Settings → Language & theme → Digits (Arabic's own): every number the prototype shows follows the choice (9-i18n.html numDigits).
+function digitsPress(b){ digitsChoice = b.dataset.digits; setLang(lang); }
 function themePress(b){ b.parentElement.querySelectorAll('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x===b)); }
 function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x.dataset.theme === t)); $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
 
