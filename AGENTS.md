@@ -44,5 +44,18 @@ prototype → UI spec → Figma → code.
 4. Regenerate `design/`, `theme/`, `i18n/` and the reference screenshots (`tools/design-sync/README.md`), commit them with the change.
 5. Only then change the code. Never "fix" a design in code and leave the prototype behind.
 
-## 6. When unsure
+## 6. Architecture: providers and adapters (owner rule, 28 Sep 2026)
+Every external dependency — an AI classifier or model, a bank, a mailbox, a receipt or pay-later source, a price
+source, storage or cloud, notifications, secrets, a platform API — sits behind a **provider-neutral interface**:
+- **One module per concern** (e.g. `src/integrations/classifier/`, `src/integrations/model/`) owns the interface, the
+  neutral types, the shared rules (thresholds, limits, retries, error kinds, logging) and one config file.
+- **One adapter per vendor or implementation** under that module's `providers/`, chosen by config or a registry.
+  Only the adapter knows the vendor's endpoints, wire field names, SDK and HTTP errors; it maps them to the neutral
+  types and errors.
+- **Feature code talks to the interface only.** It never imports an adapter, builds a vendor payload or reads a vendor
+  response. A boundary test in each module fails when it does.
+- **Adding or swapping a vendor is one adapter file plus config.** Changing behaviour needs no feature edits.
+- New integrations are born this way. A plan that adds one names its interface, its adapters and its boundary test.
+
+## 7. When unsure
 Do not guess a colour, spacing, string or state. Look at the reference image and the spec section. If the spec and prototype are silent, ask the owner and record the answer in `kompas-ui-spec.md` §12 before building.
