@@ -1,0 +1,11 @@
+{
+  "requests": [
+    {
+      "url": "https://api.deepseek.com/v1/models",
+      "headers": {
+        "authorization": "Bearer sk-wire"
+      }
+    }
+  ],
+  "llmCalls": []
+}

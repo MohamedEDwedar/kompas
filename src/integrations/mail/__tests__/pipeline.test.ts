@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { redactReversible } from '../redact';
 import { htmlToText, redact, classifyByRules, classify, extract, type MailMessage } from '../index';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)

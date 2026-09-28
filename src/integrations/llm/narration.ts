@@ -15,8 +15,7 @@ import { trStored } from '@/i18n';
 import { log } from '@/lib/log';
 import { formatCents } from '@/lib/money';
 import type { Digits, Lang } from '@/state/session';
-import { complete } from './openaiCompatible';
-import type { ChatMessage } from './types';
+import { generate, system as systemMessage, user, type ModelMessage } from '@/integrations/model';
 import { validateNumbers } from './validateNumbers';
 import { passesToneGuard } from './toneGuard';
 
@@ -27,7 +26,7 @@ import { passesToneGuard } from './toneGuard';
 export const NARRATION_PROMPT_VERSION = 'narration@v3';
 const MAX_SENTENCES = 8;
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
-export type NarrationLlm = (messages: ChatMessage[]) => Promise<string>;
+export type NarrationLlm = (messages: ModelMessage[]) => Promise<string>;
 
 export interface NarrationInput {
   cycle_start: string;
@@ -71,9 +70,10 @@ Use only numbers present in the input, written as euros (12345 cents → ${forma
 /** M8 (Jev everywhere): prose the tone guard blocks is dropped too. */
 export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<string | null> {
   const system = narrationPrompt(lang);
-  const call = llm ?? (async (msgs: ChatMessage[]) => (await complete<string>(db, 'explain', msgs, { promptVersion: NARRATION_PROMPT_VERSION, maxTokens: 500 })).data);
+  // Narration shares the `explain` task's model and llm_calls name; its prompt version tells them apart.
+  const call = llm ?? (async (msgs: ModelMessage[]) => (await generate(db, { task: 'explain', promptVersion: NARRATION_PROMPT_VERSION, messages: msgs, output: 'text', maxTokens: 500 })).text);
   try {
-    const prose = (await call([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }])).trim();
+    const prose = (await call([systemMessage(system), user(JSON.stringify(input))])).trim();
     if (prose && countSentences(prose) <= MAX_SENTENCES && validateNumbers(prose, input)) {
       if (await passesToneGuard(db, prose, lang, opts)) return prose;
     } else log.warn('narration: discarded (unknown amount or too long)');

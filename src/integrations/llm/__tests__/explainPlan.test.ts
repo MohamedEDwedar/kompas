@@ -2,6 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { explainPlan, proposalTemplate } from '../explainPlan';
 import type { PlanProposal } from '@/engine/plan';
 import { arText } from '@/test-utils/arabic';
+import type { ModelMessage } from '@/integrations/model';
 
 // Phase 8 Task 8 (§11.7 "the LLM turns the explanation into prose", §27.7 number check).
 const explanation: PlanProposal['explanation'] = { gapCents: 4600, keptAtMedian: ['boodschappen'], cut: [{ key: 'uiteten', deltaCents: -1400 }, { key: 'kleding', deltaCents: -1600 }], remainingGapCents: 0, bufferOnTrack: true };
@@ -10,7 +11,7 @@ const { db } = makeTestDb();
 
 test('prose whose amounts all come from the input is used, with the proposal as JSON in the request', async () => {
   const seen: unknown[] = [];
-  const llm = async (msgs: { role: string; content: unknown }[]) => { seen.push(msgs); return 'Je medianen liggen € 46 boven je ruimte. Uit eten gaat € 14 omlaag en kleding € 16.'; };
+  const llm = async (msgs: ModelMessage[]) => { seen.push(msgs); return 'Je medianen liggen € 46 boven je ruimte. Uit eten gaat € 14 omlaag en kleding € 16.'; };
   expect(await explainPlan(db, explanation, labels, 'nl', llm)).toBe('Je medianen liggen € 46 boven je ruimte. Uit eten gaat € 14 omlaag en kleding € 16.');
   expect(JSON.stringify(seen)).toContain('Use only the numbers in the input');
   expect(JSON.stringify(seen)).toContain('Uit eten');

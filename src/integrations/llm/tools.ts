@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import type { Lang } from '@/state/session';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays } from '@/lib/dateMath';
+import type { ModelTool } from '@/integrations/model/types';
 
 // Phase 8 (phone spec §13, build spec §27.7): the tools chat may call. Each one validates its arguments with zod,
 // reads through repos/engine only (numbers never come from the model), and every result passes the minimisation
@@ -10,7 +11,6 @@ import { addDays } from '@/lib/dateMath';
 /** `salaryDates` snaps the cycle to the salary's real dates, as Today does (listSalaryDates). */
 export interface ToolCtx { db: Db; now: Date; payday: number | null; lang: Lang; salaryDates?: string[] }
 export interface ToolDef<I extends ZodTypeAny, O> { name: string; description: string; input: I; write?: boolean; run(args: z.infer<I>, ctx: ToolCtx): Promise<O> }
-export interface ToolSpec { name: string; description: string; parameters: Record<string, unknown> }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const registry = new Map<string, ToolDef<any, any>>();
@@ -18,7 +18,8 @@ export function defineTool<I extends ZodTypeAny, O>(d: ToolDef<I, O>): ToolDef<I
   registry.set(d.name, d);
   return d;
 }
-export function toolSpecs(): ToolSpec[] {
+/** Every registered tool in the model layer's neutral form (its zod input as a JSON schema). */
+export function toolSpecs(): ModelTool[] {
   return [...registry.values()].map((d) => {
     const { $schema: _s, ...parameters } = z.toJSONSchema(d.input) as Record<string, unknown>;
     return { name: d.name, description: d.description, parameters };

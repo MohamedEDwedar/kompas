@@ -12,7 +12,7 @@ import { getClock } from '@/lib/clock';
 import { engineFor, modelReady } from '@/integrations/ai/route';
 import { CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, SUBCATEGORY_JEV_VERSION, SUBCATEGORY_OPTIONS, subcategoryQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
 import { band, classifierReady, classify, type Answer, type ChoiceAnswer, type ChoiceQuestion, type Question, type YesNoAnswer } from '@/integrations/classifier';
-import { complete, LlmError } from '../openaiCompatible';
+import { generate, ModelError } from '@/integrations/model';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
 
 export interface CategoriseResult { rulesCreated: number; needsReview: number; skipped: 'not-configured' | 'network' | null }
@@ -193,7 +193,7 @@ async function followManualRule(db: Db, key: string, openIds: number[]): Promise
 // REVIEW and SURE the rule is kept but the rows still show the "?" chip once.
 const REVIEW = 0.7;
 const SURE = 0.85;
-const SKIP: LlmError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
+const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 
@@ -215,15 +215,15 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
 
   let answer: CategoriseRow[];
   try {
-    const res = await complete(db, 'categorise', buildCategoriseMessages({ categories: CATEGORIES, merchants, examples: EXAMPLES }), { json: true, schema: CategoriseSchema, promptVersion: PROMPT_VERSION, maxTokens: 60 * keys.length + 200, fetchImpl: opts.fetchImpl });
+    const res = await generate(db, { task: 'categorise', promptVersion: PROMPT_VERSION, messages: buildCategoriseMessages({ categories: CATEGORIES, merchants, examples: EXAMPLES }), output: { json: CategoriseSchema }, maxTokens: 60 * keys.length + 200 }, { fetchImpl: opts.fetchImpl });
     answer = res.data;
   } catch (e) {
-    if (e instanceof LlmError && SKIP.includes(e.code)) {
+    if (e instanceof ModelError && SKIP.includes(e.code)) {
       // Rows stay uncategorised for the next run; a bad key or a rate limit is the same "try later" here.
       return { rulesCreated: 0, needsReview: 0, skipped: e.code === 'not-configured' ? 'not-configured' : 'network' };
     }
     // Invalid output twice (the adapter already retried once): every row asks the owner.
-    log.warn('categorise gave up', { code: e instanceof LlmError ? e.code : String(e) });
+    log.warn('categorise gave up', { code: e instanceof ModelError ? e.code : String(e) });
     const open = rows.filter((r) => r.categoryId == null).map((r) => r.id);
     await setNeedsReview(db, open, true);
     return { rulesCreated: 0, needsReview: keys.length, skipped: null };

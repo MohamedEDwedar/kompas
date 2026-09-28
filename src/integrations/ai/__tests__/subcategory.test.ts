@@ -4,7 +4,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { subcategoryByName } from '@/data/repos/products';
 import { llmCalls, merchantRules, subcategories, transactions } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { SUBCATEGORY_OPTIONS } from '../classifyQuestions';

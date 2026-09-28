@@ -125,7 +125,7 @@ Extensibility rules for F31–F33 are in **§24**.
 │        │                                                                                           │
 │  Integrations (I/O)                                                                                │
 │   camt/parser · bank/enableBanking · receipts/lidl · receipts/ah · receipts/jumbo · receipts/vision │
-│   llm/openaiCompatible · notifications/local · secrets/secureStore · files/backup                  │
+│   model (generate → providers/*) · notifications/local · secrets/secureStore · files/backup        │
 └──────────────┬──────────────────────┬────────────────────────────┬────────────────────────────────┘
                ▼                      ▼                            ▼
        Enable Banking API      Lidl Plus / AH / Jumbo         Any OpenAI-compatible LLM API
@@ -252,7 +252,8 @@ kompas/
 │   │   ├── camt/parser.ts
 │   │   ├── bank/enableBanking.ts · bank/jwt.ts
 │   │   ├── receipts/vision.ts · lidl.ts · ah.ts · jumbo.ts
-│   │   ├── llm/openaiCompatible.ts · llm/tools.ts · llm/prompts/
+│   │   ├── model/index.ts (generate) · model/providers/openaiCompatible.ts
+│   │   ├── llm/tools.ts · llm/prompts/
 │   │   └── secrets/secureStore.ts
 │   ├── i18n/ · theme/tokens.ts · lib/money.ts · lib/dates.ts · lib/log.ts
 │   └── components/
@@ -622,8 +623,8 @@ Reactive alerts while the app is closed ("you just went over budget"). They appe
 
 ## 13. AI layer
 
-### 13.1 Adapter (`integrations/llm/openaiCompatible.ts`)
-`complete(task, messages, {json?, schema?, tools?, images?})` → OpenAI Chat Completions. Per‑task `base_url/model` from `settings`, API key from SecureStore. JSON: instruct + zod validate + one retry. Tools: function‑calling format. Streaming via SSE for chat if the provider supports it; fall back to non‑streaming.
+### 13.1 Adapter (`integrations/model/`, see `docs/model.md`)
+`generate(db, {task, promptVersion, messages, output, tools?})` → the preset's adapter (`model/providers/openaiCompatible.ts`: OpenAI Chat Completions). Per‑task `base_url/model` from `settings`, API key from SecureStore. JSON: instruct + zod validate + one retry. Tools: function‑calling format. Streaming via SSE for chat if the provider supports it; fall back to non‑streaming.
 
 ### 13.2 Tasks
 | Task | Input | Output | Requirement |

@@ -1,0 +1,25 @@
+{
+  "requests": [
+    {
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer sk-wire"
+      },
+      "body": "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"system\",\"content\":\"Write one sentence in Dutch about the owner's spending at the store in the input: compare this period's spend with the store's own monthly average, and name the item kind with the most spend when the input lists any.\\nWhen the store is \\\"(name withheld)\\\", do not name it; say \\\"this payee\\\" instead, in that language.\\nUse only numbers present in the input, written as euros (12345 cents → € 123,45, or rounded to whole euros). No advice, no praise or blame, no exclamation marks. At most 140 characters.\"},{\"role\":\"user\",\"content\":\"{\\\"store\\\":\\\"Albert Heijn\\\",\\\"cycle_start\\\":\\\"2026-08-24\\\",\\\"cycle_end\\\":\\\"2026-09-23\\\",\\\"this_period_cents\\\":7942,\\\"monthly_average_cents\\\":662,\\\"difference_cents\\\":7280,\\\"item_kinds_this_period\\\":[{\\\"kind\\\":\\\"snack\\\",\\\"cents\\\":900},{\\\"kind\\\":\\\"fresh\\\",\\\"cents\\\":300}]}\"}],\"temperature\":0,\"top_p\":1,\"max_tokens\":120}"
+    }
+  ],
+  "llmCalls": [
+    {
+      "task": "storeInsight",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "promptVersion": "storeInsight@v1",
+      "inputTokens": 101,
+      "outputTokens": 11,
+      "ok": 1,
+      "error": null
+    }
+  ]
+}

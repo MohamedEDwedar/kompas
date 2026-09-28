@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { seedTestRules } from '@/data/__tests__/testDb';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { postProcessNew } from '../postProcess';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
 const row = (desc: string, cents: number, hash: string, accountId: number) => ({ accountId, bookingDate: '2026-09-12', amountCents: cents, currency: 'EUR', descriptionRaw: desc, merchantKey: '', source: 'camt' as const, dedupeHash: hash, needsReview: 0, createdAt: 't' });

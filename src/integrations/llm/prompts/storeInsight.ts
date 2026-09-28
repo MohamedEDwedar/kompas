@@ -1,5 +1,5 @@
 import type { Lang } from '@/state/session';
-import type { ChatMessage } from '../types';
+import { system, user, type ModelMessage } from '@/integrations/model';
 
 // Winkels (stores spec §2.5.3): one sentence on the store detail comparing this period with the store's own
 // average, written by the owner's model in the app's language from the store's aggregates only (no descriptions,
@@ -25,6 +25,6 @@ When the store is "(name withheld)", do not name it; say "this payee" instead, i
 Use only numbers present in the input, written as euros (12345 cents → € 123,45, or rounded to whole euros). No advice, no praise or blame, no exclamation marks. At most ${STORE_INSIGHT_MAX_CHARS} characters.`;
 }
 
-export function buildStoreInsightMessages(input: StoreInsightInput, lang: Lang): ChatMessage[] {
-  return [{ role: 'system', content: storeInsightSystem(lang) }, { role: 'user', content: JSON.stringify(input) }];
+export function buildStoreInsightMessages(input: StoreInsightInput, lang: Lang): ModelMessage[] {
+  return [system(storeInsightSystem(lang)), user(JSON.stringify(input))];
 }

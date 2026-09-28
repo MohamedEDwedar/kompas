@@ -5,7 +5,7 @@ import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct,
 import { recordCorrection } from '@/data/repos/rules';
 import { SUBCATEGORIES, itemKindOf } from '@/data/seed/subcategories';
 import { extractQuantity, levenshtein, nameNorm } from '@/normalise/item';
-import { complete, LlmError } from '@/integrations/llm/openaiCompatible';
+import { generate, ModelError } from '@/integrations/model';
 import { engineFor, modelReady } from '@/integrations/ai/route';
 import { ITEM_OPTIONS, ITEMS_JEV_VERSION, itemQuestion, MAX_QUESTIONS } from '@/integrations/ai/classifyQuestions';
 import { band, buildBatch, classifierLimits, classifierReady, classify, type ChoiceAnswer } from '@/integrations/classifier';
@@ -27,7 +27,7 @@ const BATCH = 100;
 // edits cannot turn one food into another ("ui" → "ei").
 const MERGE_DISTANCE = 2;
 const MERGE_MIN_LENGTH = 5;
-const SKIP: LlmError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
+const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-limit'];
 const GROCERY = SUBCATEGORIES.filter((s) => s.category === 'boodschappen').map((s) => s.name);
 const PLAIN_HYPHEN = (s: string) => s.replace(/[‐-―]/g, '-').trim();
 const DEPOSIT = 'Statiegeld & korting';
@@ -266,11 +266,11 @@ async function modelBatch(db: Db, store: string, batch: Miss[], subs: Subs, name
   let answer: ItemMapRow[];
   try {
     out.llmCalls++;
-    answer = (await complete(db, 'itemKinds', buildItemMessages({ store: store || null, items: uniq, subcategories: GROCERY, knownProducts: known }), { json: true, schema: ItemMapSchema, promptVersion: ITEM_PRODUCTS_PROMPT.version, maxTokens: 80 * uniq.length + 200, fetchImpl: opts.fetchImpl })).data;
+    answer = (await generate(db, { task: 'itemKinds', promptVersion: ITEM_PRODUCTS_PROMPT.version, messages: buildItemMessages({ store: store || null, items: uniq, subcategories: GROCERY, knownProducts: known }), output: { json: ItemMapSchema }, maxTokens: 80 * uniq.length + 200 }, { fetchImpl: opts.fetchImpl })).data;
   } catch (e) {
-    if (e instanceof LlmError && SKIP.includes(e.code)) { out.llmCalls--; return 'stop'; }
+    if (e instanceof ModelError && SKIP.includes(e.code)) { out.llmCalls--; return 'stop'; }
     // Invalid output twice (the adapter already retried once): these items ask the owner.
-    log.warn('itemKinds gave up', { code: e instanceof LlmError ? e.code : String(e) });
+    log.warn('itemKinds gave up', { code: e instanceof ModelError ? e.code : String(e) });
     const open = batch.filter((b) => !fixed?.has(b.receiptItemId));
     await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, open.map((b) => b.receiptItemId)));
     out.needsReview += open.length;

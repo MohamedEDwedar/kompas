@@ -2,7 +2,7 @@ import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { PROMPT_VERSION } from '@/integrations/llm/prompts/categorise.v1';
 import { classifierFetch } from '@/test-utils/classifierFetch';

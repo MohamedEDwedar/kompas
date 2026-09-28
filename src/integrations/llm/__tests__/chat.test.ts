@@ -7,6 +7,7 @@ import script from '../../../../tests/fixtures/llm/chat/snacks.json';
 import { lookedUp, runChat, type ChatEvent, type ChatLlm } from '../chat';
 import { systemPrompt } from '../prompts/chat';
 import type { ToolCtx } from '../tools';
+import { textOf } from '@/integrations/model';
 
 // Phase 8 Task 4 (phone spec §13.3–13.4, build spec §27.7): the tool loop over a scripted model.
 let db: ReturnType<typeof makeTestDb>['db'];
@@ -30,12 +31,12 @@ test('answers via get_grocery_breakdown in one tool round and persists four rows
   expect(events.map((e) => e.type)).toEqual(['tool_call', 'text']);
   expect(events[0]).toEqual({ type: 'tool_call', name: 'get_grocery_breakdown', label: 'bonnen deze periode' });
   expect((await listMessages(db, await currentThreadId(db, DEMO_NOW))).map((m) => m.role)).toEqual(['user', 'tool_call', 'tool_result', 'assistant']);
-  // The second request carries the tool call and its result; the first offered every tool in OpenAI form.
+  // The second request carries the tool call and its result; the first offered every tool.
   const [first, second] = llm.seen;
-  expect(first[1]).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'function', function: expect.objectContaining({ name: 'get_cycle_summary' }) })]));
-  expect(second[0].at(-2)).toEqual(expect.objectContaining({ role: 'assistant', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_grocery_breakdown', arguments: '{"cycles":2}' } }] }));
-  expect(second[0].at(-1)).toEqual(expect.objectContaining({ role: 'tool', tool_call_id: 'call_1' }));
-  expect(JSON.parse(second[0].at(-1)!.content as string)).toEqual(expect.objectContaining({ cycles: expect.any(Array), as_of: DEMO_NOW.toISOString() }));
+  expect(first[1]).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'get_cycle_summary', parameters: expect.objectContaining({ type: 'object' }) })]));
+  expect(second[0].at(-2)).toEqual(expect.objectContaining({ role: 'assistant', toolCalls: [{ id: 'call_1', name: 'get_grocery_breakdown', arguments: '{"cycles":2}' }] }));
+  expect(second[0].at(-1)).toEqual(expect.objectContaining({ role: 'tool', toolCallId: 'call_1', name: 'get_grocery_breakdown' }));
+  expect(JSON.parse(textOf(second[0].at(-1)!))).toEqual(expect.objectContaining({ cycles: expect.any(Array), as_of: DEMO_NOW.toISOString() }));
 });
 
 test('the system prompt carries the accuracy rules and the owner\'s language; earlier turns of today ride along', async () => {
@@ -45,13 +46,13 @@ test('the system prompt carries the accuracy rules and the owner\'s language; ea
   await runChat(db, 'eerste vraag', { ctx, onEvent: () => {}, llm: scripted([{ content: 'eerste antwoord' }]) });
   const llm = scripted([{ content: 'tweede antwoord' }]);
   await runChat(db, 'tweede vraag', { ctx, onEvent: () => {}, llm });
-  expect(llm.seen[0][0].map((m) => [m.role, m.content])).toEqual([['system', systemPrompt('nl')], ['user', 'eerste vraag'], ['assistant', 'eerste antwoord'], ['user', 'tweede vraag']]);
+  expect(llm.seen[0][0].map((m) => [m.role, textOf(m)])).toEqual([['system', systemPrompt('nl')], ['user', 'eerste vraag'], ['assistant', 'eerste antwoord'], ['user', 'tweede vraag']]);
 });
 
 test('a failed tool goes back to the model as an error, not a crash', async () => {
   const llm = scripted([{ content: null, toolCalls: [{ id: 'a', name: 'query_transactions', arguments: '{"from":"x"}' }] }, { content: 'Dat kon ik niet opzoeken.' }]);
   await runChat(db, 'q', { ctx, onEvent: () => {}, llm });
-  expect(JSON.parse(llm.seen[1][0].at(-1)!.content as string)).toEqual({ ok: false, error: expect.stringContaining('invalid arguments') });
+  expect(JSON.parse(textOf(llm.seen[1][0].at(-1)!))).toEqual({ ok: false, error: expect.stringContaining('invalid arguments') });
 });
 
 test('stops after maxRounds with an error event', async () => {
@@ -78,7 +79,7 @@ test('write tools wait for the owner: declined writes nothing, allowed writes on
 test('an unknown tool and a model error end cleanly', async () => {
   const llm = scripted([{ content: null, toolCalls: [{ id: 'u', name: 'drop_table', arguments: '{}' }] }, { content: 'Dat kan ik niet.' }]);
   expect(await runChat(db, 'q', { ctx, onEvent: () => {}, llm })).toBe('Dat kan ik niet.');
-  expect(JSON.parse(llm.seen[1][0].at(-1)!.content as string)).toEqual({ ok: false, error: 'unknown tool drop_table' });
+  expect(JSON.parse(textOf(llm.seen[1][0].at(-1)!))).toEqual({ ok: false, error: 'unknown tool drop_table' });
   const events: ChatEvent[] = [];
   await expect(runChat(db, 'q', { ctx, onEvent: (e) => events.push(e), llm: async () => { throw new Error('network: down'); } })).rejects.toThrow('network');
 });
@@ -99,5 +100,5 @@ test('a question that never got an answer (provider down) is not replayed to the
   await expect(runChat(db, 'mislukte vraag', { ctx, onEvent: () => {}, llm: async () => { throw new Error('network: down'); } })).rejects.toThrow();
   const llm = scripted([{ content: 'antwoord' }]);
   await runChat(db, 'nieuwe vraag', { ctx, onEvent: () => {}, llm });
-  expect(llm.seen[0][0].map((m) => m.content)).toEqual([systemPrompt('nl'), 'nieuwe vraag']);
+  expect(llm.seen[0][0].map(textOf)).toEqual([systemPrompt('nl'), 'nieuwe vraag']);
 });

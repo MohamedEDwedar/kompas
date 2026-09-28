@@ -899,3 +899,28 @@ Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter
   are all named by a transfer's or direct debit's "Naam:" line (`transferNamedKeys`) is treated like an `iban:` key.
   On the classifier its name is sent only with a legal form (else the payee is withheld and the descriptions are
   masked); on the model its key goes out as a `ref:<n>` alias. Prompt versions unchanged (the wording is the same).
+
+## 2026-09-28 — The model layer
+
+Docs `docs/model.md`.
+
+- **One provider-neutral entry.** Every generative model call ("Slimme assistent") goes through
+  `src/integrations/model/` `generate()`: neutral messages (text and image parts), tools and tool calls, and one
+  `ModelError` (`not-configured`, `auth`, `network`, `rate-limit`, `invalid-output`, `schema`, `no-vision`). The
+  model rules — task config and fallback, the JSON instruction, parsing, validation, the one retry, llm_calls
+  logging, presets, model lists, the vision suggestion, keys — live there. Prompts and task logic stay in their
+  feature folders. TypeSafe Jev is not part of it.
+- **Adapters by `api`.** Each preset in `config/providers.json` names its adapter (`"api": "openai-compatible"` for
+  all four today). `providers/openaiCompatible.ts` is the only code that knows `/chat/completions`, `image_url`,
+  `tool_calls`, `response_format` and `/models`; a new provider API is one adapter file, one registry line and a
+  preset. `model/__tests__/boundary.test.ts` keeps the wire format inside `model/providers/`.
+- **Behaviour unchanged.** Wire fixtures recorded from the old adapter before the refactor prove every task's
+  request bytes and llm_calls row are the same. Settings keys (`ai.default`, `ai.<task>`, `ai.models.<provider>`),
+  keystore names (`llm.key.<provider>`), llm_calls task names and prompt versions are unchanged, so nothing is
+  migrated. The one visible rename: unparsable output is `invalid-output` (was `invalid-json`) in the error code,
+  the warning log and a failed call's llm_calls `error`; the retry request still quotes it as `invalid-json`, as
+  before. `tools/llm-eval.ts` now runs the layer's core (so it gets the app's one retry) instead of its own copy
+  of the wire format.
+- **Checked text output.** `output: { text: schema }` validates plain text (a length limit, say) with the same one
+  retry. The store insight (`storeInsight`, migrated when Winkels merged) keeps plain `'text'` and its own checks
+  (one sentence, 140 characters, known amounts), so it sends what it sent before and still never retries.

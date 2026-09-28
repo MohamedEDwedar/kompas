@@ -1,8 +1,9 @@
+import { textOf } from '@/integrations/model';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { transactions, merchantRules } from '@/data/schema';
-import { setTaskConfig } from '../settings';
+import { setTaskConfig } from '@/integrations/model';
 import { categoriseMerchants } from '../tasks/categorise';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORY_NAMES } from '../prompts/categorise.v1';
 jest.mock('../secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
@@ -20,9 +21,9 @@ async function setup(desc: string, key: string) {
 
 test('the prompt carries the build spec system text, the category list and the schema, never an IBAN', () => {
   const msgs = buildCategoriseMessages({ categories: [{ name: 'Groceries', key: 'boodschappen', definition: 'x' }], merchants: [{ merchant_key: 'name:X', samples: ['BEA X'], typical_amount_cents: 100, count: 1 }], examples: [] });
-  expect(String(msgs[0].content)).toMatch(/^You classify Dutch bank transaction counterparties/);
-  expect(String(msgs[1].content)).toMatch(/^CATEGORIES: /);
-  expect(String(msgs[1].content)).toContain('SCHEMA: [{"merchant_key":string');
+  expect(textOf(msgs[0])).toMatch(/^You classify Dutch bank transaction counterparties/);
+  expect(textOf(msgs[1])).toMatch(/^CATEGORIES: /);
+  expect(textOf(msgs[1])).toContain('SCHEMA: [{"merchant_key":string');
 });
 
 test('the schema accepts a taxonomy name or unknown and trims display names to 40 characters', () => {

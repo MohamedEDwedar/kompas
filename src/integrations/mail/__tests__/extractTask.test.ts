@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { llmCalls } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { MAIL_TASK_PROMPT } from '@/integrations/llm/prompts/mailTask';
 import { log } from '@/lib/log';
 import { extractTask } from '../extractTask';
@@ -157,6 +157,6 @@ test('invalid JSON (after the one retry) → null, logged', async () => {
   const { f, sent } = llmWith('Sorry, I cannot help with that.');
   expect(await extractTask(d, H, TEXT, { fetchImpl: f })).toBeNull();
   expect(sent).toHaveLength(2);
-  expect(warn).toHaveBeenCalledWith('mail task extraction failed', expect.objectContaining({ code: 'invalid-json' }));
+  expect(warn).toHaveBeenCalledWith('mail task extraction failed', expect.objectContaining({ code: 'invalid-output' }));
   warn.mockRestore();
 });

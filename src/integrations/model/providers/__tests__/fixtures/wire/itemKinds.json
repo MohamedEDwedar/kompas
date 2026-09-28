@@ -1,0 +1,25 @@
+{
+  "requests": [
+    {
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer sk-wire"
+      },
+      "body": "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"system\",\"content\":\"You map Dutch receipt item names to canonical products and subcategories for grocery analysis.\\n- canonical product names are Dutch, lowercase, singular, brand‑free, size‑free: \\\"banaan\\\", \\\"ei\\\", \\\"halfvolle melk\\\", \\\"paprika chips\\\", \\\"cola\\\", \\\"volkoren brood\\\".\\n- REUSE an existing product from KNOWN_PRODUCTS when the item is the same thing; only create a new name when none fits.\\n- Subcategory must be one of SUBCATEGORIES. Chips, chocolate, koek, snoep, ijs → \\\"Snacks & zoet\\\". Frisdrank, sap, koffie, thee → \\\"Frisdrank & koffie\\\". Bier, wijn, sterke drank → \\\"Alcohol\\\". Maaltijdsalade, pizza, kant‑en‑klaar → \\\"Kant‑en‑klaar\\\".\\n- Use the store and the other items on the same receipt as context (e.g. \\\"BIO HV MELK\\\" at AH is \\\"halfvolle melk\\\").\\n- Abbreviations: HV = halfvolle, VV = volle, MV = magere, BIO = biologisch, VRS = vers, KG = kilogram, ST = stuks, ZK = zak, FL = fles, PK = pak.\\n- Extract quantity/unit when present in the name (\\\"1KG\\\", \\\"6ST\\\", \\\"1,5L\\\").\\n- Discount and deposit lines → subcategory \\\"Statiegeld & korting\\\", product null.\\n- If unsure, return subcategory \\\"Onbekend\\\" and confidence ≤ 0.6.\\nReturn only JSON matching the schema.\"},{\"role\":\"user\",\"content\":\"{\\\"store\\\":\\\"Albert Heijn\\\",\\\"items\\\":[{\\\"name_norm\\\":\\\"ah halfvolle melk\\\",\\\"name\\\":\\\"AH HV MELK 1L\\\",\\\"price_cents\\\":100},{\\\"name_norm\\\":\\\"doritos nacho\\\",\\\"name\\\":\\\"Doritos nacho\\\",\\\"price_cents\\\":101},{\\\"name_norm\\\":\\\"bananen\\\",\\\"name\\\":\\\"Bananen 1kg\\\",\\\"price_cents\\\":102}],\\\"SUBCATEGORIES\\\":[\\\"Fruit\\\",\\\"Groente\\\",\\\"Zuivel & eieren\\\",\\\"Vlees & vis\\\",\\\"Brood\\\",\\\"Voorraad\\\",\\\"Diepvries\\\",\\\"Snacks & zoet\\\",\\\"Frisdrank & koffie\\\",\\\"Alcohol\\\",\\\"Kant-en-klaar\\\",\\\"Huishouden\\\",\\\"Verzorging\\\",\\\"Baby & huisdier\\\",\\\"Non-food\\\",\\\"Statiegeld & korting\\\",\\\"Onbekend\\\"],\\\"KNOWN_PRODUCTS\\\":{},\\\"SCHEMA\\\":\\\"[{\\\\\\\"name_norm\\\\\\\":string,\\\\\\\"product_canonical\\\\\\\":string|null,\\\\\\\"subcategory\\\\\\\":string,\\\\\\\"unit\\\\\\\":\\\\\\\"kg\\\\\\\"|\\\\\\\"l\\\\\\\"|\\\\\\\"pc\\\\\\\"|null,\\\\\\\"quantity\\\\\\\":number|null,\\\\\\\"confidence\\\\\\\":number}]\\\"}\\nReturn only JSON. No prose, no markdown fences.\"}],\"temperature\":0,\"top_p\":1,\"max_tokens\":440,\"response_format\":{\"type\":\"json_object\"}}"
+    }
+  ],
+  "llmCalls": [
+    {
+      "task": "itemKinds",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "promptVersion": "itemProducts@v1",
+      "inputTokens": 101,
+      "outputTokens": 11,
+      "ok": 1,
+      "error": null
+    }
+  ]
+}

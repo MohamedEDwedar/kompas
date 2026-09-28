@@ -3,13 +3,12 @@ import { appendMessage, currentThreadId, listMessages, type ChatMessageRow } fro
 import { t, tr } from '@/i18n';
 import { log } from '@/lib/log';
 import type { Lang } from '@/state/session';
-import { complete } from './openaiCompatible';
 import { CHAT_PROMPT_VERSION, systemPrompt } from './prompts/chat';
 import { registry, runTool, toolSpecs, type ToolCtx } from './tools';
 import { routeChat } from './chatRouting';
 import './tools/read';
 import './tools/write';
-import type { ChatMessage, ToolCall } from './types';
+import { assistant, generate, system, toolResult, user, type ModelMessage, type ModelTool, type ModelToolCall } from '@/integrations/model';
 
 // Phase 8 Task 4 (phone spec §13.3): the on-device tool loop. The model asks for tools, the device runs them
 // against SQLite and sends back only the minimised JSON; at most six rounds; a write waits for the owner.
@@ -19,15 +18,15 @@ export type ChatEvent =
   | { type: 'wrote'; name: string }
   | { type: 'text'; content: string }
   | { type: 'error'; message: string };
-export type ChatLlm = (messages: ChatMessage[], tools: unknown[]) => Promise<{ content: string | null; toolCalls?: ToolCall[] }>;
+export type ChatLlm = (messages: ModelMessage[], tools: ModelTool[]) => Promise<{ content: string | null; toolCalls?: ModelToolCall[] }>;
 
 const HISTORY = 20;
 export const MAX_ROUNDS = 6;
 
 /** The default model call: the owner's configured chat provider. */
 export const chatLlm = (db: Db): ChatLlm => async (messages, tools) => {
-  const r = await complete<string>(db, 'chat', messages, { tools, promptVersion: CHAT_PROMPT_VERSION });
-  return { content: r.data, toolCalls: r.toolCalls };
+  const r = await generate(db, { task: 'chat', promptVersion: CHAT_PROMPT_VERSION, messages, output: 'text', tools });
+  return { content: r.text, toolCalls: r.toolCalls };
 };
 
 export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; classifierFetch?: typeof fetch }): Promise<string> {
@@ -36,21 +35,21 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   const threadId = await currentThreadId(db, ctx.now);
   const earlier = answeredTurns(await listMessages(db, threadId));
   await appendMessage(db, { threadId, role: 'user', content: question }, ctx.now);
-  const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(ctx.lang) }, ...earlier.slice(-HISTORY), { role: 'user', content: question }];
-  const tools = toolSpecs().map((s) => ({ type: 'function', function: s }));
+  const messages: ModelMessage[] = [system(systemPrompt(ctx.lang)), ...earlier.slice(-HISTORY), user(question)];
+  const tools = toolSpecs();
   // M9 (Jev everywhere): with a TypeSafe key, the read tools the question clearly needs run before the first model
   // call, as if the model had asked for them (shown and kept like any tool call). Never a write.
   const prefetch = (await routeChat(db, question, { classifierFetch: opts.classifierFetch })).filter((p) => !registry.get(p.name)?.write);
   if (prefetch.length) {
     const calls = prefetch.map((p, i) => ({ id: `prefetch_${i + 1}`, name: p.name, arguments: p.arguments }));
-    messages.push({ role: 'assistant', content: '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });
+    messages.push(assistant('', calls));
     for (const call of calls) {
       onEvent({ type: 'tool_call', name: call.name, label: toolLabel(call.name, ctx.lang) });
       await appendMessage(db, { threadId, role: 'tool_call', content: call.arguments, toolName: call.name }, ctx.now);
       const r = await runTool(call.name, call.arguments, ctx);
       const result = r.ok ? r.json : JSON.stringify(r);
       await appendMessage(db, { threadId, role: 'tool_result', content: result, toolName: call.name }, ctx.now);
-      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+      messages.push(toolResult(call.id, call.name, result));
     }
   }
   for (let round = 0; round < (opts.maxRounds ?? MAX_ROUNDS); round++) {
@@ -61,13 +60,13 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
       onEvent({ type: 'text', content: text });
       return text;
     }
-    messages.push({ role: 'assistant', content: res.content ?? '', tool_calls: res.toolCalls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });
+    messages.push(assistant(res.content ?? '', res.toolCalls));
     for (const call of res.toolCalls) {
       onEvent({ type: 'tool_call', name: call.name, label: toolLabel(call.name, ctx.lang) });
-      await appendMessage(db, { threadId, role: 'tool_call', content: call.arguments, toolName: call.name }, ctx.now);
+      await appendMessage(db, { threadId, role: 'tool_call', content: argsText(call), toolName: call.name }, ctx.now);
       const result = await runCall(call, ctx, onEvent);
       await appendMessage(db, { threadId, role: 'tool_result', content: result, toolName: call.name }, ctx.now);
-      messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+      messages.push(toolResult(call.id, call.name, result));
     }
   }
   log.warn('chat: too many tool rounds');
@@ -76,28 +75,32 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
 }
 
 /** Earlier questions with their answers; a question the provider never answered is left out. */
-function answeredTurns(rows: ChatMessageRow[]): ChatMessage[] {
-  const out: ChatMessage[] = [];
+function answeredTurns(rows: ChatMessageRow[]): ModelMessage[] {
+  const out: ModelMessage[] = [];
   rows.forEach((m, i) => {
-    if (m.role === 'assistant') out.push({ role: 'assistant', content: m.content });
-    else if (m.role === 'user' && rows.slice(i + 1).find((n) => n.role === 'user' || n.role === 'assistant')?.role === 'assistant') out.push({ role: 'user', content: m.content });
+    if (m.role === 'assistant') out.push(assistant(m.content));
+    else if (m.role === 'user' && rows.slice(i + 1).find((n) => n.role === 'user' || n.role === 'assistant')?.role === 'assistant') out.push(user(m.content));
   });
   return out;
 }
 
-async function runCall(call: ToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent) => void): Promise<string> {
+/** A tool call's arguments as the JSON text the tools, the thread and the model share. */
+const argsText = (c: ModelToolCall): string => (typeof c.arguments === 'string' ? c.arguments : JSON.stringify(c.arguments));
+
+async function runCall(call: ModelToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent) => void): Promise<string> {
   const def = registry.get(call.name);
+  const raw = argsText(call);
   if (def?.write) {
     let args: unknown = {};
     try {
-      args = JSON.parse(call.arguments || '{}');
+      args = JSON.parse(raw || '{}');
     } catch {
       return JSON.stringify({ ok: false, error: 'invalid arguments: not JSON' });
     }
     const ok = await new Promise<boolean>((resolve) => onEvent({ type: 'confirm', name: call.name, args, resolve }));
     if (!ok) return JSON.stringify({ ok: false, error: 'declined by the owner' });
   }
-  const r = await runTool(call.name, call.arguments, ctx);
+  const r = await runTool(call.name, raw, ctx);
   if (r.ok && def?.write) onEvent({ type: 'wrote', name: call.name });
   return r.ok ? r.json : JSON.stringify(r);
 }

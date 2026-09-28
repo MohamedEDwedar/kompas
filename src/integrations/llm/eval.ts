@@ -1,7 +1,6 @@
 import fixture from '../../../tests/fixtures/llm/categorise/merchants.json';
 import type { Db } from '@/data/db';
-import { complete } from './openaiCompatible';
-import { getTaskConfig } from './settings';
+import { generate } from '@/integrations/model';
 import { CategoriseSchema, PROMPT_VERSION } from './prompts/categorise.v1';
 import { scoreCategorise, evalMessages, costPer100, type EvalResult, type CategoriseFixture } from './evalScore';
 
@@ -12,8 +11,7 @@ export { scoreCategorise, evalMessages, costPer100, type EvalResult, type Catego
 
 export async function runEval(db: Db, task: 'categorise', opts: { fetchImpl?: typeof fetch } = {}): Promise<EvalResult> {
   const fx = fixture as CategoriseFixture;
-  const cfg = await getTaskConfig(db, task);
-  const res = await complete(db, task, evalMessages(fx), { json: true, schema: CategoriseSchema, promptVersion: PROMPT_VERSION, maxTokens: 60 * fx.length + 200, fetchImpl: opts.fetchImpl });
+  const res = await generate(db, { task, promptVersion: PROMPT_VERSION, messages: evalMessages(fx), output: { json: CategoriseSchema }, maxTokens: 60 * fx.length + 200 }, { fetchImpl: opts.fetchImpl });
   const { correct, wrong } = scoreCategorise(res.data, fx);
-  return { task, total: fx.length, correct, avgMs: res.ms, wrong, costPer100: cfg ? costPer100(cfg.providerId, res.usage, fx.length) : null };
+  return { task, total: fx.length, correct, avgMs: res.ms, wrong, costPer100: costPer100(res.provider, res.usage, fx.length) };
 }

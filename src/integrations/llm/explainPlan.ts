@@ -4,9 +4,8 @@ import { t, tr, trStored } from '@/i18n';
 import { log } from '@/lib/log';
 import { formatCents } from '@/lib/money';
 import type { Lang } from '@/state/session';
-import { complete } from './openaiCompatible';
 import { EXPLAIN_PROMPT_VERSION, explainPrompt } from './prompts/explain';
-import type { ChatMessage } from './types';
+import { generate, system, user, type ModelMessage } from '@/integrations/model';
 import { validateNumbers } from './validateNumbers';
 import { passesToneGuard } from './toneGuard';
 
@@ -14,7 +13,7 @@ import { passesToneGuard } from './toneGuard';
 // amount the input did not carry, or no model at all, gives the template instead (§27.7). M8 (Jev everywhere): so
 // does prose the tone guard blocks (advice, guessed causes, judgement, or the wrong language).
 type Explanation = PlanProposal['explanation'];
-export type ExplainLlm = (messages: ChatMessage[]) => Promise<string>;
+export type ExplainLlm = (messages: ModelMessage[]) => Promise<string>;
 // Amounts in the owner's language notation, in the template and in the model's input alike (the prompt asks for them as
 // the input writes them); validateNumbers reads every language's notation.
 const euros = (c: number, lang: Lang) => formatCents(Math.abs(c), { lang, whole: true });
@@ -40,9 +39,9 @@ export async function explainPlan(db: Db, e: Explanation, labels: Record<string,
     total_cut_cents: e.cut.reduce((a, c) => a - c.deltaCents, 0),
     remaining_gap_cents: e.remainingGapCents, buffer_on_track: e.bufferOnTrack,
   };
-  const call = llm ?? (async (m: ChatMessage[]) => (await complete<string>(db, 'explain', m, { promptVersion: EXPLAIN_PROMPT_VERSION, maxTokens: 400 })).data);
+  const call = llm ?? (async (m: ModelMessage[]) => (await generate(db, { task: 'explain', promptVersion: EXPLAIN_PROMPT_VERSION, messages: m, output: 'text', maxTokens: 400 })).text);
   try {
-    const prose = (await call([{ role: 'system', content: explainPrompt(lang) }, { role: 'user', content: JSON.stringify(input) }])).trim();
+    const prose = (await call([system(explainPrompt(lang)), user(JSON.stringify(input))])).trim();
     if (prose && validateNumbers(prose, input)) {
       if (await passesToneGuard(db, prose, lang, opts)) return prose;
     } else log.warn('explain: prose quoted an amount the input did not carry');

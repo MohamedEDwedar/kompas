@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { findAlias, listProducts, subcategoryByName, upsertProduct } from '@/data/repos/products';
 import { getSetting } from '@/data/repos/settings';
 import { llmCalls, receiptItems, receipts } from '@/data/schema';
-import { setTaskConfig } from '@/integrations/llm/settings';
+import { setTaskConfig } from '@/integrations/model';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { aiCallsPerTask } from '@/i18n/compose';
 import { runEval, type EvalCase, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';

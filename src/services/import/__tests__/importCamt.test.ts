@@ -80,7 +80,7 @@ test('merchants the LLM could not reach last time are offered to it again on the
   await seedTaxonomy(db);
   await seedTestRules(db);
   // A model is set up but offline (with no AI at all the rows would go under Overig for review instead).
-  await require('@/integrations/llm/settings').setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  await require('@/integrations/model').setTaskConfig(db, 'categorise', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await run(db, ['full-month.xml']);
   const open = (await db.select().from(transactions)).filter((r) => r.categoryId == null && !r.merchantKey.startsWith('transfer:')).map((r) => r.merchantKey);
   expect(open.length).toBeGreaterThan(0);
