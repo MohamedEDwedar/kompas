@@ -8,10 +8,10 @@ import { getSetting } from '@/data/repos/settings';
 import { SUBCATEGORIES } from '@/data/seed/subcategories';
 import { categories, llmCalls, merchantRules, receiptItems, receipts, transactions } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/llm/settings';
-import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
+import { categoriseMerchants, categoriseWithModel } from '@/integrations/llm/tasks/categorise';
 import { classifyItems } from '@/integrations/receipts/classify';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
-import { ITEM_OPTIONS } from '../classifyQuestions';
+import { ITEM_OPTIONS, NAME_WITHHELD } from '../classifyQuestions';
 import type { Db } from '@/data/db';
 
 // Task 4b: category and receipt-line subcategory on TypeSafe Jev. Bands: ≥ 0.80 applied; 0.50–0.80 applied with
@@ -89,11 +89,40 @@ describe('category bands', () => {
     const sent: any[] = [];
     await categoriseMerchants(db, [KAPSALON.key, 'iban:NL99BANK0000009876'], { fetchImpl: jevFetch(() => undefined, sent) });
     const cat = sent.find((b) => b.questions.m0.type === 'choice' && 'boodschappen' in b.questions.m0.criteria);
-    expect(cat.state).toEqual({ m0: 'Kapsalon Zuid', m1: 'Woningstichting Zuid' });
+    // An iban: key's name is the bank's counterparty name (maybe a private person): Jev gets descriptions only.
+    expect(cat.state).toEqual({ m0: 'Kapsalon Zuid', m1: { payee: NAME_WITHHELD, descriptions: [expect.stringContaining('Huur')] } });
     expect(Object.keys(cat.questions).sort()).toEqual(['m0', 'm1']);
     for (const b of sent) expect(JSON.stringify(b)).not.toMatch(/NL99BANK|NL00ABNA|iban:/);
     // The rows keep their merchant-rule key; nothing was decided at the default 0.9 "unknown".
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBeNull();
+  });
+
+  test('an iban: key sends Jev no counterparty name: PII-stripped descriptions and a placeholder payee', async () => {
+    const PRIVATE = { key: 'iban:NL11INGB0001234567', name: 'Jan de Vries', desc: 'SEPA Overboeking IBAN: NL11INGB0001234567 BIC: INGBNL2A Naam: Jan de Vries Omschrijving: Huur september', cents: -45000 };
+    const db = await bankDb([PRIVATE]);
+    const sent: any[] = [];
+    await categoriseMerchants(db, [PRIVATE.key], { fetchImpl: jevFetch(() => undefined, sent) });
+    expect(sent).toHaveLength(2); // category, and pay-later for a debit
+    for (const b of sent) {
+      expect(JSON.stringify(b)).not.toMatch(/Jan|Vries|NL11INGB/);
+      expect(b.state.m0).toMatchObject({ payee: NAME_WITHHELD, descriptions: [expect.stringContaining('Omschrijving: Huur september')] });
+    }
+    // The category question says the name is withheld and points at the descriptions.
+    const cat = sent.find((b) => 'm0' in b.questions);
+    expect(cat.questions.m0.instructions).toContain('`m0.descriptions`');
+  });
+
+  test('the model path gets the same stripped descriptions for an iban: key', async () => {
+    const PRIVATE = { key: 'iban:NL11INGB0001234567', name: 'Jan de Vries', desc: 'SEPA Overboeking Naam: Jan de Vries Omschrijving: Huur september', cents: -45000 };
+    const db = await bankDb([PRIVATE]);
+    const bodies: any[] = [];
+    await setTaskConfig(db, 'default', MODEL);
+    await categoriseWithModel(db, [PRIVATE.key], { fetchImpl: jevFetch(() => undefined, [], (b) => { bodies.push(b); return []; }) });
+    expect(bodies).toHaveLength(1);
+    // The fixed examples mention "J. de Vries"; the merchants line is what this row sends.
+    const merchantsLine = String(bodies[0].messages[1].content).split('\n').find((l: string) => l.startsWith('MERCHANTS: '));
+    expect(merchantsLine).toContain('Huur september');
+    expect(merchantsLine).not.toMatch(/Jan|Vries/);
   });
 
   test('a refused key stops Jev: the rows wait and the key is marked refused', async () => {

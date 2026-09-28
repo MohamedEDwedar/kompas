@@ -9,7 +9,7 @@ import { stripPii } from '@/normalise/merchant';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { engineFor, jevKey, modelReady } from '@/integrations/ai/route';
-import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
+import { BAND_ACT, BAND_CHECK, CATEGORISE_JEV_VERSION, categoryQuestion, creditQuestion, NAME_WITHHELD, PAYLATER_JEV_VERSION, PROVIDER_LABEL, providerQuestion, type CreditProvider, type Direction } from '@/integrations/ai/classifyQuestions';
 import { systemOne, TypeSafeAuthError, type Answer, type Question } from '@/integrations/typesafe/client';
 import { complete, LlmError } from '../openaiCompatible';
 import { buildCategoriseMessages, CategoriseSchema, CATEGORIES, EXAMPLES, keyForCategoryName, PROMPT_VERSION, type CategoriseRow } from '../prompts/categorise.v1';
@@ -33,6 +33,18 @@ type NoulAnswer = Extract<Answer, { type: 'noul' }>;
 // The pay-later state keeps the latest few payments: enough to see instalments, not a statement.
 const PAYMENTS_SHOWN = 6;
 const eur = (cents: number) => Math.round(cents) / 100;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Up to two PII-stripped descriptions per merchant, for Jev and the model alike. For an `iban:` key the rows'
+ * display name is the bank's counterparty name (maybe a private person's), so it is masked wherever it appears
+ * before stripPii masks the rest ("Naam: …", IBANs).
+ */
+function descriptionSamples(key: string, mine: { descriptionRaw: string; displayName: string | null }[]): string[] {
+  const names = key.startsWith('iban:') ? [...new Set(mine.map((r) => r.displayName?.replace(/\s+/g, ' ').trim() ?? ''))].filter((n) => n.length >= 3) : [];
+  const mask = (d: string) => names.reduce((s, n) => s.replace(new RegExp(escapeRe(n), 'gi'), '[naam]'), d.replace(/\s+/g, ' '));
+  return [...new Set(mine.map((r) => stripPii(mask(r.descriptionRaw)).slice(0, 120)))].slice(0, 2);
+}
 
 /**
  * Two fan-out requests per batch (docs/typesafe.md): the category Choice per merchant over its money direction's
@@ -56,20 +68,24 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
     const direction: Direction = out >= mine.length - out ? 'out' : 'in';
     // The display name the normaliser gave the rows; a bare IBAN key has none to send.
     const name = mine.find((r) => r.displayName?.trim())?.displayName?.trim() ?? (k.startsWith('name:') ? k.slice(5) : null);
-    const samples = [...new Set(mine.map((r) => stripPii(r.descriptionRaw).slice(0, 120)))].slice(0, 2);
+    const samples = descriptionSamples(k, mine);
     const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, PAYMENTS_SHOWN);
-    return { key: k, id: `m${i}`, name, direction, mine, samples, payments: latest.map((r) => ({ date: r.date, amount: eur(r.amountCents) })) };
+    // What Jev may see as the payee: an `iban:` key's name is the bank's counterparty name, maybe a private person's.
+    const payee = k.startsWith('iban:') ? NAME_WITHHELD : name;
+    return { key: k, id: `m${i}`, name, payee, direction, mine, samples, payments: latest.map((r) => ({ date: r.date, amount: eur(r.amountCents) })) };
   });
   const named = merchants.filter((m) => m.name);
   const debits = named.filter((m) => m.direction === 'out');
-  const catQuestions: Record<string, Question> = Object.fromEntries(named.map((m) => [m.id, categoryQuestion(m.id, m.direction)]));
+  const withheld = (m: (typeof merchants)[number]) => m.payee === NAME_WITHHELD;
+  const catQuestions: Record<string, Question> = Object.fromEntries(named.map((m) => [m.id, categoryQuestion(m.id, m.direction, withheld(m))]));
+  const catState = (m: (typeof merchants)[number]) => (withheld(m) ? { payee: m.payee, descriptions: m.samples } : m.name!);
   const creditQuestions: Record<string, Question> = Object.fromEntries(debits.flatMap((m) => [[`${m.id}_credit`, creditQuestion(m.id)], [`${m.id}_provider`, providerQuestion(m.id)]]));
   let cat: Record<string, Answer> = {};
   let credit: Record<string, Answer> = {};
   try {
     [cat, credit] = await Promise.all([
-      named.length ? systemOne(db, key, { state: Object.fromEntries(named.map((m) => [m.id, m.name!])), questions: catQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: CATEGORISE_JEV_VERSION }) : {},
-      debits.length ? systemOne(db, key, { state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.name, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: PAYLATER_JEV_VERSION }) : {},
+      named.length ? systemOne(db, key, { state: Object.fromEntries(named.map((m) => [m.id, catState(m)])), questions: catQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: CATEGORISE_JEV_VERSION }) : {},
+      debits.length ? systemOne(db, key, { state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.payee, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: PAYLATER_JEV_VERSION }) : {},
     ]);
   } catch (e) {
     if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
@@ -151,7 +167,7 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
   const outKey = new Map([...alias].map(([a, k]) => [k, a]));
   const merchants = keys.map((k) => {
     const mine = rows.filter((r) => r.merchantKey === k);
-    const samples = [...new Set(mine.map((r) => stripPii(r.descriptionRaw).slice(0, 120)))].slice(0, 2);
+    const samples = descriptionSamples(k, mine);
     return { merchant_key: outKey.get(k)!, samples, typical_amount_cents: median(mine.map((r) => Math.abs(r.amountCents))), count: mine.length };
   });
 

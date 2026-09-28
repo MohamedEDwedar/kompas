@@ -77,21 +77,34 @@ const INCOME: Record<string, Criterion> = {
 export type Direction = 'out' | 'in';
 export const CATEGORY_OPTIONS: Record<Direction, Record<string, Criterion>> = { out: SPEND, in: INCOME };
 
-/** One Choice for the merchant name at `state[id]`, over the categories for its money direction. */
-export function categoryQuestion(id: string, direction: Direction): Question {
+/**
+ * The payee sent for a merchant keyed by a counterparty IBAN (`iban:`): its name is the bank's counterparty name,
+ * which may be a private person's, so Jev gets this placeholder and the PII-stripped descriptions instead.
+ */
+export const NAME_WITHHELD = '(name withheld)';
+
+/**
+ * One Choice per merchant over the categories for its money direction: the name at `state[id]`, or for a
+ * withheld name (an `iban:` key) the descriptions at `state[id].descriptions`.
+ */
+export function categoryQuestion(id: string, direction: Direction, withheld = false): Question {
+  const who = withheld
+    ? `\`${id}.descriptions\` are payment descriptions on a Dutch bank statement for one counterparty (its name is withheld)`
+    : `\`${id}\` is the name of a counterparty on a Dutch bank statement`;
   return {
     type: 'choice',
     instructions: direction === 'out'
-      ? `\`${id}\` is the name of a counterparty on a Dutch bank statement that the account holder paid. Which spending category does it belong to?`
-      : `\`${id}\` is the name of a counterparty on a Dutch bank statement that paid money to the account holder. Which kind of income is it?`,
+      ? `${who} that the account holder paid. Which spending category does it belong to?`
+      : `${who} that paid money to the account holder. Which kind of income is it?`,
     criteria: CATEGORY_OPTIONS[direction],
   };
 }
 
 // ─── Pay later / consumer credit ───
 // Asked for every new debit merchant: a Noul (is it a pay-later or credit provider being repaid in instalments)
-// and a Choice naming the provider. The state per merchant is its display name, two PII-stripped descriptions,
-// and its latest amounts and dates — never an IBAN or the account holder's name.
+// and a Choice naming the provider. The state per merchant is its display name (NAME_WITHHELD for an `iban:` key,
+// whose name may be a private person's), two PII-stripped descriptions, and its latest amounts and dates — never
+// an IBAN or a person's name. A provider such as Klarna shows in the descriptions and creditor id.
 
 export const CREDIT_PROVIDERS = ['klarna', 'riverty', 'in3', 'afterpay', 'billink', 'credit_card', 'other_credit', 'none'] as const;
 export type CreditProvider = (typeof CREDIT_PROVIDERS)[number];

@@ -10,6 +10,7 @@ import { getSetting } from '@/data/repos/settings';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { setTaskConfig } from '@/integrations/llm/settings';
 import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import type { Db } from '@/data/db';
 
 // Task 4b pay-later fix (Jev audit, 27 Sep): Klarna and Riverty direct debits carry an `iban:` key that no seed
@@ -51,10 +52,13 @@ test('an iban: Klarna direct debit at 0.90 → openstaand as "Klarna", and its l
   expect((await db.select().from(merchantRules).where(eq(merchantRules.merchantKey, `iban:${KLARNA_IBAN}`)))[0]).toMatchObject({ displayName: 'Klarna', source: 'llm', promptVersion: 'paylater.jev@v1', confidence: 0.9 });
   expect(r.liabilities).toEqual({ created: 1, payments: 1 });
 
-  // The pay-later request: display name, PII-stripped descriptions, amounts and dates — never an IBAN or a name.
+  // The pay-later request for an iban: key: a placeholder payee (the bank's counterparty name may be a private
+  // person), PII-stripped descriptions with the creditor id, amounts and dates — never an IBAN or a name.
   const credit = sent.find((b) => 'm0_credit' in b.questions);
-  expect(credit.state.m0).toEqual({ payee: 'Klarna Bank AB', descriptions: [expect.stringContaining('Omschrijving: Termijn')], payments: [{ date: '2026-08-01', amount: -49.95 }] });
+  expect(credit.state.m0).toEqual({ payee: NAME_WITHHELD, descriptions: [expect.stringContaining('Omschrijving: Termijn')], payments: [{ date: '2026-08-01', amount: -49.95 }] });
+  expect(credit.state.m0.descriptions[0]).toContain('Incassant: DE12ZZZ00000012345');
   expect(JSON.stringify(credit)).not.toMatch(/NL12DEUT|NL00ABNA|de Vries/);
+  expect(JSON.stringify(credit.state)).not.toContain('Klarna Bank AB'); // the provider examples name it; the state does not
 
   // The next debit reaches the rule directly (no Jev call) and pays the same liability.
   const calls = sent.length;
