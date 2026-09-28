@@ -76,6 +76,14 @@ test('the connection test asks one tiny yes/no question and reads the answer as 
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBeNull();
 });
 
+test('a working connection test clears "key refused", so Jev is used again', async () => {
+  const { db } = makeTestDb();
+  await setSetting(db, 'mailTriage.keyRefused', true);
+  const f = reply(200, { model: 'jev-1', answers: { ok: { type: 'noul', noul: 0.98 } } });
+  expect(await testTriageConnection(db, 'ts-key', f)).toBe('ok');
+  expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(false);
+});
+
 test('a 401 reads as a refused key and is remembered; anything else is no connection', async () => {
   const { db } = makeTestDb();
   expect(await testTriageConnection(db, 'ts-key', reply(401))).toBe('auth');

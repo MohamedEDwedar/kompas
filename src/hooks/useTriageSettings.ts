@@ -1,6 +1,6 @@
 // Settings → AI, "Snelle e-mailcontrole (TypeSafe Jev)" (mail triage spec §3.3): the TypeSafe key (keystore only),
 // the opt-in mail check (setting `mailTriage`, off by default) and a one-question connection test. A 401 anywhere
-// (this test, or a sync in Task 5) sets `mailTriage.keyRefused`; a new key clears it.
+// (this test, or a sync in Task 5) sets `mailTriage.keyRefused`; a new key or a working test clears it.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Db } from '@/data/db';
 import { getDb } from '@/data/db';
@@ -48,10 +48,14 @@ export async function setTriageEnabled(db: Db, on: boolean, now: Date): Promise<
   await setSetting(db, 'mailTriage', on);
 }
 
-/** "Test verbinding": one tiny call. 401 → the key is refused (remembered); anything else that fails → no connection. */
+/**
+ * "Test verbinding": one tiny call. ok → a remembered refusal is cleared (the key works again, so routing goes back
+ * to Jev); 401 → the key is refused (remembered); anything else that fails → no connection.
+ */
 export async function testTriageConnection(db: Db, key: string, f: typeof fetch = fetch): Promise<TriageTestResult> {
   try {
     await systemOne(db, key, TEST_REQUEST, f, { promptVersion: 'test@v1' });
+    if (await getSetting<boolean>(db, 'mailTriage.keyRefused')) await setSetting(db, 'mailTriage.keyRefused', false);
     return 'ok';
   } catch (e) {
     if (e instanceof TypeSafeAuthError) {
