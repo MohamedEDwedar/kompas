@@ -71,6 +71,9 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
   // Performance A: an income source's credits (the salary dates every screen's cycle snaps to), newest first.
   index('transactions_income_booking_idx').on(t.incomeSourceId, t.bookingDate).where(sql`income_source_id is not null`),
+  // Performance A: Insights' thirteen cycles of spend (loadAnalyticsInput) read from the index alone — no table lookup
+  // per row. Not a replacement for the booking_date index: the list's keyset order is (booking_date, id).
+  index('transactions_spend_cover_idx').on(t.bookingDate, t.categoryId, t.subcategoryId, t.amountCents, t.receiptId),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {

@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listAlerts } from '@/data/repos/alerts';
+import { listAlertsOfKinds } from '@/data/repos/alerts';
+import { getSettings } from '@/data/repos/today';
 import { listCandidates, type CandidateModel, type CandidateRaw } from '@/data/repos/candidates';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCommitments } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
 import { listIncomeSources } from '@/data/repos/income';
 import { getHubCounts, planTotals } from '@/data/repos/plan';
-import { getSetting } from '@/data/repos/settings';
 import { listWishlist } from '@/data/repos/wishlist';
 import { contractIdFromAlerts } from './useContracts';
 import { t } from '@/i18n';
@@ -106,18 +106,20 @@ export function usePlan() {
     queryKey: [qk.plan, demo, state, lang],
     queryFn: async (): Promise<PlanHubModel> => {
       const db = getDb();
-      const payday = (await getSetting<number>(db, 'payday')) ?? 1;
+      const settings = await getSettings(db, ['payday', 'householdType']);
+      const payday = (settings.get('payday') as number | undefined) ?? 1;
       const cycle = cycleFor(payday, now);
       const [totals, counts, candidates, alerts, commitments, incomeSources, wishlist, contracts, budgets] = await Promise.all([
         planTotals(db),
         getHubCounts(db, demo),
         listCandidates(db, demo),
-        listAlerts(db),
+        // Performance A: the contract alerts only (it read every alert there is).
+        listAlertsOfKinds(db, ['contract_ending']),
         listCommitments(db),
         listIncomeSources(db),
         listWishlist(db),
         listContracts(db),
-        listBudgetsWithSpend(db, cycle.start, cycle.end),
+        listBudgetsWithSpend(db, cycle.start, cycle.end, (settings.get('householdType') as string | undefined) ?? null),
       ]);
       const primaryIncomeCents = incomeSources.find((s) => s.isPrimary)?.amountCents ?? 0;
       return buildPlanHub({

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listContracts, type ContractRow } from '@/data/repos/contracts';
-import { listAlerts } from '@/data/repos/alerts';
+import { listAlertsOfKinds } from '@/data/repos/alerts';
 import { t, trStored } from '@/i18n';
 import { labelIdOf } from '@/i18n/keyIds';
 import { contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonthNote } from '@/i18n/compose';
@@ -111,7 +111,8 @@ export function useContracts() {
     queryKey: [qk.contracts, demo, state, lang],
     queryFn: async (): Promise<ContractsModel> => {
       const db = getDb();
-      const [contracts, alerts] = await Promise.all([listContracts(db), listAlerts(db)]);
+      // Performance A: the contract alerts only (it read every alert there is).
+      const [contracts, alerts] = await Promise.all([listContracts(db), listAlertsOfKinds(db, ['contract_ending'])]);
       return buildContracts({ now, lang, demo, contracts, alerts });
     },
   });

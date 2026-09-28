@@ -1,0 +1,1 @@
+CREATE INDEX `transactions_spend_cover_idx` ON `transactions` (`booking_date`,`category_id`,`subcategory_id`,`amount_cents`,`receipt_id`);

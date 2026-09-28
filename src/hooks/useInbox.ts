@@ -10,6 +10,7 @@ import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime } from '@/lib/dates';
 import { dayLabel } from '@/lib/labelCache';
+import { currentDigits } from '@/lib/money';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 
@@ -56,7 +57,18 @@ function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: L
 }
 
 // Copy for alerts the app raises on real data (Phase 6a Task 3's alertCopy), with the route stored in the payload.
+// Performance A: an alert's copy is a pure function of its kind, its payload and the language (and digits): made once,
+// then looked up when a page is read again (a refetch, the next page, a language switch back).
+const copies = new Map<string, { title: string; body: string; link: string | null } | undefined>();
 export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
+  const key = `${lang}\u0000${currentDigits(lang)}\u0000${a.kind}\u0000${a.payloadJson}`;
+  if (copies.has(key)) return copies.get(key);
+  if (copies.size > 2000) copies.clear();
+  const copy = makeAlertCopy(a, lang);
+  copies.set(key, copy);
+  return copy;
+}
+function makeAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
   let p: Record<string, string | number | boolean | null>;
   try {
     p = JSON.parse(a.payloadJson);
