@@ -1,15 +1,18 @@
-import cfg from '../../../config/typesafe.json';
-import type { Question } from '@/integrations/typesafe/client';
+import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 
-// Winkels (stores spec §2.5): every TypeSafe Jev question about stores and every threshold its answers are judged
-// by, in one file so the wording can be reviewed and tuned in one place (docs/typesafe.md). Code owns the flow
-// (storeAi.ts); Jev answers narrow questions. Instructions and criteria are English (Jev's best language); the
-// state carries store names, categories, dates, amounts and item kinds only — never an IBAN, a description, a
-// receipt line or a private person's name. Question ids are ours (`match_3`, `type_0`) and never reach the model;
-// each question points at its own part of the state by path in backticks.
+// Winkels (stores spec §2.5): every classifier question about stores, in one file so the wording can be reviewed and
+// tuned in one place (docs/classifier.md; Jev's notes in docs/typesafe.md). Code owns the flow (storeAi.ts); the
+// classifier answers narrow questions. Prompts and options are English (the classifier's best language); the state
+// carries store names, categories, dates, amounts and item kinds only — never an IBAN, a description, a receipt line
+// or a private person's name. Question ids are ours (`match_3`, `type_0`) and never reach the model; each question
+// points at its own part of the state by path in backticks. The answers are judged by band(<task>, …)
+// (config/classifier.json): act ≥ 0.80; ask the owner (a suggestion) 0.50–0.80; ignore below.
 
-/** Confidence bands (config/typesafe.json): act ≥ 0.80; ask the owner (a suggestion) 0.50–0.80; ignore below. */
-export const STORE_BANDS = { act: cfg.bands.act, ask: cfg.bands.check } as const;
+/** llm_calls task (and bands) per store question kind. */
+export const STORE_MATCH_TASK = 'storeMatch';
+export const PAYEE_TYPE_TASK = 'payeeType';
+export const STORE_NAME_TASK = 'storeName';
+export const STORE_LABEL_TASK = 'storeLabel';
 
 /** At most this many name-match pairs per sync (spec §2.5.1); the rest wait for the next sync. */
 export const MAX_MATCH_PAIRS = 60;
@@ -30,19 +33,15 @@ export const PAYEE_TYPE_VERSION = 'payeeType@v1';
 export const STORE_NAME_VERSION = 'storeName@v1';
 export const STORE_LABEL_VERSION = 'storeLabel@v1';
 
-type Criterion = string | { what: string; not_for?: string; examples?: string[] };
-
-// ─── Name matching (Noul, one per candidate pair) ───
+// ─── Name matching (yes/no, one per candidate pair) ───
 // State per pair: { a: { name, sources, category, sample: { date, amount } }, b: { … } }.
 
-export function matchQuestion(id: string): Question {
+export function matchQuestion(id: string): YesNoQuestion {
   return {
-    type: 'noul',
-    instructions: `\`${id}.a\` and \`${id}.b\` are two payees from one person's Dutch bank statement, store-app receipts and order e-mails: each with its name as written there, where it was seen, its spending category and one recent purchase (date, amount in euros). Is \`${id}.a\` the same shop or service as \`${id}.b\`?`,
-    criteria: {
-      true: { what: 'The same business, written differently: an abbreviation, a branch number or town, a legal form, a web-shop domain or the store app\'s spelling.', examples: ['"AH TO GO 4412" and "Albert Heijn"', '"BOL.COM B.V." and "bol.com"', '"KRUIDVAT 7412 VEGHEL" and "Kruidvat"'] },
-      false: { what: 'Two different businesses, even with a similar name, a shared first word or the same category.', examples: ['"Bakkerij Van Dijk" and "Bakkerij Jansen"', '"Jumbo" and "Jumbo Foodmarkt Café"', '"Shell" and "Shell Recharge"'] },
-    },
+    kind: 'yesno',
+    prompt: `\`${id}.a\` and \`${id}.b\` are two payees from one person's Dutch bank statement, store-app receipts and order e-mails: each with its name as written there, where it was seen, its spending category and one recent purchase (date, amount in euros). Is \`${id}.a\` the same shop or service as \`${id}.b\`?`,
+    yes: { what: 'The same business, written differently: an abbreviation, a branch number or town, a legal form, a web-shop domain or the store app\'s spelling.', examples: ['"AH TO GO 4412" and "Albert Heijn"', '"BOL.COM B.V." and "bol.com"', '"KRUIDVAT 7412 VEGHEL" and "Kruidvat"'] },
+    no: { what: 'Two different businesses, even with a similar name, a shared first word or the same category.', examples: ['"Bakkerij Van Dijk" and "Bakkerij Jansen"', '"Jumbo" and "Jumbo Foodmarkt Café"', '"Shell" and "Shell Recharge"'] },
   };
 }
 
@@ -50,23 +49,23 @@ export function matchQuestion(id: string): Question {
 // A transfer payee with no card payment, receipt or purchase, or one filed under Overig. State: its name (or
 // NAME_WITHHELD), how it was paid, its category and its latest payments (date, amount in euros).
 
-export const PAYEE_TYPES: Record<string, Criterion> = {
-  shop: { what: 'A shop or web shop where goods are bought.', not_for: 'a service or subscription (service)' },
-  service: { what: 'A service, subscription, club, restaurant or other business paid for what it provides.', not_for: 'a utility, insurer, landlord or tax office (bill)' },
-  person: { what: 'A private person: money sent to a friend, relative or someone selling second-hand.', not_for: 'a one-person business with a trade name (service)' },
+export const PAYEE_TYPES: Record<string, OptionSpec> = {
+  shop: { what: 'A shop or web shop where goods are bought.', notFor: 'a service or subscription (service)' },
+  service: { what: 'A service, subscription, club, restaurant or other business paid for what it provides.', notFor: 'a utility, insurer, landlord or tax office (bill)' },
+  person: { what: 'A private person: money sent to a friend, relative or someone selling second-hand.', notFor: 'a one-person business with a trade name (service)' },
   bill: { what: 'A bill payee: rent or mortgage, energy, water, insurance, taxes, a fine, a loan or a credit card.' },
   own_or_savings: { what: 'The account holder\'s own other account, a savings or investment account, or a pension.' },
 };
-/** A payee-type answer that takes the key out of Winkels, only at ≥ STORE_BANDS.act (a store is never hidden on a guess). */
+/** A payee-type answer that takes the key out of Winkels, only at act (a store is never hidden on a guess). */
 export const NOT_A_STORE: ReadonlySet<string> = new Set(['person', 'bill', 'own_or_savings']);
 /** The payee's name when it is a private person's (an `iban:` key without a legal form): never sent. */
 export const NAME_WITHHELD = '(name withheld)';
 
-export function payeeTypeQuestion(id: string): Question {
+export function payeeTypeQuestion(id: string): ChoiceQuestion {
   return {
-    type: 'choice',
-    instructions: `\`${id}\` is a payee on a Dutch bank statement: \`${id}.name\` (withheld when it may be a private person's), how it was paid (\`${id}.paid_by\`), the spending category it is filed under and its latest payments (date, amount in euros, negative is paid). What kind of payee is it?`,
-    criteria: PAYEE_TYPES,
+    kind: 'choice',
+    prompt: `\`${id}\` is a payee on a Dutch bank statement: \`${id}.name\` (withheld when it may be a private person's), how it was paid (\`${id}.paid_by\`), the spending category it is filed under and its latest payments (date, amount in euros, negative is paid). What kind of payee is it?`,
+    options: PAYEE_TYPES,
   };
 }
 
@@ -75,11 +74,11 @@ export function payeeTypeQuestion(id: string): Question {
 // state lists each with where it was seen and how often.
 
 export const NAME_NONE = 'none';
-export function nameQuestion(id: string, candidates: string[]): Question {
+export function nameQuestion(id: string, candidates: string[]): ChoiceQuestion {
   return {
-    type: 'choice',
-    instructions: `\`${id}.candidates\` are the ways one shop or service is written on a person's bank statement, store-app receipts, order e-mails and pay-later purchases, with where each was seen and how often. Which of these is the name customers know this shop or service by?`,
-    criteria: {
+    kind: 'choice',
+    prompt: `\`${id}.candidates\` are the ways one shop or service is written on a person's bank statement, store-app receipts, order e-mails and pay-later purchases, with where each was seen and how often. Which of these is the name customers know this shop or service by?`,
+    options: {
       ...Object.fromEntries(candidates.map((c, i) => [`c${i}`, c])),
       [NAME_NONE]: 'None of these is a usable name: each is only a code, a branch number or a payment reference.',
     },
@@ -93,11 +92,11 @@ export function nameQuestion(id: string, candidates: string[]): Question {
 /** Categories a store never has: bills and debts (they would take the store out of Winkels) and cash withdrawals. */
 export const LABEL_EXCLUDED: ReadonlySet<string> = new Set(['wonen', 'belastingen', 'lening', 'openstaand', 'contant']);
 export const LABEL_NONE = 'unknown';
-export function labelQuestion(id: string, options: { key: string; label: string }[]): Question {
+export function labelQuestion(id: string, options: { key: string; label: string }[]): ChoiceQuestion {
   return {
-    type: 'choice',
-    instructions: `\`${id}.names\` are the ways one shop or service is written on a person's Dutch bank statement, receipts and order e-mails; \`${id}.item_kinds\` (when present) are the kinds of things most bought there. Which spending category does this shop or service belong to? Each option is a Dutch category name.`,
-    criteria: {
+    kind: 'choice',
+    prompt: `\`${id}.names\` are the ways one shop or service is written on a person's Dutch bank statement, receipts and order e-mails; \`${id}.item_kinds\` (when present) are the kinds of things most bought there. Which spending category does this shop or service belong to? Each option is a Dutch category name.`,
+    options: {
       ...Object.fromEntries(options.map((o) => [o.key, o.label])),
       [LABEL_NONE]: 'The names and item kinds do not say what this is.',
     },

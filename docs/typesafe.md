@@ -127,7 +127,8 @@ bands on Dutch mail.
 ## Store questions (Winkels)
 
 Spec `docs/superpowers/specs/2026-09-27-stores-design.md` §2.5. Every question text, option and threshold is in
-`src/services/stores/storeQuestions.ts`; the sync step `stores` (`src/services/stores/storeAi.ts`) sends one request
+`src/services/stores/storeQuestions.ts` (neutral questions; thresholds by `band(<task>, …)` from
+`config/classifier.json`); the sync step `stores` (`src/services/stores/storeAi.ts`) sends one `classify()` request
 per kind per sync, each logged in `llm_calls` under its own task.
 
 | Task | Primitive | Asked about | Acts at ≥ 0.80 | 0.50–0.80 | Below 0.50 |

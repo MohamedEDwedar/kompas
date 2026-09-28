@@ -1,7 +1,8 @@
 # The classifier layer
 
 Every classification task in Kompas (mail triage, categories, pay later, receipt lines and products, recurring
-payments, payment methods, refunds, sender discovery, wishes, the tone guard, chat routing) goes through one
+payments, payment methods, refunds, sender discovery, wishes, the tone guard, chat routing, Winkels' store match,
+payee type, name and label) goes through one
 provider-neutral layer: `src/integrations/classifier/`. Today the provider is TypeSafe Jev (provider notes:
 `docs/typesafe.md`). Replacing it takes one adapter file and one config value; no call site or questions file changes.
 
@@ -72,8 +73,9 @@ when `classifierReady(db)` (a key stored and not refused), else `'model'` or `'r
 Batching: `buildBatch(items, pathOf, maxTokens?, { shared, maxQuestions })` packs items (each a state and its
 questions built from its path) into as few requests as fit the provider's `maxStateTokens` (32k for Jev); questions
 are counted in the provider's own wire form. A Choice may hold at most `classifierLimits().maxOptions` options (255
-for Jev). The per-kind tasks and the batching the stores branch uses (`storeAi.ts`, `storeQuestions.ts`) fit this
-API as they are: build neutral questions, `buildBatch()`, then `classify()` each batch under its task.
+for Jev). Winkels (`storeAi.ts`, `storeQuestions.ts`) asks one request per kind per sync (split only past 200
+questions), each under its own task (`storeMatch`, `payeeType`, `storeName`, `storeLabel`); a yes/no question's `yes`
+and `no` may be structured (`{ what, examples }`) like a Choice option.
 
 ## Bands
 

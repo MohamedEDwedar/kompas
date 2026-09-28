@@ -22,6 +22,8 @@ const option = (c: unknown): OptionSpec => {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k === 'not_for' ? 'notFor' : k, v])) as unknown as OptionSpec;
 };
 
+type YesNo = Extract<Question, { kind: 'yesno' }>['yes'];
+
 function question(w: any): Question {
   switch (w.type) {
     case 'choice':
@@ -29,7 +31,7 @@ function question(w: any): Question {
     case 'score':
       return { kind: 'score', prompt: w.instructions, levels: w.criteria };
     default:
-      return w.criteria ? { kind: 'yesno', prompt: w.instructions, yes: w.criteria.true, no: w.criteria.false } : { kind: 'yesno', prompt: w.instructions };
+      return w.criteria ? { kind: 'yesno', prompt: w.instructions, yes: option(w.criteria.true) as YesNo, no: option(w.criteria.false) as YesNo } : { kind: 'yesno', prompt: w.instructions };
   }
 }
 

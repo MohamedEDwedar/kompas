@@ -890,5 +890,8 @@ Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter
   (tests included) imports an adapter or the old client, names Jev's host, endpoint or yes/no primitive, or builds a
   wire question object. Call-site tests speak the neutral types through the active provider's fake server
   (`classifier/testing.ts`).
-- **Stores.** The stores branch's Jev calls (`storeAi.ts`, `storeQuestions.ts`) are migrated after it merges; the
-  layer already covers their patterns (Choice and yes/no questions, a task per kind, batching).
+- **Stores.** After main (Winkels, Performance A) merged in, `storeAi.ts` and `storeQuestions.ts` moved onto the layer:
+  neutral questions, `classify()` per kind, `band(<task>, …)` instead of `STORE_BANDS`, the same prompt versions
+  (`storeMatch@v1` …). `wireIdentity.test.ts` holds each store kind's request as the old client sent it for the
+  storeAi test fixture. The yes/no question's `yes` / `no` may now be structured (`{ what, examples }`), as the match
+  question's were on the wire.

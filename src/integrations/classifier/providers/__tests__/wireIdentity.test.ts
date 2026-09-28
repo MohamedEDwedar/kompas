@@ -10,7 +10,9 @@ import { kindHintQuestion, transactionalQuestion } from '@/integrations/mail/sen
 import { CHANGE_QUESTION, TRIAGE_QUESTIONS } from '@/integrations/mail/triageQuestions';
 import { productQuestion } from '@/integrations/receipts/productQuestions';
 import { contractualQuestion, kindQuestion } from '@/services/recurring/recurringQuestions';
+import { LABEL_EXCLUDED, labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion } from '@/services/stores/storeQuestions';
 import { wishQuestion } from '@/services/wishes/wishQuestions';
+import taxonomy from '@/data/seed/taxonomy.json';
 
 // Byte identity (classifier layer restructure): for a representative request from every questions file, the exact
 // HTTP request TypeSafe Jev receives — URL, method, headers and the body string — as captured from the code before
@@ -19,6 +21,12 @@ import { wishQuestion } from '@/services/wishes/wishQuestions';
 
 const FIXTURE = path.join(__dirname, '../__fixtures__/wire-requests.json');
 const KEY = 'ts-key';
+
+// Winkels' store questions (storeAi.ts): the four requests refineStores sent for origin/main's storeAi test fixture
+// (`shops()`), captured from the old client before the move onto classify(). The label options are the seeded
+// categories a store can have, in seed order, as refineStores builds them.
+const labelOptions = taxonomy.filter((c) => (c.kind === 'variable' || c.kind === 'fixed') && !LABEL_EXCLUDED.has(c.key)).map((c) => ({ key: c.key, label: c.name }));
+const storeSide = (name: string, date: string, amount: number) => ({ name, sources: ['bank'], category: 'Verzorging', sample: { date, amount } });
 
 const mailState = { mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', received: '2026-09-27', text: 'Betaal € 84,20 voor 12 oktober.' }, today: '2026-09-28' };
 
@@ -79,6 +87,25 @@ function cases(): Record<string, Batch> {
     wishMatch: wishes,
     toneGuard: { state: { text: 'Je gaf € 120 uit aan boodschappen.' }, questions: { advice: ADVICE_QUESTION, language: LANGUAGE_QUESTION } },
     chatRouting: { state: { question: 'Past een aankoop van € 249?' }, questions: { intent: INTENT_QUESTION, wants_change: CHAT_CHANGE_QUESTION } },
+    storeMatch: {
+      state: { match_0: { a: storeSide('Kruidvat', '2026-09-12', 8.99), b: storeSide('Kruidvat.nl', '2026-09-14', 24.5) } },
+      questions: { match_0: matchQuestion('match_0') },
+    },
+    payeeType: {
+      state: {
+        type_0: { name: '(name withheld)', paid_by: 'bank transfer or direct debit', category: null, payments: [{ date: '2026-09-06', amount: -25 }] },
+        type_1: { name: 'Vereniging X', paid_by: 'card or named payment', category: 'Overig', payments: [{ date: '2026-09-07', amount: -15 }] },
+      },
+      questions: { type_0: payeeTypeQuestion('type_0'), type_1: payeeTypeQuestion('type_1') },
+    },
+    storeName: {
+      state: { name_0: { candidates: [{ name: 'LIDL VEGHEL', seen_in: ['bank'], times: 5 }, { name: 'Lidl', seen_in: ['app'], times: 1 }, { name: 'Lidl Veghel', seen_in: ['ai'], times: 1 }] } },
+      questions: { name_0: nameQuestion('name_0', ['LIDL VEGHEL', 'Lidl', 'Lidl Veghel']) },
+    },
+    storeLabel: {
+      state: { label_0: { names: ['Kruidvat'] }, label_1: { names: ['Kruidvat.nl'] }, label_2: { names: ['LIDL VEGHEL', 'Lidl', 'Lidl Veghel'] }, label_3: { names: ['Vereniging X'] } },
+      questions: Object.fromEntries([0, 1, 2, 3].map((i) => [`label_${i}`, labelQuestion(`label_${i}`, labelOptions)])),
+    },
   };
 }
 

@@ -14,8 +14,8 @@ export type Json = string | number | boolean | null | Json[] | { [k: string]: Js
 export interface ChoiceQuestion<O extends string = string> { kind: 'choice'; prompt: string; options: Record<O, OptionSpec> }
 /** A level on a scale of 2–10 levels, low → high; describe situations, not degrees, one dimension per score. */
 export interface ScoreQuestion { kind: 'score'; prompt: string; levels: readonly string[] }
-/** Yes or no, phrased so that a high value means yes; `yes` / `no` describe the two sides. */
-export interface YesNoQuestion { kind: 'yesno'; prompt: string; yes?: string; no?: string }
+/** Yes or no, phrased so that a high value means yes; `yes` / `no` describe the two sides (plain or structured). */
+export interface YesNoQuestion { kind: 'yesno'; prompt: string; yes?: string | OptionDetail; no?: string | OptionDetail }
 export type Question = ChoiceQuestion | ScoreQuestion | YesNoQuestion;
 export type Questions = Record<string, Question>;
 

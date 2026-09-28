@@ -48,7 +48,7 @@ export function toWire(q: Question): WireQuestion {
     case 'yesno':
       return q.yes === undefined && q.no === undefined
         ? { type: 'noul', instructions: q.prompt }
-        : { type: 'noul', instructions: q.prompt, criteria: { true: q.yes ?? null, false: q.no ?? null } };
+        : { type: 'noul', instructions: q.prompt, criteria: { true: criterion(q.yes ?? null), false: criterion(q.no ?? null) } };
   }
 }
 

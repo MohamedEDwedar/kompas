@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { merchantRules, transactions } from '@/data/schema';
 import { aliasesOf, pairDecision, recordVariant, resolveStore, setAlias } from '@/data/repos/stores';
 import { upsertRule } from '@/data/repos/rules';
-import { jevFetch, type Pick } from '@/test-utils/jevFetch';
+import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { CYCLE, NOW, TODAY, storeDb } from '@/test-utils/storeFixture';
 import { listStores, storeDetail } from '../queries';
 import { refineStores } from '../storeAi';
@@ -40,14 +40,14 @@ beforeEach(() => { mockKey = 'ts-key'; });
 /** Jev answers every match at `match`, and names the store `name` at 0.95. */
 function jev(o: { match?: number; name?: string }): typeof fetch {
   const pick: Pick = (id, q) => {
-    if (id.startsWith('match_')) return { noul: o.match ?? 0.1 };
+    if (id.startsWith('match_')) return { yes: o.match ?? 0.1 };
     if (id.startsWith('name_')) {
-      const opt = Object.entries(q.criteria ?? {}).find(([, v]) => v === o.name)?.[0];
+      const opt = q.kind === 'choice' ? Object.entries(q.options).find(([, v]) => v === o.name)?.[0] : undefined;
       return opt ? { choice: opt, confidence: 0.95 } : { choice: 'none', confidence: 0.3 };
     }
     return undefined;
   };
-  return jevFetch(pick, []);
+  return classifierFetch(pick, []);
 }
 const O = { cycle: CYCLE, today: TODAY };
 
