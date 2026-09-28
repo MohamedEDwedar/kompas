@@ -3,6 +3,7 @@
 // the bank row's merchant key; `name` a document's printed shop name (used when there is no key). The demo opens its
 // own made-up stores (src/data/demo/stores.ts).
 import { useQuery } from '@tanstack/react-query';
+import { qk } from './queryKeys';
 import { getDb } from '@/data/db';
 import { demoStoreKey } from '@/data/demo/stores';
 import { storeOfKey, storeOfName } from '@/services/stores/link';
@@ -14,7 +15,7 @@ export function useStoreLink(o: { key?: string | null; name?: string | null; has
   const key = o.key ?? null;
   const name = o.name ?? null;
   const q = useQuery({
-    queryKey: ['stores', 'link', key, name, !!o.hasDocs],
+    queryKey: [qk.stores, 'link', key, name, !!o.hasDocs],
     enabled: !demo && !!(key || name),
     queryFn: async () => {
       const db = getDb();

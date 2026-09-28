@@ -14,14 +14,30 @@ export function statusColor(status: 'fine' | 'tight' | 'over', theme: ThemeName 
 }
 // color-mix(in srgb, a w, b) for two #RRGGBB tokens — the prototype's chip/avatar labels mix the category
 // colour 70 % with ink so lighter category blues stay readable on their tint (kompas-ui-spec.md §2.1).
+// Performance A: every chip, avatar and ruler asks for these per render with the same few token colours; each result
+// is made once per key (a handful of categories × statuses × two themes).
+const mixes = new Map<string, string>();
 export function mix(a: string, b: string, w: number): string {
-  const p = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-  const [x, y] = [p(a), p(b)];
-  return '#' + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, '0')).join('');
+  const key = `${a}${b}${w}`;
+  let out = mixes.get(key);
+  if (out === undefined) {
+    const p = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const [x, y] = [p(a), p(b)];
+    out = '#' + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, '0')).join('');
+    mixes.set(key, out);
+  }
+  return out;
 }
+const tints = new Map<string, string>();
 export function tint(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; // eslint-disable-line design
+  const key = `${hex}${alpha}`;
+  let out = tints.get(key);
+  if (out === undefined) {
+    const n = parseInt(hex.slice(1), 16);
+    out = `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; // eslint-disable-line design
+    tints.set(key, out);
+  }
+  return out;
 }
 // ScanCamera's 35% black dim (prototype/parts/1-head.html:383's box-shadow trick, no RN equivalent —
 // drawn as plain overlay Views instead) — a one-off the prototype never tokenized either (baked into

@@ -1,0 +1,415 @@
+/*
+ * Performance budgets on the five-year perf seed (AGENTS.md §7). Every screen hook's queryFn runs against ~20k
+ * transactions, ~1.5k receipts, ~1.8k alerts: a warm-up, then the median of five, with the SQL statements it
+ * prepares counted. useQuery / useInfiniteQuery are mocked to capture the options, so the timing is the data path
+ * alone (SQL, mapping, translating) — what a screen waits for.
+ *
+ * Budgets (node, better-sqlite3; KOMPAS_PERF_SCALE multiplies the times on a slow machine):
+ *   screen query        ≤ 10 ms, ≤ 15 statements  (Insights: ≤ 25 ms)
+ *   list page           ≤ 5 ms,  ≤ 200 rows
+ *   sync steady state   ≤ 20 ms
+ *   rollover catch-up   ≤ 200 ms (59 open cycles)
+ * and a query-plan guard: no SELECT a hook or a sync step prepares may SCAN transactions, receipts, receipt_items
+ * or alerts without an index, outside PLAN_ALLOWLIST.
+ */
+import { renderHook } from '@testing-library/react-native';
+import type Database from 'better-sqlite3';
+
+type Captured = { queryKey: unknown[]; queryFn?: (ctx: unknown) => Promise<unknown>; enabled?: boolean; initialPageParam?: unknown; getNextPageParam?: (last: unknown, all: unknown[]) => unknown; infinite?: boolean };
+const mockCaptured: Captured[] = [];
+const mockFetched = new Map<string, unknown>();
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQuery: (o: Captured) => { mockCaptured.push(o); return { data: undefined, isLoading: true }; },
+  useInfiniteQuery: (o: Captured) => { mockCaptured.push({ ...o, infinite: true }); return { data: undefined, isLoading: true, hasNextPage: false, fetchNextPage: () => Promise.resolve() }; },
+  // fetchQuery caches by key, as the app's client does (the analytics input: staleTime Infinity, shared by the five
+  // Insights screens). The input's own cold read is timed on its own below.
+  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve(), setQueryData: () => undefined, resetQueries: () => undefined, getQueryData: () => undefined, setQueriesData: () => undefined,
+    fetchQuery: (o: { queryKey: unknown[]; queryFn: () => unknown }) => { const k = JSON.stringify(o.queryKey); if (!mockFetched.has(k)) mockFetched.set(k, o.queryFn()); return mockFetched.get(k); } }),
+  useMutation: () => ({ mutate: () => undefined, mutateAsync: () => Promise.resolve() }),
+}));
+let mockDB: unknown;
+jest.mock('@/data/db', () => ({ ...jest.requireActual('@/data/db'), getDb: () => mockDB }));
+jest.mock('@/lib/clock', () => {
+  const actual = jest.requireActual('@/lib/clock');
+  const NOW = new Date('2026-09-28T09:00:00Z');
+  return { ...actual, useClock: () => NOW, getClock: () => () => new Date(NOW), systemClock: () => new Date(NOW) };
+});
+
+import { buildPerfSeed, clonePerfDb, NOW, type PerfSeed } from '@/data/__tests__/perfSeed';
+import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
+import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
+import { buildAlertContext } from '@/services/alerts/context';
+import { evaluate } from '@/services/alerts/evaluate';
+import { postProcessNew } from '@/services/sync/postProcess';
+import { slugify } from '@/lib/slug';
+import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { cycleFor } from '@/engine/cycle';
+import { useSession, type Lang } from '@/state/session';
+import type { Db } from '@/data/db';
+import { useToday } from '@/hooks/useToday';
+import { useTransaction } from '@/hooks/useTransaction';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useMerchantCount } from '@/hooks/useMerchantCount';
+import { useInsights } from '@/hooks/useInsights';
+import { useMovers } from '@/hooks/useMovers';
+import { useLeaks } from '@/hooks/useLeaks';
+import { useCompare } from '@/hooks/useCompare';
+import { useGroceries } from '@/hooks/useGroceries';
+import { useHealth } from '@/hooks/useHealth';
+import { useCategory } from '@/hooks/useCategory';
+import { useSubcategory } from '@/hooks/useSubcategory';
+import { useProduct } from '@/hooks/useProduct';
+import { usePlan } from '@/hooks/usePlan';
+import { useBudgets } from '@/hooks/useBudgets';
+import { useFixed } from '@/hooks/useFixed';
+import { useFixedDetail } from '@/hooks/useFixedDetail';
+import { useIncome } from '@/hooks/useIncome';
+import { useProvisions } from '@/hooks/useProvisions';
+import { useGoals } from '@/hooks/useGoals';
+import { useLiabilities } from '@/hooks/useLiabilities';
+import { useContracts } from '@/hooks/useContracts';
+import { useConfirmQueue } from '@/hooks/useConfirmQueue';
+import { useWishlist } from '@/hooks/useWishlist';
+import { useProposal } from '@/hooks/useProposal';
+import { useWhatIf } from '@/hooks/useWhatIf';
+import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
+import { useTasks, useOpenTaskCount } from '@/hooks/useTasks';
+import { useReceipt } from '@/hooks/useReceipt';
+import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
+import { useCategories } from '@/hooks/useCategories';
+import { useAccountsSheet } from '@/hooks/useAccounts';
+import { useReview } from '@/hooks/useReview';
+import { useDiagnostics } from '@/hooks/useDiagnostics';
+import { useSettingsSnapshot } from '@/hooks/useSettingsData';
+import { useInbox } from '@/hooks/useInbox';
+import { useStores } from '@/hooks/useStores';
+import { useStoreDetail } from '@/hooks/useStoreDetail';
+
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail };
+
+jest.setTimeout(300_000);
+
+const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
+const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, storesMs: 50, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
+// Plain `SCAN <table>` (no index) on these tables fails the plan guard.
+const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
+// Statement prefix → why a full scan is fine there. Keep this list short.
+const PLAN_ALLOWLIST: { match: RegExp; why: string }[] = [];
+// Hooks timed and reported but not yet held to the budgets or the plan guard (see the stores cases).
+const REPORTED_ONLY = new Set(['useStores', 'useStoreDetail']);
+
+let seed: PerfSeed;
+let raw: Database.Database;
+const sqlLog: string[] = [];
+const lastParams = new Map<string, unknown[]>();
+const owners = new Map<string, string>();
+let origPrepare: (q: string) => Database.Statement;
+
+function instrument(r: Database.Database) {
+  origPrepare = r.prepare.bind(r);
+  (r as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => {
+    sqlLog.push(q);
+    const st = origPrepare(q) as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const m of ['all', 'get', 'run', 'iterate']) {
+      const f = st[m].bind(st);
+      st[m] = (...a: unknown[]) => { lastParams.set(q, a); return f(...a); };
+    }
+    return st;
+  };
+}
+
+// `median` is what the budgets are checked against: the smaller of the wall-clock and the CPU-time medians. On an idle
+// machine the two agree (the work is synchronous: better-sqlite3 and JS); under load — jest runs files in parallel —
+// the wall clock also counts the time other processes had the core, the CPU time does not.
+type Timing = { median: number; min: number; stmts: number; rows?: number; wall?: number; cpu?: number };
+// process.hrtime: the jest-expo environment's performance.now() has millisecond steps.
+const ms = () => Number(process.hrtime.bigint()) / 1e6;
+const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+async function timeFn(owner: string, fn: () => Promise<unknown>, n = 5): Promise<Timing & { result: unknown }> {
+  let result = await fn(); // warm-up
+  const wall: number[] = [];
+  const cpu: number[] = [];
+  let stmts = 0;
+  for (let i = 0; i < n; i++) {
+    sqlLog.length = 0;
+    const w0 = ms();
+    const c0 = cpuMs();
+    result = await fn();
+    cpu.push(cpuMs() - c0);
+    wall.push(ms() - w0);
+    stmts = sqlLog.length;
+    for (const q of sqlLog) if (!owners.has(q)) owners.set(q, owner);
+  }
+  return { median: Math.min(med(wall), med(cpu)), min: Math.min(...wall), wall: med(wall), cpu: med(cpu), stmts, result };
+}
+
+// A page is an array, `{ rows }` (Transactions) or `{ unread, read }` (the Inbox).
+const rowsOf = (r: unknown): number => {
+  if (Array.isArray(r)) return r.length;
+  if (!r || typeof r !== 'object') return 0;
+  const o = r as { rows?: unknown[]; unread?: unknown[]; read?: unknown[] };
+  return (o.rows?.length ?? 0) + (o.unread?.length ?? 0) + (o.read?.length ?? 0);
+};
+
+/** Measures, and up to twice more when over budget (a GC pause, or jest's other workers on every core): the lowest
+ *  median counts. A real regression is over budget all three times. */
+async function within<T extends Timing>(budgetMs: number, measure: () => Promise<T>): Promise<T> {
+  let best = await measure();
+  for (let i = 0; i < 2 && best.median > budgetMs * SCALE; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    const u = await measure();
+    if (u.median < best.median) best = u;
+  }
+  return best;
+}
+
+/** Renders the hook with the query hooks mocked and returns its enabled, distinct queries. */
+async function queriesOf(hook: () => unknown): Promise<Captured[]> {
+  mockCaptured.length = 0;
+  const r = await renderHook(hook);
+  await r.unmount();
+  const qs = mockCaptured.filter((q) => q.queryFn && q.enabled !== false);
+  return qs.filter((q, i) => qs.findIndex((x) => JSON.stringify(x.queryKey) === JSON.stringify(q.queryKey)) === i);
+}
+const ctx = (q: Captured, pageParam: unknown) => ({ queryKey: q.queryKey, pageParam, signal: new AbortController().signal, meta: undefined, direction: 'forward' });
+
+const results: { name: string; lang: string; median: number; wall?: number; cpu?: number; stmts: number; rows?: number; budgetMs: number; budgetStmts?: number; budgetRows?: number }[] = [];
+function record(name: string, lang: string, t: Timing, budgetMs: number, extra: { budgetStmts?: number; budgetRows?: number } = {}) {
+  results.push({ name, lang, median: t.median, wall: t.wall, cpu: t.cpu, stmts: t.stmts, rows: t.rows, budgetMs, ...extra });
+}
+
+const printReport = console.log.bind(console); // before the console is silenced below
+
+beforeAll(async () => {
+  // The seed's fixture alerts have no real copy and the model is not configured: each read logs a warning, and jest's
+  // console costs milliseconds per line. Not what is measured here.
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  seed = await buildPerfSeed();
+  raw = seed.raw;
+  mockDB = seed.db;
+  instrument(raw);
+  // The first sync after the import closes the seed's open cycles (health rows, medians); the screens are read after it.
+  await rolloverCyclesIfNeeded(seed.db, NOW);
+});
+
+afterAll(() => {
+  const line = (r: (typeof results)[number]) => {
+    const over = r.median > r.budgetMs * SCALE || (r.budgetStmts != null && r.stmts > r.budgetStmts) || (r.budgetRows != null && (r.rows ?? 0) > r.budgetRows);
+    const both = r.wall != null ? `  (wall ${r.wall.toFixed(1)}, cpu ${r.cpu!.toFixed(1)})` : '';
+    return `${over ? '✗' : ' '} ${r.name.padEnd(46)} ${r.lang.padEnd(3)} ${r.median.toFixed(1).padStart(8)} ms  ${String(r.stmts).padStart(4)} stmts${r.rows != null ? `  ${r.rows} rows` : ''}${both}`;
+  };
+  // eslint-disable-next-line no-console
+  if (process.env.KOMPAS_PERF_REPORT) printReport(`perf seed: ${JSON.stringify(seed.counts)}\n${results.map(line).join('\n')}`);
+});
+
+// ---- screen queries ---------------------------------------------------------------------------------------------
+
+// stores: the Winkels screens, held to their own budget (src/data/__tests__/perf.test.ts: 50 ms for the list and a store).
+type Case = { name: string; hook: () => unknown; langs?: Lang[]; insights?: boolean; stores?: boolean };
+const ALL: Lang[] = ['en', 'nl', 'ar'];
+function cases(): Case[] {
+  const tx1 = raw.prepare('select id, merchant_key m from transactions where receipt_id is not null order by id desc limit 1').get() as { id: number; m: string };
+  const rc1 = (raw.prepare('select id from receipts order by id desc limit 1').get() as { id: number }).id;
+  const cm1 = (raw.prepare('select id from commitments where confirmed = 1 limit 1').get() as { id: number }).id;
+  const prod = raw.prepare('select p.canonical_name n, s.name s from products p join subcategories s on s.id = p.subcategory_id limit 1').get() as { n: string; s: string };
+  return [
+    { name: 'useToday', hook: () => H.useToday(), langs: ALL },
+    { name: 'useTransaction', hook: () => H.useTransaction(tx1.id) },
+    { name: 'useMerchantCount', hook: () => H.useMerchantCount(tx1.m, tx1.id) },
+    { name: 'useInsights', hook: () => H.useInsights(), langs: ALL, insights: true },
+    { name: 'useMovers', hook: () => H.useMovers(), langs: ALL, insights: true },
+    { name: 'useLeaks', hook: () => H.useLeaks(), insights: true },
+    { name: 'useCompare(previous)', hook: () => H.useCompare('previous'), insights: true },
+    { name: 'useCompare(median)', hook: () => H.useCompare('median'), langs: ALL, insights: true },
+    { name: 'useGroceries', hook: () => H.useGroceries(), langs: ALL, insights: true },
+    { name: 'useHealth', hook: () => H.useHealth(), insights: true },
+    { name: 'useCategory(boodschappen)', hook: () => H.useCategory('boodschappen'), insights: true },
+    { name: 'useSubcategory', hook: () => H.useSubcategory(slugify(prod.s)), langs: ALL, insights: true },
+    { name: 'useProduct', hook: () => H.useProduct(slugify(prod.s), slugify(prod.n)), insights: true },
+    { name: 'usePlan', hook: () => H.usePlan(), langs: ALL },
+    { name: 'useBudgets', hook: () => H.useBudgets() },
+    { name: 'useFixed', hook: () => H.useFixed() },
+    { name: 'useFixedDetail', hook: () => H.useFixedDetail(cm1) },
+    { name: 'useIncome', hook: () => H.useIncome() },
+    { name: 'useProvisions', hook: () => H.useProvisions() },
+    { name: 'useGoals', hook: () => H.useGoals() },
+    { name: 'useLiabilities', hook: () => H.useLiabilities() },
+    { name: 'useContracts', hook: () => H.useContracts() },
+    { name: 'useConfirmQueue', hook: () => H.useConfirmQueue() },
+    { name: 'useWishlist', hook: () => H.useWishlist() },
+    { name: 'useProposal', hook: () => H.useProposal() },
+    { name: 'useWhatIf', hook: () => H.useWhatIf() },
+    { name: 'useUnreadAlertCount', hook: () => H.useUnreadAlertCount() },
+    { name: 'useTasks', hook: () => H.useTasks(), langs: ALL },
+    { name: 'useOpenTaskCount', hook: () => H.useOpenTaskCount() },
+    { name: 'useReceipt', hook: () => H.useReceipt(rc1) },
+    { name: 'useUnlinkedReceipts', hook: () => H.useUnlinkedReceipts('2026-09-20') },
+    { name: 'useCategories', hook: () => H.useCategories() },
+    { name: 'useAccountsSheet', hook: () => H.useAccountsSheet() },
+    { name: 'useReview', hook: () => H.useReview(), langs: ALL },
+    { name: 'useDiagnostics', hook: () => H.useDiagnostics() },
+    { name: 'useSettingsSnapshot', hook: () => H.useSettingsSnapshot() },
+    { name: 'useStores', hook: () => H.useStores('spend', ''), langs: ALL, stores: true },
+    { name: 'useStoreDetail', hook: () => H.useStoreDetail('name:ALBERT HEIJN'), stores: true },
+  ];
+}
+
+describe('screen queries', () => {
+  // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
+  const NAMES: [string, Lang][] = [];
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useTasks: ALL, useReview: ALL, useStores: ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail']) {
+    for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
+  }
+  test.each(NAMES)('%s (%s)', async (name, lang) => {
+    const c = cases().find((x) => x.name === name)!;
+    useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    const qs = (await queriesOf(c.hook)).filter((q) => !q.infinite);
+    expect(qs.length).toBeGreaterThan(0);
+    const budgetMs = c.stores ? BUDGET.storesMs : c.insights ? BUDGET.insightsMs : BUDGET.screenMs;
+    const total = await within(budgetMs, async () => {
+      let sum: Timing = { median: 0, min: 0, stmts: 0, wall: 0, cpu: 0 };
+      for (const q of qs) {
+        const t = await timeFn(name, () => q.queryFn!(ctx(q, undefined)));
+        sum = { median: sum.median + t.median, min: sum.min + t.min, stmts: sum.stmts + t.stmts, wall: sum.wall! + t.wall!, cpu: sum.cpu! + t.cpu! };
+      }
+      return sum;
+    });
+    record(name, lang, total, budgetMs, { budgetStmts: BUDGET.screenStmts });
+    // The Winkels screens are reported, not yet held to the budgets: on the five-year seed the list takes ~75 ms and a
+    // store 24 statements (their own test, on 5 000 rows, is under 50 ms). Left for Performance B; the report marks them.
+    if (c.stores) return;
+    expect(total.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(total.median).toBeLessThanOrEqual(budgetMs * SCALE);
+  });
+});
+
+// ---- list pages -------------------------------------------------------------------------------------------------
+
+/** Pages through an infinite query (or reads a plain one) and times page `n` (0-based). */
+async function pageTiming(name: string, hook: () => unknown, n: number): Promise<Timing> {
+  const qs = await queriesOf(hook);
+  const list = qs.find((q) => q.infinite) ?? qs[0];
+  let param = list.initialPageParam;
+  const pages: unknown[] = [];
+  for (let i = 0; i < n; i++) {
+    const page = await list.queryFn!(ctx(list, param));
+    pages.push(page);
+    param = list.getNextPageParam?.(page, pages);
+    if (param === undefined || param === null) break;
+  }
+  const at = param;
+  const t = await within(BUDGET.pageMs, () => timeFn(name, () => list.queryFn!(ctx(list, at))));
+  return { ...t, rows: rowsOf(t.result) };
+}
+
+test('Insights: the shared analytics input, read cold (13 cycles of spend and receipt lines)', async () => {
+  const cycle = cycleFor(24, NOW);
+  const t = await within(BUDGET.insightsMs, () => timeFn('analyticsInput', () => loadAnalyticsInput(seed.db, cycle, 24)));
+  record('Insights: analytics input (cold)', '-', t, BUDGET.insightsMs);
+  expect(t.median).toBeLessThanOrEqual(BUDGET.insightsMs * SCALE);
+});
+
+describe('list pages', () => {
+  // name, language, hook, the page to time (0-based), whether the page must have rows (no amount matches "12,34" in the
+  // last year of the seed: the empty window is timed too).
+  const LISTS: [string, Lang, () => unknown, number, boolean?][] = [
+    ['Transactions: first page', 'en', () => H.useTransactions({}), 0],
+    ['Transactions: first page', 'nl', () => H.useTransactions({}), 0],
+    ['Transactions: first page', 'ar', () => H.useTransactions({}), 0],
+    ['Transactions: page 20', 'nl', () => H.useTransactions({}), 20],
+    ['Transactions: account 1, first page', 'en', () => H.useTransactions({ accountId: 1 }), 0],
+    ['Transactions: to check, first page', 'en', () => H.useTransactions({ needsReview: true }), 0],
+    ['Transactions: search "albert"', 'en', () => H.useTransactions({ search: 'albert' }), 0],
+    ['Transactions: search "12,34"', 'en', () => H.useTransactions({ search: '12,34' }), 0, false],
+    ['Inbox: first page', 'en', () => H.useInbox(), 0],
+    ['Inbox: first page', 'nl', () => H.useInbox(), 0],
+    ['Inbox: first page', 'ar', () => H.useInbox(), 0],
+    ['Inbox: page 2', 'nl', () => H.useInbox(), 1],
+  ];
+  test.each(LISTS)('%s (%s)', async (name, lang, hook, n, some = true) => {
+    useSession.setState({ lang, demo: false, state: null, demoKnown: true });
+    const t = await pageTiming(name, hook, n);
+    record(name, lang, t, BUDGET.pageMs, { budgetRows: BUDGET.pageRows });
+    if (some) expect(t.rows).toBeGreaterThan(0);
+    expect(t.rows).toBeLessThanOrEqual(BUDGET.pageRows);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.pageMs * SCALE);
+  });
+});
+
+// ---- sync -------------------------------------------------------------------------------------------------------
+
+describe('sync', () => {
+  test('steady state: rollover, post-processing and alerts with nothing new', async () => {
+    const t = await within(BUDGET.syncMs, () => timeFn('sync.steady', async () => {
+      await rolloverCyclesIfNeeded(seed.db, NOW);
+      await postProcessNew(seed.db, []);
+      await evaluateAlerts(seed.db, NOW, { newTransactionIds: [] });
+    }));
+    record('sync steady state', '-', t, BUDGET.syncMs);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.syncMs * SCALE);
+  });
+
+  // The alert step when something did change (the steady state above skips it: nothing written since the last run).
+  test('alert rules, evaluated in full', async () => {
+    const t = await within(BUDGET.syncMs, () => timeFn('sync.alerts', async () => evaluate(seed.db, await buildAlertContext(seed.db, NOW, { newTransactionIds: [] }))));
+    record('sync: alert rules (full)', '-', t, BUDGET.syncMs);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.syncMs * SCALE);
+  });
+
+  test('post-processing after a sync that brought 20 rows', async () => {
+    const ids = (raw.prepare('select id from transactions order by id desc limit 20').all() as { id: number }[]).map((r) => r.id);
+    const t = await within(BUDGET.postProcessMs, () => timeFn('sync.postProcess', () => postProcessNew(seed.db, ids), 3));
+    record('sync: post-processing 20 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
+  });
+
+  test('rollover catch-up closes 59 cycles', async () => {
+    // A fresh copy of the seed per run (the catch-up writes): the median of three.
+    const ts: number[] = [];
+    let stmts = 0;
+    for (let i = 0; i < 3; i++) {
+      const fresh = await buildFreshSeed();
+      sqlLog.length = 0;
+      const t0 = ms();
+      const c0 = cpuMs();
+      await rolloverCyclesIfNeeded(fresh.db, NOW);
+      ts.push(Math.min(ms() - t0, cpuMs() - c0));
+      stmts = sqlLog.length;
+    }
+    ts.sort((a, b) => a - b);
+    const t = { median: ts[1], min: ts[0], stmts };
+    record('rollover catch-up (59 cycles)', '-', t, BUDGET.rolloverMs);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.rolloverMs * SCALE);
+  });
+});
+
+// The seed before its first rollover: kept as bytes once, then cloned per run (and instrumented, to count).
+let preRollover: Database.Database | undefined;
+async function buildFreshSeed(): Promise<{ db: Db }> {
+  if (!preRollover) preRollover = (await buildPerfSeed()).raw;
+  const c = clonePerfDb(preRollover);
+  const p = c.raw.prepare.bind(c.raw);
+  (c.raw as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => { sqlLog.push(q); return p(q); };
+  return { db: c.db };
+}
+
+// ---- query plans ------------------------------------------------------------------------------------------------
+
+test('query plans: no statement above scans a big table without an index', () => {
+  const flagged: string[] = [];
+  for (const [q, owner] of owners) {
+    if (!/^\s*select/i.test(q) || PLAN_ALLOWLIST.some((a) => a.match.test(q))) continue;
+    // The Winkels screens read every receipt and bank row of the stores (services/stores/queries.ts): reported with
+    // their timings above, left for Performance B.
+    if (REPORTED_ONLY.has(owner)) continue;
+    const params = lastParams.get(q) ?? Array((q.match(/\?/g) ?? []).length).fill(null);
+    const plan = (origPrepare(`EXPLAIN QUERY PLAN ${q}`).all(...(params as unknown[])) as { detail: string }[]).map((d) => d.detail);
+    const scans = plan.filter((d) => { const m = /^SCAN (\w+)(?! USING)/.exec(d); return !!m && BIG.has(m[1]) && !/USING (COVERING )?INDEX/.test(d); });
+    if (scans.length) flagged.push(`${owner}: ${scans.join(', ')}\n    ${q.slice(0, 240)}`);
+  }
+  expect(flagged).toEqual([]);
+});

@@ -1,5 +1,6 @@
+import { memo, useCallback, useMemo } from 'react';
 import { useRouter, type Href } from 'expo-router';
-import { View, ScrollView } from 'react-native';
+import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
@@ -10,7 +11,8 @@ import { MoneyText } from '@/components/MoneyText';
 import { LiabilityCard } from '@/components/LiabilityCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ListRow } from '@/components/ListRow';
-import { List } from '@/components/List';
+import { ListSlice } from '@/components/List';
+import { Card } from '@/components/Card';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -19,7 +21,7 @@ import { t } from '@/i18n';
 
 // prototype/parts/4b-extra-screens.html:226-228 `.row.two` — chip sits inline in `l1` next to the name
 // (ListRow's `title` is a bare string), and only bol.com's row is a real link, so this is a local row.
-function PurchaseRow({ p, onPress }: { p: LiabilityPurchaseModel; onPress?: () => void }) {
+const PurchaseRow = memo(function PurchaseRow({ p, onPress }: { p: LiabilityPurchaseModel; onPress?: () => void }) {
   const { color, size } = useTheme();
   const lang = useSession((s) => s.lang);
   const body = (
@@ -40,67 +42,98 @@ function PurchaseRow({ p, onPress }: { p: LiabilityPurchaseModel; onPress?: () =
     </View>
   );
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
-}
+});
 
+type Other = { key: 'riverty' | 'ics' };
+type Item = { kind: 'purchase'; p: LiabilityPurchaseModel; i: number } | { kind: 'other'; o: Other };
+interface Section { key: 'purchases' | 'others'; title: string; data: Item[] }
+const OTHERS: Item[] = [{ kind: 'other', o: { key: 'riverty' } }, { kind: 'other', o: { key: 'ics' } }];
+
+const OtherRow = memo(function OtherRow({ o }: { o: Other }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const { color } = useTheme();
+  return o.key === 'riverty' ? (
+    <ListRow
+      title={t('riverty-in3', lang)}
+      sub={t('recognised-via-e-mail-once-connected', lang)}
+      tile={{ icon: 'chat', color: categoryColor('verzekeringen') }}
+      right={
+        <Press onPress={() => router.push('/settings/mail')}>
+          <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
+        </Press>
+      }
+    />
+  ) : (
+    <ListRow
+      title={t('ics-credit-card', lang)}
+      sub={t('import-monthly-statement', lang)}
+      tile={{ icon: 'upload', color: categoryColor('overig') }}
+      chevron
+      onPress={() => router.push('/settings/import')}
+    />
+  );
+});
+
+// Performance A: the purchases (every pay-later purchase ever made, paid off or not) are a virtualised list; the
+// liability cards above them are the list's header.
 export function PlanLiabilities() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
   const { data: model } = useLiabilities();
+
+  const sections = useMemo<Section[]>(() => [
+    { key: 'purchases', title: t('purchases', lang), data: (model?.purchases ?? []).map((p, i): Item => ({ kind: 'purchase', p, i })) },
+    { key: 'others', title: t('other-providers', lang), data: OTHERS },
+  ], [model, lang]);
+  const pressPurchase = useCallback((p: LiabilityPurchaseModel) => (p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined), [router, openSheet]);
+  const renderItem = useCallback<SectionListRenderItem<Item, Section>>(({ item, index, section }) => (
+    <ListSlice index={index} count={section.data.length}>
+      {item.kind === 'purchase' ? <PurchaseRow p={item.p} onPress={pressPurchase(item.p)} /> : <OtherRow o={item.o} />}
+    </ListSlice>
+  ), [pressPurchase]);
+  const renderSectionHeader = useCallback(({ section }: { section: Section }) => <SectionHeader title={section.title} />, []);
+  // A section without rows still draws its (empty) card, as the List did.
+  const renderSectionFooter = useCallback(({ section }: { section: Section }) => (section.data.length ? null : <Card><View /></Card>), []);
 
   if (!model) return null;
 
   return (
     <View testID="screen-plan-liabilities" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('outstanding', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
-
-        {model.liabilities.map((l) => (
-          <LiabilityCard
-            key={l.id}
-            name={l.label}
-            initials={l.initials}
-            sourcesLabel={l.sourcesLabel}
-            outstandingCents={l.outstandingCents}
-            next={l.next}
-            last={l.last}
-            onAdjust={() => openSheet('liability', demo ? undefined : l.edit)}
-            onAddPurchase={() => openSheet('purchase')}
-          />
-        ))}
-
-        <SectionHeader title={t('purchases', lang)} />
-        <List card>
-          {model.purchases.map((p, i) => (
-            <PurchaseRow key={i} p={p} onPress={p.route ? () => router.push(p.route as Href) : p.assign ? () => openSheet('purchase-assign', p.assign!) : undefined} />
-          ))}
-        </List>
-
-        <SectionHeader title={t('other-providers', lang)} />
-        <List card>
-          <ListRow
-            title={t('riverty-in3', lang)}
-            sub={t('recognised-via-e-mail-once-connected', lang)}
-            tile={{ icon: 'chat', color: categoryColor('verzekeringen') }}
-            right={
-              <Press onPress={() => router.push('/settings/mail')}>
-                <Txt weight="500" color={color.brand}>{t('connect-e-mail', lang)}</Txt>
-              </Press>
-            }
-          />
-          <ListRow
-            title={t('ics-credit-card', lang)}
-            sub={t('import-monthly-statement', lang)}
-            tile={{ icon: 'upload', color: categoryColor('overig') }}
-            chevron
-            onPress={() => router.push('/settings/import')}
-          />
-        </List>
-      </ScrollView>
+      <SectionList<Item, Section>
+        contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={(
+          <>
+            <Txt style="title" textStyle={{ marginTop: 4 }}>{t('outstanding', lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
+            {model.liabilities.map((l) => (
+              <LiabilityCard
+                key={l.id}
+                name={l.label}
+                initials={l.initials}
+                sourcesLabel={l.sourcesLabel}
+                outstandingCents={l.outstandingCents}
+                next={l.next}
+                last={l.last}
+                onAdjust={() => openSheet('liability', demo ? undefined : l.edit)}
+                onAddPurchase={() => openSheet('purchase')}
+              />
+            ))}
+          </>
+        )}
+        sections={sections}
+        keyExtractor={(item) => (item.kind === 'purchase' ? `p${item.i}` : item.o.key)}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        renderSectionFooter={renderSectionFooter}
+        initialNumToRender={16}
+        windowSize={11}
+      />
     </View>
   );
 }

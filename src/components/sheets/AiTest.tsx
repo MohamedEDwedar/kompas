@@ -31,7 +31,7 @@ const MISCLASSIFIED = [
 export function AiTest() {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
   const demo = useSession((s) => s.demo);
   const run = useAiTest();
   useSheetSticky(<Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />);

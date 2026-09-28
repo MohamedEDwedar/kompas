@@ -28,7 +28,8 @@ export function Task({ task: given }: { task?: TaskView }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const action = useTaskAction();
   const task = given ?? demoTask(lang);
   const [asking, setAsking] = useState(task.needsCheck);

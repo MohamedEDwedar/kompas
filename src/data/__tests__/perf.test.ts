@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3';
+import migrations from '@/data/migrations/migrations';
 import { makeTestDb } from './testDb';
 import { accounts, categories, receiptItems, receipts, transactions } from '../schema';
 import { seedTaxonomy } from '../seed';
@@ -31,6 +33,41 @@ test('EXPLAIN QUERY PLAN: the hot queries use indexes', async () => {
   expect(plan(`SELECT * FROM transactions WHERE account_id = 1 AND booking_date >= '2026-08-24' ORDER BY booking_date DESC`)).toMatch(/USING INDEX transactions_account_booking_idx/);
   expect(plan(`SELECT * FROM receipts WHERE purchased_at >= '2025-09-13'`)).toMatch(/USING INDEX receipts_purchased_at_idx/);
   expect(plan(`SELECT * FROM receipt_items WHERE product_id = 7`)).toMatch(/USING INDEX receipt_items_product_idx/);
+});
+
+// Performance A: migration 0021 (its indexes) applies to a fresh database and to one at 0020 (Winkels) with data.
+test('migration 0021 applies on an empty database and on one at 0020', () => {
+  const bundle = migrations.migrations as Record<string, string>;
+  const entries = migrations.journal.entries;
+  const run = (db: Database.Database, idx: number) => { for (const stmt of bundle[`m${String(idx).padStart(4, '0')}`].split('--> statement-breakpoint')) db.exec(stmt); };
+  const perfIdx = entries.find((e) => e.tag.startsWith('0021_'))!.idx;
+  const indexes = (db: Database.Database) => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('transactions_commitment_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx', 'alerts_created_at_idx', 'alerts_unread_idx', 'receipts_status_idx', 'receipt_items_unclassified_idx', 'transactions_income_booking_idx', 'transactions_commitment_idx') ORDER BY name").all() as { name: string }[]).map((r) => r.name);
+  const all = ['alerts_created_at_idx', 'alerts_unread_idx', 'receipt_items_unclassified_idx', 'receipts_status_idx', 'transactions_commitment_booking_idx', 'transactions_income_booking_idx', 'transactions_needs_review_idx', 'transactions_spend_cover_idx'];
+  expect(indexes(makeTestDb().raw)).toEqual(all);
+  const old = new Database(':memory:');
+  old.pragma('foreign_keys = ON');
+  for (const e of entries.filter((x) => x.idx < perfIdx)) run(old, e.idx);
+  expect(indexes(old)).toEqual(['transactions_commitment_idx']);
+  old.exec("INSERT INTO accounts (provider, name, created_at) VALUES ('camt', 'Rekening', 't')");
+  old.exec("INSERT INTO transactions (account_id, booking_date, amount_cents, currency, description_raw, merchant_key, source, dedupe_hash, needs_review, created_at) VALUES (1, '2026-09-01', -500, 'EUR', 'x', 'm', 'camt', 'h1', 1, 't')");
+  run(old, perfIdx);
+  expect(indexes(old)).toEqual(all);
+  expect((old.prepare('SELECT count(*) n FROM transactions WHERE needs_review = 1').get() as { n: number }).n).toBe(1);
+});
+
+// Performance A (migration 0021): the plans the audit found reading the wrong index, or none.
+test('EXPLAIN QUERY PLAN: the Performance A indexes', async () => {
+  const { raw } = await seeded();
+  const plan = (sql: string) => (raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map((r) => r.detail).join(' | ');
+  // Variable spend of a cycle (budgets.ts, leaks.ts): one range of (commitment_id, booking_date), not every row without a commitment.
+  expect(plan(`SELECT category_id, SUM(amount_cents) FROM transactions WHERE booking_date >= '2026-08-24' AND booking_date <= '2026-09-23' AND amount_cents < 0 AND commitment_id IS NULL GROUP BY category_id`))
+    .toMatch(/USING INDEX transactions_commitment_booking_idx \(commitment_id=\? AND booking_date>\? AND booking_date<\?\)/);
+  expect(plan(`SELECT booking_date FROM transactions WHERE commitment_id = 3 AND booking_date >= '2025-01-01' ORDER BY booking_date DESC`)).not.toMatch(/TEMP B-TREE/);
+  expect(plan(`SELECT count(*) FROM transactions WHERE needs_review = 1`)).toMatch(/transactions_needs_review_idx/);
+  expect(plan(`SELECT id FROM transactions WHERE needs_review = 1 ORDER BY booking_date DESC, id DESC LIMIT 150`)).toMatch(/transactions_needs_review_idx/);
+  expect(plan(`SELECT * FROM alerts ORDER BY created_at DESC, id DESC LIMIT 50`)).toMatch(/alerts_created_at_idx/);
+  expect(plan(`SELECT count(*) FROM alerts WHERE acknowledged_at IS NULL`)).toMatch(/alerts_unread_idx/);
+  expect(plan(`SELECT id FROM receipts WHERE status = 'needs_review'`)).toMatch(/receipts_status_idx/);
 });
 
 test('the hot queries stay under 20 ms on 5 000 transactions', async () => {

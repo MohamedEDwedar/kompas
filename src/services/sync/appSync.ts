@@ -13,16 +13,29 @@ import { syncReceipts } from './syncReceipts';
 import { postProcessNew } from './postProcess';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
-import { createOrchestrator, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
+import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
+import { optimizeDb } from '@/data/optimize';
 
 // The app's one orchestrator (phone spec §7) over the real database: opened by DbGate on start and on
 // return to the foreground, by Today's pull-to-refresh with 'manual'. Outside demo only.
 export const useSyncState = create<{ running: boolean; last: SyncSummary | null }>(() => ({ running: false, last: null }));
 
-let invalidate: () => void = () => {};
-/** The query client's refresh, handed in by DbGate (the orchestrator itself knows no React). */
-export function setSyncInvalidate(fn: () => void) {
+let invalidate: (changes: SyncChanges) => void = () => {};
+/** The query client's refresh for what a run changed, handed in by DbGate (the orchestrator itself knows no React). */
+export function setSyncInvalidate(fn: (changes: SyncChanges) => void) {
   invalidate = fn;
+}
+
+/**
+ * Performance A: a sync the app starts on its own (on open, on return to the foreground, in the background) runs at
+ * most once per FOREGROUND_GAP_MS; the owner's pull-to-refresh ('manual') always runs. The banks keep their own
+ * throttle on top (throttle.ts: 3 h per account, 4 a day).
+ */
+export const FOREGROUND_GAP_MS = 15 * 60_000;
+let lastStartedAt: number | null = null;
+/** Tests: forget the last run. */
+export function resetSyncThrottle() {
+  lastStartedAt = null;
 }
 
 // Made on the first run: the database opens after the app starts (DbGate).
@@ -45,12 +58,19 @@ const make = () => createOrchestrator({
     // Phase 6a: the local notifications follow the alerts just evaluated.
     reschedule: (db, now) => NotificationScheduler.reschedule(db, now),
   },
-  invalidate: () => invalidate(),
+  invalidate: (changes) => invalidate(changes),
+  optimize: optimizeDb,
 });
 
 export async function runAppSync(trigger: SyncTrigger): Promise<SyncSummary> {
   orchestrator ??= make();
   if (orchestrator.isRunning()) return orchestrator.runSync(trigger); // returns at once, empty
+  const at = getClock()().getTime();
+  if (trigger !== 'manual' && lastStartedAt != null && at - lastStartedAt < FOREGROUND_GAP_MS) {
+    const now = new Date(at).toISOString();
+    return { startedAt: now, finishedAt: now, steps: [] };
+  }
+  lastStartedAt = at;
   useSyncState.setState({ running: true });
   try {
     const s = await orchestrator.runSync(trigger);
@@ -58,7 +78,7 @@ export async function runAppSync(trigger: SyncTrigger): Promise<SyncSummary> {
     // Deferred item 3: the closed period's narration goes into its inbox message after the sync, never holding
     // it up; the screens refresh only when the message changed.
     void narrateClosedCycle(getDb(), useSession.getState().lang, getClock()())
-      .then((changed) => { if (changed) invalidate(); })
+      .then((changed) => { if (changed) invalidate({ ...noChanges(), alerts: 1 }); })
       .catch((e) => log.warn('narration: period close failed', String(e).slice(0, 80)));
     return s;
   } finally {

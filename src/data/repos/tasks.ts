@@ -97,6 +97,20 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
   return db.select().from(tasks).where(eq(tasks.status, status)).orderBy(...order);
 }
 
+// Performance A: the done items, a page at a time (newest first); five years of mail make hundreds of them.
+export const DONE_PAGE = 50;
+export interface DoneCursor { at: string; id: number }
+export async function listDoneTasks(db: Db, cursor: DoneCursor | null, limit = DONE_PAGE): Promise<{ rows: TaskRow[]; next: DoneCursor | null }> {
+  const after = cursor ? sql`(coalesce(${tasks.doneAt}, ''), ${tasks.id}) < (${cursor.at}, ${cursor.id})` : undefined;
+  const rows = await db.select().from(tasks).where(and(eq(tasks.status, 'done'), after)).orderBy(desc(sql`coalesce(${tasks.doneAt}, '')`), desc(tasks.id)).limit(limit);
+  const last = rows[rows.length - 1];
+  return { rows, next: rows.length === limit ? { at: last.doneAt ?? '', id: last.id } : null };
+}
+export async function countTasks(db: Db, status: 'open' | 'done'): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(tasks).where(eq(tasks.status, status));
+  return r?.n ?? 0;
+}
+
 export interface TaskMailLink {
   provider: 'gmail_api' | 'graph';
   messageId: string;

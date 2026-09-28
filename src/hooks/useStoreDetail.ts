@@ -3,7 +3,8 @@
 // per data change (AGENTS.md §7). The insight line is its own query (the owner's model, cached per period, language
 // and data; storeInsight). The demo shows the prototype's stores (src/data/demo/stores.ts).
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { qk } from './queryKeys';
 import { inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { purchases as purchasesTable } from '@/data/schema';
@@ -166,7 +167,7 @@ export function useStoreDetail(key: string): StoreDetailView | null | undefined 
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const now = useClock();
-  const q = useQuery({ queryKey: ['store', key, demo, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadStoreDetail(getDb(), key, now, lang) });
+  const q = useQuery({ queryKey: [qk.store, key, demo, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadStoreDetail(getDb(), key, now, lang) });
   const demoView = useMemo(() => {
     if (!demo) return undefined;
     const s = demoStore(key);
@@ -183,7 +184,7 @@ export function useStoreInsight(key: string, view: StoreDetailView | null | unde
   const lang = useSession((s) => s.lang);
   const now = useClock();
   const q = useQuery({
-    queryKey: ['store', key, 'insight', demo, lang], meta: MODEL_PROSE, enabled: !demo && !!view, staleTime: Infinity,
+    queryKey: [qk.store, key, 'insight', demo, lang], meta: MODEL_PROSE, enabled: !demo && !!view, staleTime: Infinity,
     queryFn: async () => { const db = getDb(); return storeInsight(db, key, lang, await storeWindow(db, now)); },
   });
   if (demo) return view?.demoInsightId ? t(view.demoInsightId, lang) : null;
@@ -200,7 +201,7 @@ export function useAnswerSuggestion(key: string) {
   });
 }
 
-/** After a write: the list and this store only (AGENTS.md §7), never the whole cache. */
-export function invalidateStore(client: ReturnType<typeof useQueryClient>, key: string): Promise<void> {
-  return Promise.all([client.invalidateQueries({ queryKey: ['stores'] }), client.invalidateQueries({ queryKey: ['store', key] })]).then(() => undefined);
+/** After a write (storeEdit): the list and this store only (AGENTS.md §7), never the whole cache. */
+export function invalidateStore(client: Pick<QueryClient, 'invalidateQueries'>, key: string): Promise<void> {
+  return Promise.all([client.invalidateQueries({ queryKey: [qk.stores] }), client.invalidateQueries({ queryKey: [qk.store, key] })]).then(() => undefined);
 }

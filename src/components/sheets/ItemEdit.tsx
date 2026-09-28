@@ -50,7 +50,8 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   // Demo (and the bare sheet): the prototype's toast; a stored line saves first.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

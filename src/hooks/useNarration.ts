@@ -8,6 +8,7 @@ import { narrationFor } from '@/integrations/llm/narration';
 import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 import { MODEL_PROSE } from '@/lib/queryMeta';
 
 // Phase 8 Task 9: "Waar ging het geld heen?" outside demo — this cycle against the previous one, worded by the model
@@ -18,7 +19,7 @@ export function useNarration() {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   return useQuery({
-    queryKey: ['narration', lang, now.toISOString().slice(0, 10)], meta: MODEL_PROSE,
+    queryKey: [qk.narration, lang, now.toISOString().slice(0, 10)], meta: MODEL_PROSE,
     enabled: !demo,
     staleTime: 10 * 60_000,
     retry: 0,

@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { acknowledgePastAllowances, insertAlerts, seenDedupeKeys } from '@/data/repos/alerts';
+import { acknowledgePastAllowances, insertAlerts, seenAmong } from '@/data/repos/alerts';
 import { log } from '@/lib/log';
 import { runRules } from './rules';
 import type { AlertContext } from './types';
@@ -10,8 +10,10 @@ import type { AlertContext } from './types';
  * period raises a new alert. Past days' allowance rows are acknowledged: they belong to their morning.
  */
 export async function evaluate(db: Db, ctx: AlertContext): Promise<{ inserted: number }> {
-  const seen = await seenDedupeKeys(db);
-  const drafts = runRules(ctx).filter((d) => !seen.has(d.dedupeKey));
+  const all = runRules(ctx);
+  // Performance A: only the drafts' own keys are looked up (alerts_dedupe_key_idx), not every key ever stored.
+  const seen = await seenAmong(db, [...new Set(all.map((d) => d.dedupeKey))]);
+  const drafts = all.filter((d) => !seen.has(d.dedupeKey));
   const unique = drafts.filter((d, i) => drafts.findIndex((x) => x.dedupeKey === d.dedupeKey) === i);
   await insertAlerts(db, unique, ctx.now);
   await acknowledgePastAllowances(db, ctx.today, ctx.now);

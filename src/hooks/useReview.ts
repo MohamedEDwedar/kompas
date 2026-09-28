@@ -9,6 +9,7 @@ import { amsterdamDay } from '@/lib/dates';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface ReviewKv { label: string; cents: number }
@@ -48,7 +49,7 @@ export function useReview(): ReviewModel | null | undefined {
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const real = useQuery({
-    queryKey: ['review', lang], meta: FORMATTED,
+    queryKey: [qk.review, lang], meta: FORMATTED,
     enabled: !demo,
     queryFn: async () => formatReview(buildWeeklyReview(await reviewInputFor(getDb(), now)), weekBounds(amsterdamDay(now)), lang),
   });

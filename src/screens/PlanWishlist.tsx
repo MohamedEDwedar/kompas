@@ -32,7 +32,7 @@ export function PlanWishlist() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useWishlist();
 
   if (!model) return null;

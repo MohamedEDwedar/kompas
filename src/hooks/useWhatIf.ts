@@ -14,6 +14,7 @@ import { formatCents } from '@/lib/money';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { invalidate, qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface WhatIfSlider { key: 'uiteten' | 'kleding' | 'bezorgd' | 'save'; label: string; valueCents: number; min: number; max: number; step: number }
@@ -103,7 +104,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['whatIf', demo, state, lang, overrides], meta: FORMATTED,
+    queryKey: [qk.whatIf, demo, state, lang, overrides], meta: FORMATTED,
     queryFn: async (): Promise<WhatIfModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
@@ -148,5 +149,5 @@ export async function saveWhatIf(db: Db, v: { uitetenCents: number; kledingCents
 
 export function useSaveWhatIf() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (v: Parameters<typeof saveWhatIf>[1]) => saveWhatIf(getDb(), v), onSuccess: () => client.invalidateQueries() });
+  return useMutation({ mutationFn: (v: Parameters<typeof saveWhatIf>[1]) => saveWhatIf(getDb(), v), onSuccess: () => invalidate(client, 'whatIfSave') });
 }

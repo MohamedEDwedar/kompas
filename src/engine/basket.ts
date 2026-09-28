@@ -16,6 +16,8 @@ function monthsAgo(now: Date, months: number): string {
   const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
 }
+/** The first day basketCompare and staples look at (twelve months back). */
+export const basketSince = (now: Date, months = 12): string => monthsAgo(now, months);
 /** The lower middle value (a real price, never an average of two). */
 const lowerMedian = (xs: number[]): number | null => {
   const s = [...xs].sort((a, b) => a - b);
@@ -43,13 +45,27 @@ export function basketCompare(lines: PricedLine[], now: Date, opts: { months?: n
   if (!picks.length) return [];
   const since = monthsAgo(now, months);
   const recent = lines.filter((l) => l.date >= since);
-  const typical = new Map(picks.map((p) => [p.productId, lowerMedian(recent.filter((l) => l.productId === p.productId && l.quantityNorm).map((l) => l.quantityNorm!)) ?? 1]));
+  // Performance A: one pass over the lines for each product's quantities and each store's latest line per product
+  // (it filtered and sorted every line again per store and staple).
+  const quantities = new Map<number, number[]>();
+  const latestOf = new Map<string, PricedLine>();
+  for (const l of recent) {
+    if (l.quantityNorm) {
+      const q = quantities.get(l.productId);
+      if (q) q.push(l.quantityNorm); else quantities.set(l.productId, [l.quantityNorm]);
+    }
+    const k = `${l.store}\u0000${l.productId}`;
+    const prev = latestOf.get(k);
+    // The first line of the newest date wins, as a stable sort by date descending picked it.
+    if (!prev || l.date > prev.date) latestOf.set(k, l);
+  }
+  const typical = new Map(picks.map((p) => [p.productId, lowerMedian(quantities.get(p.productId) ?? []) ?? 1]));
   const rows: BasketRow[] = [];
   for (const store of [...new Set(recent.map((l) => l.store))].sort()) {
     let totalCents = 0;
     const missing: number[] = [];
     for (const p of picks) {
-      const latest = recent.filter((l) => l.store === store && l.productId === p.productId).sort((a, b) => b.date.localeCompare(a.date))[0];
+      const latest = latestOf.get(`${store}\u0000${p.productId}`);
       if (!latest) { missing.push(p.productId); continue; }
       const unit = unitPriceCents(latest);
       totalCents += unit != null ? Math.round(unit * typical.get(p.productId)!) : latest.lineTotalCents - latest.discountCents;

@@ -31,7 +31,7 @@ export function Plan() {
   const state = useSession((s) => s.state);
   const { color } = useTheme();
   const { data: model } = usePlan();
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

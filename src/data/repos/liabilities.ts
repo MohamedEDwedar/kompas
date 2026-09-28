@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, alerts, categories, liabilities, liabilityPayments, liabilityPurchases, mailSenders, merchantRules, settings, transactions } from '../schema';
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
@@ -208,6 +208,27 @@ export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
  * instalments have no purchase behind them, one "<provider> (aankoop onbekend)" row with the `?` chip —
  * the e-mail that names the purchase arrives in Phase 6c.
  */
+/**
+ * Today's Openstaand bar: what is still owed per purchase — the purchases of the active liabilities with something left
+ * (remaining_cents > 0; the paid-off history stays on the Outstanding screen), newest first, then per liability whose
+ * payments the bank showed but whose purchase is unknown, its first payment. One statement.
+ */
+export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cents: number }[]> {
+  const rows = await db.values<[string, number]>(sql`
+    select name, cents from (
+      select 0 as grp, lp.merchant as name, lp.amount_cents as cents, lp.created_at as at, lp.id as id
+        from liability_purchases lp join liabilities l on l.id = lp.liability_id
+        where l.active = 1 and lp.remaining_cents > 0
+      union all
+      select 1, l.label || ' (purchase unknown)',
+          (select p.amount_cents from liability_payments p where p.liability_id = l.id order by p.date asc, p.id asc limit 1), '', l.id
+        from liabilities l
+        where l.active = 1 and exists (select 1 from liability_payments p where p.liability_id = l.id)
+          and not exists (select 1 from liability_purchases lp where lp.liability_id = l.id))
+    order by grp, at desc, case when grp = 0 then -id else id end`);
+  return (rows as unknown as [string, number][]).map(([name, cents]) => ({ name, cents: Math.abs(Number(cents)) }));
+}
+
 export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<LiabilityPurchaseRow[]> {
   if (demo) return LIABILITY_PURCHASES;
   const purchases = await db

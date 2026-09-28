@@ -8,6 +8,7 @@ import { formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
@@ -115,7 +116,7 @@ export function useLiabilities() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['liabilities', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.liabilities, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);

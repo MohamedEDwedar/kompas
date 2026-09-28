@@ -60,10 +60,20 @@ export const transactions = sqliteTable('transactions', {
   index('transactions_booking_date_idx').on(t.bookingDate),
   index('transactions_merchant_key_idx').on(t.merchantKey),
   index('transactions_category_booking_date_idx').on(t.categoryId, t.bookingDate),
-  // Phase 3: paid fixed costs per cycle are found by commitment.
-  index('transactions_commitment_idx').on(t.commitmentId),
+  // Phase 3: paid fixed costs per cycle are found by commitment. Performance A: (commitment, day), so the variable
+  // spend of a cycle (`commitment_id IS NULL AND booking_date BETWEEN …`, budgets and leaks) reads one range of it
+  // instead of every row without a commitment, and a fixed cost's own history comes back in date order.
+  index('transactions_commitment_booking_idx').on(t.commitmentId, t.bookingDate),
   // Phase 9 (§19): Transactions filtered to one account (the Rekening chip, the per-account bank sync).
   index('transactions_account_booking_idx').on(t.accountId, t.bookingDate),
+  // Performance A: the rows still to check ("To check", its count, the weekly review), newest first — a partial
+  // index holds only them.
+  index('transactions_needs_review_idx').on(t.bookingDate).where(sql`needs_review = 1`),
+  // Performance A: an income source's credits (the salary dates every screen's cycle snaps to), newest first.
+  index('transactions_income_booking_idx').on(t.incomeSourceId, t.bookingDate).where(sql`income_source_id is not null`),
+  // Performance A: Insights' thirteen cycles of spend (loadAnalyticsInput) read from the index alone — no table lookup
+  // per row. Not a replacement for the booking_date index: the list's keyset order is (booking_date, id).
+  index('transactions_spend_cover_idx').on(t.bookingDate, t.categoryId, t.subcategoryId, t.amountCents, t.receiptId),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -97,6 +107,8 @@ export const receipts = sqliteTable('receipts', {
 }, (t) => [
   uniqueIndex('receipts_source_external_id_unique').on(t.source, t.externalId),
   index('receipts_purchased_at_idx').on(t.purchasedAt),
+  // Performance A: receipts waiting for the owner (Today's count, the review, the alerts).
+  index('receipts_status_idx').on(t.status),
 ]);
 
 export const receiptItems = sqliteTable('receipt_items', {
@@ -123,6 +135,8 @@ export const receiptItems = sqliteTable('receipt_items', {
   index('receipt_items_receipt_id_idx').on(t.receiptId),
   // Phase 9 (§19): a product's lines (the product page, price history, the basket).
   index('receipt_items_product_idx').on(t.productId),
+  // Performance A: the lines still without a subcategory (classifyPending after every sync) — a partial index of the few.
+  index('receipt_items_unclassified_idx').on(t.receiptId).where(sql`subcategory_id is null`),
 ]);
 
 export const itemKindCache = sqliteTable('item_kind_cache', {
@@ -277,6 +291,10 @@ export const alerts = sqliteTable('alerts', {
 }, (t) => [
   index('alerts_dedupe_key_idx').on(t.dedupeKey),
   index('alerts_scheduled_for_idx').on(t.scheduledFor),
+  // Performance A: the Inbox pages newest first; the unread ones (the bell badge, the Inbox's first section) have
+  // their own partial index.
+  index('alerts_created_at_idx').on(t.createdAt),
+  index('alerts_unread_idx').on(t.createdAt).where(sql`acknowledged_at is null`),
 ]);
 
 export const wishlist = sqliteTable('wishlist', {

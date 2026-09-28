@@ -14,7 +14,8 @@ import { log } from '@/lib/log';
 export function ReceiptStore({ receiptId, merchant = 'Lidl', store = 'Veghel' }: { receiptId?: number; merchant?: string; store?: string | null } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   const save = useSaveReceiptStore();
   const [name, setName] = useState(merchant);
   const [place, setPlace] = useState(store ?? '');

@@ -8,12 +8,13 @@ import { subcategoryByName } from '@/data/repos/products';
 import { linkReceiptAlias } from '@/services/stores/identity';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
+import { invalidate } from './queryKeys';
 
 // Phase 4: the writes behind ReceiptReview, ItemEdit, LinkReceipt and ReceiptDetail. A receipt moves the
-// transaction list, Today's badges and the insights at once, so every write refetches everything.
+// transaction list, Today's badges and the insights: the queries reading receipts and transactions refetch.
 function useReceiptWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (v: V) => fn(getDb(), v), onSuccess: () => client.invalidateQueries() });
+  return useMutation({ mutationFn: (v: V) => fn(getDb(), v), onSuccess: () => invalidate(client, 'receiptEdit') });
 }
 
 export const useConfirmReceipt = () => useReceiptWrite((db, id: number) => confirmReceipt(db, id));

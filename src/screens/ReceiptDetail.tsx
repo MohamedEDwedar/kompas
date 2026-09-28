@@ -39,7 +39,9 @@ export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast: toast } = useOverlay();
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
+  const toast = useOverlay((s) => s.showToast);
   // The demo's toast; outside demo (Phase 4) the receipt is deleted first.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

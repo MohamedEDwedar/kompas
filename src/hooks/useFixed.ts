@@ -9,6 +9,7 @@ import { formatDay } from '@/lib/dates';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
+import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 export interface FixedRow {
@@ -148,7 +149,7 @@ export function useFixed() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: ['fixed', demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.fixed, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<FixedModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

@@ -1,0 +1,187 @@
+import type { QueryClient } from '@tanstack/react-query';
+import type { SyncChanges } from '@/services/sync/SyncOrchestrator';
+
+/*
+ * Performance A: the one registry of query keys. Every useQuery key starts with one of the roots below (a test checks
+ * the hooks keep to it), each root says which data it reads, and every write — a mutation, a settings screen, the sync
+ * — names the data it changed. `invalidate` then refreshes only the queries that read it, instead of every cached query
+ * of every mounted tab (the old `invalidateQueries()` after each write).
+ */
+
+/** What the app stores, in the groups a write changes together. */
+export type DataArea =
+  | 'transactions' // transactions, merchant rules, categorisation
+  | 'reviewFlags' // only the "?" flags on transactions (a subset of 'transactions' for the screens that show them)
+  | 'receipts' // receipts, receipt items, products, purchases
+  | 'alerts' // the inbox rows and their notifications
+  | 'tasks' // mail triage's "To do"
+  | 'plan' // commitments, income, budgets, provisions, goals, liabilities, contracts, wishlist, cash, candidates
+  | 'cycles' // closed periods, health scores, medians
+  | 'accounts' // accounts, balances, bank connections
+  | 'settings' // the settings table
+  | 'mail' // mailboxes, senders, messages
+  | 'categories' // the taxonomy
+  | 'chat'
+  | 'backups'
+  | 'ai' // model keys and test results
+  | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
+  | 'syncLog'; // sync runs, LLM calls (Diagnostics)
+
+/** Every query root and the data it reads. A root reading nothing stored (a platform question) lists none. */
+export const QUERY_READS = {
+  today: ['reviewFlags', 'transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings'],
+  transactions: ['reviewFlags', 'transactions', 'plan', 'categories', 'accounts'],
+  transactionSummary: ['reviewFlags', 'transactions'],
+  transaction: ['reviewFlags', 'transactions', 'receipts', 'plan', 'categories', 'accounts'],
+  merchantCount: ['transactions'],
+  inbox: ['alerts'],
+  inboxUnread: ['alerts'],
+  tasks: ['tasks', 'mail'],
+  tasksDone: ['tasks', 'mail'],
+  tasksOpenCount: ['tasks'],
+  plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
+  budgets: ['plan', 'transactions', 'settings'],
+  fixed: ['plan', 'transactions', 'settings'],
+  fixedDetail: ['plan', 'transactions', 'settings'],
+  income: ['plan', 'transactions', 'settings'],
+  provisions: ['plan'],
+  goals: ['plan', 'accounts'],
+  liabilities: ['plan', 'transactions'],
+  contracts: ['plan', 'alerts'],
+  confirmQueue: ['plan', 'mail'],
+  wishlist: ['plan'],
+  proposal: ['plan', 'transactions', 'settings', 'cycles'],
+  proposalProse: [],
+  whatIf: ['plan', 'transactions', 'settings'],
+  analytics: ['transactions', 'receipts', 'settings', 'plan'],
+  insights: ['transactions', 'receipts', 'settings', 'plan', 'cycles'],
+  movers: ['transactions', 'receipts', 'settings'],
+  leaks: ['transactions', 'receipts', 'settings'],
+  compare: ['transactions', 'receipts', 'settings', 'plan'],
+  groceries: ['transactions', 'receipts', 'settings'],
+  health: ['cycles'],
+  category: ['transactions', 'receipts', 'settings', 'plan'],
+  subcategory: ['transactions', 'receipts', 'settings'],
+  product: ['receipts'],
+  narration: ['cycles', 'settings'],
+  receipt: ['receipts', 'transactions'],
+  unlinkedReceipts: ['receipts', 'transactions'],
+  itemEdit: ['receipts'],
+  categories: ['categories'],
+  accountsSheet: ['accounts', 'plan'],
+  accountList: ['accounts'],
+  review: ['reviewFlags', 'transactions', 'receipts', 'plan', 'settings'],
+  chat: ['chat'],
+  diagnostics: ['syncLog', 'settings'],
+  diagnosticsNotifications: ['settings', 'alerts'],
+  diagnosticsBackground: ['settings'],
+  settingsSnapshot: ['settings', 'accounts', 'receipts', 'mail', 'ai', 'backups'],
+  backups: ['backups'],
+  bankApp: [],
+  bankDetail: ['accounts'],
+  aspsps: [],
+  aiKeys: ['ai', 'settings'],
+  aiTest: ['ai'],
+  smartAssistant: ['ai', 'settings'],
+  triageSettings: ['settings', 'mail'],
+  mail: ['mail', 'settings'],
+  drawerGroups: ['settings'],
+  // Winkels: the store list (and a shop name's link to its store), and one store's screen ([qk.store, key, …]). A store
+  // gathers the bank rows, receipts, orders and mail of its spellings.
+  stores: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
+  store: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
+} as const satisfies Record<string, readonly DataArea[]>;
+
+export type QueryRoot = keyof typeof QUERY_READS;
+/** The first element of every query key: `[qk.today, demo, state, lang]`. */
+export const qk = Object.fromEntries(Object.keys(QUERY_READS).map((k) => [k, k])) as { [K in QueryRoot]: K };
+
+/** What each kind of write changes. Screens and hooks name the write; the areas follow from here. */
+export const WRITE_AREAS = {
+  setCategory: ['transactions', 'reviewFlags'],
+  clearReview: ['reviewFlags'],
+  acknowledgeAlert: ['alerts'],
+  muteNotifications: ['settings'],
+  answerPayLater: ['alerts', 'plan', 'transactions', 'reviewFlags'],
+  // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
+  planEdit: ['plan', 'transactions'],
+  // A contract or a wish moves its reminders: the alert rules run again.
+  planAlerts: ['plan', 'alerts'],
+  cash: ['plan'],
+  reviewDone: ['settings', 'alerts'],
+  senders: ['mail', 'plan'],
+  // A sender read from now on brings its mail in: tasks, purchases, receipts.
+  senderConfirm: ['mail', 'plan', 'tasks', 'alerts', 'transactions', 'receipts'],
+  nibud: ['plan', 'settings'],
+  purchase: ['transactions', 'receipts', 'plan'],
+  liabilityEdit: ['plan', 'transactions'],
+  receiptEdit: ['receipts', 'transactions'],
+  budgetLimits: ['plan'],
+  whatIfSave: ['plan'],
+  taskAction: ['tasks', 'alerts'],
+  bannerDismiss: ['settings'],
+  settings: ['settings'],
+  aiSettings: ['ai', 'settings'],
+  mailboxes: ['mail', 'settings', 'tasks', 'alerts'],
+  receiptSources: ['receipts', 'settings'],
+  scan: ['receipts', 'transactions'],
+  chatMessage: ['chat'],
+  // The assistant's tools write plan rows, categories, wishes and cash notes.
+  chatWrite: ['chat', 'plan', 'transactions', 'alerts'],
+  recategorise: ['transactions'],
+  backup: ['backups', 'settings'],
+  // An import or a new bank changes nearly everything a screen shows.
+  import: ['transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings', 'alerts', 'categories'],
+  bank: ['transactions', 'plan', 'cycles', 'accounts', 'settings', 'alerts'],
+  categorySeed: ['categories', 'transactions'],
+  // Winkels: a join, split, rename, label or exclusion (useStoreWrites) — invalidateStore narrows it to the list and
+  // the one store.
+  storeEdit: ['stores'],
+} as const satisfies Record<string, readonly DataArea[]>;
+export type WriteKind = keyof typeof WRITE_AREAS;
+
+/** The query roots that read any of `areas`. */
+export function rootsReading(areas: Iterable<DataArea>): QueryRoot[] {
+  const set = new Set(areas);
+  // The review flags are part of the transactions: a write to transactions may change them too.
+  if (set.has('transactions')) set.add('reviewFlags');
+  return (Object.keys(QUERY_READS) as QueryRoot[]).filter((r) => (QUERY_READS[r] as readonly DataArea[]).some((a) => set.has(a)));
+}
+
+/**
+ * Refreshes the queries that read what `what` changed (a write kind, or the areas themselves). `except`: roots the
+ * caller already brought up to date with setQueryData.
+ */
+export function invalidate(client: Pick<QueryClient, 'invalidateQueries'>, what: WriteKind | readonly DataArea[], except: QueryRoot[] = []): Promise<void> {
+  const areas = typeof what === 'string' ? WRITE_AREAS[what] : what;
+  const roots = rootsReading(areas).filter((r) => !except.includes(r));
+  return Promise.all(roots.map((root) => client.invalidateQueries({ queryKey: [root] }))).then(() => undefined);
+}
+
+/** Every query (a language's digits changed: every cached label is stale). */
+export function invalidateAll(client: Pick<QueryClient, 'invalidateQueries'>): Promise<void> {
+  return client.invalidateQueries();
+}
+
+/** What a sync run changed (SyncOrchestrator's SyncChanges), as data areas. */
+export function syncAreas(c: SyncChanges): DataArea[] {
+  const areas: DataArea[] = [];
+  if (c.transactions) areas.push('transactions');
+  if (c.cycles) areas.push('cycles');
+  if (c.alerts) areas.push('alerts');
+  if (c.tasks) areas.push('tasks');
+  if (c.receipts) areas.push('receipts');
+  if (c.plan) areas.push('plan');
+  if (c.accounts) areas.push('accounts');
+  if (c.mail) areas.push('mail');
+  if (c.backups) areas.push('backups');
+  if (c.stores) areas.push('stores');
+  return areas;
+}
+
+/** After a sync: the queries reading what it changed; a new "updated at" alone refreshes Today's sync line only. */
+export function invalidateForSync(client: Pick<QueryClient, 'invalidateQueries'>, c: SyncChanges): Promise<void> {
+  const roots = new Set(rootsReading(syncAreas(c)));
+  if (c.lastSync) roots.add(qk.today);
+  return Promise.all([...roots].map((root) => client.invalidateQueries({ queryKey: [root] }))).then(() => undefined);
+}

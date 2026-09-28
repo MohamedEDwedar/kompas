@@ -134,7 +134,8 @@ test('the migration applies on an empty database and on one at the previous migr
   const { raw } = makeTestDb();
   expect(storeTables(raw)).toEqual(['merchant_aliases', 'store_pair_decisions', 'store_variants']);
 
-  const last = entries[entries.length - 1].idx;
+  // The Winkels migration (0020), not simply the last one: later migrations follow it.
+  const last = entries.find((e) => e.tag.startsWith('0020_'))!.idx;
   const old = new Database(':memory:');
   old.pragma('foreign_keys = ON');
   apply(old, last - 1);
