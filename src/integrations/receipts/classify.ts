@@ -68,8 +68,8 @@ type Out = { classified: number; needsReview: number; llmCalls: number };
  * the model, when set up, still names every line's product (one request), keeping Jev's subcategory where Jev
  * decided and deciding the lines below 0.50 itself; without a model those go to review and the product stays empty.
  * Without a key the model maps products and subcategories
- * (< 0.7 or an unknown subcategory → review). An unreachable or unconfigured classifier leaves the misses
- * unclassified for classifyPending to retry.
+ * (< 0.7 or an unknown subcategory → review). A failed Jev call hands the lines to the model when set up. An
+ * unreachable or unconfigured classifier leaves the misses unclassified for classifyPending to retry.
  */
 export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<Out> {
   const out: Out = { classified: 0, needsReview: 0, llmCalls: 0 };
@@ -85,7 +85,7 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
     out.classified++;
   }
   if (!misses.length) return out;
-  const engine = await engineFor(db, 'itemKinds');
+  let engine = await engineFor(db, 'itemKinds');
   if (engine === 'rules') return out;
 
   const byStore = new Map<string, Miss[]>();
@@ -96,14 +96,19 @@ export async function classifyItems(db: Db, items: ItemInput[], opts: { fetchImp
       let fixed: Fixed | undefined;
       if (engine === 'jev') {
         const r = await jevBatch(db, store, batch, subs, out, opts);
-        if (r === null) return out; // Jev failed: every line waits for the next run
-        if (!(await modelReady(db, 'itemKinds'))) {
+        if (r === null) {
+          // Jev failed (refused, network, timeout, 5xx, 422, 429): the model takes this and every later batch when
+          // set up; without one every line waits for the next run.
+          if (!(await modelReady(db, 'itemKinds'))) return out;
+          engine = 'model';
+        } else if (!(await modelReady(db, 'itemKinds'))) {
           await db.update(receiptItems).set({ needsReview: 1 }).where(inArray(receiptItems.id, r.low.map((b) => b.receiptItemId)));
           out.needsReview += r.low.length;
           continue;
+        } else {
+          // The model still names the product of every line (price per unit, equivalence); Jev's subcategory stays.
+          fixed = r.fixed;
         }
-        // The model still names the product of every line (price per unit, equivalence); Jev's subcategory stays.
-        fixed = r.fixed;
       }
       if ((await modelBatch(db, store, batch, subs, nameOfSub, out, opts, fixed)) === 'stop') return out;
     }
@@ -117,7 +122,7 @@ type Fixed = Map<number, { sub: string; subId: number; review: boolean }>;
 /**
  * One Jev request for one receipt's lines (per distinct name): the state is the store and the printed names only.
  * Lines at ≥ 0.50 are written at once (no product yet) and returned in `fixed`; the rest (below 0.50 or `unknown`)
- * in `low`. null when the call failed (a refused key is marked, so the next run uses the model).
+ * in `low`. null when the call failed (a refused key is marked, so later runs skip Jev).
  */
 async function jevBatch(db: Db, store: string, batch: Miss[], subs: Subs, out: Out, opts: { fetchImpl?: typeof fetch }): Promise<{ fixed: Fixed; low: Miss[] } | null> {
   const key = await jevKey(db);

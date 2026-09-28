@@ -134,6 +134,86 @@ describe('category bands', () => {
   });
 });
 
+// Task 4b fallback: a TypeSafe outage (network, timeout, 5xx, 422, 429) must not stop classification while the
+// owner's model works; a refused key (401) is marked and the model takes the same call.
+type JevFailure = 'network' | 401 | 422 | 429 | 503;
+function failingJev(failure: JevFailure, model?: (body: any) => object[]): { f: typeof fetch; jevCalls: () => number; modelCalls: () => number } {
+  let jev = 0;
+  let calls = 0;
+  const f = (async (url: string, init: { body: string }) => {
+    if (String(url).includes('typesafe')) {
+      jev++;
+      if (failure === 'network') throw new Error('ECONNRESET');
+      return { ok: false, status: failure, headers: { get: (h: string) => (h === 'retry-after' ? '0' : null) }, json: async () => ({ error: 'x' }) };
+    }
+    if (!model) throw new Error('offline');
+    calls++;
+    const content = JSON.stringify(model(JSON.parse(init.body)));
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ choices: [{ message: { content } }] }) };
+  }) as unknown as typeof fetch;
+  return { f, jevCalls: () => jev, modelCalls: () => calls };
+}
+
+describe('Jev failure falls back to the model', () => {
+  const kapsalonAnswer = () => [{ merchant_key: KAPSALON.key, display_name: 'Kapsalon Zuid', category: 'Personal care', subcategory: null, confidence: 0.9 }];
+
+  test.each<JevFailure>(['network', 422, 429, 503])('categorise: Jev %s → the model files the merchant in the same call', async (failure) => {
+    const db = await bankDb([KAPSALON]);
+    await setTaskConfig(db, 'default', MODEL);
+    const { f, jevCalls, modelCalls } = failingJev(failure, kapsalonAnswer);
+    const r = await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: f });
+    expect(jevCalls()).toBeGreaterThan(0);
+    expect(modelCalls()).toBe(1);
+    expect(r).toEqual({ rulesCreated: 1, needsReview: 0, skipped: null });
+    expect((await db.select().from(transactions))[0]).toMatchObject({ categoryId: await catId(db, 'verzorging'), promptVersion: 'categorise@v2' });
+    expect(await getSetting(db, 'mailTriage.keyRefused')).toBeNull();
+  });
+
+  test('categorise: a refused key is marked and the model takes the same call', async () => {
+    const db = await bankDb([KAPSALON]);
+    await setTaskConfig(db, 'default', MODEL);
+    const { f, modelCalls } = failingJev(401, kapsalonAnswer);
+    expect(await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: f })).toEqual({ rulesCreated: 1, needsReview: 0, skipped: null });
+    expect(modelCalls()).toBe(1);
+    expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
+  });
+
+  test.each<JevFailure>(['network', 422])('categorise: Jev %s without a model → the rows wait, as before', async (failure) => {
+    const db = await bankDb([KAPSALON]);
+    const { f, modelCalls } = failingJev(failure);
+    expect(await categoriseMerchants(db, [KAPSALON.key], { fetchImpl: f })).toEqual({ rulesCreated: 0, needsReview: 0, skipped: 'network' });
+    expect(modelCalls()).toBe(0);
+    expect((await db.select().from(transactions))[0]).toMatchObject({ categoryId: null, needsReview: 0 });
+  });
+
+  async function milkDb() {
+    const { db } = makeTestDb();
+    await seedTaxonomyAndRules(db);
+    const [r] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 139, status: 'parsed', createdAt: 't' }).returning({ id: receipts.id });
+    const [it] = await db.insert(receiptItems).values({ receiptId: r.id, name: 'AH HV MELK 1L', lineTotalCents: 139 }).returning({ id: receiptItems.id });
+    return { db, items: [{ receiptItemId: it.id, name: 'AH HV MELK 1L', store: 'Albert Heijn', priceCents: 139 }] };
+  }
+  const milkAnswer = () => [{ name_norm: nameNorm('AH HV MELK 1L'), product_canonical: 'halfvolle melk', subcategory: 'Zuivel & eieren', confidence: 0.95 }];
+
+  test.each<JevFailure>(['network', 422, 429, 401])('receipt lines: Jev %s → the model classifies them in the same call', async (failure) => {
+    const { db, items } = await milkDb();
+    await setTaskConfig(db, 'default', MODEL);
+    const { f, modelCalls } = failingJev(failure, milkAnswer);
+    expect(await classifyItems(db, items, { fetchImpl: f })).toEqual({ classified: 1, needsReview: 0, llmCalls: 1 });
+    expect(modelCalls()).toBe(1);
+    const [row] = await db.select().from(receiptItems);
+    expect([row.canonicalName, row.kindSource, row.subcategoryId]).toEqual(['halfvolle melk', 'llm', await subcategoryByName(db, 'boodschappen', 'Zuivel & eieren')]);
+    expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
+  });
+
+  test('receipt lines: Jev down without a model → the lines wait, as before', async () => {
+    const { db, items } = await milkDb();
+    const { f } = failingJev('network');
+    expect(await classifyItems(db, items, { fetchImpl: f })).toEqual({ classified: 0, needsReview: 0, llmCalls: 0 });
+    expect((await db.select().from(receiptItems))[0]).toMatchObject({ subcategoryId: null, needsReview: 0 });
+  });
+});
+
 describe('receipt-line subcategory', () => {
   async function receiptDb(names: string[]) {
     const { db } = makeTestDb();

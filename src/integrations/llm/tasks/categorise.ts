@@ -52,8 +52,8 @@ function descriptionSamples(key: string, mine: { descriptionRaw: string; display
  * the name, two PII-stripped descriptions and the latest amounts and dates. Pay-later at ≥ 0.80 wins (openstaand,
  * named for the provider); at 0.50–0.80 the owner is asked in the Inbox (Task 8b, repos/payLater.ts) and the rows
  * take the category answer meanwhile, marked for review; an owner's No stops pay-later for the key for good. Then
- * the category bands. Below 0.50 the model prompt decides when set up, else the owner. A failed call leaves every
- * row for the next run; a refused key is marked so the next run uses the model.
+ * the category bands. Below 0.50 the model prompt decides when set up, else the owner. A failed call goes to the
+ * model when set up, else leaves every row for the next run; a refused key is also marked so later runs skip Jev.
  */
 async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch }): Promise<CategoriseResult> {
   const key = await jevKey(db);
@@ -88,8 +88,11 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
       debits.length ? systemOne(db, key, { state: Object.fromEntries(debits.map((m) => [m.id, { payee: m.payee, descriptions: m.samples, payments: m.payments }])), questions: creditQuestions }, opts.fetchImpl, { task: 'categorise', promptVersion: PAYLATER_JEV_VERSION }) : {},
     ]);
   } catch (e) {
+    // A refused key is marked so the next run routes to the model; any failure (refused, network, timeout, 5xx,
+    // 422, 429) hands this batch to the model when one is set up, else every row waits for the next run.
     if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('categorise: jev failed', String(e).slice(0, 120));
+    if (await modelReady(db, 'categorise')) return categoriseWithModel(db, keys, opts);
     return { rulesCreated: 0, needsReview: 0, skipped: 'network' };
   }
 
