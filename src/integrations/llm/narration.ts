@@ -69,7 +69,7 @@ Use only numbers present in the input, written as euros (12345 cents → ${forma
 }
 
 /** M8 (Jev everywhere): prose the tone guard blocks is dropped too. */
-export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { jevFetch?: typeof fetch } = {}): Promise<string | null> {
+export async function explainWhereMoneyWent(db: Db, input: NarrationInput, lang: Lang, llm?: NarrationLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<string | null> {
   const system = narrationPrompt(lang);
   const call = llm ?? (async (msgs: ChatMessage[]) => (await complete<string>(db, 'explain', msgs, { promptVersion: NARRATION_PROMPT_VERSION, maxTokens: 500 })).data);
   try {

@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildBatch } from '@/integrations/typesafe/batch';
-import { systemOne, type SystemOneRequest } from '@/integrations/typesafe/client';
+import { buildBatch, classify, type Batch } from '@/integrations/classifier';
 import { TEST_REQUEST } from '@/hooks/useTriageSettings';
 import { categoryQuestion, creditQuestion, itemQuestion, providerQuestion, subcategoryQuestion } from '@/integrations/ai/classifyQuestions';
 import { ADVICE_QUESTION, LANGUAGE_QUESTION } from '@/integrations/llm/guardQuestions';
@@ -15,7 +14,8 @@ import { wishQuestion } from '@/services/wishes/wishQuestions';
 
 // Byte identity (classifier layer restructure): for a representative request from every questions file, the exact
 // HTTP request TypeSafe Jev receives — URL, method, headers and the body string — as captured from the code before
-// the restructure (__fixtures__/wire-requests.json). A change here changes what Jev reads.
+// the restructure (__fixtures__/wire-requests.json, taken from the old client). The questions are now neutral and go
+// through classify() and the Jev adapter; a change here changes what Jev reads.
 
 const FIXTURE = path.join(__dirname, '../__fixtures__/wire-requests.json');
 const KEY = 'ts-key';
@@ -23,7 +23,7 @@ const KEY = 'ts-key';
 const mailState = { mail: { from: 'Energie Direct (energiedirect.nl)', subject: 'Uw factuur', received: '2026-09-27', text: 'Betaal € 84,20 voor 12 oktober.' }, today: '2026-09-28' };
 
 /** Every case: the request as the call site builds it (state and questions). */
-function cases(): Record<string, SystemOneRequest> {
+function cases(): Record<string, Batch> {
   const [method] = buildBatch(
     [{ state: { merchant: 'bol.com', total: 103 }, questions: (p: string) => ({ [p]: methodQuestion(p) }) }, { state: { merchant: 'Coolblue', total: 49.95 }, questions: (p: string) => ({ [p]: methodQuestion(p) }) }],
     (_: unknown, i: number) => `o${i}`,
@@ -84,15 +84,15 @@ function cases(): Record<string, SystemOneRequest> {
 
 interface Wire { url: string; method: string; headers: Record<string, string>; body: string }
 
-/** The request the client sends for `req`, captured at the fetch (the reply is irrelevant here). */
-async function send(req: SystemOneRequest): Promise<Wire> {
+/** The request the adapter sends for `req`, captured at the fetch (the reply is irrelevant here). */
+async function send(req: Batch): Promise<Wire> {
   let seen: Wire | undefined;
   const f = (async (url: string, init: { method: string; headers: Record<string, string>; body: string }) => {
     seen = { url, method: init.method, headers: init.headers, body: init.body };
     return { ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) };
   }) as unknown as typeof fetch;
   const db = { insert: () => ({ values: () => Promise.resolve() }) } as never;
-  await systemOne(db, KEY, req, f).catch(() => undefined);
+  await classify(db, { task: 'wireIdentity', promptVersion: 'test', ...req }, { key: KEY, fetch: f }).catch(() => undefined);
   if (!seen) throw new Error('no request sent');
   return seen;
 }

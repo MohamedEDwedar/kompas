@@ -31,7 +31,7 @@ export function proposalTemplate(e: Explanation, lang: Lang): string {
   return parts.filter(Boolean).join(' ');
 }
 
-export async function explainPlan(db: Db, e: Explanation, labels: Record<string, string>, lang: Lang, llm?: ExplainLlm, opts: { jevFetch?: typeof fetch } = {}): Promise<string> {
+export async function explainPlan(db: Db, e: Explanation, labels: Record<string, string>, lang: Lang, llm?: ExplainLlm, opts: { classifierFetch?: typeof fetch } = {}): Promise<string> {
   const label = (k: string) => trStored(labels[k] ?? k, lang);
   const input = {
     gap_cents: e.gapCents, gap: euros(e.gapCents, lang),

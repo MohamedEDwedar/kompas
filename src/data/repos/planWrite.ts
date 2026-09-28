@@ -6,7 +6,8 @@ import { ensureBufferGoal } from './buffer';
 import { provisionsFromCalendar, seedCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
 import type { Candidate } from '@/engine/recurring';
-import { KIND_SURE } from '@/services/recurring/recurringQuestions';
+import { band } from '@/integrations/classifier';
+import { RECURRING_TASK } from '@/services/recurring/recurringQuestions';
 
 // Phase 2: the confirm queue and the writes behind the Plan sheets. The queue is simply the unconfirmed
 // rows of `commitments` and `income_sources` (phone spec §10.3); a dismissed merchant is remembered as
@@ -16,10 +17,11 @@ const DISMISSED = 'recurring.dismissed.';
 const SURE = 0.8;
 
 // detectedJson keeps the shape the Plan screens already read ({ seen: count, lastSeen, sure }) plus the
-// detector's own facts. H1 (Jev everywhere): with Jev's kind answer, "sure" also needs the kind at ≥ KIND_SURE,
+// detector's own facts. H1 (Jev everywhere): with the classifier's kind answer, "sure" also needs the kind at the
+// recurringKind act band (config/classifier.json),
 // and the answer is kept with the row; without one the JSON is as before.
 export function detectedJsonOf(c: Candidate): string {
-  const sure = c.confidence >= SURE && (!c.jev || c.jev.kindConfidence >= KIND_SURE);
+  const sure = c.confidence >= SURE && (!c.jev || band(RECURRING_TASK, c.jev.kindConfidence) === 'act');
   const jev = c.jev && { kind: c.jev.kind, kindConfidence: c.jev.kindConfidence, contractual: c.jev.contractual };
   return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role, ...jev });
 }

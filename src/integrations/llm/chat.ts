@@ -30,7 +30,7 @@ export const chatLlm = (db: Db): ChatLlm => async (messages, tools) => {
   return { content: r.data, toolCalls: r.toolCalls };
 };
 
-export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; jevFetch?: typeof fetch }): Promise<string> {
+export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; classifierFetch?: typeof fetch }): Promise<string> {
   const { ctx, onEvent } = opts;
   const llm = opts.llm ?? chatLlm(db);
   const threadId = await currentThreadId(db, ctx.now);
@@ -40,7 +40,7 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   const tools = toolSpecs().map((s) => ({ type: 'function', function: s }));
   // M9 (Jev everywhere): with a TypeSafe key, the read tools the question clearly needs run before the first model
   // call, as if the model had asked for them (shown and kept like any tool call). Never a write.
-  const prefetch = (await routeChat(db, question, { jevFetch: opts.jevFetch })).filter((p) => !registry.get(p.name)?.write);
+  const prefetch = (await routeChat(db, question, { classifierFetch: opts.classifierFetch })).filter((p) => !registry.get(p.name)?.write);
   if (prefetch.length) {
     const calls = prefetch.map((p, i) => ({ id: `prefetch_${i + 1}`, name: p.name, arguments: p.arguments }));
     messages.push({ role: 'assistant', content: '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });

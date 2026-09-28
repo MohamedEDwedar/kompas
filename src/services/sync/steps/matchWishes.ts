@@ -1,15 +1,13 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
-import { setSetting } from '@/data/repos/settings';
 import { linkWishTransaction, listWishes } from '@/data/repos/wishlist';
 import { matchWish, wishesWithin, type WishRow } from '@/engine/wishlist';
-import { engineFor, jevKey } from '@/integrations/ai/route';
+import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { buildBatch } from '@/integrations/typesafe/batch';
-import { systemOne, TypeSafeAuthError, type Answer } from '@/integrations/typesafe/client';
-import { BAND_ACT, WISH_MATCH_VERSION, wishQuestion } from '@/services/wishes/wishQuestions';
+import { band, buildBatch, classify, type YesNoAnswer } from '@/integrations/classifier';
+import { WISH_MATCH_VERSION, wishQuestion } from '@/services/wishes/wishQuestions';
 import { log } from '@/lib/log';
 
 export const WISH_TASK = 'wishMatch';
@@ -18,9 +16,9 @@ type TxRow = typeof transactions.$inferSelect;
 
 /**
  * Phase 6b (§15.5): a new debit that pays a parked wish (or one bought by hand, not linked yet) closes it. A shared
- * word between wish and merchant links at once (today's rule). M5 (Jev everywhere): with a TypeSafe key, the debits
+ * word between wish and merchant links at once (today's rule). M5 (Jev everywhere): with a classifier key, the debits
  * that pass a wish's amount and date filters without a shared word are asked about in one fan-out request; the
- * likeliest wish at ≥ 0.80 is linked. Without a key, or when Jev fails, today's rule alone.
+ * likeliest wish at act (≥ 0.80) is linked. Without a key, or when the classifier fails, today's rule alone.
  */
 export async function matchWishes(db: Db, newTransactionIds: number[], now: Date, opts: { fetchImpl?: typeof fetch } = {}): Promise<number> {
   if (!newTransactionIds.length) return 0;
@@ -45,9 +43,7 @@ export async function matchWishes(db: Db, newTransactionIds: number[], now: Date
 }
 
 async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, opts: { fetchImpl?: typeof fetch }): Promise<number> {
-  if ((await engineFor(db, WISH_TASK)) !== 'jev') return 0;
-  const key = await jevKey(db);
-  if (!key) return 0;
+  if ((await engineFor(db, WISH_TASK)) !== 'classifier') return 0;
   const pairs = txs.flatMap((t) => {
     // A private person's name never leaves the phone: an `iban:` key's name only with a legal form.
     const name = t.displayName ?? t.counterpartyName;
@@ -56,18 +52,17 @@ async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, op
     return wishesWithin(open, t).map((w) => ({ t, w, state: { payment, wish: { label: w.label, amount: eur(w.amountCents), parkedOn: w.createdAt.slice(0, 10) } }, questions: (path: string) => ({ [path]: wishQuestion(path) }) }));
   });
   const pathOf = (_: unknown, i: number) => `w${i}`;
-  const answers: Record<string, Answer> = {};
+  const answers: Record<string, YesNoAnswer> = {};
   try {
-    for (const req of buildBatch(pairs, pathOf)) Object.assign(answers, await systemOne(db, key, req, opts.fetchImpl, { task: WISH_TASK, promptVersion: WISH_MATCH_VERSION }));
+    for (const req of buildBatch(pairs, pathOf)) Object.assign(answers, await classify(db, { task: WISH_TASK, promptVersion: WISH_MATCH_VERSION, ...req }, { fetch: opts.fetchImpl }));
   } catch (e) {
-    if (e instanceof TypeSafeAuthError) await setSetting(db, 'mailTriage.keyRefused', true);
     log.warn('wishMatch: jev failed', String(e).slice(0, 120));
     return 0;
   }
-  const yes = (i: number) => (answers[pathOf(null, i)] as Extract<Answer, { type: 'noul' }> | undefined)?.noul ?? 0;
+  const yes = (i: number) => answers[pathOf(null, i)]?.yes ?? 0;
   let linked = 0;
   for (const t of txs) {
-    const best = pairs.map((p, i) => ({ p, v: yes(i) })).filter(({ p, v }) => p.t === t && v >= BAND_ACT && open.includes(p.w)).sort((a, b) => b.v - a.v)[0];
+    const best = pairs.map((p, i) => ({ p, v: yes(i) })).filter(({ p, v }) => p.t === t && band(WISH_TASK, v) === 'act' && open.includes(p.w)).sort((a, b) => b.v - a.v)[0];
     if (!best) continue;
     await linkWishTransaction(db, best.p.w.id, t.id, now);
     open.splice(open.indexOf(best.p.w), 1);
