@@ -62,7 +62,7 @@ export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryM
     metaLabel: shareOfParentVisits(row?.pct ?? 0, 'groceries', extra.visits, i.lang),
     deltaChip: vsPreviousPeriod(row?.delta ?? '± 0', i.lang),
     medianChip: extra.medianCents != null ? median6Periods(formatCents(extra.medianCents, { lang: i.lang, whole: true }), i.lang) : null,
-    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: trStored(p.delta, i.lang) })),
+    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: tr(p.delta, i.lang) })),
   };
 }
 

@@ -123,37 +123,54 @@ const LANGS = Object.keys(RULES) as Lang[];
 const OTHERS = LANGS.filter((l) => l !== SOURCE);
 // Every language's amount shape, one capture group per language (sourceNotation reads which one matched).
 const ANY_AMOUNT = LANGS.map((l) => amountShape(RULES[l])).join('|');
-const ISOLATE_RE = new RegExp(`⁦[^⁩]*⁩|${ANY_AMOUNT}`, 'g');
-// localizeNumbers: an amount already in a language's own notation (kept) | a source-notation amount | a source-notation
-// number (thousands dots and/or a decimal comma; a bare integer reads the same everywhere and only takes the digits).
-const NUMBER_RE = new RegExp(`(${OTHERS.map((l) => amountShape(RULES[l])).join('|')})|((?:[−+][ \\u00a0]?)?€[ \\u00a0]\\d(?:[\\d.,–]*\\d)?)|((?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+,\\d+)(?![\\d]|[.,]\\d))`, 'g');
+const ISOLATE_RE = new RegExp(`[⁦⁨][^⁩]*⁩|${ANY_AMOUNT}`, 'g');
+// Some digits are not numbers (review I2, ruling T4): they keep their notation and Latin digits. A run a translation wraps in
+// a first-strong isolate (FSI U+2068 … PDI U+2069, the text form of <bdi>) — the dictionary's translate="no", e.g. the Arabic
+// of "'Your order 12345'" (an LTR isolate, U+2066, is only bidi: a rule's "⁦$2⁩" time still takes the digits) — and
+// identifiers: an IBAN, digits after Latin letters (PSD2, in3, MT940, CAMT.053, a URL's), after "#" or "•" (an order number,
+// a masked account), and a dotted run that is not a source-notation number (a version, "0.8"; a dotted date). An English
+// ordinal or unit ("24th", "500g", "1,5L") starts with its digits and is a number. Data (a name the owner typed, a bank
+// line) never goes through the pass at all (src/i18n/index.ts trStored / trName).
+const KEEP_AS_WRITTEN = [
+  '\u2068[^\u2069]*\u2069',
+  '[A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?',
+  '[A-Za-z]+(?:[._/@:-][A-Za-z]+)*[._/@:-]?[0-9][A-Za-z0-9]*(?:[._/@:-][A-Za-z0-9]+)*',
+  '#[0-9]+', '•+[ \u00a0]?[0-9]+',
+  '(?![0-9]{1,3}(?:\\.[0-9]{3})+(?![0-9.]))[0-9]+(?:\\.[0-9]+)+',
+].join('|');
+// localizeNumbers: a run kept as written | an amount already in a language's own notation (only its digits) | a
+// source-notation amount | a source-notation number (thousands dots and/or a decimal comma) | a bare integer (reads the same
+// everywhere; only its digits).
+const NUMBER_RE = new RegExp(`(${KEEP_AS_WRITTEN})|(${OTHERS.map((l) => amountShape(RULES[l])).join('|')})|((?:[−+][ \\u00a0]?)?€[ \\u00a0]\\d(?:[\\d.,–]*\\d)?)|((?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+,\\d+)(?![\\d]|[.,]\\d))|([0-9]+)`, 'g');
 const SRC_INT = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)';
 const SRC_AMOUNT = new RegExp(`^([−+])?[ \\u00a0]?€[ \\u00a0]${SRC_INT}(?:,(\\d+))?(?:–${SRC_INT}(?:,(\\d+))?)?$`);
 
 // Arabic keeps every amount — number, currency word and sign — in one left-to-right isolate (LRI…PDI), so right-to-left
-// text never splits it or moves its sign ("من ⁦٤٨٠ يورو⁩"). An already-isolated run is kept whole, so a second pass is a
-// no-op; a bare space before an amount stays outside the isolate, and the isolate ends at the amount's last character.
+// text never splits it or moves its sign ("من ⁦٤٨٠ يورو⁩"). An already-isolated run (LRI, or a kept-as-written FSI run) is
+// kept whole, so a second pass is a no-op; a bare space before an amount stays outside the isolate, and the isolate ends at
+// the amount's last character.
 export function isolateAmountsAr(text: string): string {
-  return text.replace(ISOLATE_RE, (a) => (a.startsWith('⁦') ? a : `⁦${a}⁩`));
+  return text.replace(ISOLATE_RE, (a) => (a.startsWith('⁦') || a.startsWith('⁨') ? a : `⁦${a}⁩`));
 }
 
 // Source-notation numbers in a text → the language's notation and digits (+ Arabic's isolates). Dutch is the source
 // notation, so a Dutch text is returned as it is.
 export function localizeNumbers(text: string, lang: Lang, digits: Digits = RULES[lang].digits): string {
   if (lang === SOURCE) return text;
-  const shaped = text.replace(NUMBER_RE, (m: string, own: string | undefined, amount: string | undefined, plain: string | undefined, at: number, str: string) => {
-    if (own) return m;
-    if (/[\d.,]/.test(str[at - 1] ?? '')) return m; // the tail of a longer number ("1.12.345"), not a number of its own
+  if (!/[0-9]/.test(text)) return lang === 'ar' && /[٠-٩]/.test(text) ? isolateAmountsAr(text) : text; // nothing to reshape
+  const out = text.replace(NUMBER_RE, (m: string, keep: string | undefined, own: string | undefined, amount: string | undefined, plain: string | undefined, bare: string | undefined, at: number, str: string) => {
+    if (keep) return m;
+    // (the tail of a longer number, "1.12.345", is not a number of its own)
+    if (own || bare || /[\d.,]/.test(str[at - 1] ?? '')) return toDigits(m, digits);
     if (amount) {
       const a = SRC_AMOUNT.exec(amount);
-      if (!a) return m;
+      if (!a) return toDigits(m, digits);
       const num = layoutNumber(a[2].replace(/\./g, ''), a[3], lang) + (a[4] ? `–${layoutNumber(a[4].replace(/\./g, ''), a[5], lang)}` : '');
-      return layoutAmount(a[1] ?? '', num, lang);
+      return toDigits(layoutAmount(a[1] ?? '', num, lang), digits);
     }
     const [int, frac] = plain!.split(',');
-    return layoutNumber(int.replace(/\./g, ''), frac, lang);
+    return toDigits(layoutNumber(int.replace(/\./g, ''), frac, lang), digits);
   });
-  const out = toDigits(shaped, digits);
   return lang === 'ar' ? isolateAmountsAr(out) : out;
 }
 

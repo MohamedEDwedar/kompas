@@ -9,7 +9,7 @@ import { HeroNumber } from '../HeroNumber';
 import { formatCents } from '@/lib/money';
 import { useSession, type Digits } from '@/state/session';
 
-const ALM = '؜';
+const ALM = '\u061c';
 afterEach(() => act(() => { useSession.setState({ lang: 'en', digits: 'auto' }); }));
 
 // The text a Text node shows, in logical order, and the Text nodes under it.

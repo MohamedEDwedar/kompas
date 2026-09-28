@@ -45,34 +45,34 @@ export function tr(text: string, lang: Lang = useSession.getState().lang, digits
 }
 
 // A value from the database (a category or goal name, a merchant, a label the owner typed), not source copy. Stored
-// data from before English first, and whatever the owner typed in Dutch, is Dutch: a value that is a whole Dutch value
-// of the dictionary translates from that entry; any other value goes through tr() (English), and a run of words the
-// token pass leaves alone may still be a Dutch dictionary word ("Energie · Vattenfall" → "Energy · Vattenfall").
+// data from before English first, and whatever the owner typed in Dutch, is Dutch: a value that is a whole value of the
+// dictionary (English or Dutch) is dictionary text and translates from that entry; any other value is the owner's own and
+// is never reinterpreted (review I2): its words may be dictionary words ("Energie · Vattenfall" → "Energy · Vattenfall"),
+// but its numbers are shown exactly as typed — no separator swap, no digit swap ("Trip 1,500" stays "Trip 1,500"; read in
+// another notation it would be another number) — only its amounts isolated in Arabic.
 const NL_TO_ID = new Map<string, string>();
 for (const [id, v] of Object.entries(nl as Dict)) if (!NL_TO_ID.has(v)) NL_TO_ID.set(v, id);
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
+const dutchWords = (text: string, lang: Lang) => text.replace(WORD_RE, (w) => {
+  const wid = NL_TO_ID.get(w);
+  return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
+});
 export function trStored(value: string, lang: Lang = useSession.getState().lang): string {
   if (hasEntry(value)) return tr(value, lang);
   const id = NL_TO_ID.get(value);
   if (id) return t(id, lang);
-  const out = engine.translate(lang === 'en' ? value : sourceNotation(value), lang).replace(WORD_RE, (w) => {
-    const wid = NL_TO_ID.get(w);
-    return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
-  });
-  return localizeText(out, lang);
+  return isolateAmounts(dutchWords(engine.translate(value, lang), lang), lang);
 }
 
 // A name from the data (a merchant as the bank wrote it, a receipt line as the shop printed it, a product): a proper
 // name that may be, or contain, a Dutch dictionary value ("Huur · Woningstichting", "Banaan"), never an English word
-// to translate — the shop "Action" stays "Action". Only its Dutch reading is translated.
+// to translate — the shop "Action" stays "Action". Only its Dutch reading is translated; its numbers and identifiers (an
+// IBAN in a raw bank line) are shown as written (review I2).
 export function trName(value: string, lang: Lang = useSession.getState().lang): string {
   const id = NL_TO_ID.get(value);
   if (id) return t(id, lang);
   if (lang === 'nl') return value;
-  return localizeText(value.replace(WORD_RE, (w) => {
-    const wid = NL_TO_ID.get(w);
-    return wid && DICT[lang][wid] ? DICT[lang][wid] : w;
-  }), lang);
+  return isolateAmounts(dutchWords(value, lang), lang);
 }
 
 // The English source form of a stored value: an English value as it is, a whole Dutch dictionary value as its

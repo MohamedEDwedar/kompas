@@ -100,7 +100,7 @@ export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
       // Composed like useTransactions.ts's pending row (klarnaPlan over the next due day), not a literal.
       note: p.plan
         ? klarnaPlan(p.plan.parts, Math.round(p.amountCents / p.plan.parts), formatDay(nextMonthlyOccurrence(p.plan.dueDay, i.now), 'en'), i.lang)
-        : trStored(p.note, i.lang),
+        : tr(p.note, i.lang), // app-made English source text (liabilities.ts), not data
       chip: p.chip,
       route: p.route,
       assign: p.assign ?? null,

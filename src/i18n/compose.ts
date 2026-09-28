@@ -30,7 +30,7 @@ const named = (sentence: string, name: string, lang?: Lang) => {
 };
 // A proper name or a mail's own title goes into a sentence verbatim: the sentence is translated around the VALUE
 // placeholder and the value is put in afterwards, so the token pass never touches it ("Gemeente" stays).
-const verbatim = (sentence: string, value: string, lang: Lang = useSession.getState().lang) => isolateAmounts(tr(sentence, lang).replace('VALUE', () => value), lang);
+export const verbatim = (sentence: string, value: string, lang: Lang = useSession.getState().lang) => isolateAmounts(tr(sentence, lang).replace('VALUE', () => value), lang);
 
 export const toConfirm = (n: number, lang?: Lang) => tr(`${n} to confirm`, lang);
 export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`seen ${n}×, last ${lastDay}`, lang);

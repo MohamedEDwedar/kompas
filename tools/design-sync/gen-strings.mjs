@@ -23,9 +23,12 @@ const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar
 
 let stale = false;
 for (const [name, obj] of Object.entries(files)) {
-  // numbers.json's invisible marks (Arabic's no-break space and letter mark) are written as \u escapes, so a reader sees them.
+  // Invisible marks are written as \u escapes, so a reader sees them: numbers.json's (Arabic's no-break space and letter mark)
+  // and, in every file, the bidi isolates (LRI U+2066 and PDI U+2069 around a time or an amount; FSI U+2068 … PDI around a run a
+  // translation keeps as written, the dictionary's translate="no").
   const json = JSON.stringify(obj, null, 2) + '\n';
-  const content = name === 'numbers.json' ? json.replace(/[\u00a0\u061c]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) : json;
+  const esc = (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0');
+  const content = (name === 'numbers.json' ? json.replace(/[\u00a0\u061c]/g, esc) : json).replace(/[\u2066\u2068\u2069]/g, esc);
   const file = path.join(outDir, name);
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   if (check) { if (current !== content) { console.error(`stale: i18n/${name}`); stale = true; } }
