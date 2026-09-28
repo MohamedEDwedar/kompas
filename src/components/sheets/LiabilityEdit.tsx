@@ -8,12 +8,13 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { t } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useSetBalance } from '@/hooks/useLiabilityWrites';
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
+import { parseDayOfMonth } from '@/lib/parseDay';
 import { tr } from '@/i18n';
 
 // prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
@@ -42,39 +43,39 @@ export function LiabilityEdit({ liabilityId, label, currentBalanceCents, instalm
 
   async function onSave() {
     closeSheet();
-    if (!real) return showToast(t('opgeslagen', lang));
-    const d = parseInt(day, 10);
+    if (!real) return showToast(t('saved', lang));
+    const d = parseDayOfMonth(day); // any digits ("5", "٥", "the 5th"): src/lib/parseDay.ts
     try {
-      await save.mutateAsync({ liabilityId: liabilityId!, cents: outstandingCents ?? 0, instalmentCents, dueDay: d >= 1 && d <= 31 ? d : null });
-      toast(t('opgeslagen', lang));
+      await save.mutateAsync({ liabilityId: liabilityId!, cents: outstandingCents ?? 0, instalmentCents, dueDay: d });
+      toast(t('saved', lang));
     } catch (e) {
       log.error('liability.save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
-      <Txt style="title">{demo ? t('klarna', lang) : real ? tr(label ?? '', lang) : t('openstaand', lang)}</Txt>
+      <Txt style="title">{demo ? t('klarna', lang) : real ? trStored(label ?? '', lang) : t('outstanding', lang)}</Txt>
       {(demo || (real && firstPaymentDate)) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-          {demo ? t('eerste-betaling-gezien-op-5-aug-wat-staat-er-nog', lang) : tr(`Eerste betaling gezien op ${formatDay(firstPaymentDate!, 'nl')}. Wat staat er nog open?`, lang)}
+          {demo ? t('first-payment-seen-on-5-aug-what-is-still-outsta', lang) : tr(`First payment seen on ${formatDay(firstPaymentDate!, 'en')}. What is still outstanding?`, lang)}
         </Txt>
       )}
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('openstaand-saldo', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('outstanding-balance', lang)}</Txt>
         <AmountInput valueCents={outstandingCents} onChange={setOutstandingCents} />
       </View>
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('termijn', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('instalment', lang)}</Txt>
         <AmountInput valueCents={instalmentCents} onChange={setInstalmentCents} />
       </View>
-      <TextField label={t('dag-van-de-maand', lang)} value={day} onChangeText={setDay} />
+      <TextField label={t('day-of-the-month', lang)} value={day} onChangeText={setDay} />
       {demo && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, marginTop: 8 }}>
-          <Txt>{t('bronnen', lang)}</Txt>
+          <Txt>{t('sources', lang)}</Txt>
           <Txt style="meta" color={color['ink-2']}>{t('bank-e-mail', lang)}</Txt>
         </View>
       )}

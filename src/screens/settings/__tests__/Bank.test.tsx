@@ -36,8 +36,8 @@ test('lists demo-abnamro accounts in order with their kind chip and account line
 
   expect(getByText('current')).toBeTruthy();
   expect(getByText('savings')).toBeTruthy();
-  expect(getByText('NL•• •••• 1234 · updated 14:02 · € 1.812,40')).toBeTruthy();
-  expect(getByText('NL•• •••• 5678 · updated 14:02 · € 960,00 · target Buffer')).toBeTruthy();
+  expect(getByText('NL•• •••• 1234 · updated 14:02 · €1,812.40')).toBeTruthy();
+  expect(getByText('NL•• •••• 5678 · updated 14:02 · €960.00 · target Buffer')).toBeTruthy();
 });
 
 test("the local 'Count' toggle starts from each account's inBudget", async () => {

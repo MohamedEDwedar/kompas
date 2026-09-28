@@ -31,7 +31,7 @@ const BANK_REQUESTS_PER_DAY = 4;
 function jobLabel(job: string, lang: Lang): string {
   switch (job.split(':')[0]) {
     case 'bank': return t('bank', lang);
-    case 'camt': return t('importeren', lang);
+    case 'camt': return t('import', lang);
     case 'mail': return t('e-mail-2', lang);
     case 'lidl': return 'Lidl Plus';
     case 'ah': return 'Albert Heijn';
@@ -48,10 +48,10 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
   return {
     requestsToday: bankRequestsToday(bankToday, BANK_REQUESTS_PER_DAY, lang),
     runs: runs.filter(listed).slice(0, 10).map((r) => {
-      const time = formatTime(r.startedAt);
+      const time = formatTime(r.startedAt, lang);
       const error = r.status === 'error';
       // An error message is a technical log text (never translated, like the log lines themselves).
-      return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('fout', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
+      return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('error', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
     }),
   };
 }
@@ -85,14 +85,14 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
 // Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). The kind is the
 // alert kind as stored (a technical id, like the log lines); the time is the Amsterdam day and hour.
 export interface NotificationDiagnostics { permission: string; scheduled: number; next: { kind: string; at: string }[] }
-const PERMISSION = { granted: 'toegestaan', denied: 'geweigerd', undetermined: 'nog-niet-gevraagd' } as const;
+const PERMISSION = { granted: 'allowed', denied: 'denied', undetermined: 'not-asked-yet' } as const;
 export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAdapter, 'list' | 'permissionState'>, lang: Lang): Promise<NotificationDiagnostics> {
   const [list, permission] = await Promise.all([adapter.list(), adapter.permissionState()]);
   const next = list.filter((n) => n.fireAt).sort((a, b) => a.fireAt!.getTime() - b.fireAt!.getTime()).slice(0, 5);
   return {
     permission: t(PERMISSION[permission], lang),
     scheduled: list.length,
-    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString())}` })),
+    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
   };
 }
 
@@ -102,10 +102,10 @@ export function useNotificationDiagnostics(): NotificationDiagnostics | undefine
   return useQuery({ queryKey: ['diagnostics-notifications', lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
 }
 
-// Phase 9 (F30): Diagnose → "Achtergrond bijwerken", real data only (hidden in the prototype's demo frame).
+// Phase 9 (F30): Diagnostics → "Background updates", real data only (hidden in the prototype's demo frame).
 export function backgroundLastRun(iso: string | null, lang: Lang): string {
-  if (!iso) return t('laatste-achtergrondrun-nog-niet', lang);
-  return tr(`Laatste achtergrondrun: ${formatDay(amsterdamDay(new Date(iso)), 'nl')} ${formatTime(iso)}`, lang);
+  if (!iso) return t('last-background-run-not-yet', lang);
+  return tr(`Last background run: ${formatDay(amsterdamDay(new Date(iso)), 'en')} ${formatTime(iso, lang)}`, lang);
 }
 export interface BackgroundSyncModel { enabled: boolean; available: boolean; lastRun: string }
 export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; setEnabled: (on: boolean) => void } {
@@ -167,12 +167,12 @@ export function useLogLines(filter: LogFilter): { text: string; error: boolean }
 // Diagnose / Logboek → "Exporteer logboek": the demo toasts like the prototype; the phone shares the log
 // file (src/lib/logStore.ts), or says there is nothing yet.
 export async function exportLogToast(demo: boolean, lang: Lang, showToast: (text: string) => void): Promise<void> {
-  if (demo) return showToast(t('logboek-ge-xporteerd', lang));
+  if (demo) return showToast(t('log-exported', lang));
   try {
-    showToast(t((await exportLog()) ? 'logboek-ge-xporteerd' : 'nog-niets', lang));
+    showToast(t((await exportLog()) ? 'log-exported' : 'nothing-yet', lang));
   } catch (e) {
     log.error('log.export failed', e);
-    showToast(t('nog-niets', lang));
+    showToast(t('nothing-yet', lang));
   }
 }
 

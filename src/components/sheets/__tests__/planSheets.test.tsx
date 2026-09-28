@@ -56,7 +56,7 @@ test('IncomeEdit without an amount asks for one and stores nothing', async () =>
 test('ProvisionEdit saves the yearly amount; the monthly set-aside follows live', async () => {
   const edit = { id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01' };
   const { getByText } = await renderSheet(<ProvisionEdit edit={edit} />);
-  expect(getByText('€ 33,33')).toBeTruthy();
+  expect(getByText('€33.33')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveProvision).toHaveBeenCalledWith({ id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01', kind: 'kosten' });
 });
@@ -64,7 +64,7 @@ test('ProvisionEdit saves the yearly amount; the monthly set-aside follows live'
 test('GoalEdit saves target, per month and a "juni 2027" deadline as a date', async () => {
   const edit = { id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 };
   const { getByText, getByDisplayValue, getByTestId } = await renderSheet(<GoalEdit edit={edit} />);
-  await fireEvent.changeText(getByDisplayValue('1550,00'), '2000');
+  await fireEvent.changeText(getByDisplayValue('1550.00'), '2000');
   await fireEvent.changeText(getByTestId('goal-deadline-input'), 'juni 2027');
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveGoal).toHaveBeenCalledWith({ id: 9, label: 'Buffer', targetCents: 200000, monthlyContributionCents: 24500, deadline: '2027-06-01', manualBalanceCents: 0 });
@@ -104,7 +104,7 @@ test('IncomeEdit: a yearly income has a month; other frequencies do not show it'
 test('BudgetEdit shows the Nibud and median line and saves the new limit for that category', async () => {
   const { getByText, getByDisplayValue } = await renderSheet(<BudgetEdit categoryId={2} label="Eating out" referenceCents={6000} medianCents={11000} limitCents={9000} />);
   expect(getByText('Eating out')).toBeTruthy();
-  expect(getByText('Nibud € 60 · your median € 110')).toBeTruthy();
+  expect(getByText('Nibud €60 · your median €110')).toBeTruthy();
   await act(async () => { fireEvent.changeText(getByDisplayValue('90'), '100'); });
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSetLimit).toHaveBeenCalledWith({ categoryId: 2, limitCents: 10000 });
@@ -113,7 +113,7 @@ test('BudgetEdit shows the Nibud and median line and saves the new limit for tha
 
 test('BudgetEdit without a Nibud amount shows a dash, and an empty limit is refused', async () => {
   const { getByText, getByDisplayValue } = await renderSheet(<BudgetEdit categoryId={3} label="Delivery" referenceCents={null} medianCents={5800} limitCents={6000} />);
-  expect(getByText('Nibud — · your median € 58')).toBeTruthy();
+  expect(getByText('Nibud — · your median €58')).toBeTruthy();
   await act(async () => { fireEvent.changeText(getByDisplayValue('60'), ''); });
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSetLimit).not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ test('NibudProfile starts on the stored profile and saves household and income b
   const { getByText } = await renderSheet(<NibudProfile household="single" band="2000-2750" />);
   expect(getByText('Nibud profile')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Couple')); });
-  await act(async () => { fireEvent.press(getByText('€ 2.750–3.500')); });
+  await act(async () => { fireEvent.press(getByText('€2,750–3,500')); });
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveProfile).toHaveBeenCalledWith({ household: 'couple', band: '2750-3500' });
 });

@@ -31,7 +31,7 @@ test('buildPlanProposal: the generator\'s rows with their labels, totals, the te
   const p = proposePlan(inputs);
   const m = buildPlanProposal(p, { boodschappen: 'Boodschappen', uiteten: 'Uit eten', kleding: 'Kleding' }, 'en');
   expect(m.rows.map((r) => [r.label, r.current, r.proposed, r.delta.text])).toEqual(p.rows.map((r) => [expect.any(String), expect.any(String), expect.any(String), expect.any(String)]));
-  expect(m.rows[1]).toEqual({ key: 'uiteten', label: 'Eating out', current: '€ 90', proposed: `€ ${p.rows[1].proposedCents / 100}`, delta: { text: expect.stringMatching(/^[+−] € \d+$/), tone: 'tight' } });
+  expect(m.rows[1]).toEqual({ key: 'uiteten', label: 'Eating out', current: '€90', proposed: `€${p.rows[1].proposedCents / 100}`, delta: { text: expect.stringMatching(/^[+−]€\d+$/), tone: 'tight' } });
   expect(m.narration).toBe(proposalTemplate(p.explanation, 'en'));
   expect(m.changes).toEqual(p.rows.filter((r) => r.deltaCents !== 0).map((r) => ({ key: r.key, limitCents: r.proposedCents })));
   expect(m.explanation).toEqual(p.explanation);

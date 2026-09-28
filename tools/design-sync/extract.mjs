@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { assignIds, stripMarker } from './ids.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const P = n => fs.readFileSync(path.join(root, 'prototype/parts', n), 'utf8');
@@ -46,44 +47,26 @@ fs.writeFileSync(path.join(out, 'tokens.json'), JSON.stringify(tokens, null, 2) 
 const slice = (src, start, end) => { const i = src.indexOf(start); if (i < 0) throw new Error('missing ' + start); const j = src.indexOf(end, i); return src.slice(i, j + end.length); };
 const js = [
   slice(P('8-ar.html'), 'const AR = {', '\n};'), slice(P('8-ar.html'), 'const AR_CATS = {', '};'), slice(P('8-ar.html'), 'const AR_MONTHS = {', '};'), slice(P('8-ar.html'), 'const AR_RULES = [', '\n];'),
-  slice(P('9-i18n.html'), 'const EN = {', '\n};'), slice(P('9-i18n.html'), 'const CATS = {', '};'), slice(P('9-i18n.html'), 'const MONTHS = {', '};'), slice(P('9-i18n.html'), 'const RULES = [', '\n];'),
-  slice(P('10-extra-i18n.html'), 'Object.assign(EN, {', '\n});'), slice(P('10-extra-i18n.html'), 'RULES.push(', ');'), slice(P('10-extra-i18n.html'), 'Object.assign(AR, {', '\n});'), slice(P('10-extra-i18n.html'), 'AR_RULES.push(', ');'),
+  slice(P('9-i18n.html'), 'const NL = {', '\n};'), slice(P('9-i18n.html'), 'const NL_CATS = {', '};'), slice(P('9-i18n.html'), 'const NL_MONTHS = {', '};'), slice(P('9-i18n.html'), 'const NUMBER_FORMATS = {', '\n};'), slice(P('9-i18n.html'), 'const RULES = [', '\n];'),
+  slice(P('10-extra-i18n.html'), 'Object.assign(NL, {', '\n});'), slice(P('10-extra-i18n.html'), 'RULES.push(', ');'), slice(P('10-extra-i18n.html'), 'Object.assign(AR, {', '\n});'), slice(P('10-extra-i18n.html'), 'AR_RULES.push(', ');'),
 ].join('\n');
-const ctx = {}; vm.createContext(ctx); vm.runInContext(js + '\nthis.EN = EN; this.AR = AR; this.RULES = RULES; this.AR_RULES = AR_RULES; this.MONTHS = MONTHS; this.AR_MONTHS = AR_MONTHS;', ctx);
-const slug = s => s.toLowerCase().replace(/€/g, 'eur').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'str';
+const ctx = {}; vm.createContext(ctx); vm.runInContext(js + '\nthis.NL = NL; this.AR = AR; this.RULES = RULES; this.AR_RULES = AR_RULES; this.NL_MONTHS = NL_MONTHS; this.AR_MONTHS = AR_MONTHS; this.NUMBER_FORMATS = NUMBER_FORMATS;', ctx);
+// English is the source (English first, 27 Sep 2026): the prototype's copy is English, NL and AR are keyed by it.
+// NL ∪ AR in dictionary order; a key "<English>@2" is a second Dutch/Arabic translation of the same English (the
+// English-first collision rule) and shows as its English without the marker.
+//
+// Ids (tools/design-sync/ids.mjs): the slug of the English, plus "-2" for a key "<English>@2". Two different keys
+// that slug the same ("e-mail" / "E-mail") keep separate ids: the later one in dictionary order gets the next free
+// "-n" suffix (the review fix-round-1 rule of task 3: a suffix is checked against the ids already given, so no
+// string is ever silently overwritten). src/i18n/__tests__/i18n.test.ts pins the "e-mail" / "E-mail" pair.
+const keys = [...new Set([...Object.keys(ctx.NL), ...Object.keys(ctx.AR)])];
+const ids = assignIds(keys);
 const strings = {};
-// EN ∪ AR: a string the prototype leaves untranslated in English (Plan, Inbox, Chat, …) still needs its
-// Arabic entry; en is null for those so the app falls back to the Dutch value / the token rules.
-//
-// review fix-round-1 (task-3): dedup used to keep a counter PER BASE SLUG ("e-mail" -> 1, 2, 3, ...) and
-// append it blindly — but two DIFFERENT source strings can independently slug to the same counter-shaped
-// id ("E-mail" collides case-insensitively with "e-mail" and gets bumped to "e-mail-2"; "E-mail · 2"
-// slugs to "e-mail-2" on its OWN, naturally, with no collision recorded against it) and silently
-// overwrote the same `strings[id]` key — "E-mail" (matching the prototype's hub row exactly, incl. its
-// correct AR translation) was lost entirely, which is why the hub row fell back to the unrelated
-// lowercase "e-mail" id. Checking against the actual `strings` object being built (not a separate
-// per-base counter) guarantees every distinct NL source string keeps its own id — no silent overwrite,
-// regardless of processing order or what any other string's natural slug happens to be.
-//
-// The counter suffix itself ("-2", "-3", ...) is still assigned in ENCOUNTER order (which source string
-// the dict literal happens to declare first), same as it always has been — this file has 7 pre-existing
-// pure-case collisions like this one (inkomen/Inkomen, totaal/Totaal, per-kwartaal/Per kwartaal, anders/
-// Anders, kant-en-klaar/Kant-en-klaar, huishouden/Huishouden, e-mail/E-mail): checked, and which variant
-// currently holds the bare id is NOT consistent (sometimes the capitalised form won it, sometimes the
-// lowercase one) — a "sort case variants alphabetically" rule would be genuinely deterministic, but it
-// would silently reassign 4 of those 7 (inkomen, totaal, per-kwartaal, anders) to ids other screens
-// already read, well outside this task's scope. Encounter-order suffixing is exactly as stable as it's
-// always been for those 7 — not a new category of fragility — and src/i18n/__tests__/i18n.test.ts pins
-// the one pair this task actually needs ('e-mail' / 'e-mail-2') so a future prototype edit that reorders
-// them fails a test immediately instead of silently drifting.
-for (const nl of [...new Set([...Object.keys(ctx.EN), ...Object.keys(ctx.AR)])]) {
-  let id = slug(nl);
-  if (strings[id] && strings[id].nl !== nl) { let n = 2; while (strings[id + '-' + n]) n++; id += '-' + n; }
-  strings[id] = { nl, en: ctx.EN[nl] === undefined ? null : ctx.EN[nl], ar: ctx.AR[nl] === undefined ? null : ctx.AR[nl] };
-}
-const patterns = ctx.RULES.map((r, i) => ({ source: r[0].toString(), en: typeof r[1] === 'string' ? r[1] : '(function)', ar: ctx.AR_RULES[i] ? (typeof ctx.AR_RULES[i][1] === 'string' ? ctx.AR_RULES[i][1] : '(function)') : null }));
+for (const k of keys) strings[ids.get(k)] = { en: stripMarker(k), nl: ctx.NL[k] === undefined ? null : ctx.NL[k], ar: ctx.AR[k] === undefined ? null : ctx.AR[k] };
+const patterns = ctx.RULES.map((r, i) => ({ source: r[0].toString(), nl: typeof r[1] === 'string' ? r[1] : '(function)', ar: ctx.AR_RULES[i] ? (typeof ctx.AR_RULES[i][1] === 'string' ? ctx.AR_RULES[i][1] : '(function)') : null }));
+const missingNl = Object.values(strings).filter(v => v.nl === null).length;
 const missingAr = Object.values(strings).filter(v => v.ar === null).length;
-fs.writeFileSync(path.join(out, 'strings.json'), JSON.stringify({ generated, source: 'prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html', note: 'Keys are stable slugs of the Dutch source string. Numbers and dates keep Dutch formatting in every language; Arabic wraps amounts in LRI/PDI isolates at render time.', count: Object.keys(strings).length, missingAr, strings, patterns, months: { en: ctx.MONTHS, ar: ctx.AR_MONTHS } }, null, 2) + '\n');
+fs.writeFileSync(path.join(out, 'strings.json'), JSON.stringify({ generated, source: 'prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html', note: 'English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets "-2"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch\'s own, € 1.234,56); `numbers` holds each language\'s own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype\'s t() and the app\'s formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.', count: Object.keys(strings).length, missingNl, missingAr, strings, patterns, months: { nl: ctx.NL_MONTHS, ar: ctx.AR_MONTHS }, numbers: JSON.parse(JSON.stringify(ctx.NUMBER_FORMATS)) }, null, 2) + '\n');
 
 // ---------- screens manifest from 7-js + 7b ----------
 const s7 = slice(P('7-js.html'), 'const SCREENS = [', '\n];');
@@ -95,5 +78,5 @@ const dialogs = [...P('5b-extra-sheets.html').matchAll(/id="(dlg-[\w-]+)"/g)].ma
 const manifest = { generated, size: { width: 412, height: 915 }, languages: ['en', 'nl', 'ar'], screens: c2.SCREENS.flatMap(g => g[1].map(s => ({ id: s[0], label: s[1], group: g[0], component: comps[s[0]] || null, files: { en: `reference/en/${s[0]}.png`, nl: `reference/nl/${s[0]}.png`, ar: `reference/ar/${s[0]}.png` } }))), sheets, dialogs, dark: ['today', 'plan', 'insights', 'transactions', 'settings'].map(id => `reference/en-dark/${id}.png`) };
 fs.writeFileSync(path.join(out, 'screens.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`tokens: ${Object.keys(tokens.color).length} colours, ${Object.keys(tokens.category).length} categories, ${Object.keys(tokens.space).length + Object.keys(tokens.radius).length + Object.keys(tokens.size).length} dimensions, ${Object.keys(tokens.text).length} text, ${Object.keys(tokens.effect).length} effects`);
-console.log(`strings: ${Object.keys(strings).length} (${missingAr} without Arabic), patterns: ${patterns.length}`);
+console.log(`strings: ${Object.keys(strings).length} (${missingNl} without Dutch, ${missingAr} without Arabic), patterns: ${patterns.length}`);
 console.log(`screens: ${manifest.screens.length}, sheets: ${sheets.length}, dialogs: ${dialogs.length}`);

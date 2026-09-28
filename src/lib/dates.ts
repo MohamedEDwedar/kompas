@@ -1,51 +1,63 @@
-import { tr } from '@/i18n';
-import type { Lang } from '@/state/session';
+import { t, tr } from '@/i18n';
+import type { Lang, Digits } from '@/state/session';
+import { toDigits } from './format';
+import { currentDigits } from './money';
 export { toIso, addDays } from './dateMath';
 import { toIso, addDays } from './dateMath';
-const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
-// The raw "D mon" Dutch fragment, split out of formatDay so a caller composing a bigger Dutch sentence
-// around a date (Task 10's cycleRange, e.g. "24 aug – 23 sep") can tr() the whole composed string once
-// instead of pre-translating each side (which would double-translate — tr() only matches Dutch source).
+// English is the source language (English first): a day label is built in English and tr() translates it.
+export const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+// The full month names, the English source of i18n's month-name entries ("May" → "mei").
+export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+// The raw English "D Mon" fragment, split out of formatDay so a caller composing a bigger sentence around a
+// date (Task 10's cycleRange, e.g. "24 Aug – 23 Sep") can tr() the whole composed string once instead of
+// pre-translating each side (which would double-translate — tr() only matches English source).
 export function rawDayMonth(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${NL_MONTHS[m - 1]}`;
+  return `${d} ${MONTH_ABBR[m - 1]}`;
 }
-// The raw Dutch "mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
-// rawMonthYear('2026-09-23') = "sep '26", rawMonthYear('2026-09-23', 11) = "okt '25"); tr() translates it
-// through the month-year rule in src/i18n/index.ts.
+// The raw English "Mon 'yy" of the month `monthsBack` months before the one `iso` falls in (e.g.
+// rawMonthYear('2026-09-23') = "Sep '26", rawMonthYear('2026-09-23', 11) = "Oct '25"); tr() translates it
+// through the month-year token pass in src/i18n/engine.ts.
 export function rawMonthYear(iso: string, monthsBack = 0): string {
   const [y, m] = iso.split('-').map(Number);
   const idx = y * 12 + (m - 1) - monthsBack;
-  return `${NL_MONTHS[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
+  return `${MONTH_ABBR[idx % 12]} '${String(Math.floor(idx / 12) % 100).padStart(2, '0')}`;
 }
-export function formatDay(iso: string, lang: Lang): string {
-  return tr(rawDayMonth(iso), lang);
+// A day in the language's own words and digits: "24 Sep" / "24 sep" / "٢٤ سبتمبر" (year: "24 Sep 2026" /
+// "24 sep 2026" / "٢٤ سبتمبر ٢٠٢٦"). formatDay(iso, 'en') is also the English source label a composer puts in its sentence.
+export function formatDay(iso: string, lang: Lang, o: { year?: boolean; digits?: Digits } = {}): string {
+  return tr(o.year ? `${rawDayMonth(iso)} ${iso.slice(0, 4)}` : rawDayMonth(iso), lang, o.digits);
 }
-// ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html:37 "ma 12 sep" — a weekday
+// A month's full name in the language ("June" / "juni" / "يونيو"), month 1–12.
+const MONTH_IDS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'] as const;
+export function monthName(month: number, lang: Lang): string {
+  return t(MONTH_IDS[month - 1], lang);
+}
+// ReceiptReview's merchant-row date (prototype/parts/3-scan-plan.html "Mon 12 Sep" — a weekday
 // abbreviation the other date labels above never show). This can't compute the weekday from the ISO
 // date the way formatDay computes day/month: the demo's fictional 2026 calendar doesn't track real
 // weekday math (12 Sep 2026 is actually a Saturday, not the "ma"/Monday the prototype hand-picked), so
 // a real getDay() would just show a different, equally wrong, weekday. It only knows the demo's own
-// hand-picked days (a literal dictionary id, i18n/nl.json's "ma-12-sep") and falls back to a plain
+// hand-picked days (a dictionary entry, "Mon 12 Sep") and falls back to a plain
 // formatDay (no weekday, but a correct day/month) for anything else.
-const KNOWN_WEEKDAYS: Record<string, string> = { '2026-09-12': 'ma' };
-export function formatDayWithWeekday(iso: string, lang: Lang): string {
+const KNOWN_WEEKDAYS: Record<string, string> = { '2026-09-12': 'Mon' };
+export function formatDayWithWeekday(iso: string, lang: Lang, digits?: Digits): string {
   const wd = KNOWN_WEEKDAYS[iso];
-  if (!wd) return formatDay(iso, lang);
+  if (!wd) return formatDay(iso, lang, { digits });
   const [, m, d] = iso.split('-').map(Number);
-  return tr(`${wd} ${d} ${NL_MONTHS[m - 1]}`, lang);
+  return tr(`${wd} ${d} ${MONTH_ABBR[m - 1]}`, lang, digits);
 }
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.
 export function relativeDay(iso: string, now: Date, lang: Lang, today: string = toIso(now)): string {
-  if (iso === today) return tr('vandaag', lang);
-  if (iso === addDays(today, -1)) return tr('gisteren', lang);
+  if (iso === today) return tr('today', lang);
+  if (iso === addDays(today, -1)) return tr('yesterday', lang);
   return formatDay(iso, lang);
 }
-// Amounts, dates and times never mirror per language (AGENTS.md §3); "14:02" is the same in all three, so
-// this needs no tr() — it fixes the IANA zone (ruling H, docs/DECISIONS.md) rather than the runtime's own.
-export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' }).format(new Date(iso));
+// "14:02" in the language's digits ("١٤:٠٢" in Arabic unless Latin is chosen), the Europe/Amsterdam wall-clock time
+// (ruling H, docs/DECISIONS.md) rather than the runtime's own zone. Times never mirror (AGENTS.md §3).
+export function formatTime(iso: string, lang: Lang, digits?: Digits): string {
+  return toDigits(amsterdamStamp(new Date(iso)).slice(11, 16), digits ?? currentDigits(lang));
 }
 // The Europe/Amsterdam calendar day ('YYYY-MM-DD') of an instant — the same zone formatTime shows
 // the time in, so "is this today" and the clock time it prints can never disagree.

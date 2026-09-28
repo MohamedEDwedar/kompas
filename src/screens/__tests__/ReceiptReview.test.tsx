@@ -70,12 +70,12 @@ test('shows the merchant, total, linked line and every one of the 11 rows', asyn
   expect(getByTestId('screen-scan-review')).toBeTruthy();
   expect(getByText('Lidl, Veghel')).toBeTruthy();
   expect(getByText('Mon 12 Sep')).toBeTruthy();
-  expect(getAllByText('€ 34,18').length).toBeGreaterThan(0);
+  expect(getAllByText('€34.18').length).toBeGreaterThan(0);
   expect(getByText('total')).toBeTruthy();
-  expect(getByText('Linked to: Lidl € 34,18 yesterday')).toBeTruthy();
+  expect(getByText('Linked to: Lidl €34.18 yesterday')).toBeTruthy();
   expect(getByText('Chicken fillet 600g')).toBeTruthy();
-  expect(getByText('− € 0,50')).toBeTruthy();
-  expect(getByText('Item sum € 34,18 ✓')).toBeTruthy();
+  expect(getByText('−€0.50')).toBeTruthy();
+  expect(getByText('Item sum €34.18 ✓')).toBeTruthy();
 });
 
 test('pressing an item row opens the ItemEdit sheet seeded with that row', async () => {
@@ -89,7 +89,7 @@ test('pressing an item row opens the ItemEdit sheet seeded with that row', async
 test('a mismatched sum shows the tight variant with the correction hint', async () => {
   const items = [{ name: 'Komkommer', qty: 1, kind: 'fresh', priceCents: 99, discount: false }];
   const { getByText } = await renderScreen({ items, totalCents: 149 });
-  expect(getByText('Sum € 0,99 ≠ total € 1,49')).toBeTruthy();
+  expect(getByText('Sum €0.99 ≠ total €1.49')).toBeTruthy();
   expect(getByText('· tap an item to correct')).toBeTruthy();
 });
 
@@ -99,7 +99,7 @@ test('Add item toasts; Confirm navigates home and toasts the saved-and-linked me
   expect(useOverlay.getState().toast?.text).toBe('Item added');
   await fireEvent.press(getByText('Confirm'));
   expect(mockPush).toHaveBeenCalledWith('/');
-  expect(useOverlay.getState().toast?.text).toBe('Receipt saved, linked to Lidl € 34,18');
+  expect(useOverlay.getState().toast?.text).toBe('Receipt saved, linked to Lidl €34.18');
 });
 
 test('Back goes back', async () => {
@@ -125,7 +125,7 @@ test('outside demo: Confirm stores the receipt, goes home and toasts the link', 
   await fireEvent.press(getByText('Confirm'));
   expect(mockConfirm).toHaveBeenCalledWith(1);
   expect(mockPush).toHaveBeenCalledWith('/');
-  expect(useOverlay.getState().toast?.text).toBe('Receipt saved, linked to Lidl € 34,18');
+  expect(useOverlay.getState().toast?.text).toBe('Receipt saved, linked to Lidl €34.18');
 });
 
 test('outside demo: an unlinked receipt toasts "Receipt saved"', async () => {

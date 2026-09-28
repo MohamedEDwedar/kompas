@@ -46,7 +46,7 @@ export function PlanFixed() {
     <View testID="screen-plan-fixed" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('vaste-lasten', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.summary}</Txt>
 
         {model.groups.map((g) => (

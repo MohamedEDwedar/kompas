@@ -19,9 +19,9 @@ export function Hub() {
 
   return (
     <View testID="screen-settings" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('instellingen', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('settings', lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           <List card>
             {rows.map((row) => (

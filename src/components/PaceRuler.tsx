@@ -4,12 +4,14 @@ import { Txt } from './primitives/Txt';
 import { MoneyText } from './MoneyText';
 import { Press } from './primitives/Pressable';
 import { useTheme, categoryColor, statusColor, tint } from '@/lib/theme';
-import { tr } from '@/i18n';
+import { tr, trStored } from '@/i18n';
 import { rulerLabel } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, elapsed, compact, onPress }: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over'; elapsed: number; compact?: boolean; onPress?: () => void }) {
   const { color } = useTheme();
+  const lang = useSession((s) => s.lang);
   const cat = categoryColor(categoryKey);
   const pct = status === 'over' ? 100 : Math.min(100, (spentCents / limitCents) * 100);
   const fill = status === 'fine' ? cat : statusColor(status).fg;
@@ -23,7 +25,7 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
         {!compact && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: cat }} />
-            <Txt weight="500">{tr(label)}</Txt>
+            <Txt weight="500">{trStored(label)}</Txt>
           </View>
         )}
         {/* prototype/parts/7-js.html:88 renders spent, "van X" and the over-badge as one plain text
@@ -33,10 +35,10 @@ export function PaceRuler({ categoryKey, label, spentCents, limitCents, status, 
             pinned the whole cluster to the wrong (LTR) reading order in Arabic. */}
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MoneyText cents={spentCents} size="meta" whole color={color.ink} />
-          <Txt style="meta" color={color['ink-2']}>{` ${tr(`van ${formatCents(limitCents, { whole: true })}`)}`}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{` ${tr(`of ${formatCents(limitCents, { lang, whole: true })}`)}`}</Txt>
           {status === 'over' && (
             <View testID="ruler-over" style={{ marginStart: 6, backgroundColor: statusColor('over').bg, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 }}>
-              <Txt style="small" weight="600" color={statusColor('over').fg} textStyle={{ fontSize: 13, lineHeight: 18 }}>{`+ ${formatCents(spentCents - limitCents, { whole: true })}`}</Txt>
+              <Txt style="small" weight="600" color={statusColor('over').fg} textStyle={{ fontSize: 13, lineHeight: 18 }}>{formatCents(spentCents - limitCents, { lang, sign: 'plus', whole: true })}</Txt>
             </View>
           )}
         </View>

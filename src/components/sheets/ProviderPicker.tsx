@@ -28,7 +28,7 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
   const { closeSheet, openSheet, showToast } = useOverlay();
   // Only the task labels and the provider presets (config/providers.json) are read here — neither is demo data.
   const { tasks, providers } = aiSettingsModel(lang);
-  const title = task === 'default' ? t('slimme-assistent', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('slimme-assistent', lang);
+  const title = task === 'default' ? t('smart-assistant', lang) : tasks.find((tk) => tk.key === task)?.label ?? t('smart-assistant', lang);
 
   // Outside demo the sheet opens on the saved choice, if any (the snapshot the AI screen loaded).
   const snap = useSettingsSnapshot();
@@ -63,25 +63,25 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
   // provider's model list and only then kept in SecureStore; an empty model then takes the recommended one.
   // A rejected key or an unreachable provider keeps the sheet open with the inline `over` line.
   async function save() {
-    if (demo) { closeSheet(); return showToast(t('opgeslagen', lang)); }
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     // Only a usable config is stored (review I2): a model (or a key to find one with), and for "Anders" a base URL.
     const url = provider.id === 'custom' ? baseUrl.trim() : provider.base_url;
     const key = apiKey.trim() || undefined;
-    const next = { model: model.trim() || key ? undefined : t('vul-een-model-in', lang), baseUrl: url ? undefined : t('vul-een-basis-url-in', lang) };
+    const next = { model: model.trim() || key ? undefined : t('enter-a-model', lang), baseUrl: url ? undefined : t('enter-a-base-url', lang) };
     setErrors(next);
     if (next.model || next.baseUrl) return;
     try {
       const r = await ai.saveProvider({ task, providerId: provider.id, baseUrl: url, model: model.trim(), apiKey: key });
       if ('error' in r) {
-        setErrors({ key: t(r.error === 'auth' ? 'sleutel-niet-geaccepteerd' : 'aanbieder-niet-bereikbaar', lang) });
+        setErrors({ key: t(r.error === 'auth' ? 'key-not-accepted' : 'provider-not-reachable', lang) });
         return;
       }
       closeSheet();
-      showToast(t('aanbieder-en-model-opgeslagen', lang));
+      showToast(t('provider-and-model-saved', lang));
     } catch (e) {
       log.error('ai.settings save failed', e);
       closeSheet();
-      showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      showToast(t('couldn-t-save-try-again', lang));
     }
   }
 
@@ -90,7 +90,7 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
     // only Sheet.tsx's 16px sticky padding-top, not the extra 16px Cash.tsx/Check.tsx's btn-row carries.
     <View testID="provider-actions" style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
       <View style={{ flex: 1 }}>
-        <Button label={t('opslaan', lang)} variant="primary" onPress={save} />
+        <Button label={t('save', lang)} variant="primary" onPress={save} />
       </View>
       <View style={{ flex: 1 }}>
         <Button label={t('test', lang)} variant="secondary" onPress={() => { closeSheet(); openSheet('ai-test'); }} />
@@ -101,12 +101,12 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
   return (
     <>
       <Txt style="title">{title}</Txt>
-      <FieldShell label={t('aanbieder', lang)}>
-        <Segmented options={providers.map((p) => p.short ?? t('anders', lang))} value={providerIndex} onChange={pickProvider} />
+      <FieldShell label={t('provider', lang)}>
+        <Segmented options={providers.map((p) => p.short ?? t('other-2', lang))} value={providerIndex} onChange={pickProvider} />
       </FieldShell>
       <Field testID="provider-model" label={t('model', lang)} value={model} onChange={(v) => { setModel(v); setErrors((e) => ({ ...e, model: undefined })); }} error={errors.model} ltr />
       {provider.id === 'custom' && (
-        <Field testID="provider-base-url" label={t('basis-url', lang)} value={baseUrl} onChange={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
+        <Field testID="provider-base-url" label={t('base-url', lang)} value={baseUrl} onChange={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
       )}
       {/* fix round 1 (security): `secure` is back on — a typed key must never render as plain text.
           The prototype's static "sk-••••••••••••••••4f2a" (5b-extra-sheets.html:140) becomes this

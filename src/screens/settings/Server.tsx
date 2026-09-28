@@ -23,10 +23,10 @@ export function Server() {
     return (
       <NotFound
         testID="screen-settings-server-unavailable"
-        back={{ label: t('instellingen', lang), onPress: () => router.back() }}
+        back={{ label: t('settings', lang), onPress: () => router.back() }}
         icon="settings"
-        text={t('nog-niet-beschikbaar', lang)}
-        action={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }}
+        text={t('not-available-yet', lang)}
+        action={{ label: t('settings', lang), onPress: () => router.push('/settings') }}
       />
     );
   }
@@ -41,24 +41,24 @@ function ServerScreen() {
 
   return (
     <View testID="screen-settings-server" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('server', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('de-app-praat-met-je-eigen-kompas-server-over-tai', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('the-app-talks-to-your-own-kompas-server-over-tai', lang)}</Txt>
         <Field label={t('server-url', lang)} value="https://kompas.tail4f2a.ts.net" readOnly ltr />
-        <Field label={t('api-sleutel', lang)} value="kp_••••••••••••••••7c1e" readOnly ltr />
+        <Field label={t('api-key', lang)} value="kp_••••••••••••••••7c1e" readOnly ltr />
         <StatusCard
           variant="card"
           style={{ marginTop: 16 }}
-          title={t('verbinding', lang)}
+          title={t('connection', lang)}
           chip={{ label: t('ok-42-ms', lang), status: 'fine' }}
-          meta={t('kompas-api-0-8-laatste-sync-14-02', lang)}
+          meta={t('kompas-api-0-8-last-sync-14-02', lang)}
         />
         <Button
-          label={t('test-verbinding', lang)}
+          label={t('test-connection', lang)}
           variant="secondary"
           style={{ marginTop: 20 }}
-          onPress={() => showToast(t('verbinding-ok-42-ms', lang))}
+          onPress={() => showToast(t('connection-ok-42-ms', lang))}
         />
       </ScrollView>
     </View>

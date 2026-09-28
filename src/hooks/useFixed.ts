@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixedDueAndPaid, listCommitmentDetails, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { getSetting } from '@/data/repos/settings';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { expectedOn, fixedSummary, notSeenPeriods, paidOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -64,7 +64,7 @@ function cycleMonthsBetween(startA: string, startB: string): number {
  *   payday cycles between the cycle containing `lastSeenIso` and the current cycle. For Gemeente
  *   (lastSeen 1 Jul, cycle "24 Jun-23 Jul") against "now" (13 Sep, cycle "24 Aug-23 Sep") that is 2 —
  *   the "24 Jul-23 Aug" and "24 Aug-23 Sep" cycles, neither of which has seen it again.
- * Composer arguments are Dutch-source (formatDay(iso, 'nl')) per the composer contract (task-5-fix1.md
+ * Composer arguments are Dutch-source (formatDay(iso, 'en')) per the composer contract (task-5-fix1.md
  * ruling R3) — passing an already-localised label double-translates for en/ar.
  */
 function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: Lang): FixedRow['status'] {
@@ -75,7 +75,7 @@ function commitmentStatus(c: CommitmentDetail, now: Date, payday: number, lang: 
     return { text: notSeenPeriods(missed, lang), tone: 'tight' };
   }
   const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
-  const label = formatDay(iso, 'nl');
+  const label = formatDay(iso, 'en');
   return c.dueDay <= now.getDate() ? { text: paidOn(label, lang), tone: 'ink-2' } : { text: expectedOn(label, lang), tone: 'ink-2' };
 }
 
@@ -86,7 +86,7 @@ function isoToLocalDate(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
-const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'maandelijks-2', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks-2' };
+const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'monthly-2', quarterly: 'quarterly-2', yearly: 'yearly-2' };
 
 // PlanFixed's second line for a monthly row is the prototype's own literal "maandelijks, Ne"
 // (3-scan-plan.html:115-130), one dictionary id per day — added via the design-change path for every day
@@ -101,9 +101,9 @@ const CADENCE_ID: Record<CommitmentDetail['cadence'], string> = { monthly: 'maan
 // (below) instead drops to the bare, fully-translated cadence word — no day, but never half-Dutch. A real
 // day-suffix pattern rule for arbitrary days is Phase 1 work (ruling AA, same class as the other non-demo
 // composers).
-const MONTHLY_DAY_IDS = new Set([1, 3, 6, 9, 10, 15, 24, 28]);
+const MONTHLY_DAY_ID: Record<number, string> = { 1: 'monthly-1st', 3: 'monthly-3rd', 6: 'monthly-6th', 9: 'monthly-9th', 10: 'monthly-10th', 15: 'monthly-15th', 24: 'monthly-24th', 28: 'monthly-28th' };
 function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
-  if (c.cadence === 'monthly' && c.dueDay != null && MONTHLY_DAY_IDS.has(c.dueDay)) return t(`maandelijks-${c.dueDay}e`, lang);
+  if (c.cadence === 'monthly' && c.dueDay != null && MONTHLY_DAY_ID[c.dueDay]) return t(MONTHLY_DAY_ID[c.dueDay], lang);
   // ponytail: a monthly day outside the demo's own set has no dictionary literal — bare cadence word only.
   return t(CADENCE_ID[c.cadence], lang);
 }
@@ -112,11 +112,11 @@ export function buildFixed(i: FixedInput): FixedModel {
   // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
   // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
   const summary = i.demo
-    ? t('eur-1-830-per-maand-deze-periode-betaald-eur-680', i.lang)
+    ? t('eur-1-830-per-month-paid-eur-680-this-period-eur', i.lang)
     : fixedSummary(
-        formatCents(i.due.dueCents + i.due.paidCents, { whole: true }),
-        formatCents(i.due.paidCents, { whole: true }),
-        formatCents(i.due.dueCents, { whole: true }),
+        formatCents(i.due.dueCents + i.due.paidCents, { lang: i.lang, whole: true }),
+        formatCents(i.due.paidCents, { lang: i.lang, whole: true }),
+        formatCents(i.due.dueCents, { lang: i.lang, whole: true }),
         i.lang,
       );
 
@@ -126,10 +126,10 @@ export function buildFixed(i: FixedInput): FixedModel {
     if (!rows.length) return [];
     return [{
       categoryKey: key,
-      title: tr(rows[0].categoryLabel, i.lang),
+      title: trStored(rows[0].categoryLabel, i.lang),
       rows: rows.map((c) => ({
         id: c.id,
-        label: tr(c.label, i.lang),
+        label: trStored(c.label, i.lang),
         amountCents: c.amountCents,
         day: c.cadence === 'monthly' ? c.dueDay : null,
         cadenceLabel: cadenceLabel(c, i.lang),

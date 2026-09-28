@@ -38,7 +38,7 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
 
   async function submit() {
     if (busy) return;
-    if (demo) { closeSheet(); return showToast(t('opgeslagen', lang)); }
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     const db = getDb();
     if (entering) {
       setBusy(true);
@@ -47,13 +47,13 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
       } catch (e) {
         log.error('backup.restore failed', e);
         const code = e instanceof BackupError ? e.code : null;
-        setErrors({ first: t(code === 'wrong-passphrase' ? 'verkeerde-wachtwoordzin' : code === 'corrupt' ? 'dit-bestand-is-geen-kompas-back-up' : 'kon-het-bestand-niet-lezen', lang) });
+        setErrors({ first: t(code === 'wrong-passphrase' ? 'wrong-passphrase' : code === 'corrupt' ? 'this-file-is-not-a-kompas-backup' : 'couldn-t-read-the-file', lang) });
       } finally {
         setBusy(false);
       }
       return;
     }
-    const next = { first: first.length < MIN ? t('minimaal-8-tekens', lang) : undefined, second: first.length >= MIN && first !== second ? t('de-wachtwoordzinnen-verschillen', lang) : undefined };
+    const next = { first: first.length < MIN ? t('at-least-8-characters', lang) : undefined, second: first.length >= MIN && first !== second ? t('the-passphrases-differ', lang) : undefined };
     setErrors(next);
     if (next.first || next.second) return;
     setBusy(true);
@@ -68,30 +68,30 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
         showToast(backupMade(r.bytes, lang));
       } else {
         closeSheet();
-        showToast(t('opgeslagen', lang));
+        showToast(t('saved', lang));
       }
     } catch (e) {
       log.error('backup.passphrase failed', e);
       closeSheet();
-      showToast(t(mode === 'backup' ? 'back-up-mislukt-probeer-het-opnieuw' : 'opslaan-mislukt-probeer-het-opnieuw', lang));
+      showToast(t(mode === 'backup' ? 'backup-failed-try-again' : 'couldn-t-save-try-again', lang));
     } finally {
       setBusy(false);
     }
   }
 
-  useSheetSticky(<Button label={t(mode === 'restore' ? 'herstellen' : mode === 'backup' ? 'nu-back-uppen' : 'opslaan', lang)} variant="primary" onPress={() => { void submit(); }} />);
+  useSheetSticky(<Button label={t(mode === 'restore' ? 'restore' : mode === 'backup' ? 'back-up-now' : 'save', lang)} variant="primary" onPress={() => { void submit(); }} />);
 
   return (
     <>
-      <Txt style="title">{t('wachtwoordzin', lang)}</Txt>
+      <Txt style="title">{t('passphrase', lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
-        {t(entering ? 'voer-de-wachtwoordzin-van-deze-back-up-in' : 'zonder-wachtwoordzin-is-een-back-up-niet-te-open', lang)}
+        {t(entering ? 'enter-the-passphrase-of-this-backup' : 'without-the-passphrase-a-backup-cannot-be-opened', lang)}
       </Txt>
-      <Field testID="passphrase-1" label={t('wachtwoordzin', lang)} value={first} onChange={(v) => { setFirst(v); setErrors({}); }} error={errors.first} secure ltr />
+      <Field testID="passphrase-1" label={t('passphrase', lang)} value={first} onChange={(v) => { setFirst(v); setErrors({}); }} error={errors.first} secure ltr />
       {!entering && (
         <>
-          <Field testID="passphrase-2" label={t('herhaal-wachtwoordzin', lang)} value={second} onChange={(v) => { setSecond(v); setErrors((e) => ({ ...e, second: undefined })); }} error={errors.second} secure ltr />
-          <Switch value={remember} onChange={setRemember} label={t('onthouden-op-deze-telefoon', lang)} />
+          <Field testID="passphrase-2" label={t('repeat-passphrase', lang)} value={second} onChange={(v) => { setSecond(v); setErrors((e) => ({ ...e, second: undefined })); }} error={errors.second} secure ltr />
+          <Switch value={remember} onChange={setRemember} label={t('remember-on-this-phone', lang)} />
         </>
       )}
     </>

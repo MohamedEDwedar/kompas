@@ -25,7 +25,7 @@ export function InsightsCompare() {
   const [modeIndex, setModeIndex] = useState(0);
   const { data: m } = useCompare(MODES[modeIndex]);
 
-  const back = useMemo(() => ({ label: t('inzicht', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => router.back() }), [lang, router]);
 
   if (!m) return null;
 
@@ -33,7 +33,7 @@ export function InsightsCompare() {
   // prototype/parts/7b-extra-js.html:52 — only the Totaal row's label cell is bold (weight 600); the
   // amount/delta cells next to it are plain weight (controller ruling AB).
   rows.push([
-    { text: t('totaal', lang), weight: '600' },
+    { text: t('total', lang), weight: '600' },
     { text: m.totals.a },
     { text: m.totals.b, tone: 'ink-2' },
     { text: m.totals.delta.text, tone: m.totals.delta.tone },
@@ -43,24 +43,24 @@ export function InsightsCompare() {
     <View testID="screen-insights-compare" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('periodes-vergelijken', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('compare-periods', lang)}</Txt>
 
         <View style={{ marginTop: 12 }}>
-          <Segmented options={[t('vorige-periode', lang), t('zelfde-maand-vorig-jaar', lang), t('mediaan-6', lang)]} value={modeIndex} onChange={setModeIndex} />
+          <Segmented options={[t('previous-period', lang), t('same-month-last-year-2', lang), t('median-6', lang)]} value={modeIndex} onChange={setModeIndex} />
         </View>
 
         <Card padded={false} style={{ marginTop: 16, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Table head={[t('categorie', lang), m.currentRangeLabel, m.previousRangeLabel, t('verschil', lang)]} rows={rows} />
+          <Table head={[t('category', lang), m.currentRangeLabel, m.previousRangeLabel, t('difference', lang)]} rows={rows} />
         </Card>
 
-        <SectionHeader title={t('waar-ging-het-geld-heen', lang)} />
+        <SectionHeader title={t('where-did-the-money-go', lang)} />
         {/* The demo keeps the prototype's paragraph; real data shows the model's checked narration (Phase 8). */}
         {demo ? (
-          <Narration toolChip={t('opgezocht-periodeoverzicht-stijgers-patronen', lang)} text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer-2', lang)} fontSize={16} />
+          <Narration toolChip={t('looked-up-period-summary-movers-patterns', lang)} text={t('your-variable-spending-was-eur-642-eur-120-more--2', lang)} fontSize={16} />
         ) : narration ? (
           <Narration toolChip={narration.chip} text={narration.text} fontSize={16} />
         ) : (
-          <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>
         )}
       </ScrollView>
     </View>

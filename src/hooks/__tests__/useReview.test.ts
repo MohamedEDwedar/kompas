@@ -29,7 +29,7 @@ test('composes the range, the "spent of limit" amount, and the cleanup list in o
   useSession.setState({ lang: 'en' });
   const result = { current: (await renderHookQ(() => useReview())).result.current! };
   expect(result.current.rangeLabel).toBe('7 – 13 Sep');
-  expect(result.current.variable).toEqual({ spentCents: 21800, limitCents: 25300, label: 'Variable', amountLabel: '€ 218 of € 253' });
+  expect(result.current.variable).toEqual({ spentCents: 21800, limitCents: 25300, label: 'Variable', amountLabel: '€218 of €253' });
   expect(result.current.upcoming).toEqual([{ label: 'Odido, 15 Sep', cents: 2700 }]);
   expect(result.current.balanceAfter).toEqual({ label: 'Balance after', cents: 178540 });
   expect(result.current.cleanup.map((c) => c.link)).toEqual(['/transactions?review=1', '/scan/review/1', '/plan/confirm', '/plan/wishlist']);
@@ -39,5 +39,5 @@ test('translates into Dutch and Arabic', async () => {
   useSession.setState({ lang: 'nl' });
   expect((await renderHookQ(() => useReview())).result.current?.rangeLabel).toBe('7 – 13 sep');
   await act(() => useSession.setState({ lang: 'ar' }));
-  expect((await renderHookQ(() => useReview())).result.current?.rangeLabel).toBe('7 – 13 سبتمبر');
+  expect((await renderHookQ(() => useReview())).result.current?.rangeLabel).toBe('٧ – ١٣ سبتمبر');
 });

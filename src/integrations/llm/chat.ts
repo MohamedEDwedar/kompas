@@ -71,7 +71,7 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
     }
   }
   log.warn('chat: too many tool rounds');
-  onEvent({ type: 'error', message: tr('Te veel stappen nodig. Stel de vraag kleiner.', ctx.lang) });
+  onEvent({ type: 'error', message: tr('Too many steps needed. Ask a smaller question.', ctx.lang) });
   return '';
 }
 
@@ -104,15 +104,15 @@ async function runCall(call: ToolCall, ctx: ToolCtx, onEvent: (e: ChatEvent) => 
 
 // The noun each tool shows in the "opgezocht: …" source line (string ids from the prototype dictionaries).
 const NOUNS: Record<string, string> = {
-  get_cycle_summary: 'periodeoverzicht', query_transactions: 'transacties', get_category_history: 'categoriegeschiedenis', get_receipt_items: 'bonregels',
-  get_grocery_breakdown: 'bonnen-deze-periode', get_commitments: 'vaste-lasten', get_upcoming: 'wat-eraan-komt', get_goals: 'doelen',
-  get_recurring_candidates: 'terugkerende-betalingen', check_purchase: 'aankoopcheck', get_reference_budgets: 'nibud-referentie', get_leaks: 'lekken',
-  get_liabilities: 'openstaand', get_contracts: 'contracten', get_calendar: 'kalender', get_spend_tree: 'uitgavenboom', get_ranked: 'grootste-uitgaven',
-  compare_cycles: 'periodes-vergelijken', get_movers: 'stijgers', get_patterns: 'patronen', get_receipt_coverage: 'bondekking', get_health_score: 'gezondheid',
-  simulate_plan: 'simulatie', get_plan_proposal: 'voorstel', add_to_wishlist: 'wensenlijst', log_cash: 'contant', acknowledge_alert: 'meldingen',
+  get_cycle_summary: 'period-overview', query_transactions: 'transactions', get_category_history: 'category-history', get_receipt_items: 'receipt-lines',
+  get_grocery_breakdown: 'receipts-this-period', get_commitments: 'fixed-costs', get_upcoming: 'what-is-coming', get_goals: 'goals',
+  get_recurring_candidates: 'recurring-payments', check_purchase: 'purchase-check', get_reference_budgets: 'nibud-reference', get_leaks: 'leaks',
+  get_liabilities: 'outstanding', get_contracts: 'contracts', get_calendar: 'calendar', get_spend_tree: 'spend-tree', get_ranked: 'biggest-spends',
+  compare_cycles: 'compare-periods', get_movers: 'movers', get_patterns: 'patterns', get_receipt_coverage: 'receipt-coverage', get_health_score: 'health',
+  simulate_plan: 'simulation', get_plan_proposal: 'proposal', add_to_wishlist: 'wishlist', log_cash: 'cash', acknowledge_alert: 'notifications',
 };
 // Mid-sentence nouns start lower case, except a name (Nibud).
-const KEEP_CASE = new Set(['nibud-referentie']);
+const KEEP_CASE = new Set(['nibud-reference']);
 
 export function toolLabel(name: string, lang: Lang): string {
   const id = NOUNS[name];
@@ -124,5 +124,5 @@ export function toolLabel(name: string, lang: Lang): string {
 /** "opgezocht: periodeoverzicht, stijgers" — each tool once, in the order asked. */
 export function lookedUp(names: string[], lang: Lang): string {
   const labels = [...new Set(names)].map((n) => toolLabel(n, lang));
-  return labels.length ? `${t('opgezocht', lang)}: ${labels.join(lang === 'ar' ? '، ' : ', ')}` : '';
+  return labels.length ? `${t('looked-up', lang)}: ${labels.join(lang === 'ar' ? '، ' : ', ')}` : '';
 }

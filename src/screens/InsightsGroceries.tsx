@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 import { useGroceries } from '@/hooks/useGroceries';
 import { t } from '@/i18n';
 import { ofLimitOnTrack, withoutReceiptNote, coverage, basketIntro } from '@/i18n/compose';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPercent } from '@/lib/money';
 
 // prototype/parts/7b-extra-js.html:43 SUBCATS' own bar-share width is the pct scaled ×7 (a design
 // choice, not a real fraction — 13 % renders as a 91 %-wide bar), reproduced as-is (ruling 0).
@@ -27,7 +27,7 @@ export function InsightsGroceries() {
   const { color, space } = useTheme();
   const { data: m } = useGroceries();
 
-  const back = useMemo(() => ({ label: t('inzicht', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('insights', lang), onPress: () => router.back() }), [lang, router]);
 
   if (!m) return null;
 
@@ -41,27 +41,27 @@ export function InsightsGroceries() {
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
           <MoneyText cents={m.spentCents} size="l" whole />
-          <Chip label={ofLimitOnTrack(formatCents(m.limitCents, { whole: true }), m.status, lang)} variant="status" status={m.status} sm />
+          <Chip label={ofLimitOnTrack(formatCents(m.limitCents, { lang, whole: true }), m.status, lang)} variant="status" status={m.status} sm />
         </View>
 
         <View style={{ marginTop: 16 }}>
           <CoverageBar
-            title={t('met-bon', lang)}
+            title={t('with-receipt', lang)}
             pct={m.coveragePct}
             color={categoryColor('boodschappen')}
-            valueLabel={t('van-de-uitgaven', lang)}
-            note={withoutReceiptNote(formatCents(m.withoutReceipt.cents, { whole: true }), lang)}
+            valueLabel={t('of-spending', lang)}
+            note={withoutReceiptNote(formatCents(m.withoutReceipt.cents, { lang, whole: true }), lang)}
           />
         </View>
 
-        <SectionHeader title={t('subcategorie-n', lang)} link={{ label: t('stijgers', lang), onPress: () => router.push('/insights/movers') }} />
+        <SectionHeader title={t('subcategories', lang)} link={{ label: t('movers', lang), onPress: () => router.push('/insights/movers') }} />
         <List card>
           {m.rows.map((r) => (
             <RankedRow
               key={r.slug}
               name={r.name}
-              chip={r.discretionary ? { label: t('discretionair-3', lang), status: 'tight' } : null}
-              share={{ fraction: (r.pct * SHARE_SCALE) / 100, label: `${r.pct} %` }}
+              chip={r.discretionary ? { label: t('discretionary-3', lang), status: 'tight' } : null}
+              share={{ fraction: (r.pct * SHARE_SCALE) / 100, label: formatPercent(r.pct, { lang }) }}
               amountCents={r.cents}
               amountWhole
               delta={{ text: r.delta, tone: r.trend === 'up' ? 'tight' : r.trend === 'down' ? 'fine' : 'ink-2' }}
@@ -69,9 +69,9 @@ export function InsightsGroceries() {
             />
           ))}
           <RankedRow
-            name={t('zonder-bon', lang)}
+            name={t('without-receipt', lang)}
             nameMuted
-            share={{ fraction: (m.withoutReceipt.pct * SHARE_SCALE) / 100, label: `${m.withoutReceipt.pct} %`, muted: true }}
+            share={{ fraction: (m.withoutReceipt.pct * SHARE_SCALE) / 100, label: formatPercent(m.withoutReceipt.pct, { lang }), muted: true }}
             amountCents={m.withoutReceipt.cents}
             amountMuted
             amountWhole
@@ -79,7 +79,7 @@ export function InsightsGroceries() {
           />
         </List>
 
-        <SectionHeader title={t('mandje-vergelijken', lang)} />
+        <SectionHeader title={t('compare-basket', lang)} />
         {/* Phase 9: the basket is priced from the owner's receipts (engine/basket.ts); without enough prices, "Nog niets". */}
         {m.basket.length > 0 ? (
           <BasketCompare
@@ -87,7 +87,7 @@ export function InsightsGroceries() {
             rows={m.basket.map((b) => ({ store: b.store, coverageLabel: coverage(b.coverage, lang), cents: b.cents }))}
           />
         ) : (
-          <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>
         )}
       </ScrollView>
     </View>

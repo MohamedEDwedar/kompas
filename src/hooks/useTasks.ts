@@ -79,7 +79,7 @@ function byWhen(a: TaskSource, b: TaskSource): number {
   return b.urgency - a.urgency || a.id - b.id;
 }
 
-const dayWord = (day: string, today: string) => (day === today ? 'vandaag' : day === addDays(today, 1) ? 'morgen' : rawDayMonth(day));
+const dayWord = (day: string, today: string) => (day === today ? 'today' : day === addDays(today, 1) ? 'tomorrow' : rawDayMonth(day));
 
 export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
   const from = displayNameFor(t.sender);
@@ -90,7 +90,7 @@ export function taskView(t: TaskSource, today: string, lang: Lang): TaskView {
   if (t.urgency >= 3) chips.push('urgent');
   if (t.needsCheck) chips.push('check');
   if (t.change) chips.push(t.change);
-  // An appointment known by its day only (review B5): "op 14 okt", not an action's "uiterlijk 14 okt".
+  // An appointment known by its day only (review B5): "on 14 Oct", not an action's "by 14 Oct".
   const onlyDay = t.kind === 'appointment' && !day && t.dueAt ? dayWord(t.dueAt, today) : null;
   const dateMeta = day && start ? taskWhen(dayWord(day, today), start, lang) : onlyDay ? taskOn(onlyDay, lang) : t.dueAt ? taskDue(rawDayMonth(t.dueAt), lang) : null;
   return {

@@ -4,8 +4,9 @@ import { getHealthSeries } from '@/data/repos/analytics';
 import { listHealth } from '@/data/repos/health';
 import { healthTrend, type HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { useClock } from '@/lib/clock';
+import { sourceNumber } from '@/lib/format';
 import { useSession, type Lang } from '@/state/session';
 
 export interface HealthCardModel {
@@ -25,10 +26,9 @@ export interface HealthInput {
 }
 
 export function buildHealth(i: HealthInput): HealthCardModel[] {
-  // `value` needs tr() too, not just label/meaning: Buffer's "0,4 mnd" has its own dictionary entry
-  // ("0,4 mo" in English, design/reference/en/insights-health.png) — the other three cards' "N %"
-  // values have no Dutch word in them, so tr() is a no-op there.
-  return i.cards.map((c) => ({ ...c, value: tr(c.value, i.lang), label: tr(c.label, i.lang), meaning: tr(c.meaning, i.lang) }));
+  // `value` needs translating too, not just label/meaning: Buffer's "0,4 mo" has its own dictionary entry
+  // ("0,4 mnd" in Dutch) — the other three cards' "N %" values have no word in them, so it is a no-op there.
+  return i.cards.map((c) => ({ ...c, value: trStored(c.value, i.lang), label: trStored(c.label, i.lang), meaning: trStored(c.meaning, i.lang) }));
 }
 
 // Phase 8 (§11.8): outside demo the cards come from the stored rows — the latest value, up to twelve cycles of
@@ -36,7 +36,7 @@ export function buildHealth(i: HealthInput): HealthCardModel[] {
 // share of fixed or discretionary spend is.
 const METRICS: { pick: (r: HealthRow) => number; scale: number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
   { pick: (r) => r.savingsRateBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
-  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${v.toFixed(1).replace('.', ',')} mnd`, lowerIsBetter: false },
+  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${sourceNumber(v, 1)} mo`, lowerIsBetter: false },
   { pick: (r) => r.fixedRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
   { pick: (r) => r.discretionaryRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
 ];
@@ -49,7 +49,7 @@ export function buildHealthCards(rows: (HealthRow & { cycleStart: string })[], l
     const series = rows.map((r) => m.pick(r) / m.scale);
     const glyph = healthTrend(series);
     const d = demoAnalytics.health[i];
-    return { value: tr(m.format(series[series.length - 1]), lang), label: tr(d.label, lang), meaning: tr(d.meaning, lang), tone: m.lowerIsBetter ? flip[glyph] : glyph, glyph, series, colorKey: d.colorKey };
+    return { value: trStored(m.format(series[series.length - 1]), lang), label: trStored(d.label, lang), meaning: trStored(d.meaning, lang), tone: m.lowerIsBetter ? flip[glyph] : glyph, glyph, series, colorKey: d.colorKey };
   });
 }
 

@@ -214,7 +214,7 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     // The next open instalment's day (Phase 6c schedules), else the first due day.
     const due = scheduleOf(p.scheduleJson).find((i) => i.due >= today)?.due ?? p.firstDue;
     return {
-      name: p.merchant, initials: null, categoryKey: categoryKey ?? 'openstaand', amountCents: p.amountCents, noteNl: '',
+      name: p.merchant, initials: null, categoryKey: categoryKey ?? 'openstaand', amountCents: p.amountCents, note: '',
       plan: p.instalments > 1 && due ? { parts: p.instalments, dueDay: Number(due.slice(8, 10)) } : null, chip: p.source === 'mail' ? 'e-mail' : null,
       route: p.source === 'mail' && p.transactionId != null ? `/purchases/${p.transactionId}` : null,
     };
@@ -224,7 +224,7 @@ export async function listLiabilityPurchases(db: Db, demo: boolean): Promise<Lia
     // The first payment the bank showed: what Sheet/PurchaseAssign starts from.
     const [first] = await db.select().from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id)).orderBy(asc(liabilityPayments.date), asc(liabilityPayments.id)).limit(1);
     rows.push({
-      name: `${l.label} (aankoop onbekend)`, initials: null, categoryKey: 'openstaand', amountCents: first.amountCents, noteNl: `gezien op bank ${formatDay(first.date, 'nl')} · wijs een winkel toe`,
+      name: `${l.label} (purchase unknown)`, initials: null, categoryKey: 'openstaand', amountCents: first.amountCents, note: `seen on bank ${formatDay(first.date, 'en')} · assign a shop`,
       plan: null, chip: 'unknown', route: null, assign: { liabilityId: l.id, label: l.label, amountCents: first.amountCents, date: first.date },
     });
   }

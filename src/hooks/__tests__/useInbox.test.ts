@@ -1,4 +1,5 @@
 import { alertTime, inboxRows, realAlertCopy } from '../useInbox';
+import { arText } from '@/test-utils/arabic';
 
 // alertTime buckets by the Europe/Amsterdam day (formatTime's zone), never the host's. The instants
 // straddle Amsterdam midnight but not UTC midnight, so the old host-local `toDateString()` bucket fails
@@ -23,10 +24,10 @@ test('older alerts show their Amsterdam day', () => {
 test('a real leak alert: "<leak>: € X deze periode" and "N keer, mediaan € Y. Grootste lek."', () => {
   const alert = { id: 1, kind: 'leak_summary', dedupeKey: 'leak_summary:2026-08-24', payloadJson: JSON.stringify({ label: 'Coffee Company', totalCents: 8100, count: 9, medianCents: 900, route: '/insights/leaks' }), createdAt: '2026-09-12T08:00:00.000Z', readAt: null, scheduledFor: null, tone: 'default' as const };
   expect(realAlertCopy(alert, 'nl')).toEqual({ title: 'Coffee Company: € 81 deze periode', body: '9 keer, mediaan € 9. Grootste lek.', link: '/insights/leaks' });
-  expect(realAlertCopy(alert, 'en')).toEqual({ title: 'Coffee Company: € 81 this period', body: '9 times, median € 9. Biggest leak.', link: '/insights/leaks' });
+  expect(realAlertCopy(alert, 'en')).toEqual({ title: 'Coffee Company: €81 this period', body: '9 times, median €9. Biggest leak.', link: '/insights/leaks' });
   // The Arabic LTR isolate ends at the amount's last digit; the full stop stays with the sentence (Phase 8 fix,
   // prototype too).
-  expect(realAlertCopy(alert, 'ar')?.body).toBe('9 مرات، الوسيط ⁦€ 9⁩. أكبر تسريب.');
+  expect(realAlertCopy(alert, 'ar')?.body).toBe(arText('٩ مرات، الوسيط ⁦٩ يورو⁩. أكبر تسريب.'));
   expect(realAlertCopy({ ...alert, kind: 'something_else' }, 'en')).toBeUndefined();
 });
 
@@ -40,8 +41,8 @@ test('outside demo: copy and route from the payload; future scheduled rows wait 
     row({ id: 3, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 11, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-13T07:30:00' }),
   ], { now, lang: 'en', demo: false });
   expect(rows.map((r) => [r.id, r.title, r.link])).toEqual([
-    [1, 'New fixed cost found: Disney+ € 9', '/plan/confirm'],
-    [3, '€ 23 today', '/'],
+    [1, 'New fixed cost found: Disney+ €9', '/plan/confirm'],
+    [3, '€23 today', '/'],
   ]);
   expect(rows[0].body).toBe('Seen 3×, last 11 Sep. Confirm in Plan.');
 });

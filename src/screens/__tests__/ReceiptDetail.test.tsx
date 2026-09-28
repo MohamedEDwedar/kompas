@@ -61,11 +61,11 @@ function renderScreen() {
 test('shows the total, item count, first 6 items and the "9 more" row', async () => {
   const { getByTestId, getByText, getAllByText } = await renderScreen();
   expect(getByTestId('screen-receipt-detail')).toBeTruthy();
-  expect(getAllByText('€ 67,42').length).toBeGreaterThan(0);
+  expect(getAllByText('€67.42').length).toBeGreaterThan(0);
   expect(getByText('14 items')).toBeTruthy();
-  expect(getByText('Semi-skimmed milk 1,5L')).toBeTruthy();
+  expect(getByText('Semi-skimmed milk 1.5L')).toBeTruthy();
   expect(getByText('staple')).toBeTruthy();
-  expect(getByText('− € 1,20')).toBeTruthy();
+  expect(getByText('−€1.20')).toBeTruthy();
   expect(getByText('… 9 more')).toBeTruthy();
 });
 

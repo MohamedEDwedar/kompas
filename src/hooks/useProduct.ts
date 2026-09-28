@@ -4,7 +4,7 @@ import { getGroceriesTree, getProduct, getProducts, type ProductDetail } from '@
 import { getSetting } from '@/data/repos/settings';
 import { cycleFor } from '@/engine/cycle';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored, trName, localizeText } from '@/i18n';
 import { resolveBySlug, titleFromSlug } from '@/lib/slug';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -35,14 +35,14 @@ export function buildProduct(i: ProductInput, sub: string, productName: string):
   const p = i.product;
   return {
     // Outside demo the (empty) product has no name yet — fall back to the one resolved from the route.
-    name: tr(p.name || productName, i.lang),
-    sub: tr(p.sub || sub, i.lang),
+    name: trName(p.name || productName, i.lang),
+    sub: trStored(p.sub || sub, i.lang),
     cents: p.cents,
-    delta: tr(p.delta, i.lang),
+    delta: trStored(p.delta, i.lang),
     series: p.series,
-    pattern: p.pattern.map(([k, v]) => [tr(k, i.lang), tr(v, i.lang)] as [string, string]),
+    pattern: p.pattern.map(([k, v]) => [trStored(k, i.lang), trStored(v, i.lang)] as [string, string]),
     kiloprijsNuCents: p.kiloprijsNuCents,
-    stores: p.stores,
+    stores: p.stores.map((s) => ({ ...s, perKg: localizeText(s.perKg, i.lang) })), // a source-notation amount (analytics.ts)
     latestItem: p.latestItem ?? null,
   };
 }

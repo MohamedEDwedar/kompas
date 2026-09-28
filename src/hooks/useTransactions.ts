@@ -6,7 +6,7 @@ import { useClock } from '@/lib/clock';
 import { relativeDay, formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { klarnaPlan as klarnaPlanText } from '@/i18n/compose';
-import { tr } from '@/i18n';
+import { trStored, trName } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
 
@@ -50,20 +50,20 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
   const categoryKey = suggestedCategory?.key ?? raw.categoryKey;
   const categoryLabelNl = suggestedCategory?.label ?? raw.categoryLabel;
   const klarnaPlan = pending && ctx.klarnaDueDay != null
-    ? klarnaPlanText(3, Math.round(Math.abs(raw.amountCents) / 3), formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'nl'), lang)
+    ? klarnaPlanText(3, Math.round(Math.abs(raw.amountCents) / 3), formatDay(nextMonthlyOccurrence(ctx.klarnaDueDay, now), 'en'), lang)
     : null;
   return {
     id: raw.id,
     kind: pending ? 'purchase' : 'transaction',
-    // Most display names are proper nouns (tr() passes them through unchanged) but a commitment-style
-    // compound like "Huur · Woningstichting" has a real dictionary entry (i18n/en.json's
-    // "huur-woningstichting") and must translate like any other row text.
-    name: tr(raw.displayName, lang),
+    // Most display names are proper nouns (trName() passes them through unchanged, "Action" included) but a
+    // commitment-style compound like "Huur · Woningstichting" has a real dictionary entry ("Rent · Housing
+    // association") and must translate like any other row text.
+    name: trName(raw.displayName, lang),
     merchantKey: raw.merchantKey,
     searchHaystack: `${raw.displayName} ${raw.descriptionRaw}`.toLowerCase(),
     initials: initialsOf(raw.displayName),
     categoryKey,
-    categoryLabel: categoryLabelNl ? tr(categoryLabelNl, lang) : categoryLabelNl,
+    categoryLabel: categoryLabelNl ? trStored(categoryLabelNl, lang) : categoryLabelNl,
     commitmentLabel: raw.commitmentLabel,
     amountCents: raw.amountCents,
     income: raw.categoryKind === 'income' || (raw.categoryKind == null && raw.amountCents > 0),

@@ -28,7 +28,7 @@ test('CompassRing fills C × fraction of its circumference and draws needle and 
 
 test('CategoryTile over budget shows the + € n chip and the ring in the over colour', async () => {
   const { getByText, getByTestId } = await render(<CategoryTile categoryKey="uiteten" label="Uit eten" spentCents={9600} limitCents={9000} status="over" elapsed={21 / 31} onPress={() => {}} />);
-  expect(getByText('+ € 6')).toBeTruthy();
+  expect(getByText('+€6')).toBeTruthy();
   expect(getByTestId('ring-fill', H).props.stroke).toBeDefined();
   expect(getByText('107 %', H)).toBeTruthy();
 });

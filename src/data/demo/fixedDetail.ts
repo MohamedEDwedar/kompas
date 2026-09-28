@@ -18,5 +18,5 @@ export const FIXED_DETAIL_HISTORY: Record<number, { iso: string; amountCents: nu
 export const FIXED_DETAIL_INITIALS: Record<number, string> = { 1: 'HW' };
 
 export const FIXED_DETAIL_CONTRACT: Record<number, { labelId: string; subId: string }> = {
-  1: { labelId: 'huurcontract', subId: 'onbepaalde-tijd-opzegtermijn-1-maand' },
+  1: { labelId: 'rental-contract', subId: 'indefinite-1-month-notice' },
 };

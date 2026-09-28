@@ -86,3 +86,21 @@ test('dismissing the picker returns to the candidate unchanged, edits kept', asy
   await act(async () => onDismiss());
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'candidate', props: expect.objectContaining({ name: 'Ziggo 2', categoryKey: 'internet-tv' }) }));
 });
+
+// English first (Task 5 follow-up): the day field reads Arabic-Indic and Persian digits (src/lib/parseDay.ts).
+test.each([['ar', '١٥'], ['ar', '۱۵'], ['en', '15']] as const)('in %s typing the day "%s" stores 15', async (lang, typed) => {
+  const { t } = require('@/i18n') as typeof import('@/i18n');
+  useSession.setState({ lang });
+  const { getByLabelText, getByText } = await renderSheet(row);
+  await fireEvent.changeText(getByLabelText(t('day', lang)), typed);
+  await act(async () => { fireEvent.press(getByText(t('confirm', lang))); });
+  expect(mockConfirm).toHaveBeenCalledWith({ kind: 'commitment', id: 4, patch: expect.objectContaining({ day: 15 }) });
+});
+
+test('in Arabic the seeded day (Arabic-Indic digits) is kept when not edited', async () => {
+  const { t } = require('@/i18n') as typeof import('@/i18n');
+  useSession.setState({ lang: 'ar', digits: 'auto' });
+  const { getByText } = await renderSheet({ ...row, day: 23 });
+  await act(async () => { fireEvent.press(getByText(t('confirm', 'ar'))); });
+  expect(mockConfirm).toHaveBeenCalledWith({ kind: 'commitment', id: 4, patch: expect.objectContaining({ day: 23 }) });
+});

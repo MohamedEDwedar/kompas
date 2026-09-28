@@ -37,12 +37,12 @@ test('outside demo the intro is composed over the real total, and no leaks read 
   useSession.setState({ lang: 'en', demo: false });
   mockUseLeaks.mockReturnValue({ data: { totalCents: 5300, rows: [] } });
   const { getByText } = await render(<InsightsLeaks />);
-  expect(getByText('Small, frequently recurring expenses. € 53 together this period.')).toBeTruthy();
+  expect(getByText('Small, frequently recurring expenses. €53 together this period.')).toBeTruthy();
   expect(getByText('Nothing yet')).toBeTruthy();
 });
 
 test('in demo the intro stays the prototype literal', async () => {
   useSession.setState({ demo: true });
   const { getByText } = await renderScreen();
-  expect(getByText('Small, frequently recurring expenses. € 214 together this period.')).toBeTruthy();
+  expect(getByText('Small, frequently recurring expenses. €214 together this period.')).toBeTruthy();
 });

@@ -65,7 +65,21 @@ test('an existing contract opens with its values and can be removed', async () =
   expect(getByDisplayValue('Eneco')).toBeTruthy();
   expect(getByDisplayValue('1-3-2027')).toBeTruthy();
   await act(async () => { fireEvent.press(getByText('Opslaan')); });
-  expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energie · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
+  expect(mockSave).toHaveBeenCalledWith({ id: 4, label: 'Energy · Eneco', kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 });
   await act(async () => { fireEvent.press(getByText('Verwijderen')); });
   expect(mockDeactivate).toHaveBeenCalledWith(4);
+});
+
+// English first (Task 5 follow-up): the notice field reads Arabic-Indic and Persian digits (src/lib/parseDay.ts).
+test.each([['١٥'], ['۱۵'], ['15']] as const)('typing the notice "%s" stores 15 days', async (typed) => {
+  const edit = { id: 4, kind: 'energie', provider: 'Eneco', commitmentId: null, endDate: '2027-03-01', noticeDays: 30 };
+  const { getByText, getByTestId } = await renderSheet(<ContractEdit edit={edit} />);
+  await fireEvent.changeText(getByTestId('contract-notice'), typed);
+  await act(async () => { fireEvent.press(getByText('Opslaan')); });
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 4, noticeDays: 15 }));
+});
+
+test('end dates typed with Arabic-Indic digits are read', () => {
+  expect(parseEndDate('١-٣-٢٠٢٧')).toBe('2027-03-01');
+  expect(parseEndDate('۱۵-۳-۲۰۲۷')).toBe('2027-03-15');
 });

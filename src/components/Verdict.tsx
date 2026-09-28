@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 
 // prototype/parts/1-head.html:300-304 `.verdict`: paper bg tinted by status (fine/tight/over -bg), 14px
 // radius, a 700/22px word and 15px lines, the last one ink-2 (runCheck() marks only the last <p> ink-2).
-const WORD_ID: Record<'fits' | 'tight' | 'notNow', string> = { fits: 'past', tight: 'krap', notNow: 'niet-nu-2' };
+const WORD_ID: Record<'fits' | 'tight' | 'notNow', string> = { fits: 'fits', tight: 'tight', notNow: 'not-now-2' };
 const WORD_STATUS: Record<'fits' | 'tight' | 'notNow', 'fine' | 'tight' | 'over'> = { fits: 'fine', tight: 'tight', notNow: 'over' };
 
 export function Verdict({ word, lines }: { word: 'fits' | 'tight' | 'notNow'; lines: string[] }) {

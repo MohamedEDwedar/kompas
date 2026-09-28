@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
+import { formatCount } from '@/lib/money';
 
 // prototype/parts/4b-extra-screens.html:117-121 Sheet/PurchasePlan — a pending purchase's Klarna
 // instalment card, shown on TransactionDetail's pending-purchase variant (/purchases/[id]). There is
@@ -20,9 +21,9 @@ export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel,
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const rows: [string, string, boolean?][] = [
-    [t('betaal-in-3-delen', lang), `${installments} × ${formatCents(perInstallmentCents)}`, true],
-    [t('volgende-termijn', lang), nextDateLabel],
-    [t('bestelnummer', lang), orderNumber],
+    [t('pay-in-3-parts', lang), `${formatCount(installments, { lang })} × ${formatCents(perInstallmentCents, { lang })}`, true],
+    [t('next-instalment', lang), nextDateLabel],
+    [t('order-number', lang), orderNumber],
   ];
   // prototype/parts/4b-extra-screens.html:117 `padding:12px 16px` on the card, rows stacked with no
   // gap between them (each is separated only by its own border) — task-9 fix-round-4: `paddingVertical:

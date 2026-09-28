@@ -47,7 +47,7 @@ export function PlanBudgets() {
     <View testID="screen-plan-budgets" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('budgetten', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('budgets', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.total}</Txt>
         {/* 3-scan-plan.html: `<button class="link body">` under the meta → Sheet/NibudProfile (§5.11, decision #7). */}
         <Press onPress={() => openSheet('nibud', { ...model.profile })} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
@@ -56,16 +56,16 @@ export function PlanBudgets() {
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           <View style={{ flex: 1 }}>
-            <Button label={t('voorstel-maken', lang)} variant="secondary" onPress={() => router.push('/plan/proposal')} />
+            <Button label={t('make-a-proposal', lang)} variant="secondary" onPress={() => router.push('/plan/proposal')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label={t('wat-als', lang)} variant="secondary" onPress={() => router.push('/plan/what-if')} />
+            <Button label={t('what-if', lang)} variant="secondary" onPress={() => router.push('/plan/what-if')} />
           </View>
         </View>
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
           <Table
-            head={[t('categorie', lang), t('nibud', lang), t('jouw-mediaan', lang), t('limiet', lang)]}
+            head={[t('category', lang), t('nibud', lang), t('your-median', lang), t('limit', lang)]}
             rows={rows}
             rulers={rulers}
             onRowPress={(i) => {

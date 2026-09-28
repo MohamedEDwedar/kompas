@@ -4,7 +4,7 @@ import { analyticsFor, getComparison } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -43,7 +43,7 @@ export interface CompareInput {
 
 function deltaCell(deltaCents: number, lang: Lang): CompareCell {
   if (deltaCents === 0) return { text: '—', tone: 'ink-2' };
-  return { text: formatCents(deltaCents, { sign: 'plus', whole: true }), tone: deltaCents > 0 ? 'tight' : 'fine' };
+  return { text: formatCents(deltaCents, { lang, sign: 'plus', whole: true }), tone: deltaCents > 0 ? 'tight' : 'fine' };
 }
 
 // prototype/parts/7b-extra-js.html only wires "previous period" (PREV) — the Segmented control's other
@@ -55,9 +55,9 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
     const deltaCents = b.spentCents - previousCents;
     return {
       key: b.key,
-      label: tr(b.label, i.lang),
-      current: formatCents(b.spentCents, { whole: true }),
-      previous: formatCents(previousCents, { whole: true }),
+      label: trStored(b.label, i.lang),
+      current: formatCents(b.spentCents, { lang: i.lang, whole: true }),
+      previous: formatCents(previousCents, { lang: i.lang, whole: true }),
       delta: deltaCell(deltaCents, i.lang),
     };
   });
@@ -68,10 +68,10 @@ export function buildCompare(i: CompareInput, _mode: CompareMode): CompareModel 
   const a = i.demo ? i.analytics.variableHeadlineCents : i.budgets.reduce((s, x) => s + x.spentCents, 0);
   const b = i.demo ? i.analytics.variablePrevHeadlineCents : i.budgets.reduce((s, x) => s + (i.analytics.prev[x.key] ?? 0), 0);
   return {
-    currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'nl'), formatDay(i.cycle.end, 'nl'), i.lang),
-    previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'nl'), formatDay(i.previousCycle.end, 'nl'), i.lang),
+    currentRangeLabel: cycleRange(formatDay(i.cycle.start, 'en'), formatDay(i.cycle.end, 'en'), i.lang),
+    previousRangeLabel: cycleRange(formatDay(i.previousCycle.start, 'en'), formatDay(i.previousCycle.end, 'en'), i.lang),
     rows,
-    totals: { a: formatCents(a, { whole: true }), b: formatCents(b, { whole: true }), delta: deltaCell(a - b, i.lang) },
+    totals: { a: formatCents(a, { lang: i.lang, whole: true }), b: formatCents(b, { lang: i.lang, whole: true }), delta: deltaCell(a - b, i.lang) },
   };
 }
 

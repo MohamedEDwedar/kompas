@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Generates the app's string tables from design/strings.json.
-//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json, i18n/months.json
-//   node tools/design-sync/gen-strings.mjs --check   → exits 1 when the generated files are stale or Arabic entries are missing
+// Generates the app's string tables from design/strings.json (English is the source: records are { en, nl, ar }).
+//   node tools/design-sync/gen-strings.mjs           → writes i18n/en.json, i18n/nl.json, i18n/ar.json, i18n/patterns.json, i18n/months.json, i18n/numbers.json
+//   node tools/design-sync/gen-strings.mjs --check   → exits 1 when the generated files are stale or a Dutch or Arabic entry is missing
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,17 +14,22 @@ const check = process.argv.includes('--check');
 const tables = { en: {}, nl: {}, ar: {} };
 const missing = [];
 for (const [id, v] of Object.entries(src.strings)) {
-  tables.nl[id] = v.nl; if (v.en != null) tables.en[id] = v.en; tables.ar[id] = v.ar ?? v.en ?? v.nl; // en null = untranslated in the prototype: t() falls back to nl
-  if (v.ar == null && v.en != null && v.nl !== v.en) missing.push(id); // identical NL/EN = brand name, no Arabic needed
+  tables.en[id] = v.en; tables.nl[id] = v.nl ?? v.en; tables.ar[id] = v.ar ?? v.en; // English is the fallback
+  // A string with no Dutch or no Arabic entry fails the check, unless it reads the same in every language it has
+  // (a brand or name, e.g. "Bakkerij Van Dijk"): English stands in for the missing one.
+  if ((v.nl == null || v.ar == null) && ![v.nl, v.ar].every(x => x == null || x === v.en)) missing.push(id);
 }
-const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months }; // months: full names for the date rules, which are JS functions in the prototype
+const files = { 'en.json': tables.en, 'nl.json': tables.nl, 'ar.json': tables.ar, 'patterns.json': src.patterns, 'months.json': src.months, 'numbers.json': src.numbers }; // months: full names for the date rules, which are JS functions in the prototype; numbers: each language's number notation (9-i18n.html NUMBER_FORMATS)
+
 let stale = false;
 for (const [name, obj] of Object.entries(files)) {
-  const content = JSON.stringify(obj, null, 2) + '\n';
+  // numbers.json's invisible marks (Arabic's no-break space and letter mark) are written as \u escapes, so a reader sees them.
+  const json = JSON.stringify(obj, null, 2) + '\n';
+  const content = name === 'numbers.json' ? json.replace(/[\u00a0\u061c]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) : json;
   const file = path.join(outDir, name);
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null; // CRLF checkouts compare equal
   if (check) { if (current !== content) { console.error(`stale: i18n/${name}`); stale = true; } }
   else { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(file, content); console.log(`wrote i18n/${name} (${Object.keys(obj).length} entries)`); }
 }
-if (missing.length) console.warn(`${missing.length} strings have no Arabic entry yet (English used): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? '…' : ''}`);
+if (missing.length) console.warn(`${missing.length} strings have no Dutch or no Arabic entry yet (English used): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? '…' : ''}`);
 if (check) { console.log(stale ? 'strings are stale' : 'strings are in sync'); process.exit(stale || missing.length ? 1 : 0); }

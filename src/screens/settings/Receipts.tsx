@@ -56,7 +56,7 @@ export function Receipts() {
     } catch (e) {
       if ((e as Error).message !== 'cancelled') {
         log.error('receipts.login failed', String(e));
-        showToast(t('koppelen-mislukt-probeer-het-opnieuw', lang));
+        showToast(t('connecting-failed-try-again', lang));
       }
       return;
     }
@@ -77,10 +77,10 @@ export function Receipts() {
 
   return (
     <View testID="screen-settings-receipts" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('bonnen', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('elke-bron-levert-dezelfde-bon-een-nieuwe-winkel-', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('receipts', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('every-source-delivers-the-same-receipt-a-new-sto', lang)}</Txt>
         <View style={{ marginTop: 16 }}>
           <List card>
             {rows.map((row) => (

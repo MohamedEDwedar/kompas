@@ -5,7 +5,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 | Artefact | Generated from | Consumed by | Guard |
 |---|---|---|---|
 | `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
-| `design/strings.json` | the prototype's EN/NL/AR dictionaries | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on missing Arabic) |
+| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; a name that reads the same in every language is exempt) |
 | `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than its default threshold — 2 % for en/nl and EN-only sheets, 4 % for ar — or `KOMPAS_DIFF` when set (see "Tuning KOMPAS_DIFF" below) |
 
 ## Regenerate after a prototype change
@@ -15,6 +15,35 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. `node tools/design-sync/gen-icons.mjs` → rewrites `src/components/icons.gen.ts` from the `<symbol id="i-…">` elements in `prototype/parts/2-shell.html`.
 6. Commit `design/`, `theme/`, `i18n/` together with the prototype change.
+
+## Adding a string (English first)
+English is the source language. New text is written in **English** in the prototype (`prototype/parts/*.html`); its
+Dutch and Arabic go in the dictionaries, keyed by that English, at the anchor lines in `prototype/parts/10-extra-i18n.html`:
+- `'English':'Dutch'` above the `/* NL anchor … */` line in `Object.assign(NL, {`;
+- `'English':'Arabic'` above the `/* AR anchor … */` line in `Object.assign(AR, {`;
+- a composed sentence ("€ 12 per day on average"): an English-anchored rule producing Dutch above the `/* RULES anchor … */`
+  line in `RULES.push(`, and its Arabic partner at the same place above the `/* AR_RULES anchor … */` line in
+  `AR_RULES.push(` — `extract.mjs` pairs `RULES[i]` with `AR_RULES[i]`.
+
+Ids are slugs of the English (`tools/design-sync/ids.mjs`). A second Dutch or Arabic wording of the same English gets the key
+`'<English>@2'` (the prototype shows the English without the marker; the id gets `-2`). `gen-strings.mjs` falls back to
+English for a missing translation and `--check` fails on it. The prototype opens in English; `NL`, `AR`, `RULES` and
+`AR_RULES` give Dutch and Arabic.
+
+Every rule the app runs is anchored to a whole sentence (`^…$`): a rule that rewrites a word wherever it stands would
+mangle plain English copy (`src/i18n/__tests__/fragmentRules.test.ts`). The app's `tr()` takes the first rule that
+matches, the prototype's `t()` runs them all in turn, so a rule for a sentence shape goes above any broader rule it
+would otherwise fall under.
+
+## Numbers, amounts and dates
+Each language shows its own notation: English `€1,234.56`, Dutch `€ 1.234,56`, Arabic `١٬٢٣٤٫٥٦ يورو` (Arabic-Indic
+digits unless the owner chose Latin). Text in the prototype, the dictionaries and the rules writes every number in one
+**source notation**, Dutch's own (`€ 1.234,56`, `2,8 s`), also in a new English rule or entry; the prototype's `t()`
+and the app's `t()` / `tr()` show it in the language's own. The table is `NUMBER_FORMATS` in
+`prototype/parts/9-i18n.html` (decimal and group marks, currency label and its place, sign spacing and bidi mark,
+default digits); `gen-strings.mjs` writes it to `i18n/numbers.json` (month names to `i18n/months.json`), and
+`src/lib/format.ts` reads it (`src/lib/__tests__/formatParity.test.ts` keeps both sides equal). A new currency or
+language is one entry there.
 
 ## Wire into the app
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.

@@ -44,7 +44,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
       router.back();
     } catch (e) {
       log.error('plan.fixed deactivate failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
@@ -55,10 +55,10 @@ export function PlanFixedDetail({ id }: { id: number }) {
     return (
       <NotFound
         testID="screen-plan-fixed-detail"
-        back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }}
+        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
         icon="bank"
-        text={t('deze-vaste-last-is-niet-gevonden', lang)}
-        action={{ label: t('naar-vaste-lasten', lang), onPress: () => router.replace('/plan/fixed') }}
+        text={t('this-fixed-cost-was-not-found', lang)}
+        action={{ label: t('to-fixed-costs', lang), onPress: () => router.replace('/plan/fixed') }}
       />
     );
   }
@@ -67,8 +67,8 @@ export function PlanFixedDetail({ id }: { id: number }) {
   return (
     <View testID="screen-plan-fixed-detail" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('vaste-lasten', lang), onPress: () => router.back() }}
-        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, kind: 'commitment', id, confirmed: true })} />}
+        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
+        right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, kind: 'commitment', id, confirmed: true })} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
@@ -80,12 +80,12 @@ export function PlanFixedDetail({ id }: { id: number }) {
         </View>
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
-          <KvRow k={t('bedrag', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
-          <KvRow k={t('deze-periode', lang)} v={<Chip label={model.status.text} variant="status" status={model.status.tone} sm />} />
-          <KvRow k={t('categorie', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
+          <KvRow k={t('amount', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
+          <KvRow k={t('this-period', lang)} v={<Chip label={model.status.text} variant="status" status={model.status.tone} sm />} />
+          <KvRow k={t('category', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
         </Card>
 
-        <SectionHeader title={t('verloop', lang)} />
+        <SectionHeader title={t('history', lang)} />
         <Card padded={false} style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
           {/* prototype/parts/7b-extra-js.html:39 spark(..., 340, 60, 'var(--cat-wonen)') — 340 is also
               the real content width here (412 screen − 2×20 space.screen − 2×16 card padding). */}
@@ -106,21 +106,21 @@ export function PlanFixedDetail({ id }: { id: number }) {
           )}
         </List>
 
-        <SectionHeader title={t('gezien', lang)} />
+        <SectionHeader title={t('seen', lang)} />
         <SeenList rows={model.history.map((h) => ({ date: h.date, cents: h.amountCents }))} />
 
         <Button
-          label={t('niet-meer-actief', lang)}
+          label={t('no-longer-active', lang)}
           variant="text"
           color={color.over}
           padding={0}
           style={{ marginTop: 24, alignSelf: 'flex-start' }}
           onPress={() => openDialog('inactive', {
             title: model.inactiveTitle,
-            body: t('de-vaste-last-wordt-uit-je-plan-gehaald-eerdere-', lang),
+            body: t('the-fixed-cost-is-removed-from-your-plan-earlier', lang),
             actions: [
-              { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('niet-meer-actief', lang), variant: 'danger', onPress: () => { closeDialog(); void setInactive(); } },
+              { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('no-longer-active', lang), variant: 'danger', onPress: () => { closeDialog(); void setInactive(); } },
             ],
           })}
         />

@@ -66,9 +66,9 @@ export function TransactionRow({ tx, onPress, hideDate }: { tx: TxRowModel; onPr
             <Chip label={tx.categoryLabel} variant="category" categoryKey={tx.categoryKey} sm />
           ) : null}
           {tx.klarnaPlan && <Chip label={t('klarna')} variant="category" categoryKey="openstaand" sm />}
-          {tx.pending && <Chip label={t('in-afwachting')} variant="status" status="tight" sm />}
+          {tx.pending && <Chip label={t('pending')} variant="status" status="tight" sm />}
           {/* txRow() (7-js.html): a refunded purchase adds a plain "terugbetaald" chip. */}
-          {tx.refunded && <Chip label={t('terugbetaald')} sm />}
+          {tx.refunded && <Chip label={t('refunded')} sm />}
         </View>
         {/* kompas-ui-spec.md §4 TransactionRow (24 Sep 2026): provenance ("via e-mail") and the instalment
             plan share a quiet third line instead of piling chips into l2. */}

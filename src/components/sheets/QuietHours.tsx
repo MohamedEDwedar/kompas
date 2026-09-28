@@ -29,7 +29,7 @@ function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
 
   useSheetSticky(
     <Button
-      label={t('opslaan', lang)}
+      label={t('save', lang)}
       variant="primary"
       onPress={() => {
         void setSetting(getDb(), 'notifications.quiet', { from, to }).then(() => {
@@ -37,17 +37,17 @@ function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
           if (!useSession.getState().demo) requestReschedule(getDb); // Phase 6a: quiet hours move the schedule
         });
         closeSheet();
-        showToast(t('opgeslagen', lang));
+        showToast(t('saved', lang));
       }}
     />
   );
 
   return (
     <>
-      <Txt style="title">{t('stille-uren', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('geen-meldingen-behalve-komt-in-de-knel-en-bankko', lang)}</Txt>
-      <Field label={t('van', lang)} value={from} onChange={setFrom} ltr />
-      <Field label={t('tot', lang)} value={to} onChange={setTo} ltr />
+      <Txt style="title">{t('quiet-hours', lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('no-notifications-except-at-risk-and-bank-connect', lang)}</Txt>
+      <Field label={t('from', lang)} value={from} onChange={setFrom} ltr />
+      <Field label={t('until', lang)} value={to} onChange={setTo} ltr />
     </>
   );
 }

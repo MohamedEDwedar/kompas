@@ -28,7 +28,7 @@ export interface InboxAlertModel {
 }
 
 const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
-  a.kind === 'paylater_question' && a.readAt == null ? [{ key: 'paylater-yes', label: t('ja', lang) }, { key: 'paylater-no', label: t('nee', lang) }] : [];
+  a.kind === 'paylater_question' && a.readAt == null ? [{ key: 'paylater-yes', label: t('yes', lang) }, { key: 'paylater-no', label: t('no', lang) }] : [];
 
 // Today's own alerts show a clock time (they're still "vandaag"); older ones show a relative day
 // ("gisteren", "27 aug"), same rule as a transaction's dateLabel (src/lib/dates.ts relativeDay).
@@ -38,7 +38,7 @@ const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
 export function alertTime(createdAt: string, now: Date, lang: Lang): string {
   const day = amsterdamDay(new Date(createdAt));
   const today = amsterdamDay(now);
-  return day === today ? formatTime(createdAt) : relativeDay(day, now, lang, today);
+  return day === today ? formatTime(createdAt, lang) : relativeDay(day, now, lang, today);
 }
 
 // The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey, so it is

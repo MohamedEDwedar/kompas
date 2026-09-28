@@ -9,10 +9,12 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t, tr } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { contractReminderLine } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
+import { latinDigits, parseWholeNumber } from '@/lib/parseDay';
 import { noticeDeadline, type ContractKind } from '@/engine/contracts';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useFixed } from '@/hooks/useFixed';
@@ -27,7 +29,7 @@ export interface ContractEditRow { id: number; kind: string; provider: string; c
 // "1 march 2027" or "2027-03-01" → '2027-03-01'; an impossible date → null.
 const MONTH_PREFIX: Record<string, number> = { jan: 1, feb: 2, maa: 3, mrt: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
 export function parseEndDate(text: string): string | null {
-  const s = text.trim().toLowerCase();
+  const s = latinDigits(text).trim().toLowerCase(); // "١-٣-٢٠٢٧" reads as 1-3-2027
   let parts: [number, number, number] | null = null; // y, m, d
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
   const numeric = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);
@@ -56,28 +58,28 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
   const { data: fixed } = useFixed();
   const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((edit?.kind ?? 'energie') as ContractKind)));
   const [provider, setProvider] = useState(edit?.provider ?? (demo ? 'Eneco' : ''));
-  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo ? tr('1 mrt 2027', lang) : '');
+  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo ? tr('1 Mar 2027', lang) : '');
   const [noticeDays, setNoticeDays] = useState(edit ? String(edit.noticeDays) : '30');
   const [commitmentId, setCommitmentId] = useState<number | null>(edit?.commitmentId ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const parsedEnd = parseEndDate(endDate);
-  const notice = Math.max(0, parseInt(noticeDays, 10) || 0);
+  const notice = parseWholeNumber(noticeDays) ?? 0; // any digits ("30", "٣٠"): src/lib/parseDay.ts
   const fixedRows = fixed?.groups.flatMap((g) => g.rows) ?? [];
 
   async function onSave() {
-    if (demo) { closeSheet(); return showToast(t('opgeslagen', lang)); }
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     const name = provider.trim();
-    if (!name) return setError(t('vul-een-aanbieder-in', lang));
-    if (endDate.trim() && !parsedEnd) return setError(t('vul-een-datum-in-als-1-3-2027', lang));
+    if (!name) return setError(t('enter-a-provider', lang));
+    if (endDate.trim() && !parsedEnd) return setError(t('enter-a-date-like-1-3-2027', lang));
     const k = KIND_OPTIONS[kind];
     closeSheet();
     try {
-      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(k, 'nl')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
-      toast(t('opgeslagen', lang));
+      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'en')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
+      toast(t('saved', lang));
     } catch (e) {
       log.error('plan.contract save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
@@ -88,52 +90,52 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
       await remove.mutateAsync(edit.id);
     } catch (e) {
       log.error('plan.contract remove failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
-      <Txt style="title">{demo ? t('energie-eneco', lang) : t('contract', lang)}</Txt>
-      <FieldShell label={t('soort', lang)}>
+      <Txt style="title">{demo ? t('energy-eneco', lang) : t('contract', lang)}</Txt>
+      <FieldShell label={t('kind', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {KIND_OPTIONS.map((id, i) => (
-            <Chip key={id} label={t(id, lang)} variant="filter" pressed={kind === i} onPress={() => setKind(i)} />
+            <Chip key={id} label={t(labelIdOf(id), lang)} variant="filter" pressed={kind === i} onPress={() => setKind(i)} />
           ))}
         </View>
       </FieldShell>
-      <TextField testID="contract-provider" label={t('aanbieder', lang)} value={provider} onChangeText={(v) => { setProvider(v); setError(null); }} />
-      <TextField testID="contract-end" label={t('einddatum', lang)} value={endDate} onChangeText={(v) => { setEndDate(v); setError(null); }} />
-      <TextField testID="contract-notice" label={t('opzegtermijn-dagen', lang)} value={noticeDays} onChangeText={setNoticeDays} />
+      <TextField testID="contract-provider" label={t('provider', lang)} value={provider} onChangeText={(v) => { setProvider(v); setError(null); }} />
+      <TextField testID="contract-end" label={t('end-date', lang)} value={endDate} onChangeText={(v) => { setEndDate(v); setError(null); }} />
+      <TextField testID="contract-notice" label={t('notice-period-days', lang)} value={noticeDays} onChangeText={setNoticeDays} />
       {demo ? (
         <>
-          <FieldShell label={t('gekoppelde-vaste-last', lang)}>
-            <Chip label={t('energie-eneco-eur-145', lang)} variant="category" categoryKey="potjes" />
+          <FieldShell label={t('linked-fixed-cost', lang)}>
+            <Chip label={t('energy-eneco-eur-145', lang)} variant="category" categoryKey="potjes" />
           </FieldShell>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-            {t('melding-14-dagen-v-r-de-opzegdeadline-30-jan-en-', lang)}
+            {t('alert-14-days-before-the-notice-deadline-30-jan-', lang)}
           </Txt>
         </>
       ) : (
         <>
           {fixedRows.length > 0 && (
-            <FieldShell label={t('gekoppelde-vaste-last', lang)}>
+            <FieldShell label={t('linked-fixed-cost', lang)}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {fixedRows.map((r) => (
-                  <Chip key={r.id} label={`${r.label} ${formatCents(r.amountCents, { whole: true })}`} variant="filter" pressed={commitmentId === r.id} onPress={() => setCommitmentId(commitmentId === r.id ? null : r.id)} />
+                  <Chip key={r.id} label={`${r.label} ${formatCents(r.amountCents, { lang, whole: true })}`} variant="filter" pressed={commitmentId === r.id} onPress={() => setCommitmentId(commitmentId === r.id ? null : r.id)} />
                 ))}
               </View>
             </FieldShell>
           )}
           {parsedEnd && (
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-              {contractReminderLine(formatDay(noticeDeadline(parsedEnd, notice), 'nl'), lang)}
+              {contractReminderLine(formatDay(noticeDeadline(parsedEnd, notice), 'en'), lang)}
             </Txt>
           )}
           {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 12 }}>{error}</Txt> : null}
-          {edit && <Button label={t('verwijderen', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => { void onRemove(); }} />}
+          {edit && <Button label={t('delete', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => { void onRemove(); }} />}
         </>
       )}
     </>

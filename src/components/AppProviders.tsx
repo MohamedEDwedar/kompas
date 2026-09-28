@@ -50,6 +50,7 @@ function usePersistedSettings() {
           patch.theme = themeMode === 'system' ? resolveScheme(Appearance.getColorScheme()) : themeMode;
         }
       }
+      // The owner's digits choice (Arabic's own); no stored choice leaves the 'auto' default (src/state/session.ts).
       const digits = await getSetting<Digits>(db, 'digits');
       if (digits === 'arab' || digits === 'latn') patch.digits = digits;
       if (!cancelled && Object.keys(patch).length) set(patch);
@@ -73,6 +74,9 @@ export function AppProviders({ children }: PropsWithChildren) {
   // Every log line also goes to the rolling file on the phone (src/lib/logStore.ts; a no-op on web).
   useEffect(() => installLogFile(), []);
   usePersistedSettings();
+  // The models the queries build carry their numbers formatted in the owner's digits (src/lib/format.ts): a new digits
+  // choice (Settings → Language & theme) rebuilds them, so every screen still mounted shows the new digits.
+  useEffect(() => useSession.subscribe((s, prev) => { if (s.digits !== prev.digits) void client.invalidateQueries(); }), []);
   useEffect(() => {
     if (Platform.OS === 'web') { document.documentElement.dir = dir; document.documentElement.lang = lang; }
     else if (I18nManager.isRTL !== (dir === 'rtl')) { I18nManager.allowRTL(dir === 'rtl'); I18nManager.forceRTL(dir === 'rtl'); }

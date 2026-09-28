@@ -15,7 +15,7 @@ import { useSession } from '@/state/session';
 import { useAccountList } from '@/hooks/useAccounts';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useToday } from '@/hooks/useToday';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { tabBadge, nothingFoundFor, perDayAverage, todayLower } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
@@ -98,8 +98,8 @@ export function Transactions() {
   const isEmptyDataset = state === 'empty' || (rows?.length === 0 && !query);
 
   return (
-    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)} onEndReached={more}>
-      <SearchField value={query} onChange={setQuery} placeholder={t('zoek-winkel-of-omschrijving', lang)} />
+    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transactions', lang)} onEndReached={more}>
+      <SearchField value={query} onChange={setQuery} placeholder={t('search-shop-or-description', lang)} />
       {!isEmptyDataset && (
         <ScrollView
           horizontal
@@ -110,28 +110,28 @@ export function Transactions() {
           // day-head (and the whole list below it) sits 4px too high.
           contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 4, gap: 8 }}
         >
-          <Chip variant="filter" iconEnd="chev-d" label={t('deze-periode', lang)} />
-          <Chip variant="filter" iconEnd="chev-d" label={t('categorie', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('this-period', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('category', lang)} />
           <Chip
             variant="filter"
             iconEnd="chev-d"
             pressed={!!account}
-            label={account ? account.short : t('rekening', lang)}
+            label={account ? account.short : t('account', lang)}
             onPress={accounts.length ? () => setAccountIdx((i) => (i + 1 < accounts.length ? i + 1 : -1)) : undefined}
           />
-          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
+          <Chip variant="filter" pressed={reviewOnly} label={tabBadge('To check', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}
 
       {isEmptyDataset ? (
         <EmptyState
           icon="tx"
-          text={t('nog-geen-transacties', lang)}
-          action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
+          text={t('no-transactions-yet', lang)}
+          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
           screen
         />
       ) : rows === undefined ? null : allGroups.length === 0 ? (
-        <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
+        <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('clear-search', lang), onPress: () => setQuery('') }} />
       ) : (
         <>
         {period && (
@@ -140,11 +140,11 @@ export function Transactions() {
             days={period.cycle.days}
             allowanceCents={period.daily.allowanceCents}
             totalCents={period.daily.totalCents}
-            averageLabel={perDayAverage(formatCents(period.daily.averageCents, { whole: true }), lang)}
+            averageLabel={perDayAverage(formatCents(period.daily.averageCents, { lang, whole: true }), lang)}
             startLabel={formatDay(period.cycle.start, lang)}
             todayLabel={todayLower(lang)}
             endLabel={formatDay(period.cycle.end, lang)}
-            items={(today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: tr(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }))}
+            items={(today?.categories ?? []).map((c) => ({ key: c.categoryKey, label: trStored(c.label, lang), cents: c.spentCents, color: categoryColor(c.categoryKey) }))}
           />
         )}
         {groups.map((g) => (
@@ -155,7 +155,7 @@ export function Transactions() {
                 fix-round-4: 18 here made every day-head (and so every row below it) 6px short. */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: g === groups[0] ? 8 : 20, paddingBottom: 8 }}>
               <Txt weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{g.label}</Txt>
-              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { sign: 'none' })}</LtrText>}
+              {g.subtotalCents > 0 && <LtrText weight="500" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 24 }}>{formatCents(g.subtotalCents, { lang, sign: 'none' })}</LtrText>}
             </View>
             <List card>
               {g.rows.map((tx) => (

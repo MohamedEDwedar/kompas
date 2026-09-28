@@ -405,7 +405,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   // buildFixed: summary is composed from the real due/paid split, not the demo literal.
   const fixedModel = buildFixed({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, commitments, due });
   expect(fixedModel.summary).toBe(
-    fixedSummary(formatCents(due.dueCents + due.paidCents, { whole: true }), formatCents(due.paidCents, { whole: true }), formatCents(due.dueCents, { whole: true }), 'nl'),
+    fixedSummary(formatCents(due.dueCents + due.paidCents, { lang: 'nl', whole: true }), formatCents(due.paidCents, { lang: 'nl', whole: true }), formatCents(due.dueCents, { lang: 'nl', whole: true }), 'nl'),
   );
   // Final review M4: in nl the composed summary equals the demo literal, so the assertion above can't see a
   // removed demo gate. A perturbed input must change it.
@@ -415,7 +415,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   const budgetRows = await listBudgetsWithSpend(db, CYCLE_START, CYCLE_END);
   const budgetsModel = buildBudgets({ now: DEMO_NOW, lang: 'nl', demo: false, payday: 24, budgets: budgetRows, cycle: { start: CYCLE_START, end: CYCLE_END } });
   expect(budgetsModel.total).toBe(
-    perPeriodRange(formatCents(budgetRows.reduce((a, b) => a + b.limitCents, 0), { whole: true }), '24 aug', '23 sep', 'nl'),
+    perPeriodRange(formatCents(budgetRows.reduce((a, b) => a + b.limitCents, 0), { lang: 'nl', whole: true }), '24 Aug', '23 Sep', 'nl'),
   );
 
   // buildPlanHub: budgets row is composed from budgetsTotalCents, not the demo literal.
@@ -442,7 +442,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     contracts: [],
     alerts: [],
   });
-  expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { whole: true }), 'nl'));
+  expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
 
   // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
   // literal; the income row's meta falls back to the generic "<month> · inkomen" shape.
@@ -452,8 +452,8 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   const provisionsModel = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions, calendarEvents });
   const vakantie = provisions.find((p) => p.label === 'Vakantie')!;
   const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
-  const monthsFull = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { whole: true }), 'nl'));
+  const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { lang: 'nl', whole: true }), 'nl'));
   // Final review M4: the same blind spot as buildFixed above. A perturbed annual amount must change the meta.
   const perturbed = provisions.map((p) => (p === vakantie ? { ...p, annualAmountCents: p.annualAmountCents + 10000 } : p));
   expect(buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions: perturbed, calendarEvents }).rows[0].meta).not.toBe(provisionsModel.rows[0].meta);
@@ -496,7 +496,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     // Leaks (§11.10) are computed from the seeded rows themselves — never the demo module's five literal rows.
     const realLeaks = await getLeaks(db, cycle, false);
     expect(realLeaks).not.toBe(demoAnalytics.leaks);
-    expect(realLeaks.map((l) => [l.name, l.totalCents, l.metaNl])).toEqual([['Snacks & drank op bonnen', 1794, undefined], ['Coffee Company', 1680, undefined]]);
+    expect(realLeaks.map((l) => [l.name, l.totalCents, l.meta])).toEqual([['Snacks & drink on receipts', 1794, undefined], ['Coffee Company', 1680, undefined]]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     expect(await getDonut(db, cycle, false)).toEqual([]);
     expect(await getCategorySeries(db, 'boodschappen', false)).toEqual([]);
@@ -525,7 +525,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     const prev = await getComparison(db, cycle, 'previous', false);
     const m = buildCompare({ now: DEMO_NOW, lang: 'nl', demo: false, cycle, previousCycle: cycle, budgets, analytics: { ...analyticsFor(false), prev } }, 'previous');
     expect(m.rows.every((r) => r.previous === '€ 0')).toBe(true);
-    expect(m.totals.a).toBe(formatCents(budgets.reduce((a, b) => a + b.spentCents, 0), { whole: true }));
+    expect(m.totals.a).toBe(formatCents(budgets.reduce((a, b) => a + b.spentCents, 0), { lang: 'nl', whole: true }));
     expect(m.totals.b).toBe('€ 0');
     expect(m.totals).not.toEqual({ a: '€ 642', b: '€ 522', delta: { text: '+ € 120', tone: 'tight' } });
   });

@@ -21,7 +21,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
   const { color, space } = useTheme();
   const { data: m } = useSubcategory(sub);
 
-  const back = useMemo(() => ({ label: t('boodschappen', lang), onPress: () => router.back() }), [lang, router]);
+  const back = useMemo(() => ({ label: t('groceries', lang), onPress: () => router.back() }), [lang, router]);
 
   if (!m) return null;
 
@@ -43,7 +43,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
           {m.medianChip && <Chip label={m.medianChip} sm />}
         </View>
 
-        <SectionHeader title={t('producten', lang)} />
+        <SectionHeader title={t('products', lang)} />
         <List card>
           {m.products.map((p) => (
             <RankedRow
@@ -59,7 +59,7 @@ export function InsightsSubcategory({ sub }: { sub: string }) {
           ))}
         </List>
         {/* The bananas example is the demo's own product merge. */}
-        {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('merk-en-verpakking-zijn-samengevoegd-bananen-1-k', lang)}</Txt>}
+        {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('brand-and-packaging-are-merged-bananas-1-kg-and-', lang)}</Txt>}
       </ScrollView>
     </View>
   );

@@ -1,36 +1,36 @@
       <!-- ================= INSIGHTS: groceries (subcategories) ================= -->
       <section class="screen" id="s-insights-groceries" data-tab="insights" data-component="Screen/InsightsGroceries">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="kv" style="margin-top:4px"><div class="t-title">Boodschappen</div><span class="t-meta ink-2">24 aug – 23 sep</span></div>
-          <div class="kv"><span class="t-amount-l">€ 312</span><span class="chip fine sm">van € 480 · op schema</span></div>
+          <div class="kv" style="margin-top:4px"><div class="t-title">Groceries</div><span class="t-meta ink-2">24 Aug – 23 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 312</span><span class="chip fine sm">of € 480 · on track</span></div>
           <div class="card" style="margin-top:16px;padding:12px 16px" data-component="CoverageBar">
-            <div class="kv"><span class="k">Met bon</span><span class="t-meta"><b style="font-weight:600">78 %</b> van de uitgaven</span></div>
+            <div class="kv"><span class="k">With receipt</span><span class="t-meta"><b style="font-weight:600">78 %</b> of spending</span></div>
             <div class="progress" style="--cat-sparen:var(--cat-boodschappen)"><i style="width:78%"></i></div>
-            <div class="t-meta ink-2" style="margin-top:6px">€ 69 zonder bon · scan of koppel bonnen om alles te zien</div>
+            <div class="t-meta ink-2" style="margin-top:6px">€ 69 without receipt · scan or link receipts to see everything</div>
           </div>
-          <div class="section-header"><span class="t-section">Subcategorieën</span><a href="#" onclick="go('insights-movers');return false">Stijgers</a></div>
+          <div class="section-header"><span class="t-section">Subcategories</span><a href="#" onclick="go('insights-movers');return false">Movers</a></div>
           <div class="list card" id="subcat-list"></div>
-          <div class="section-header"><span class="t-section">Mandje vergelijken</span></div>
+          <div class="section-header"><span class="t-section">Compare basket</span></div>
           <div class="card" style="padding:12px 16px" data-component="BasketCompare">
-            <p class="t-meta ink-2" style="margin:0 0 8px">Je 30 vaste boodschappen tegen de laatste prijs per winkel.</p>
-            <div class="kv"><span class="k"><b>Lidl</b> <span class="t-small">dekking 83 %</span></span><span class="t-amount">€ 58,40</span></div>
-            <div class="kv"><span class="k"><b>Jumbo</b> <span class="t-small">dekking 70 %</span></span><span class="t-amount">€ 61,95</span></div>
-            <div class="kv"><span class="k"><b>Albert Heijn</b> <span class="t-small">dekking 90 %</span></span><span class="t-amount">€ 66,20</span></div>
+            <p class="t-meta ink-2" style="margin:0 0 8px">Your 30 staple groceries at the latest price per store.</p>
+            <div class="kv"><span class="k"><b>Lidl</b> <span class="t-small">coverage 83 %</span></span><span class="t-amount">€ 58,40</span></div>
+            <div class="kv"><span class="k"><b>Jumbo</b> <span class="t-small">coverage 70 %</span></span><span class="t-amount">€ 61,95</span></div>
+            <div class="kv"><span class="k"><b>Albert Heijn</b> <span class="t-small">coverage 90 %</span></span><span class="t-amount">€ 66,20</span></div>
           </div>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: subcategory → products ================= -->
       <section class="screen" id="s-insights-subcategory" data-tab="insights" data-component="Screen/InsightsSubcategory">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Boodschappen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Groceries</button></div>
         <div class="scroll">
-          <div class="kv" style="margin-top:4px"><div class="t-title">Fruit</div><span class="t-meta ink-2">24 aug – 23 sep</span></div>
-          <div class="kv"><span class="t-amount-l">€ 41,80</span><span class="t-meta ink-2">13 % van boodschappen · 9 bezoeken</span></div>
-          <div class="chips" style="margin-top:12px"><span class="chip fine sm">+ € 6,10 vs vorige periode</span><span class="chip sm">mediaan 6 periodes € 37</span></div>
-          <div class="section-header"><span class="t-section">Producten</span></div>
+          <div class="kv" style="margin-top:4px"><div class="t-title">Fruit</div><span class="t-meta ink-2">24 Aug – 23 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 41,80</span><span class="t-meta ink-2">13 % of groceries · 9 visits</span></div>
+          <div class="chips" style="margin-top:12px"><span class="chip fine sm">+ € 6,10 vs last period</span><span class="chip sm">median 6 periods € 37</span></div>
+          <div class="section-header"><span class="t-section">Products</span></div>
           <div class="list card" id="product-list"></div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Merk en verpakking zijn samengevoegd: "bananen 1 kg" en "bio bananen" tellen als één product.</p>
+          <p class="t-meta ink-2" style="margin:12px 0 0">Brand and packaging are merged: "bananas 1 kg" and "organic bananas" count as one product.</p>
         </div>
       </section>
 
@@ -38,141 +38,141 @@
       <section class="screen" id="s-insights-product" data-tab="insights" data-component="Screen/InsightsProduct">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fruit</button></div>
         <div class="scroll">
-          <div class="kv" style="margin-top:4px"><div class="t-title">Banaan</div><span class="chip cat sm" style="--c:var(--cat-boodschappen)">Fruit</span></div>
-          <div class="kv"><span class="t-amount-l">€ 14,20</span><span class="chip fine sm">+ € 3,10 vs vorige periode · stijgend</span></div>
-          <div class="card" style="margin-top:16px;padding:14px 16px"><div class="t-meta ink-2" style="margin-bottom:6px">Per periode, 12 periodes</div><div id="product-spark"></div></div>
-          <div class="section-header"><span class="t-section">Patroon</span></div>
+          <div class="kv" style="margin-top:4px"><div class="t-title">Banana</div><span class="chip cat sm" style="--c:var(--cat-boodschappen)">Fruit</span></div>
+          <div class="kv"><span class="t-amount-l">€ 14,20</span><span class="chip fine sm">+ € 3,10 vs last period · rising</span></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px"><div class="t-meta ink-2" style="margin-bottom:6px">Per period, 12 periods</div><div id="product-spark"></div></div>
+          <div class="section-header"><span class="t-section">Pattern</span></div>
           <div class="card" style="padding:4px 16px">
-            <div class="kv" style="min-height:44px"><span class="k">Gekocht</span><span class="t-meta">6× deze periode · meestal zaterdag</span></div>
-            <div class="kv" style="min-height:44px"><span class="k">Per keer</span><span class="t-meta">1,1 kg · € 2,37</span></div>
-            <div class="kv" style="min-height:44px"><span class="k">Kiloprijs nu</span><span class="t-amount">€ 2,15</span></div>
-            <div class="kv" style="min-height:44px"><span class="k">Kiloprijs 6 periodes geleden</span><span class="t-meta">€ 1,89 · + 14 %</span></div>
-            <div class="kv" style="min-height:44px"><span class="k">Vorig jaar deze maand</span><span class="t-meta">€ 11,40</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Bought</span><span class="t-meta">6× this period · usually Saturday</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Per buy</span><span class="t-meta">1,1 kg · € 2,37</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Price per kg now</span><span class="t-amount">€ 2,15</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Price per kg 6 periods ago</span><span class="t-meta">€ 1,89 · + 14 %</span></div>
+            <div class="kv" style="min-height:44px"><span class="k">Same month last year</span><span class="t-meta">€ 11,40</span></div>
           </div>
-          <div class="section-header"><span class="t-section">Per winkel</span></div>
+          <div class="section-header"><span class="t-section">Per store</span></div>
           <div class="card" style="padding:4px 16px">
             <div class="barpair" style="--c:var(--cat-boodschappen)"><span class="lbl">Lidl</span><div class="bars"><div class="bar" style="width:100%"></div></div><span class="amt"><b>€ 1,99</b> /kg</span></div>
             <div class="barpair" style="--c:var(--cat-vers)"><span class="lbl">Jumbo</span><div class="bars"><div class="bar" style="width:92%"></div></div><span class="amt"><b>€ 2,19</b> /kg</span></div>
             <div class="barpair" style="--c:var(--cat-vervoer)"><span class="lbl">Albert Heijn</span><div class="bars"><div class="bar" style="width:85%"></div></div><span class="amt"><b>€ 2,35</b> /kg</span></div>
           </div>
-          <button class="btn text" style="margin-top:20px;padding:0" onclick="openSheet('sh-item-edit')">Product of subcategorie corrigeren</button>
+          <button class="btn text" style="margin-top:20px;padding:0" onclick="openSheet('sh-item-edit')">Correct product or subcategory</button>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: movers ================= -->
       <section class="screen" id="s-insights-movers" data-tab="insights" data-component="Screen/InsightsMovers">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Stijgers en dalers</div>
-          <div class="t-meta ink-2">24 aug – 23 sep tegenover de vorige periode</div>
-          <div class="section-header"><span class="t-section">Meer uitgegeven</span></div>
+          <div class="t-title" style="margin-top:4px">Movers up and down</div>
+          <div class="t-meta ink-2">24 Aug – 23 Sep against the previous period</div>
+          <div class="section-header"><span class="t-section">Spent more</span></div>
           <div class="list card" id="movers-up"></div>
-          <div class="section-header"><span class="t-section">Minder uitgegeven</span></div>
+          <div class="section-header"><span class="t-section">Spent less</span></div>
           <div class="list card" id="movers-down"></div>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: compare cycles ================= -->
       <section class="screen" id="s-insights-compare" data-tab="insights" data-component="Screen/InsightsCompare">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Periodes vergelijken</div>
-          <div class="seg" style="margin-top:12px" data-component="Segmented"><button aria-pressed="true">Vorige periode</button><button>Zelfde maand vorig jaar</button><button>Mediaan 6</button></div>
-          <div class="card" style="margin-top:16px;padding:10px 16px 8px"><table class="tbl" id="compare-table"><thead><tr><th>Categorie</th><th>24 aug – 23 sep</th><th>24 jul – 23 aug</th><th>Verschil</th></tr></thead><tbody></tbody></table></div>
-          <div class="section-header"><span class="t-section">Waar ging het geld heen?</span></div>
-          <div class="card" style="padding:14px 16px" data-component="Narration"><span class="chip sm ink-2" style="margin-bottom:8px">opgezocht: periodeoverzicht, stijgers, patronen</span><p style="margin:0">Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (€ 96, + € 41) en kleding (€ 96, + € 60, één aankoop bij bol.com). Boodschappen bleven met € 312 op je mediaan; binnen boodschappen stegen snacks en zoet naar € 41 (+ € 12) en fruit naar € 42 (+ € 6). Vervoer daalde naar € 41 omdat je twee weken niet met de trein reisde. Koffie buiten de deur bleef 9 keer, € 38.</p></div>
+          <div class="t-title" style="margin-top:4px">Compare periods</div>
+          <div class="seg" style="margin-top:12px" data-component="Segmented"><button aria-pressed="true">Previous period</button><button>Same month last year@2</button><button>Median 6</button></div>
+          <div class="card" style="margin-top:16px;padding:10px 16px 8px"><table class="tbl" id="compare-table"><thead><tr><th>Category</th><th>24 Aug – 23 Sep</th><th>24 Jul – 23 Aug</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+          <div class="section-header"><span class="t-section">Where did the money go?</span></div>
+          <div class="card" style="padding:14px 16px" data-component="Narration"><span class="chip sm ink-2" style="margin-bottom:8px">looked up: period summary, movers, patterns</span><p style="margin:0">Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (€ 96, + € 41) and clothing (€ 96, + € 60, one purchase at bol.com). Groceries stayed at your median with € 312; within groceries, snacks & sweets rose to € 41 (+ € 12) and fruit to € 42 (+ € 6). Transport fell to € 41 because you didn't take the train for two weeks. Coffee out stayed at 9 times, € 38.</p></div>
         </div>
       </section>
 
       <!-- ================= INBOX: empty ================= -->
       <section class="screen" id="s-inbox-empty" data-tab="today" data-component="Screen/Inbox-Empty">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
-          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-bell"/></svg><div>Niets nieuws.</div></div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-bell"/></svg><div>Nothing new.</div></div>
         </div>
       </section>
 
       <!-- ================= CHAT: empty ================= -->
       <section class="screen" id="s-chat-empty" data-tab="today" data-component="Screen/Chat-Empty">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="chat-intro"><span class="mark-slot"></span><p class="t-body" style="margin:0;max-width:32ch">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</p></div>
+          <div class="chat-intro"><span class="mark-slot"></span><p class="t-body" style="margin:0;max-width:32ch">Questions about your own numbers. Kompas only looks, changes nothing.</p></div>
           <div class="suggest stack">
-            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Waar ging mijn geld heen deze periode?</button>
-            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Wat als ik de sportschool opzeg?</button>
-            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Hoeveel gaf ik uit aan snacks?</button>
-            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Waar gaf ik in boodschappen het meest aan uit, en hoe vergelijkt dat?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>Where did my money go this period?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>What if I cancel the gym?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>How much did I spend on snacks?</button>
+            <button onclick="go('chat')"><span class="tile"><svg class="i"><use href="#i-chat"/></svg></span>What did I spend most on in groceries, and how does it compare?</button>
           </div>
         </div>
-        <div class="composer"><label class="input"><input placeholder="Stel een vraag"></label><button class="send" aria-label="Verstuur" onclick="go('chat')"><svg class="i"><use href="#i-send"/></svg></button></div>
+        <div class="composer"><label class="input"><input placeholder="Ask a question"></label><button class="send" aria-label="Send" onclick="go('chat')"><svg class="i"><use href="#i-send"/></svg></button></div>
       </section>
 
       <!-- ================= CHAT: live (Phase 8) — an answer from the model is prose + provenance, no figure card;
            a question in progress shows the tools looked up so far; a write waits in dlg-chat-confirm ================= -->
       <section class="screen" id="s-chat-live" data-tab="today" data-component="Screen/Chat-Live">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="t-meta ink-2" style="margin-top:2px">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</div>
+          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas only looks, changes nothing.</div>
           <div class="chat" data-component="ChatBubble">
-            <div class="bubble me">Hoeveel gaf ik vorige periode uit aan snacks?</div>
+            <div class="bubble me">How much did I spend on snacks last period?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <p style="margin-top:2px">Vorige periode gaf je € 41,20 uit aan snacks op je bonnen, en € 18,40 aan drank.</p>
-              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: bonnen deze periode</div>
+              <p style="margin-top:2px">Last period you spent € 41,20 on snacks on your receipts, and € 18,40 on drinks.</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: receipts this period</div>
             </div></div>
-            <div class="bubble me">Zet een koptelefoon van € 249 op mijn wensenlijst</div>
+            <div class="bubble me">Put headphones of € 249 on my wishlist</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <p class="ink-3" style="margin-top:2px">Kompas zoekt het op…</p>
-              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: wensenlijst</div>
+              <p class="ink-3" style="margin-top:2px">Kompas is looking it up…</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: wishlist</div>
             </div></div>
           </div>
         </div>
         <div class="suggest-wrap"><div class="suggest">
-          <button onclick="toast('Vraag verstuurd')">Waar ging mijn geld heen deze periode?</button>
-          <button onclick="toast('Vraag verstuurd')">Wat als ik de sportschool opzeg?</button>
-          <button onclick="toast('Vraag verstuurd')">Waar gaf ik in boodschappen het meest aan uit?</button>
+          <button onclick="toast('Question sent')">Where did my money go this period?</button>
+          <button onclick="toast('Question sent')">What if I cancel the gym?</button>
+          <button onclick="toast('Question sent')">What did I spend most on in groceries?</button>
         </div></div>
-        <div class="composer"><label class="input"><input placeholder="Stel een vraag"></label><button class="send" aria-label="Verstuur" onclick="openDialog('dlg-chat-confirm')"><svg class="i"><use href="#i-send"/></svg></button></div>
+        <div class="composer"><label class="input"><input placeholder="Ask a question"></label><button class="send" aria-label="Send" onclick="openDialog('dlg-chat-confirm')"><svg class="i"><use href="#i-send"/></svg></button></div>
       </section>
 
       <!-- ================= SETTINGS: server ================= -->
       <section class="screen" id="s-settings-server" data-tab="today" data-component="Screen/SettingsServer">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Server</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">De app praat met je eigen Kompas-server over Tailscale. Dit is de enige instelling die nodig is om te beginnen.</p>
-          <div class="field"><label>Server-URL</label><label class="input"><input value="https://kompas.tail4f2a.ts.net"></label></div>
-          <div class="field"><label>API-sleutel</label><label class="input"><input value="kp_••••••••••••••••7c1e"></label></div>
-          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>Verbinding</b></span><span class="chip fine sm">ok · 42 ms</span></div><div class="t-meta ink-2">Kompas.Api 0.8 · laatste sync 14:02</div></div>
-          <button class="btn secondary" style="margin-top:20px" onclick="toast('Verbinding ok, 42 ms')">Test verbinding</button>
+          <p class="t-meta ink-2" style="margin:8px 0 0">The app talks to your own Kompas server over Tailscale. This is the only setting needed to start.</p>
+          <div class="field"><label>Server URL</label><label class="input"><input value="https://kompas.tail4f2a.ts.net"></label></div>
+          <div class="field"><label>API key</label><label class="input"><input value="kp_••••••••••••••••7c1e"></label></div>
+          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>Connection</b></span><span class="chip fine sm">ok · 42 ms</span></div><div class="t-meta ink-2">Kompas.Api 0.8 · last sync 14:02</div></div>
+          <button class="btn secondary" style="margin-top:20px" onclick="toast('Connection ok, 42 ms')">Test connection</button>
         </div>
       </section>
 
       <!-- ================= SETTINGS: banks ================= -->
       <section class="screen" id="s-settings-banks" data-tab="today" data-component="Screen/SettingsBanks">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Banken</div>
-          <div class="t-meta ink-2">2 koppelingen · 3 rekeningen</div>
+          <div class="t-title" style="margin-top:4px">Banks</div>
+          <div class="t-meta ink-2">2 connections · 3 accounts</div>
           <div class="list card" style="margin-top:16px">
-            <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span><span class="chip fine sm">verbonden</span></div><div class="l2">2 rekeningen · tot 12 mrt · bijgewerkt 14:02</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span><span class="chip tight sm">verloopt over 3 dagen</span></div><div class="l2">1 rekening · vernieuw toestemming</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Geïmporteerd (CAMT)</span></div><div class="l2">1 rekening · geen koppeling</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span><span class="chip fine sm">connected</span></div><div class="l2">2 accounts · until 12 Mar · updated 14:02</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('settings-bank')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span><span class="chip tight sm">expires in 3 days</span></div><div class="l2">1 account · renew consent</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Imported (CAMT)</span></div><div class="l2">1 account · no connection</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <button class="btn primary" style="margin-top:20px" onclick="go('settings-bank-add')">Voeg bank toe</button>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Je logt in bij je bank. Kompas ziet alleen de rekeningen die je kiest, 180 dagen. Bankverzoeken vandaag: 2 van 4 per rekening.</p>
+          <button class="btn primary" style="margin-top:20px" onclick="go('settings-bank-add')">Add bank</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">You sign in at your bank. Kompas only sees the accounts you choose, 180 days. Bank requests today: 2 of 4 per account.</p>
         </div>
       </section>
 
       <section class="screen" id="s-settings-bank-add" data-tab="today" data-component="Screen/SettingsBankAdd">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banken</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banks</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Kies je bank</div>
-          <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Zoek een bank in Nederland"></label>
+          <div class="t-title" style="margin-top:4px">Choose your bank</div>
+          <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a bank in the Netherlands"></label>
           <div class="list card" style="margin-top:16px" data-component="AspspPicker">
-            <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span><span class="chip sm">al gekoppeld</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span><span class="chip sm">already connected</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">ING</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">Rabobank</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">bunq</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -180,88 +180,88 @@
             <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">Triodos</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="openDialog('dlg-consent')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main">ASN Bank</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Lijst komt live van de aggregator; een nieuwe bank verschijnt hier vanzelf.</p>
+          <p class="t-meta ink-2" style="margin:12px 0 0">The list comes live from the aggregator; a new bank appears here by itself.</p>
         </div>
       </section>
 
       <!-- ================= SETTINGS: e-mail ================= -->
       <section class="screen" id="s-settings-mail" data-tab="today" data-component="Screen/SettingsMail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">E-mail</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Bestel- en betaalbevestigingen worden aankopen. Alleen lezen, alleen van afzenders die jij goedkeurt. Berichten worden nooit bewaard.</p>
-          <div class="section-header"><span class="t-section">Mailboxen</span><a href="#" onclick="openDialog('dlg-mail');return false">Toevoegen</a></div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Order and payment confirmations become purchases. Read-only, only from senders you approve. Messages are never stored.</p>
+          <div class="section-header"><span class="t-section">Mailboxes</span><a href="#" onclick="openDialog('dlg-mail');return false">Add</a></div>
           <div class="list card">
-            <div class="row two"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Gmail · m•••••@gmail.com</span><span class="chip fine sm">verbonden</span></div><div class="l2">alleen lezen · laatste sync 13:58 · 4 nieuwe</div></div><button class="btn text danger" onclick="openDialog('dlg-mail-disconnect')">Verbreek</button></div>
+            <div class="row two"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Gmail · m•••••@gmail.com</span><span class="chip fine sm">connected</span></div><div class="l2">read-only · last sync 13:58 · 4 new</div></div><button class="btn text danger" onclick="openDialog('dlg-mail-disconnect')">Disconnect@2</button></div>
           </div>
-          <div class="section-header"><span class="t-section">Afzenders</span><span class="t-meta ink-2">12 actief</span></div>
-          <div class="chips" style="margin-bottom:8px"><button class="chip filter" aria-pressed="true">Actief · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Voorgesteld · 2</button><button class="chip filter">Geblokkeerd · 1</button></div>
+          <div class="section-header"><span class="t-section">Senders</span><span class="t-meta ink-2">12 active</span></div>
+          <div class="chips" style="margin-bottom:8px"><button class="chip filter" aria-pressed="true">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter">Blocked · 1</button></div>
           <div class="list card" data-component="SenderRow">
-            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 bestellingen</div></div><span class="chip fine sm">actief</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 berichten</div></div><span class="chip fine sm">actief</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 bestellingen</div></div><span class="chip fine sm">actief</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · facturen</div></div><span class="chip fine sm">actief</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · betalingen</div></div><span class="chip fine sm">actief</span></div>
-            <div class="row"><div class="main t-meta ink-2">… 7 meer</div></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
           </div>
           <div class="section-header"><span class="t-section">Privacy</span></div>
-          <div class="card" style="padding:12px 16px"><p class="t-meta" style="margin:0">Alleen berichten van goedgekeurde afzenders worden gelezen. Adressen, telefoonnummers en IBAN's worden verwijderd voordat tekst naar de AI-aanbieder gaat. Bij verbreken worden alle berichtverwijzingen gewist.</p></div>
+          <div class="card" style="padding:12px 16px"><p class="t-meta" style="margin:0">Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.</p></div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: telegram ================= -->
       <section class="screen" id="s-settings-telegram" data-tab="today" data-component="Screen/SettingsTelegram">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Telegram</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Meldingen en snelle opdrachten via je eigen bot: /check 80 kleding, /wish 80 sneakers, /cash 3,50 koffie, /review.</p>
-          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>@kompas_mo_bot</b></span><span class="chip fine sm">verbonden</span></div><div class="t-meta ink-2">chat-id •••• 4812 · laatste bericht vandaag 08:00</div></div>
-          <div class="field"><label>Bot-token</label><label class="input"><input value="7301••••••••••••:AAH••••••••••"></label></div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Notifications and quick commands via your own bot: /check 80 clothing, /wish 80 sneakers, /cash 3,50 coffee, /review.</p>
+          <div class="card" style="margin-top:16px;padding:12px 16px"><div class="kv"><span class="k"><b>@kompas_mo_bot</b></span><span class="chip fine sm">connected</span></div><div class="t-meta ink-2">chat id •••• 4812 · last message today 08:00</div></div>
+          <div class="field"><label>Bot token</label><label class="input"><input value="7301••••••••••••:AAH••••••••••"></label></div>
           <div class="list card" style="margin-top:16px">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Meldingen via Telegram</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Opdrachten toestaan<br><span class="t-meta ink-2">/check, /wish, /cash, /review</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Notifications via Telegram</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Allow commands<br><span class="t-meta ink-2">/check, /wish, /cash, /review</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
-          <button class="btn secondary" style="margin-top:20px" onclick="toast('Testbericht verstuurd')">Stuur testbericht</button>
+          <button class="btn secondary" style="margin-top:20px" onclick="toast('Test message sent')">Send test message</button>
         </div>
       </section>
 
       <!-- ================= SETTINGS: language & theme ================= -->
       <section class="screen" id="s-settings-language" data-tab="today" data-component="Screen/SettingsLanguage">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Taal &amp; thema</div>
-          <div class="section-header"><span class="t-section">Taal</span></div>
+          <div class="t-title" style="margin-top:4px">Language &amp; theme</div>
+          <div class="section-header"><span class="t-section">Language</span></div>
           <div class="list card lang-list" data-component="LanguageList">
-            <button class="row" data-lang="nl" aria-pressed="false" onclick="setLang('nl')"><div class="main"><div class="l1"><span class="name" translate="no" lang="nl">Nederlands</span></div><div class="l2">Nederlands</div></div><span class="pick"></span></button>
-            <button class="row" data-lang="en" aria-pressed="true" onclick="setLang('en')"><div class="main"><div class="l1"><span class="name" translate="no" lang="en">English</span></div><div class="l2">Engels</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
-            <button class="row" data-lang="ar" aria-pressed="false" onclick="setLang('ar')"><div class="main"><div class="l1"><span class="name" translate="no" lang="ar" dir="rtl">العربية</span></div><div class="l2">Arabisch</div></div><span class="pick"></span></button>
+            <button class="row" data-lang="nl" aria-pressed="false" onclick="setLang('nl')"><div class="main"><div class="l1"><span class="name" translate="no" lang="nl">Nederlands</span></div><div class="l2">Dutch</div></div><span class="pick"></span></button>
+            <button class="row" data-lang="en" aria-pressed="true" onclick="setLang('en')"><div class="main"><div class="l1"><span class="name" translate="no" lang="en">English</span></div><div class="l2">English</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row" data-lang="ar" aria-pressed="false" onclick="setLang('ar')"><div class="main"><div class="l1"><span class="name" translate="no" lang="ar" dir="rtl">العربية</span></div><div class="l2">Arabic</div></div><span class="pick"></span></button>
           </div>
-          <div class="section-header"><span class="t-section">Thema</span></div>
+          <div class="section-header"><span class="t-section">Theme</span></div>
           <div class="theme-picks" data-component="ThemePicker">
-            <button class="theme-pick" data-theme="light" aria-pressed="true" onclick="setAppTheme('light')"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Licht</span></button>
-            <button class="theme-pick" data-theme="dark" aria-pressed="false" onclick="setAppTheme('dark')"><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Donker</span></button>
-            <button class="theme-pick" data-theme="system" aria-pressed="false" onclick="themePress(this)"><span class="tp tp-system"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span></span><span class="tl"><span class="radio"></span>Systeem</span></button>
+            <button class="theme-pick" data-theme="light" aria-pressed="true" onclick="setAppTheme('light')"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Light</span></button>
+            <button class="theme-pick" data-theme="dark" aria-pressed="false" onclick="setAppTheme('dark')"><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Dark</span></button>
+            <button class="theme-pick" data-theme="system" aria-pressed="false" onclick="themePress(this)"><span class="tp tp-system"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span></span><span class="tl"><span class="radio"></span>System</span></button>
           </div>
-          <div class="digits-field" data-component="DigitsPicker"><div class="section-header"><span class="t-section">Cijfers</span></div>
+          <div class="digits-field" data-component="DigitsPicker"><div class="section-header"><span class="t-section">Digits</span></div>
             <div class="list card lang-list">
-              <button class="row" aria-pressed="true" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr">€ 1.234,56</bdi></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
-              <button class="row" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr">٠ ١ ٢ ٣</bdi></span></div><div class="l2"><bdi dir="ltr">€ ١.٢٣٤,٥٦</bdi></div></div><span class="pick"></span></button>
+              <button class="row" data-digits="latn" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr" translate="no">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr" translate="no">1٬234٫56 يورو</bdi></div></div><span class="pick"></span></button>
+              <button class="row" data-digits="arab" aria-pressed="true" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr" translate="no">٠ ١ ٢ ٣</bdi></span></div><div class="l2"><bdi dir="ltr" translate="no">١٬٢٣٤٫٥٦ يورو</bdi></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
             </div>
           </div>
-          <p class="t-meta ink-2" style="margin:20px 4px 0">Bedragen en datums volgen altijd de Nederlandse notatie: € 1.234,56 en 12 sep.</p>
+          <p class="t-meta ink-2" style="margin:20px 4px 0">Amounts and dates follow the language you choose.</p>
         </div>
       </section>
 
       <!-- ================= SETTINGS: about ================= -->
       <section class="screen" id="s-settings-about" data-tab="today" data-component="Screen/SettingsAbout">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 0 8px" data-component="AboutLockup"><span class="mark-sm" style="width:72px;height:72px;border-radius:20px;box-shadow:0 12px 28px rgba(30,63,152,.32)"><svg viewBox="0 0 24 24" style="width:44px;height:44px"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><div class="wordmark" style="font-size:28px;flex:none">Kompas</div><div class="t-meta ink-2">Weet wat je vandaag kunt uitgeven.</div></div>
-          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Je gegevens blijven op je telefoon.</div><div class="t-meta ink-2">Bank, bonnen en e-mail worden alleen lokaal verwerkt.</div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 0 8px" data-component="AboutLockup"><span class="mark-sm" style="width:72px;height:72px;border-radius:20px;box-shadow:0 12px 28px rgba(30,63,152,.32)"><svg viewBox="0 0 24 24" style="width:44px;height:44px"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><div class="wordmark" style="font-size:28px;flex:none">Kompas</div><div class="t-meta ink-2">Know what you can spend today.</div></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data stays on your phone.</div><div class="t-meta ink-2">Bank, receipts and e-mail are processed locally only.</div></div>
           <div class="list card" style="margin-top:16px">
-            <div class="row"><div class="main">Versie</div><span class="val">0.1 (build 42)</span></div>
+            <div class="row"><div class="main">Version</div><span class="val">0.1 (build 42)</span></div>
             <div class="row"><div class="main">Server</div><span class="val">Kompas.Api 0.8</span></div>
-            <button class="row"><div class="main">Licenties</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row"><div class="main">Licences</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row"><div class="main">Privacy</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
@@ -269,11 +269,11 @@
 
       <!-- ================= SETTINGS: log viewer ================= -->
       <section class="screen" id="s-settings-log" data-tab="today" data-component="Screen/SettingsLog">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Diagnose</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Diagnostics</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Logboek</div>
-          <div class="chips" style="margin-top:12px"><button class="chip filter" aria-pressed="true">Alles</button><button class="chip filter">Fouten</button><button class="chip filter">Bank</button><button class="chip filter">Bonnen</button><button class="chip filter">AI</button></div>
-          <div class="card" style="margin-top:12px;padding:12px 14px;font:12px/18px ui-monospace,Consolas,monospace;color:var(--color-ink-2);direction:ltr;text-align:left" data-component="LogViewer">
+          <div class="t-title" style="margin-top:4px">Log</div>
+          <div class="chips" style="margin-top:12px"><button class="chip filter" aria-pressed="true">All</button><button class="chip filter">Errors</button><button class="chip filter">Bank</button><button class="chip filter">Receipts</button><button class="chip filter">AI</button></div>
+          <div class="card" style="margin-top:12px;padding:12px 14px;font:12px/18px ui-monospace,Consolas,monospace;color:var(--color-ink-2);direction:ltr;text-align:left" data-component="LogViewer" translate="no">
 14:02:11 bank.sync abnamro ok inserted=3 skipped=41 359ms<br>
 14:02:10 bank.sync abnamro balance=•••• accounts=2<br>
 13:58:40 receipts.lidl ok new=1 380ms<br>
@@ -284,6 +284,6 @@
 <span class="c-over">08:00:31 bank.sync abnamro ERROR timeout after 30s</span><br>
 08:00:00 scheduler tick jobs=4
           </div>
-          <button class="btn secondary" style="margin-top:20px" onclick="toast('Logboek geëxporteerd')">Exporteer logboek</button>
+          <button class="btn secondary" style="margin-top:20px" onclick="toast('Log exported')">Export log</button>
         </div>
       </section>

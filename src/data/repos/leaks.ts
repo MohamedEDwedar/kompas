@@ -50,8 +50,8 @@ export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
   return leaks(stats, await receiptKindTotals(db, cycle), groceriesCents);
 }
 
-// The receipt-kinds leak's name (the prototype's own "Snacks & drank op bonnen" row).
-export const RECEIPT_KINDS_LEAK = 'Snacks & drank op bonnen';
+// The receipt-kinds leak's name (the prototype's own "Snacks & drink on receipts" row).
+export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 
 /** Insights → Lekken outside demo: this cycle's leaks, each with its total over the last six cycles. */
 export async function leakInputs(db: Db, payday: number | null, cycle: Cycle): Promise<LeakInput[]> {

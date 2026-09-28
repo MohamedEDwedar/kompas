@@ -20,7 +20,7 @@
 - Without a Jev key (`engineFor(task) !== 'jev'`), the behaviour is exactly today's. Each task has a test proving it.
 - The request state holds names, categories, dates, amounts and PII-stripped samples only. Redaction runs first.
 - Every call passes `task` to `systemOne`. Add the task names to `JEV_TASKS` and to Diagnose (one label per area).
-- UI copy is authored in English (English-first), with Dutch and Arabic added; light and dark.
+- Copy is authored in English (English-first); add Dutch and Arabic in the NL/AR dictionaries at the anchors in AGENTS.md; amounts in dictionary text use the source notation. UI in light and dark.
 - **Each commit:** `npx jest`, `npx tsc --noEmit` and `node tools/design-sync/check-drift.mjs` green. Trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01Rnt2FTVeyEdoMnpwDWNGQa`.
 
 ## Review Focus

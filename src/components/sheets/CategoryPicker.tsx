@@ -11,7 +11,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useCategories } from '@/hooks/useCategories';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { applyToEarlier, categorySaved } from '@/i18n/compose';
 import { useSetCategory } from '@/hooks/useSetCategory';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -58,15 +58,15 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
   );
 
   const groups = useMemo(() => {
-    const rows = (categories ?? []).filter((c) => !query || tr(c.label, lang).toLowerCase().includes(query.toLowerCase()));
-    const variable = { title: t('variabel', lang), rows: rows.filter((c) => c.kind === 'variable') };
+    const rows = (categories ?? []).filter((c) => !query || trStored(c.label, lang).toLowerCase().includes(query.toLowerCase()));
+    const variable = { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') };
     // Openstaand is a liability's instalments, never a fixed cost the owner picks.
-    if (onSelect && group === 'fixed') return [{ title: t('vaste-lasten', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== 'openstaand') }];
+    if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== 'openstaand') }];
     if (onSelect) return [variable];
     return [
       variable,
-      { title: t('vaste-lasten', lang), rows: rows.filter((c) => c.kind === 'fixed') },
-      { title: t('inkomen-sparen-overboeking', lang), rows: rows.filter((c) => c.kind === 'income' || c.kind === 'savings' || c.kind === 'transfer') },
+      { title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed') },
+      { title: t('income-savings-transfer', lang), rows: rows.filter((c) => c.kind === 'income' || c.kind === 'savings' || c.kind === 'transfer') },
     ];
   }, [categories, query, lang, onSelect, group]);
 
@@ -79,17 +79,17 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
       setCategory
         .mutateAsync({ txId, categoryId, applyToEarlier: applyAll && merchant != null })
         .then(({ applied }) => toast(categorySaved(label, applyAll && merchant != null ? applied : null, lang)))
-        .catch(() => toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)));
+        .catch(() => toast(t('couldn-t-save-try-again', lang)));
       return;
     }
-    showToast(categorySaved(label, applyAll && merchant != null ? applyCount : null, lang), { label: t('ongedaan-maken', lang), onPress: hideToast });
+    showToast(categorySaved(label, applyAll && merchant != null ? applyCount : null, lang), { label: t('undo', lang), onPress: hideToast });
   }
 
   return (
     <>
-      <Txt style="title">{t('categorie', lang)}</Txt>
+      <Txt style="title">{t('category', lang)}</Txt>
       <View style={{ marginTop: 12 }}>
-        <SearchField value={query} onChange={setQuery} placeholder={t('zoek-categorie', lang)} />
+        <SearchField value={query} onChange={setQuery} placeholder={t('search-category', lang)} />
       </View>
       {groups.map((g, gi) => (g.rows.length > 0 || (onSelect && gi === 0)) && (
         <View key={g.title}>
@@ -118,7 +118,7 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
                 accessibilityState={{ selected: c.key === selectedKey }}
                 style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 || (onSelect && group === 'variable' && gi === 0) ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
               >
-                <Txt>{tr(c.label, lang)}</Txt>
+                <Txt>{trStored(c.label, lang)}</Txt>
                 {c.key === selectedKey && <Icon name="check" color={color.brand} />}
               </Press>
             ))}

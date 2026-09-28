@@ -53,26 +53,26 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const choosePassphrase = () => openSheet('passphrase', { mode: 'set' });
 
   async function backupNow() {
-    if (demo) return actionToast(t('back-up-gemaakt-4-2-mb', lang));
-    if (noFolder) return showToast(t('kies-eerst-een-map', lang));
+    if (demo) return actionToast(t('backup-made-4-2-mb', lang));
+    if (noFolder) return showToast(t('choose-a-folder-first', lang));
     try {
       const r = await actions.backupNow(includeReceipts);
       if ('needsPassphrase' in r) openSheet('passphrase', { mode: 'backup', includeImages: includeReceipts });
       else showToast(backupMade(r.made.bytes, lang));
     } catch (e) {
       log.error('backup.export failed', e);
-      showToast(t('back-up-mislukt-probeer-het-opnieuw', lang));
+      showToast(t('backup-failed-try-again', lang));
     }
   }
 
   // `from` is the backup's Dutch date label, or the file's own name when the name carries no date.
-  const confirmRestore = (from: { whenNl: string } | { fileName: string }, onConfirm: () => void) =>
+  const confirmRestore = (from: { when: string } | { fileName: string }, onConfirm: () => void) =>
     openDialog('restore', {
-      title: t('back-up-herstellen', lang),
-      body: 'whenNl' in from ? restoreBody(from.whenNl, lang) : restoreBodyFile(from.fileName, lang),
+      title: t('restore-backup', lang),
+      body: 'when' in from ? restoreBody(from.when, lang) : restoreBodyFile(from.fileName, lang),
       actions: [
-        { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-        { label: t('herstellen', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: t('restore', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },
       ],
     });
 
@@ -80,33 +80,33 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   // install has no folder yet, so restoring does not need one.
   async function restore() {
     if (demo) {
-      if (!backup.restoreFromNl) return actionToast(t('hersteld', lang));
-      return confirmRestore({ whenNl: backup.restoreFromNl }, () => actionToast(t('hersteld', lang)));
+      if (!backup.restoreFrom) return actionToast(t('restored', lang));
+      return confirmRestore({ when: backup.restoreFrom }, () => actionToast(t('restored', lang)));
     }
     let file: Awaited<ReturnType<typeof actions.pickRestoreFile>>;
     try {
       file = await actions.pickRestoreFile();
     } catch (e) {
       log.error('backup.pickFile failed', e);
-      return showToast(t('kon-het-bestand-niet-lezen', lang));
+      return showToast(t('couldn-t-read-the-file', lang));
     }
     if (!file) return;
     const { uri, createdAt } = file;
-    confirmRestore(createdAt ? { whenNl: backupLabel(createdAt, now, 'nl') } : { fileName: fileNameOf(uri) }, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
+    confirmRestore(createdAt ? { when: backupLabel(createdAt, now, 'en') } : { fileName: fileNameOf(uri) }, () => openSheet('passphrase', { mode: 'restore', fileUri: uri }));
   }
 
   return (
     <View testID="screen-settings-backup" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('back-up', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('backup', lang)}</Txt>
 
         <View style={{ marginTop: 16 }}>
           <List card>
             {/* fix round 1, item 3: the folder path is a technical string like an IBAN/amount — LtrText,
                 not a plain (bidi-reorderable) value, same treatment as the history rows' sizes below. */}
             <ListRow
-              title={t('map', lang)}
+              title={t('folder', lang)}
               onPress={chooseFolder}
               right={
                 <>
@@ -115,18 +115,18 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
                 </>
               }
             />
-            <ListRow title={t('wachtwoordzin', lang)} value={backup.passphrase} chevron onPress={choosePassphrase} />
-            <Switch value={includeReceipts} onChange={onIncludeReceipts} label={t('bonnen-meenemen', lang)} />
+            <ListRow title={t('passphrase', lang)} value={backup.passphrase} chevron onPress={choosePassphrase} />
+            <Switch value={includeReceipts} onChange={onIncludeReceipts} label={t('include-receipts', lang)} />
           </List>
         </View>
 
-        <Button label={t('nu-back-uppen', lang)} variant="primary" style={{ marginTop: 24 }} onPress={() => { void backupNow(); }} />
+        <Button label={t('back-up-now', lang)} variant="primary" style={{ marginTop: 24 }} onPress={() => { void backupNow(); }} />
 
-        <SectionHeader title={t('laatste-back-ups', lang)} />
+        <SectionHeader title={t('latest-backups', lang)} />
         <List card>
           {backup.history.length === 0 && (
             <View style={{ minHeight: size.row, justifyContent: 'center' }}>
-              <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+              <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>
             </View>
           )}
           {backup.history.map((h, i) => (
@@ -134,7 +134,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
           ))}
         </List>
 
-        <Button label={t('herstellen', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => { void restore(); }} />
+        <Button label={t('restore', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => { void restore(); }} />
       </ScrollView>
     </View>
   );

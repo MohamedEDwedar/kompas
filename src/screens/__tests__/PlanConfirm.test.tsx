@@ -4,7 +4,7 @@ import { useConfirmQueue, type ConfirmQueueModel, type SenderModel } from '@/hoo
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import type { CandidateModel } from '@/components/ConfirmCard';
-import { tr } from '@/i18n';
+import { trStored } from '@/i18n';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -91,12 +91,11 @@ test('renders the fixed/income queue: back header, title, filter chips, confirm-
   expect(getByText('Fixed costs · 12')).toBeTruthy();
   expect(getByText('Income · 2')).toBeTruthy();
   expect(getByText('Confirm all with high confidence (9)')).toBeTruthy();
-  // ConfirmCard renders `tr(c.name, lang)` — some of the fixture's raw Dutch names contain ordinary
-  // dictionary words ("Gemeente", "Sportschool", "Waterschap") that tr()'s token pass partially
-  // translates, so the expected text is computed through the same tr() the component uses rather than
-  // assumed literal.
+  // ConfirmCard renders `trStored(c.name, lang)` — some of the fixture's stored Dutch names are, or contain,
+  // dictionary values ("Gemeente", "Sportschool", "Waterschap") that trStored() translates, so the expected
+  // text is computed through the same trStored() the component uses rather than assumed literal.
   const names = ['Disney+', 'Odido', 'Gemeente Veghel', 'Sportschool BasicFit', 'Waterschap'];
-  const displayed = names.map((n) => tr(n, 'en'));
+  const displayed = names.map((n) => trStored(n, 'en'));
   const escaped = displayed.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(displayed);
@@ -132,8 +131,8 @@ test('"Confirm all with high confidence" collapses the 3 sure rows and toasts on
   // The two not-sure rows (Gemeente Veghel, Waterschap) stay put; only their Confirm/Dismiss actions remain
   // meaningfully interactive, but every row is still rendered (ConfirmCard's own 180ms `gone` collapse,
   // not an unmount) — this asserts the toast/behaviour, not the animation itself.
-  expect(queryAllByText(tr('Gemeente Veghel', 'en'))).toHaveLength(1);
-  expect(queryAllByText(tr('Waterschap', 'en'))).toHaveLength(1);
+  expect(queryAllByText(trStored('Gemeente Veghel', 'en'))).toHaveLength(1);
+  expect(queryAllByText(trStored('Waterschap', 'en'))).toHaveLength(1);
 });
 
 test('once every row is confirmed or dismissed, the "all confirmed" empty state appears', async () => {

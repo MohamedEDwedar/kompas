@@ -169,7 +169,7 @@ test('Arabic: times isolated, sender names and places verbatim', async () => {
   await add({ mailMessageId: m, kind: 'appointment', title: 'Controle tandarts', sender: 'info@tandarts.nl', startsAt: '2026-10-26T10:30', place: 'Tandartspraktijk Centrum' });
   await add({ title: '', sender: 'noreply@utrecht.nl', urgency: 3 });
   const r = await renderTodo();
-  expect(r.getByText('Tandarts · غدًا ⁦10:30⁩ · Tandartspraktijk Centrum')).toBeTruthy();
+  expect(r.getByText('Tandarts · غدًا ⁦١٠:٣٠⁩ · Tandartspraktijk Centrum')).toBeTruthy();
   expect(r.getByText('بريد من Utrecht')).toBeTruthy();
   expect(r.getByText('عاجل')).toBeTruthy();
 });

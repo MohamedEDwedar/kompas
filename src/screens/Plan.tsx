@@ -44,25 +44,25 @@ export function Plan() {
 
   function confirm(id: number) {
     hide([id]);
-    showToast(t('bevestigd', lang));
+    showToast(t('confirmed', lang));
   }
   function dismiss(id: number) {
     hide([id]);
-    showToast(t('genegeerd', lang));
+    showToast(t('dismissed', lang));
   }
 
   return (
     <TabScreen testID={state ? `screen-plan-${state}` : 'screen-plan'} title={t('plan', lang)}>
       <SectionHeader
-        title={t('te-bevestigen', lang)}
+        title={t('to-confirm', lang)}
         first
         link={model.empty ? undefined : { label: viewAll(model.counts.fixed + model.counts.income, lang), onPress: () => router.push('/plan/confirm') }}
       />
       {model.empty ? (
         <EmptyState
           icon="upload"
-          text={t('na-het-importeren-vind-ik-hier-je-vaste-lasten', lang)}
-          action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
+          text={t('after-importing-i-will-find-your-fixed-costs-her', lang)}
+          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
           paddingTop={24}
           paddingBottom={24}
         />
@@ -86,14 +86,14 @@ export function Plan() {
         </>
       )}
 
-      <SectionHeader title={t('je-plan', lang)} />
+      <SectionHeader title={t('your-plan', lang)} />
       <List card>
         {(model.empty ? model.rows.slice(0, 5) : model.rows).map((r) => (
           <ListRow
             key={r.key}
             title={r.label}
             tile={{ icon: r.icon, color: tileColor(r.colorKey, color.brand) }}
-            value={model.empty ? t('nog-niets', lang) : r.value}
+            value={model.empty ? t('nothing-yet', lang) : r.value}
             chevron={!model.empty}
             onPress={model.empty ? undefined : () => router.push(r.route as Href)}
           />

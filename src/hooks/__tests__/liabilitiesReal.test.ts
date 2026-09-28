@@ -14,9 +14,9 @@ test('a purchase plan note is composed from the stored purchase', async () => {
   const now = new Date('2026-09-13T12:00:00Z');
   for (const lang of ['nl', 'en', 'ar'] as const) {
     const m = buildLiabilities({ now, lang, demo: false, liabilities: await listLiabilities(db), purchases: await listLiabilityPurchases(db, false) });
-    expect(m.purchases.map((p) => p.note)).toEqual([klarnaPlan(3, 3000, '20 sep', lang)]);
+    expect(m.purchases.map((p) => p.note)).toEqual([klarnaPlan(3, 3000, '20 Sep', lang)]);
   }
-  expect(klarnaPlan(3, 3000, '20 sep', 'nl')).toBe('3 × € 30,00 · volgende 20 sep');
+  expect(klarnaPlan(3, 3000, '20 Sep', 'nl')).toBe('3 × € 30,00 · volgende 20 sep');
 });
 
 test('a manual transaction on its own is not a purchase', async () => {

@@ -14,10 +14,10 @@ import type { LogFilter } from '@/hooks/useSettingsDemo';
 import { t, tr } from '@/i18n';
 
 const FILTERS: { key: LogFilter; label: (lang: 'en' | 'nl' | 'ar') => string }[] = [
-  { key: 'all', label: (l) => t('alles', l) },
-  { key: 'errors', label: (l) => t('fouten', l) },
+  { key: 'all', label: (l) => t('all', l) },
+  { key: 'errors', label: (l) => t('errors', l) },
   { key: 'bank', label: (l) => t('bank', l) },
-  { key: 'receipts', label: (l) => t('bonnen', l) },
+  { key: 'receipts', label: (l) => t('receipts', l) },
   { key: 'ai', label: (l) => tr('AI', l) },
 ];
 
@@ -33,9 +33,9 @@ export function Log() {
 
   return (
     <View testID="screen-settings-log" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('diagnose', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('diagnostics', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('logboek', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('log', lang)}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {FILTERS.map((f) => (
             <Chip key={f.key} label={f.label(lang)} variant="filter" pressed={filter === f.key} onPress={() => setFilter(f.key)} />
@@ -44,10 +44,10 @@ export function Log() {
         {lines.length ? (
           <LogViewer lines={lines} />
         ) : (
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nog-niets', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nothing-yet', lang)}</Txt>
         )}
         <Button
-          label={t('exporteer-logboek', lang)}
+          label={t('export-log', lang)}
           variant="secondary"
           style={{ marginTop: 20 }}
           onPress={() => { void exportLogToast(demo, lang, showToast); }}

@@ -18,12 +18,12 @@ export function checkVerdict(today: Pick<TodayModel, 'cycle' | 'explain' | 'cate
   });
   const lines = [daysOfAllowance(result.daysOfAllowance, lang)];
   if (category && result.categoryAfterCents != null) {
-    lines.push(categoryAfter(category.label, formatCents(result.categoryAfterCents, { whole: true }), formatCents(category.limitCents, { whole: true }), lang));
+    lines.push(categoryAfter(category.label, formatCents(result.categoryAfterCents, { lang, whole: true }), formatCents(category.limitCents, { lang, whole: true }), lang));
   }
   lines.push(
     result.word === 'notNow'
-      ? thenBelowZero(formatCents(amountCents - today.explain.freeCents, { whole: true }), lang)
-      : thenPerDay(formatCents(Math.round(result.perDayAfterCents), { whole: true }), lang),
+      ? thenBelowZero(formatCents(amountCents - today.explain.freeCents, { lang, whole: true }), lang)
+      : thenPerDay(formatCents(Math.round(result.perDayAfterCents), { lang, whole: true }), lang),
   );
   return { word: result.word, lines };
 }

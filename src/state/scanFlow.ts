@@ -21,11 +21,11 @@ export const isLiveScanFrame = (phase: ScanState['phase']) => phase === 'process
 export function failureText(e: unknown): string {
   const cause = e instanceof PipelineError ? e.cause : e;
   if (cause instanceof LlmError) {
-    if (cause.code === 'not-configured') return 'stel-eerst-een-aanbieder-en-api-sleutel-in';
-    if (cause.code === 'no-vision') return 'dit-model-kan-geen-foto-s-lezen-kies-een-ander-m';
-    if (cause.code === 'network' || cause.code === 'rate-limit' || cause.code === 'auth') return 'aanbieder-niet-bereikbaar';
+    if (cause.code === 'not-configured') return 'set-up-a-provider-and-api-key-first';
+    if (cause.code === 'no-vision') return 'this-model-cannot-read-photos-choose-another-mod';
+    if (cause.code === 'network' || cause.code === 'rate-limit' || cause.code === 'auth') return 'provider-not-reachable';
   }
-  return 'kon-de-bon-niet-lezen-probeer-een-scherpere-foto';
+  return 'couldn-t-read-the-receipt-try-a-sharper-photo';
 }
 
 // The live scan (outside demo): photos taken so far → the pipeline's steps → the review screen, or the

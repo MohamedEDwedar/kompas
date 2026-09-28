@@ -58,7 +58,7 @@ test('pressing a product row navigates to its slug under the current subcategory
 
 test('renders the headline meta and both chips', async () => {
   const { getByText } = await renderScreen();
-  expect(getByText('€ 41,80')).toBeTruthy();
+  expect(getByText('€41.80')).toBeTruthy();
   expect(getByText(MODEL.metaLabel)).toBeTruthy();
   expect(getByText(MODEL.deltaChip)).toBeTruthy();
   expect(getByText(MODEL.medianChip!)).toBeTruthy();

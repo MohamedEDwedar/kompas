@@ -8,7 +8,7 @@ import { MoneyText } from './MoneyText';
 import { Card } from './Card';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { amountOn } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 
@@ -32,7 +32,7 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar initials={initials} categoryKey="openstaand" />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt weight="600" numberOfLines={1}>{tr(name, lang)}</Txt>
+          <Txt weight="600" numberOfLines={1}>{trStored(name, lang)}</Txt>
           {sourcesLabel && <Txt style="meta" color={color['ink-2']}>{sourcesLabel}</Txt>}
         </View>
         {/* prototype/parts/4b-extra-screens.html:218 `.t-amount-l` shows the headline as whole euros
@@ -40,12 +40,12 @@ export function LiabilityCard({ name, initials, sourcesLabel, outstandingCents, 
         <MoneyText cents={outstandingCents} size="l" whole />
       </View>
       <View style={{ marginTop: 8 }}>
-        {next && <KvRow k={t('volgende-termijn', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents), next.date, lang)}</LtrText>} />}
-        {last && <KvRow k={t('laatste-betaling', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents), last.date, lang)}</Txt>} />}
+        {next && <KvRow k={t('next-instalment', lang)} v={<LtrText style="amount">{amountOn(formatCents(next.cents, { lang }), next.date, lang)}</LtrText>} />}
+        {last && <KvRow k={t('last-payment', lang)} v={<Txt style="meta">{amountOn(formatCents(last.cents, { lang }), last.date, lang)}</Txt>} />}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-        <View style={{ flex: 1 }}><Button label={t('saldo-aanpassen', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>
-        <View style={{ flex: 1 }}><Button label={t('aankoop-toevoegen', lang)} variant="secondary" height={40} fontSize={14} onPress={onAddPurchase} /></View>
+        <View style={{ flex: 1 }}><Button label={t('adjust-balance', lang)} variant="secondary" height={40} fontSize={14} onPress={onAdjust} /></View>
+        <View style={{ flex: 1 }}><Button label={t('add-purchase', lang)} variant="secondary" height={40} fontSize={14} onPress={onAddPurchase} /></View>
       </View>
     </Card>
   );

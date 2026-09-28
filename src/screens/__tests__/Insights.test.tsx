@@ -46,7 +46,7 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
       { value: '75 %', label: 'Fixed costs', meaning: 'share of income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 74, 75, 75, 75], colorKey: 'wonen' },
       { value: '18 %', label: 'Discretionary', meaning: 'share of income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 21, 19, 18], colorKey: 'uiteten' },
     ],
-    trend: { values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStartNl: "okt '25", axisEndNl: "sep '26" },
+    trend: { values: [530, 562, 608, 577, 522, 641, 598, 575, 655, 612, 590, 642], max: 700, median: 594, axisStart: "Oct '25", axisEnd: "Sep '26" },
     ...overrides,
   };
 }
@@ -61,22 +61,22 @@ afterEach(() => useSession.setState({ lang: 'en', demo: false }));
 
 test('outside demo: no basket line or narration, and empty leaks/health read "Nothing yet"', async () => {
   const { queryByText, getAllByText } = await renderScreen(baseModel({ leaks: [], health: [] }), false);
-  expect(queryByText('Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item')).toBeNull();
-  expect(queryByText(/Your variable spending was € 642/)).toBeNull();
+  expect(queryByText('Lidl €2.14 · AH €2.47 · Jumbo €2.31 average per item')).toBeNull();
+  expect(queryByText(/Your variable spending was €642/)).toBeNull();
   expect(getAllByText('Nothing yet')).toHaveLength(3);
 });
 
 test('in demo the basket line and narration show as in the prototype', async () => {
   const { getByText } = await renderScreen(baseModel());
-  expect(getByText('Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item')).toBeTruthy();
-  expect(getByText(/Your variable spending was € 642/)).toBeTruthy();
+  expect(getByText('Lidl €2.14 · AH €2.47 · Jumbo €2.31 average per item')).toBeTruthy();
+  expect(getByText(/Your variable spending was €642/)).toBeTruthy();
 });
 
 test('renders the headline, tab-root testID and section links', async () => {
   const { getByTestId, getByText } = await renderScreen(baseModel());
   expect(getByTestId('screen-insights')).toBeTruthy();
-  expect(getByText('€ 642')).toBeTruthy();
-  expect(getByText('+ € 120 compared with last period')).toBeTruthy();
+  expect(getByText('€642')).toBeTruthy();
+  expect(getByText('+€120 compared with last period')).toBeTruthy();
 });
 
 test('bar pairs render in the model order (Staples, Eating out, Delivery)', async () => {
@@ -104,9 +104,9 @@ test('in Arabic the delta chip and donut centre keep their amounts in reading or
   useSession.setState({ lang: 'ar' });
   mockUseInsights.mockReturnValue({ data: baseModel() });
   const { getByText, getAllByText } = await render(<Insights />);
-  expect(getByText(/^⁦\+ € 120⁩ /)).toBeTruthy();
+  expect(getByText(/^⁦\u061c\+١٢٠ يورو⁩ /)).toBeTruthy(); // the sign with the number, the currency word inside the isolate
   // The donut centre is a display-face figure (LtrText, direction ltr) since 24 Sep 2026: no isolate needed.
-  for (const el of getAllByText('€ 312')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
+  for (const el of getAllByText('٣١٢ يورو')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
 });
 
 // Redesign (prototype insights.html, 24 Sep 2026): a Breakdown card of every budget, then the Trend card.
@@ -115,7 +115,7 @@ test('Breakdown ranks every budget under the period total; Trend shows twelve ba
   expect(getByTestId('breakdown')).toBeTruthy();
   expect(getAllByTestId('breakdown-row')).toHaveLength(3);
   expect(getByText('This period')).toBeTruthy();
-  expect(getByText('median € 594')).toBeTruthy();
+  expect(getByText('median €594')).toBeTruthy();
   expect(getByText("Oct '25")).toBeTruthy();
 });
 

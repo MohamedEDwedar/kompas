@@ -29,10 +29,10 @@ export function Telegram() {
     return (
       <NotFound
         testID="screen-settings-telegram-unavailable"
-        back={{ label: t('instellingen', lang), onPress: () => router.back() }}
+        back={{ label: t('settings', lang), onPress: () => router.back() }}
         icon="send"
-        text={t('nog-niet-beschikbaar', lang)}
-        action={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }}
+        text={t('not-available-yet', lang)}
+        action={{ label: t('settings', lang), onPress: () => router.push('/settings') }}
       />
     );
   }
@@ -49,10 +49,10 @@ function TelegramScreen() {
 
   return (
     <View testID="screen-settings-telegram" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.push('/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('Telegram', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('meldingen-en-snelle-opdrachten-via-je-eigen-bot-', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('notifications-and-quick-commands-via-your-own-bo', lang)}</Txt>
 
         {/* "@kompas_mo_bot" and "/check, /wish, /cash, /review" both start with a leading neutral
             character (@, /) — Arabic's UBA moves it to the far end of the run otherwise (confirmed a
@@ -64,17 +64,17 @@ function TelegramScreen() {
           style={{ marginTop: 16 }}
           variant="card"
           title={<LtrText weight="400" textStyle={{ fontSize: 16, lineHeight: 20 }}>@kompas_mo_bot</LtrText>}
-          chip={{ label: t('verbonden', lang), status: 'fine' }}
-          meta={t('chat-id-4812-laatste-bericht-vandaag-08-00', lang)}
+          chip={{ label: t('connected', lang), status: 'fine' }}
+          meta={t('chat-id-4812-last-message-today-08-00', lang)}
         />
 
         <Field label={t('bot-token', lang)} value="7301••••••••••••:AAH••••••••••" readOnly ltr />
 
         <View style={{ marginTop: 16 }}>
           <List card>
-            <Switch label={t('meldingen-via-telegram', lang)} value={notifyOn} onChange={setNotifyOn} />
+            <Switch label={t('notifications-via-telegram', lang)} value={notifyOn} onChange={setNotifyOn} />
             <Switch
-              label={t('opdrachten-toestaan', lang)}
+              label={t('allow-commands', lang)}
               sub={<LtrText style="meta" color={color['ink-2']}>/check, /wish, /cash, /review</LtrText>}
               value={commandsOn}
               onChange={setCommandsOn}
@@ -83,10 +83,10 @@ function TelegramScreen() {
         </View>
 
         <Button
-          label={t('stuur-testbericht', lang)}
+          label={t('send-test-message', lang)}
           variant="secondary"
           style={{ marginTop: 20 }}
-          onPress={() => showToast(t('testbericht-verstuurd', lang))}
+          onPress={() => showToast(t('test-message-sent', lang))}
         />
       </ScrollView>
     </View>

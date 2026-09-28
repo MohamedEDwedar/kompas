@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GoalEditRow } from '@/components/sheets/GoalEdit';
 import { getDb } from '@/data/db';
 import { listGoals, type GoalRow } from '@/data/repos/goals';
-import { t, tr } from '@/i18n';
+import { t, trStored } from '@/i18n';
 import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
@@ -27,10 +27,10 @@ export function buildGoals(i: GoalsInput): GoalsModel {
     buffer: buffer
       ? {
           label: t('buffer-2', i.lang),
-          valueText: formatCents(buffer.savedCents, { whole: true }),
+          valueText: formatCents(buffer.savedCents, { lang: i.lang, whole: true }),
           pct,
-          meta: ofTargetPct(formatCents(buffer.targetCents, { whole: true }), pct, i.lang),
-          note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { whole: true }), i.lang),
+          meta: ofTargetPct(formatCents(buffer.targetCents, { lang: i.lang, whole: true }), pct, i.lang),
+          note: perMonthOnTrack(formatCents(buffer.monthlyContributionCents, { lang: i.lang, whole: true }), i.lang),
           edit: { id: buffer.id, label: buffer.label, targetCents: buffer.targetCents, monthlyContributionCents: buffer.monthlyContributionCents, deadline: buffer.deadline, manualBalanceCents: buffer.manualBalanceCents },
         }
       : null,
@@ -38,8 +38,8 @@ export function buildGoals(i: GoalsInput): GoalsModel {
     // contribution is 0, i.e. it's waiting for the buffer to fill first (fixture.ts's Nieuwe laptop row).
     afterBuffer: rest.map((g) => ({
       id: g.id,
-      label: tr(g.label, i.lang),
-      sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { whole: true }), i.lang) : formatCents(g.targetCents, { whole: true }),
+      label: trStored(g.label, i.lang),
+      sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { lang: i.lang, whole: true }), i.lang) : formatCents(g.targetCents, { lang: i.lang, whole: true }),
       valueCents: g.savedCents,
     })),
   };

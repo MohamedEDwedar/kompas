@@ -32,10 +32,10 @@ export function PlanIncome() {
     <View testID="screen-plan-income" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inkomen', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('income', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
 
-        <SectionHeader title={t('bronnen', lang)} link={{ label: t('toevoegen', lang), onPress: () => openSheet('income') }} />
+        <SectionHeader title={t('sources', lang)} link={{ label: t('add', lang), onPress: () => openSheet('income') }} />
         <List card>
           {model.sources.map((s) => (
             <Press
@@ -54,7 +54,7 @@ export function PlanIncome() {
                   {/* Only the primary (monthly, salarisdag) source carries this chip in the prototype
                       (4b-extra-screens.html:173) — the model has no separate "show chip" field, but
                       `primary` already tracks the same source. */}
-                  {s.primary && <Chip label={t('salarisdag', lang)} variant="status" status="fine" sm />}
+                  {s.primary && <Chip label={t('payday', lang)} variant="status" status="fine" sm />}
                 </View>
                 <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{s.meta}</Txt>
               </View>
@@ -64,7 +64,7 @@ export function PlanIncome() {
           ))}
         </List>
 
-        <SectionHeader title={t('gezien', lang)} />
+        <SectionHeader title={t('seen', lang)} />
         <SeenList rows={model.seen.map((r) => ({ date: formatDay(r.date, lang), cents: r.cents }))} />
       </ScrollView>
     </View>

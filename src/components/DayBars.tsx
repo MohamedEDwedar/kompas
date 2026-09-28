@@ -7,6 +7,7 @@ import { useTheme, tint } from '@/lib/theme';
 import { t } from '@/i18n';
 import { perDay } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
+import { useSession } from '@/state/session';
 
 // kompas-ui-spec.md §4 DayBars (24 Sep 2026): one bar per cycle day — brand 42 %, today solid brand,
 // days above the daily allowance in `tight`, zero days and the days still to come as 3 px rule stubs —
@@ -14,6 +15,7 @@ import { formatCents } from '@/lib/money';
 // cycle start · "vandaag" (under today) · cycle end. Heights scale to max(values, allowance × 1.15).
 export function DayBarsChart({ valuesCents, days, allowanceCents, startLabel, todayLabel, endLabel }: { valuesCents: number[]; days: number; allowanceCents?: number; startLabel: string; todayLabel: string; endLabel: string }) {
   const { color } = useTheme();
+  const lang = useSession((s) => s.lang);
   const mx = Math.max(1, ...valuesCents, allowanceCents ? allowanceCents * 1.15 : 0);
   const today = valuesCents.length - 1;
   const x = `${(((valuesCents.length - 0.5) / days) * 100).toFixed(1)}%` as `${number}%`;
@@ -31,7 +33,7 @@ export function DayBarsChart({ valuesCents, days, allowanceCents, startLabel, to
         {allowanceCents ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: `${((allowanceCents / mx) * 100).toFixed(1)}%` as `${number}%`, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: color.brand, opacity: 0.75 }}>
             <View style={{ position: 'absolute', end: 0, top: -20, backgroundColor: color['brand-soft'], paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8 }}>
-              <Txt weight="500" color={color.brand} textStyle={{ fontSize: 11, lineHeight: 14 }}>{perDay(formatCents(allowanceCents, { whole: true }))}</Txt>
+              <Txt weight="500" color={color.brand} textStyle={{ fontSize: 11, lineHeight: 14 }}>{perDay(formatCents(allowanceCents, { lang, whole: true }))}</Txt>
             </View>
           </View>
         ) : null}
@@ -56,7 +58,7 @@ export function SpendHead({ totalCents, averageLabel }: { totalCents: number; av
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
       <View>
-        <Txt style="kicker" color={color['ink-2']}>{t('uitgaven-deze-periode')}</Txt>
+        <Txt style="kicker" color={color['ink-2']}>{t('spending-this-period')}</Txt>
         <MoneyText cents={totalCents} size="figure" color={color.ink} />
       </View>
       <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'right' }}>{averageLabel}</Txt>

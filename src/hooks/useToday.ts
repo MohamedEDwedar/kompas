@@ -151,51 +151,51 @@ const RULER_KEYS = ['boodschappen', 'uiteten', 'vervoer', 'kleding'] as const;
 // 'payday' always shows the spinner (Screen/Today-Payday is mid-sync in the prototype); its
 // lastSyncAt is otherwise indistinguishable from 'ok' (the demo overlay syncs it seconds before "now").
 function buildSync(lastSyncAt: string | null, now: Date, lang: Lang, state: string | null): TodayModel['sync'] {
-  if (state === 'payday') return { state: 'syncing', text: t('bijwerken', lang) };
-  if (!lastSyncAt) return { state: 'never', text: t('nog-niet-bijgewerkt', lang) };
+  if (state === 'payday') return { state: 'syncing', text: t('updating', lang) };
+  if (!lastSyncAt) return { state: 'never', text: t('not-updated-yet', lang) };
   const elapsedHours = (now.getTime() - new Date(lastSyncAt).getTime()) / 3_600_000;
   if (elapsedHours > 24) {
     const days = daysBetween(toIso(new Date(lastSyncAt)), toIso(now));
     return { state: 'stale', text: notUpdatedSince(days, lang) };
   }
-  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt), lang) };
+  return { state: 'ok', text: updatedAt(formatTime(lastSyncAt, lang), lang) };
 }
 
 // The four first-run banners (Screen/Today-FirstRun). Their demo subs ("Gevonden: € 3.300 op de 24e",
 // "14 gevonden") are the prototype's own literals; the data-driven setup/no-payday states below reuse the
 // same banners without them.
-const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('importeer-je-banktransacties', lang), sub: t('stap-1-van-4', lang), route: '/settings/import', action: t('kies-camt-bestand', lang) });
-const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('stel-je-salarisdag-in', lang), sub, sheet: 'income', action: t('instellen', lang) });
-const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('bevestig-je-vaste-lasten', lang), sub, route: '/plan/confirm', action: t('bekijken', lang) });
-const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('koppel-je-bank-voor-automatische-updates', lang), sub: t('optioneel', lang), route: '/settings/banks', action: t('koppel', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
+const importBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('import-your-bank-transactions', lang), sub: t('step-1-of-4', lang), route: '/settings/import', action: t('choose-camt-file', lang) });
+const paydayBanner = (lang: Lang, sub?: string): BannerModel => ({ tone: 'info', title: t('set-your-payday', lang), sub, sheet: 'income', action: t('set-up', lang) });
+const confirmBanner = (lang: Lang, sub: string): BannerModel => ({ tone: 'info', title: t('confirm-your-fixed-costs', lang), sub, route: '/plan/confirm', action: t('view', lang) });
+const bankBanner = (lang: Lang): BannerModel => ({ tone: 'info', title: t('connect-your-bank-for-automatic-updates', lang), sub: t('optional', lang), route: '/settings/banks', action: t('connect', lang), mutedAction: t('later', lang), dismissKey: 'bankBannerDismissed' });
 
 // §5.1 banner 6 / §12 #16: `info` with "Later" for the first 7 days after the first import, then `tight`
 // and no longer skippable.
 function backupBanner(lang: Lang, b: TodayInput['backup']): BannerModel[] {
   if (!b || b.set || (b.days < 7 && b.dismissed)) return [];
-  const base = { title: t('stel-een-back-up-in', lang), sub: t('na-7-dagen-verplicht', lang), route: '/settings/backup', action: t('instellen', lang) };
+  const base = { title: t('set-up-a-backup', lang), sub: t('required-after-7-days', lang), route: '/settings/backup', action: t('set-up', lang) };
   return b.days >= 7 ? [{ tone: 'tight', ...base }] : [{ tone: 'info', ...base, mutedAction: t('later', lang), dismissKey: 'backupBannerDismissed' }];
 }
 
 // Phase 6b (§15.2): the demo's payday banner on real figures; "Gedaan" hides it for the rest of the cycle.
 const saveBanner = (lang: Lang, n: NonNullable<TodayInput['saveNudge']>, cycle: Cycle | null): BannerModel => ({
   tone: 'brand',
-  title: salaryReceivedSetAside(formatCents(n.cents, { whole: true }), n.goal, lang),
+  title: salaryReceivedSetAside(formatCents(n.cents, { lang, whole: true }), n.goal, lang),
   ...(n.standingDay != null && { sub: standingOrderOn(n.standingDay, lang) }),
   action: t('open-abn-amro', lang),
   openBankApp: true,
-  mutedAction: t('gedaan', lang),
+  mutedAction: t('done-2', lang),
   dismissKey: 'paydayBannerDismissed',
   ...(cycle && { dismissValue: cycle.start }),
 });
 
 function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel {
-  const found = input.foundIncome ? foundOnDay(formatCents(input.foundIncome.cents, { whole: true }), input.foundIncome.day, lang) : undefined;
+  const found = input.foundIncome ? foundOnDay(formatCents(input.foundIncome.cents, { lang, whole: true }), input.foundIncome.day, lang) : undefined;
   const raw: Omit<SetupStepModel, 'state'>[] = [
-    { key: 'import', title: t('transacties-importeren', lang), sub: t('camt-053-of-mt940-van-je-bank', lang), action: t('kies-camt-bestand', lang), route: '/settings/import' },
-    { key: 'payday', title: t('salarisdag-instellen', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : found ? { sub: found } : {}), sheet: 'income' },
-    { key: 'backup', title: t('back-up-instellen', lang), ...(input.backup?.set ? { value: t('aan', lang) } : { sub: t('na-7-dagen-verplicht', lang) }), route: '/settings/backup' },
-    { key: 'bank', title: t('bank-koppelen', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optioneel-automatische-updates', lang) }), route: '/settings/banks' },
+    { key: 'import', title: t('import-transactions', lang), sub: t('camt-053-or-mt940-from-your-bank', lang), action: t('choose-camt-file', lang), route: '/settings/import' },
+    { key: 'payday', title: t('set-your-payday-2', lang), ...(input.payday != null ? { value: dayOrdinal(input.payday, lang) } : found ? { sub: found } : {}), sheet: 'income' },
+    { key: 'backup', title: t('set-up-a-backup-2', lang), ...(input.backup?.set ? { value: t('on', lang) } : { sub: t('required-after-7-days', lang) }), route: '/settings/backup' },
+    { key: 'bank', title: t('connect-your-bank', lang), ...(input.bankConnected ? { value: input.bankConnected } : { sub: t('optional-automatic-updates', lang) }), route: '/settings/banks' },
   ];
   // Import is never done here: the first import ends the first run.
   const isDone = (k: SetupStepModel['key']) => (k === 'payday' ? input.payday != null : k === 'backup' ? !!input.backup?.set : k === 'bank' ? !!input.bankConnected : false);
@@ -206,7 +206,7 @@ function buildSetupChecklist(input: TodayInput, lang: Lang): SetupChecklistModel
     return state === 'next' && action ? { ...rest, state, action } : { ...rest, state };
   });
   const done = steps.filter((s) => s.state === 'done').length;
-  return { done, total: steps.length, title: t('kompas-instellen', lang), remaining: stepsToGo(steps.length - done, lang), count: stepsDone(done, steps.length, lang), steps };
+  return { done, total: steps.length, title: t('set-up-kompas', lang), remaining: stepsToGo(steps.length - done, lang), count: stepsDone(done, steps.length, lang), steps };
 }
 
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
@@ -220,26 +220,26 @@ function buildBanners(
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
-  if (state === 'nopayday') return [paydayBanner(lang, t('gevonden-eur-3-300-op-de-24e', lang))];
+  if (state === 'nopayday') return [paydayBanner(lang, t('found-eur-3-300-on-the-24th', lang))];
   if (state === 'negative') {
     return [
-      { tone: 'over', title: t('salaris-nog-niet-ontvangen', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'nl'), lang) : '', sheet: 'income', action: t('bekijk', lang) },
-      { tone: 'tight', title: t('bank-niet-bereikbaar-je-gegevens-zijn-van-3-dage', lang), sub: t('probeer-later-opnieuw', lang), route: '/settings/diagnostics', action: t('diagnose', lang) },
+      { tone: 'over', title: t('salary-not-received-yet', lang), sub: cycle ? expectedOn(formatDay(cycle.nextPayday, 'en'), lang) : '', sheet: 'income', action: t('view-2', lang) },
+      { tone: 'tight', title: t('bank-not-reachable-your-data-is-from-3-days-ago', lang), sub: t('try-again-later', lang), route: '/settings/diagnostics', action: t('diagnostics', lang) },
     ];
   }
   if (state === 'payday') {
     return [
       {
         tone: 'brand',
-        title: t('salaris-ontvangen-zet-eur-250-apart-voor-buffer', lang),
-        sub: t('periodieke-overboeking-op-de-25e', lang),
+        title: t('salary-received-set-eur-250-aside-for-buffer', lang),
+        sub: t('standing-order-on-the-25th', lang),
         action: t('open-abn-amro', lang),
-        mutedAction: t('gedaan', lang),
+        mutedAction: t('done-2', lang),
       },
     ];
   }
   if (data.setup) return [];
-  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { whole: true }), data.foundIncome.day, lang) : undefined;
+  const found = data.foundIncome ? foundOnDay(formatCents(data.foundIncome.cents, { lang, whole: true }), data.foundIncome.day, lang) : undefined;
   if (data.noPayday) return [paydayBanner(lang, found), ...backupBanner(lang, data.backup)];
   const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
   return [...nudge, ...(!data.demo && data.toConfirmFixed > 0 ? [confirmBanner(lang, toConfirmText(data.toConfirmFixed, lang))] : []), ...backupBanner(lang, data.backup)];
@@ -321,8 +321,8 @@ export function buildToday(input: TodayInput): TodayModel {
     showReview: state === 'payday',
     setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null, foundIncome: null } : input, lang) : null,
     reviewCard: state === 'payday'
-      ? { title: t('weekoverzicht-klaar', lang), sub: t('2-minuten-4-transacties-om-in-te-delen', lang) }
-      : !input.demo && input.reviewDue ? { title: t('weekoverzicht-klaar', lang), sub: reviewTodo(2, input.reviewDue.todo, lang) } : null,
+      ? { title: t('weekly-review-ready', lang), sub: t('2-minutes-4-transactions-to-categorise', lang) }
+      : !input.demo && input.reviewDue ? { title: t('weekly-review-ready', lang), sub: reviewTodo(2, input.reviewDue.todo, lang) } : null,
     paydayBanner: noPayday,
   };
 }

@@ -8,9 +8,17 @@ const prevLang = useSession.getState().lang;
 beforeAll(() => useSession.setState({ lang: 'en' }));
 afterAll(() => useSession.setState({ lang: prevLang }));
 
-test('AmountInput shows the seeded cents value formatted with a comma', async () => {
+// English first (Task 5 follow-up): the seeded value is in the owner's notation, without the currency or grouping.
+test.each([
+  ['en', 'auto', 'Amount', '80.00'],
+  ['nl', 'auto', 'Bedrag', '80,00'],
+  ['ar', 'auto', 'المبلغ', '٨٠٫٠٠'],
+  ['ar', 'latn', 'المبلغ', '80٫00'],
+] as const)('AmountInput shows the seeded cents value in the owner\'s notation (%s, %s digits)', async (lang, digits, label, text) => {
+  await act(async () => { useSession.setState({ lang, digits }); });
   const { getByLabelText } = await render(<AmountInput valueCents={8000} onChange={jest.fn()} />);
-  expect(getByLabelText('Amount').props.value).toBe('80,00');
+  expect(getByLabelText(label).props.value).toBe(text);
+  await act(async () => { useSession.setState({ lang: 'en', digits: 'auto' }); });
 });
 
 test('AmountInput typing digits reports cents (and the typed text) to onChange', async () => {

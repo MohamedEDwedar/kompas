@@ -2,53 +2,53 @@
 /* ===== Demo dataset (spec §11.2) ===== */
 const CYCLE = { days: 31, elapsed: 21, left: 11 };
 const BUDGETS = [
-  { key:'boodschappen', name:'Boodschappen', limit:480, spent:312, nibud:420, median:540 },
-  { key:'uiteten',      name:'Uit eten',      limit:90,  spent:96,  nibud:60,  median:110 },
-  { key:'bezorgd',      name:'Bezorgd',       limit:60,  spent:44,  nibud:null,median:58 },
-  { key:'koffie',       name:'Koffie & snacks',limit:40, spent:31,  nibud:null,median:38 },
-  { key:'vervoer',      name:'Vervoer',       limit:120, spent:41,  nibud:110, median:95 },
-  { key:'kleding',      name:'Kleding',       limit:150, spent:96,  nibud:70,  median:120 },
-  { key:'overig',       name:'Overig',        limit:80,  spent:22.7,nibud:null,median:40 },
+  { key:'boodschappen', name:'Groceries', limit:480, spent:312, nibud:420, median:540 },
+  { key:'uiteten',      name:'Eating out',      limit:90,  spent:96,  nibud:60,  median:110 },
+  { key:'bezorgd',      name:'Delivery',       limit:60,  spent:44,  nibud:null,median:58 },
+  { key:'koffie',       name:'Coffee & snacks',limit:40, spent:31,  nibud:null,median:38 },
+  { key:'vervoer',      name:'Transport',       limit:120, spent:41,  nibud:110, median:95 },
+  { key:'kleding',      name:'Clothing',       limit:150, spent:96,  nibud:70,  median:120 },
+  { key:'overig',       name:'Other',        limit:80,  spent:22.7,nibud:null,median:40 },
 ];
 const TX = [
   /* Albert Heijn, Lidl and Coffee Company are all 12 sep — Albert Heijn's own bank description says
      12.09.26/14:31 and Lidl's receipt says "ma 12 sep" — so they are one group. They used to be split
      across a 'gisteren' and a '12 sep' group, which are the same day and cannot both exist. */
-  { d:'gisteren', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Boodschappen', amt:67.42, receipt:true }, { m:'Lidl', cat:'Boodschappen', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
-  { d:'11 sep', sub:142.94, rows:[ { m:'bol.com', cat:'Kleding', amt:103.00, pending:true, plan:'3 × € 34,33 · volgende 5 okt' }, { m:'Thuisbezorgd', cat:'Bezorgd', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
-  { d:'10 sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
-  { d:'9 sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Vervoer', amt:23.90 } ] },
-  { d:'8 sep', sub:23.90, rows:[ { m:'Jumbo', cat:'Boodschappen', amt:23.90, receipt:true } ] },
-  { d:'6 sep', sub:12.00, rows:[ { m:'Netflix', commit:'Netflix', amt:12.00 } ] },
-  { d:'5 sep', sub:103.00, rows:[ { m:'Klarna', cat:'Openstaand', amt:103.00, plan:'termijn 1 van 3 · Zalando' } ] },
-  { d:'3 sep', sub:72.20, rows:[ { m:'Autoverzekering', commit:'Autoverzekering', amt:68.00 }, { m:'Bakkerij Van Dijk', cat:null, amt:4.20, review:true } ] },
-  { d:'24 aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Inkomen', amt:3300.00, income:true }, { m:'Huur · Woningstichting', commit:'Huur', amt:1150.00 } ] },
+  { d:'yesterday', sub:105.80, rows:[ { m:'Albert Heijn', cat:'Groceries', amt:67.42, receipt:true }, { m:'Lidl', cat:'Groceries', amt:34.18, receipt:true }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
+  { d:'11 Sep', sub:142.94, rows:[ { m:'bol.com', cat:'Clothing', amt:103.00, pending:true, plan:'3 × € 34,33 · next 5 Oct' }, { m:'Thuisbezorgd', cat:'Delivery', amt:30.95, mail:true }, { m:'Disney+', cat:null, amt:8.99, review:true } ] },
+  { d:'10 Sep', sub:56.20, rows:[ { m:'Ziggo', commit:'Ziggo', amt:52.00 }, { m:'Coffee Company', cat:null, amt:4.20, review:true } ] },
+  { d:'9 Sep', sub:34.90, rows:[ { m:'Spotify', commit:'Spotify', amt:11.00 }, { m:'NS', cat:'Transport', amt:23.90 } ] },
+  { d:'8 Sep', sub:23.90, rows:[ { m:'Jumbo', cat:'Groceries', amt:23.90, receipt:true } ] },
+  { d:'6 Sep', sub:12.00, rows:[ { m:'Netflix', commit:'Netflix', amt:12.00 } ] },
+  { d:'5 Sep', sub:103.00, rows:[ { m:'Klarna', cat:'Outstanding', amt:103.00, plan:'instalment 1 of 3 · Zalando' } ] },
+  { d:'3 Sep', sub:72.20, rows:[ { m:'Car insurance', commit:'Autoverzekering', amt:68.00 }, { m:'Bakkerij Van Dijk', cat:null, amt:4.20, review:true } ] },
+  { d:'24 Aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Income', amt:3300.00, income:true }, { m:'Rent · Housing association', commit:'Huur', amt:1150.00 } ] },
 ];
 const CANDIDATES = [
-  { n:'Disney+', a:8.99, c:'maandelijks', seen:'gezien 3×, laatste 11 sep', cat:'Abonnementen', sure:true },
-  { n:'Odido', a:27.00, c:'maandelijks', seen:'gezien 7×, laatste 15 aug', cat:'Abonnementen', sure:true },
-  { n:'Gemeente Veghel', a:95.00, c:'per kwartaal', seen:'gezien 2×, laatste 1 jul', cat:'Wonen', sure:false },
-  { n:'Sportschool BasicFit', a:29.99, c:'maandelijks', seen:'gezien 6×, laatste 1 sep', cat:'Abonnementen', sure:true },
-  { n:'Waterschap', a:212.00, c:'jaarlijks', seen:'gezien 1×, laatste 12 mrt', cat:'Wonen', sure:false },
+  { n:'Disney+', a:8.99, c:'monthly', seen:'seen 3×, last 11 Sep', cat:'Subscriptions', sure:true },
+  { n:'Odido', a:27.00, c:'monthly', seen:'seen 7×, last 15 Aug', cat:'Subscriptions', sure:true },
+  { n:'Municipality of Veghel', a:95.00, c:'quarterly', seen:'seen 2×, last 1 Jul', cat:'Housing', sure:false },
+  { n:'Gym BasicFit', a:29.99, c:'monthly', seen:'seen 6×, last 1 Sep', cat:'Subscriptions', sure:true },
+  { n:'Water board', a:212.00, c:'yearly', seen:'seen 1×, last 12 Mar', cat:'Housing', sure:false },
 ];
 const RECEIPT = [
-  { n:'Halfvolle melk 2L', k:'staple', p:2.29 }, { n:'Chips paprika', k:'snack', p:1.49 }, { n:'Bananen 1kg', k:'vers', p:1.79 },
-  { n:'Kipfilet 600g', k:'vers', p:6.99 }, { n:'Cola zero 1,5L', k:'drank', p:1.89 }, { n:'Pizza salami', k:'kant-en-klaar', p:3.49 },
-  { n:'Chocolade reep', k:'snack', p:1.29 }, { n:'Wasmiddel', k:'huishouden', p:7.99 }, { n:'Bonus korting', k:'', p:-0.50, discount:true },
-  { n:'Brood volkoren', k:'staple', p:2.19 }, { n:'Kaas jong belegen', k:'staple', p:5.27 },
+  { n:'Semi-skimmed milk 2L', k:'staple', p:2.29 }, { n:'Crisps paprika', k:'snack', p:1.49 }, { n:'Bananas 1kg', k:'fresh', p:1.79 },
+  { n:'Chicken fillet 600g', k:'fresh', p:6.99 }, { n:'Cola zero 1,5L', k:'drink', p:1.89 }, { n:'Pizza salami', k:'ready-made', p:3.49 },
+  { n:'Chocolate bar', k:'snack', p:1.29 }, { n:'Detergent', k:'household', p:7.99 }, { n:'Bonus discount', k:'', p:-0.50, discount:true },
+  { n:'Wholemeal bread', k:'staple', p:2.19 }, { n:'Cheese, mild', k:'staple', p:5.27 },
 ];
 const LEAKS = [
-  { n:'Coffee Company', meta:'9 bezoeken · mediaan € 4,20', t:38, pts:[3,5,4,6,7,9] },
-  { n:'Thuisbezorgd', meta:'3 bestellingen · mediaan € 14,50', t:44, pts:[2,1,3,2,4,3] },
-  { n:'Snacks & drank op bonnen', meta:'12 bonnen · 23 % van boodschappen', t:71, pts:[50,55,48,62,66,71] },
-  { n:'Bakkerij Van Dijk', meta:'6 bezoeken · mediaan € 4,20', t:25, pts:[2,3,3,4,5,6] },
-  { n:'Parkeren', meta:'8× · mediaan € 4,50', t:36, pts:[4,3,5,6,7,8] },
+  { n:'Coffee Company', meta:'9 visits · median € 4,20', t:38, pts:[3,5,4,6,7,9] },
+  { n:'Thuisbezorgd', meta:'3 orders · median € 14,50', t:44, pts:[2,1,3,2,4,3] },
+  { n:'Snacks & drink on receipts', meta:'12 receipts · 23 % of groceries', t:71, pts:[50,55,48,62,66,71] },
+  { n:'Bakkerij Van Dijk', meta:'6 visits · median € 4,20', t:25, pts:[2,3,3,4,5,6] },
+  { n:'Parking', meta:'8× · median € 4,50', t:36, pts:[4,3,5,6,7,8] },
 ];
 const HEALTH = [
-  { n:'6 %', t:'Spaarquote', m:'deel van je inkomen dat naar sparen ging', pts:[2,3,3,4,5,4,5,6,5,6,6,6], arrow:'↑' },
-  { n:'0,4 mnd', t:'Buffer', m:'maanden vaste lasten die je buffer dekt', pts:[0,0,0.1,0.1,0.2,0.2,0.25,0.3,0.3,0.35,0.4,0.4], arrow:'↑' },
-  { n:'75 %', t:'Vaste lasten', m:'deel van je inkomen dat vastligt', pts:[72,72,73,74,74,75,75,75,76,75,75,75], arrow:'→' },
-  { n:'18 %', t:'Discretionair', m:'deel van je inkomen dat vrij besteed werd', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
+  { n:'6 %', t:'Savings rate', m:'share of your income that went to savings', pts:[2,3,3,4,5,4,5,6,5,6,6,6], arrow:'↑' },
+  { n:'0,4 mo', t:'Buffer', m:'months of fixed costs your buffer covers', pts:[0,0,0.1,0.1,0.2,0.2,0.25,0.3,0.3,0.35,0.4,0.4], arrow:'↑' },
+  { n:'75 %', t:'Fixed costs', m:'share of your income that is fixed', pts:[72,72,73,74,74,75,75,75,76,75,75,75], arrow:'→' },
+  { n:'18 %', t:'Discretionary', m:'share of your income spent freely', pts:[24,22,23,21,22,20,21,19,20,19,18,18], arrow:'↓' },
 ];
 const SCREENS = [
   ['Vandaag', [['today','Today — data'],['today-setup','Today — first run'],['review','Weekly review (Sunday)'],['inbox','Inbox'],['chat','Chat'],['todo','To do'],['todo-empty','To do — empty']]],
@@ -60,7 +60,7 @@ const SCREENS = [
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
-  'today-setup':'First run (27 Sep 2026): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
+  'today-setup':'First run (<span translate="no">27 Sep 2026</span>): a setup checklist on the sky. The ring counts the steps done; the next step opens with the one primary button; done steps show their value. After the first import Today switches to the data layout and unfinished back-up / bank steps return as banners.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
   'scan-review':'Sum ≠ total is shown in tight; Bevestigen is still allowed.',
   'plan-confirm':'Bevestigen / Negeren collapse the card (180 ms). Tap a card name to open the edit sheet.',
@@ -77,27 +77,29 @@ const nl = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFra
 const eur = (n, sign) => (sign && n > 0 ? '+ ' : n < 0 ? '− ' : '') + '€ ' + nl.format(Math.abs(n));
 const eur0 = n => '€ ' + new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 }).format(n);
 const svgUse = id => `<svg class="i"><use href="#${id}"/></svg>`;
-const CATKEY = { 'Boodschappen':'boodschappen','Uit eten':'uiteten','Bezorgd':'bezorgd','Koffie & snacks':'koffie','Vervoer':'vervoer','Kleding':'kleding','Overig':'overig','Inkomen':'inkomen','Openstaand':'openstaand','Abonnementen':'abonnementen','Wonen':'wonen','Verzekeringen':'verzekeringen','Sparen':'sparen' };
-const KINDKEY = { staple:'boodschappen', vers:'vers', snack:'uiteten', drank:'vervoer', 'kant-en-klaar':'kleding', huishouden:'huishouden', verzorging:'sparen', 'non-food':'overig' };
+const CATKEY = { 'Groceries':'boodschappen','Eating out':'uiteten','Delivery':'bezorgd','Coffee & snacks':'koffie','Transport':'vervoer','Clothing':'kleding','Other':'overig','Income':'inkomen','Outstanding':'openstaand','Subscriptions':'abonnementen','Housing':'wonen','Insurance':'verzekeringen','Savings':'sparen' };
+const KINDKEY = { staple:'boodschappen', fresh:'vers', snack:'uiteten', drink:'vervoer', 'ready-made':'kleding', household:'huishouden', 'personal care':'sparen', 'non-food':'overig' };
 const catVar = name => `var(--cat-${CATKEY[name] || 'overig'})`;
-const initials = m => m.replace(/[·,].*$/,'').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const MERCHANT_CAT = { 'Ziggo':'Abonnementen','Spotify':'Abonnementen','Netflix':'Abonnementen','Autoverzekering':'Verzekeringen','Huur · Woningstichting':'Wonen' };
+/* Avatar initials as the prototype showed them (from the Dutch names) where the English name starts differently. */
+const INITIALS = { 'Car insurance':'A', 'Rent · Housing association':'H', 'Municipality of Veghel':'GV', 'Gym BasicFit':'SB', 'Water board':'W', 'Grapes':'DR', 'Strawberries':'AA' };
+const initials = m => INITIALS[m] || m.replace(/[·,].*$/,'').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const MERCHANT_CAT = { 'Ziggo':'Subscriptions','Spotify':'Subscriptions','Netflix':'Subscriptions','Car insurance':'Insurance','Rent · Housing association':'Housing' };
 function statusOf(b){ const pace = b.spent / b.limit, el = CYCLE.elapsed / CYCLE.days; return b.spent > b.limit ? 'over' : pace > el + 0.05 ? 'tight' : 'fine'; }
 function ruler(b, compact){
   const st = statusOf(b), pct = Math.min(100, b.spent / b.limit * 100), tick = CYCLE.elapsed / CYCLE.days * 100;
-  const label = { fine:'op schema', tight:'voor op schema', over:'over' }[st];
-  return `<button class="ruler${compact?' compact':''}" data-component="PaceRuler" data-status="${st}" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} van ${b.limit} euro, ${label}">
-    <div class="top"><span class="label">${b.name}</span><span class="t-meta money">${eur0(b.spent)} <span class="lim">van ${eur0(b.limit)}</span>${st==='over'?`<span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>
+  const label = { fine:'on track', tight:'ahead of pace', over:'over' }[st];
+  return `<button class="ruler${compact?' compact':''}" data-component="PaceRuler" data-status="${st}" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} of ${b.limit} euro, ${label}">
+    <div class="top"><span class="label">${b.name}</span><span class="t-meta money">${eur0(b.spent)} <span class="lim">of ${eur0(b.limit)}</span>${st==='over'?`<span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>
     <div class="track"><div class="fill" style="width:${pct}%"></div><div class="tick" style="inset-inline-start:${tick}%"></div></div></button>`;
 }
 function txRow(t){
-  const cat = t.cat || MERCHANT_CAT[t.m] || (t.commit ? 'Wonen' : null);
+  const cat = t.cat || MERCHANT_CAT[t.m] || (t.commit ? 'Housing' : null);
   const bits = [];
   if (t.d) bits.push(t.d);
-  if (t.commit) bits.push(`vaste last ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
+  if (t.commit) bits.push(`fixed cost ${t.commit}`); else if (t.cat) bits.push(`<span class="chip sm cat" style="--c:${catVar(t.cat)}">${t.cat}</span>`);
   if (t.plan) bits.push('<span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span>');
-  if (t.pending) bits.push('<span class="chip tight sm">in afwachting</span>');
-  if (t.refunded) bits.push('<span class="chip sm">terugbetaald</span>');
+  if (t.pending) bits.push('<span class="chip tight sm">pending</span>');
+  if (t.refunded) bits.push('<span class="chip sm">refunded</span>');
   /* Provenance and plan go on a quiet third line instead of a pile of chips: one category chip and at most one status chip per row. */
   const l3bits = []; if (t.mail || t.pending) l3bits.push('<span>via e-mail</span>'); if (t.plan) l3bits.push(`<span>${t.plan}</span>`);
   const l3 = l3bits.length ? `<div class="l3">${l3bits.join(' · ')}</div>` : '';
@@ -133,17 +135,17 @@ function roseSvg(){
 /* CategoryTile: budget tile — ring = spent/limit in the category colour (status colour when tight/over), tick = elapsed fraction of the cycle. */
 function catTile(b){
   const st = statusOf(b), pct = b.spent/b.limit, c = st==='over' ? 'var(--color-over)' : st==='tight' ? 'var(--color-tight)' : catVar(b.name);
-  const label = { fine:'op schema', tight:'voor op schema', over:'over' }[st];
-  return `<button class="cat-tile" data-component="CategoryTile" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} van ${b.limit} euro, ${label}"><div class="top">${ring(pct, c, 56, 6, { tick: CYCLE.elapsed/CYCLE.days, inner:`${Math.round(pct*100)} %` })}<span class="chip ${st} sm">${st==='over' ? '+ '+eur0(b.spent-b.limit) : label}</span></div><div class="name">${b.name}</div><div class="amt">${eur0(b.spent)} <span>van ${eur0(b.limit)}</span></div></button>`;
+  const label = { fine:'on track', tight:'ahead of pace', over:'over' }[st];
+  return `<button class="cat-tile" data-component="CategoryTile" style="--c:${catVar(b.name)}" onclick="go('insights-category')" aria-label="${b.name}, ${b.spent} of ${b.limit} euro, ${label}"><div class="top">${ring(pct, c, 56, 6, { tick: CYCLE.elapsed/CYCLE.days, inner:`${Math.round(pct*100)} %` })}<span class="chip ${st} sm">${st==='over' ? '+ '+eur0(b.spent-b.limit) : label}</span></div><div class="name">${b.name}</div><div class="amt">${eur0(b.spent)} <span>of ${eur0(b.limit)}</span></div></button>`;
 }
 /* DayBars: variable spend per day of the cycle (demo: sums to the € 642,70 of §11.2); remaining days are stubs. */
 const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
 function daybars(vals, days, allowance){
   const mx = Math.max(...vals, allowance ? allowance*1.15 : 0);
-  const line = (allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per dag</span></div>` : '') + `<i class="db-needle" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%"></i>`;
-  return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">vandaag</span><span>23 sep</span></div>`;
+  const line = (allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per day</span></div>` : '') + `<i class="db-needle" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%"></i>`;
+  return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 Aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">today</span><span>23 Sep</span></div>`;
 }
-function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Uitgaven deze periode</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per dag gemiddeld</span></div>`; }
+function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Spending this period</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per day on average</span></div>`; }
 function spendCard(){ return `<div class="card" style="padding:14px 16px 12px" data-component="DayBars">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}</div>`; }
 function periodBar(){ return `<div class="card period" data-component="PeriodBar">${spendHead()}${daybars(DAILY, CYCLE.days, 37)}${stackBar(spendItems())}</div>`; }
 function donutSvg(items){ const tot = items.reduce((a,i)=>a+i[1],0); let off = 0; let bz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; bz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; } return bz + items.map(k=>{ const len = k[1]/tot*100; const c = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="6.5" stroke-dasharray="${Math.max(0,len-1.4)} ${100-len+1.4}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return c; }).join(''); }
@@ -163,8 +165,8 @@ function spark(pts, w=80, h=28, c, full=false){
 
 /* ===== Render ===== */
 function renderToday(){
-  $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>${CYCLE.left}</b><small>dagen</small>` });
-  $('#setup-ring').innerHTML = ring(1/4, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>1</b><small>van 4</small>` });
+  $('#hero-ring').innerHTML = ring(CYCLE.elapsed/CYCLE.days, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>${CYCLE.left}</b><small>days</small>` });
+  $('#setup-ring').innerHTML = ring(1/4, '#fff', 104, 8, { light:true, bezel:true, north:true, needle:true, inner:`<b>1</b><small>of 4</small>` });
   $$('.sky-bg').forEach(e => { e.innerHTML = roseSvg(); });
   $('#today-spend').innerHTML = spendCard();
   $('#bal-spark').innerHTML = spark([2210,2184,2151,2098,2070,2061,2052.55], 96, 30, 'var(--color-brand)');
@@ -183,10 +185,10 @@ function renderTx(){
     html += `<div class="day-head"><span>${g.d}</span><span class="money">${g.sub?eur(g.sub):''}</span></div><div class="list card">${rows.map(txRow).join('')}</div>`;
   }
   $('#tx-period').innerHTML = html ? periodBar() : '';
-  $('#tx-list').innerHTML = html || `<div class="empty" data-component="EmptyState">${svgUse('i-search')}<div>Niets gevonden voor '${q}'</div><button class="btn secondary" onclick="$('#tx-search').value='';renderTx()">Wis zoekopdracht</button></div>`;
+  $('#tx-list').innerHTML = html || `<div class="empty" data-component="EmptyState">${svgUse('i-search')}<div>Nothing found for '${q}'</div><button class="btn secondary" onclick="$('#tx-search').value='';renderTx()">Clear search</button></div>`;
 }
 function candidateCard(c, i){
-  return `<div class="confirm" data-component="ConfirmCard" id="cand-${i}"><div class="head"><button class="who" onclick="openCandidate(${i})"><span class="avatar" style="--c:${catVar(c.cat)}">${initials(c.n)}</span>${c.n}</button><span class="t-amount">${eur(c.a)}</span></div><div class="meta" style="padding-left:52px">${c.c} · ${c.seen}</div><div class="chips" style="margin-top:8px;padding-left:52px"><span class="chip sm cat" style="--c:${catVar(c.cat)}">${c.cat}</span>${c.sure?'<span class="chip sm fine">hoge zekerheid</span>':''}</div><div class="actions"><button class="btn primary" onclick="dismissCand(${i},true)">Bevestigen</button><button class="btn text" onclick="dismissCand(${i},false)">Negeren</button></div></div>`;
+  return `<div class="confirm" data-component="ConfirmCard" id="cand-${i}"><div class="head"><button class="who" onclick="openCandidate(${i})"><span class="avatar" style="--c:${catVar(c.cat)}">${initials(c.n)}</span>${c.n}</button><span class="t-amount">${eur(c.a)}</span></div><div class="meta" style="padding-left:52px">${c.c} · ${c.seen}</div><div class="chips" style="margin-top:8px;padding-left:52px"><span class="chip sm cat" style="--c:${catVar(c.cat)}">${c.cat}</span>${c.sure?'<span class="chip sm fine">high confidence</span>':''}</div><div class="actions"><button class="btn primary" onclick="dismissCand(${i},true)">Confirm</button><button class="btn text" onclick="dismissCand(${i},false)">Dismiss</button></div></div>`;
 }
 let confirmLeft = 14;
 function renderCandidates(){
@@ -195,38 +197,38 @@ function renderCandidates(){
 }
 function dismissCand(i, ok){
   $$(`#cand-${i}`).forEach(el => el.classList.add('gone'));
-  confirmLeft--; $('#confirm-count').textContent = `${confirmLeft} te bevestigen`;
-  toast(ok ? 'Bevestigd' : 'Genegeerd');
+  confirmLeft--; $('#confirm-count').textContent = `${confirmLeft} to confirm`;
+  toast(ok ? 'Confirmed' : 'Dismissed');
   if (confirmLeft <= 9) $('#confirm-empty').style.display = $$('#confirm-list .confirm:not(.gone)').length ? 'none' : '';
 }
 function confirmAllSure(){ CANDIDATES.forEach((c,i)=>{ if (c.sure && !$(`#cand-${i}`).classList.contains('gone')) dismissCand(i,true); }); }
-function openCandidate(i){ const c = CANDIDATES[i]; $('#cand-title').textContent = c.n; $('#cand-name').value = c.n; $('#cand-amt').value = nl.format(c.a); openSheet('sh-candidate'); }
+function openCandidate(i){ const c = CANDIDATES[i]; $('#cand-title').textContent = c.n; $('#cand-name').value = NL[c.n] || c.n; $('#cand-amt').value = amountInputText(nl.format(c.a), lang); openSheet('sh-candidate'); }
 let receiptFixed = false;
 function renderReceipt(){
-  $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.n}${r.discount?' <span class="t-meta">korting</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
+  $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.n}${r.discount?' <span class="t-meta">discount</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
   const sum = RECEIPT.reduce((a,r)=>a+r.p,0);
   const ok = Math.abs(sum-34.18) < 0.005;
-  $('#receipt-sum').innerHTML = ok ? `<span class="c-fine">Som artikelen ${eur(sum)} ✓</span>` : `<span class="c-tight">Som ${eur(sum)} ≠ totaal € 34,18</span> <span class="ink-2">· tik een artikel om te corrigeren</span>`;
+  $('#receipt-sum').innerHTML = ok ? `<span class="c-fine">Item sum ${eur(sum)} ✓</span>` : `<span class="c-tight">Sum ${eur(sum)} ≠ total € 34,18</span> <span class="ink-2">· tap an item to correct</span>`;
 }
-function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Prijs aangepast: Kipfilet € 6,49'); renderReceipt(); } else toast('Bewerken: '+RECEIPT[i].n); }
+function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Price changed: Kipfilet € 6,49'); renderReceipt(); } else toast(`Edit: ${NL[RECEIPT[i].n] || RECEIPT[i].n}`); }
 function renderBudgets(){
   $('#budget-table tbody').innerHTML = BUDGETS.map((b,i)=>`<tr onclick="openBudget(${i})"><td>${b.name}</td><td class="ink-2">${b.nibud?eur0(b.nibud):'—'}</td><td>${eur0(b.median)}</td><td class="edit">${eur0(b.limit)}</td></tr><tr class="ruler-row"><td colspan="4">${ruler(b,true)}</td></tr>`).join('');
 }
 /* Budget row → its limit (sh-budget). */
-function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · jouw mediaan ${eur0(b.median)}`; $('#bud-amt').value = b.limit; openSheet('sh-budget'); }
+function openBudget(i){ const b = BUDGETS[i]; $('#bud-title').textContent = b.name; $('#bud-meta').textContent = `Nibud ${b.nibud?eur0(b.nibud):'—'} · your median ${eur0(b.median)}`; $('#bud-amt').value = amountInputText(String(b.limit), lang); openSheet('sh-budget'); }
 /* Income: the month field only for a yearly income. */
 function incFreq(yearly){ $('#inc-month').hidden = !yearly; }
 /* Receipt store (sh-receipt-store) → the review's title. */
-function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Bon', p].filter(Boolean).join(', '); closeSheet(); }
+function saveStore(){ const n = $('#store-name').value.trim(), p = $('#store-place').value.trim(); $('#review-store-label').textContent = [n || 'Receipt', p].filter(Boolean).join(', '); closeSheet(); }
 function renderInsights(){
-  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> van ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
+  $('#barpairs').innerHTML = '<div class="card" style="padding:4px 16px">' + BUDGETS.map(b=>{ const mx = Math.max(b.limit,b.spent); return `<div class="barpair" style="--c:${catVar(b.name)}"><span class="lbl">${b.name}</span><div class="bars"><div class="bar planned" style="width:${b.limit/mx*100}%"></div><div class="bar" style="width:${b.spent/mx*100}%${b.spent>b.limit?';background:var(--color-over)':''}"></div></div><span class="amt"><b>${eur0(b.spent)}</b> of ${eur0(b.limit)}${b.spent>b.limit?` <span class="over-amt">+ ${eur0(b.spent-b.limit)}</span>`:''}</span></div>`; }).join('') + '</div>';
   $('#insights-donut').innerHTML = donutSvg(spendItems());
   const vtot = spendItems().reduce((a,i)=>a+i[1],0);
   $('#insights-legend').innerHTML = spendItems().map(i=>`<div style="--c:${i[2]}"><i class="dot"></i><span class="nm">${i[0]}</span><span class="sb"><i style="--w:${(i[1]/312*100).toFixed(0)}%"></i></span><span class="v">${eur0(i[1])}</span><span class="p">${Math.round(i[1]/vtot*100)} %</span></div>`).join('');
   const tv = [530,562,608,577,522,641,598,575,655,612,590,642], tmx = 700;
-  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>mediaan € 594</span></div>`;
+  $('#trend12').innerHTML = tv.map((v,i)=>`<i style="height:${v/tmx*100}%"${i===11?' class="cur" style="height:'+(v/tmx*100)+'%;background:var(--color-brand)"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${594/tmx*100}%"><span>median € 594</span></div>`;
   $('#chat-stack').innerHTML = stackBar(spendItems());
-  const kinds = [['staple',128,'var(--cat-boodschappen)'],['vers',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drank',30,'var(--cat-vervoer)'],['kant-en-klaar',22,'var(--cat-kleding)'],['huishouden',17,'var(--cat-huishouden)']];
+  const kinds = [['staple',128,'var(--cat-boodschappen)'],['fresh',74,'var(--cat-vers)'],['snack',41,'var(--cat-uiteten)'],['drink',30,'var(--cat-vervoer)'],['ready-made',22,'var(--cat-kleding)'],['household',17,'var(--cat-huishouden)']];
   const tot = kinds.reduce((a,k)=>a+k[1],0); let off = 0;
   let gbz = ''; for (let i = 0; i < 48; i++){ const a = i*7.5*Math.PI/180, o = i%12===0 ? 19.4 : 19.9; gbz += `<line class="bz" x1="${(21+o*Math.cos(a)).toFixed(2)}" y1="${(21+o*Math.sin(a)).toFixed(2)}" x2="${(21+20.7*Math.cos(a)).toFixed(2)}" y2="${(21+20.7*Math.sin(a)).toFixed(2)}"/>`; }
   $('#donut').innerHTML = gbz + kinds.map(k=>{ const len = k[1]/tot*100; const s = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${k[2]}" stroke-width="7" stroke-dasharray="${Math.max(0,len-1.2)} ${100-len+1.2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`; off += len; return s; }).join('');
@@ -237,7 +239,7 @@ function renderInsights(){
   $('#leaks-list').innerHTML = LEAKS.map(leakRow).join('');
   const vals = [452,489,510,533,498,571,544,520,602,556,538,312];
   const mx = 620;
-  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>mediaan € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
+  $('#bars12').innerHTML = vals.map((v,i)=>`<i style="height:${v/mx*100}%"${i===11?' class="cur"':''} title="${eur0(v)}"></i>`).join('') + `<div class="med" style="bottom:${540/mx*100}%"><span>median € 540</span></div><div class="line" style="bottom:${420/mx*100}%"><span>Nibud € 420</span></div>`;
   const HC = ['var(--cat-inkomen)','var(--cat-sparen)','var(--cat-wonen)','var(--cat-uiteten)'];
   $('#health-blocks').innerHTML = HEALTH.map((h,i)=>`<div class="review-sec" data-component="HealthBlock" style="border-inline-start:4px solid ${HC[i]}"><div class="kv"><span class="t-amount-l">${h.n}<span class="arrow ${h.arrow==='→'?'flat':'up'}">${h.arrow}</span></span>${spark(h.pts,120,36,HC[i])}</div><div class="t-body" style="font-weight:500">${h.t}</div><p class="t-meta">${h.m}</p></div>`).join('');
 }
@@ -246,8 +248,8 @@ function renderDS(){
     ['color/brand','#2557D6','#7FA6FF','primary actions, links, active tab'],['color/brand-deep','#173C9C','#3A6FE0','gradient end'],['color/brand-soft','#E6EDFF','#213258','tinted backgrounds'],['color/hero-1','#1E3F98','#1C3A8E','hero gradient start'],['color/hero-2','#3A6FE0','#3564D2','hero gradient end'],['color/hero-glow','#7FB0F0','#9CC3FF','hero highlight'],
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
-  $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span>${c[3]}</span></div></div>`).join('');
-  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variabel deze periode'],['title','26 / 32 · 600 · Fraunces','t-title','Vandaag'],['section','16 / 22 · 600','t-section','Budgetten'],['body','16 / 24 · 400','t-body','Albert Heijn, gisteren'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 te bevestigen']];
+  $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span translate="no">${c[3]}</span></div></div>`).join('');
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -260,7 +262,7 @@ function renderDS(){
 /* ===== Check sheet (spec §5.12) ===== */
 const SAFE = 412.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
-  const v = parseFloat(($('#check-amt').value||'0').replace(',','.')) || 0;
+  const v = inputAmount($('#check-amt').value);
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
   /* phone spec §11.5 */
   const days = v / DAY;                                     // allowance_days_cost
@@ -270,10 +272,10 @@ function runCheck(){
   const verdict = safeAfter < 0 ? 'over'
     : (catAfter > 1 || dailyAfter < 0.5 * DAY) ? 'tight'
     : 'fine';
-  const word = { fine:'Past.', tight:'Krap.', over:'Niet nu.' }[verdict];
-  const lines = [`Dit is ${nl.format(days).replace(',00','')} dag van je dagbudget.`];
-  if (cat) lines.push(`${cat.name} staat dan op ${eur0(cat.spent+v)} van ${eur0(cat.limit)}.`);
-  lines.push(safeAfter >= 0 ? `Daarna ${eur0(dailyAfter)} per dag tot salaris.` : `Je zit dan ${eur0(-safeAfter)} onder nul deze periode.`);
+  const word = { fine:'Fits.', tight:'Tight.', over:'Not now.' }[verdict];
+  const lines = [`That's ${nl.format(days).replace(',00','')} days of your daily budget.`];
+  if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
+  lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
   $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
 }
 
@@ -294,9 +296,9 @@ function runProcessing(){
   let i = 0; const tick = () => { if (current!=='scan-processing') return; steps.forEach((s,j)=>{ s.className = j<i?'done':j===i?'cur':''; if(j===i && !s.querySelector('.spin')) s.insertAdjacentHTML('afterbegin','<span class="spin"></span>'); if(j!==i) s.querySelector('.spin')?.remove(); }); if (++i<=3) setTimeout(tick, 700); else { RECEIPT[3].p = 6.99; receiptFixed=false; renderReceipt(); go('scan-review'); } }; tick();
 }
 function runImport(){
-  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Bestand lezen…</div>';
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 nieuw, 0 dubbel, 2 rekeningen</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Categorieën toewijzen…</div>'; }, 900);
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 nieuw, 0 dubbel, 2 rekeningen</div><div class="t-meta c-fine" style="margin-top:8px">Categorieën toegewezen · 14 vaste lasten gevonden</div><button class="btn primary" style="margin-top:24px" onclick="go(\'today-setup\')">Naar Vandaag</button>'; }, 2200);
+  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file…</div>';
+  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Assigning categories…</div>'; }, 900);
+  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="t-meta c-fine" style="margin-top:8px">Categories assigned · 14 fixed costs found</div><button class="btn primary" style="margin-top:24px" onclick="go(\'today-setup\')">To Today</button>'; }, 2200);
 }
 
 /* ===== Router / sheets / toast ===== */
@@ -328,16 +330,16 @@ function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
 /* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
 function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
 /* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
-const PICK_CATS = [['boodschappen','Boodschappen'],['uiteten','Uit eten'],['bezorgd','Bezorgd'],['koffie','Koffie & snacks'],['vervoer','Vervoer'],['kleding','Kleding'],['overig','Overig']];
+const PICK_CATS = [['boodschappen','Groceries'],['uiteten','Eating out'],['bezorgd','Delivery'],['koffie','Coffee & snacks'],['vervoer','Transport'],['kleding','Clothing'],['overig','Other']];
 /* The candidate's category ("Wijzig" on sh-candidate): the fixed-cost categories, no "—". */
-const FIXED_CATS = [['abonnementen','Abonnementen'],['wonen','Wonen'],['verzekeringen','Verzekeringen'],['energie','Energie'],['water','Water'],['internet-tv','Internet & tv'],['telefoon','Telefoon'],['zorgverzekering','Zorgverzekering'],['sportschool','Sportschool'],['kinderopvang','Kinderopvang'],['lening','Lening'],['belastingen','Belastingen & gemeente']];
+const FIXED_CATS = [['abonnementen','Subscriptions'],['wonen','Housing'],['verzekeringen','Insurance'],['energie','Energy'],['water','Water'],['internet-tv','Internet & tv'],['telefoon','Phone'],['zorgverzekering','Health insurance'],['sportschool','Gym'],['kinderopvang','Childcare'],['lening','Loan'],['belastingen','Taxes & municipality']];
 let catPickMode = 'check';
 function openCatPick(mode){ openSheet('sh-category-pick'); catPickMode = mode; renderCatPick(); }
 function renderCatPick(){
   const cand = catPickMode === 'candidate';
   const cur = cand ? $('#cand-cat').dataset.value : $('#check-cat').dataset.value;
   const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
-  $('#cat-pick-head').textContent = cand ? 'Vaste lasten' : 'Variabel';
+  $('#cat-pick-head').textContent = cand ? 'Fixed costs' : 'Variable';
   $('#cat-pick-list').innerHTML = cand ? FIXED_CATS.map(([k,n])=>row(k,n)).join('') : row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
 }
 function pickCat(key){
@@ -347,8 +349,9 @@ function pickCat(key){
 function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
-function pickCategory(name){ closeSheet(); toast(`Categorie ${name} opgeslagen, ook toegepast op 14 eerdere transacties`, 'Ongedaan maken'); }
-function digitsPress(b){ b.parentElement.querySelectorAll('.row').forEach(x => { x.setAttribute('aria-pressed', x===b); x.querySelector('.pick').innerHTML = x===b ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
+function pickCategory(name){ closeSheet(); toast(`Category ${name} saved, also applied to 14 earlier transactions`, 'Undo'); }
+// Settings → Language & theme → Digits (Arabic's own): every number the prototype shows follows the choice (9-i18n.html numDigits).
+function digitsPress(b){ digitsChoice = b.dataset.digits; setLang(lang); }
 function themePress(b){ b.parentElement.querySelectorAll('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x===b)); }
 function setAppTheme(t){ $('#phone').dataset.appTheme = t; $$('.theme-pick').forEach(x => x.setAttribute('aria-pressed', x.dataset.theme === t)); $('#btn-light').setAttribute('aria-pressed', t==='light'); $('#btn-dark').setAttribute('aria-pressed', t==='dark'); try{ localStorage.setItem('kompas-theme', t); }catch(e){} }
 
@@ -358,7 +361,7 @@ $$('.screen').forEach(sec => {
   const h = sec.querySelector('.header'); if (!h) return;
   if (h.classList.contains('sub')) { h.insertAdjacentHTML('beforeend', `<span class="brand-mini">${MARK}</span>`); return; }
   let icons = h.querySelector('.h-icons');
-  if (!icons) { icons = document.createElement('div'); icons.className = 'h-icons'; icons.innerHTML = `<button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen">${svgUse('i-bell')}<span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Chat">${svgUse('i-chat')}</button>`; }
+  if (!icons) { icons = document.createElement('div'); icons.className = 'h-icons'; icons.innerHTML = `<button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread">${svgUse('i-bell')}<span class="count">3</span></button><button class="icon-btn" onclick="go('chat')" aria-label="Chat">${svgUse('i-chat')}</button>`; }
   const bar = document.createElement('div'); bar.className = 'brandbar'; bar.setAttribute('data-component','BrandBar');
   bar.innerHTML = `${MARK}<span class="wordmark">Kompas</span>`; bar.appendChild(icons);
   sec.insertBefore(bar, h);

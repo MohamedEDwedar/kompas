@@ -44,20 +44,20 @@ export function Import() {
 
   return (
     <View testID="screen-settings-import" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('importeren', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('import', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-          {t('download-een-camt-053-bestand-in-de-abn-amro-app', lang)}
+          {t('download-a-camt-053-file-in-the-abn-amro-app-ove', lang)}
         </Txt>
-        <Button label={t('kies-camt-bestand', lang)} variant="primary" style={{ marginTop: 24 }} onPress={demo ? start : () => { void real.pick(); }} />
+        <Button label={t('choose-camt-file', lang)} variant="primary" style={{ marginTop: 24 }} onPress={demo ? start : () => { void real.pick(); }} />
 
         <View style={{ marginTop: 24 }}>
           {demo ? (
             <>
-              {step === 'reading' && <SyncStatus state="syncing" text={t('bestand-lezen', lang)} />}
+              {step === 'reading' && <SyncStatus state="syncing" text={t('reading-file', lang)} />}
               {(step === 'assigning' || step === 'done') && (
-                <ImportResult counts={t('1-842-nieuw-0-dubbel-2-rekeningen', lang)} assigning={step === 'assigning'} done={step === 'done' ? t('categorie-n-toegewezen-14-vaste-lasten-gevonden', lang) : null} onToday={() => router.push('/')} />
+                <ImportResult counts={t('1-842-new-0-duplicates-2-accounts', lang)} assigning={step === 'assigning'} done={step === 'done' ? t('categories-assigned-14-fixed-costs-found', lang) : null} onToday={() => router.push('/')} />
               )}
             </>
           ) : (
@@ -79,13 +79,13 @@ function ImportResult({ counts, assigning, done, onToday }: { counts: string; as
       <Txt>{counts}</Txt>
       {assigning && (
         <View style={{ marginTop: 8 }}>
-          <SyncStatus state="syncing" text={t('categorie-n-toewijzen', lang)} />
+          <SyncStatus state="syncing" text={t('assigning-categories', lang)} />
         </View>
       )}
       {done && (
         <>
           <Txt style="meta" color={color.fine} textStyle={{ marginTop: 8 }}>{done}</Txt>
-          <Button label={t('naar-vandaag', lang)} variant="primary" style={{ marginTop: 24 }} onPress={onToday} />
+          <Button label={t('to-today', lang)} variant="primary" style={{ marginTop: 24 }} onPress={onToday} />
         </>
       )}
     </>
@@ -96,10 +96,10 @@ function RealImport({ progress, onToday }: { progress: ImportProgress | null; on
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   if (!progress) return null;
-  if (progress.stage === 'reading') return <SyncStatus state="syncing" text={t('bestand-lezen', lang)} />;
+  if (progress.stage === 'reading') return <SyncStatus state="syncing" text={t('reading-file', lang)} />;
   if (progress.stage === 'error') {
-    return <Txt style="meta" color={color.over}>{t(progress.code === 'not-camt053' ? 'dit-bestand-is-geen-camt-053-afschrift' : 'kon-het-bestand-niet-lezen', lang)}</Txt>;
+    return <Txt style="meta" color={color.over}>{t(progress.code === 'not-camt053' ? 'this-file-is-not-a-camt-053-statement' : 'couldn-t-read-the-file', lang)}</Txt>;
   }
   const counts = importCounts(progress.newCount, progress.dupCount, progress.accounts, lang);
-  return <ImportResult counts={counts} assigning={progress.stage === 'categorising'} done={progress.stage === 'done' ? t('categorie-n-toegewezen', lang) : null} onToday={onToday} />;
+  return <ImportResult counts={counts} assigning={progress.stage === 'categorising'} done={progress.stage === 'done' ? t('categories-assigned', lang) : null} onToday={onToday} />;
 }

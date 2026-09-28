@@ -221,7 +221,7 @@ describe('copy', () => {
   test('appointment_soon in nl, en and ar; the time keeps Latin digits and is isolated in Arabic', () => {
     expect(alertCopy('appointment_soon', soon, 'nl')).toEqual({ title: 'Afspraak morgen: Controle tandarts om 10:30', body: 'Uit een mail van Tandarts.', action: null });
     expect(alertCopy('appointment_soon', soon, 'en')).toEqual({ title: 'Appointment tomorrow: Controle tandarts at 10:30', body: 'In an e-mail from Tandarts.', action: null });
-    expect(alertCopy('appointment_soon', soon, 'ar')).toEqual({ title: 'موعد غدًا: Controle tandarts الساعة ⁦10:30⁩', body: 'في بريد إلكتروني من Tandarts.', action: null });
+    expect(alertCopy('appointment_soon', soon, 'ar')).toEqual({ title: 'موعد غدًا: Controle tandarts الساعة ⁦١٠:٣٠⁩', body: 'في بريد إلكتروني من Tandarts.', action: null });
   });
 
   test('task_urgent for an action and for an appointment, in nl, en and ar', () => {
@@ -231,7 +231,7 @@ describe('copy', () => {
     expect(alertCopy('task_urgent', action, 'en').body).toBe('In an e-mail from Utrecht.');
     expect(alertCopy('task_urgent', soon, 'nl').title).toBe('Afspraak op dinsdag 13 okt: Controle tandarts om 10:30');
     expect(alertCopy('task_urgent', soon, 'en').title).toBe('Appointment on Tuesday 13 Oct: Controle tandarts at 10:30');
-    expect(alertCopy('task_urgent', soon, 'ar').title).toBe('موعد يوم الثلاثاء 13 أكتوبر: Controle tandarts الساعة ⁦10:30⁩');
+    expect(alertCopy('task_urgent', soon, 'ar').title).toBe('موعد يوم الثلاثاء ١٣ أكتوبر: Controle tandarts الساعة ⁦١٠:٣٠⁩');
   });
 
   test('a day-only appointment: tomorrow without a time, and on its weekday and day', () => {
@@ -241,7 +241,7 @@ describe('copy', () => {
     expect(alertCopy('appointment_soon', day, 'ar').title).toBe('موعد غدًا: APK-keuring');
     expect(alertCopy('task_urgent', day, 'nl').title).toBe('Afspraak op dinsdag 13 okt: APK-keuring');
     expect(alertCopy('task_urgent', day, 'en').title).toBe('Appointment on Tuesday 13 Oct: APK-keuring');
-    expect(alertCopy('task_urgent', day, 'ar').title).toBe('موعد يوم الثلاثاء 13 أكتوبر: APK-keuring');
+    expect(alertCopy('task_urgent', day, 'ar').title).toBe('موعد يوم الثلاثاء ١٣ أكتوبر: APK-keuring');
   });
 
   test('the sender is a proper name: never translated, in the title fallback nor in the body', () => {
