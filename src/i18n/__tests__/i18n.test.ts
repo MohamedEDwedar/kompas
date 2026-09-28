@@ -1,6 +1,6 @@
 import { t, tr, dirOf, ruleCount, isolateAmounts } from '../index';
 import * as compose from '../compose';
-import patterns from '@i18n/patterns.json';
+import patterns from '@i18n/legacy-patterns.json'; // English first bridge: tr()'s Dutch-source rules until Task 3
 import en from '@i18n/en.json';
 import ar from '@i18n/ar.json';
 

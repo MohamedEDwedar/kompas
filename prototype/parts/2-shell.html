@@ -69,16 +69,16 @@
 
   <div class="stage">
     <div class="phone" id="phone" data-app-theme="light">
-      <div class="statusbar"><span>14:02</span><span>13 sep</span></div>
+      <div class="statusbar"><span>14:02</span><span>13 Sep</span></div>
 
       <!-- ================= TODAY (data) ================= -->
       <section class="screen sky" id="s-today" data-tab="today" data-component="Screen/Today">
         <div class="header">
-          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync" id="sync" data-component="SyncStatus">bijgewerkt 14:02</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Today</div><div class="sync" id="sync" data-component="SyncStatus">updated 14:02</div></div>
           <div class="h-icons">
-            <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 ongelezen"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
+            <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox, 3 unread"><svg class="i"><use href="#i-bell"/></svg><span class="count">3</span></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
-            <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
+            <button class="icon-btn" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
         <div class="scroll" id="today-scroll" style="--sky-h:214px">
@@ -86,32 +86,32 @@
           <div id="today-banners"></div>
           <button class="hero flat" id="hero" data-component="HeroNumber" onclick="openSheet('sh-explain')">
             <div class="grid">
-              <div class="min"><div class="head"><span class="label">Vrij te besteden</span><span class="pill">Hoe is dit berekend?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per dag, nog 11 dagen tot salaris</div></div>
-              <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>dag 21 van 31</span></div>
+              <div class="min"><div class="head"><span class="label">Safe to spend</span><span class="pill">How is this calculated?</span></div><div class="num t-hero" id="hero-num">€ 412,<span class="cents">30</span></div><div class="meta">€ 37 per day, 11 days to payday</div></div>
+              <div class="ringcol"><span id="hero-ring" data-component="CompassRing"></span><span>day 21 of 31</span></div>
             </div>
           </button>
           <div class="quick" data-component="QuickAction">
             <button onclick="openSheet('sh-check')"><span class="qa-icon"><svg class="i"><use href="#i-scale"/></svg></span>Check</button>
-            <button onclick="openSheet('sh-wish')"><span class="qa-icon"><svg class="i"><use href="#i-bookmark"/></svg></span>Wens</button>
-            <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Contant</button>
+            <button onclick="openSheet('sh-wish')"><span class="qa-icon"><svg class="i"><use href="#i-bookmark"/></svg></span>Wish</button>
+            <button onclick="openSheet('sh-cash')"><span class="qa-icon"><svg class="i"><use href="#i-cash"/></svg></span>Cash</button>
           </div>
           <div class="figs" data-component="FigureTile">
-            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Saldo</div><div class="n t-figure">€ 2.052,55</div><div class="m">gisteren</div></div><div class="side"><span id="bal-spark" data-component="Sparkline"></span><span class="go">2 rekeningen<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
-            <button class="fig" onclick="go('plan-fixed')"><div class="k">Vaste lasten <span>nog te betalen</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 van € 1.830</span> <span>betaald</span></div><div class="m">Huur, 24 sep <span class="chip fine sm">op schema</span></div></button>
-            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Openstaand</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
+            <button class="fig wide" onclick="openSheet('sh-accounts')"><div><div class="k">Balance</div><div class="n t-figure">€ 2.052,55</div><div class="m">yesterday</div></div><div class="side"><span id="bal-spark" data-component="Sparkline"></span><span class="go">2 accounts<svg class="i chev"><use href="#i-chev-r"/></svg></span></div></button>
+            <button class="fig" onclick="go('plan-fixed')"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="mini-track" style="--c:var(--cat-wonen)"><i style="width:37%"></i></div><div class="m"><span>€ 680 of € 1.830</span> <span>paid</span></div><div class="m">Rent, 24 Sep <span class="chip fine sm">on track</span></div></button>
+            <button class="fig" onclick="go('plan-liabilities')"><div class="k">Outstanding</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
           </div>
           <div id="today-spend" style="margin-top:10px"></div>
 
-          <div class="section-header"><span class="t-section">Budgetten <small>nog 11 dagen</small></span><a href="#" onclick="go('plan-budgets');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats"></div>
 
-          <div class="section-header"><span class="t-section">Te bevestigen</span></div>
+          <div class="section-header"><span class="t-section">To confirm</span></div>
           <div class="list card" data-component="ListRow">
-            <button class="row" onclick="go('plan-confirm')"><span class="tile"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">3 vaste lasten</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('scan-review')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">2 bonnen</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('plan-confirm')"><span class="tile"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">3 fixed costs</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('scan-review')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">2 receipts</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
 
-          <div class="section-header"><span class="t-section">Laatste transacties</span><a href="#" onclick="go('transactions');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Latest transactions</span><a href="#" onclick="go('transactions');return false">All</a></div>
           <div class="list card" id="today-tx"></div>
         </div>
       </section>
@@ -119,58 +119,58 @@
       <!-- ================= TODAY (first run) ================= -->
       <section class="screen sky" id="s-today-setup" data-tab="today" data-component="Screen/Today-FirstRun">
         <div class="header">
-          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Vandaag</div><div class="sync">nog niet bijgewerkt</div></div>
+          <div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Today</div><div class="sync">not updated yet</div></div>
           <div class="h-icons">
             <button class="icon-btn" onclick="go('inbox')" aria-label="Inbox"><svg class="i"><use href="#i-bell"/></svg></button>
             <button class="icon-btn" onclick="go('chat')" aria-label="Chat"><svg class="i"><use href="#i-chat"/></svg></button>
-            <button class="icon-btn" onclick="go('settings')" aria-label="Instellingen"><svg class="i"><use href="#i-settings"/></svg></button>
+            <button class="icon-btn" onclick="go('settings')" aria-label="Settings"><svg class="i"><use href="#i-settings"/></svg></button>
           </div>
         </div>
         <div class="scroll">
           <div class="sky-bg" aria-hidden="true"></div>
           <div class="hero flat setup-hero" data-component="SetupHero">
             <div class="grid">
-              <div class="min"><div class="label">Aan de slag</div><div class="t-title welcome">Welkom bij Kompas</div><div class="meta">Nog 3 stappen</div></div>
+              <div class="min"><div class="label">Getting started</div><div class="t-title welcome">Welcome to Kompas</div><div class="meta">3 steps to go</div></div>
               <div class="ringcol"><span id="setup-ring" data-component="CompassRing"></span></div>
             </div>
           </div>
           <div class="setup card" data-component="SetupChecklist">
-            <div class="setup-head"><span class="t-section">Kompas instellen</span><span class="count">1 van 4</span></div>
+            <div class="setup-head"><span class="t-section">Set up Kompas</span><span class="count">1 of 4</span></div>
             <div class="mini-track"><i style="width:25%"></i></div>
             <div class="step current" data-component="SetupStep">
               <span class="dot"></span>
-              <div class="main"><div class="l1">Transacties importeren</div><div class="l2">CAMT.053 of MT940 van je bank</div><button class="btn primary" onclick="go('settings-import')">Kies CAMT-bestand</button></div>
+              <div class="main"><div class="l1">Import transactions</div><div class="l2">CAMT.053 or MT940 from your bank</div><button class="btn primary" onclick="go('settings-import')">Choose CAMT file</button></div>
             </div>
             <button class="step done" data-component="SetupStep" onclick="openSheet('sh-income')">
               <span class="dot"><svg class="i"><use href="#i-check"/></svg></span>
-              <div class="main"><div class="l1">Salarisdag instellen</div></div>
-              <span class="val">24e</span>
+              <div class="main"><div class="l1">Set your payday@2</div></div>
+              <span class="val">24th</span>
             </button>
             <button class="step" data-component="SetupStep" onclick="go('settings-backup')">
               <span class="dot"></span>
-              <div class="main"><div class="l1">Back-up instellen</div><div class="l2">Na 7 dagen verplicht</div></div>
+              <div class="main"><div class="l1">Set up a backup@2</div><div class="l2">Required after 7 days</div></div>
               <svg class="i chev"><use href="#i-chev-r"/></svg>
             </button>
             <button class="step" data-component="SetupStep" onclick="go('settings-bank')">
               <span class="dot"></span>
-              <div class="main"><div class="l1">Bank koppelen</div><div class="l2">Optioneel · automatische updates</div></div>
+              <div class="main"><div class="l1">Connect your bank</div><div class="l2">Optional · automatic updates</div></div>
               <svg class="i chev"><use href="#i-chev-r"/></svg>
             </button>
           </div>
-          <p class="setup-after">Na het importeren zie je hier je vrije ruimte en budgetten.</p>
+          <p class="setup-after">After importing you will see your safe-to-spend and budgets here.</p>
         </div>
       </section>
 
       <!-- ================= TRANSACTIONS ================= -->
       <section class="screen" id="s-transactions" data-tab="transactions" data-component="Screen/Transactions">
-        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transacties</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Transactions</div></div></div>
         <div class="scroll">
-          <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Zoek winkel of omschrijving" oninput="renderTx()"></label>
+          <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Search shop or description" oninput="renderTx()"></label>
           <div class="chips scroll-x" style="margin-top:12px">
-            <button class="chip filter">Deze periode <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Categorie <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Rekening <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">Te controleren · 4</button>
+            <button class="chip filter">This period <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter">Category <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter">Account <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">To check · 4</button>
           </div>
           <div id="tx-period"></div>
           <div id="tx-list"></div>
@@ -179,31 +179,31 @@
 
       <!-- ================= TRANSACTION DETAIL ================= -->
       <section class="screen" id="s-tx-detail" data-tab="transactions" data-component="Screen/TransactionDetail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transacties</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 67,42</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="t-title" style="font-weight:600">Albert Heijn</div></div>
-          <div class="t-meta ink-2">gisteren · Betaalrekening NL•• •••• 1234</div>
+          <div class="t-meta ink-2">yesterday · Current account NL•• •••• 1234</div>
 
-          <div class="section-header"><span class="t-section">Categorie</span><a href="#" onclick="openSheet('sh-category');return false">Wijzig</a></div>
-          <div class="chips"><span class="chip cat" style="--c:var(--cat-boodschappen)">Boodschappen</span></div>
+          <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
+          <div class="chips"><span class="chip cat" style="--c:var(--cat-boodschappen)">Groceries</span></div>
 
-          <div class="section-header"><span class="t-section">Bon</span></div>
+          <div class="section-header"><span class="t-section">Receipt</span></div>
           <button class="row" onclick="go('receipt-detail')" style="border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule)">
             <svg class="i ink-2"><use href="#i-receipt"/></svg>
-            <div class="main"><div class="l1"><span class="name">Albert Heijn, 14 artikelen</span></div><div class="l2">10 sep</div></div>
+            <div class="main"><div class="l1"><span class="name">Albert Heijn, 14 items</span></div><div class="l2">10 Sep</div></div>
             <span class="t-amount">€ 67,42</span><svg class="i chev"><use href="#i-chev-r"/></svg>
           </button>
 
-          <div class="section-header"><span class="t-section">Bankomschrijving</span></div>
+          <div class="section-header"><span class="t-section">Bank description</span></div>
           <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start">
             <span style="flex:1;word-break:break-word">BEA, Betaalpas · ALBERT HEIJN 1633 VEGHEL,PAS123 · NR:8H2K3L 12.09.26/14:31</span>
             <svg class="i"><use href="#i-copy"/></svg>
           </div>
 
           <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Kandidaat aangemaakt, bevestig in Plan')">Markeer als vaste last</button>
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Kandidaat aangemaakt, bevestig in Plan')">Markeer als inkomen</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as fixed cost</button>
+            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Candidate created, confirm in Plan')">Mark as income</button>
           </div>
         </div>
       </section>

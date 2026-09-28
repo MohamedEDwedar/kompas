@@ -8,7 +8,8 @@ import { perMonthSetAside, provisionAnnual, setAsideMonthly } from '@/i18n/compo
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
-import months from '@i18n/months.json';
+// English first bridge (until the Task 3 codemod): the Dutch-keyed month names this hook was written against.
+import months from '@i18n/legacy-months.json';
 
 const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const NL_MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];

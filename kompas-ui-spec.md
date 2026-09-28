@@ -5,7 +5,7 @@
 > **Platform:** Android first, portrait, one‑handed. Reference frame 412 × 915 (Pixel‑class), safe for 360‑wide devices. iOS is a secondary target: same screens, with the small adaptations in §13.
 > **Owner/user:** one person, shareable with friends. Nothing personal in brand or default data. Copy examples below are given in Dutch with English in brackets where useful.
 > **Date:** 13 September 2026 — **v2**, aligned with the clickable prototype (https://claude.ai/code/artifact/0df0089b-ea26-4ee2-82ca-c5c9e80917c1), the brand board (https://claude.ai/code/artifact/ff580fbb-e0cb-4bb4-b94e-6fe4c785e946) and `docs/brand-guidelines.md`. Where this document and the prototype differ, the prototype wins; record the difference here.
-> **Languages:** English (default), Dutch, Arabic (right-to-left). Copy examples remain in Dutch as the source string; the prototype carries all three sets.
+> **Languages:** English (default and source language), Dutch, Arabic (right-to-left). New copy is written in English; Dutch and Arabic are full translations (§2.8). Copy examples below are still given in Dutch where they were written that way; the prototype carries all three sets.
 
 ---
 
@@ -148,7 +148,7 @@ Unchanged: sheet 220 ms ease-out; row confirm 180 ms collapse; hero count-up 300
 - Full rules in `docs/brand-guidelines.md`.
 
 ### 2.8 Languages and right-to-left
-English is the default; Dutch and Arabic are peers. First launch follows the phone language when supported. Arabic sets `dir=rtl` on the app: layout, chevrons, pace-ruler fill, the hero cycle bar, tab order and time axes mirror; the brand mark moves to the reading-start side; amounts, dates, IBANs and the needle never mirror. Strings live in one table keyed by the Dutch source string (`EN`, `AR` maps in the prototype), with pattern rules for the sentences the app composes at runtime ("seen 3×, last 11 Sep", "€ 312 of € 480", the Check verdict). Voice per language: EN plain and direct; NL informal "je", no "helaas / weer / nog steeds"; AR Modern Standard Arabic, no exclamation marks, no religious formulas.
+English is the default; Dutch and Arabic are peers. First launch follows the phone language when supported. Arabic sets `dir=rtl` on the app: layout, chevrons, pace-ruler fill, the hero cycle bar, tab order and time axes mirror; the brand mark moves to the reading-start side; amounts, dates, IBANs and the needle never mirror. English is the source language (English first, 27 Sep 2026): new text is written in English in the prototype, and its Dutch and Arabic go in the `NL` and `AR` dictionaries, keyed by the English (the anchor lines in `prototype/parts/10-extra-i18n.html`, `AGENTS.md` §3). Pattern rules match the English sentences the app composes at runtime ("seen 3×, last 11 Sep", "€ 312 of € 480", the Check verdict) and produce Dutch (`RULES`) and Arabic (`AR_RULES`). Voice per language: EN plain and direct; NL informal "je", no "helaas / weer / nog steeds"; AR Modern Standard Arabic, no exclamation marks, no religious formulas.
 
 ---
 

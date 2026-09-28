@@ -1,242 +1,242 @@
       <!-- ================= INSIGHTS ================= -->
       <section class="screen" id="s-insights" data-tab="insights" data-component="Screen/Insights">
-        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Inzicht</div></div></div>
+        <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Insights</div></div></div>
         <div class="scroll">
-          <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Vorige periode"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 aug – 23 sep</span><button class="icon-btn" aria-label="Volgende periode"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
+          <div class="cycle" data-component="CycleSelector"><button class="icon-btn" aria-label="Previous period"><svg class="i"><use href="#i-chev-l"/></svg></button><span class="lbl">24 Aug – 23 Sep</span><button class="icon-btn" aria-label="Next period"><svg class="i"><use href="#i-chev-r"/></svg></button></div>
           <div class="card" style="margin-top:14px;padding:16px" data-component="Breakdown">
-            <div class="kv" style="align-items:center"><span class="t-section">Verdeling</span><span class="t-meta ink-2">+ € 120 ten opzichte van vorige periode</span></div>
-            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>Deze periode</small></div></div><div class="legend2" id="insights-legend"></div></div>
+            <div class="kv" style="align-items:center"><span class="t-section">Breakdown</span><span class="t-meta ink-2">+ € 120 compared with last period</span></div>
+            <div class="donut-lg"><div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="insights-donut"></svg><div class="donut-center">€ 642<small>This period</small></div></div><div class="legend2" id="insights-legend"></div></div>
           </div>
-          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Vergelijk</a></div>
-          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>okt '25</span><span>sep '26</span></div></div>
+          <div class="section-header"><span class="t-section">Trend</span><a href="#" onclick="go('insights-compare');return false">Compare@2</a></div>
+          <div class="card" style="padding:4px 16px 12px" data-component="CycleBars"><div class="bars12" id="trend12" style="height:96px"></div><div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div></div>
 
-          <div class="section-header"><span class="t-section">Gepland vs werkelijk</span><a href="#" onclick="go('insights-category');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Planned vs actual</span><a href="#" onclick="go('insights-category');return false">All</a></div>
           <div id="barpairs" data-component="BarPair"></div>
 
-          <div class="section-header"><span class="t-section">Boodschappen</span><a href="#" onclick="go('insights-groceries');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Groceries</span><a href="#" onclick="go('insights-groceries');return false">All</a></div>
           <div class="card" style="padding:14px 16px">
             <div class="donut-wrap" data-component="Donut">
-              <div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="donut"></svg><div class="donut-center">€ 312<small>7 bonnen</small></div></div>
+              <div class="donut-box"><svg class="donut" viewBox="0 0 42 42" id="donut"></svg><div class="donut-center">€ 312<small>7 receipts</small></div></div>
               <div class="legend" id="donut-legend"></div>
             </div>
-            <div class="t-meta ink-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-rule)">Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 gemiddeld per artikel</div>
+            <div class="t-meta ink-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-rule)">Lidl € 2,14 · AH € 2,47 · Jumbo € 2,31 average per item</div>
           </div>
 
-          <div class="section-header"><span class="t-section">Online aankopen</span><a href="#" onclick="go('settings-mail');return false">E-mail</a></div>
-          <div class="card" style="padding:12px 16px" data-component="OnlineShare"><div class="kv"><span class="k"><b>€ 209</b> via e-mail herkend</span><span class="t-meta ink-2">33 % van variabel</span></div><div class="progress" style="--cat-sparen:var(--cat-kleding)"><i style="width:33%"></i></div><div class="t-meta ink-2" style="margin-top:6px">bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44</div></div>
-          <div class="section-header"><span class="t-section">Lekken</span><a href="#" onclick="go('insights-leaks');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Online purchases</span><a href="#" onclick="go('settings-mail');return false">E-mail</a></div>
+          <div class="card" style="padding:12px 16px" data-component="OnlineShare"><div class="kv"><span class="k"><b>€ 209</b> recognised via e-mail</span><span class="t-meta ink-2">33 % of variable</span></div><div class="progress" style="--cat-sparen:var(--cat-kleding)"><i style="width:33%"></i></div><div class="t-meta ink-2" style="margin-top:6px">bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44</div></div>
+          <div class="section-header"><span class="t-section">Leaks</span><a href="#" onclick="go('insights-leaks');return false">All</a></div>
           <div class="list card" id="leaks-preview"></div>
 
-          <div class="section-header"><span class="t-section">Waar ging het geld heen?</span><a href="#" onclick="go('insights-compare');return false">Vergelijk</a></div>
-          <div class="card" style="padding:14px 16px" data-component="Narration"><p style="margin:0;font-size:15px">Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één aankoop bij bol.com). Boodschappen bleven op je mediaan.</p><a href="#" class="link" onclick="go('insights-movers');return false" style="display:inline-block;margin-top:8px">Stijgers en dalers</a></div>
-          <div class="section-header"><span class="t-section">Gezondheid</span><a href="#" onclick="go('insights-health');return false">Alles</a></div>
+          <div class="section-header"><span class="t-section">Where did the money go?</span><a href="#" onclick="go('insights-compare');return false">Compare@2</a></div>
+          <div class="card" style="padding:14px 16px" data-component="Narration"><p style="margin:0;font-size:15px">Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one purchase at bol.com). Groceries stayed at your median.</p><a href="#" class="link" onclick="go('insights-movers');return false" style="display:inline-block;margin-top:8px">Movers up and down</a></div>
+          <div class="section-header"><span class="t-section">Health</span><a href="#" onclick="go('insights-health');return false">All</a></div>
           <div class="health" data-component="HealthFigure">
-            <div style="--c:var(--cat-inkomen)"><div class="n">6 %<span class="arrow up">↑</span></div><small>spaarquote</small></div>
-            <div style="--c:var(--cat-sparen)"><div class="n">0,4 mnd<span class="arrow up">↑</span></div><small>buffer</small></div>
-            <div style="--c:var(--cat-wonen)"><div class="n">75 %<span class="arrow flat">→</span></div><small>vaste lasten</small></div>
-            <div style="--c:var(--cat-uiteten)"><div class="n">18 %<span class="arrow up">↓</span></div><small>discretionair</small></div>
+            <div style="--c:var(--cat-inkomen)"><div class="n">6 %<span class="arrow up">↑</span></div><small>savings rate</small></div>
+            <div style="--c:var(--cat-sparen)"><div class="n">0,4 mo<span class="arrow up">↑</span></div><small>buffer</small></div>
+            <div style="--c:var(--cat-wonen)"><div class="n">75 %<span class="arrow flat">→</span></div><small>fixed costs</small></div>
+            <div style="--c:var(--cat-uiteten)"><div class="n">18 %<span class="arrow up">↓</span></div><small>discretionary</small></div>
           </div>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: CATEGORY ================= -->
       <section class="screen" id="s-insights-category" data-tab="insights" data-component="Screen/InsightsCategory">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px;display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:var(--cat-boodschappen);display:inline-block"></i>Boodschappen</div>
+          <div class="t-title" style="margin-top:4px;display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:var(--cat-boodschappen);display:inline-block"></i>Groceries</div>
           <div class="t-amount-xl" style="margin-top:4px">€ 312</div>
-          <div class="t-meta ink-2">deze periode, 21 van 31 dagen</div>
+          <div class="t-meta ink-2">this period, day 21 of 31</div>
           <div class="card" style="margin-top:16px;padding:6px 16px 14px">
             <div class="bars12" id="bars12" data-component="CycleBars"></div>
-            <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>okt '25</span><span>sep '26</span></div>
-            <div class="t-meta ink-2" style="margin-top:10px">Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420</div>
+            <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
+            <div class="t-meta ink-2" style="margin-top:10px">Solid line: your median € 540 · dashed: Nibud € 420</div>
           </div>
-          <div class="section-header"><span class="t-section">Winkels deze periode</span></div>
+          <div class="section-header"><span class="t-section">Shops this period</span></div>
           <div class="list card">
-            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:54%"></i></span><span>5 bezoeken</span>&nbsp;· 54 %</span></div></div><span class="t-amount">€ 168,20</span></div>
-            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">L</span><div class="main"><div class="l1"><span class="name">Lidl</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:36%"></i></span><span>4 bezoeken</span>&nbsp;· 36 %</span></div></div><span class="t-amount">€ 112,45</span></div>
-            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">J</span><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:10%"></i></span><span>1 bezoek</span>&nbsp;· 10 %</span></div></div><span class="t-amount">€ 31,35</span></div>
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:54%"></i></span><span>5 visits</span>&nbsp;· 54 %</span></div></div><span class="t-amount">€ 168,20</span></div>
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">L</span><div class="main"><div class="l1"><span class="name">Lidl</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:36%"></i></span><span>4 visits</span>&nbsp;· 36 %</span></div></div><span class="t-amount">€ 112,45</span></div>
+            <div class="row two"><span class="avatar" style="--c:var(--cat-boodschappen)">J</span><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2"><span style="white-space:nowrap;display:inline-flex;align-items:center"><span class="bar-share"><i style="width:10%"></i></span><span>1 visit</span>&nbsp;· 10 %</span></div></div><span class="t-amount">€ 31,35</span></div>
           </div>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: LEAKS ================= -->
       <section class="screen" id="s-insights-leaks" data-tab="insights" data-component="Screen/InsightsLeaks">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Lekken</div>
-          <p style="margin:8px 0 0;color:var(--color-ink-2)">Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode.</p>
+          <div class="t-title" style="margin-top:4px">Leaks</div>
+          <p style="margin:8px 0 0;color:var(--color-ink-2)">Small, frequently recurring expenses. € 214 together this period.</p>
           <div class="list card" id="leaks-list" style="margin-top:16px"></div>
         </div>
       </section>
 
       <!-- ================= INSIGHTS: HEALTH ================= -->
       <section class="screen" id="s-insights-health" data-tab="insights" data-component="Screen/InsightsHealth">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Inzicht</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Gezondheid</div>
+          <div class="t-title" style="margin-top:4px">Health</div>
           <div id="health-blocks"></div>
         </div>
       </section>
 
       <!-- ================= INBOX ================= -->
       <section class="screen" id="s-inbox" data-tab="today" data-component="Screen/Inbox">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
-          <div class="section-header" style="margin-top:20px"><span class="t-section">Vandaag</span></div>
+          <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
-            <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Nieuwe vaste last gevonden: Disney+ € 9<small>Gezien 3×, laatste 11 sep. Bevestig in Plan.</small></div><span class="time">09:10</span></button>
+            <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">New fixed cost found: Disney+ € 9<small>Seen 3×, last 11 Sep. Confirm in Plan.</small></div><span class="time">09:10</span></button>
             <!-- Te doen alerts (mail triage, spec §4.5): real data only, hidden in the demo frame. -->
-            <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Vandaag regelen: Machtiging terugsturen<small>Uit een mail van Utrecht.</small></div><span class="time">09:05</span></button>
-            <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Afspraak morgen: Controle tandarts om 10:30<small>Uit een mail van Tandarts.</small></div><span class="time">18:00</span></button>
+            <button class="alert warn" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">To do today: Machtiging terugsturen<small>In an e-mail from Utrecht.</small></div><span class="time">09:05</span></button>
+            <button class="alert" hidden onclick="go('todo')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Appointment tomorrow: Controle tandarts at 10:30<small>In an e-mail from Tandarts.</small></div><span class="time">18:00</span></button>
             <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
                  Real data only, hidden in the demo frame. -->
-            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB een dienst voor achteraf betalen?<small>Dan komen de betalingen onder Openstaand.</small><div class="actions"><button class="btn primary">Ja</button><button class="btn text">Nee</button></div></div><span class="time">09:12</span></div>
-            <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bon van Lidl te controleren<small>Som artikelen wijkt € 0,50 af van het totaal.</small></div><span class="time">08:42</span></button>
-            <button class="alert warn" onclick="toast('Energie loopt af 1 mrt, opzegtermijn 30 dagen')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energiecontract loopt af op 1 mrt<small>Opzegtermijn tot 30 jan. Vergelijk aanbieders.</small></div><span class="time">08:00</span></button>
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB a pay-later provider?<small>If so, its payments go under Outstanding.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Lidl receipt to check<small>Item sum differs € 0,50 from the total.</small></div><span class="time">08:42</span></button>
+            <button class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy contract ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
           </div>
-          <div class="section-header"><span class="t-section">Eerder</span></div>
+          <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">
-            <button class="alert" onclick="go('tx-detail-pending')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com € 103 niet gezien op je bankrekening<small>Betaald met cadeaukaart of contant? Anders vervalt de aankoop.</small></div><span class="time">gisteren</span></button>
-            <button class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>Nieuwe factuur via e-mail. Vaste last bijgewerkt.</small></div><span class="time">gisteren</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 teruggestort<small>Verrekend met de aankoop van 2 sep.</small></div><span class="time">gisteren</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 vandaag<small>Nog 12 dagen tot salaris. Vaste lasten zijn gedekt.</small></div><span class="time">gisteren</span></button>
-            <button class="alert read warn"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Sparen niet gezien deze periode<small>€ 250 naar Buffer verwacht na 24 aug.</small></div><span class="time">27 aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Koffie buiten de deur: € 38 deze periode<small>9 keer, mediaan € 4,20. Grootste lek.</small></div><span class="time">26 aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">APK &amp; onderhoud over 24 dagen, niet gedekt<small>€ 400 verwacht, € 264 opzij.</small></div><span class="time">25 aug</span></button>
-            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 betaald<small>Zoals verwacht op 10 sep.</small></div><span class="time">10 sep</span></button>
-            <button class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bankkoppeling verlengd<small>Verbonden tot 12 mrt.</small></div><span class="time">8 sep</span></button>
+            <button class="alert" onclick="go('tx-detail-pending')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">bol.com € 103 not seen on your bank account<small>Paid with a gift card or cash? Otherwise the purchase lapses.</small></div><span class="time">yesterday</span></button>
+            <button class="alert warn" onclick="go('plan-fixed')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix: € 12 → € 13,99<small>New invoice via e-mail. Fixed cost updated.</small></div><span class="time">yesterday</span></button>
+            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Zalando: € 39,95 refunded<small>Offset against the purchase of 2 Sep.</small></div><span class="time">yesterday</span></button>
+            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">€ 23 today<small>12 days to payday. Fixed costs are covered.</small></div><span class="time">yesterday</span></button>
+            <button class="alert read warn"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Savings not seen this period<small>€ 250 to Buffer expected after 24 Aug.</small></div><span class="time">27 Aug</span></button>
+            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Coffee out: € 38 this period<small>9 times, median € 4,20. Biggest leak.</small></div><span class="time">26 Aug</span></button>
+            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">MOT &amp; maintenance in 24 days, not covered<small>€ 400 expected, € 264 set aside.</small></div><span class="time">25 Aug</span></button>
+            <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 paid<small>As expected on 10 Sep.</small></div><span class="time">10 Sep</span></button>
+            <button class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bank connection renewed<small>Connected until 12 Mar.</small></div><span class="time">8 Sep</span></button>
           </div>
         </div>
       </section>
 
       <!-- ================= WEEKLY REVIEW ================= -->
       <section class="screen no-tabs" id="s-review" data-component="Screen/WeeklyReview">
-        <div class="header sub"><button class="back" onclick="go('today')"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="go('today')"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Weekoverzicht</div>
-          <div class="t-meta ink-2">7 – 13 sep</div>
-          <div class="review-sec"><h3>Deze week</h3><div class="kv"><span class="k">Variabel</span><span class="t-amount">€ 218 van € 253</span></div><p>Top 3: Albert Heijn € 67, Thuisbezorgd € 31, Coffee Company € 14</p></div>
-          <div class="review-sec"><h3>Komende 7 dagen</h3><div class="kv"><span class="k">Odido, 15 sep</span><span class="t-amount">€ 27,00</span></div><div class="kv"><span class="k">Saldo daarna</span><span class="t-amount">€ 1.785,40</span></div></div>
-          <div class="review-sec"><h3>Waar ging het geld heen?</h3><p>Uit eten € 96 (+ € 41) en één kledingaankoop verklaren het verschil. Boodschappen bleven op je mediaan.</p></div>
-          <div class="review-sec"><h3>Op te ruimen</h3><div class="cleanup"><a href="#" onclick="go('transactions');toggleReviewFilter(true);return false">4 transacties zonder categorie</a><a href="#" onclick="go('scan-review');return false">1 bon te controleren</a><a href="#" onclick="go('plan-confirm');return false">2 vaste lasten te bevestigen</a><a href="#" onclick="go('plan-wishlist');return false">1 wens te beslissen</a></div></div>
-          <div class="review-sec"><h3>Iets bijzonders deze week?</h3><label class="input"><input placeholder="Optioneel"></label></div>
-          <button class="btn primary" style="margin-top:32px" onclick="go('today');toast('Weekoverzicht afgerond')">Klaar</button>
+          <div class="t-title" style="margin-top:4px">Weekly review</div>
+          <div class="t-meta ink-2">7 – 13 Sep</div>
+          <div class="review-sec"><h3>This week</h3><div class="kv"><span class="k">Variable</span><span class="t-amount">€ 218 of € 253</span></div><p>Top 3: Albert Heijn € 67, Thuisbezorgd € 31, Coffee Company € 14</p></div>
+          <div class="review-sec"><h3>Next 7 days</h3><div class="kv"><span class="k">Odido, 15 Sep</span><span class="t-amount">€ 27,00</span></div><div class="kv"><span class="k">Balance after</span><span class="t-amount">€ 1.785,40</span></div></div>
+          <div class="review-sec"><h3>Where did the money go?</h3><p>Eating out € 96 (+ € 41) and one clothing purchase explain the difference. Groceries stayed at your median.</p></div>
+          <div class="review-sec"><h3>To tidy up</h3><div class="cleanup"><a href="#" onclick="go('transactions');toggleReviewFilter(true);return false">4 transactions without a category</a><a href="#" onclick="go('scan-review');return false">1 receipt to check</a><a href="#" onclick="go('plan-confirm');return false">2 fixed costs to confirm</a><a href="#" onclick="go('plan-wishlist');return false">1 wish to decide</a></div></div>
+          <div class="review-sec"><h3>Anything special this week?</h3><label class="input"><input placeholder="Optional"></label></div>
+          <button class="btn primary" style="margin-top:32px" onclick="go('today');toast('Weekly review done')">Done</button>
         </div>
       </section>
 
       <!-- ================= CHAT ================= -->
       <section class="screen" id="s-chat" data-tab="today" data-component="Screen/Chat">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Chat</div>
-          <div class="t-meta ink-2" style="margin-top:2px">Vragen over je eigen cijfers. Kompas kijkt alleen, verandert niets.</div>
+          <div class="t-meta ink-2" style="margin-top:2px">Questions about your own numbers. Kompas only looks, changes nothing.</div>
           <div class="chat" data-component="ChatBubble">
-            <div class="bubble me">Waar ging mijn geld heen deze periode?</div>
+            <div class="bubble me">Where did my money go this period?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variabel deze periode</span> · <span>+ € 120 ten opzichte van vorige periode</span></div><div id="chat-stack"></div></div>
-              <p>Je variabele uitgaven waren € 642, € 120 meer dan vorige periode. Het verschil zit vooral in uit eten (+ € 41) en kleding (+ € 60, één aankoop bij bol.com). Boodschappen bleven op je mediaan.</p>
-              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: periodeoverzicht</div>
-              <div class="followups"><button onclick="go('insights-movers')">Stijgers en dalers</button><button onclick="toast('Vraag verstuurd')">Vergelijk met vorige periode</button></div>
+              <div class="answer-fig"><div class="t-amount-l">€ 642</div><div class="m"><span>Variable this period</span> · <span>+ € 120 compared with last period</span></div><div id="chat-stack"></div></div>
+              <p>Your variable spending was € 642, € 120 more than last period. The difference is mostly eating out (+ € 41) and clothing (+ € 60, one purchase at bol.com). Groceries stayed at your median.</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: period overview</div>
+              <div class="followups"><button onclick="go('insights-movers')">Movers up and down</button><button onclick="toast('Question sent')">Compare with last period</button></div>
             </div></div>
-            <div class="bubble me">Hoeveel gaf ik uit aan snacks?</div>
+            <div class="bubble me">How much did I spend on snacks?</div>
             <div class="bubble ai"><span class="mark-slot"></span><div class="body">
-              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drank · 3 bonnen · 23 % van je boodschappen</div>
+              <div class="answer-fig"><div class="t-amount-l">€ 71</div><div class="m">snacks &amp; drink · 3 receipts · 23 % of your groceries</div>
                 <div class="mini-bars" data-component="MiniBars"><div style="--c:var(--cat-boodschappen)"><span class="nm">Lidl</span><span class="b"><i style="width:100%"></i></span><span class="v">€ 38</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Albert Heijn</span><span class="b"><i style="width:58%"></i></span><span class="v">€ 22</span></div><div style="--c:var(--cat-boodschappen)"><span class="nm">Jumbo</span><span class="b"><i style="width:29%"></i></span><span class="v">€ 11</span></div></div>
               </div>
-              <p>€ 71 aan snacks en drank op 3 bonnen deze periode, waarvan € 38 bij Lidl. Dat is 23 % van je boodschappen.</p>
-              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>opgezocht: bonnen deze periode</div>
-              <div class="followups"><button onclick="toast('Vraag verstuurd')">Per bon</button><button onclick="go('insights-groceries')">Bekijk boodschappen</button></div>
+              <p>€ 71 on snacks and drink across 3 receipts this period, of which € 38 at Lidl. That is 23 % of your groceries.</p>
+              <div class="answer-src"><svg class="i"><use href="#i-search"/></svg>looked up: receipts this period</div>
+              <div class="followups"><button onclick="toast('Question sent')">Per receipt</button><button onclick="go('insights-groceries')">View groceries</button></div>
             </div></div>
           </div>
         </div>
         <div class="suggest-wrap"><div class="suggest">
-          <button onclick="toast('Vraag verstuurd')">Waar ging mijn geld heen deze periode?</button>
-          <button onclick="toast('Vraag verstuurd')">Wat als ik de sportschool opzeg?</button>
-          <button onclick="toast('Vraag verstuurd')">Waar gaf ik in boodschappen het meest aan uit?</button>
+          <button onclick="toast('Question sent')">Where did my money go this period?</button>
+          <button onclick="toast('Question sent')">What if I cancel the gym?</button>
+          <button onclick="toast('Question sent')">What did I spend most on in groceries?</button>
         </div></div>
-        <div class="composer"><label class="input"><input placeholder="Stel een vraag"></label><button class="send" aria-label="Verstuur" onclick="toast('Vraag verstuurd')"><svg class="i"><use href="#i-send"/></svg></button></div>
+        <div class="composer"><label class="input"><input placeholder="Ask a question"></label><button class="send" aria-label="Send" onclick="toast('Question sent')"><svg class="i"><use href="#i-send"/></svg></button></div>
       </section>
 
       <!-- ================= SETTINGS HUB ================= -->
       <section class="screen" id="s-settings" data-tab="today" data-component="Screen/Settings">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Vandaag</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Instellingen</div>
+          <div class="t-title" style="margin-top:4px">Settings</div>
           <div class="list card" style="margin-top:16px" data-component="ListRow">
-            <button class="row" onclick="go('settings-server')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-settings"/></svg></span><div class="main"><div class="l1"><span class="name">Server</span></div></div><span class="val">verbonden · 42 ms</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-banks')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Banken</span></div></div><span class="val">2 koppelingen · 1 verloopt</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Bonnen</span></div></div><span class="val">Lidl ✓, AH ✓, Jumbo –</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div></div><span class="val">Gmail · 12 afzenders</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-server')"><span class="tile" style="--c:var(--cat-contracten)"><svg class="i"><use href="#i-settings"/></svg></span><div class="main"><div class="l1"><span class="name">Server</span></div></div><span class="val">connected · 42 ms</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-banks')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Banks</span></div></div><span class="val">2 connections · 1 expiring</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div></div><span class="val">Lidl ✓, AH ✓, Jumbo –</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-mail')"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div></div><span class="val">Gmail · 12 senders</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-ai')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">AI</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Importeren</span></div></div><span class="val">CAMT</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-backup')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Back-up</span></div></div><span class="val">laatste: vandaag 14:02</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Import</span></div></div><span class="val">CAMT</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-backup')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Backup</span></div></div><span class="val">last: today 14:02</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-telegram')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-send"/></svg></span><div class="main"><div class="l1"><span class="name">Telegram</span></div></div><span class="val">@kompas_mo_bot</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-notifications')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-bell"/></svg></span><div class="main"><div class="l1"><span class="name">Meldingen</span></div></div><span class="val">stil 22:00–07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-language')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Taal &amp; thema</span></div></div><span class="val">English, licht</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-diagnostics')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-activity"/></svg></span><div class="main"><div class="l1"><span class="name">Diagnose</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="go('settings-about')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-kompas"/></svg></span><div class="main"><div class="l1"><span class="name">Over</span></div></div><span class="val">Kompas 0.1</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-notifications')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-bell"/></svg></span><div class="main"><div class="l1"><span class="name">Notifications</span></div></div><span class="val">quiet 22:00–07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-language')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Language &amp; theme</span></div></div><span class="val">English, light</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-diagnostics')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-activity"/></svg></span><div class="main"><div class="l1"><span class="name">Diagnostics</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-about')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-kompas"/></svg></span><div class="main"><div class="l1"><span class="name">About</span></div></div><span class="val">Kompas 0.1</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: BANK ================= -->
       <section class="screen" id="s-settings-bank" data-tab="today" data-component="Screen/SettingsBank">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banken</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Banks</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">ABN AMRO</div>
           <div class="block" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:14px 16px;margin-top:16px">
-            <div class="kv"><span class="k"><b>ABN AMRO</b></span><span class="chip fine sm">verbonden</span></div>
-            <div class="t-meta ink-2">Toestemming geldig tot 12 mrt 2027</div>
+            <div class="kv"><span class="k"><b>ABN AMRO</b></span><span class="chip fine sm">connected</span></div>
+            <div class="t-meta ink-2">Consent valid until 12 Mar 2027</div>
           </div>
-          <div class="section-header"><span class="t-section">Rekeningen</span></div>
+          <div class="section-header"><span class="t-section">Accounts</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Betaalrekening</span><span class="chip sm">betaal</span></div><div class="l2">NL•• •••• 1234 · bijgewerkt 14:02 · € 1.812,40</div></div><span class="t-meta ink-2">Meetellen</span><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Spaarrekening</span><span class="chip sm">spaar</span></div><div class="l2">NL•• •••• 5678 · bijgewerkt 14:02 · € 960,00 · doel Buffer</div></div><span class="t-meta ink-2">Meetellen</span><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Current account</span><span class="chip sm">current</span></div><div class="l2">NL•• •••• 1234 · updated 14:02 · € 1.812,40</div></div><span class="t-meta ink-2">Count</span><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Savings account</span><span class="chip sm">savings</span></div><div class="l2">NL•• •••• 5678 · updated 14:02 · € 960,00 · goal Buffer</div></div><span class="t-meta ink-2">Count</span><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
           </div>
-          <div class="t-meta ink-2" style="margin-top:16px">Bankverzoeken vandaag: 2 van 4</div>
-          <button class="btn secondary" style="margin-top:24px" onclick="toast('Opent ABN AMRO in de browser')">Vernieuw toestemming</button>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Je logt in bij ABN AMRO. Kompas ziet alleen je betaalrekening, 180 dagen.</p>
-          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-disconnect')">Verbinding verbreken</button>
+          <div class="t-meta ink-2" style="margin-top:16px">Bank requests today: 2 of 4</div>
+          <button class="btn secondary" style="margin-top:24px" onclick="toast('Opens ABN AMRO in the browser')">Renew consent</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">You sign in at ABN AMRO. Kompas only sees your current account, 180 days.</p>
+          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-disconnect')">Disconnect</button>
         </div>
       </section>
 
       <!-- ================= SETTINGS: RECEIPTS ================= -->
       <section class="screen" id="s-settings-receipts" data-tab="today" data-component="Screen/SettingsReceipts">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Bonnen</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Elke bron levert dezelfde bon. Een nieuwe winkel verschijnt hier zodra hij is toegevoegd.</p>
+          <div class="t-title" style="margin-top:4px">Receipts</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Every source delivers the same receipt. A new store appears here once it is added.</p>
           <div class="list card" style="margin-top:16px">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Lidl Plus</span><span class="chip fine sm">ingelogd</span></div><div class="l2">laatste sync 13:58 · 12 bonnen</div></div><button class="btn text">Uitloggen</button></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span><span class="chip fine sm">ingelogd</span></div><div class="l2">laatste sync 13:58 · 9 bonnen</div></div><button class="btn text">Uitloggen</button></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2">alleen online bestellingen</div></div><button class="btn text" onclick="go('settings-webview')">Inloggen</button></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Foto</span><span class="chip fine sm">altijd aan</span></div><div class="l2">scan met de camera · 3 bonnen deze periode</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">verbonden</span></div><div class="l2">bestellingen van goedgekeurde afzenders · 4 deze periode</div></div><button class="btn text" onclick="go('settings-mail')">Beheer</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Lidl Plus</span><span class="chip fine sm">signed in</span></div><div class="l2">last sync 13:58 · 12 receipts</div></div><button class="btn text">Sign out</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span><span class="chip fine sm">signed in</span></div><div class="l2">last sync 13:58 · 9 receipts</div></div><button class="btn text">Sign out</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Jumbo</span></div><div class="l2">online orders only</div></div><button class="btn text" onclick="go('settings-webview')">Sign in</button></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Photo</span><span class="chip fine sm">always on</span></div><div class="l2">scan with the camera · 3 receipts this period</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">E-mail</span><span class="chip fine sm">connected</span></div><div class="l2">orders from approved senders · 4 this period</div></div><button class="btn text" onclick="go('settings-mail')">Manage</button></div>
           </div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: WEBVIEW LOGIN ================= -->
       <section class="screen no-tabs" id="s-settings-webview" data-component="Screen/WebViewLogin">
-        <div class="header sub" style="background:var(--color-sheet);border-bottom:1px solid var(--color-rule)"><button class="back" onclick="back()"><svg class="i"><use href="#i-x"/></svg></button><div class="t-meta" style="flex:1">Log in bij Jumbo; daarna keer je vanzelf terug.</div></div>
+        <div class="header sub" style="background:var(--color-sheet);border-bottom:1px solid var(--color-rule)"><button class="back" onclick="back()"><svg class="i"><use href="#i-x"/></svg></button><div class="t-meta" style="flex:1">Sign in at Jumbo; you'll return here automatically.</div></div>
         <div class="scroll" style="background:#fff;color:#222;padding-top:40px">
           <div style="max-width:300px;margin:0 auto;font-family:system-ui">
             <div style="font-weight:700;font-size:22px;color:#EEB717;margin-bottom:24px">Jumbo</div>
-            <div style="border:1px solid #ccc;border-radius:4px;padding:10px;margin-bottom:12px;color:#888">E-mailadres</div>
-            <div style="border:1px solid #ccc;border-radius:4px;padding:10px;margin-bottom:16px;color:#888">Wachtwoord</div>
-            <button style="background:#EEB717;color:#222;border-radius:4px;padding:12px;width:100%;font-weight:600" onclick="back();toast('Jumbo gekoppeld')">Inloggen</button>
+            <div style="border:1px solid #ccc;border-radius:4px;padding:10px;margin-bottom:12px;color:#888">Email address</div>
+            <div style="border:1px solid #ccc;border-radius:4px;padding:10px;margin-bottom:16px;color:#888">Password</div>
+            <button style="background:#EEB717;color:#222;border-radius:4px;padding:12px;width:100%;font-weight:600" onclick="back();toast('Jumbo connected')">Sign in</button>
           </div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: AI ================= -->
       <section class="screen" id="s-settings-ai" data-tab="today" data-component="Screen/SettingsAI">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">AI</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto's, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.</p>
+          <p class="t-meta ink-2" style="margin:8px 0 0">TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.</p>
           <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
                task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
                Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
@@ -244,121 +244,121 @@
                ("niet ingesteld"), so the switch is off and disabled. Real data only, hidden here: the masked key with
                "Vergeten", "Sleutel geweigerd" after a 401, "Deze sleutel klopt niet" for a pasted key that is not a
                key. The test toasts "Verbinding werkt", "Sleutel geweigerd" or "Geen verbinding" with a key. -->
-          <div class="section-header"><span class="t-section">Snel sorteren (TypeSafe Jev)</span></div>
+          <div class="section-header"><span class="t-section">Fast sorting (TypeSafe Jev)</span></div>
           <div class="list card">
-            <div class="row"><div class="main"><div class="l1"><span class="name">Sleutel</span></div></div><span class="val">niet ingesteld</span><button class="btn text">Plakken</button><button class="btn text" hidden>Vergeten</button></div>
-            <button class="toggle" aria-disabled="true"><span>Alle e-mail controleren op afspraken en acties<br><span class="t-meta ink-2">Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val">not set</span><button class="btn text">Paste</button><button class="btn text" hidden>Forget</button></div>
+            <button class="toggle" aria-disabled="true"><span>Check all mail for appointments and actions<br><span class="t-meta ink-2">Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
           </div>
-          <div class="t-meta c-over" hidden style="margin-top:8px">Sleutel geweigerd</div>
-          <div class="t-meta c-over" hidden style="margin-top:8px">Deze sleutel klopt niet</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.</p>
-          <button class="btn text" style="margin-top:8px" onclick="toast('Plak eerst een sleutel')">Test verbinding</button>
+          <div class="t-meta c-over" hidden style="margin-top:8px">Key refused</div>
+          <div class="t-meta c-over" hidden style="margin-top:8px">This key is not valid</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Used for: categories, receipt items and sorting mail.</p>
+          <button class="btn text" style="margin-top:8px" onclick="toast('Paste a key first')">Test connection</button>
           <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
                shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
                only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
                recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
-          <div class="section-header"><span class="t-section">Slimme assistent (jouw AI-model)</span></div>
+          <div class="section-header"><span class="t-section">Smart assistant (your AI model)</span></div>
           <div class="list card">
-            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Aanbieder en model</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Bonnen lezen</span></div><div class="l2">Dit model kan geen bonfoto's lezen.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Gebruiken</button></div>
+            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Provider and model</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Read receipts</span></div><div class="l2">This model can't read receipt photos.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Use</button></div>
           </div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.</p>
-          <p class="t-meta ink-2" style="margin:4px 0 0">Zonder TypeSafe-sleutel sorteert dit model ook.</p>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Used for: chat, explanations, reading receipts and reading mail.</p>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Without a TypeSafe key, this model does the sorting too.</p>
           <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
         </div>
       </section>
 
       <!-- ================= SETTINGS: IMPORT ================= -->
       <section class="screen" id="s-settings-import" data-tab="today" data-component="Screen/SettingsImport">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Importeren</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.</p>
-          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Kies CAMT-bestand</button>
+          <div class="t-title" style="margin-top:4px">Import</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.</p>
+          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Choose CAMT file</button>
           <div id="import-result" style="margin-top:24px"></div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: BACKUP ================= -->
       <section class="screen" id="s-settings-backup" data-tab="today" data-component="Screen/SettingsBackup">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Back-up</div>
+          <div class="t-title" style="margin-top:4px">Backup</div>
           <div class="list card" style="margin-top:16px">
-            <button class="row"><div class="main"><div class="l1"><span class="name">Map</span></div></div><span class="val">Downloads/Kompas</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row" onclick="openSheet('sh-passphrase')"><div class="main"><div class="l1"><span class="name">Wachtwoordzin</span></div></div><span class="val">ingesteld</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bonnen meenemen</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="row"><div class="main"><div class="l1"><span class="name">Folder</span></div></div><span class="val">Downloads/Kompas</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-passphrase')"><div class="main"><div class="l1"><span class="name">Passphrase</span></div></div><span class="val">set</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Include receipts</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
-          <button class="btn primary" style="margin-top:24px" onclick="toast('Back-up gemaakt, 4,2 MB')">Nu back-uppen</button>
-          <div class="section-header"><span class="t-section">Laatste back-ups</span></div>
+          <button class="btn primary" style="margin-top:24px" onclick="toast('Backup made, 4,2 MB')">Back up now</button>
+          <div class="section-header"><span class="t-section">Latest backups</span></div>
           <div class="list card">
-            <div class="row"><div class="main"><div class="l1"><span class="name">vandaag 14:02</span></div></div><span class="val">4,2 MB</span></div>
-            <div class="row"><div class="main"><div class="l1"><span class="name">gisteren 14:00</span></div></div><span class="val">4,1 MB</span></div>
-            <div class="row"><div class="main"><div class="l1"><span class="name">11 sep</span></div></div><span class="val">4,1 MB</span></div>
+            <div class="row"><div class="main"><div class="l1"><span class="name">today 14:02</span></div></div><span class="val">4,2 MB</span></div>
+            <div class="row"><div class="main"><div class="l1"><span class="name">yesterday 14:00</span></div></div><span class="val">4,1 MB</span></div>
+            <div class="row"><div class="main"><div class="l1"><span class="name">11 Sep</span></div></div><span class="val">4,1 MB</span></div>
           </div>
-          <button class="btn secondary" style="margin-top:24px" onclick="openDialog('dlg-restore')">Herstellen</button>
+          <button class="btn secondary" style="margin-top:24px" onclick="openDialog('dlg-restore')">Restore</button>
         </div>
       </section>
 
       <!-- ================= SETTINGS: NOTIFICATIONS ================= -->
       <section class="screen" id="s-settings-notifications" data-tab="today" data-component="Screen/SettingsNotifications">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Meldingen</div>
+          <div class="t-title" style="margin-top:4px">Notifications</div>
           <div class="list card" style="margin-top:16px">
-            <button class="row" onclick="openSheet('sh-quiet')"><div class="main"><div class="l1"><span class="name">Stille uren</span></div></div><span class="val">22:00 – 07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openSheet('sh-quiet')"><div class="main"><div class="l1"><span class="name">Quiet hours</span></div></div><span class="val">22:00 – 07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <div class="section-header"><span class="t-section">Soorten</span></div>
+          <div class="section-header"><span class="t-section">Kinds</span></div>
           <div class="list card">
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Dagelijks dagbudget</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Vaste lasten</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Salaris &amp; sparen</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wensen &amp; weekoverzicht</span><span class="switch" role="switch" aria-checked="true"></span></button>
-            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Contracten</span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Daily allowance</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Fixed costs</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Salary &amp; savings</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Wishes &amp; weekly review</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Contracts</span><span class="switch" role="switch" aria-checked="false"></span></button>
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Bank</span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
-          <button class="btn secondary" style="margin-top:24px" onclick="toast('Gedempt tot morgen 14:02')">Demp 24 uur</button>
-          <div class="section-header"><span class="t-section">Zo zien ze eruit</span></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · nu</div><div class="ttl">€ 23 vandaag</div><div class="bd">Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Sneakers € 80 — beslis nu</div><div class="bd">Past nu binnen je dagbudget (€ 23).</div><div class="act">Beslissen</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 07:30</div><div class="ttl">Huur € 1.150 op donderdag</div><div class="bd">Saldo na overige vaste lasten: € 1.340.</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · nu</div><div class="ttl">Huur komt in de knel</div><div class="bd">Op donderdag kom je € 210 tekort. Open Kompas voor opties.</div><div class="act">Open</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Salaris verwacht vandaag</div><div class="bd">Zet € 250 apart voor Buffer.</div><div class="act">Open ABN AMRO</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · zo 18:00</div><div class="ttl">Weekoverzicht klaar</div><div class="bd">2 minuten. 4 transacties om in te delen.</div><div class="act">Open</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Energiecontract loopt af op 1 mrt</div><div class="bd">Opzegtermijn tot 30 jan. Vergelijk aanbieders.</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Bankkoppeling verloopt over 3 dagen</div><div class="bd">Vernieuw je toestemming in Instellingen.</div><div class="act">Vernieuwen</div></div>
-          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Kompas is 3 dagen niet bijgewerkt</div><div class="bd">Open de app om je transacties op te halen.</div></div>
+          <button class="btn secondary" style="margin-top:24px" onclick="toast('Muted until tomorrow 14:02')">Mute 24 hours</button>
+          <div class="section-header"><span class="t-section">What they look like</span></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · now</div><div class="ttl">€ 23 today</div><div class="bd">11 days to payday. Fixed costs are covered.</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Sneakers € 80 — beslis nu</div><div class="bd">Fits your daily budget now (€ 23).</div><div class="act">Decide</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 07:30</div><div class="ttl">Rent € 1.150 on Thursday</div><div class="bd">Balance after other fixed costs: € 1.340.</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · now</div><div class="ttl">Rent is at risk</div><div class="bd">On Thursday you are € 210 short. Open Kompas for options.</div><div class="act">Open</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 08:00</div><div class="ttl">Salary expected today</div><div class="bd">Set € 250 aside for Buffer.</div><div class="act">Open ABN AMRO</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · Sun 18:00</div><div class="ttl">Weekly review ready</div><div class="bd">2 minutes. 4 transactions to categorise.</div><div class="act">Open</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Energy contract ends on 1 Mar</div><div class="bd">Notice period until 30 Jan. Compare providers.</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Bank connection expires in 3 days</div><div class="bd">Renew your consent in Settings.</div><div class="act">Renew</div></div>
+          <div class="notif" data-component="NotificationCard"><div class="app"><i></i>Kompas · 09:00</div><div class="ttl">Kompas has not updated for 3 days</div><div class="bd">Open the app to fetch your transactions.</div></div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: DIAGNOSTICS ================= -->
       <section class="screen" id="s-settings-diagnostics" data-tab="today" data-component="Screen/SettingsDiagnostics">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Instellingen</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Diagnose</div>
-          <div class="t-meta ink-2">Bankverzoeken vandaag: 2 van 4</div>
+          <div class="t-title" style="margin-top:4px">Diagnostics</div>
+          <div class="t-meta ink-2">Bank requests today: 2 of 4</div>
           <!-- Phase 1 Task 11: the AI calls this month (llm_calls) under the bank line; hidden in this demo state. -->
-          <div class="t-meta ink-2" hidden>AI-aanroepen deze maand: 12 · 3.400 tokens</div>
+          <div class="t-meta ink-2" hidden>AI calls this month: 12 · 3.400 tokens</div>
           <!-- Deferred items 2 and 4: the AI calls per task and the last sync's duration, real data only; hidden in the demo. -->
-          <div class="t-meta ink-2" hidden>Per taak: Categoriseren 8 · Chat 3 · Uitleg 1</div>
-          <div class="t-meta ink-2" hidden>Laatste sync: 2,8 s</div>
-          <div class="section-header"><span class="t-section">Synchronisaties</span></div>
+          <div class="t-meta ink-2" hidden>Per task: Categorise 8 · Chat 3 · Explanations 1</div>
+          <div class="t-meta ink-2" hidden>Last sync: 2,8 s</div>
+          <div class="section-header"><span class="t-section">Syncs</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">14:02 · 3 nieuw, 0 dubbel</div></div><span class="chip fine sm">ok</span></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Lidl Plus</span></div><div class="l2">13:58 · 1 bon</div></div><span class="chip fine sm">ok</span></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2">13:58 · 0 bonnen</div></div><span class="chip fine sm">ok</span></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">08:00 · time-out na 30 s</div></div><span class="chip over sm">fout</span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">14:02 · 3 new, 0 duplicates</div></div><span class="chip fine sm">ok</span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Lidl Plus</span></div><div class="l2">13:58 · 1 receipt</div></div><span class="chip fine sm">ok</span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Albert Heijn</span></div><div class="l2">13:58 · 0 receipts</div></div><span class="chip fine sm">ok</span></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Bank</span></div><div class="l2">08:00 · timed out after 30 s</div></div><span class="chip over sm">error</span></div>
           </div>
           <!-- Phase 9 (F30): opt-in background sync on real data — best effort, nothing relies on it; hidden in the demo. -->
-          <div class="list card" hidden style="margin-top:16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Achtergrond bijwerken<br><span class="t-meta ink-2">Probeert elke paar uur bij te werken; de app rekent er niet op.</span></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
-          <div class="t-meta ink-2" hidden style="margin-top:8px">Laatste achtergrondrun: nog niet</div>
+          <div class="list card" hidden style="margin-top:16px"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Update in the background<br><span class="t-meta ink-2">Tries to update every few hours; the app never relies on it.</span></span><span class="switch" role="switch" aria-checked="false"></span></button></div>
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Last background run: not yet</div>
           <!-- Deferred item 5: Android only, once background updating is on — opens the system list where Kompas can be left out of battery optimisation; hidden in the demo. -->
-          <div class="t-meta ink-2" hidden style="margin-top:8px">Android stelt achtergrondwerk soms uit om de batterij te sparen.</div>
-          <button class="btn text" hidden style="margin-top:4px;width:100%">Batterijoptimalisatie uitzetten</button>
-          <div class="t-meta ink-2" hidden style="margin-top:8px">Niet beschikbaar op dit toestel</div>
-          <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">Bekijk logboek</button>
-          <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Logboek geëxporteerd')">Exporteer logboek</button>
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Android sometimes delays background work to save battery.</div>
+          <button class="btn text" hidden style="margin-top:4px;width:100%">Turn off battery optimisation</button>
+          <div class="t-meta ink-2" hidden style="margin-top:8px">Not available on this device</div>
+          <button class="btn secondary" style="margin-top:24px" onclick="go('settings-log')">View log</button>
+          <button class="btn text" style="margin-top:8px;width:100%" onclick="toast('Log exported')">Export log</button>
           <!-- Phase 3 Task 10: on real data, this cycle's engine figures as text for a hand check; hidden in the demo. -->
-          <button class="btn text" hidden style="margin-top:8px;width:100%" onclick="toast('Periodecijfers gekopieerd')">Kopieer periodecijfers</button>
+          <button class="btn text" hidden style="margin-top:8px;width:100%" onclick="toast('Cycle figures copied')">Copy cycle figures</button>
         </div>
       </section>

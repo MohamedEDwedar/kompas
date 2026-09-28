@@ -5,7 +5,7 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 | Artefact | Generated from | Consumed by | Guard |
 |---|---|---|---|
 | `design/tokens.json` | the prototype's `:root` tokens | `theme/tokens.ts`, `theme/tokens.css` via `gen-theme.mjs` | `gen-theme.mjs --check` in CI |
-| `design/strings.json` | the prototype's EN/NL/AR dictionaries | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on missing Arabic) |
+| `design/strings.json` | the prototype's English source text and its `NL` / `AR` dictionaries (keyed by the English) | `i18n/*.json` via `gen-strings.mjs` | `gen-strings.mjs --check` in CI (also fails on a missing Dutch or Arabic entry; a name that reads the same in every language is exempt) |
 | `design/reference/<lang>/<id>.png` + `design/screens.json` | every prototype screen, sheet and dialog at 412 × 915 | `tests/visual.spec.ts` (Playwright `toHaveScreenshot`) | fails when a screen differs from its reference by more than its default threshold — 2 % for en/nl and EN-only sheets, 4 % for ar — or `KOMPAS_DIFF` when set (see "Tuning KOMPAS_DIFF" below) |
 
 ## Regenerate after a prototype change
@@ -15,6 +15,25 @@ The prototype (`prototype/kompas.html`) is the machine-readable source of truth.
 4. `node tools/design-sync/gen-theme.mjs && node tools/design-sync/gen-strings.mjs`
 5. `node tools/design-sync/gen-icons.mjs` → rewrites `src/components/icons.gen.ts` from the `<symbol id="i-…">` elements in `prototype/parts/2-shell.html`.
 6. Commit `design/`, `theme/`, `i18n/` together with the prototype change.
+
+## Adding a string (English first)
+English is the source language. New text is written in **English** in the prototype (`prototype/parts/*.html`); its
+Dutch and Arabic go in the dictionaries, keyed by that English, at the anchor lines in `prototype/parts/10-extra-i18n.html`:
+- `'English':'Dutch'` above the `/* NL anchor … */` line in `Object.assign(NL, {`;
+- `'English':'Arabic'` above the `/* AR anchor … */` line in `Object.assign(AR, {`;
+- a composed sentence ("€ 12 per day on average"): an English-anchored rule producing Dutch above the `/* RULES anchor … */`
+  line in `RULES.push(`, and its Arabic partner at the same place above the `/* AR_RULES anchor … */` line in
+  `AR_RULES.push(` — `extract.mjs` pairs `RULES[i]` with `AR_RULES[i]`.
+
+Ids are slugs of the English (`tools/design-sync/ids.mjs`). A second Dutch or Arabic wording of the same English gets the key
+`'<English>@2'` (the prototype shows the English without the marker; the id gets `-2`). `gen-strings.mjs` falls back to
+English for a missing translation and `--check` fails on it. The prototype opens in English; `NL`, `AR`, `RULES` and
+`AR_RULES` give Dutch and Arabic.
+
+Until the English-first codemod (Task 3 of `docs/superpowers/plans/2026-09-27-english-first.md`) lands, `gen-strings.mjs`
+also writes three bridge files the app reads: `i18n/legacy-ids.json` (old Dutch id → English id, from
+`english-first/id-map.json`), `i18n/legacy-patterns.json` and `i18n/legacy-months.json` (the Dutch-source rules and month
+names `tr()` used before the switch). The codemod removes them.
 
 ## Wire into the app
 - **Theme:** import from `theme/tokens.ts` only. Lint rule idea: forbid `#[0-9a-f]{6}` literals outside `theme/`.

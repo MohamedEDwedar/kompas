@@ -3,6 +3,7 @@ import path from 'node:path';
 import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
+import legacyIds from '@i18n/legacy-ids.json'; // English first bridge: the registry still names old Dutch ids until Task 3
 import { FEATURES, SETTINGS_FEATURE, GROUP_LABEL, GROUP_ORDER, GROUP_DEFAULT_OPEN, currentFeatureKey, groupOf } from '../features';
 
 // Spec 2026-09-27 §2.2: the drawer renders from this one registry, so a route here that no screen serves is a
@@ -51,7 +52,7 @@ test('every group in GROUP_ORDER has at least one non-planned row', () => {
 });
 
 test('every labelId (rows, group titles, Menu) exists in nl, en and ar', () => {
-  const ids = [...ALL.map((f) => f.labelId), ...GROUP_ORDER.map((g) => GROUP_LABEL[g]), 'menu'];
+  const ids = [...ALL.map((f) => f.labelId), ...GROUP_ORDER.map((g) => GROUP_LABEL[g]), 'menu'].map((id) => (legacyIds as Record<string, string>)[id] ?? id);
   for (const dict of [nl, en, ar] as Record<string, string>[]) {
     expect(ids.filter((id) => !dict[id])).toEqual([]);
   }
