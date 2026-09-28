@@ -34,7 +34,8 @@ test('the schema accepts a taxonomy name or unknown and trims display names to 4
 
 test('a SEPA Incasso sample on a variable category loses 0.2 confidence: 0.8 becomes review', async () => {
   const db = await setup('SEPA Incasso algemeen doorlopend Naam: Fitness Vijf', 'name:FITNESS VIJF');
-  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'name:FITNESS VIJF', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
+  // A direct debit's "Naam:" line without a legal form may be a person's: the model sees the key as `ref:1`.
+  const r = await categoriseMerchants(db, ['name:FITNESS VIJF'], { fetchImpl: reply([{ merchant_key: 'ref:1', display_name: 'Fitness Vijf', category: 'Hobbies', subcategory: null, confidence: 0.8 }]) });
   expect(r).toEqual({ rulesCreated: 0, needsReview: 1, skipped: null });
   const [tx] = await db.select().from(transactions);
   expect(tx.categoryId).toBeNull();

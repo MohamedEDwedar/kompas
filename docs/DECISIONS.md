@@ -895,3 +895,7 @@ Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter
   (`storeMatch@v1` …). `wireIdentity.test.ts` holds each store kind's request as the old client sent it for the
   storeAi test fixture. The yes/no question's `yes` / `no` may now be structured (`{ what, examples }`), as the match
   question's were on the wire.
+- **Transfer-named payees in categorise.** Winkels' `maySendName` now also guards categorise: a `name:` key whose rows
+  are all named by a transfer's or direct debit's "Naam:" line (`transferNamedKeys`) is treated like an `iban:` key.
+  On the classifier its name is sent only with a legal form (else the payee is withheld and the descriptions are
+  masked); on the model its key goes out as a `ref:<n>` alias. Prompt versions unchanged (the wording is the same).

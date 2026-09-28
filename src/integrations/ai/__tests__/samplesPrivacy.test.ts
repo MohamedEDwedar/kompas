@@ -58,6 +58,46 @@ test('categorise on the model (no key): the samples carry no name either', async
   expect((await db.select().from(transactions))[0].promptVersion).toBe(PROMPT_VERSION);
 });
 
+// A `name:` key built from a SEPA transfer's "Naam:" line (stores' transferNamedKeys) may be a private person's, like an
+// `iban:` counterparty: categorise sends its name only with a legal form (maySendName), on Jev and on the model.
+async function transferDb() {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const row = (i: number, key: string, name: string) => ({ accountId: acc, bookingDate: '2026-09-0' + (i + 1), amountCents: -4500, currency: 'EUR', descriptionRaw: `SEPA Overboeking   Naam: ${name}   Omschrijving: fiets`, merchantKey: key, displayName: name, source: 'camt' as const, dedupeHash: `t${i}`, needsReview: 0, createdAt: 't' });
+  await insertTransactions(db, [row(0, 'name:Q. ZWARTKRUIS', 'Q. Zwartkruis'), row(1, 'name:ZIGGO SERVICES B.V.', 'Ziggo Services B.V.')]);
+  return db;
+}
+const PERSON = /Zwartkruis|ZWARTKRUIS/;
+
+test('categorise on Jev: a transfer-named person is withheld as the payee and in the samples; a business is sent', async () => {
+  const db = await transferDb();
+  const sent: any[] = [];
+  await categoriseMerchants(db, ['name:Q. ZWARTKRUIS', 'name:ZIGGO SERVICES B.V.'], { fetchImpl: classifierFetch(() => undefined, sent) });
+  expect(sent.length).toBeGreaterThan(0);
+  const wire = JSON.stringify(sent);
+  expect(wire).not.toMatch(PERSON);
+  expect(wire).toContain('(name withheld)');
+  expect(wire).toContain('Ziggo Services B.V.');
+});
+
+test('categorise on the model: a transfer-named person goes out under a ref: alias; a business keeps its key', async () => {
+  mockKey = null;
+  const db = await transferDb();
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const bodies: any[] = [];
+  const f = (async (_u: string, init: { body: string }) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'ref:1', display_name: 'Fiets', category: 'Other', subcategory: null, confidence: 0.9 }]) } }] }) };
+  }) as unknown as typeof fetch;
+  await categoriseMerchants(db, ['name:Q. ZWARTKRUIS', 'name:ZIGGO SERVICES B.V.'], { fetchImpl: f });
+  expect(bodies).toHaveLength(1);
+  const wire = JSON.stringify(bodies[0]);
+  expect(wire).not.toMatch(PERSON);
+  expect(wire).toContain('ref:1');
+  expect(wire).toContain('name:ZIGGO SERVICES B.V.');
+});
+
 test('the prompt versions moved on with the sample change', () => {
   expect([PROMPT_VERSION, CATEGORISE_JEV_VERSION, PAYLATER_JEV_VERSION]).toEqual(['categorise@v3', 'categorise.jev@v3', 'paylater.jev@v3']);
 });
