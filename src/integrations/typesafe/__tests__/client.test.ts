@@ -80,6 +80,25 @@ test('a malformed answer is rejected (zod), not half-used', async () => {
   await expect(systemOne(db, 'k', REQ, (async () => reply(200, notAnOption)) as unknown as typeof fetch)).rejects.toMatchObject({ name: 'ZodError' });
 });
 
+// Review A3: probabilities that sum in floating point can land a hair over 1 (or the top level); that is not malformed.
+test('a value over its bound by floating-point error (1.0000000000000002) is accepted and clamped; a real overshoot is not', async () => {
+  const { db } = makeTestDb();
+  const over = 1.0000000000000002;
+  const fuzzy = clone(fixture) as any;
+  fuzzy.answers.payment.confidence = over;
+  fuzzy.answers.payment.probabilities.invoice = over;
+  fuzzy.answers.urgency.score = 3 * over; // 3.0000000000000004 on a 4-level score
+  fuzzy.answers.urgency.confidence = -1e-12;
+  fuzzy.answers.needs_action.noul = over;
+  const answers = await systemOne(db, 'k', REQ, (async () => reply(200, fuzzy)) as unknown as typeof fetch);
+  expect(answers.payment).toMatchObject({ confidence: 1, probabilities: { invoice: 1 } });
+  expect(answers.urgency).toMatchObject({ score: 3, level: 3, confidence: 0 });
+  expect(answers.needs_action).toEqual({ type: 'noul', noul: 1 });
+  const tooHigh = clone(fixture) as any;
+  tooHigh.answers.needs_action.noul = 1.001;
+  await expect(systemOne(db, 'k', REQ, (async () => reply(200, tooHigh)) as unknown as typeof fetch)).rejects.toMatchObject({ name: 'ZodError' });
+});
+
 test('an answer to one of our questions that is missing or of the wrong type fails the call', async () => {
   const { db } = makeTestDb();
   const missing = clone(fixture) as any;

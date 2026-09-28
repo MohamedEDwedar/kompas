@@ -37,7 +37,12 @@ export function normalizeKey(raw: string): string | null {
   return k && /^[\x21-\x7e]+$/.test(k) ? k : null;
 }
 
-const unit = z.number().min(0).max(1);
+// Floating-point sums can land a hair past a bound (1.0000000000000002, or 3.0000000000000004 on a 4-level score):
+// accepted within EPSILON and clamped, so code after this sees values inside [min, max]; a real overshoot still fails.
+const EPSILON = 1e-9;
+const bounded = (min: number, max: number) =>
+  z.number().min(min - EPSILON).max(max + EPSILON).transform((n) => Math.min(max, Math.max(min, n)));
+const unit = bounded(0, 1);
 const probabilities = z.record(z.string(), unit);
 // Built per request, so a Choice answer must name one of our options and a Score stays on our rubric.
 // z.object strips unknown answer fields (forward compatibility, docs/typesafe.md).
@@ -47,7 +52,7 @@ function answerSchema(q: Question): z.ZodType<Answer> {
       return z.object({ type: z.literal('choice'), choice: z.enum(Object.keys(q.criteria) as [string, ...string[]]), probabilities, confidence: unit });
     case 'score':
       return z
-        .object({ type: z.literal('score'), score: z.number().min(0).max(q.criteria.length - 1), probabilities, confidence: unit })
+        .object({ type: z.literal('score'), score: bounded(0, q.criteria.length - 1), probabilities, confidence: unit })
         .transform((a) => ({ ...a, level: Math.round(a.score) }));
     case 'noul':
       return z.object({ type: z.literal('noul'), noul: unit });
