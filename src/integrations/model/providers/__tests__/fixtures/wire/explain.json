@@ -1,0 +1,25 @@
+{
+  "requests": [
+    {
+      "url": "https://api.deepseek.com/v1/chat/completions",
+      "method": "POST",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer sk-wire"
+      },
+      "body": "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"system\",\"content\":\"You explain a budget proposal that the owner's finance app computed. Write at most 4 sentences in Dutch.\\nUse only the numbers in the input, written as euros the way the input writes them (€ 46). Do not add causes, advice or judgement.\\nSay how far the medians overshoot what is left after fixed costs, provisions and savings, which categories the proposal lowers and by how much, and whether a shortfall remains.\"},{\"role\":\"user\",\"content\":\"{\\\"gap_cents\\\":4600,\\\"gap\\\":\\\"€ 46\\\",\\\"kept_at_median\\\":[\\\"Boodschappen\\\"],\\\"cuts\\\":[{\\\"category\\\":\\\"Uit eten\\\",\\\"delta_cents\\\":-1400,\\\"delta\\\":\\\"− € 14\\\"},{\\\"category\\\":\\\"Kleding\\\",\\\"delta_cents\\\":-1600,\\\"delta\\\":\\\"− € 16\\\"}],\\\"total_cut_cents\\\":3000,\\\"remaining_gap_cents\\\":0,\\\"buffer_on_track\\\":true}\"}],\"temperature\":0,\"top_p\":1,\"max_tokens\":400}"
+    }
+  ],
+  "llmCalls": [
+    {
+      "task": "explain",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "promptVersion": "explain@v2",
+      "inputTokens": 101,
+      "outputTokens": 11,
+      "ok": 1,
+      "error": null
+    }
+  ]
+}
