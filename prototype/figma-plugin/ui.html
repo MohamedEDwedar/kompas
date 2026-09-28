@@ -1259,6 +1259,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
                  Real data only, hidden in the demo frame. -->
             <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB a pay-later provider?<small>If so, its payments go under Outstanding.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <!-- Invoice question (Jev everywhere H2): an invoice the classifier ties to a fixed cost at 0.50–0.80 asks before the
+                 amount changes; Yes updates the fixed cost, No is remembered for that sender and fixed cost. Real data only, hidden in the demo frame. -->
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this invoice of € 97 belong to Energy?<small>In an e-mail from Vattenfall.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:14</span></div>
             <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Lidl receipt to check<small>Item sum differs € 0,50 from the total.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy contract ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
           </div>
@@ -3825,6 +3828,8 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^next instalment (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'volgende termijn $1'],
   [/^Merge (.+) with (.+)\?$/, '$1 samenvoegen met $2?'],
   [/^Fast sorting \((.+)\)$/, 'Snel sorteren ($1)'],
+  /* Inbox: the invoice question (Jev everywhere H2), with the fixed cost's own name. */
+  [/^Does this invoice of (€ [\d.,]+) belong to (.+)\?$/, 'Hoort deze factuur van $1 bij $2?'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -3998,6 +4003,8 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^next instalment (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'القسط التالي $1'],
   [/^Merge (.+) with (.+)\?$/, 'دمج $1 مع $2؟'],
   [/^Fast sorting \((.+)\)$/, 'فرز سريع ($1)'],
+  /* Inbox: the invoice question (Jev everywhere H2). */
+  [/^Does this invoice of (€ [\d.,]+) belong to (.+)\?$/, 'هل تعود هذه الفاتورة بقيمة $1 إلى $2؟'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

@@ -13,9 +13,10 @@ import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
-// Task 8b: a question alert answers in its row (the pay-later question's Yes / No).
-export type InboxActionKey = 'paylater-yes' | 'paylater-no';
-export interface InboxAction { key: InboxActionKey; label: string }
+// Task 8b: a question alert answers in its row (the pay-later question's Yes / No; Jev everywhere's questions the same
+// way). `yes` is the answer the button gives (src/services/alerts/answers.ts).
+export type InboxActionKey = 'paylater-yes' | 'paylater-no' | 'yes' | 'no';
+export interface InboxAction { key: InboxActionKey; label: string; yes: boolean }
 
 export interface InboxAlertModel {
   id: number;
@@ -30,8 +31,13 @@ export interface InboxAlertModel {
   actions: InboxAction[]; // only while unread: an answered question is a plain row
 }
 
-const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
-  a.kind === 'paylater_question' && a.readAt == null ? [{ key: 'paylater-yes', label: t('yes', lang) }, { key: 'paylater-no', label: t('no', lang) }] : [];
+const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question']);
+function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
+  if (a.readAt != null) return [];
+  if (a.kind === 'paylater_question') return [{ key: 'paylater-yes', label: t('yes', lang), yes: true }, { key: 'paylater-no', label: t('no', lang), yes: false }];
+  if (YES_NO_QUESTIONS.has(a.kind)) return [{ key: 'yes', label: t('yes', lang), yes: true }, { key: 'no', label: t('no', lang), yes: false }];
+  return [];
+}
 
 // Today's own alerts show a clock time (they're still "vandaag"); older ones show a relative day
 // ("gisteren", "27 aug"), same rule as a transaction's dateLabel (src/lib/dates.ts relativeDay).

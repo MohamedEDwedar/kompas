@@ -31,7 +31,7 @@ jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/use
 let mockAlerts: InboxAlertModel[] = [];
 jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox'), useInbox: () => ({ data: mockAlerts, hasNextPage: false, fetchNextPage: mockMore }) }));
 const mockMutation = { mutateAsync: async () => undefined };
-jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => mockMutation, useMuteNotifications: () => mockMutation, useAnswerPayLater: () => mockMutation }));
+jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => mockMutation, useMuteNotifications: () => mockMutation, useAnswerQuestion: () => mockMutation }));
 
 import { Transactions } from '../Transactions';
 import { Inbox } from '../Inbox';

@@ -93,6 +93,9 @@
             <!-- Pay-later question (Task 8b): a 0.50–0.80 pay-later guess asks the owner; the payee as the bank wrote it.
                  Real data only, hidden in the demo frame. -->
             <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Is Klarna Bank AB a pay-later provider?<small>If so, its payments go under Outstanding.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <!-- Invoice question (Jev everywhere H2): an invoice the classifier ties to a fixed cost at 0.50–0.80 asks before the
+                 amount changes; Yes updates the fixed cost, No is remembered for that sender and fixed cost. Real data only, hidden in the demo frame. -->
+            <div class="alert" hidden data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Does this invoice of € 97 belong to Energy?<small>In an e-mail from Vattenfall.</small><div class="actions"><button class="btn primary">Yes</button><button class="btn text">No</button></div></div><span class="time">09:14</span></div>
             <button class="alert" onclick="go('scan-review')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Lidl receipt to check<small>Item sum differs € 0,50 from the total.</small></div><span class="time">08:42</span></button>
             <button class="alert warn" onclick="toast('Energy ends 1 Mar, 30 days notice')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Energy contract ends on 1 Mar<small>Notice period until 30 Jan. Compare providers.</small></div><span class="time">08:00</span></button>
           </div>

@@ -319,7 +319,7 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // continues, M8's tone guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
 // existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind', 'paymentMethod', 'refundMatch', 'wishMatch', 'senderDiscovery'], 'other']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind', 'paymentMethod', 'refundMatch', 'wishMatch', 'senderDiscovery', 'invoiceMatch'], 'other']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
@@ -608,6 +608,9 @@ export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((
 export const tasksDone = (n: number, lang?: Lang) => tr(`Done (${n})`, lang);
 // Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
 export const isPayLater = (payee: string, lang: Lang) => verbatim('Is VALUE a pay-later provider?', payee, lang);
+// Jev everywhere: the Inbox's questions for an answer in the ask band (4-insights-settings.html hidden rows). Amounts go
+// in formatted for the language; a fixed cost's label (a stored value) through NAME.
+export const invoiceBelongsTo = (amount: string, label: string, lang?: Lang) => named(`Does this invoice of ${amount} belong to NAME?`, label, lang);
 // Settings → AI's classifier section ("Fast sorting (TypeSafe Jev)"): the classifier's name (config/classifier.json
 // `displayName`) is a proper name and goes in verbatim, so another provider needs no new string.
 export const fastSorting = (classifierName: string, lang?: Lang) => verbatim('Fast sorting (VALUE)', classifierName, lang);

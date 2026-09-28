@@ -112,6 +112,9 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'paylater_question':
       // Answered in the Inbox row itself (Yes / No, useInbox's actions), so no notification action.
       return { title: c.isPayLater(str(p.payee), lang), body: t('if-so-its-payments-go-under-outstanding', lang), ...none };
+    // Jev everywhere: the other Inbox questions, answered in the row like the pay-later one.
+    case 'invoice_match_question':
+      return { title: c.invoiceBelongsTo(eurShort(p.toCents, lang), str(p.label), lang), body: c.fromMailOf(str(p.sender), lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: trStored(kind, lang), body: '', ...none };

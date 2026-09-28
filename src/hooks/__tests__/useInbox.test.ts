@@ -56,7 +56,7 @@ test('an open paylater_question row has Yes and No actions; an answered one has 
     row({ id: 2, kind: 'paylater_question', payloadJson, readAt: '2026-09-13T11:00:00.000Z' }),
   ], { now, lang: 'en', demo: false });
   expect([open.title, open.body, open.link]).toEqual(['Is Klarna Bank AB a pay-later provider?', 'If so, its payments go under Outstanding.', null]);
-  expect(open.actions).toEqual([{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }]);
+  expect(open.actions).toEqual([{ key: 'paylater-yes', label: 'Yes', yes: true }, { key: 'paylater-no', label: 'No', yes: false }]);
   expect(answered.actions).toEqual([]);
   const [nl] = inboxRows([row({ id: 1, kind: 'paylater_question', payloadJson })], { now, lang: 'nl', demo: false });
   expect(nl.actions.map((a) => a.label)).toEqual(['Ja', 'Nee']);
@@ -64,4 +64,13 @@ test('an open paylater_question row has Yes and No actions; an answered one has 
   expect(ar.actions.map((a) => a.label)).toEqual(['نعم', 'لا']);
   // Other kinds carry no actions.
   expect(inboxRows([row({ id: 3, kind: 'leak_summary', payloadJson: JSON.stringify({ label: 'Coffee', totalCents: 100, count: 1, medianCents: 100 }) })], { now, lang: 'en', demo: false })[0].actions).toEqual([]);
+});
+
+// Jev everywhere: the classifier's Inbox questions answer in the row the same way (Yes / No while open).
+test.each(['invoice_match_question'])('an open %s row has Yes and No actions; an answered one has none', (kind) => {
+  const now = new Date('2026-09-13T12:00:00');
+  const payloadJson = JSON.stringify({ commitmentId: 3, label: 'Energie', fromCents: 8500, toCents: 9700, sender: 'Vattenfall', route: null });
+  const [open, answered] = inboxRows([row({ id: 1, kind, payloadJson }), row({ id: 2, kind, payloadJson, readAt: '2026-09-13T11:00:00.000Z' })], { now, lang: 'nl', demo: false });
+  expect(open.actions).toEqual([{ key: 'yes', label: 'Ja', yes: true }, { key: 'no', label: 'Nee', yes: false }]);
+  expect(answered.actions).toEqual([]);
 });

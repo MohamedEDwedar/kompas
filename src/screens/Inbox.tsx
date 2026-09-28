@@ -16,7 +16,7 @@ import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
 import { formatTime } from '@/lib/dates';
 import { log } from '@/lib/log';
-import { useAcknowledgeAlert, useAnswerPayLater, useMuteNotifications } from '@/hooks/useAlertWrites';
+import { useAcknowledgeAlert, useAnswerQuestion, useMuteNotifications } from '@/hooks/useAlertWrites';
 import type { AlertRowAction } from '@/components/AlertRow';
 
 interface InboxSection { key: 'today' | 'earlier'; title: string; first: boolean; data: InboxAlertModel[] }
@@ -35,8 +35,8 @@ interface RowHandlers {
 const InboxRow = memo(function InboxRow({ a, index, count, h }: { a: InboxAlertModel; index: number; count: number; h: RowHandlers }) {
   // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
   const pressable = !a.actions.length && (a.link || a.toast || (!h.demo && !a.read)) ? () => h.press(a) : undefined;
-  // Task 8b: the pay-later question's Yes / No answer it (which also files it under "Eerder").
-  const actions: AlertRowAction[] | undefined = a.actions.length ? a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => h.answer(a, x.key === 'paylater-yes') })) : undefined;
+  // Task 8b: a question's buttons answer it (which also files it under "Eerder").
+  const actions: AlertRowAction[] | undefined = a.actions.length ? a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => h.answer(a, x.yes) })) : undefined;
   return (
     <ListSlice index={index} count={count} autoHeight>
       <AlertRow title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable} onLongPress={h.longPress} actions={actions} />
@@ -59,7 +59,7 @@ export function Inbox() {
   const demo = useSession((s) => s.demo);
   const ack = useAcknowledgeAlert();
   const mute = useMuteNotifications();
-  const answer = useAnswerPayLater();
+  const answer = useAnswerQuestion();
 
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).

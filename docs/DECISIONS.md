@@ -924,3 +924,24 @@ Docs `docs/model.md`.
 - **Checked text output.** `output: { text: schema }` validates plain text (a length limit, say) with the same one
   retry. The store insight (`storeInsight`, migrated when Winkels merged) keeps plain `'text'` and its own checks
   (one sentence, 140 characters, known amounts), so it sends what it sent before and still never retries.
+
+## 2026-09-28 — Jev everywhere, the follow-up (H2, M1/M2, the Inbox questions, Diagnose labels)
+
+Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec §2 H2, §3 M1–M5.
+
+- **Inbox questions, one pattern.** Every classifier answer in the ask band (0.50–0.80) that would change money
+  (an amount, a refund, a debt, a wish bought) asks the owner in the Inbox first, the way the pay-later question
+  does: an unscheduled info row (no notification) raised once per dedupe key, two buttons in the row, the row not a
+  button itself. `src/data/repos/questions.ts` raises and closes them and keeps a No per pair
+  (`question.no:<pair>`), so the pair is never asked again and a later answer never acts on it;
+  `src/services/alerts/answers.ts` `answerQuestion` carries out each kind's answer (the pay-later one included), and
+  the Inbox's hook is `useAnswerQuestion` (write kind `answerQuestion`, was `answerPayLater`). An action carries the
+  answer it gives (`yes`), so a kind's buttons need not read Yes / No.
+- **H2 · invoice → fixed cost** (`invoiceMatch`, `invoiceMatch.jev@v1`, `src/integrations/mail/invoiceQuestions.ts`,
+  `match.ts` `matchInvoice` / `applyInvoice`). The exact-name rule stays the fast path, unchanged. Without it, and only
+  when some active fixed cost is more than 2 % off the invoice (else nothing could change and nothing is sent), one
+  Choice over the active fixed costs (label — withheld for a private person's —, category key, amount, cadence) plus
+  `none`, the invoice (merchant, sender, total, period) as the state; mail check on (consent) and a key only. Act →
+  today's update and `commitment_amount_changed`; ask → `invoice_match_question` ("Does this invoice of € 97 belong to
+  Energy?", body "In an e-mail from Vattenfall.") once per invoice and fixed cost, no amount changes until Yes; No
+  keeps the pair (the invoice's merchant and that fixed cost), which is not offered again; below, or `none`, nothing.

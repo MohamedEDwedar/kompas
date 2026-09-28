@@ -84,6 +84,8 @@ export const rules: Record<AlertKind, Rule> = {
   appointment_soon: () => [],
   // Task 8b: raised by categorise (src/data/repos/payLater.ts) for a pay-later guess in the check band.
   paylater_question: () => [],
+  // Jev everywhere: raised by the mail step (match.ts) for an invoice tied to a fixed cost in the ask band.
+  invoice_match_question: () => [],
 };
 
 export function runRules(c: AlertContext): AlertDraft[] {

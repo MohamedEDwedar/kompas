@@ -198,7 +198,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
       if (e.kind === 'refund') await applyRefund(db, e, now, { classifierFetch: opts.triageFetch });
-      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now);
+      else if (e.kind === 'invoice') await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch });
       else {
         purchaseId = await storePurchase(db, e, { messageRef: `${account.provider}:${account.id}:${h.id}`, receivedAt: h.receivedAt }, now);
         if (check?.review) {
