@@ -166,9 +166,9 @@ function Footer({ view, namesOpen, onToggleNames }: { view: StoreDetailView; nam
         <SectionHeader title={t('manage', lang)} />
         <List card>
           <ListRow chevron title={t('change-category', lang)} onPress={() => openSheet('category', { storeKey: view.key, merchant: view.plainName, selectedKey: view.categoryKey })} />
-          <ListRow chevron title={t('rename', lang)} />
-          <ListRow chevron title={t('merge-with', lang)} />
-          {view.canSplit && <ListRow chevron title={t('split-names', lang)} />}
+          <ListRow chevron title={t('rename', lang)} onPress={() => openSheet('store-rename', { storeKey: view.key, name: view.plainName })} />
+          <ListRow chevron title={t('merge-with', lang)} onPress={() => openSheet('store-merge', { storeKey: view.key, name: view.plainName })} />
+          {view.canSplit && <ListRow chevron title={t('split-names', lang)} onPress={() => openSheet('store-split', { storeKey: view.key })} />}
         </List>
       </View>
     </View>

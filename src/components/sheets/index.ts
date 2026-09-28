@@ -26,6 +26,9 @@ import { NibudProfile } from './NibudProfile';
 import { ReceiptStore } from './ReceiptStore';
 import { Menu } from './Menu';
 import { Task } from './Task';
+import { StoreRename } from './StoreRename';
+import { StoreMerge } from './StoreMerge';
+import { StoreSplit } from './StoreSplit';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
@@ -61,4 +64,8 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'menu': Menu,
   // Te doen (mail triage spec §5): one item's fields, Gedaan / Niet relevant / Open e-mail, or its "Klopt dit?".
   'task': Task,
+  // Winkels (stores spec §3.3): a store's name, merging another store into it, splitting names off it.
+  'store-rename': StoreRename,
+  'store-merge': StoreMerge,
+  'store-split': StoreSplit,
 };

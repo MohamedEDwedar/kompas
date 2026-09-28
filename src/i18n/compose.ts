@@ -637,3 +637,5 @@ export const sameShop = (other: string, store: string, lang?: Lang) => tr(`Is '$
 export const allNames = (n: number, lang?: Lang) => tr(`All names (${n})`, lang);
 export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment ${day}`, lang);
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
+// Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
+export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);

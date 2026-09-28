@@ -186,3 +186,13 @@ test('Change category opens the category sheet for the whole store', async () =>
   await act(async () => { fireEvent.press(r.getByText('Change category')); });
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'category', props: { storeKey: 'albert heijn', selectedKey: 'boodschappen', merchant: 'Albert Heijn' } });
 });
+
+test('Rename, Merge with… and Split names open their sheets for this store', async () => {
+  const r = await renderStore('albert heijn');
+  await act(async () => { fireEvent.press(r.getByText('Rename')); });
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'store-rename', props: { storeKey: 'albert heijn', name: 'Albert Heijn' } });
+  await act(async () => { fireEvent.press(r.getByText('Merge with…')); });
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'store-merge', props: { storeKey: 'albert heijn', name: 'Albert Heijn' } });
+  await act(async () => { fireEvent.press(r.getByText('Split names')); });
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'store-split', props: { storeKey: 'albert heijn' } });
+});

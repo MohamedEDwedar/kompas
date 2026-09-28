@@ -49,8 +49,8 @@ export interface StoreDetailView {
   allNamesLabel: string;
   /** Split is offered only when the store is more than its own key. */
   canSplit: boolean;
-  /** The alias keys a split can take off (Task 9). */
-  aliasKeys: string[];
+  /** The keys a split can take off: one row per key joined to the store, by its most seen spelling (Sheet/StoreSplit). */
+  splitRows: { key: string; name: string; how: string; icon: IconName; iconLabel: string }[];
 }
 
 const VARIANT_ICON: Record<StoreVariant['source'], IconName> = { ...SOURCE_ICON, ai: 'zap' };
@@ -123,13 +123,27 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang): Stor
         sub: storeNameSeen(formatDay(v.firstSeen.slice(0, 10), 'en'), v.seenCount, formatDay(v.lastSeen.slice(0, 10), 'en'), lang),
         icon: VARIANT_ICON[v.source],
         iconLabel: t(VARIANT_LABEL[v.source], lang),
-        how: !a ? null : a.source === 'manual' ? t('by-you', lang) : a.source === 'ai' ? aiPercent(Math.round((a.confidence ?? 0) * 100), lang) : t('bank-link', lang),
+        how: a ? howJoined(a, lang) : null,
       };
     }),
     allNamesLabel: allNames(i.variants.length, lang),
     canSplit: d.aliases.length > 0,
-    aliasKeys: d.aliases.map((a) => a.key),
+    splitRows: d.aliases.map((a) => {
+      const v = i.variants.find((x) => x.aliasKey === a.key); // most seen first
+      return {
+        key: a.key,
+        name: storeName(v?.rawName ?? a.key.replace(/^(name|iban):/, ''), lang),
+        how: howJoined(a, lang),
+        icon: v ? VARIANT_ICON[v.source] : 'bank',
+        iconLabel: t(v ? VARIANT_LABEL[v.source] : 'bank', lang),
+      };
+    }),
   };
+}
+
+/** How a key joined its store: the bank link, the AI at its confidence, or the owner. */
+function howJoined(a: { source: string; confidence: number | null }, lang: Lang): string {
+  return a.source === 'manual' ? t('by-you', lang) : a.source === 'ai' ? aiPercent(Math.round((a.confidence ?? 0) * 100), lang) : t('bank-link', lang);
 }
 
 /** The screen's one query (the hook's queryFn; the perf test times it). */

@@ -419,6 +419,11 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row[data-component="StoreRow"] .main .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* StoreFigure: the current month in the store's category colour. StorePurchaseRow: a refund comes back in `fine`, as incoming amounts. */
 .bars12.store i.cur{background:var(--c)}
+/* A button that waits for input (Save on an empty name, Split with nothing ticked). */
+.btn:disabled{opacity:.45;pointer-events:none}
+/* A row that is ticked (Sheet/StoreSplit): the check at its end, as a picked category. */
+.row[role="checkbox"] .tick{visibility:hidden}
+.row[role="checkbox"][aria-checked="true"] .tick{visibility:visible}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 8px}
 .day-head:first-child{padding-top:8px}
 

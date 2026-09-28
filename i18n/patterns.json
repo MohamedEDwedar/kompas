@@ -1663,5 +1663,10 @@
     "source": "/^next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "volgende termijn $1",
     "ar": "القسط التالي $1"
+  },
+  {
+    "source": "/^Merge (.+) with (.+)\\?$/",
+    "nl": "$1 samenvoegen met $2?",
+    "ar": "دمج $1 مع $2؟"
   }
 ]

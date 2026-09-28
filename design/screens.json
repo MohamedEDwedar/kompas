@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T08:18:17.102Z",
+  "generated": "2026-09-28T08:30:12.288Z",
   "size": {
     "width": 412,
     "height": 915
@@ -889,6 +889,21 @@
       "id": "sh-task",
       "component": "Sheet/Task",
       "file": "reference/en/sh-task.png"
+    },
+    {
+      "id": "sh-store-rename",
+      "component": "Sheet/StoreRename",
+      "file": "reference/en/sh-store-rename.png"
+    },
+    {
+      "id": "sh-store-merge",
+      "component": "Sheet/StoreMerge",
+      "file": "reference/en/sh-store-merge.png"
+    },
+    {
+      "id": "sh-store-split",
+      "component": "Sheet/StoreSplit",
+      "file": "reference/en/sh-store-split.png"
     },
     {
       "id": "sh-menu",
