@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { listContracts, type ContractRow } from '@/data/repos/contracts';
 import { listAlerts } from '@/data/repos/alerts';
 import { t, tr } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonthNote } from '@/i18n/compose';
 import { contractStatus, healthInsuranceEnd, switchWindow } from '@/engine/contracts';
 import { formatCents } from '@/lib/money';
@@ -67,7 +68,7 @@ function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
     // it's already a literal dictionary id (task-5-fix1.md ruling R4), not derived from `kind`.
     label: tr(c.label, i.lang),
     kind: c.kind,
-    kindLabel: t(c.kind, i.lang),
+    kindLabel: t(labelIdOf(c.kind), i.lang),
     amountCents: c.amountCents,
     // The Contracts screen's own chip carries no kind prefix (ruling R3); dayLabel is Dutch-source.
     endingChip: c.id === endingContractId && c.endDate ? endsOn(formatDay(c.endDate, 'nl'), i.lang) : null,
@@ -90,9 +91,9 @@ function realContract(c: ContractRow, i: ContractsInput): ContractModel {
     : contractEndsNotice(amount, day(endDate), c.noticeDays, i.lang);
   return {
     id: c.id,
-    label: `${t(c.kind, i.lang)} · ${c.provider}`,
+    label: `${t(labelIdOf(c.kind), i.lang)} · ${c.provider}`,
     kind: c.kind,
-    kindLabel: t(c.kind, i.lang),
+    kindLabel: t(labelIdOf(c.kind), i.lang),
     amountCents: c.amountCents,
     endingChip: status === 'expiring' && endDate ? endsOn(day(endDate), i.lang) : null,
     meta,

@@ -42,19 +42,19 @@ export function LinkReceipt({ aroundDateNl: aroundProp, days = 3, transactionId,
 
   async function onPick(receiptId: number) {
     closeSheet();
-    if (!real) return showToast(t('bon-gekoppeld', lang));
+    if (!real) return showToast(t('receipt-linked', lang));
     try {
       await link.mutateAsync({ receiptId, transactionId: transactionId! });
-      toast(t('bon-gekoppeld', lang));
+      toast(t('receipt-linked', lang));
     } catch (e) {
       log.error('receipt.link failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
   return (
     <>
-      <Txt style="title">{t('koppel-bon', lang)}</Txt>
+      <Txt style="title">{t('link-receipt', lang)}</Txt>
       {aroundDateNl && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{receiptsNear(days, aroundDateNl, lang)}</Txt>}
       <View style={{ marginTop: 12 }}>
         {(receipts ?? []).map((r, i) => (
@@ -73,8 +73,8 @@ export function LinkReceipt({ aroundDateNl: aroundProp, days = 3, transactionId,
         ))}
       </View>
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 20 }}>
-        <Txt style="meta" color={color['ink-2']}>{t('geen-passende-bon-scan-hem-nu', lang)}</Txt>
-        <Button label={t('scan-bon', lang)} variant="secondary" autoWidth style={{ minWidth: 200 }} onPress={() => { closeSheet(); router.push('/scan'); }} />
+        <Txt style="meta" color={color['ink-2']}>{t('no-matching-receipt-scan-it-now', lang)}</Txt>
+        <Button label={t('scan-receipt', lang)} variant="secondary" autoWidth style={{ minWidth: 200 }} onPress={() => { closeSheet(); router.push('/scan'); }} />
       </View>
     </>
   );

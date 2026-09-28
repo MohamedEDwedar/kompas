@@ -34,38 +34,38 @@ export function Wish({ amountText, categoryKey = null, label: sharedLabel }: { a
   const long = !demo && amountCents != null && amountCents >= COOLOFF_LONG_FROM_CENTS;
 
   async function onPark() {
-    if (demo) { closeSheet(); return showToast(t('geparkeerd-tot-20-sep', lang)); }
+    if (demo) { closeSheet(); return showToast(t('parked-until-20-sep', lang)); }
     const label = what.trim();
-    if (!label) return setError(t('vul-een-naam-in', lang));
-    if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    if (!label) return setError(t('enter-a-name', lang));
+    if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     closeSheet();
     try {
       const { decideAfter } = await add.mutateAsync({ label, amountCents, categoryKey, url: /^https?:\/\//i.test(link.trim()) ? link.trim() : null });
       toast(parkedUntil(formatDay(decideAfter, 'nl'), lang));
     } catch (e) {
       log.error('wishlist.add failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('parkeren', lang)} variant="primary" onPress={() => { void onPark(); }} />);
+  useSheetSticky(<Button label={t('parking', lang)} variant="primary" onPress={() => { void onPark(); }} />);
 
   return (
     <>
-      <Txt style="title">{t('nieuwe-wens', lang)}</Txt>
-      <TextField label={t('wat', lang)} value={what} onChangeText={(v) => { setWhat(v); setError(null); }} placeholder={t('bijv-sneakers', lang)} />
+      <Txt style="title">{t('new-wish', lang)}</Txt>
+      <TextField label={t('what', lang)} value={what} onChangeText={(v) => { setWhat(v); setError(null); }} placeholder={t('e-g-sneakers', lang)} />
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>
         <AmountInput valueCents={amountCents} initialText={amountText} onChange={(c) => { setAmountCents(c); setError(null); }} />
       </View>
       {/* "https://" is a URL scheme placeholder, not translatable prose (like an IBAN or amount, AGENTS.md §3) */}
-      <TextField label={t('link-of-categorie-optioneel', lang)} value={link} onChangeText={setLink} placeholder="https://" />
+      <TextField label={t('link-or-category-optional', lang)} value={link} onChangeText={setLink} placeholder="https://" />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, marginTop: 8 }}>
         <View>
-          <Txt>{long ? decideInDays(COOLOFF_LONG_DAYS, false, lang) : demo ? t('beslis-over-7-dagen', lang) : decideInDays(COOLOFF_DAYS, false, lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']}>{t('14-dagen-vanaf-eur-250', lang)}</Txt>
+          <Txt>{long ? decideInDays(COOLOFF_LONG_DAYS, false, lang) : demo ? t('decide-in-7-days', lang) : decideInDays(COOLOFF_DAYS, false, lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('14-days-from-eur-250', lang)}</Txt>
         </View>
-        <Button label={t('wijzig', lang)} variant="text" />
+        <Button label={t('change', lang)} variant="text" />
       </View>
       {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
     </>

@@ -207,7 +207,7 @@ export const receiptSavedLinked = (merchant: string, cents: number, lang?: Lang)
 // Sheet/ItemEdit's note under the product field: the other items with the same normalised name that the
 // correction also changes. One has its own sentence; the demo's "3" is a dictionary literal.
 export const alsoAppliedToEarlier = (n: number, lang?: Lang) =>
-  n === 1 ? t('wordt-ook-toegepast-op-1-eerder-artikel-met-deze', lang) : tr(`Wordt ook toegepast op ${n} eerdere artikelen met dezelfde naam.`, lang);
+  n === 1 ? t('also-applied-to-1-earlier-item-with-the-same-nam', lang) : tr(`Wordt ook toegepast op ${n} eerdere artikelen met dezelfde naam.`, lang);
 
 // Task 11 (Weekly review meta, "7 – 13 sep"). Same-month range: `startDay` is the bare day-of-month
 // (the prototype drops the repeated month name), `endLabel` the full Dutch-source day label
@@ -322,10 +322,10 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
 // without calls is left out; no calls at all → null (no line).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categoriseren'], [['receiptVision'], 'bonnen-lezen'], [['itemKinds'], 'artikelen-indelen'], [['explain'], 'uitleg'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'e-mailcontrole']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
-  return parts.length ? `${t('per-taak', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;
+  return parts.length ? `${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;
 }
 // Deferred item 4: the last sync's duration, one decimal (Dutch comma in every language, as the other figures).
 export const lastSyncDuration = (ms: number, lang?: Lang) => tr(`Laatste sync: ${(Math.round(ms / 100) / 10).toFixed(1).replace('.', ',')} s`, lang);

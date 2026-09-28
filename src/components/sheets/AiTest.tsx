@@ -33,15 +33,15 @@ export function AiTest() {
   const { closeSheet } = useOverlay();
   const demo = useSession((s) => s.demo);
   const run = useAiTest();
-  useSheetSticky(<Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} />);
+  useSheetSticky(<Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />);
 
   // Demo: the prototype's own result (sh-ai-test).
   if (demo) {
     return (
       <AiTestResult
-        meta={t('deepseek-deepseek-chat-50-transacties-uit-de-tes', lang)}
+        meta={t('deepseek-deepseek-chat-50-transactions-from-the-', lang)}
         pct={94}
-        summary={t('47-van-50-juist-1-8-s-gemiddeld-eur-0-002-per-10', lang)}
+        summary={t('47-of-50-correct-1-8-s-average-eur-0-002-per-100', lang)}
         wrong={MISCLASSIFIED.map((r) => ({ name: r.name, line: expectedCategory(r.got, r.expected, lang) }))}
       />
     );
@@ -49,16 +49,16 @@ export function AiTest() {
   if (run.state === 'running') {
     return (
       <>
-        <Txt style="title">{t('test-categoriseren', lang)}</Txt>
-        <View style={{ marginTop: 12 }}><SyncStatus state="syncing" text={t('testen', lang)} /></View>
+        <Txt style="title">{t('test-categorise', lang)}</Txt>
+        <View style={{ marginTop: 12 }}><SyncStatus state="syncing" text={t('testing', lang)} /></View>
       </>
     );
   }
   if (run.state === 'error') {
-    const line = run.code === 'not-configured' ? 'stel-eerst-een-aanbieder-en-api-sleutel-in' : run.code === 'auth' ? 'sleutel-niet-geaccepteerd' : 'aanbieder-niet-bereikbaar';
+    const line = run.code === 'not-configured' ? 'set-up-a-provider-and-api-key-first' : run.code === 'auth' ? 'key-not-accepted' : 'provider-not-reachable';
     return (
       <>
-        <Txt style="title">{t('test-categoriseren', lang)}</Txt>
+        <Txt style="title">{t('test-categorise', lang)}</Txt>
         <Txt style="meta" color={run.code === 'not-configured' ? color['ink-2'] : color.over} textStyle={{ marginTop: 4 }}>{t(line, lang)}</Txt>
       </>
     );
@@ -88,7 +88,7 @@ function AiTestResult({ meta, pct, summary, wrong }: { meta: string; pct: number
   const status = pct >= 90 ? 'fine' : pct >= 75 ? 'tight' : 'over';
   return (
     <>
-      <Txt style="title">{t('test-categoriseren', lang)}</Txt>
+      <Txt style="title">{t('test-categorise', lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{meta}</Txt>
 
       {/* prototype's `.card{background:var(--color-paper);box-shadow:none}` inline override — a
@@ -99,14 +99,14 @@ function AiTestResult({ meta, pct, summary, wrong }: { meta: string; pct: number
             chip View to a text baseline, so the offset is set directly. */}
         <View testID="ai-score" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, minHeight: 32 }}>
           <LtrText style="amount-l">{`${pct} %`}</LtrText>
-          <View style={{ marginTop: 11 }}><Chip variant="status" status={status} sm label={t(status === 'fine' ? 'goed' : status === 'tight' ? 'matig' : 'slecht', lang)} /></View>
+          <View style={{ marginTop: 11 }}><Chip variant="status" status={status} sm label={t(status === 'fine' ? 'good' : status === 'tight' ? 'fair' : 'poor', lang)} /></View>
         </View>
         <Txt style="meta" color={color['ink-2']}>{summary}</Txt>
       </View>
 
       {wrong.length > 0 && (
         <>
-          <SectionHeader title={t('fout-ingedeeld', lang)} />
+          <SectionHeader title={t('misclassified', lang)} />
           {/* Two-line rows outgrow the 56 px min-height, so each divider adds a pixel (List autoHeight). */}
           <List autoHeight>
             {wrong.map((row) => (

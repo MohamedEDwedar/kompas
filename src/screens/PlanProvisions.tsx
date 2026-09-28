@@ -50,12 +50,12 @@ export function PlanProvisions() {
     <View testID="screen-plan-provisions" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('potjes-kalender', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('provisions-calendar', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
 
         <MonthStrip months={model.months} />
 
-        <SectionHeader title={t('gebeurtenissen', lang)} />
+        <SectionHeader title={t('events', lang)} />
         <List card>{model.rows.map(row)}</List>
       </ScrollView>
     </View>

@@ -43,11 +43,11 @@ export function ReceiptReview({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return <NotFound testID="screen-scan-review" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-scan-review" back={{ label: t('back', lang), onPress: () => router.back() }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   // A receipt typed in by hand ("Handmatig invoeren") has no merchant until the owner names it.
-  const merchant = receipt.merchant || t('bon', lang);
+  const merchant = receipt.merchant || t('receipt', lang);
   async function onConfirm() {
     if (demo) {
       router.push('/');
@@ -56,20 +56,20 @@ export function ReceiptReview({ id }: { id: string }) {
     try {
       await confirmMut.mutateAsync(receipt!.id);
       router.push('/');
-      toast(receipt!.transactionId != null ? receiptSavedLinked(merchant, receipt!.totalCents, lang) : t('bon-opgeslagen', lang));
+      toast(receipt!.transactionId != null ? receiptSavedLinked(merchant, receipt!.totalCents, lang) : t('receipt-saved', lang));
     } catch (e) {
       log.error('receipt.confirm failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
   async function onAddItem() {
-    if (demo) return showToast(t('artikel-toegevoegd', lang));
+    if (demo) return showToast(t('item-added', lang));
     try {
       const itemId = await addMut.mutateAsync(receipt!.id);
       openSheet('item-edit', { itemId, receiptId: receipt!.id, name: '', priceCents: 0 });
     } catch (e) {
       log.error('receipt.addItem failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
@@ -79,7 +79,7 @@ export function ReceiptReview({ id }: { id: string }) {
 
   return (
     <View testID="screen-scan-review" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('terug', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('back', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
           {/* §5.35: the store title is a button with a chevron → Sheet/ReceiptStore (name and town). */}
@@ -98,7 +98,7 @@ export function ReceiptReview({ id }: { id: string }) {
           {/* prototype/parts/3-scan-plan.html:38 has this label lowercase ("totaal"), unlike
               ReceiptDetail's capitalised "Totaal" row — a distinct dictionary id (i18n/nl.json's
               "totaal-2"), not a styling choice. */}
-          <Txt style="meta" color={color['ink-2']}>{t('totaal-2', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']}>{t('total-2', lang)}</Txt>
         </View>
 
         {receipt.transactionId != null && (
@@ -136,7 +136,7 @@ export function ReceiptReview({ id }: { id: string }) {
           onPress={() => { void onAddItem(); }}
           style={{ marginTop: 12, alignSelf: 'flex-start' }}
         >
-          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('artikel-toevoegen', lang)}</Txt>
+          <Txt weight="500" color={color.brand} textStyle={{ fontSize: 16, lineHeight: 24 }}>{t('add-item', lang)}</Txt>
         </Press>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 20 }}>
@@ -147,7 +147,7 @@ export function ReceiptReview({ id }: { id: string }) {
         </View>
 
         <Button
-          label={t('bevestigen', lang)}
+          label={t('confirm', lang)}
           variant="primary"
           style={{ marginTop: 20 }}
           onPress={() => { void onConfirm(); }}

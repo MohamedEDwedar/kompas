@@ -61,17 +61,17 @@ export function WeeklyReview() {
   const complete = useCompleteReview();
   if (review === undefined) return null; // real week loading
   if (!review) {
-    return <NotFound testID="screen-review-empty" back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} icon="insight" text={t('nog-niets', lang)} action={{ label: t('naar-vandaag', lang), onPress: () => router.push('/') }} />;
+    return <NotFound testID="screen-review-empty" back={{ label: t('today', lang), onPress: () => router.push('/') }} icon="insight" text={t('nothing-yet', lang)} action={{ label: t('to-today', lang), onPress: () => router.push('/') }} />;
   }
 
   return (
     <View testID="screen-review" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('weekoverzicht', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('weekly-review', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{review.rangeLabel}</Txt>
 
-        <ReviewSection title={t('deze-week', lang)}>
+        <ReviewSection title={t('this-week', lang)}>
           <Kv label={review.variable.label} value={review.variable.amountLabel} />
           {/* prototype/parts/1-head.html:409 `.review-sec p{margin:0;font-size:14px}` — no line-height
               of its own, so it inherits `.phone`'s 24px base (a length, not a scaling multiplier) rather
@@ -82,7 +82,7 @@ export function WeeklyReview() {
           {!!review.top3Label && <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.top3Label}</Txt>}
         </ReviewSection>
 
-        <ReviewSection title={t('komende-7-dagen', lang)}>
+        <ReviewSection title={t('next-7-days', lang)}>
           {review.upcoming.map((row) => (
             <Kv key={row.label} label={row.label} value={formatCents(row.cents)} />
           ))}
@@ -91,27 +91,27 @@ export function WeeklyReview() {
 
         {/* Real weeks show the cycle's checked narration (Phase 8); without a model the section waits for one. */}
         {(review.narration ?? narration?.text) != null && (
-          <ReviewSection title={t('waar-ging-het-geld-heen', lang)}>
+          <ReviewSection title={t('where-did-the-money-go', lang)}>
             <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{review.narration ?? narration?.text}</Txt>
           </ReviewSection>
         )}
 
-        <ReviewSection title={t('op-te-ruimen', lang)}>
+        <ReviewSection title={t('to-tidy-up', lang)}>
           <View>
             {review.cleanup.map((item) => (
               <CleanupLink key={item.link} label={item.label} onPress={() => router.push(item.link as Href)} />
             ))}
-            {review.cleanup.length === 0 && <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{t('niets-op-te-ruimen', lang)}</Txt>}
+            {review.cleanup.length === 0 && <Txt style="meta" color={color['ink-2']} textStyle={{ lineHeight: 24 }}>{t('nothing-to-tidy-up', lang)}</Txt>}
           </View>
         </ReviewSection>
 
-        <ReviewSection title={t('iets-bijzonders-deze-week', lang)}>
+        <ReviewSection title={t('anything-special-this-week', lang)}>
           <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
             <TextInput
               {...focusProps}
               value={note}
               onChangeText={setNote}
-              placeholder={t('optioneel', lang)}
+              placeholder={t('optional', lang)}
               placeholderTextColor={color['ink-3']}
               style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
             />
@@ -119,13 +119,13 @@ export function WeeklyReview() {
         </ReviewSection>
 
         <Button
-          label={t('klaar', lang)}
+          label={t('done', lang)}
           style={{ marginTop: 32 }}
           onPress={() => {
             // Outside demo "Klaar" marks this week done (Today's card and the reminder stop) and keeps the note.
             if (!demo) void complete.mutateAsync(note.trim() || null).catch((e) => log.error('review.complete failed', String(e)));
             router.push('/');
-            showToast(t('weekoverzicht-afgerond', lang));
+            showToast(t('weekly-review-done', lang));
           }}
         />
       </ScrollView>

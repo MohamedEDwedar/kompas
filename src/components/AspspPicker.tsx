@@ -15,7 +15,7 @@ export function AspspPicker({ banks, onPick }: { banks: { id: string; name: stri
           key={bank.id}
           title={bank.name}
           tile={{ icon: 'bank', color: bank.tileColor }}
-          chip={bank.linked ? { label: t('al-gekoppeld', lang) } : undefined}
+          chip={bank.linked ? { label: t('already-connected', lang) } : undefined}
           chevron
           onPress={() => onPick(bank.id)}
         />

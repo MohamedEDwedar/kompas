@@ -76,13 +76,13 @@ export function ScanCamera() {
     return preprocess(src.uri, { longestEdge: 1600, now: getClock()(), uuid: fileId.current, part: shots > 0 ? shots + 1 : undefined, width: src.width, height: src.height });
   }
   async function takePhoto(): Promise<CapturedImage | null> {
-    if (!granted) { toast(t('geen-toegang-tot-de-camera-kies-een-foto-uit-de-', lang)); return null; }
+    if (!granted) { toast(t('no-camera-access-choose-a-photo-from-the-gallery', lang)); return null; }
     try {
       const pic = await cam.current?.takePictureAsync({ quality: 1 });
       return pic ? await save(pic) : null;
     } catch (e) {
       log.error('scan.capture failed', String(e));
-      toast(t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang));
+      toast(t('couldn-t-read-the-receipt-try-a-sharper-photo', lang));
       return null;
     }
   }
@@ -92,26 +92,26 @@ export function ScanCamera() {
   }
   async function onShutter() {
     if (demo) return router.push('/scan?state=processing');
-    if (!mountCamera) return showToast(t('foto-maken', lang));
+    if (!mountCamera) return showToast(t('take-photo', lang));
     const img = await takePhoto();
     if (img) begin(img);
   }
   async function onSecondPhoto() {
-    if (demo || !mountCamera) return showToast(t('tweede-foto-toegevoegd', lang));
+    if (demo || !mountCamera) return showToast(t('second-photo-added', lang));
     const img = await takePhoto();
     if (!img) return;
     flow.addImage(img);
-    toast(t('tweede-foto-toegevoegd', lang));
+    toast(t('second-photo-added', lang));
   }
   async function onGallery() {
     if (demo) return;
-    if (!mountCamera) return showToast(t('galerij', lang));
+    if (!mountCamera) return showToast(t('gallery', lang));
     try {
       const picked = await pickFromGallery();
       if (picked) begin(await save(picked));
     } catch (e) {
       log.error('scan.gallery failed', String(e));
-      toast(t('kon-de-bon-niet-lezen-probeer-een-scherpere-foto', lang));
+      toast(t('couldn-t-read-the-receipt-try-a-sharper-photo', lang));
     }
   }
 
@@ -140,14 +140,14 @@ export function ScanCamera() {
       <Press
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel={t('sluiten', lang)}
+        accessibilityLabel={t('close', lang)}
         style={{ position: 'absolute', start: 12, top: 12, width: 48, height: 48, borderRadius: 24, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon name="x" color={WHITE} />
       </Press>
 
       <Txt color={WHITE_90} textStyle={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', fontSize: 14, lineHeight: 20 }}>
-        {t('leg-de-bon-plat-alles-in-beeld', lang)}
+        {t('lay-the-receipt-flat-all-of-it-in-view', lang)}
       </Txt>
 
       <View style={{ position: 'absolute', left: guideLeft, top: guideTop, width: GUIDE_W, height: GUIDE_H, borderWidth: 2, borderColor: WHITE_70, borderRadius: 12 }}>
@@ -163,19 +163,19 @@ export function ScanCamera() {
           accessibilityRole="button"
           style={{ height: 34, paddingHorizontal: 14, borderRadius: 8, backgroundColor: WHITE_15, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Txt color={WHITE} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('nog-een-foto-lange-bon', lang)}</Txt>
+          <Txt color={WHITE} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('another-photo-long-receipt', lang)}</Txt>
         </Press>
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36 + insets.bottom, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
-        <CamControl name="image" label={t('galerij', lang)} onPress={() => { void onGallery(); }} />
+        <CamControl name="image" label={t('gallery', lang)} onPress={() => { void onGallery(); }} />
         <Press
           onPress={() => { void onShutter(); }}
           accessibilityRole="button"
-          accessibilityLabel={t('foto-maken', lang)}
+          accessibilityLabel={t('take-photo', lang)}
           style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: WHITE, borderWidth: 6, borderColor: WHITE_35 }}
         />
-        <CamControl name="zap" label={t('flits', lang)} onPress={() => { if (mountCamera) setTorch((on) => !on); }} />
+        <CamControl name="zap" label={t('flash', lang)} onPress={() => { if (mountCamera) setTorch((on) => !on); }} />
       </View>
     </View>
   );

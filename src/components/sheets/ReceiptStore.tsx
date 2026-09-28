@@ -26,17 +26,17 @@ export function ReceiptStore({ receiptId, merchant = 'Lidl', store = 'Veghel' }:
       await save.mutateAsync({ receiptId, merchant: name, store: place.trim() || null });
     } catch (e) {
       log.error('receipt.store save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
-      <Txt style="title">{t('winkel', lang)}</Txt>
-      <TextField label={t('naam', lang)} value={name} onChangeText={setName} />
-      <TextField label={t('plaats', lang)} value={place} onChangeText={setPlace} />
+      <Txt style="title">{t('shop', lang)}</Txt>
+      <TextField label={t('name', lang)} value={name} onChangeText={setName} />
+      <TextField label={t('town', lang)} value={place} onChangeText={setPlace} />
     </>
   );
 }

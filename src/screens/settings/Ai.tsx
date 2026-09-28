@@ -41,38 +41,38 @@ export function Ai() {
     await triage.setKey(null);
   }
   async function onTest() {
-    if (!triage.hasKey) return showToast(t('plak-eerst-een-sleutel', lang));
+    if (!triage.hasKey) return showToast(t('paste-a-key-first', lang));
     const r = await triage.test();
-    showToast(t(r === 'ok' ? 'verbinding-werkt' : r === 'auth' ? 'sleutel-geweigerd' : 'geen-verbinding', lang));
+    showToast(t(r === 'ok' ? 'connection-works' : r === 'auth' ? 'key-refused' : 'no-connection', lang));
   }
   async function onUseVision() {
-    if (await model.applySuggestion()) showToast(t('bonnen-lezen-ingesteld', lang));
+    if (await model.applySuggestion()) showToast(t('receipt-reading-set-up', lang));
   }
   const fail = (what: string) => (e: unknown) => log.error(`settings.ai ${what} failed`, String(e));
 
   return (
     <View testID="screen-settings-ai" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-          {t('naar-typesafe-gaan-winkel-en-artikelnamen-en-opg', lang)}
+          {t('typesafe-receives-shop-and-item-names-and-cleane', lang)}
         </Txt>
 
         {/* Snel sorteren (mail triage spec §3.3, Task 4b): the TypeSafe Jev key, the opt-in mail check (disabled
             without a key) and a one-call connection test. The demo has no key. */}
-        <SectionHeader title={t('snel-sorteren-typesafe-jev', lang)} />
+        <SectionHeader title={t('fast-sorting-typesafe-jev', lang)} />
         <List card>
           <ListRow
-            title={t('sleutel', lang)}
+            title={t('key', lang)}
             right={
               <>
                 {triage.masked
                   ? <RowValue ltr>{triage.masked}</RowValue>
-                  : <RowValue>{t('niet-ingesteld', lang)}</RowValue>}
+                  : <RowValue>{t('not-set', lang)}</RowValue>}
                 {triage.hasKey
-                  ? <Button label={t('vergeten', lang)} variant="text" onPress={() => { onForget().catch(fail('forget')); }} />
-                  : <Button label={t('plakken', lang)} variant="text" onPress={() => { onPaste().catch(fail('paste')); }} />}
+                  ? <Button label={t('forget', lang)} variant="text" onPress={() => { onForget().catch(fail('forget')); }} />
+                  : <Button label={t('paste', lang)} variant="text" onPress={() => { onPaste().catch(fail('paste')); }} />}
               </>
             }
           />
@@ -80,21 +80,21 @@ export function Ai() {
             value={triage.enabled}
             disabled={!triage.hasKey}
             onChange={(on) => { triage.setEnabled(on).catch(fail('switch')); }}
-            label={t('alle-e-mail-controleren-op-afspraken-en-acties', lang)}
-            sub={t('afzender-onderwerp-en-het-begin-van-de-tekst-opg', lang)}
+            label={t('check-all-mail-for-appointments-and-actions', lang)}
+            sub={t('sender-subject-and-the-start-of-the-text-cleaned', lang)}
           />
         </List>
-        {triage.refused && triage.hasKey && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('sleutel-geweigerd', lang)}</Txt>}
-        {badPaste && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('deze-sleutel-klopt-niet', lang)}</Txt>}
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('gebruikt-voor-categorie-n-artikelen-op-bonnen-en', lang)}</Txt>
-        <Button label={t('test-verbinding', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => { onTest().catch(fail('test')); }} />
+        {triage.refused && triage.hasKey && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('key-refused', lang)}</Txt>}
+        {badPaste && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('this-key-is-not-valid', lang)}</Txt>}
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('used-for-categories-receipt-items-and-sorting-ma', lang)}</Txt>
+        <Button label={t('test-connection', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => { onTest().catch(fail('test')); }} />
 
         {/* Slimme assistent: the model choice (ProviderPicker writes ai.default). Real data only: a model that cannot
             read receipt photos gets the provider's recommended vision model as a one-tap ai.receiptVision. */}
-        <SectionHeader title={t('slimme-assistent-jouw-ai-model', lang)} />
+        <SectionHeader title={t('smart-assistant-your-ai-model', lang)} />
         <List card>
           <ListRow
-            title={t('aanbieder-en-model', lang)}
+            title={t('provider-and-model', lang)}
             right={
               <>
                 <RowValue ltr>{model.value}</RowValue>
@@ -106,19 +106,19 @@ export function Ai() {
           {model.visionNote && (
             <ListRow
               two
-              title={t('bonnen-lezen', lang)}
-              sub={t('dit-model-kan-geen-bonfoto-s-lezen', lang)}
+              title={t('read-receipts', lang)}
+              sub={t('this-model-can-t-read-receipt-photos', lang)}
               right={model.visionNote.model ? (
                 <>
                   <RowValue ltr>{model.visionNote.model}</RowValue>
-                  <Button label={t('gebruiken', lang)} variant="text" onPress={() => { onUseVision().catch(fail('vision')); }} />
+                  <Button label={t('use', lang)} variant="text" onPress={() => { onUseVision().catch(fail('vision')); }} />
                 </>
               ) : <></>}
             />
           )}
         </List>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('gebruikt-voor-chat-uitleg-bonnen-lezen-en-e-mail', lang)}</Txt>
-        {!triage.hasKey && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('zonder-typesafe-sleutel-sorteert-dit-model-ook', lang)}</Txt>}
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('used-for-chat-explanations-reading-receipts-and-', lang)}</Txt>
+        {!triage.hasKey && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('without-a-typesafe-key-this-model-does-the-sorti', lang)}</Txt>}
         <Button label={t('test', lang)} variant="secondary" style={{ marginTop: 16 }} onPress={() => openSheet('ai-test')} />
       </ScrollView>
     </View>

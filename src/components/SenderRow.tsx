@@ -27,7 +27,7 @@ export function SenderRow({ name, initials, categoryKey, sub, status }: {
   // the untranslated Dutch through tr() — the same documented fallback useSettingsDemo.ts's HUB_DEFS
   // uses for its AI/Telegram labels.
   const chip = status === 'active'
-    ? { variant: 'status' as const, status: 'fine' as const, label: t('actief', lang) }
+    ? { variant: 'status' as const, status: 'fine' as const, label: t('active', lang) }
     : status === 'blocked'
     ? { variant: 'status' as const, status: 'over' as const, label: tr('Geblokkeerd', lang) }
     : { variant: 'default' as const, label: tr('Voorgesteld', lang) };

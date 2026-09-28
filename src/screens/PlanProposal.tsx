@@ -37,7 +37,7 @@ export function PlanProposal() {
   // prototype/parts/3-scan-plan.html:196 — weight 500, not Compare's 600 (controller ruling AB notes
   // this prototype inconsistency).
   rows.push([
-    { text: t('totaal', lang), weight: '500' },
+    { text: t('total', lang), weight: '500' },
     { text: model.totalCurrent },
     { text: model.totalProposed, tone: 'edit' },
     { text: model.totalDelta },
@@ -45,19 +45,19 @@ export function PlanProposal() {
 
   return (
     <View testID="screen-plan-proposal" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('budgetten', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('budgets', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('voorstel', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('proposal', lang)}</Txt>
         {(prose ?? model.narration) && <Txt style="body" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{prose ?? model.narration}</Txt>}
 
         <Card style={{ marginTop: 20, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Table head={[t('categorie', lang), t('huidig', lang), t('voorstel', lang), t('verschil', lang)]} rows={rows} />
+          <Table head={[t('category', lang), t('current', lang), t('proposal', lang), t('difference', lang)]} rows={rows} />
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           <View style={{ flex: 1 }}>
             <Button
-              label={t('toepassen', lang)}
+              label={t('apply', lang)}
               variant="primary"
               onPress={async () => {
                 // Outside demo the proposal is written first; nothing applies without this tap (§11.7).
@@ -65,15 +65,15 @@ export function PlanProposal() {
                   if (apply.isPending) return;
                   await apply.mutateAsync(model.changes);
                   router.push('/plan/budgets');
-                  return plainToast(t('voorstel-toegepast', lang));
+                  return plainToast(t('proposal-applied', lang));
                 }
                 router.push('/plan/budgets');
-                showToast(t('voorstel-toegepast', lang));
+                showToast(t('proposal-applied', lang));
               }}
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label={t('niet-nu', lang)} variant="secondary" onPress={() => router.back()} />
+            <Button label={t('not-now', lang)} variant="secondary" onPress={() => router.back()} />
           </View>
         </View>
       </ScrollView>

@@ -48,46 +48,46 @@ export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const demo = useSession((s) => s.demo);
   const [targetCents, setTargetCents] = useState<number | null>(edit ? edit.targetCents : demo ? 300000 : null);
   const [perMonthCents, setPerMonthCents] = useState<number | null>(edit ? edit.monthlyContributionCents : demo ? 25000 : null);
-  const [targetDate, setTargetDate] = useState(edit ? deadlineText(edit.deadline) : demo ? t('juni-2027', lang) : '');
+  const [targetDate, setTargetDate] = useState(edit ? deadlineText(edit.deadline) : demo ? t('june-2027', lang) : '');
   const [balance, setBalance] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   async function saveGoal() {
-    if (demo) { closeSheet(); return showToast(t('opgeslagen', lang)); }
-    if (targetCents == null || targetCents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
+    if (targetCents == null || targetCents <= 0) return setError(t('enter-an-amount', lang));
     const input = { ...(edit && { id: edit.id }), label: edit?.label ?? t('buffer', 'nl'), targetCents, monthlyContributionCents: perMonthCents ?? 0, deadline: parseDeadline(targetDate), manualBalanceCents: edit?.manualBalanceCents ?? null };
     closeSheet();
     try {
       await save.mutateAsync(input);
-      toast(t('opgeslagen', lang));
+      toast(t('saved', lang));
     } catch (e) {
       log.error('plan.goal save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void saveGoal(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void saveGoal(); }} />);
 
   return (
     <>
       <Txt style="title">{t('buffer', lang)}</Txt>
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('doel', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('target', lang)}</Txt>
         <AmountInput valueCents={targetCents} onChange={(c) => { setTargetCents(c); setError(null); }} />
         {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-maand', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('per-month', lang)}</Txt>
         <AmountInput valueCents={perMonthCents} onChange={setPerMonthCents} />
       </View>
-      <TextField testID="goal-deadline-input" label={t('streefdatum-optioneel', lang)} value={targetDate} onChangeText={setTargetDate} />
+      <TextField testID="goal-deadline-input" label={t('target-date-optional', lang)} value={targetDate} onChangeText={setTargetDate} />
       {demo && (
-        <FieldShell label={t('saldo', lang)}>
-          <Segmented options={[savingsAccount('NL•• 5678', lang), t('handmatig', lang)]} value={balance} onChange={setBalance} />
+        <FieldShell label={t('balance', lang)}>
+          <Segmented options={[savingsAccount('NL•• 5678', lang), t('manual', lang)]} value={balance} onChange={setBalance} />
         </FieldShell>
       )}
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-        {t('kompas-controleert-na-elke-salarisdag-of-de-over', lang)}
+        {t('kompas-checks-after-every-payday-whether-the-tra', lang)}
       </Txt>
     </>
   );

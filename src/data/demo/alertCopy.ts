@@ -19,71 +19,71 @@ export interface AlertCopyEntry {
 
 export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   'commitment_detected:11': {
-    titleId: 'nieuwe-vaste-last-gevonden-disney-eur-9',
-    bodyId: 'gezien-3-laatste-11-sep-bevestig-in-plan',
+    titleId: 'new-fixed-cost-found-disney-eur-9',
+    bodyId: 'seen-3-last-11-sep-confirm-in-plan',
     link: '/plan/confirm',
   },
   // task-11-brief.md controller ruling 1: the prototype's own `/scan/review/demo-lidl-34-18` is stale —
   // receipt id 1 (this one) lives at `/scan/review/1` (Task 10).
   'receipt_needs_review:1': {
-    titleId: 'bon-van-lidl-te-controleren',
-    bodyId: 'som-artikelen-wijkt-eur-0-50-af-van-het-totaal',
+    titleId: 'lidl-receipt-to-check',
+    bodyId: 'item-sum-differs-eur-0-50-from-the-total',
     link: '/scan/review/1',
   },
   // The prototype's Energie row toasts instead of navigating (`onclick="toast('Energie loopt af 1
   // mrt, opzegtermijn 30 dagen')"`) — a different sentence from its own small-text body below.
   'contract_ending:1': {
-    titleId: 'energiecontract-loopt-af-op-1-mrt',
-    bodyId: 'opzegtermijn-tot-30-jan-vergelijk-aanbieders',
+    titleId: 'energy-contract-ends-on-1-mar',
+    bodyId: 'notice-period-until-30-jan-compare-providers',
     link: null,
-    toastId: 'energie-loopt-af-1-mrt-opzegtermijn-30-dagen',
+    toastId: 'energy-ends-1-mar-30-days-notice',
   },
   'purchase_unmatched:demo-bol-103': {
-    titleId: 'bol-com-eur-103-niet-gezien-op-je-bankrekening',
-    bodyId: 'betaald-met-cadeaukaart-of-contant-anders-verval',
+    titleId: 'bol-com-eur-103-not-seen-on-your-bank-account',
+    bodyId: 'paid-with-a-gift-card-or-cash-otherwise-the-purc',
     link: '/purchases/demo-bol-103',
   },
   'commitment_changed:9': {
     titleId: 'netflix-eur-12-eur-13-99',
-    bodyId: 'nieuwe-factuur-via-e-mail-vaste-last-bijgewerkt',
+    bodyId: 'new-invoice-via-e-mail-fixed-cost-updated',
     link: '/plan/fixed',
   },
   // These seven (savings_missing, refund_matched, daily_balance, spending_pattern, provision_shortfall,
   // commitment_paid, bank_session_renewed) are all the prototype's plain read rows with no onclick at
   // all — link: null, no toastId, so Inbox.tsx renders them unpressable.
   'savings_missing:2026-08-24': {
-    titleId: 'sparen-niet-gezien-deze-periode',
-    bodyId: 'eur-250-naar-buffer-verwacht-na-24-aug',
+    titleId: 'savings-not-seen-this-period',
+    bodyId: 'eur-250-to-buffer-expected-after-24-aug',
     link: null,
   },
   'refund_matched:demo-zalando': {
-    titleId: 'zalando-eur-39-95-teruggestort',
-    bodyId: 'verrekend-met-de-aankoop-van-2-sep',
+    titleId: 'zalando-eur-39-95-refunded',
+    bodyId: 'offset-against-the-purchase-of-2-sep',
     link: null,
   },
   'daily_balance:2026-09-12': {
-    titleId: 'eur-23-vandaag',
-    bodyId: 'nog-12-dagen-tot-salaris-vaste-lasten-zijn-gedek',
+    titleId: 'eur-23-today',
+    bodyId: '12-days-to-payday-fixed-costs-are-covered',
     link: null,
   },
   'spending_pattern:koffie': {
-    titleId: 'koffie-buiten-de-deur-eur-38-deze-periode',
-    bodyId: '9-keer-mediaan-eur-4-20-grootste-lek',
+    titleId: 'coffee-out-eur-38-this-period',
+    bodyId: '9-times-median-eur-4-20-biggest-leak',
     link: null,
   },
   'provision_shortfall:apk': {
-    titleId: 'apk-onderhoud-over-24-dagen-niet-gedekt',
-    bodyId: 'eur-400-verwacht-eur-264-opzij',
+    titleId: 'mot-maintenance-in-24-days-not-covered',
+    bodyId: 'eur-400-expected-eur-264-set-aside',
     link: null,
   },
   'commitment_paid:ziggo-2026-09-10': {
-    titleId: 'ziggo-eur-52-betaald',
-    bodyId: 'zoals-verwacht-op-10-sep',
+    titleId: 'ziggo-eur-52-paid',
+    bodyId: 'as-expected-on-10-sep',
     link: null,
   },
   'bank_session_renewed:1': {
-    titleId: 'bankkoppeling-verlengd',
-    bodyId: 'verbonden-tot-12-mrt-2',
+    titleId: 'bank-connection-renewed',
+    bodyId: 'connected-until-12-mar-2',
     link: null,
   },
 };

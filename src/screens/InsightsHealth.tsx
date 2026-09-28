@@ -19,9 +19,9 @@ export function InsightsHealth() {
 
   return (
     <View testID="screen-insights-health" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('inzicht', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('gezondheid', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('health', lang)}</Txt>
         {cards.map((c) => (
           <HealthBlock key={c.label} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
         ))}

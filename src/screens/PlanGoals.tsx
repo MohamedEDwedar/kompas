@@ -29,11 +29,11 @@ export function PlanGoals() {
     <View testID="screen-plan-goals" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('spaardoelen', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('savings-goals', lang)}</Txt>
 
         {model.buffer && (
           <>
-            <SectionHeader title={model.buffer.label} link={{ label: t('bewerken', lang), onPress: () => openSheet('goal', demo || !model.buffer?.edit ? undefined : { edit: model.buffer.edit }) }} />
+            <SectionHeader title={model.buffer.label} link={{ label: t('edit', lang), onPress: () => openSheet('goal', demo || !model.buffer?.edit ? undefined : { edit: model.buffer.edit }) }} />
             {/* valueText and meta are already separately composed by the hook (buildGoals) — rendered
                 as-is, not recombined. */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -44,13 +44,13 @@ export function PlanGoals() {
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.buffer.note}</Txt>
             <View style={{ backgroundColor: color.sheet, borderRadius: radius.input, paddingHorizontal: 14, paddingVertical: 12, marginTop: 20 }}>
               <Txt style="meta" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>
-                {t('zet-een-periodieke-overboeking-in-de-abn-amro-ap', lang)}
+                {t('set-up-a-standing-order-in-the-abn-amro-app-on-t', lang)}
               </Txt>
             </View>
           </>
         )}
 
-        <SectionHeader title={t('na-buffer', lang)} />
+        <SectionHeader title={t('after-buffer', lang)} />
         <List card>
           {model.afterBuffer.map((g) => (
             <ListRow key={g.id} title={g.label} sub={g.sub} value={formatCents(g.valueCents, { whole: true })} chevron />

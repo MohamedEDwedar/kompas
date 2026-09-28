@@ -110,7 +110,7 @@ test('mail (demo): the prototype figures are counted from the demo sender rows',
   for (const lang of ['en', 'nl', 'ar'] as const) {
     const l = mailModel(lang, mailData(true, lang));
     expect([l.activeMeta, l.chips.active, l.chips.proposed, l.chips.blocked, l.more]).toEqual(
-      [t('12-actief', lang), t('actief-12', lang), t('voorgesteld-2', lang), t('geblokkeerd-1', lang), t('7-meer', lang)],
+      [t('12-active', lang), t('active-12', lang), t('proposed-2', lang), t('blocked-1', lang), t('7-more', lang)],
     );
   }
 });

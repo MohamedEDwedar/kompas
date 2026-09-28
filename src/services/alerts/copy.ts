@@ -58,11 +58,11 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'commitment_risk':
       return { title: c.commitmentAtRisk(str(p.label), lang), body: c.shortOn(c.weekdayOf(str(p.dueDate), 'nl'), eur(p.shortCents), lang), action: t('open', lang) };
     case 'payday_save':
-      return { title: t('salaris-verwacht-vandaag', lang), body: c.setAsideFor(eur(p.saveCents), str(p.goal), lang), action: t('open-abn-amro', lang) };
+      return { title: t('salary-expected-today', lang), body: c.setAsideFor(eur(p.saveCents), str(p.goal), lang), action: t('open-abn-amro', lang) };
     case 'savings_not_moved':
-      return { title: t('sparen-niet-gezien-deze-periode', lang), body: c.savingsExpectedAfter(eur(p.saveCents), str(p.goal), dayNl(p.since), lang), ...none };
+      return { title: t('savings-not-seen-this-period', lang), body: c.savingsExpectedAfter(eur(p.saveCents), str(p.goal), dayNl(p.since), lang), ...none };
     case 'income_missing':
-      return { title: t('salaris-nog-niet-ontvangen', lang), body: c.incomeExpectedOn(eur(p.expectedCents), num(p.expectedDay), lang), ...none };
+      return { title: t('salary-not-received-yet', lang), body: c.incomeExpectedOn(eur(p.expectedCents), num(p.expectedDay), lang), ...none };
     case 'pace_warn':
       return { title: c.aheadOfPace(str(p.label), lang), body: c.spentOf(eur(p.spentCents), eur(p.limitCents), lang), ...none };
     case 'over_budget':
@@ -76,11 +76,11 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'unusual_transaction':
       return { title: c.amountAt(str(p.label), eur(p.amountCents), lang), body: c.twiceYourMedian(eur(p.medianCents), lang), ...none };
     case 'large_transaction':
-      return { title: c.largeExpense(str(p.label), eur(p.amountCents), lang), body: t('geen-vaste-last-controleer-de-categorie', lang), ...none };
+      return { title: c.largeExpense(str(p.label), eur(p.amountCents), lang), body: t('not-a-fixed-cost-check-the-category', lang), ...none };
     case 'wish_decide':
-      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { whole: true }), !!p.fits, lang), action: t('beslissen', lang) };
+      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { whole: true }), !!p.fits, lang), action: t('decide', lang) };
     case 'weekly_review':
-      return { title: t('weekoverzicht-klaar', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
+      return { title: t('weekly-review-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
     case 'contract_expiring':
       return { title: c.contractEndsOn(str(p.kind), str(p.label), dayNl(p.endDate), lang), body: c.noticeUntilCompare(dayNl(p.deadline), lang), ...none };
     case 'liability_due':
@@ -88,30 +88,30 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'calendar_upcoming':
       return { title: c.upcomingNotCovered(str(p.label), num(p.days), lang), body: c.amountExpected(eur(p.amountCents), lang), ...none };
     case 'bank_session_expiring':
-      return { title: p.expired ? t('bankkoppeling-verlopen', lang) : c.bankExpiresIn(num(p.days), lang), body: t('vernieuw-je-toestemming-in-instellingen', lang), action: t('vernieuwen', lang) };
+      return { title: p.expired ? t('bank-connection-expired', lang) : c.bankExpiresIn(num(p.days), lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'receipt_needs_review':
-      return { title: c.receiptToCheck(str(p.merchant) || t('bon', 'nl'), lang), body: t('controleer-de-artikelen-en-het-totaal', lang), ...none };
+      return { title: c.receiptToCheck(str(p.merchant) || t('receipt', 'nl'), lang), body: t('check-the-items-and-the-total', lang), ...none };
     case 'receipt_source_failing':
-      return { title: c.sourceFailing(str(p.source), lang), body: t('drie-keer-mislukt-log-opnieuw-in-of-scan-de-bon', lang), ...none };
+      return { title: c.sourceFailing(str(p.source), lang), body: t('failed-three-times-log-in-again-or-scan-the-rece', lang), ...none };
     case 'cycle_summary':
       // Deferred item 3: the closed period's narration in this language once the model wrote it, else the totals.
       return { title: c.cycleClosed(dayNl(p.start), dayNl(p.end), lang), body: narrationIn(p, lang) ?? c.cycleTotals(eur(p.incomeCents), eur(p.spentCents), eur(p.savedCents), lang), ...none };
     case 'stale_data':
-      return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-de-app-om-je-transacties-op-te-halen', lang), ...none };
+      return { title: c.notUpdatedDays(num(p.days), lang), body: t('open-the-app-to-fetch-your-transactions', lang), ...none };
     case 'purchase_pending_stale':
-      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents), lang), body: t('betaald-met-cadeaukaart-of-contant-anders-verval', lang), ...none };
+      return { title: c.purchaseNotSeen(str(p.merchant), eur(p.cents), lang), body: t('paid-with-a-gift-card-or-cash-otherwise-the-purc', lang), ...none };
     case 'commitment_amount_changed':
-      return { title: c.amountChanged(str(p.label), eurShort(p.fromCents), eurShort(p.toCents), lang), body: t('nieuwe-factuur-via-e-mail-vaste-last-bijgewerkt', lang), ...none };
+      return { title: c.amountChanged(str(p.label), eurShort(p.fromCents), eurShort(p.toCents), lang), body: t('new-invoice-via-e-mail-fixed-cost-updated', lang), ...none };
     case 'refund_received':
       return { title: c.refundedAmount(str(p.merchant), eurExact(p.cents), lang), body: c.settledAgainst(dayNl(p.purchasedAt), lang), ...none };
     case 'mail_account_expired':
-      return { title: t('e-mailkoppeling-verlopen', lang), body: t('vernieuw-je-toestemming-in-instellingen', lang), action: t('vernieuwen', lang) };
+      return { title: t('e-mail-connection-expired', lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'task_urgent':
     case 'appointment_soon':
       return taskCopy(kind, p, lang);
     case 'paylater_question':
       // Answered in the Inbox row itself (Yes / No, useInbox's actions), so no notification action.
-      return { title: c.isPayLater(str(p.payee), lang), body: t('dan-komen-de-betalingen-onder-openstaand', lang), ...none };
+      return { title: c.isPayLater(str(p.payee), lang), body: t('if-so-its-payments-go-under-outstanding', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: tr(kind, lang), body: '', ...none };

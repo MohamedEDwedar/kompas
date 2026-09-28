@@ -21,7 +21,7 @@ import { log } from '@/lib/log';
 // reminder) and Open e-mail (hidden without a mail link). A "Klopt dit?" item asks Ja / Nee first: Nee dismisses it,
 // Ja clears the flag and the normal buttons show. The demo (no props, `?sheet=sh-task`) shows the demo appointment
 // and writes nothing.
-const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'klopt-dit', changed: 'gewijzigd', cancelled: 'geannuleerd' };
+const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' };
 const demoTask = (lang: Lang) => taskView(DEMO_TASKS.open[1], amsterdamDay(demoClock()), lang);
 
 export function Task({ task: given }: { task?: TaskView }) {
@@ -43,7 +43,7 @@ export function Task({ task: given }: { task?: TaskView }) {
       await action.mutateAsync({ id: task.id, ...a });
     } catch (e) {
       log.error('tasks.action failed', String(e));
-      showToast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      showToast(t('couldn-t-save-try-again', lang));
     }
   }
   function openMail() {
@@ -56,13 +56,13 @@ export function Task({ task: given }: { task?: TaskView }) {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {asking ? (
           <>
-            <View style={{ flex: 1 }}><Button label={t('ja', lang)} variant="primary" onPress={() => { void run({ answer: true }); }} /></View>
-            <View style={{ flex: 1 }}><Button label={t('nee', lang)} variant="secondary" onPress={() => { void run({ answer: false }); }} /></View>
+            <View style={{ flex: 1 }}><Button label={t('yes', lang)} variant="primary" onPress={() => { void run({ answer: true }); }} /></View>
+            <View style={{ flex: 1 }}><Button label={t('no', lang)} variant="secondary" onPress={() => { void run({ answer: false }); }} /></View>
           </>
         ) : (
           <>
-            <View style={{ flex: 1 }}><Button label={t('gedaan', lang)} variant="primary" onPress={() => { void run({ close: 'done' }); }} /></View>
-            <View style={{ flex: 1 }}><Button label={t('niet-relevant', lang)} variant="secondary" onPress={() => { void run({ close: 'dismissed' }); }} /></View>
+            <View style={{ flex: 1 }}><Button label={t('done-2', lang)} variant="primary" onPress={() => { void run({ close: 'done' }); }} /></View>
+            <View style={{ flex: 1 }}><Button label={t('not-relevant', lang)} variant="secondary" onPress={() => { void run({ close: 'dismissed' }); }} /></View>
           </>
         )}
       </View>
@@ -83,13 +83,13 @@ export function Task({ task: given }: { task?: TaskView }) {
       )}
       {/* `.list`: a rule hairline between the rows (5b-extra-sheets.html Sheet/Task). */}
       <View style={{ marginTop: 12 }}><List>
-        {kv('soort', t(task.kind === 'appointment' ? 'afspraak' : 'actie', lang))}
-        {kv('wanneer', task.when)}
-        {kv('uiterlijk', task.due)}
-        {kv('locatie', task.place)}
-        {kv('van', task.from)}
+        {kv('kind', t(task.kind === 'appointment' ? 'appointment' : 'action', lang))}
+        {kv('when', task.when)}
+        {kv('due', task.due)}
+        {kv('location', task.place)}
+        {kv('from', task.from)}
       </List></View>
-      {asking && <Txt style="section" textStyle={{ marginTop: 16 }}>{t('klopt-dit', lang)}</Txt>}
+      {asking && <Txt style="section" textStyle={{ marginTop: 16 }}>{t('is-this-right', lang)}</Txt>}
     </>
   );
 }

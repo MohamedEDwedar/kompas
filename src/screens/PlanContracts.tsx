@@ -62,7 +62,7 @@ export function PlanContracts() {
     <View testID="screen-plan-contracts" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('contracten', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('contracts', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
         <View style={{ marginTop: 16 }}>
           <List card>
@@ -71,7 +71,7 @@ export function PlanContracts() {
             ))}
           </List>
         </View>
-        <Button label={t('contract-toevoegen', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => openSheet('contract')} />
+        <Button label={t('add-contract', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => openSheet('contract')} />
       </ScrollView>
     </View>
   );

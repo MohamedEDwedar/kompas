@@ -63,7 +63,7 @@ export function useTransaction(idOrHash: string | number) {
       return {
         ...row,
         initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
-        accountRoleLabel: t(raw.accountRole === 'savings' ? 'spaarrekening' : 'betaalrekening', lang),
+        accountRoleLabel: t(raw.accountRole === 'savings' ? 'savings-account' : 'current-account', lang),
         accountIbanMasked: raw.accountIbanMasked,
         counterpartyName: raw.counterpartyName,
         counterpartyIban: raw.counterpartyIban,

@@ -30,10 +30,10 @@ export function formatReview(f: ReviewFigures, week: { weekStart: string; weekEn
   const whole = (c: number) => formatCents(c, { whole: true });
   return {
     rangeLabel: weekRange(String(Number(week.weekStart.slice(8, 10))), formatDay(week.weekEnd, 'nl'), lang),
-    variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variabel', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
+    variable: { spentCents: f.variableThisWeekCents, limitCents: f.weeklyShareCents, label: t('variable', lang), amountLabel: ofAmount(whole(f.variableThisWeekCents), whole(f.weeklyShareCents), lang) },
     top3Label: f.top3.length ? topMerchants(f.top3.map((r) => ({ name: r.name, amount: whole(r.cents) })), lang) : '',
     upcoming: f.upcoming.map((u) => ({ label: labelOnDay(u.label, formatDay(u.date, 'nl'), lang), cents: u.amountCents })),
-    balanceAfter: f.balanceAfterCents == null ? null : { label: t('saldo-daarna', lang), cents: f.balanceAfterCents },
+    balanceAfter: f.balanceAfterCents == null ? null : { label: t('balance-after', lang), cents: f.balanceAfterCents },
     narration: null,
     cleanup: f.cleanup.map((c) => ({ label: CLEANUP_LABEL[c.kind](c.count, lang), link: c.link })),
   };
@@ -66,13 +66,13 @@ function demoReview(lang: Lang): ReviewModel {
     variable: {
       spentCents,
       limitCents,
-      label: t('variabel', lang),
+      label: t('variable', lang),
       amountLabel: ofAmount(formatCents(spentCents, { whole: true }), formatCents(limitCents, { whole: true }), lang),
     },
     top3Label: t('top-3-albert-heijn-eur-67-thuisbezorgd-eur-31-co', lang),
     upcoming: [{ label: t('odido-15-sep', lang), cents: odidoCents }],
-    balanceAfter: { label: t('saldo-daarna', lang), cents: balanceAfterCents },
-    narration: t('uit-eten-eur-96-eur-41-en-n-kledingaankoop-verkl', lang),
+    balanceAfter: { label: t('balance-after', lang), cents: balanceAfterCents },
+    narration: t('eating-out-eur-96-eur-41-and-one-clothing-purcha', lang),
     cleanup: [
       { label: uncategorised(4, lang), link: '/transactions?review=1' },
       { label: receiptsToCheck(1, lang), link: '/scan/review/1' },

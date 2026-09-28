@@ -51,8 +51,8 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
       {/* flex:1 goes on the wrapper, not Button's own style: Button wraps its content in a column-direction
           Press, so flex:1 passed straight to it resolves against that wrong axis and collapses its height
           (Dialog.tsx's action row already avoids this the same way). */}
-      <View style={{ flex: 1 }}><Button label={t('zet-op-wensenlijst', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('geparkeerd-tot-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t('sluiten', lang)} variant="secondary" onPress={closeSheet} /></View>
+      <View style={{ flex: 1 }}><Button label={t('add-to-wishlist', lang)} variant="primary" onPress={() => { if (demo) { closeSheet(); showToast(t('parked-until-20-sep', lang)); } else openSheet('wish', { amountText: text, categoryKey: catKey, ...(label && { label }) }); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t('close', lang)} variant="secondary" onPress={closeSheet} /></View>
     </View>,
   );
 
@@ -68,14 +68,14 @@ export function Check({ categoryKey, amountText: amountTextProp, label }: { cate
 
   return (
     <>
-      <Txt style="title">{t('kan-ik-dit-betalen', lang)}</Txt>
+      <Txt style="title">{t('can-i-afford-this', lang)}</Txt>
       {/* A shared product title is the owner's own data, shown as it came. */}
       {!!label && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{label}</Txt>}
       <View style={{ marginTop: 16 }}>
         <AmountInput valueCents={amountCents} onChange={(cents, typed) => { setAmountCents(cents); setText(typed); }} initialText={amountText} />
       </View>
       <SelectField
-        label={t('categorie-optioneel', lang)}
+        label={t('category-optional', lang)}
         valueLabel={catKey && catLabel ? tr(catLabel, lang) : '—'}
         onPress={() => openSheet('category-pick', {
           selectedKey: catKey,

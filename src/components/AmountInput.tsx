@@ -50,7 +50,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         {...focusProps}
         placeholder="0,00"
         placeholderTextColor={color['ink-3']}
-        accessibilityLabel={label ?? t('bedrag', lang)}
+        accessibilityLabel={label ?? t('amount', lang)}
         testID={testID && `${testID}-input`}
         style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 28, lineHeight: 32, fontFamily: fontFamily(lang, '600', 'display', true), color: color.ink, fontVariant: ['tabular-nums'], writingDirection: 'ltr', textAlign: 'left' }]}
       />

@@ -43,14 +43,14 @@ export function ReceiptDetail({ id }: { id: string }) {
   const del = useDeleteReceipt();
   async function onDelete() {
     closeDialog();
-    if (demo) return showToast(t('bon-verwijderd', lang));
+    if (demo) return showToast(t('receipt-deleted', lang));
     try {
       await del.mutateAsync(receipt!.id);
       router.back();
-      toast(t('bon-verwijderd', lang));
+      toast(t('receipt-deleted', lang));
     } catch (e) {
       log.error('receipt.delete failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
   const { data: receipt } = useReceipt(Number(id));
@@ -60,7 +60,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
   // the body says what happened with one button — the same not-found state as PlanFixedDetail.
   if (receipt === null) {
-    return <NotFound testID="screen-receipt-detail" back={{ label: t('terug', lang), onPress: () => router.back() }} icon="receipt" text={t('deze-bon-is-niet-gevonden', lang)} action={{ label: t('naar-transacties', lang), onPress: () => router.replace('/transactions') }} />;
+    return <NotFound testID="screen-receipt-detail" back={{ label: t('back', lang), onPress: () => router.back() }} icon="receipt" text={t('this-receipt-was-not-found', lang)} action={{ label: t('to-transactions', lang), onPress: () => router.replace('/transactions') }} />;
   }
 
   const visible = receipt.items.slice(0, VISIBLE_ROWS);
@@ -70,8 +70,8 @@ export function ReceiptDetail({ id }: { id: string }) {
   return (
     <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('terug', lang), onPress: () => router.back() }}
-        right={<Button label={t('bewerken', lang)} variant="text" onPress={() => router.push(`/scan/review/${receipt.id}`)} />}
+        back={{ label: t('back', lang), onPress: () => router.back() }}
+        right={<Button label={t('edit', lang)} variant="text" onPress={() => router.push(`/scan/review/${receipt.id}`)} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
@@ -92,7 +92,7 @@ export function ReceiptDetail({ id }: { id: string }) {
 
         {tx && (
           <>
-            <SectionHeader title={t('transactie', lang)} />
+            <SectionHeader title={t('transaction', lang)} />
             <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}>
               <ListRow
                 title={tx.name}
@@ -105,7 +105,7 @@ export function ReceiptDetail({ id }: { id: string }) {
           </>
         )}
 
-        <SectionHeader title={t('artikelen', lang)} />
+        <SectionHeader title={t('items', lang)} />
         <List card>
           {visible.map((item) => (
             <ReceiptItemRow
@@ -122,17 +122,17 @@ export function ReceiptDetail({ id }: { id: string }) {
         </List>
 
         <Button
-          label={t('verwijder-bon', lang)}
+          label={t('delete-receipt', lang)}
           variant="text"
           color={color.over}
           padding={0}
           style={{ marginTop: 32, alignSelf: 'flex-start' }}
           onPress={() => openDialog('delete-receipt', {
-            title: t('bon-verwijderen', lang),
+            title: t('delete-receipt-2', lang),
             body: itemsDisappear(productCount, lang),
             actions: [
-              { label: t('annuleren', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-              { label: t('verwijderen', lang), variant: 'danger', onPress: () => { void onDelete(); } },
+              { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+              { label: t('delete', lang), variant: 'danger', onPress: () => { void onDelete(); } },
             ],
           })}
         />

@@ -7,9 +7,9 @@ import ar from '@i18n/ar.json';
 const { toConfirm } = compose;
 
 test('t returns the language text by id', () => {
-  expect(t('vandaag', 'en')).toBe('Today');
-  expect(t('vandaag', 'nl')).toBe('Vandaag');
-  expect(t('vandaag', 'ar')).not.toBe('Vandaag');
+  expect(t('today', 'en')).toBe('Today');
+  expect(t('today', 'nl')).toBe('Vandaag');
+  expect(t('today', 'ar')).not.toBe('Vandaag');
 });
 test('t falls back to Dutch, then to the id', () => {
   expect(t('no-such-id', 'en')).toBe('no-such-id');

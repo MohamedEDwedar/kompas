@@ -18,8 +18,8 @@ import { tasksDone } from '@/i18n/compose';
 // prototype/parts/4b-extra-screens.html Screen/Todo and Screen/Todo-Empty (spec 2026-09-27 §5). The open items in
 // groups (useTasks: Amsterdam days, undated by urgency), then "Gedaan (n)" collapsed until its link is tapped. A row
 // opens Sheet/Task. Empty: one line, and while the mail check is off the button to Settings → AI.
-const GROUP_TITLE: Record<TaskGroupKey, string> = { today: 'vandaag-urgent', week: 'deze-week', later: 'later', nodate: 'zonder-datum' };
-const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'klopt-dit', changed: 'gewijzigd', cancelled: 'geannuleerd' };
+const GROUP_TITLE: Record<TaskGroupKey, string> = { today: 'today-urgent', week: 'this-week', later: 'later', nodate: 'no-date' };
+const CHIP_LABEL: Record<TaskChip, string> = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' };
 // Plain chips (`.chip.sm`): the status colours mean budget status only (AGENTS.md §3), so Urgent is not `tight`.
 const chipsOf = (v: TaskView, lang: Lang) => v.chips.map((c) => ({ label: t(CHIP_LABEL[c], lang) }));
 
@@ -40,15 +40,15 @@ export function Todo() {
 
   return (
     <View testID={state === 'empty' ? 'screen-todo-empty' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('te-doen', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('to-do', lang)}</Txt>
         {empty && (
           <EmptyState
             icon="todo"
-            text={t('nog-niets-te-doen', lang)}
+            text={t('nothing-to-do-yet', lang)}
             screen
-            action={triage.enabled ? undefined : { label: t('e-mailcontrole-aanzetten', lang), onPress: () => router.push('/settings/ai') }}
+            action={triage.enabled ? undefined : { label: t('turn-on-mail-check', lang), onPress: () => router.push('/settings/ai') }}
           />
         )}
         {groups.map((g, i) => (
@@ -67,7 +67,7 @@ export function Todo() {
             <SectionHeader
               title={tasksDone(done.length, lang)}
               marginTop={groups.length === 0 && !empty ? 20 : undefined}
-              link={{ label: t(doneOpen ? 'verbergen' : 'tonen', lang), onPress: () => setDoneOpen((o) => !o) }}
+              link={{ label: t(doneOpen ? 'hide' : 'show', lang), onPress: () => setDoneOpen((o) => !o) }}
             />
             {doneOpen && (
               <List card>

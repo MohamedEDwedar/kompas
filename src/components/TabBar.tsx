@@ -12,10 +12,10 @@ import { color as palette } from '@theme';
 import { t } from '@/i18n';
 
 const TABS = {
-  index: { icon: 'sun', labelId: 'vandaag' },
-  transactions: { icon: 'tx', labelId: 'transacties' },
+  index: { icon: 'sun', labelId: 'today' },
+  transactions: { icon: 'tx', labelId: 'transactions' },
   plan: { icon: 'plan', labelId: 'plan' },
-  insights: { icon: 'insight', labelId: 'inzicht' },
+  insights: { icon: 'insight', labelId: 'insights' },
 } satisfies Record<string, { icon: IconName; labelId: string }>;
 
 // The hidden (tabs) routes: pushed screens that keep the bar mounted but have no button of their own.
@@ -75,7 +75,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
               <Press
                 onPress={onPress}
                 accessibilityRole="button"
-                accessibilityLabel={t('scan-bon')}
+                accessibilityLabel={t('scan-receipt')}
                 style={{
                   width: size.fab,
                   height: size.fab,

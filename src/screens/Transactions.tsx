@@ -98,8 +98,8 @@ export function Transactions() {
   const isEmptyDataset = state === 'empty' || (rows?.length === 0 && !query);
 
   return (
-    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transacties', lang)} onEndReached={more}>
-      <SearchField value={query} onChange={setQuery} placeholder={t('zoek-winkel-of-omschrijving', lang)} />
+    <TabScreen testID={state ? `screen-transactions-${state}` : 'screen-transactions'} title={t('transactions', lang)} onEndReached={more}>
+      <SearchField value={query} onChange={setQuery} placeholder={t('search-shop-or-description', lang)} />
       {!isEmptyDataset && (
         <ScrollView
           horizontal
@@ -110,13 +110,13 @@ export function Transactions() {
           // day-head (and the whole list below it) sits 4px too high.
           contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 4, gap: 8 }}
         >
-          <Chip variant="filter" iconEnd="chev-d" label={t('deze-periode', lang)} />
-          <Chip variant="filter" iconEnd="chev-d" label={t('categorie', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('this-period', lang)} />
+          <Chip variant="filter" iconEnd="chev-d" label={t('category', lang)} />
           <Chip
             variant="filter"
             iconEnd="chev-d"
             pressed={!!account}
-            label={account ? account.short : t('rekening', lang)}
+            label={account ? account.short : t('account', lang)}
             onPress={accounts.length ? () => setAccountIdx((i) => (i + 1 < accounts.length ? i + 1 : -1)) : undefined}
           />
           <Chip variant="filter" pressed={reviewOnly} label={tabBadge('Te controleren', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
@@ -126,12 +126,12 @@ export function Transactions() {
       {isEmptyDataset ? (
         <EmptyState
           icon="tx"
-          text={t('nog-geen-transacties', lang)}
-          action={{ label: t('importeer-camt', lang), onPress: () => router.push('/settings/import') }}
+          text={t('no-transactions-yet', lang)}
+          action={{ label: t('import-camt', lang), onPress: () => router.push('/settings/import') }}
           screen
         />
       ) : rows === undefined ? null : allGroups.length === 0 ? (
-        <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('wis-zoekopdracht', lang), onPress: () => setQuery('') }} />
+        <EmptyState icon="search" text={nothingFoundFor(query, lang)} action={{ label: t('clear-search', lang), onPress: () => setQuery('') }} />
       ) : (
         <>
         {period && (

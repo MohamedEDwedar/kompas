@@ -4,6 +4,7 @@ import { listCandidates, type CandidateRaw, type CandidateModel } from '@/data/r
 import { listSenders, type SenderRaw } from '@/data/repos/senders';
 import { getHubCounts } from '@/data/repos/plan';
 import { t } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { confirmAllHighConfidence, seenTimes } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
@@ -17,7 +18,7 @@ function initialsOf(name: string): string {
 
 // Lowercase, mid-sentence forms (7-js.html:29-34's CANDIDATES `c` field / candidateCard()'s
 // `${c.c} · ${c.seen}` — task-5-fix2.md fix #4), not the capitalised Segmented-button ids.
-const CADENCE_ID: Record<CandidateRaw['cadence'], string> = { monthly: 'maandelijks-2', quarterly: 'per-kwartaal-2', yearly: 'jaarlijks-2' };
+const CADENCE_ID: Record<CandidateRaw['cadence'], string> = { monthly: 'monthly-2', quarterly: 'quarterly-2', yearly: 'yearly-2' };
 
 // Shared with usePlan.ts (the hub's own 3-row preview), same reuse convention as useTransactions.ts's
 // mapTxRow shared with useToday.ts.
@@ -27,7 +28,7 @@ export function mapCandidate(raw: CandidateRaw, now: Date, lang: Lang): Candidat
     name: raw.name,
     initials: initialsOf(raw.name),
     categoryKey: raw.categoryKey,
-    categoryLabel: t(raw.categoryKey, lang),
+    categoryLabel: t(labelIdOf(raw.categoryKey), lang),
     amountCents: raw.amountCents,
     cadence: raw.cadence,
     cadenceLabel: t(CADENCE_ID[raw.cadence], lang),
@@ -84,11 +85,11 @@ export function buildConfirmQueue(i: ConfirmQueueInput): ConfirmQueueModel {
   // demo it's composed from the real high-confidence count, empty when there isn't one yet (task-5-
   // fix3.md item 4 — no real candidate-detection table until Phase 2, so this is 0 today).
   const sureCount = i.candidates.filter((c) => c.sure).length;
-  const confirmAllLabel = i.demo ? t('bevestig-alles-met-hoge-zekerheid-9', i.lang) : sureCount ? confirmAllHighConfidence(sureCount, i.lang) : '';
+  const confirmAllLabel = i.demo ? t('confirm-all-with-high-confidence-9', i.lang) : sureCount ? confirmAllHighConfidence(sureCount, i.lang) : '';
   return {
     filters: [
-      { key: 'fixed', label: t('vaste-lasten', i.lang), n: i.filterCounts.fixed },
-      { key: 'income', label: t('inkomen', i.lang), n: i.filterCounts.income },
+      { key: 'fixed', label: t('fixed-costs', i.lang), n: i.filterCounts.fixed },
+      { key: 'income', label: t('income', i.lang), n: i.filterCounts.income },
     ],
     confirmAllLabel,
     rows,

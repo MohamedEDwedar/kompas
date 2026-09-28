@@ -32,8 +32,8 @@ export const notifications: NotificationsAdapter = {
     if (Platform.OS !== 'android') return;
     const lang = useSession.getState().lang;
     await Notifications.setNotificationChannelAsync('kompas-info', { name: t('kompas', lang), importance: Notifications.AndroidImportance.DEFAULT });
-    await Notifications.setNotificationChannelAsync('kompas-warn', { name: t('kompas-aandacht', lang), importance: Notifications.AndroidImportance.HIGH });
-    await Notifications.setNotificationChannelAsync('kompas-critical', { name: t('kompas-dringend', lang), importance: Notifications.AndroidImportance.MAX, bypassDnd: true });
+    await Notifications.setNotificationChannelAsync('kompas-warn', { name: t('kompas-attention', lang), importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync('kompas-critical', { name: t('kompas-urgent', lang), importance: Notifications.AndroidImportance.MAX, bypassDnd: true });
   },
   async cancelAllKompas() {
     const all = await Notifications.getAllScheduledNotificationsAsync();

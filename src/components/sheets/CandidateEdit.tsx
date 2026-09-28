@@ -21,7 +21,7 @@ import { useConfirmCandidate, useDismissCandidate } from '@/hooks/usePlanWrites'
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 
-const CADENCE_OPTIONS = ['maandelijks', 'per-kwartaal', 'jaarlijks'] as const;
+const CADENCE_OPTIONS = ['monthly', 'quarterly', 'yearly'] as const;
 const CADENCE_INDEX: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 0, quarterly: 1, yearly: 2 };
 const CADENCES = ['monthly', 'quarterly', 'yearly'] as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -83,14 +83,14 @@ export function CandidateEdit({
       toastPlain(t(done, lang));
     } catch (e) {
       log.error('plan.candidate save failed', String(e));
-      toastPlain(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toastPlain(t('couldn-t-save-try-again', lang));
     }
   }
   async function onConfirm() {
-    if (!real) { closeSheet(); return showToast(t('bevestigd', lang)); }
+    if (!real) { closeSheet(); return showToast(t('confirmed', lang)); }
     const parsedDay = parseInt(day, 10);
     const patch = { label: name.trim() || initialName, amountCents: amountCents ?? initialAmountCents, cadence: CADENCES[frequency], day: Number.isFinite(parsedDay) && parsedDay >= 1 && parsedDay <= 31 ? parsedDay : initialDay, ...(categoryId != null && { categoryId }) };
-    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'opgeslagen' : 'bevestigd');
+    await run(confirmMut.mutateAsync({ kind: kind!, id: id!, patch }), confirmed ? 'saved' : 'confirmed');
   }
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
@@ -106,35 +106,35 @@ export function CandidateEdit({
   }
   async function onDismiss() {
     if (!real) return closeSheet();
-    await run(dismissMut.mutateAsync({ kind: kind!, id: id! }), 'genegeerd');
+    await run(dismissMut.mutateAsync({ kind: kind!, id: id! }), 'dismissed');
   }
 
   useSheetSticky(
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'opslaan' : 'bevestigen', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
-      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'annuleren' : 'negeren', lang)} variant="secondary" onPress={real && confirmed ? closeSheet : () => { void onDismiss(); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'save' : 'confirm', lang)} variant="primary" onPress={() => { void onConfirm(); }} /></View>
+      <View style={{ flex: 1 }}><Button label={t(real && confirmed ? 'cancel' : 'dismiss', lang)} variant="secondary" onPress={real && confirmed ? closeSheet : () => { void onDismiss(); }} /></View>
     </View>,
   );
 
   return (
     <>
       <Txt style="title">{name}</Txt>
-      <TextField label={t('naam', lang)} value={name} onChangeText={setName} />
+      <TextField label={t('name', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('bedrag', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>
         <AmountInput valueCents={amountCents} onChange={setAmountCents} />
       </View>
-      <FieldShell label={t('frequentie', lang)}>
+      <FieldShell label={t('frequency', lang)}>
         <Segmented options={CADENCE_OPTIONS.map((id) => t(id, lang))} value={frequency} onChange={setFrequency} />
       </FieldShell>
-      <TextField label={t('dag', lang)} value={day} onChangeText={setDay} />
-      <FieldShell label={t('categorie', lang)}>
+      <TextField label={t('day', lang)} value={day} onChangeText={setDay} />
+      <FieldShell label={t('category', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Chip label={tr(categoryLabel, lang)} />
-          <Button label={t('wijzig', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
+          <Button label={t('change', lang)} variant="text" style={{ height: 28 }} onPress={pickCategory} />
         </View>
       </FieldShell>
-      <SectionHeader title={t('gezien', lang)} marginTop={24} />
+      <SectionHeader title={t('seen', lang)} marginTop={24} />
       {/* 5-sheets.html:74-78: a bare `.list.t-meta` (no card, default `.kv{min-height:32px}`), unlike
           the income-sources "Gezien" card SeenList.tsx models — see that file's header comment. */}
       <List>

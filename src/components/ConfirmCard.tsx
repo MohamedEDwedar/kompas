@@ -94,11 +94,11 @@ export function ConfirmCard({ c, onConfirm, onDismiss, onEdit, gone }: {
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, paddingInlineStart: 52, flexWrap: 'wrap' }}>
         <Chip label={c.categoryLabel} variant="category" categoryKey={c.categoryKey} sm />
-        {c.sure && <Chip label={t('hoge-zekerheid', lang)} variant="status" status="fine" sm />}
+        {c.sure && <Chip label={t('high-confidence', lang)} variant="status" status="fine" sm />}
       </View>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, alignItems: 'center' }}>
-        <Button label={t('bevestigen', lang)} variant="primary" small onPress={onConfirm} />
-        <Button label={t('negeren', lang)} variant="text" small onPress={onDismiss} />
+        <Button label={t('confirm', lang)} variant="primary" small onPress={onConfirm} />
+        <Button label={t('dismiss', lang)} variant="text" small onPress={onDismiss} />
       </View>
     </Animated.View>
   );

@@ -61,7 +61,7 @@ function toRow(r: ProposalRow, lang: Lang, demo: boolean): ProposalTableRow {
     // prototype/parts/3-scan-plan.html's Boodschappen row carries a second line ("waarvan snacks/drank
     // € 71") no other row has — a demo-literal figure (id waarvan-snacks-drank-eur-71), same tradeoff as
     // useBudgets.ts's own literal total (ruling 0), not derived from any receipt-item data that exists yet.
-    sub: demo && r.key === 'boodschappen' ? t('waarvan-snacks-drank-eur-71', lang) : undefined,
+    sub: demo && r.key === 'boodschappen' ? t('of-which-snacks-drink-eur-71', lang) : undefined,
   };
 }
 
@@ -73,7 +73,7 @@ export function buildProposal(i: ProposalInput): ProposalModel {
   });
   const { rows, totalCurrent, totalProposed } = propose(budgets);
   return {
-    narration: i.demo ? t('je-variabele-uitgaven-liggen-eur-120-boven-je-li', i.lang) : null,
+    narration: i.demo ? t('your-variable-spending-is-eur-120-above-your-lim', i.lang) : null,
     rows: rows.map((r) => toRow(r, i.lang, i.demo)),
     totalCurrent: formatCents(totalCurrent, { whole: true }),
     totalProposed: formatCents(totalProposed, { whole: true }),

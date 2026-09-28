@@ -32,8 +32,8 @@ export function SenderCard({ name, initials, avatarKey, meta, onAdd, onBlock }: 
           own meta line, needed here too since this card's own longer Dutch meta line wraps to 2 lines. */}
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, paddingInlineStart: 52, lineHeight: 24 }}>{tr(meta, lang)}</Txt>
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, alignItems: 'center' }}>
-        <Button label={t('toevoegen', lang)} variant="primary" small onPress={onAdd} />
-        <Button label={t('blokkeren', lang)} variant="text" small onPress={onBlock} />
+        <Button label={t('add', lang)} variant="primary" small onPress={onAdd} />
+        <Button label={t('block', lang)} variant="text" small onPress={onBlock} />
       </View>
     </View>
   );

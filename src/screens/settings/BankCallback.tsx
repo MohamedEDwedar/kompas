@@ -21,7 +21,7 @@ export function BankCallback({ code, state, error }: { code?: string; state?: st
     const q = [['code', code], ['state', state], ['error', error]].filter(([, v]) => v != null).map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join('&');
     complete(`kompas://bank/callback?${q}`)
       .then((r) => showToast(bankLinked(r.aspspName, r.accounts, lang)))
-      .catch((e) => { log.error('bank.connect failed', String(e)); showToast(t('koppelen-mislukt-probeer-het-opnieuw', lang)); })
+      .catch((e) => { log.error('bank.connect failed', String(e)); showToast(t('connecting-failed-try-again', lang)); })
       .finally(() => router.replace('/settings/banks'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <View testID="screen-bank-callback" style={{ flex: 1, backgroundColor: color.paper }} />;

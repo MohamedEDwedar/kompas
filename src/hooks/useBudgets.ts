@@ -56,7 +56,7 @@ export function buildBudgets(i: BudgetsInput): BudgetsModel {
   // demo budgets' limitCents (€ 1.020). A real cycle sums its own budgets' limitCents instead (task-5-
   // fix2.md ruling W4).
   const total = i.demo
-    ? t('eur-1-120-per-periode-24-aug-23-sep', i.lang)
+    ? t('eur-1-120-per-period-24-aug-23-sep', i.lang)
     : perPeriodRange(
         formatCents(i.budgets.reduce((a, b) => a + b.limitCents, 0), { whole: true }),
         formatDay(i.cycle.start, 'nl'),

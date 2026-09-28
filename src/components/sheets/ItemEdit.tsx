@@ -18,12 +18,12 @@ import { useSaveItem } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
 
 // The subcategory chip row's ids, in prototype/parts/5b-extra-sheets.html:36 order.
-const SUBCATEGORIES = ['fruit', 'groente', 'zuivel-eieren', 'vlees-vis', 'brood', 'snacks-zoet', 'dranken', 'kant-en-klaar-2', 'huishouden-2'] as const;
+const SUBCATEGORIES = ['fruit', 'vegetables', 'dairy-eggs', 'meat-fish', 'bread', 'snacks-sweets', 'drinks', 'ready-made-2', 'household-2'] as const;
 type SubcategoryKey = (typeof SUBCATEGORIES)[number];
 // Each chip's stored subcategory (src/data/seed/subcategories.ts, Groceries).
 const SUBCATEGORY_NAME: Record<SubcategoryKey, string> = {
-  fruit: 'Fruit', groente: 'Groente', 'zuivel-eieren': 'Zuivel & eieren', 'vlees-vis': 'Vlees & vis', brood: 'Brood',
-  'snacks-zoet': 'Snacks & zoet', dranken: 'Frisdrank & koffie', 'kant-en-klaar-2': 'Kant-en-klaar', 'huishouden-2': 'Huishouden',
+  fruit: 'Fruit', vegetables: 'Groente', 'dairy-eggs': 'Zuivel & eieren', 'meat-fish': 'Vlees & vis', bread: 'Brood',
+  'snacks-sweets': 'Snacks & zoet', drinks: 'Frisdrank & koffie', 'ready-made-2': 'Kant-en-klaar', 'household-2': 'Huishouden',
 };
 const keyOfSubcategory = (name: string | null | undefined) => (Object.keys(SUBCATEGORY_NAME) as SubcategoryKey[]).find((k) => SUBCATEGORY_NAME[k] === name) ?? null;
 
@@ -57,10 +57,10 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
   const real = !demo && itemId != null;
   const { data: ctx } = useItemEditContext(real ? itemId : undefined);
   const save = useSaveItem();
-  const [name, setName] = useState(initialName ?? (demo ? t('kipfilet-600g', lang) : ''));
+  const [name, setName] = useState(initialName ?? (demo ? t('chicken-fillet-600g', lang) : ''));
   const [priceCents, setPriceCents] = useState<number | null>(initialPriceCents ?? (demo ? 649 : null));
   const [productText, setProductText] = useState(product ?? (demo ? 'kipfilet' : ''));
-  const [picked, setSub] = useState<SubcategoryKey | null>(subcategoryKey ?? (demo ? 'vlees-vis' : null));
+  const [picked, setSub] = useState<SubcategoryKey | null>(subcategoryKey ?? (demo ? 'meat-fish' : null));
   // A stored line starts on its own subcategory once the context has loaded.
   const storedSub = keyOfSubcategory(ctx?.subcategory);
   const sub = picked ?? storedSub;
@@ -68,27 +68,27 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
 
   async function onSave() {
     closeSheet();
-    if (!real) return showToast(t('artikel-opgeslagen', lang));
+    if (!real) return showToast(t('item-saved', lang));
     const canonical = productText.trim();
     const changed = canonical !== (product ?? '') || sub !== storedSub;
     const correction = changed && canonical && sub ? { product: { canonical, subcategory: SUBCATEGORY_NAME[sub] } } : {};
     try {
       await save.mutateAsync({ id: itemId!, name: name.trim(), lineTotalCents: priceCents ?? 0, ...correction });
-      toast(t('artikel-opgeslagen', lang));
+      toast(t('item-saved', lang));
     } catch (e) {
       log.error('receipt.item save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
-      <Txt style="title">{t('artikel-bewerken', lang)}</Txt>
-      <TextField label={t('naam-op-de-bon', lang)} value={name} onChangeText={setName} />
+      <Txt style="title">{t('edit-item', lang)}</Txt>
+      <TextField label={t('name-on-the-receipt', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('prijs', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('price', lang)}</Txt>
         <AmountInput valueCents={priceCents} onChange={setPriceCents} />
       </View>
       <FieldShell label={t('product', lang)}>
@@ -103,7 +103,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
           {shownAliases != null && <Chip label={aliases(shownAliases, lang)} sm />}
         </View>
       </FieldShell>
-      <FieldShell label={t('subcategorie', lang)}>
+      <FieldShell label={t('subcategory', lang)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {SUBCATEGORIES.map((key) => (
             <Chip key={key} label={t(key, lang)} variant="filter" pressed={sub === key} onPress={() => setSub(key)} />
@@ -112,7 +112,7 @@ export function ItemEdit({ name: initialName, priceCents: initialPriceCents, pro
       </FieldShell>
       {(demo || (real && ctx && ctx.sameName > 0)) && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {demo ? t('wordt-ook-toegepast-op-3-eerdere-artikelen-met-d', lang) : alsoAppliedToEarlier(ctx!.sameName, lang)}
+          {demo ? t('also-applied-to-3-earlier-items-with-the-same-na', lang) : alsoAppliedToEarlier(ctx!.sameName, lang)}
         </Txt>
       )}
     </>

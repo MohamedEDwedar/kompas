@@ -20,6 +20,7 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useInsights } from '@/hooks/useInsights';
 import { t, tr } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { cycleRange, deltaVsLastPeriod, pctOfVariable } from '@/i18n/compose';
 import { rawDayMonth } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
@@ -38,10 +39,10 @@ export function Insights() {
   // Outside demo the basket line and the narration are prototype literals with no real source yet
   // (Phase 4 analytics, the AI phase), and an empty leaks/health section would be a bare card: each
   // shows the prototype's own "Nog niets" meta line instead.
-  const nothing = <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nog-niets', lang)}</Txt>;
+  const nothing = <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('nothing-yet', lang)}</Txt>;
 
   return (
-    <TabScreen testID="screen-insights" title={t('inzicht', lang)}>
+    <TabScreen testID="screen-insights" title={t('insights', lang)}>
       <CycleSelector
         label={cycleRange(rawDayMonth(model.cycle.start), rawDayMonth(model.cycle.end), lang)}
         // ponytail: the demo dataset is a single fixed cycle, so there's nothing to navigate to yet —
@@ -51,17 +52,17 @@ export function Insights() {
       />
 
       <Breakdown
-        title={t('verdeling', lang)}
+        title={t('breakdown', lang)}
         // deltaCents is 0 only outside demo, where there is no previous period yet (final review I2).
         delta={model.deltaCents !== 0 ? deltaVsLastPeriod(formatCents(model.deltaCents, { sign: 'plus', whole: true }), lang) : undefined}
-        centerLabel={t('deze-periode', lang)}
+        centerLabel={t('this-period', lang)}
         totalCents={model.variableCents}
         items={model.barPairs.map((b) => ({ key: b.key, label: b.label, cents: b.spentCents, color: categoryColor(b.colorKey) }))}
       />
 
       {model.trend && (
         <>
-          <SectionHeader title={t('trend', lang)} link={{ label: t('vergelijk', lang), onPress: () => router.push('/insights/compare') }} />
+          <SectionHeader title={t('trend', lang)} link={{ label: t('compare-2', lang), onPress: () => router.push('/insights/compare') }} />
           {/* `.card` padding 4 16 12 around `.bars12#trend12` (height 96) and its month axis. The current
               bar is `.bars12 i.cur`: the groceries gradient (7-js.html renderInsights' duplicate style
               attribute keeps only the height, so the class colour wins). */}
@@ -84,7 +85,7 @@ export function Insights() {
         </>
       )}
 
-      <SectionHeader title={t('gepland-vs-werkelijk', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/category/boodschappen') }} />
+      <SectionHeader title={t('planned-vs-actual', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/category/boodschappen') }} />
       <Card padded={false} style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {model.barPairs.map((b, i) => (
           <BarPair
@@ -107,24 +108,24 @@ export function Insights() {
         ))}
       </Card>
 
-      <SectionHeader title={t('boodschappen', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/groceries') }} />
+      <SectionHeader title={t('groceries', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/groceries') }} />
       {/* The donut legend labels are the receipt-item "kind" keys (7-js.html:157,160) — each one has its
           own dictionary id (design/reference/en/insights.png shows "fresh"/"drink"/"ready-made"/
           "household", not the Dutch key literal), so t(s.key) rather than the raw untranslated key. */}
-      <Donut slices={model.donut.slices.map((s) => ({ key: s.key, label: t(s.key, lang), cents: s.cents, color: categoryColor(s.colorKey) }))} centerTop={model.donut.centerTop} centerBottom={model.donut.centerBottom} />
-      {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-gemidde', lang)}</Txt>}
+      <Donut slices={model.donut.slices.map((s) => ({ key: s.key, label: t(labelIdOf(s.key), lang), cents: s.cents, color: categoryColor(s.colorKey) }))} centerTop={model.donut.centerTop} centerBottom={model.donut.centerBottom} />
+      {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('lidl-eur-2-14-ah-eur-2-47-jumbo-eur-2-31-average', lang)}</Txt>}
 
-      <SectionHeader title={t('online-aankopen', lang)} link={{ label: t('e-mail-2', lang), onPress: () => router.push('/settings/mail') }} />
+      <SectionHeader title={t('online-purchases', lang)} link={{ label: t('e-mail-2', lang), onPress: () => router.push('/settings/mail') }} />
       <OnlineShare
         cents={model.online.cents}
-        caption={t('via-e-mail-herkend', lang)}
+        caption={t('recognised-via-e-mail', lang)}
         pctLabel={pctOfVariable(model.online.pct, lang)}
         fraction={model.online.pct / 100}
         color={categoryColor('kleding')}
         breakdown={model.online.breakdown}
       />
 
-      <SectionHeader title={t('lekken', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/leaks') }} />
+      <SectionHeader title={t('leaks', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/leaks') }} />
       {model.leaks.length === 0 ? nothing : (
         <List card>
           {model.leaks.map((l) => (
@@ -133,18 +134,18 @@ export function Insights() {
         </List>
       )}
 
-      <SectionHeader title={t('waar-ging-het-geld-heen', lang)} link={{ label: t('vergelijk', lang), onPress: () => router.push('/insights/compare') }} />
+      <SectionHeader title={t('where-did-the-money-go', lang)} link={{ label: t('compare-2', lang), onPress: () => router.push('/insights/compare') }} />
       {demo ? (
         <Narration
           fontSize={15}
-          text={t('je-variabele-uitgaven-waren-eur-642-eur-120-meer', lang)}
-          link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }}
+          text={t('your-variable-spending-was-eur-642-eur-120-more-', lang)}
+          link={{ label: t('movers-up-and-down', lang), onPress: () => router.push('/insights/movers') }}
         />
       ) : narration ? (
-        <Narration fontSize={15} text={narration.text} link={{ label: t('stijgers-en-dalers', lang), onPress: () => router.push('/insights/movers') }} />
+        <Narration fontSize={15} text={narration.text} link={{ label: t('movers-up-and-down', lang), onPress: () => router.push('/insights/movers') }} />
       ) : nothing}
 
-      <SectionHeader title={t('gezondheid', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/insights/health') }} />
+      <SectionHeader title={t('health', lang)} link={{ label: t('all', lang), onPress: () => router.push('/insights/health') }} />
       {model.health.length === 0 ? nothing : <HealthFigure items={model.health.map((h) => ({ value: h.value, label: h.label, glyph: h.glyph, tone: h.tone, color: categoryColor(h.colorKey) }))} />}
     </TabScreen>
   );

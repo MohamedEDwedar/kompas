@@ -18,53 +18,53 @@ export interface Feature {
 }
 
 export const FEATURES: Feature[] = [
-  { key: 'index', route: '/', icon: 'sun', labelId: 'vandaag', group: 'overview' },
-  { key: 'insights', route: '/insights', icon: 'insight', labelId: 'inzicht', group: 'overview' },
-  { key: 'health', route: '/insights/health', icon: 'heart', labelId: 'financi-le-gezondheid', group: 'overview' },
+  { key: 'index', route: '/', icon: 'sun', labelId: 'today', group: 'overview' },
+  { key: 'insights', route: '/insights', icon: 'insight', labelId: 'insights', group: 'overview' },
+  { key: 'health', route: '/insights/health', icon: 'heart', labelId: 'financial-health', group: 'overview' },
 
-  { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transacties', group: 'spending' },
-  { key: 'scan', route: '/scan', icon: 'camera', labelId: 'bonnen-scannen', group: 'spending' },
-  { key: 'leaks', route: '/insights/leaks', icon: 'drop', labelId: 'lekken', group: 'spending' },
-  { key: 'movers', route: '/insights/movers', icon: 'trend', labelId: 'stijgers-en-dalers', group: 'spending' },
-  { key: 'compare', route: '/insights/compare', icon: 'compare', labelId: 'vergelijken', group: 'spending' },
+  { key: 'transactions', route: '/transactions', icon: 'tx', labelId: 'transactions', group: 'spending' },
+  { key: 'scan', route: '/scan', icon: 'camera', labelId: 'scan-receipts', group: 'spending' },
+  { key: 'leaks', route: '/insights/leaks', icon: 'drop', labelId: 'leaks', group: 'spending' },
+  { key: 'movers', route: '/insights/movers', icon: 'trend', labelId: 'movers-up-and-down', group: 'spending' },
+  { key: 'compare', route: '/insights/compare', icon: 'compare', labelId: 'compare', group: 'spending' },
 
   // The Plan hub's own icons (prototype plan screen), except Reserveringen (i-plan is the Plan row's).
   { key: 'plan', route: '/plan', icon: 'plan', labelId: 'plan', group: 'plan' },
-  { key: 'budgets', route: '/plan/budgets', icon: 'scale', labelId: 'budgetten', group: 'plan' },
-  { key: 'income', route: '/plan/income', icon: 'cash', labelId: 'inkomen', group: 'plan' },
-  { key: 'fixed', route: '/plan/fixed', icon: 'bank', labelId: 'vaste-lasten', group: 'plan' },
-  { key: 'provisions', route: '/plan/provisions', icon: 'shield', labelId: 'reserveringen', group: 'plan' },
-  { key: 'goals', route: '/plan/goals', icon: 'star', labelId: 'spaardoelen', group: 'plan' },
-  { key: 'what-if', route: '/plan/what-if', icon: 'activity', labelId: 'wat-als', group: 'plan' },
+  { key: 'budgets', route: '/plan/budgets', icon: 'scale', labelId: 'budgets', group: 'plan' },
+  { key: 'income', route: '/plan/income', icon: 'cash', labelId: 'income', group: 'plan' },
+  { key: 'fixed', route: '/plan/fixed', icon: 'bank', labelId: 'fixed-costs', group: 'plan' },
+  { key: 'provisions', route: '/plan/provisions', icon: 'shield', labelId: 'provisions-2', group: 'plan' },
+  { key: 'goals', route: '/plan/goals', icon: 'star', labelId: 'savings-goals', group: 'plan' },
+  { key: 'what-if', route: '/plan/what-if', icon: 'activity', labelId: 'what-if', group: 'plan' },
 
-  { key: 'contracts', route: '/plan/contracts', icon: 'file', labelId: 'contracten', group: 'commitments' },
-  { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'openstaand', group: 'commitments' },
+  { key: 'contracts', route: '/plan/contracts', icon: 'file', labelId: 'contracts', group: 'commitments' },
+  { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'outstanding', group: 'commitments' },
 
   // Boodschappenlijst and Winkels: spec 2026-09-27 Boodschappenlijst, built by its own plan.
-  { key: 'lists', route: '/lists', icon: 'list', labelId: 'boodschappenlijst', group: 'shopping', planned: true },
-  { key: 'stores', route: '/stores', icon: 'store', labelId: 'winkels', group: 'shopping', planned: true },
-  { key: 'groceries', route: '/insights/groceries', icon: 'cart', labelId: 'boodschappen', group: 'shopping' },
-  { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wensenlijst', group: 'shopping' },
+  { key: 'lists', route: '/lists', icon: 'list', labelId: 'shopping-list', group: 'shopping', planned: true },
+  { key: 'stores', route: '/stores', icon: 'store', labelId: 'shops', group: 'shopping', planned: true },
+  { key: 'groceries', route: '/insights/groceries', icon: 'cart', labelId: 'groceries', group: 'shopping' },
+  { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wishlist', group: 'shopping' },
 
-  { key: 'todo', route: '/todo', icon: 'todo', labelId: 'te-doen', group: 'todo', badge: 'openTasks' },
+  { key: 'todo', route: '/todo', icon: 'todo', labelId: 'to-do', group: 'todo', badge: 'openTasks' },
   { key: 'inbox', route: '/inbox', icon: 'inbox', labelId: 'inbox', group: 'todo', badge: 'unreadAlerts' },
 
   { key: 'chat', route: '/chat', icon: 'chat', labelId: 'chat', group: 'assistant' },
 ];
 
 // The footer row, below a rule.
-export const SETTINGS_FEATURE: Feature = { key: 'settings', route: '/settings', icon: 'settings', labelId: 'instellingen', group: 'footer' };
+export const SETTINGS_FEATURE: Feature = { key: 'settings', route: '/settings', icon: 'settings', labelId: 'settings', group: 'footer' };
 
 // Groups in drawer order, their titles, and the ones open until the owner chooses (setting `drawer.groups`).
 export const GROUP_ORDER: FeatureGroup[] = ['overview', 'spending', 'plan', 'commitments', 'shopping', 'todo', 'assistant'];
 export const GROUP_LABEL: Record<FeatureGroup, string> = {
-  overview: 'overzicht',
-  spending: 'uitgaven',
-  plan: 'plannen-sparen',
-  commitments: 'verplichtingen',
-  shopping: 'winkelen',
-  todo: 'te-doen-berichten',
-  assistant: 'assistent',
+  overview: 'overview',
+  spending: 'spending',
+  plan: 'plan-save',
+  commitments: 'commitments',
+  shopping: 'shopping',
+  todo: 'to-do-messages',
+  assistant: 'assistant',
 };
 export const GROUP_DEFAULT_OPEN: FeatureGroup[] = ['overview', 'spending', 'todo'];
 

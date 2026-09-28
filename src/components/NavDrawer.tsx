@@ -52,7 +52,7 @@ export function NavDrawer({ onClose, instant, returnFocus }: { onClose: () => vo
         testID="sheet-scrim"
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel={t('sluiten', lang)}
+        accessibilityLabel={t('close', lang)}
         style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: color.scrim }}
       />
       <Animated.View

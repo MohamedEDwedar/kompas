@@ -21,9 +21,9 @@ export function Banks() {
 
   return (
     <View testID="screen-settings-banks" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.push('/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('banken', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('banks', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{summary}</Txt>
 
         <View style={{ marginTop: 16 }}>
@@ -31,7 +31,7 @@ export function Banks() {
             {/* A real database with no bank and no imported account: the prototype's "Nog niets" row. */}
             {connections.length === 0 && (
               <View style={{ minHeight: size.row, justifyContent: 'center' }}>
-                <Txt style="meta" color={color['ink-2']}>{t('nog-niets', lang)}</Txt>
+                <Txt style="meta" color={color['ink-2']}>{t('nothing-yet', lang)}</Txt>
               </View>
             )}
             {connections.map((c) => (
@@ -49,9 +49,9 @@ export function Banks() {
           </List>
         </View>
 
-        <Button label={t('voeg-bank-toe', lang)} variant="primary" style={{ marginTop: 20 }} onPress={() => router.push('/settings/banks/add')} />
+        <Button label={t('add-bank', lang)} variant="primary" style={{ marginTop: 20 }} onPress={() => router.push('/settings/banks/add')} />
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>
-          {t('je-logt-in-bij-je-bank-kompas-ziet-alleen-de-rek', lang)}
+          {t('you-sign-in-at-your-bank-kompas-only-sees-the-ac', lang)}
         </Txt>
       </ScrollView>
     </View>

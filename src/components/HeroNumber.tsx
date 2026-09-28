@@ -62,7 +62,7 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
     >
       {/* prototype/parts/1-head.html's .hero .label/.meta/.hero-foot only override font-size; line-height
           is inherited from .phone's 16px/24px body font, not the shorter meta/small token pairing. */}
-      <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 24 }}>{t('vrij-te-besteden')}</Txt>
+      <Txt style="meta" color={tint(white, 0.78)} textStyle={{ fontSize: 14, lineHeight: 24 }}>{t('safe-to-spend')}</Txt>
       {/* prototype/parts/1-head.html:125 `.hero .num{text-align:start}` (the rtl rule only restates
           the same default) — the amount's own digits stay LTR-isolated (MoneyText/LtrText), but the
           box that holds them must still align to the logical "start" (flex-start honours the ambient
@@ -130,7 +130,7 @@ export function HeroNumber({ safeCents, meta, metaLink, progress, negative, onPr
 function FlatHero({ safeCents, meta, metaLink, negative, onPress, ring, onLayout }: { safeCents: number | null; meta?: string; metaLink?: { label: string; onPress: () => void }; negative?: boolean; onPress?: () => void; ring?: { fraction: number; days: number; daysLabel: string; caption: string }; onLayout?: (e: LayoutChangeEvent) => void }) {
   const white = palette.light['on-brand'];
   const lang = useSession((st) => st.lang);
-  const label = <Txt weight="500" color={tint(white, 0.84)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('vrij-te-besteden')}</Txt>;
+  const label = <Txt weight="500" color={tint(white, 0.84)} textStyle={{ fontSize: 14, lineHeight: 20 }}>{t('safe-to-spend')}</Txt>;
   const num = safeCents === null
     ? <LtrText style="hero" color={tint(white, 0.5)}>{'—'}</LtrText>
     : <MoneyText cents={safeCents} size="hero" color={white} heroSize={negative ? 46 : 52} centsSize={30} />;
@@ -149,7 +149,7 @@ function FlatHero({ safeCents, meta, metaLink, negative, onPress, ring, onLayout
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               {label}
               <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 13, backgroundColor: tint(white, 0.16), justifyContent: 'center' }}>
-                <Txt weight="500" color={white} textStyle={{ fontSize: 11, lineHeight: 16 }}>{t('hoe-is-dit-berekend')}</Txt>
+                <Txt weight="500" color={white} textStyle={{ fontSize: 11, lineHeight: 16 }}>{t('how-is-this-calculated')}</Txt>
               </View>
             </View>
             <View style={{ marginTop: 4, alignItems: 'flex-start' }}>{num}</View>

@@ -113,7 +113,7 @@ describe('ScanProcessing', () => {
 
   test('live: retry drops the failed scan and shows the camera again', async () => {
     useSession.setState({ demo: false });
-    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'aanbieder-niet-bereikbaar', images: [img] });
+    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'provider-not-reachable', images: [img] });
     const { getByText } = await render(withQueryClient(<ScanProcessing live />));
     expect(getByText('Provider not reachable.')).toBeTruthy();
     await fireEvent.press(getByText('Retry'));
@@ -124,7 +124,7 @@ describe('ScanProcessing', () => {
     useSession.setState({ demo: false });
     jest.setSystemTime(new Date('2026-09-27T09:00:00+02:00'));
     mockManual.mockResolvedValueOnce(42);
-    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'stel-eerst-een-aanbieder-en-api-sleutel-in', images: [img] });
+    useScanFlow.setState({ phase: 'failed', step: 'reading', reason: 'set-up-a-provider-and-api-key-first', images: [img] });
     const { getByText, getByTestId } = await render(withQueryClient(<ScanProcessing live />));
     expect(getByTestId('screen-scan-failed')).toBeTruthy();
     expect(getByText('Set up a provider and API key first.')).toBeTruthy();

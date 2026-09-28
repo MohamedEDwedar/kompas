@@ -22,16 +22,16 @@ test('a second photo is kept; start runs the pipeline over both and ends on revi
 test('a failure keeps the step, the reason and the photos for a retry', async () => {
   mockRun.mockRejectedValueOnce(new PipelineError('reading', new LlmError('no-vision')));
   await useScanFlow.getState().start([img(1)]);
-  expect(useScanFlow.getState()).toMatchObject({ phase: 'failed', step: 'reading', reason: 'dit-model-kan-geen-foto-s-lezen-kies-een-ander-m', images: [img(1)] });
+  expect(useScanFlow.getState()).toMatchObject({ phase: 'failed', step: 'reading', reason: 'this-model-cannot-read-photos-choose-another-mod', images: [img(1)] });
   useScanFlow.getState().reset();
   expect(useScanFlow.getState().phase).toBe('idle');
 });
 
 test('failureText names the cause the owner can act on', () => {
-  expect(failureText(new PipelineError('reading', new LlmError('not-configured')))).toBe('stel-eerst-een-aanbieder-en-api-sleutel-in');
-  expect(failureText(new PipelineError('reading', new LlmError('network')))).toBe('aanbieder-niet-bereikbaar');
-  expect(failureText(new PipelineError('reading', new LlmError('schema')))).toBe('kon-de-bon-niet-lezen-probeer-een-scherpere-foto');
-  expect(failureText(new Error('x'))).toBe('kon-de-bon-niet-lezen-probeer-een-scherpere-foto');
+  expect(failureText(new PipelineError('reading', new LlmError('not-configured')))).toBe('set-up-a-provider-and-api-key-first');
+  expect(failureText(new PipelineError('reading', new LlmError('network')))).toBe('provider-not-reachable');
+  expect(failureText(new PipelineError('reading', new LlmError('schema')))).toBe('couldn-t-read-the-receipt-try-a-sharper-photo');
+  expect(failureText(new Error('x'))).toBe('couldn-t-read-the-receipt-try-a-sharper-photo');
 });
 
 test('a scan cancelled while it runs never lands on review', async () => {

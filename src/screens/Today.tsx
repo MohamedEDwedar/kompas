@@ -76,7 +76,7 @@ export function Today() {
   const syncing = useSyncState((s) => s.running) && !demo;
   async function pull() {
     const s = await runAppSync('manual');
-    if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('banklimiet-bereikt-morgen-weer', lang));
+    if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
   }
   const client = useQueryClient();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
@@ -118,7 +118,7 @@ export function Today() {
   }
 
   const heroMeta = isSetup
-    ? t('importeer-eerst-je-transacties', lang)
+    ? t('import-your-transactions-first', lang)
     : isNoPayday
       ? undefined
       : isNegative && model.hero
@@ -128,14 +128,14 @@ export function Today() {
           : undefined;
 
   const ring = cycle
-    ? { fraction: cycle.elapsed / cycle.days, days: cycle.left, daysLabel: t('dagen', lang), caption: dayOfCycle(cycle.elapsed, cycle.days, lang) }
+    ? { fraction: cycle.elapsed / cycle.days, days: cycle.left, daysLabel: t('days', lang), caption: dayOfCycle(cycle.elapsed, cycle.days, lang) }
     : undefined;
 
   const next = model.fixed.next;
   const nextLine = next && (
     <FigureMeta>
       <FigureMetaText>{commitmentDue(next.label, formatDay(next.date, 'nl'), lang)}</FigureMetaText>
-      <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('op-schema', lang) : shortfall(next.shortCents ?? 0, lang)} />
+      <Chip variant="status" status={next.status} sm label={next.status === 'fine' ? t('on-track', lang) : shortfall(next.shortCents ?? 0, lang)} />
     </FigureMeta>
   );
   const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + SKY_PAD.default;
@@ -144,8 +144,8 @@ export function Today() {
   return (
     <TabScreen
       testID={state ? `screen-today-${state}` : 'screen-today'}
-      title={t('vandaag', lang)}
-      sync={<SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('bijwerken', lang) : model.sync.text} light />}
+      title={t('today', lang)}
+      sync={<SyncStatus state={syncing ? 'syncing' : model.sync.state} text={syncing ? t('updating', lang) : model.sync.text} light />}
       settings
       onRefresh={demo ? undefined : () => { void pull(); }}
       refreshing={syncing}
@@ -162,7 +162,7 @@ export function Today() {
           safeCents={model.hero && !isSetup && !isNoPayday ? model.hero.safeCents : null}
           negative={isNegative}
           meta={heroMeta}
-          metaLink={isNoPayday ? { label: t('stel-je-salarisdag-in', lang), onPress: () => openSheet('income') } : undefined}
+          metaLink={isNoPayday ? { label: t('set-your-payday', lang), onPress: () => openSheet('income') } : undefined}
           ring={ring}
           onPress={isSetup || isNoPayday ? undefined : () => openSheet('explain')}
         />}
@@ -172,7 +172,7 @@ export function Today() {
       {checklist && (
         <>
           <SetupChecklist model={checklist} onStep={(st) => (st.route ? router.push(st.route as Href) : st.sheet ? openSheet(st.sheet) : undefined)} />
-          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('na-het-importeren-zie-je-hier-je-vrije-ruimte-en', lang)}</Txt>
+          <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-importing-you-will-see-your-safe-to-spend-', lang)}</Txt>
         </>
       )}
 
@@ -180,8 +180,8 @@ export function Today() {
         <QuickAction
           items={[
             { icon: 'scale', label: t('check', lang), onPress: () => openSheet('check') },
-            { icon: 'bookmark', label: t('wens', lang), onPress: () => openSheet('wish') },
-            { icon: 'cash', label: t('contant', lang), onPress: () => openSheet('cash') },
+            { icon: 'bookmark', label: t('wish', lang), onPress: () => openSheet('wish') },
+            { icon: 'cash', label: t('cash', lang), onPress: () => openSheet('cash') },
           ]}
         />
       )}
@@ -190,10 +190,10 @@ export function Today() {
 
       {isNegative && model.balance && (
         <FigureRow>
-          <FigureTile kicker={t('saldo', lang)} cents={model.balance.cents}>
+          <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
             <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, toIso(now)), lang)}</FigureMeta>
           </FigureTile>
-          <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('nog-te-betalen', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
+          <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
             {nextLine}
           </FigureTile>
         </FigureRow>
@@ -201,10 +201,10 @@ export function Today() {
 
       {isNoPayday && model.balance && (
         <FigureRow>
-          <FigureTile kicker={t('saldo', lang)} cents={model.balance.cents}>
+          <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
             <FigureMeta>{relativeDay(model.balance.asOf, now, lang)}</FigureMeta>
           </FigureTile>
-          <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('gevonden', lang)}`} cents={model.fixed.foundCents} />
+          <FigureTile kicker={`${t('fixed-costs', lang)} ${t('found', lang)}`} cents={model.fixed.foundCents} />
         </FigureRow>
       )}
 
@@ -230,12 +230,12 @@ export function Today() {
       {!isNoPayday && !checklist && (
         <>
           <SectionHeader
-            title={t('budgetten', lang)}
+            title={t('budgets', lang)}
             note={isData && cycle ? daysLeftLower(cycle.left, lang) : undefined}
-            link={isSetup ? undefined : { label: t('alles', lang), onPress: () => router.push('/plan/budgets') }}
+            link={isSetup ? undefined : { label: t('all', lang), onPress: () => router.push('/plan/budgets') }}
           />
           {isSetup ? (
-            <EmptyState icon="plan" text={t('na-het-importeren-stel-ik-budgetten-voor', lang)} />
+            <EmptyState icon="plan" text={t('after-importing-i-will-suggest-budgets', lang)} />
           ) : (
             // `.cat-grid`: two equal columns, 10 px apart; an odd last tile keeps its half (a spacer fills the rest).
             <View style={{ gap: 10 }}>
@@ -264,7 +264,7 @@ export function Today() {
 
       {isData && (
         <>
-          <SectionHeader title={t('te-bevestigen', lang)} />
+          <SectionHeader title={t('to-confirm', lang)} />
           <List card>
             <ListRow title={fixedCostsCount(model.toConfirm.fixed, lang)} tile={{ icon: 'bank', color: color.brand }} chevron onPress={() => router.push('/plan/confirm')} />
             <ListRow
@@ -279,7 +279,7 @@ export function Today() {
 
       {(isData || isNoPayday) && (
         <>
-          <SectionHeader title={t('laatste-transacties', lang)} link={{ label: t('alles', lang), onPress: () => router.push('/transactions') }} />
+          <SectionHeader title={t('latest-transactions', lang)} link={{ label: t('all', lang), onPress: () => router.push('/transactions') }} />
           <List card>
             {model.latest.map((tx) => (
               <TransactionRow key={tx.id} tx={tx} onPress={() => router.push(`/transactions/${tx.id}`)} />
@@ -312,7 +312,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
       <View style={{ marginTop: 14 }}>
         <FigureTile
           wide
-          kicker={t('saldo', lang)}
+          kicker={t('balance', lang)}
           cents={balance.cents}
           onPress={() => openSheet('accounts')}
           side={
@@ -326,12 +326,12 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
         </FigureTile>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-        <FigureTile kicker={`${t('vaste-lasten', lang)} ${t('nog-te-betalen', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
+        <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
           <MiniTrack color={categoryColor('wonen')} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
           <FigureMeta>{paidOf(whole(paidCents), whole(model.fixed.foundCents), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
           {nextLine}
         </FigureTile>
-        <FigureTile kicker={t('openstaand', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
+        <FigureTile kicker={t('outstanding', lang)} cents={model.liabilitiesCents} onPress={() => router.push('/plan/outstanding')}>
           <MiniTrack
             color={categoryColor('openstaand')}
             segments={model.liabilityParts.map((p, i) => ({ fraction: partsTotal > 0 ? p.cents / partsTotal : 0, dim: i > 0 }))}

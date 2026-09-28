@@ -34,26 +34,26 @@ export function BudgetEdit({ categoryId, label = 'Boodschappen', referenceCents 
   const whole = (c: number | null | undefined) => (c != null ? formatCents(c, { whole: true }) : '—');
 
   async function onSave() {
-    if (demo || categoryId == null) { closeSheet(); return showToast(t('opgeslagen', lang)); }
-    if (cents == null || cents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    if (demo || categoryId == null) { closeSheet(); return showToast(t('saved', lang)); }
+    if (cents == null || cents <= 0) return setError(t('enter-an-amount', lang));
     closeSheet();
     try {
       await save.mutateAsync({ categoryId, limitCents: cents });
-      toast(t('opgeslagen', lang));
+      toast(t('saved', lang));
     } catch (e) {
       log.error('plan.budget save failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
       <Txt style="title">{tr(label, lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{nibudAndMedian(whole(referenceCents), whole(medianCents), lang)}</Txt>
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('limiet-per-periode', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('limit-per-period', lang)}</Txt>
         <AmountInput valueCents={cents} initialText={String(Math.round(limitCents / 100))} onChange={(c) => { setCents(c); setError(null); }} />
         {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>

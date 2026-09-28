@@ -31,7 +31,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
 
   return (
     <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('inzicht', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
@@ -61,11 +61,11 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
             <Txt style="small" color={color['ink-2']}>{tr(model.axisEndNl, lang)}</Txt>
           </View>
           {model.medianCents != null && model.referenceCents != null && (
-            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('doorgetrokken-lijn-jouw-mediaan-eur-540-gestippe', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 10 }}>{demo ? t('solid-line-your-median-eur-540-dashed-nibud-eur-', lang) : medianLegend(formatCents(model.medianCents, { whole: true }), formatCents(model.referenceCents, { whole: true }), lang)}</Txt>
           )}
         </Card>
 
-        <SectionHeader title={t('winkels-deze-periode', lang)} />
+        <SectionHeader title={t('shops-this-period', lang)} />
         <List card>
           {model.stores.map((s) => {
             const share = storesTotal > 0 ? s.cents / storesTotal : 0;

@@ -88,7 +88,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     // this exact series (prototype/parts/4b-extra-screens.html:198); a real caption formula (from/to/%
     // change derived from the series) is Phase 3/8 work.
     // Huur's literal caption belongs to Huur's demo series only (the only commitment with demo detail data).
-    seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-maanden-eur-1-100-eur-1-150-sinds-juli-4-5', i.lang) : '', // ponytail: no real caption formula yet
+    seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-months-eur-1-100-eur-1-150-since-july-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
     candidate: {

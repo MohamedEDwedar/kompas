@@ -56,7 +56,7 @@ export function SpendHead({ totalCents, averageLabel }: { totalCents: number; av
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
       <View>
-        <Txt style="kicker" color={color['ink-2']}>{t('uitgaven-deze-periode')}</Txt>
+        <Txt style="kicker" color={color['ink-2']}>{t('spending-this-period')}</Txt>
         <MoneyText cents={totalCents} size="figure" color={color.ink} />
       </View>
       <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'right' }}>{averageLabel}</Txt>

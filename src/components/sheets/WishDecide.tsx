@@ -40,24 +40,24 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
   async function choose(outcome: 'bought' | 'dropped' | 'wait') {
     closeSheet();
     if (demo || wishId == null) {
-      return showToast(outcome === 'bought' ? t('gekocht-genoteerd-als-kleding', lang) : outcome === 'dropped' ? t('laten-gaan', lang) : moreDaysUntil(7, '20 sep', lang));
+      return showToast(outcome === 'bought' ? t('bought-recorded-as-clothing', lang) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, '20 sep', lang));
     }
     try {
       const next = await decide.mutateAsync({ id: wishId, outcome });
-      toast(outcome === 'bought' ? (categoryLabel ? boughtAs(categoryLabel, lang) : t('gekocht', lang)) : outcome === 'dropped' ? t('laten-gaan', lang) : moreDaysUntil(7, formatDay(next ?? '', 'nl'), lang));
+      toast(outcome === 'bought' ? (categoryLabel ? boughtAs(categoryLabel, lang) : t('bought', lang)) : outcome === 'dropped' ? t('let-it-go', lang) : moreDaysUntil(7, formatDay(next ?? '', 'nl'), lang));
     } catch (e) {
       log.error('wishlist.decide failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
   useSheetSticky(
     <>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><Button label={t('gekocht', lang)} variant="primary" onPress={() => { void choose('bought'); }} /></View>
-        <View style={{ flex: 1 }}><Button label={t('laten-gaan', lang)} variant="secondary" onPress={() => { void choose('dropped'); }} /></View>
+        <View style={{ flex: 1 }}><Button label={t('bought', lang)} variant="primary" onPress={() => { void choose('bought'); }} /></View>
+        <View style={{ flex: 1 }}><Button label={t('let-it-go', lang)} variant="secondary" onPress={() => { void choose('dropped'); }} /></View>
       </View>
-      <Button label={t('nog-7-dagen', lang)} variant="text" style={{ width: '100%', marginTop: 8 }} onPress={() => { void choose('wait'); }} />
+      <Button label={t('7-more-days', lang)} variant="text" style={{ width: '100%', marginTop: 8 }} onPress={() => { void choose('wait'); }} />
     </>,
   );
 
@@ -70,15 +70,15 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
           <Verdict
             word="fits"
             lines={[
-              t('dit-is-3-5-dag-van-je-dagbudget', lang),
-              t('kleding-staat-dan-op-eur-176-van-eur-150', lang),
-              t('daarna-eur-16-per-dag-tot-salaris', lang),
+              t('that-s-3-5-days-of-your-daily-budget', lang),
+              t('clothing-would-then-be-at-eur-176-of-eur-150', lang),
+              t('then-eur-16-per-day-until-payday', lang),
             ]}
           />
         </>
       ) : (
         <>
-          <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wensenlijst', lang)}</Txt>
+          <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wishlist', lang)}</Txt>
           {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{parkedOn(formatDay(amsterdamDay(new Date(createdAt)), 'nl'), lang)}</Txt>}
           {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
         </>

@@ -1,21 +1,14 @@
 import en from '@i18n/en.json';
 import nl from '@i18n/nl.json';
 import ar from '@i18n/ar.json';
-// English first bridge (docs/superpowers/plans/2026-09-27-english-first.md, Task 2 → Task 3). The string tables are
-// keyed by English ids now, but the app still calls t() with the old Dutch ids and tr() with Dutch text until the
-// Task 3 codemod rewrites them. legacy-ids.json maps an old id to its new one; legacy-patterns.json and
-// legacy-months.json are the Dutch-source rules and month names tr() used before the switch. Task 3 removes all three.
-import legacyIds from '@i18n/legacy-ids.json';
+// English first bridge: tr() still translates Dutch text through the Dutch-source rules and month names until the
+// composers are English (the next step of Task 3).
 import patterns from '@i18n/legacy-patterns.json';
 import months from '@i18n/legacy-months.json';
 import { useSession, type Lang } from '@/state/session';
 
 type Dict = Record<string, string>;
 const DICT: Record<Lang, Dict> = { en, nl, ar };
-// An old (Dutch-slug) id resolves through the map first: every call site still uses old ids, and a few old ids equal
-// a new id of a different string ("english" was "English", now "Engels"'s id).
-const LEGACY_IDS: Dict = legacyIds;
-const idOf = (id: string): string => LEGACY_IDS[id] ?? id;
 
 // Dutch value → id, so tr() can translate an exact Dutch sentence without knowing its id.
 const NL_TO_ID = new Map<string, string>(Object.entries(nl as Dict).map(([id, v]) => [v, id]));
@@ -68,8 +61,7 @@ export function isolateAmounts(text: string, lang: Lang): string {
 }
 
 export function t(id: string, lang: Lang = useSession.getState().lang): string {
-  const k = idOf(id);
-  return isolateAmounts(DICT[lang][k] ?? DICT.en[k] ?? id, lang);
+  return isolateAmounts(DICT[lang][id] ?? DICT.en[id] ?? id, lang);
 }
 
 // Applies one matched rule against the ORIGINAL Dutch text (never against already-tokenised

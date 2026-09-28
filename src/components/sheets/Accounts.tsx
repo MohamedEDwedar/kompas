@@ -33,7 +33,7 @@ function AccountRow({ a, index, now, lang }: { a: AccountsSheetRow; index: numbe
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt weight="500" numberOfLines={1}>{tr(a.name, lang)}</Txt>
-          {!a.inBudget && <Chip sm label={t('telt-niet-mee', lang)} />}
+          {!a.inBudget && <Chip sm label={t('not-counted', lang)} />}
         </View>
         <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</LtrText>
       </View>
@@ -50,14 +50,14 @@ export function Accounts() {
   const { closeSheet } = useOverlay();
   const { data } = useAccountsSheet();
 
-  useSheetSticky(<Button label={t('rekeningen-beheren', lang)} variant="secondary" onPress={() => { closeSheet(); router.push('/settings/banks'); }} />);
+  useSheetSticky(<Button label={t('manage-accounts', lang)} variant="secondary" onPress={() => { closeSheet(); router.push('/settings/banks'); }} />);
 
   if (!data) return null;
 
   return (
     <>
-      <Txt style="title">{t('saldo-per-rekening', lang)}</Txt>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('alleen-rekeningen-met-meetellen-in-budget-tellen', lang)}</Txt>
+      <Txt style="title">{t('balance-per-account', lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('only-accounts-with-count-in-budget-are-included', lang)}</Txt>
       {/* `.list` (5b-extra-sheets.html:6): List draws `.list > * + *`'s rule inside each row's own min-height
           (border-box), as the prototype does — hand-rolled wrappers added 1px per row. */}
       <View style={{ marginTop: 12 }}>
@@ -66,7 +66,7 @@ export function Accounts() {
             ...data.rows.map((a, i) => <AccountRow key={a.id} a={a} index={i} now={now} lang={lang} />),
             // `.kv` (align-items:baseline, min-height 48): the total's text sits at the top of its row.
             <View key="total" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', minHeight: 48 }}>
-              <Txt weight="600">{t('saldo-voor-budget', lang)}</Txt>
+              <Txt weight="600">{t('balance-for-budget', lang)}</Txt>
               <MoneyText cents={data.totalCents} size="m" color={color.ink} />
             </View>,
           ]}

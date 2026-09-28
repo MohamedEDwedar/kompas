@@ -20,9 +20,9 @@ export function PurchasePlan({ installments, perInstallmentCents, nextDateLabel,
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
   const rows: [string, string, boolean?][] = [
-    [t('betaal-in-3-delen', lang), `${installments} × ${formatCents(perInstallmentCents)}`, true],
-    [t('volgende-termijn', lang), nextDateLabel],
-    [t('bestelnummer', lang), orderNumber],
+    [t('pay-in-3-parts', lang), `${installments} × ${formatCents(perInstallmentCents)}`, true],
+    [t('next-instalment', lang), nextDateLabel],
+    [t('order-number', lang), orderNumber],
   ];
   // prototype/parts/4b-extra-screens.html:117 `padding:12px 16px` on the card, rows stacked with no
   // gap between them (each is separated only by its own border) — task-9 fix-round-4: `paddingVertical:

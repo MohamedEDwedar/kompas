@@ -61,7 +61,7 @@ export function Chat() {
     // screen stays empty (final review #2).
     // Outside demo (empty without ?state=empty) there is no thread to open, so it toasts like Chat does.
     if (state === 'empty') { setSession({ state: null }); router.push('/chat'); }
-    else showToast(t('vraag-verstuurd', lang));
+    else showToast(t('question-sent', lang));
   }
 
   return (
@@ -78,7 +78,7 @@ export function Chat() {
       behavior="padding"
       keyboardVerticalOffset={insets.top}
     >
-      <ScreenHeader back={{ label: t('vandaag', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('chat', lang)}</Txt>
         {isEmpty ? (
@@ -86,19 +86,19 @@ export function Chat() {
             {/* `.chat-intro`: the 48 px mark over the intro line (max 32ch), then the stacked suggestions. */}
             <View style={{ alignItems: 'flex-start', gap: 12, paddingTop: 20, paddingBottom: 4 }}>
               <Brand size={48} />
-              <Txt style="body" textStyle={{ maxWidth: 300 }}>{t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}</Txt>
+              <Txt style="body" textStyle={{ maxWidth: 300 }}>{t('questions-about-your-own-numbers-kompas-only-loo', lang)}</Txt>
             </View>
             <SuggestList stack items={suggestions} onPress={pressSuggestion} />
           </>
         ) : (
           thread && (
             <>
-              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('vragen-over-je-eigen-cijfers-kompas-kijkt-alleen', lang)}</Txt>
+              <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{t('questions-about-your-own-numbers-kompas-only-loo', lang)}</Txt>
               <View style={{ gap: 18, paddingTop: 14 }}>
                 {thread.map((x, i) => (
                   <View key={i} style={{ gap: 18 }}>
                     <ChatBubble from="me" text={x.me} />
-                    <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(f.route as Href) : showToast(t('vraag-verstuurd', lang)))} />
+                    <ChatBubble from="ai" answer={x.ai} stackItems={stackItems} onFollowup={(f) => (f.route ? router.push(f.route as Href) : showToast(t('question-sent', lang)))} />
                   </View>
                 ))}
               </View>
@@ -116,12 +116,12 @@ export function Chat() {
             onChangeText={setValue}
             onSubmitEditing={!demo && state !== 'empty' ? () => ask(value) : undefined}
             returnKeyType="send"
-            placeholder={t('stel-een-vraag', lang)}
+            placeholder={t('ask-a-question', lang)}
             placeholderTextColor={color['ink-3']}
             style={[inputStyle, { flex: 1, minWidth: 0, fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
           />
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={t('verstuur', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : state === 'live' ? () => void send(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('vraag-verstuurd', lang))}>
+        <Press accessibilityRole="button" accessibilityLabel={t('send', lang)} onPress={!demo && state !== 'empty' ? () => ask(value) : state === 'live' ? () => void send(value) : isEmpty ? () => pressSuggestion('') : () => showToast(t('question-sent', lang))}>
           <LinearGradient colors={[color.brand, color['brand-deep']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, boxShadow(shadow.button)]}>
             <Icon name="send" size={20} strokeWidth={2} color={palette.light['on-brand']} />
           </LinearGradient>

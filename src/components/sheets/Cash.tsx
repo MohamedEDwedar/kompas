@@ -46,36 +46,36 @@ export function Cash() {
   const [error, setError] = useState<string | null>(null);
 
   async function onSave() {
-    if (demo) { closeSheet(); return showToast(t('contant-genoteerd', lang)); }
-    if (amountCents == null || amountCents <= 0) return setError(t('vul-een-bedrag-in', lang));
+    if (demo) { closeSheet(); return showToast(t('cash-recorded', lang)); }
+    if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     closeSheet();
     try {
       await add.mutateAsync({ amountCents, categoryKey, note: note.trim() || null });
-      toast(t('contant-genoteerd', lang));
+      toast(t('cash-recorded', lang));
     } catch (e) {
       log.error('cash.add failed', String(e));
-      toast(t('opslaan-mislukt-probeer-het-opnieuw', lang));
+      toast(t('couldn-t-save-try-again', lang));
     }
   }
 
-  useSheetSticky(<Button label={t('opslaan', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
 
   return (
     <>
-      <Txt style="title">{t('contant', lang)}</Txt>
+      <Txt style="title">{t('cash', lang)}</Txt>
       <View style={{ marginTop: 16 }}>
         <AmountInput valueCents={amountCents} onChange={(c) => { setAmountCents(c); setError(null); }} />
         {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
       </View>
       <View style={{ marginTop: 16 }}>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('categorie', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('category', lang)}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {categories.map((c) => (
             <Chip key={c.categoryKey} variant="filter" label={tr(c.label, lang)} pressed={categoryKey === c.categoryKey} onPress={() => setCategoryKey(c.categoryKey)} />
           ))}
         </View>
       </View>
-      <TextField label={t('notitie', lang)} value={note} onChangeText={setNote} placeholder={t('optioneel', lang)} />
+      <TextField label={t('note', lang)} value={note} onChangeText={setNote} placeholder={t('optional', lang)} />
     </>
   );
 }

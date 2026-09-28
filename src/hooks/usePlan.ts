@@ -11,6 +11,7 @@ import { getSetting } from '@/data/repos/settings';
 import { listWishlist } from '@/data/repos/wishlist';
 import { contractIdFromAlerts } from './useContracts';
 import { t } from '@/i18n';
+import { labelIdOf } from '@/i18n/keyIds';
 import { bufferPct, contractEndingShort, fixedMonthlyPosts, incomeOnPayday, parkedAmount, perPeriod, setAsideMonthly } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -61,8 +62,8 @@ export interface PlanHubInput {
 function contractEndingRow(contracts: PlanHubInput['contracts'], alerts: PlanHubInput['alerts'], lang: Lang): string {
   const contractId = contractIdFromAlerts(alerts);
   const contract = contractId != null ? contracts.find((c) => c.id === contractId) : contracts.find((c) => c.endDate);
-  if (!contract?.endDate) return t('contracten', lang);
-  return contractEndingShort(t(contract.kind, 'nl'), formatDay(contract.endDate, 'nl'), lang);
+  if (!contract?.endDate) return t('contracts', lang);
+  return contractEndingShort(t(labelIdOf(contract.kind), 'nl'), formatDay(contract.endDate, 'nl'), lang);
 }
 
 export function buildPlanHub(i: PlanHubInput): PlanHubModel {
@@ -72,14 +73,14 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   const wishlistParkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
 
   const rows: PlanHubModel['rows'] = [
-    { key: 'income', label: t('inkomen', i.lang), icon: 'cash', colorKey: 'inkomen', value: incomeOnPayday(formatCents(i.incomeCents, { whole: true }), i.payday, i.lang), route: '/plan/income' },
-    { key: 'fixed', label: t('vaste-lasten', i.lang), icon: 'bank', colorKey: 'wonen', value: fixedMonthlyPosts(formatCents(fixedTotalCents, { whole: true }), i.commitments.length, i.lang), route: '/plan/fixed' },
-    { key: 'provisions', label: t('potjes-kalender', i.lang), icon: 'plan', colorKey: 'potjes', value: setAsideMonthly(formatCents(i.provisionsCents, { whole: true }), i.lang), route: '/plan/provisions' },
-    { key: 'goals', label: t('spaardoelen', i.lang), icon: 'star', colorKey: 'sparen', value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },
-    { key: 'budgets', label: t('budgetten', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-periode', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { whole: true }), i.lang), route: '/plan/budgets' },
-    { key: 'wishlist', label: t('wensenlijst', i.lang), icon: 'bookmark', colorKey: 'bezorgd', value: parkedAmount(formatCents(wishlistParkedCents, { whole: true }), i.lang), route: '/plan/wishlist' },
-    { key: 'liabilities', label: t('openstaand', i.lang), icon: 'tx', colorKey: 'openstaand', value: formatCents(i.liabilitiesCents, { whole: true }), route: '/plan/outstanding' },
-    { key: 'contracts', label: t('contracten', i.lang), icon: 'file', colorKey: 'contracten', value: contractEndingRow(i.contracts, i.alerts, i.lang), route: '/plan/contracts' },
+    { key: 'income', label: t('income', i.lang), icon: 'cash', colorKey: 'inkomen', value: incomeOnPayday(formatCents(i.incomeCents, { whole: true }), i.payday, i.lang), route: '/plan/income' },
+    { key: 'fixed', label: t('fixed-costs', i.lang), icon: 'bank', colorKey: 'wonen', value: fixedMonthlyPosts(formatCents(fixedTotalCents, { whole: true }), i.commitments.length, i.lang), route: '/plan/fixed' },
+    { key: 'provisions', label: t('provisions-calendar', i.lang), icon: 'plan', colorKey: 'potjes', value: setAsideMonthly(formatCents(i.provisionsCents, { whole: true }), i.lang), route: '/plan/provisions' },
+    { key: 'goals', label: t('savings-goals', i.lang), icon: 'star', colorKey: 'sparen', value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },
+    { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { whole: true }), i.lang), route: '/plan/budgets' },
+    { key: 'wishlist', label: t('wishlist', i.lang), icon: 'bookmark', colorKey: 'bezorgd', value: parkedAmount(formatCents(wishlistParkedCents, { whole: true }), i.lang), route: '/plan/wishlist' },
+    { key: 'liabilities', label: t('outstanding', i.lang), icon: 'tx', colorKey: 'openstaand', value: formatCents(i.liabilitiesCents, { whole: true }), route: '/plan/outstanding' },
+    { key: 'contracts', label: t('contracts', i.lang), icon: 'file', colorKey: 'contracten', value: contractEndingRow(i.contracts, i.alerts, i.lang), route: '/plan/contracts' },
   ];
 
   return {

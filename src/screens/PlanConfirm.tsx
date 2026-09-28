@@ -49,20 +49,20 @@ export function PlanConfirm() {
   if (!model) return null;
 
   // Phase 6c: outside demo a proposed sender is confirmed (read from now on) or blocked (never proposed again).
-  const mailAction = (run: () => Promise<string>) => run().then(toast, (e) => { log.error('mail.sender failed', String(e)); toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+  const mailAction = (run: () => Promise<string>) => run().then(toast, (e) => { log.error('mail.sender failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
 
   // Demo: the prototype's collapse and toast. Real (Phase 2): the choice is stored first; the row collapses
   // right away and the list refetches after the write.
-  const store = (p: Promise<unknown>) => p.catch((e) => { log.error('plan.confirm failed', String(e)); toast(t('opslaan-mislukt-probeer-het-opnieuw', lang)); });
+  const store = (p: Promise<unknown>) => p.catch((e) => { log.error('plan.confirm failed', String(e)); toast(t('couldn-t-save-try-again', lang)); });
   function confirm(c: CandidateModel) {
     hide([keyOf(c)]);
     if (!demo) void store(confirmMut.mutateAsync({ kind: kindOf(c), id: c.id }));
-    toast(t('bevestigd', lang));
+    toast(t('confirmed', lang));
   }
   function dismiss(c: CandidateModel) {
     hide([keyOf(c)]);
     if (!demo) void store(dismissMut.mutateAsync({ kind: kindOf(c), id: c.id }));
-    toast(t('genegeerd', lang));
+    toast(t('dismissed', lang));
   }
   // prototype/parts/7-js.html confirmAllSure(): collapses every not-yet-gone `sure` candidate and toasts
   // once per row (the shared toast debounces to one visible message) — a single toast here is the same
@@ -72,7 +72,7 @@ export function PlanConfirm() {
     if (sure.length === 0) return;
     hide(sure);
     if (!demo) void store(confirmAllMut.mutateAsync());
-    toast(t('bevestigd', lang));
+    toast(t('confirmed', lang));
   }
 
   const rows = demo ? model.rows : model.rows.filter((r) => kindOf(r) === only);
@@ -95,7 +95,7 @@ export function PlanConfirm() {
               <Chip variant="filter" label={`${incomeFilter.label} · ${incomeFilter.n}`} />
               <Chip variant="filter" pressed label={tabBadge('E-mail', model.senders.length, lang)} />
             </View>
-            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('alleen-onderwerp-en-afzender-zijn-gelezen-bij-be', lang)}</Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('only-subject-and-sender-were-read-on-confirming-', lang)}</Txt>
             {model.senders.map((s) => (
               <SenderCard
                 key={s.id}
@@ -104,7 +104,7 @@ export function PlanConfirm() {
                 avatarKey={s.avatarKey}
                 meta={s.meta}
                 onAdd={() => (demo ? showToast(senderAdded(s.ordersRead, lang)) : void mailAction(() => confirmSenderMut.mutateAsync(s.id).then((r) => senderAdded(r.parsed, lang))))}
-                onBlock={() => (demo ? showToast(t('afzender-geblokkeerd', lang)) : void mailAction(() => blockSenderMut.mutateAsync(s.id).then(() => t('afzender-geblokkeerd', lang))))}
+                onBlock={() => (demo ? showToast(t('sender-blocked', lang)) : void mailAction(() => blockSenderMut.mutateAsync(s.id).then(() => t('sender-blocked', lang))))}
               />
             ))}
           </>
@@ -129,7 +129,7 @@ export function PlanConfirm() {
                 onEdit={() => openSheet('candidate', { kind: kindOf(c), id: c.id, name: c.name, amountCents: c.amountCents, cadence: c.cadence, day: c.day, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey, seen: c.seen })}
               />
             ))}
-            {allConfirmed && <EmptyState icon="check" text={t('alles-bevestigd-nieuwe-posten-verschijnen-hier-v', lang)} />}
+            {allConfirmed && <EmptyState icon="check" text={t('all-confirmed-new-items-will-appear-here-by-them', lang)} />}
           </>
         )}
       </ScrollView>

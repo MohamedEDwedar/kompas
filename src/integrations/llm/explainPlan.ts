@@ -18,10 +18,10 @@ const euros = (c: number) => formatCents(Math.abs(c), { whole: true });
 export function proposalTemplate(e: Explanation, lang: Lang): string {
   const cutTotal = e.cut.reduce((a, c) => a - c.deltaCents, 0);
   const parts = [
-    e.gapCents > 0 ? tr(`Je medianen liggen ${euros(e.gapCents)} boven wat er na vaste lasten, potjes en sparen overblijft.`, lang) : t('je-medianen-passen-binnen-wat-er-na-vaste-lasten', lang),
+    e.gapCents > 0 ? tr(`Je medianen liggen ${euros(e.gapCents)} boven wat er na vaste lasten, potjes en sparen overblijft.`, lang) : t('your-medians-fit-within-what-is-left-after-fixed', lang),
     e.cut.length === 1 ? tr(`Dit voorstel verlaagt 1 categorie met ${euros(cutTotal)}.`, lang)
       : e.cut.length > 1 ? tr(`Dit voorstel verlaagt ${e.cut.length} categorieën met samen ${euros(cutTotal)}.`, lang)
-      : e.gapCents <= 0 ? t('je-budgetten-volgen-dan-je-medianen', lang) : '',
+      : e.gapCents <= 0 ? t('your-budgets-then-follow-your-medians', lang) : '',
     e.remainingGapCents > 0 ? tr(`Er blijft ${euros(e.remainingGapCents)} tekort; kijk ook naar je vaste lasten.`, lang) : '',
   ];
   return parts.filter(Boolean).join(' ');

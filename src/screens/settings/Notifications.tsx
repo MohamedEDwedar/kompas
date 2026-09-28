@@ -53,17 +53,17 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
 
   return (
     <View testID="screen-settings-notifications" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('instellingen', lang), onPress: () => router.push('/settings') }} />
+      <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.push('/settings') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
-        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('meldingen', lang)}</Txt>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('notifications', lang)}</Txt>
 
         <View style={{ marginTop: 16 }}>
           <List card>
-            <ListRow title={t('stille-uren', lang)} value={`${model.quiet.from} – ${model.quiet.to}`} valueLtr chevron onPress={() => openSheet('quiet')} />
+            <ListRow title={t('quiet-hours', lang)} value={`${model.quiet.from} – ${model.quiet.to}`} valueLtr chevron onPress={() => openSheet('quiet')} />
           </List>
         </View>
 
-        <SectionHeader title={t('soorten', lang)} />
+        <SectionHeader title={t('kinds', lang)} />
         <List card>
           {kinds.map((k) => (
             <Switch key={k.key} label={k.label} value={k.on} onChange={() => toggleKind(k.key)} />
@@ -71,7 +71,7 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
         </List>
 
         <Button
-          label={t('demp-24-uur', lang)}
+          label={t('mute-24-hours', lang)}
           variant="secondary"
           style={{ marginTop: 24 }}
           onPress={async () => {
@@ -79,11 +79,11 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
             if (!demo) requestReschedule(getDb);
             // Demo keeps the prototype's own figure ("Gedempt tot morgen 14:02", the demo's last sync time)
             // rather than the demo clock's 14:10.
-            showToast(demo ? t('gedempt-tot-morgen-14-02', lang) : mutedUntil(formatTime(until), lang));
+            showToast(demo ? t('muted-until-tomorrow-14-02', lang) : mutedUntil(formatTime(until), lang));
           }}
         />
 
-        <SectionHeader title={t('zo-zien-ze-eruit', lang)} />
+        <SectionHeader title={t('what-they-look-like', lang)} />
         {model.previews.map((p, i) => (
           <NotificationCard key={i} app={p.app} title={p.title} body={p.body} action={p.action} />
         ))}
