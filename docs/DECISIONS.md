@@ -814,3 +814,38 @@ Spec `docs/superpowers/specs/2026-09-27-english-first-design.md`; plan of the sa
   language too. Ungrouped in English as well, so a pre-filled value reads the same way as one typed.
 - **Conversion tools removed.** The one-off converter (`tools/design-sync/english-first/`) and codemods
   (`tools/english-first/`) did their work in Tasks 1–3 and are kept in git history only (last present at 4515730).
+
+## 2026-09-28 — One classifier layer; TypeSafe Jev behind an adapter
+
+Owner request: every classification rule in one place, and Jev replaceable by another classifier with one adapter
+and one config value. A restructure: what Jev receives and what the app does with its answers are unchanged.
+Reference: `docs/classifier.md` (the layer), `docs/typesafe.md` (the Jev adapter's notes).
+
+- **One entry point.** `src/integrations/classifier/` (`classify`, `band`, `buildBatch`, `classifierReady`, the key
+  helpers, `runEval`). Call sites and questions files use its provider-neutral types (Choice / Score / yes-no
+  questions; `prompt`, `options`, `levels`, `yes` / `no`) and never a provider. `providers/jev.ts` is the only code that
+  knows Jev's endpoint, wire format and HTTP errors; `src/integrations/typesafe/` is gone.
+- **One config.** `config/classifier.json` replaces `config/typesafe.json`: `provider` (`typesafe-jev`), `displayName`
+  (`TypeSafe Jev`), the bands (act 0.80, ask 0.50, per-task overrides; the tone guard acts from 0.50, spec §3 M8), the
+  limits, and `providers.typesafe-jev` (endpoint, model, timeout, keyName). Every threshold goes through
+  `band(task, confidence)`; no call site writes one.
+- **Nothing on installed phones moves.** The key stays in `llm.key.typesafe`; a refusal stays `mailTriage.keyRefused`;
+  llm_calls keeps its task names and `provider = 'typesafe'`; prompt versions (`*.jev@vN`) are unchanged, and a test
+  holds the exact request per questions file as the old client sent it. Stored values such as `kind_source = 'jev'`
+  and the candidates' `jev` field are data and keep their names.
+- **Names in code.** `engineFor` returns `'classifier'` (was `'jev'`); `JEV_TASKS` → `CLASSIFIER_TASKS`; the
+  `jevFetch` options → `classifierFetch`. Errors are neutral: `ClassifierAuthError`, `ClassifierRateLimited`,
+  `ClassifierUnavailable`, `ClassifierInvalidRequest`, and `ClassifierBadReply` for a reply that is not JSON or does not
+  fit the questions (was a zod error). llm_calls error texts carry the new names (`ClassifierAuthError: typesafe 401`).
+- **529 stays a rate limit.** Jev's 529 (overloaded) is retried once and then stops the sync's triage, as before;
+  network errors, timeouts and other 5xx are `ClassifierUnavailable` and count toward `maxConsecutiveFailures`.
+- **A 401 is remembered by the layer** for every task (`classify` sets the refusal), not by each call site.
+- **Settings → AI** names the classifier from `displayName` through a `Fast sorting (VALUE)` rule
+  (`compose.ts fastSorting`); it reads "Fast sorting (TypeSafe Jev)" / "Snel sorteren (TypeSafe Jev)" /
+  "فرز سريع (TypeSafe Jev)" as before.
+- **The guard.** `src/integrations/classifier/__tests__/boundary.test.ts` fails when code outside `providers/`
+  (tests included) imports an adapter or the old client, names Jev's host, endpoint or yes/no primitive, or builds a
+  wire question object. Call-site tests speak the neutral types through the active provider's fake server
+  (`classifier/testing.ts`).
+- **Stores.** The stores branch's Jev calls (`storeAi.ts`, `storeQuestions.ts`) are migrated after it merges; the
+  layer already covers their patterns (Choice and yes/no questions, a task per kind, batching).
