@@ -3252,13 +3252,15 @@ const NL_MONTHS = { Jan:'jan',Feb:'feb',Mar:'mrt',Apr:'apr',May:'mei',Jun:'jun',
    language's own notation from this table (localizeNumbers below); the app's formatter reads the same table
    (i18n/numbers.json). A new currency or language is one entry here.
    currency.gap: what joins the currency label to the number — none, a space, or (Arabic) a no-break space, so the word
-   never wraps away from its number. sign.gap: what follows a sign. sign.mark: an invisible bidi mark before the sign —
-   Arabic's is the Arabic letter mark (U+061C, as in CLDR's Arabic minus), which keeps the sign with the number in any
-   direction ("−١٢٫٥٠ يورو" reads minus, number, word, also inside an LTR isolate). */
+   never wraps away from its number. sign.gap: what follows a sign. mark: an invisible bidi mark before every amount, signed
+   or not — Arabic's is the Arabic letter mark (U+061C, as in CLDR's Arabic minus): it makes the whole amount one
+   right-to-left run in any direction, also inside an LTR isolate, so the sign stays with the number and يورو is on the
+   same side (left of the number) with Arabic-Indic and with Latin digits, positive or negative ("١٢٫٥٠ يورو",
+   "−12٫50 يورو"). */
 const NUMBER_FORMATS = {
-  en: { decimal: '.', group: ',', currency: { symbol: '€', position: 'before', gap: '' }, sign: { gap: '', mark: '' }, digits: 'latn' },
-  nl: { decimal: ',', group: '.', currency: { symbol: '€', position: 'before', gap: ' ' }, sign: { gap: ' ', mark: '' }, digits: 'latn' },
-  ar: { decimal: '٫', group: '٬', currency: { symbol: 'يورو', position: 'after', gap: '\u00a0' }, sign: { gap: '', mark: '\u061c' }, digits: 'arab' },
+  en: { decimal: '.', group: ',', currency: { symbol: '€', position: 'before', gap: '' }, sign: { gap: '' }, mark: '', digits: 'latn' },
+  nl: { decimal: ',', group: '.', currency: { symbol: '€', position: 'before', gap: ' ' }, sign: { gap: ' ' }, mark: '', digits: 'latn' },
+  ar: { decimal: '٫', group: '٬', currency: { symbol: 'يورو', position: 'after', gap: '\u00a0' }, sign: { gap: '' }, mark: '\u061c', digits: 'arab' },
 };
 const RULES = [
   [/^seen (\d+)×, last (.+)$/, 'gezien $1×, laatste $2'],
@@ -3342,17 +3344,17 @@ const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const numShape = f => `[0-9٠-٩]+(?:${reEsc(f.group)}[0-9٠-٩]{3})*(?:${reEsc(f.decimal)}[0-9٠-٩]+)?`;
 function amountShape(f){ // one language's amount, a range "€ 2.000–2.750" included; a sign may carry a space and a bidi mark
   const num = `${numShape(f)}(?:–${numShape(f)})?`, c = f.currency, sym = reEsc(c.symbol), gap = c.gap ? '[ \\u00a0]' : '';
-  return `(?:\\u061c?[−+][ \\u00a0]?)?` + (c.position === 'before' ? `${sym}${gap}${num}` : `${num}${gap}${sym}`);
+  return `\\u061c?(?:[−+][ \\u00a0]?)?` + (c.position === 'before' ? `${sym}${gap}${num}` : `${num}${gap}${sym}`);
 }
 const OWN_AMOUNTS = Object.keys(NUMBER_FORMATS).filter(l => l !== NUMBER_SOURCE).map(l => amountShape(NUMBER_FORMATS[l])).join('|');
 const SRC_AMOUNT = /^([−+])?[ \u00a0]?€[ \u00a0](\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:–(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?)?$/;
 const NUMBER_RE = new RegExp(`(${OWN_AMOUNTS})|((?:[−+][ \\u00a0]?)?€[ \\u00a0]\\d(?:[\\d.,–]*\\d)?)|((?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+,\\d+)(?![\\d]|[.,]\\d))`, 'g');
 const ISOLATE_RE = new RegExp(`⁦[^⁩]*⁩|${Object.keys(NUMBER_FORMATS).map(l => amountShape(NUMBER_FORMATS[l])).join('|')}`, 'g');
 const fmtNum = (int, frac, l) => int.replace(/\./g, '').replace(/\B(?=(\d{3})+(?!\d))/g, NUMBER_FORMATS[l].group) + (frac != null ? NUMBER_FORMATS[l].decimal + frac : '');
-const fmtSign = (sign, l) => (sign ? NUMBER_FORMATS[l].sign.mark + sign + NUMBER_FORMATS[l].sign.gap : '');
+const fmtSign = (sign, l) => (sign ? sign + NUMBER_FORMATS[l].sign.gap : '');
 function fmtAmount(sign, num, l){
   const c = NUMBER_FORMATS[l].currency;
-  return fmtSign(sign, l) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
+  return NUMBER_FORMATS[l].mark + fmtSign(sign, l) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
 }
 function localizeNumbers(s, l){
   if (l === NUMBER_SOURCE) return s;
@@ -3390,7 +3392,7 @@ function localizeHero(n){
   let html = src;
   if (a && lang !== NUMBER_SOURCE){
     const f = NUMBER_FORMATS[lang], c = f.currency, d = numDigits(lang);
-    const head = fmtSign(a[1], lang) + (c.position === 'before' ? c.symbol + c.gap : '') + fmtNum(a[2], undefined, lang) + f.decimal;
+    const head = f.mark + fmtSign(a[1], lang) + (c.position === 'before' ? c.symbol + c.gap : '') + fmtNum(a[2], undefined, lang) + f.decimal;
     const cents = a[3] + (c.position === 'after' ? c.gap + c.symbol : '');
     html = toDigits(head, d) + `<span class="cents">${toDigits(cents, d)}</span>`;
   }

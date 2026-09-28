@@ -21,11 +21,13 @@ export interface NumberRules {
   // gap: what joins the label to the number — none (English €1.19), a space (Dutch € 1,19) or a no-break space (Arabic
   // ١٫١٩ يورو: the word must never wrap away from its number).
   currency: { symbol: string; position: 'before' | 'after'; gap: string };
-  // gap: what follows a sign (Dutch "− € 12,50"; none in English "−€12.50" and Arabic). mark: an invisible bidi mark before
-  // the sign — Arabic's is the Arabic letter mark U+061C, as in CLDR's Arabic minus: with it the sign stays with the number
-  // in any direction, also inside an LTR isolate or an LTR amount field (without it the bidi algorithm sets the minus
-  // apart, on the far side of the currency word).
-  sign: { gap: string; mark: string };
+  // gap: what follows a sign (Dutch "− € 12,50"; none in English "−€12.50" and Arabic).
+  sign: { gap: string };
+  // An invisible bidi mark before every amount, signed or not — Arabic's is the Arabic letter mark U+061C, as in CLDR's
+  // Arabic minus. It makes the whole amount one right-to-left run in any direction, also inside an LTR isolate, an LTR hero
+  // or an LTR amount field: the sign stays with the number, and يورو sits left of the number with Arabic-Indic and with
+  // Latin digits alike (with the mark before signs only, a Latin-digit "12٫50 يورو" drew يورو on the right; review I1).
+  mark: string;
   digits: Digits;
 }
 export const RULES = numbers as Record<Lang, NumberRules>;
@@ -52,10 +54,10 @@ function layoutNumber(int: string, frac: string | undefined, lang: Lang): string
   const r = RULES[lang];
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, r.group) + (frac != null ? r.decimal + frac : '');
 }
-const layoutSign = (sign: string, lang: Lang) => (sign ? RULES[lang].sign.mark + sign + RULES[lang].sign.gap : '');
+const layoutSign = (sign: string, lang: Lang) => (sign ? sign + RULES[lang].sign.gap : '');
 function layoutAmount(sign: string, num: string, lang: Lang): string {
   const c = RULES[lang].currency;
-  return layoutSign(sign, lang) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
+  return RULES[lang].mark + layoutSign(sign, lang) + (c.position === 'before' ? c.symbol + c.gap + num : num + c.gap + c.symbol);
 }
 function signOf(cents: number, sign: 'none' | 'plus' | 'auto'): string {
   if (cents < 0 && sign !== 'none') return MINUS;
@@ -79,7 +81,10 @@ export function formatEuroAmount(euros: number, o: { lang: Lang; digits?: Digits
 }
 
 // The Today hero sets the cents smaller: the amount up to and including the decimal mark, and the cents — with the
-// currency word after them where the language puts it after the number (Arabic "٤١٢٫" + "٣٠ يورو").
+// currency word after them where the language puts it after the number (Arabic "؜٤١٢٫" + "٣٠ يورو"). The two pieces are one
+// amount: they are shown in ONE paragraph, the cents nested inside it (src/components/MoneyText.tsx, the prototype's
+// localizeHero), never as two sibling texts, which bidi would order apart ("٤١٢٫يورو ٣٠", review C1). euros + cents is
+// exactly formatAmount's text.
 export function splitAmount(cents: number, o: Omit<AmountOptions, 'whole'>): { euros: string; cents: string } {
   const r = RULES[o.lang];
   const c = r.currency;
@@ -87,7 +92,7 @@ export function splitAmount(cents: number, o: Omit<AmountOptions, 'whole'>): { e
   const digits = o.digits ?? r.digits;
   const sign = signOf(cents, o.sign ?? 'none');
   const int = layoutNumber(String(Math.floor(abs / 100)), undefined, o.lang) + r.decimal;
-  const head = layoutSign(sign, o.lang) + (c.position === 'before' ? c.symbol + c.gap + int : int);
+  const head = r.mark + layoutSign(sign, o.lang) + (c.position === 'before' ? c.symbol + c.gap + int : int);
   const tail = String(abs % 100).padStart(2, '0') + (c.position === 'after' ? c.gap + c.symbol : '');
   return { euros: toDigits(head, digits), cents: toDigits(tail, digits) };
 }
@@ -112,7 +117,7 @@ function amountShape(r: NumberRules): string {
   const num = `${numShape(r)}(?:–${numShape(r)})?`;
   const c = r.currency;
   const gap = c.gap ? '[ \\u00a0]' : '';
-  return '(?:\\u061c?[−+][ \\u00a0]?)?' + (c.position === 'before' ? `${esc(c.symbol)}${gap}${num}` : `${num}${gap}${esc(c.symbol)}`);
+  return '\\u061c?(?:[−+][ \\u00a0]?)?' + (c.position === 'before' ? `${esc(c.symbol)}${gap}${num}` : `${num}${gap}${esc(c.symbol)}`);
 }
 const LANGS = Object.keys(RULES) as Lang[];
 const OTHERS = LANGS.filter((l) => l !== SOURCE);

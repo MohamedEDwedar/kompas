@@ -8,9 +8,9 @@
       "gap": ""
     },
     "sign": {
-      "gap": "",
-      "mark": ""
+      "gap": ""
     },
+    "mark": "",
     "digits": "latn"
   },
   "nl": {
@@ -22,9 +22,9 @@
       "gap": " "
     },
     "sign": {
-      "gap": " ",
-      "mark": ""
+      "gap": " "
     },
+    "mark": "",
     "digits": "latn"
   },
   "ar": {
@@ -36,9 +36,9 @@
       "gap": "\u00a0"
     },
     "sign": {
-      "gap": "",
-      "mark": "\u061c"
+      "gap": ""
     },
+    "mark": "\u061c",
     "digits": "arab"
   }
 }

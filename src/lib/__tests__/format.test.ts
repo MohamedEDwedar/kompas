@@ -61,7 +61,8 @@ describe('amounts', () => {
     expect(RULES.en.currency).toEqual({ symbol: '€', position: 'before', gap: '' });
     expect(RULES.nl.currency).toEqual({ symbol: '€', position: 'before', gap: ' ' });
     expect(RULES.ar.currency).toEqual({ symbol: 'يورو', position: 'after', gap: NB });
-    expect([RULES.en.sign, RULES.nl.sign, RULES.ar.sign]).toEqual([{ gap: '', mark: '' }, { gap: ' ', mark: '' }, { gap: '', mark: ALM }]);
+    expect([RULES.en.sign, RULES.nl.sign, RULES.ar.sign]).toEqual([{ gap: '' }, { gap: ' ' }, { gap: '' }]);
+    expect([RULES.en.mark, RULES.nl.mark, RULES.ar.mark]).toEqual(['', '', ALM]);
     expect(RULES.ar.digits).toBe('arab');
   });
   test('the digits setting: Arabic-Indic in Arabic unless the owner chose Latin; the choice is Arabic’s own', () => {
@@ -74,10 +75,38 @@ describe('amounts', () => {
   test('the hero splits the cents off, the currency word after them in Arabic', () => {
     expect(splitCents(41230, { lang: 'nl' })).toEqual({ euros: '€ 412,', cents: '30' });
     expect(splitCents(41230, { lang: 'en' })).toEqual({ euros: '€412.', cents: '30' });
-    expect(splitCents(41230, { lang: 'ar' })).toEqual({ euros: '٤١٢٫', cents: A('٣٠ يورو') });
+    expect(splitCents(41230, { lang: 'ar' })).toEqual({ euros: `${ALM}٤١٢٫`, cents: `٣٠${NB}يورو` });
     expect(splitCents(-8410, { lang: 'nl', sign: 'auto' })).toEqual({ euros: '− € 84,', cents: '10' });
     expect(splitCents(-8410, { lang: 'en', sign: 'auto' })).toEqual({ euros: '−€84.', cents: '10' });
-    expect(splitCents(-8410, { lang: 'ar', sign: 'auto' })).toEqual({ euros: A('−٨٤٫'), cents: A('١٠ يورو') });
+    expect(splitCents(-8410, { lang: 'ar', sign: 'auto' })).toEqual({ euros: `${ALM}−٨٤٫`, cents: `١٠${NB}يورو` });
+    // euros + cents is the one-piece amount (the hero shows them in one paragraph, review C1)
+    for (const lang of ['en', 'nl', 'ar'] as const) for (const c of [41230, -8410]) {
+      const p = splitCents(c, { lang, sign: 'auto' });
+      expect(p.euros + p.cents).toBe(formatCents(c, { lang, sign: 'auto' }));
+    }
+  });
+});
+
+// Review I1: with Latin digits, an Arabic amount without a sign drew يورو on the far side from a signed one (the letter mark
+// went before a sign only). Every Arabic amount now starts with the mark, so the bidi algorithm sees one right-to-left run
+// either way: the number, then يورو to its left.
+describe('review I1: every Arabic amount starts with the Arabic letter mark', () => {
+  test.each(['arab', 'latn'] as const)('signed or not, the mark comes first (%s digits)', (digits) => {
+    const d = (s: string) => (digits === 'arab' ? s.replace(/[0-9]/g, (x) => '٠١٢٣٤٥٦٧٨٩'[Number(x)]) : s);
+    expect(formatCents(1250, { lang: 'ar', digits })).toBe(`${ALM}${d('12')}٫${d('50')}${NB}يورو`);
+    expect(formatCents(-1250, { lang: 'ar', digits, sign: 'auto' })).toBe(`${ALM}−${d('12')}٫${d('50')}${NB}يورو`);
+    expect(formatCents(1250, { lang: 'ar', digits, sign: 'plus' })).toBe(`${ALM}+${d('12')}٫${d('50')}${NB}يورو`);
+    expect(splitCents(41230, { lang: 'ar', digits }).euros.startsWith(ALM)).toBe(true);
+    expect(localizeNumbers('x € 12,50 y', 'ar', digits)).toBe(`x ${LRI}${ALM}${d('12')}٫${d('50')}${NB}يورو${PDI} y`);
+    expect(localizeNumbers('x − € 12,50 y', 'ar', digits)).toBe(`x ${LRI}${ALM}−${d('12')}٫${d('50')}${NB}يورو${PDI} y`);
+  });
+  test('isolateAmounts and sourceNotation take the leading mark', () => {
+    expect(isolateAmounts(`x ${ALM}12٫50${NB}يورو y`, 'ar')).toBe(`x ${LRI}${ALM}12٫50${NB}يورو${PDI} y`);
+    expect(sourceNotation(`Item sum ${ALM}12٫50${NB}يورو ✓`)).toBe('Item sum € 12,50 ✓');
+  });
+  test('English and Dutch carry no mark', () => {
+    expect(formatCents(1250, { lang: 'en' })).toBe('€12.50');
+    expect(formatCents(1250, { lang: 'nl' })).toBe('€ 12,50');
   });
 });
 

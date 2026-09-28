@@ -106,7 +106,7 @@ test('in Arabic the delta chip and donut centre keep their amounts in reading or
   const { getByText, getAllByText } = await render(<Insights />);
   expect(getByText(/^⁦\u061c\+١٢٠ يورو⁩ /)).toBeTruthy(); // the sign with the number, the currency word inside the isolate
   // The donut centre is a display-face figure (LtrText, direction ltr) since 24 Sep 2026: no isolate needed.
-  for (const el of getAllByText('٣١٢ يورو')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
+  for (const el of getAllByText('\u061c٣١٢ يورو')) expect(StyleSheet.flatten(el.props.style).direction).toBe('ltr');
 });
 
 // Redesign (prototype insights.html, 24 Sep 2026): a Breakdown card of every budget, then the Trend card.
