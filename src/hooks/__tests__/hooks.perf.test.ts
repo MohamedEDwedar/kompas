@@ -17,12 +17,15 @@ import type Database from 'better-sqlite3';
 
 type Captured = { queryKey: unknown[]; queryFn?: (ctx: unknown) => Promise<unknown>; enabled?: boolean; initialPageParam?: unknown; getNextPageParam?: (last: unknown, all: unknown[]) => unknown; infinite?: boolean };
 const mockCaptured: Captured[] = [];
+const mockFetched = new Map<string, unknown>();
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
   useQuery: (o: Captured) => { mockCaptured.push(o); return { data: undefined, isLoading: true }; },
   useInfiniteQuery: (o: Captured) => { mockCaptured.push({ ...o, infinite: true }); return { data: undefined, isLoading: true, hasNextPage: false, fetchNextPage: () => Promise.resolve() }; },
-  // fetchQuery runs its queryFn: a shared cached query (the analytics input) is timed as a first, uncached read.
-  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve(), setQueryData: () => undefined, resetQueries: () => undefined, getQueryData: () => undefined, setQueriesData: () => undefined, fetchQuery: (o: { queryFn: () => unknown }) => o.queryFn() }),
+  // fetchQuery caches by key, as the app's client does (the analytics input: staleTime Infinity, shared by the five
+  // Insights screens). The input's own cold read is timed on its own below.
+  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve(), setQueryData: () => undefined, resetQueries: () => undefined, getQueryData: () => undefined, setQueriesData: () => undefined,
+    fetchQuery: (o: { queryKey: unknown[]; queryFn: () => unknown }) => { const k = JSON.stringify(o.queryKey); if (!mockFetched.has(k)) mockFetched.set(k, o.queryFn()); return mockFetched.get(k); } }),
   useMutation: () => ({ mutate: () => undefined, mutateAsync: () => Promise.resolve() }),
 }));
 let mockDB: unknown;
@@ -40,6 +43,8 @@ import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { slugify } from '@/lib/slug';
+import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { cycleFor } from '@/engine/cycle';
 import { useSession, type Lang } from '@/state/session';
 import type { Db } from '@/data/db';
 import { useToday } from '@/hooks/useToday';
@@ -290,6 +295,13 @@ async function pageTiming(name: string, hook: () => unknown, n: number): Promise
   const t = await within(BUDGET.pageMs, () => timeFn(name, () => list.queryFn!(ctx(list, at))));
   return { ...t, rows: rowsOf(t.result) };
 }
+
+test('Insights: the shared analytics input, read cold (13 cycles of spend and receipt lines)', async () => {
+  const cycle = cycleFor(24, NOW);
+  const t = await within(BUDGET.insightsMs, () => timeFn('analyticsInput', () => loadAnalyticsInput(seed.db, cycle, 24)));
+  record('Insights: analytics input (cold)', '-', t, BUDGET.insightsMs);
+  expect(t.median).toBeLessThanOrEqual(BUDGET.insightsMs * SCALE);
+});
 
 describe('list pages', () => {
   // name, language, hook, the page to time (0-based), whether the page must have rows (no amount matches "12,34" in the
