@@ -18,8 +18,8 @@ function baseModel(overrides: Partial<InsightsModel> = {}): InsightsModel {
     variableCents: 64200,
     deltaCents: 12000,
     cycle: { start: '2026-08-24', end: '2026-09-23' },
-    // Labels deliberately don't reuse "Groceries" (the "Boodschappen" SectionHeader's own text,
-    // t('boodschappen', 'en')) — the real boodschappen row would collide with it there too, but this
+    // Labels deliberately don't reuse "Groceries" (the Groceries SectionHeader's own text) — the real
+    // boodschappen row would collide with it there too, but this
     // fixture only needs to prove the screen preserves array order, not real category names.
     barPairs: [
       { key: 'boodschappen', label: 'Staples', colorKey: 'boodschappen', plannedFraction: 0.77, actualFraction: 0.65, over: false, spentCents: 31200, limitCents: 48000 },
