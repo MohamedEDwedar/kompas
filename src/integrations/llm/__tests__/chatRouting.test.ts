@@ -9,6 +9,7 @@ import { jevFetch, type Pick } from '@/test-utils/jevFetch';
 import { runChat, type ChatEvent, type ChatLlm } from '../chat';
 import { INTENT_TOOLS, INTENTS } from '../chatQuestions';
 import type { ToolCtx } from '../tools';
+import { textOf } from '@/integrations/model';
 
 // M9 (Jev everywhere, spec §3): Jev routes a chat question (intent Choice + "wants a change" Noul). At ≥ 0.80 the
 // matching read tool runs first and its result rides into the first model call; a write is never prefetched and still
@@ -38,10 +39,10 @@ test('"fits a € 249 purchase?" → the purchase check is prefetched into the f
   const sent: any[] = [];
   expect(await runChat(db, FITS, { ctx, onEvent: (e) => events.push(e), llm, jevFetch: jevFetch(route('fits_purchase', 0.9), sent) })).toBe('Ja, dat past.');
   const [first] = llm.seen;
-  const call = first[0].find((m) => m.role === 'assistant' && m.tool_calls);
-  expect(call!.tool_calls![0].function).toEqual({ name: 'check_purchase', arguments: JSON.stringify({ amount_cents: 24900 }) });
+  const call = first[0].find((m) => m.role === 'assistant' && m.toolCalls);
+  expect(call).toEqual(expect.objectContaining({ toolCalls: [{ id: 'prefetch_1', name: 'check_purchase', arguments: JSON.stringify({ amount_cents: 24900 }) }] }));
   const result = first[0].find((m) => m.role === 'tool');
-  expect(JSON.parse(result!.content as string)).toEqual(expect.objectContaining({ as_of: DEMO_NOW.toISOString() }));
+  expect(JSON.parse(textOf(result!))).toEqual(expect.objectContaining({ as_of: DEMO_NOW.toISOString() }));
   // The owner sees the source line as for any tool; the thread keeps the call and its result.
   expect(events.map((e) => e.type)).toEqual(['tool_call', 'text']);
   expect((await listMessages(db, await currentThreadId(db, DEMO_NOW))).map((m) => m.role)).toEqual(['user', 'tool_call', 'tool_result', 'assistant']);
