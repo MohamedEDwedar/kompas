@@ -4,7 +4,12 @@ export interface MailAttachment { name: string; mime: string; data: () => Promis
 export interface MailMessage extends MailHeader { text: string; html: string | null; attachments: MailAttachment[] }
 /** `allMail` (mail triage, spec §4.1): every sender, minus Gmail's Promotions/Social/Forums tabs and Outlook's "Other",
  *  and never the owner's sent mail, drafts, chats, spam or trash (Gmail's `in:` exclusions; Graph's Inbox folder). */
-export interface MailQuery { since: string; from?: string[]; subjectKeywords?: string[]; max?: number; allMail?: boolean }
+export interface MailQuery {
+  since: string; from?: string[]; subjectKeywords?: string[]; max?: number; allMail?: boolean;
+  /** The ids the caller already has: called once with every listed id (up to `max`); those are left out of the
+   *  result before any per-message request (Gmail's metadata fetch). */
+  skip?: (ids: string[]) => Promise<Set<string>>;
+}
 export interface MailProvider {
   id: 'gmail_api' | 'graph';
   listHeaders(token: string, q: MailQuery): Promise<MailHeader[]>; // paginates internally

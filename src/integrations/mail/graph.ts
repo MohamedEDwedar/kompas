@@ -28,7 +28,9 @@ export const graph: MailProvider = {
       out.push(...page.value.map((m) => ({ id: m.id, from: bareAddress(m.from.emailAddress.address), subject: m.subject ?? '', receivedAt: m.receivedDateTime })));
       url = page['@odata.nextLink'];
     }
-    return out;
+    // The listing already carries the headers; `skip` only spares the caller the mail it has.
+    const known = q.skip ? await q.skip(out.map((h) => h.id)) : null;
+    return known ? out.filter((h) => !known.has(h.id)) : out;
   },
   async getMessage(token, id) {
     const m = await get<GraphMessage & { body: { contentType: 'text' | 'html'; content: string }; hasAttachments: boolean }>(`${BASE}/messages/${id}?$select=id,from,subject,receivedDateTime,body,hasAttachments`, token);

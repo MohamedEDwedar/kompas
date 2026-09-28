@@ -1,6 +1,6 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
-import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
+import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
 import { insertPurchase } from '@/data/repos/purchases';
 import { getRules } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
@@ -88,15 +88,21 @@ export async function syncMail(db: Db, account: MailAccountRow, now: Date, opts:
   let headers: MailHeader[];
   const inbox = new Set<string>(); // what the allMail listing returned: mail outside the bulk tabs
   let capped = false; // the allMail listing hit its cap: a mail missing from it may just be past the cap
+  // Every sync re-lists its window; mail already stored is left out before its metadata is fetched. The senders'
+  // listing skips only mail already read for payments (a sender confirmed later still gets its stored mail read);
+  // the all-mail listing skips all stored mail (the sender listing brings back what the payment path still needs).
+  const skipRead = (ids: string[]) => storedMessageIds(db, account.id, ids, true);
+  let listedAll: number | null = null; // how many ids the all-mail listing returned, stored ones included
+  const skipStored = (ids: string[]) => { listedAll = ids.length; return storedMessageIds(db, account.id, ids); };
   try {
-    headers = active.length ? await provider.listHeaders(token, { since, from: active.map((s) => s.addressPattern) }) : [];
+    headers = active.length ? await provider.listHeaders(token, { since, from: active.map((s) => s.addressPattern), skip: skipRead }) : [];
     if (run) {
       // All senders' mail, never further back than the triage window; approved senders' mail in a bulk tab still
       // comes from the listing above, so their payment path does not depend on Gmail's or Outlook's sorting.
       const floor = addDays(today, -TRIAGE_BACKLOG_DAYS);
       // Listed well past the per-sync call cap: mail over that cap is stored and waits (pendingTriage) instead of being missed.
-      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsListed });
-      capped = all.length >= cfg.maxMailsListed;
+      const all = await provider.listHeaders(token, { since: since > floor ? since : floor, allMail: true, max: cfg.maxMailsListed, skip: skipStored });
+      capped = (listedAll ?? all.length) >= cfg.maxMailsListed;
       const listed = new Set(headers.map((h) => h.id));
       for (const h of all) {
         inbox.add(h.id);

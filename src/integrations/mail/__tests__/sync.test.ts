@@ -166,18 +166,21 @@ test('each mailbox run is recorded for Diagnostics: stored as inserted, a failur
 function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const read: string[] = [];
   const queries: MailQuery[] = [];
+  const skipped: { allMail: boolean; ids: string[] }[] = []; // what the caller said it already has, per listing
   const provider: MailProvider = {
     id: 'gmail_api',
     profile: async () => ({ address: 'jan@gmail.com' }),
-    listHeaders: async (_t, q) => {
+    listHeaders: async (_t, { skip, ...q }) => {
       queries.push(q);
       if (q.subjectKeywords) return [];
-      if (q.allMail) return messages.filter((m) => !bulkTab.includes(m.id)).slice(0, q.max ?? 500).map(header);
-      return messages.filter((m) => q.from?.some((p) => matchesSender(p, m.from))).map(header);
+      const listed = q.allMail ? messages.filter((m) => !bulkTab.includes(m.id)).slice(0, q.max ?? 500) : messages.filter((m) => q.from?.some((p) => matchesSender(p, m.from)));
+      const known = skip ? await skip(listed.map((m) => m.id)) : new Set<string>();
+      skipped.push({ allMail: !!q.allMail, ids: [...known].sort() });
+      return listed.filter((m) => !known.has(m.id)).map(header);
     },
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
   };
-  return { provider, read, queries };
+  return { provider, read, queries, skipped };
 }
 
 const mail = (id: string, from: string, subject: string, text = '', more: Partial<MailMessage> = {}): MailMessage =>
@@ -490,6 +493,37 @@ describe('mail triage', () => {
     expect(read).toEqual(['other']);
     expect(await listSenders(db, 'proposed')).toEqual([]);
     expect(await rows(db)).toEqual([{ id: 'old-own', triaged: true, tries: 0 }, { id: 'own', triaged: true, tries: 0 }, { id: 'other', triaged: true, tries: 0 }]);
+  });
+
+  // Review A4: every sync re-lists its window; mail already stored needs no metadata request.
+  test('the listings skip stored mail: all of it for the all-mail listing, only mail read for payments for the sender listing', async () => {
+    const { db, account } = await setupTriage();
+    const bol = { ...fx('bol-order').message, receivedAt: '2026-09-19T08:00:00Z' };
+    const { provider, skipped } = mailbox([bol, mail('x', 'b@y.nl', 'Twee', 'y')]);
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal()), triageFetch: jev().f });
+    expect(skipped).toEqual([{ allMail: false, ids: [] }, { allMail: true, ids: [] }]);
+    skipped.length = 0;
+    // An approved sender's mail stored but not yet read (its sender was confirmed later) is still listed for payments.
+    await insertMessage(db, { mailAccountId: account.id, messageId: 'nf', sender: 'info@account.netflix.com', subject: 'Je factuur', receivedAt: '2026-09-19T08:00:00Z' });
+    const nf = mail('nf', 'info@account.netflix.com', 'Je factuur', 'x');
+    const again = mailbox([bol, mail('x', 'b@y.nl', 'Twee', 'y'), nf]);
+    const r = await syncMail(db, await fresh(db), NOW, { provider: again.provider, tokenFor, fetchImpl: model({ class: 'other' }).f, triageFetch: jev().f });
+    expect(again.skipped).toEqual([{ allMail: false, ids: ['bol-order'] }, { allMail: true, ids: ['bol-order', 'nf', 'x'] }]);
+    expect(r.fetched).toBe(1);
+    expect(new Set(again.read)).toEqual(new Set(['nf'])); // read for payments, and its body again by the triage backlog
+  });
+
+  test('stored mail left out of a full all-mail listing still counts toward its cap', async () => {
+    const { db, account } = await setupTriage();
+    const many = Array.from({ length: 1000 }, (_, i) => mail(`m${i}`, `x${i}@winkel${i}.nl`, 'Hallo', 'x'));
+    for (let i = 0; i < many.length; i += 100) {
+      await db.insert(mailMessages).values(many.slice(i, i + 100).map((m) => ({ mailAccountId: account.id, messageId: m.id, sender: m.from, subject: m.subject, receivedAt: m.receivedAt, triagedAt: 't' })));
+    }
+    const nf = { ...fx('netflix-invoice-price-change').message, id: 'nf', subject: 'Je lidmaatschap wordt duurder', receivedAt: '2026-09-19T09:00:00Z' };
+    const { provider } = mailbox([...many, nf]); // Netflix is past the listing's cap
+    const j = jev({ [nf.subject]: { payment: ['invoice', 0.9] } });
+    await syncMail(db, account, NOW, { provider, tokenFor, fetchImpl: model({ class: 'invoice' }, llm('netflix-invoice-price-change')).f, triageFetch: j.f });
+    expect(j.states.map((s) => s.mail.subject)).toEqual([nf.subject]); // not taken for a bulk-tab mail and marked checked unasked
   });
 
   test('mail older than 14 days waiting for triage is marked checked without a call', async () => {

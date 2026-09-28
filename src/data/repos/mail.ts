@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailAccounts, mailMessages, mailSenders } from '../schema';
 
@@ -42,6 +42,16 @@ export async function hasMessage(db: Db, accountId: number, messageId: string): 
 export async function findMessage(db: Db, accountId: number, messageId: string): Promise<{ id: number; processedAt: string | null } | null> {
   const [r] = await db.select({ id: mailMessages.id, processedAt: mailMessages.processedAt }).from(mailMessages).where(and(eq(mailMessages.mailAccountId, accountId), eq(mailMessages.messageId, messageId)));
   return r ?? null;
+}
+/** Which of these provider message ids this mailbox has stored (`processedOnly`: only those read for payments). */
+export async function storedMessageIds(db: Db, accountId: number, messageIds: string[], processedOnly = false): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < messageIds.length; i += 500) { // under SQLite's bound-variable limit
+    const rows = await db.select({ messageId: mailMessages.messageId }).from(mailMessages)
+      .where(and(eq(mailMessages.mailAccountId, accountId), inArray(mailMessages.messageId, messageIds.slice(i, i + 500)), processedOnly ? isNotNull(mailMessages.processedAt) : undefined));
+    for (const r of rows) out.add(r.messageId);
+  }
+  return out;
 }
 export async function insertMessage(db: Db, m: { mailAccountId: number; messageId: string; sender: string; subject: string; receivedAt: string }): Promise<number> {
   const [r] = await db.insert(mailMessages).values(m).returning({ id: mailMessages.id });

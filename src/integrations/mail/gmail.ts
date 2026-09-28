@@ -7,6 +7,22 @@ const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 interface GmailPart { mimeType: string; filename?: string; headers?: { name: string; value: string }[]; body?: { data?: string; attachmentId?: string; size?: number }; parts?: GmailPart[] }
 interface GmailMessage { id: string; internalDate: string; payload: GmailPart }
 const get = <T,>(url: string, token: string) => getJson<T>('gmail_api', url, token);
+/** Metadata requests in flight at once: well inside Gmail's per-user quota, and ~8× faster than one by one. */
+const METADATA_CONCURRENCY = 8;
+
+/** `fn` over `items` with at most `limit` running at once; results in input order, the first error rejects. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 
 function qFor(q: MailQuery): string {
   const parts = [`after:${q.since.replace(/-/g, '/')}`];
@@ -44,10 +60,11 @@ export const gmail: MailProvider = {
       ids.push(...(page.messages ?? []).map((m) => m.id));
       pageToken = page.nextPageToken;
     } while (pageToken && ids.length < (q.max ?? 500));
-    const out: MailHeader[] = [];
-    // ponytail: one metadata request per message; the batch endpoint if a mailbox ever has hundreds a sync.
-    for (const id of ids.slice(0, q.max ?? 500)) out.push(headerOf(await get<GmailMessage>(`${BASE}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, token)));
-    return out;
+    const listed = ids.slice(0, q.max ?? 500);
+    const known = q.skip ? await q.skip(listed) : new Set<string>();
+    // One metadata request per message not seen before, a few at a time (the batch endpoint is multipart; not worth it yet).
+    return mapLimit(listed.filter((id) => !known.has(id)), METADATA_CONCURRENCY, async (id) =>
+      headerOf(await get<GmailMessage>(`${BASE}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, token)));
   },
   async getMessage(token, id) {
     const m = await get<GmailMessage>(`${BASE}/messages/${id}?format=full`, token);

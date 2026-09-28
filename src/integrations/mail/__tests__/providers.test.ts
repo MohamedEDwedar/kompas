@@ -87,3 +87,39 @@ test('graph.listHeaders lists the inbox folder for allMail and every folder for 
   await graph.listHeaders('tok', { since: '2026-09-20', from: ['no-reply@coolblue.nl'] });
   expect(calls[1].startsWith('https://graph.microsoft.com/v1.0/me/messages?')).toBe(true);
 });
+
+// Review A4: listing cost. Gmail lists ids, then needs one metadata request per id.
+test('gmail.listHeaders fetches metadata at most 8 at a time and keeps the listing order', async () => {
+  const ids = Array.from({ length: 20 }, (_, i) => ({ id: `id${i}` }));
+  let inFlight = 0;
+  let peak = 0;
+  global.fetch = jest.fn(async (url: string) => {
+    if (url.includes('/messages?')) return ok({ messages: ids });
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((r) => setTimeout(r, 1));
+    inFlight--;
+    const id = /messages\/([^?]+)\?/.exec(url)![1];
+    return ok({ id, internalDate: '0', payload: { mimeType: 'text/plain', headers: [{ name: 'From', value: `${id}@x.nl` }] } });
+  }) as unknown as typeof fetch;
+  const h = await gmail.listHeaders('tok', { since: '2026-09-20', allMail: true });
+  expect(h.map((x) => x.id)).toEqual(ids.map((x) => x.id));
+  expect(peak).toBe(8);
+});
+
+test('gmail.listHeaders asks the caller which listed ids it already has and fetches no metadata for those', async () => {
+  const calls: string[] = [];
+  global.fetch = jest.fn((url: string) => { calls.push(url); return url.includes('/messages?') ? ok({ messages: [{ id: 'old' }, { id: '18f0aa' }] }) : ok(fixture('gmail-message-full.json')); }) as unknown as typeof fetch;
+  const asked: string[][] = [];
+  const h = await gmail.listHeaders('tok', { since: '2026-09-20', allMail: true, skip: async (ids) => { asked.push(ids); return new Set(['old']); } });
+  expect(asked).toEqual([['old', '18f0aa']]);
+  expect(calls.filter((u) => !u.includes('/messages?'))).toEqual([expect.stringContaining('/messages/18f0aa?format=metadata')]);
+  expect(h.map((x) => x.id)).toEqual(['18f0aa']);
+});
+
+test('graph.listHeaders leaves out the ids the caller already has', async () => {
+  global.fetch = jest.fn(() => ok(fixture('graph-list.json'))) as unknown as typeof fetch;
+  const asked: string[][] = [];
+  expect(await graph.listHeaders('tok', { since: '2026-09-20', allMail: true, skip: async (ids) => { asked.push(ids); return new Set(['AAMk1']); } })).toEqual([]);
+  expect(asked).toEqual([['AAMk1']]);
+});
