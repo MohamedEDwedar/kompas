@@ -309,7 +309,9 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
 // without calls is left out; no calls at all → null (no line).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check']];
+// Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
+// existing label).
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds'], 'classify-items'], [['explain'], 'explanations'], [['chat'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? `${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}` : null;

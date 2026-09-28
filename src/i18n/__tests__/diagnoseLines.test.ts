@@ -16,6 +16,14 @@ test('the mail check (Jev) has its own label; task extraction counts with the ot
   expect(aiCallsPerTask({ mailTriage: 7 }, 'ar')).toBe('لكل مهمة: فحص البريد 7');
 });
 
+// Winkels (stores spec §2.5): Jev's four store checks and the owner's model's store insight count as one "Shops".
+test('the store checks and the store insight count together under Shops', () => {
+  const n = { storeMatch: 2, payeeType: 1, storeName: 1, storeLabel: 3, storeInsight: 4, chat: 1 };
+  expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: Chat 1 · Winkels 11');
+  expect(aiCallsPerTask(n, 'en')).toBe('Per task: Chat 1 · Shops 11');
+  expect(aiCallsPerTask({ storeMatch: 2 }, 'ar')).toBe('لكل مهمة: المتاجر 2');
+});
+
 test('the last sync\'s duration in seconds, one decimal', () => {
   expect(lastSyncDuration(2800, 'nl')).toBe('Laatste sync: 2,8 s');
   expect(lastSyncDuration(2849, 'en')).toBe('Last sync: 2,8 s');

@@ -61,7 +61,7 @@ test('get_upcoming lists what is still due, soonest first, and the balance after
 });
 
 test('every read tool answers on the demo data, with as_of and a cycle, and passes minimisation', async () => {
-  const any = { from: '2026-08-24', to: '2026-09-13', category: 'boodschappen', amount_cents: 1000, key: 'snacks-zoet', level: 'subcategory' };
+  const any = { from: '2026-08-24', to: '2026-09-13', category: 'boodschappen', amount_cents: 1000, key: 'snacks-zoet', level: 'subcategory', store: 'Albert Heijn' };
   const reads = [...registry.values()].filter((d) => !d.write);
   expect(reads.length).toBeGreaterThanOrEqual(20);
   for (const def of reads) {
@@ -96,6 +96,55 @@ test('get_health_score returns the stored rows as percentages and months, oldest
   const j = await call('get_health_score', { cycles: 3 });
   expect(j.rows).toHaveLength(3);
   expect(j.rows.at(-1)).toEqual({ cycle_start: expect.any(String), savings_rate_pct: 6, buffer_months: 0.4, fixed_ratio_pct: 75, discretionary_ratio_pct: 18 });
+});
+
+// Winkels Task 6 (stores spec §2.5.4): store_spend resolves a store through the store identity (its name, then its
+// spellings, then a fuzzy name) and returns the screen's exact total, read-only.
+describe('store_spend', () => {
+  const setup = async () => {
+    const { storeDb, CYCLE, TODAY, NOW } = require('@/test-utils/storeFixture');
+    const { recordVariant, setAlias } = require('@/data/repos/stores');
+    const s = await storeDb();
+    await s.rule('name:ALBERT HEIJN', 'Albert Heijn', 'boodschappen');
+    await s.bank('name:ALBERT HEIJN', '2026-09-12', -6742);
+    await s.bank('name:AH TO GO', '2026-09-14', -455);
+    await s.bank('name:ALBERT HEIJN', '2026-09-15', 1000);
+    await s.bank('name:ALBERT HEIJN', '2026-08-01', -9999);
+    await recordVariant(s.db, 'name:AH TO GO', 'AH to go', 'app', '2026-09-14');
+    await setAlias(s.db, 'name:AH TO GO', 'name:ALBERT HEIJN', 'link', null, NOW);
+    await s.rule('iban:NL00RABO0123456789', 'Coolblue B.V.', 'elektronica');
+    await s.bank('iban:NL00RABO0123456789', '2026-09-10', -24900);
+    const c: ToolCtx = { db: s.db, now: new Date('2026-09-20T10:00:00Z'), payday: 24, lang: 'nl' };
+    return { ...s, CYCLE, TODAY, c };
+  };
+  const run = async (c: ToolCtx, args: object) => {
+    const r = await runTool('store_spend', JSON.stringify(args), c);
+    if (!r.ok) throw new Error(r.error);
+    return JSON.parse(r.json);
+  };
+
+  test('"ah" resolves through a spelling to Albert Heijn, with the same total as the store screen', async () => {
+    const { db, c, CYCLE, TODAY } = await setup();
+    const { storeDetail } = require('@/services/stores/queries');
+    const d = await storeDetail(db, 'name:ALBERT HEIJN', { cycle: CYCLE, today: TODAY });
+    const j = await run(c, { store: 'ah' });
+    expect(j).toMatchObject({ store: { key: 'name:ALBERT HEIJN', name: 'Albert Heijn' }, total_cents: d.cycleCents, count: 2, link: '/stores/name%3AALBERT%20HEIJN' });
+    expect(j.total_cents).toBe(6742 + 455 - 1000);
+    expect((await run(c, { store: 'Albert Heijn', from: '2026-08-01', to: '2026-08-31' })).total_cents).toBe(9999);
+    expect(registry.get('store_spend')!.write).toBeFalsy();
+  });
+
+  test('an unknown store is not_found with up to 3 suggestions; a store known only by its IBAN carries no IBAN', async () => {
+    const { c } = await setup();
+    const j = await run(c, { store: 'Albert Hein' });
+    expect(j.store.name).toBe('Albert Heijn'); // fuzzy
+    const none = await run(c, { store: 'Zeeman' });
+    expect(none).toMatchObject({ error: 'not_found' });
+    expect(none.suggestions.length).toBeLessThanOrEqual(3);
+    const cool = await run(c, { store: 'coolblue' });
+    expect(cool).toMatchObject({ store: { key: null, name: 'Coolblue B.V.' }, total_cents: 24900, link: null });
+    expect(JSON.stringify(cool)).not.toMatch(/NL00RABO/);
+  });
 });
 
 // Final review: the merchant filter matches the shown name only, so the model cannot probe raw descriptions.
