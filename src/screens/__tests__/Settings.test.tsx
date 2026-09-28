@@ -43,7 +43,7 @@ describe('Ai', () => {
     expect(getByTestId('screen-settings-ai')).toBeTruthy();
     expect(getByText('AI')).toBeTruthy();
     // Review fix: the paragraph says what goes to TypeSafe and what to the owner's model.
-    expect(getByText(/^TypeSafe receives shop and item names, plus cleaned-up descriptions and amounts for the pay-later check\. Your AI model receives /)).toBeTruthy();
+    expect(getByText(/^TypeSafe receives shop and item names, and cleaned-up descriptions and amounts\. Your AI model receives .*the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose/)).toBeTruthy();
     expect(queryByText(/Kompas only sends shop names/)).toBeNull();
     expect(getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
     expect(getByText('Smart assistant (your AI model)')).toBeTruthy();
