@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-28T05:30:41.891Z",
+  "generated": "2026-09-28T08:30:12.288Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1126,
+  "count": 1168,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -3919,7 +3919,7 @@
     "noreply-bol-com-your-order-12345-11-sep": {
       "en": "noreply@bol.com · 'Your order 12345' · 11 Sep",
       "nl": "noreply@bol.com · 'Je bestelling 12345' · 11 sep",
-      "ar": "noreply@bol.com · 'طلبك 12345' · 11 سبتمبر"
+      "ar": "noreply@bol.com · 'طلبك ⁨12345⁩' · 11 سبتمبر"
     },
     "noreply-bol-com-14-orders": {
       "en": "noreply@bol.com · 14 orders",
@@ -5560,6 +5560,216 @@
       "en": "Amounts and dates follow the language you choose.",
       "nl": "Bedragen en datums volgen de taal die je kiest.",
       "ar": "تتبع المبالغ والتواريخ اللغة التي تختارها."
+    },
+    "search-a-shop": {
+      "en": "Search a shop",
+      "nl": "Zoek een winkel",
+      "ar": "ابحث عن متجر"
+    },
+    "recent": {
+      "en": "Recent",
+      "nl": "Recent",
+      "ar": "الأحدث"
+    },
+    "a-z": {
+      "en": "A–Z",
+      "nl": "A–Z",
+      "ar": "أ–ي"
+    },
+    "no-purchases-yet": {
+      "en": "No purchases yet.",
+      "nl": "Nog geen aankopen.",
+      "ar": "لا توجد مشتريات بعد."
+    },
+    "no-shop-found": {
+      "en": "No shop found.",
+      "nl": "Geen winkel gevonden.",
+      "ar": "لم يُعثر على متجر."
+    },
+    "app": {
+      "en": "App",
+      "nl": "App",
+      "ar": "التطبيق"
+    },
+    "pay-later": {
+      "en": "Pay later",
+      "nl": "Achteraf betalen",
+      "ar": "الدفع لاحقًا"
+    },
+    "48-purchases-last-12-sep": {
+      "en": "48 purchases · last 12 Sep",
+      "nl": "48 aankopen · laatst 12 sep",
+      "ar": "48 شراءً · آخرها 12 سبتمبر"
+    },
+    "36-purchases-last-12-sep": {
+      "en": "36 purchases · last 12 Sep",
+      "nl": "36 aankopen · laatst 12 sep",
+      "ar": "36 شراءً · آخرها 12 سبتمبر"
+    },
+    "4-purchases-last-11-sep": {
+      "en": "4 purchases · last 11 Sep",
+      "nl": "4 aankopen · laatst 11 sep",
+      "ar": "4 مشتريات · آخرها 11 سبتمبر"
+    },
+    "9-purchases-last-8-sep": {
+      "en": "9 purchases · last 8 Sep",
+      "nl": "9 aankopen · laatst 8 sep",
+      "ar": "9 مشتريات · آخرها 8 سبتمبر"
+    },
+    "14-purchases-last-11-sep": {
+      "en": "14 purchases · last 11 Sep",
+      "nl": "14 aankopen · laatst 11 sep",
+      "ar": "14 شراءً · آخرها 11 سبتمبر"
+    },
+    "6-purchases-last-2-sep": {
+      "en": "6 purchases · last 2 Sep",
+      "nl": "6 aankopen · laatst 2 sep",
+      "ar": "6 مشتريات · آخرها 2 سبتمبر"
+    },
+    "12-purchases-last-6-sep": {
+      "en": "12 purchases · last 6 Sep",
+      "nl": "12 aankopen · laatst 6 sep",
+      "ar": "12 شراءً · آخرها 6 سبتمبر"
+    },
+    "6-purchases-last-3-sep": {
+      "en": "6 purchases · last 3 Sep",
+      "nl": "6 aankopen · laatst 3 sep",
+      "ar": "6 مشتريات · آخرها 3 سبتمبر"
+    },
+    "you-spent-eur-17-more-at-albert-heijn-this-perio": {
+      "en": "You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.",
+      "nl": "Je gaf deze periode € 17 meer uit bij Albert Heijn dan gemiddeld, vooral aan snacks.",
+      "ar": "أنفقت هذه الفترة € 17 أكثر من المعتاد لدى ⁨Albert Heijn⁩، معظمها على الوجبات الخفيفة."
+    },
+    "often-bought": {
+      "en": "Often bought",
+      "nl": "Vaak gekocht",
+      "ar": "الأكثر شراءً"
+    },
+    "names": {
+      "en": "Names",
+      "nl": "Namen",
+      "ar": "الأسماء"
+    },
+    "change-category": {
+      "en": "Change category",
+      "nl": "Categorie wijzigen",
+      "ar": "تغيير الفئة"
+    },
+    "rename": {
+      "en": "Rename",
+      "nl": "Naam wijzigen",
+      "ar": "تغيير الاسم"
+    },
+    "merge-with": {
+      "en": "Merge with…",
+      "nl": "Samenvoegen met…",
+      "ar": "دمج مع…"
+    },
+    "split-names": {
+      "en": "Split names",
+      "nl": "Namen splitsen",
+      "ar": "فصل الأسماء"
+    },
+    "not-charged-yet": {
+      "en": "not charged yet",
+      "nl": "nog niet afgeschreven",
+      "ar": "لم يُخصم بعد"
+    },
+    "show-more": {
+      "en": "Show more",
+      "nl": "Toon meer",
+      "ar": "عرض المزيد"
+    },
+    "bank-link": {
+      "en": "bank link",
+      "nl": "bankkoppeling",
+      "ar": "ربط بنكي"
+    },
+    "by-you": {
+      "en": "by you",
+      "nl": "door jou",
+      "ar": "بواسطتك"
+    },
+    "1-item": {
+      "en": "1 item",
+      "nl": "1 artikel",
+      "ar": "صنف واحد"
+    },
+    "next-instalment-5-oct": {
+      "en": "next instalment 5 Oct",
+      "nl": "volgende termijn 5 okt",
+      "ar": "القسط التالي 5 أكتوبر"
+    },
+    "since-3-mar-124-last-12-sep": {
+      "en": "since 3 Mar · 124× · last 12 Sep",
+      "nl": "sinds 3 mrt · 124× · laatst 12 sep",
+      "ar": "منذ 3 مارس · 124× · آخرها 12 سبتمبر"
+    },
+    "since-14-jan-48-last-12-sep": {
+      "en": "since 14 Jan · 48× · last 12 Sep",
+      "nl": "sinds 14 jan · 48× · laatst 12 sep",
+      "ar": "منذ 14 يناير · 48× · آخرها 12 سبتمبر"
+    },
+    "since-2-feb-9-last-11-aug": {
+      "en": "since 2 Feb · 9× · last 11 Aug",
+      "nl": "sinds 2 feb · 9× · laatst 11 aug",
+      "ar": "منذ 2 فبراير · 9× · آخرها 11 أغسطس"
+    },
+    "since-5-may-2-last-19-jul": {
+      "en": "since 5 May · 2× · last 19 Jul",
+      "nl": "sinds 5 mei · 2× · laatst 19 jul",
+      "ar": "منذ 5 مايو · 2× · آخرها 19 يوليو"
+    },
+    "since-10-sep-1-last-10-sep": {
+      "en": "since 10 Sep · 1× · last 10 Sep",
+      "nl": "sinds 10 sep · 1× · laatst 10 sep",
+      "ar": "منذ 10 سبتمبر · 1× · آخرها 10 سبتمبر"
+    },
+    "ai": {
+      "en": "AI",
+      "nl": "AI",
+      "ar": "AI"
+    },
+    "kompas-keeps-this-name-the-ai-never-replaces-it": {
+      "en": "Kompas keeps this name; the AI never replaces it.",
+      "nl": "Kompas houdt deze naam aan; de AI vervangt hem nooit.",
+      "ar": "يحتفظ كومباس بهذا الاسم، ولا يستبدله الذكاء الاصطناعي أبدًا."
+    },
+    "choose-the-shop-that-is-the-same-its-names-and-p": {
+      "en": "Choose the shop that is the same. Its names and purchases move here.",
+      "nl": "Kies de winkel die dezelfde is. Zijn namen en aankopen komen hierheen.",
+      "ar": "اختر المتجر نفسه. تنتقل أسماؤه ومشترياته إلى هنا."
+    },
+    "merge": {
+      "en": "Merge",
+      "nl": "Samenvoegen",
+      "ar": "دمج"
+    },
+    "split": {
+      "en": "Split",
+      "nl": "Splitsen",
+      "ar": "فصل"
+    },
+    "the-names-you-tick-become-their-own-shop-again": {
+      "en": "The names you tick become their own shop again.",
+      "nl": "De namen die je aanvinkt, worden weer een eigen winkel.",
+      "ar": "الأسماء التي تحددها تصبح متجرًا مستقلًا من جديد."
+    },
+    "name-saved": {
+      "en": "Name saved",
+      "nl": "Naam opgeslagen",
+      "ar": "تم حفظ الاسم"
+    },
+    "shops-merged": {
+      "en": "Shops merged",
+      "nl": "Winkels samengevoegd",
+      "ar": "تم دمج المتجرين"
+    },
+    "names-split": {
+      "en": "Names split",
+      "nl": "Namen gesplitst",
+      "ar": "تم فصل الأسماء"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -7252,7 +7462,65 @@
       "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
       "nl": "$1 · foto",
       "ar": "$1 · صورة"
+    },
+    {
+      "source": "/^1 purchase · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "1 aankoop · laatst $1",
+      "ar": "شراء واحد · آخره $1"
+    },
+    {
+      "source": "/^2 purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "2 aankopen · laatst $1",
+      "ar": "شراءان · آخرهما $1"
+    },
+    {
+      "source": "/^([3-9]|10) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 aankopen · laatst $2",
+      "ar": "$1 مشتريات · آخرها $2"
+    },
+    {
+      "source": "/^(\\d+) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 aankopen · laatst $2",
+      "ar": "$1 شراءً · آخرها $2"
+    },
+    {
+      "source": "/^12 months (€ [\\d.,]+) · avg (€ [\\d.,]+) per purchase$/",
+      "nl": "12 mnd $1 · gem. $2 per aankoop",
+      "ar": "12 شهرًا $1 · المتوسط $2 لكل شراء"
+    },
+    {
+      "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+)× · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "sinds $1 · $2× · laatst $3",
+      "ar": "منذ $1 · $2× · آخرها $3"
+    },
+    {
+      "source": "/^AI (\\d+) %$/",
+      "nl": "AI $1 %",
+      "ar": "AI $1 %"
+    },
+    {
+      "source": "/^Is '(.+)' the same shop as (.+)\\?$/",
+      "nl": "Is '$1' dezelfde winkel als $2?",
+      "ar": "هل '$1' هو المتجر $2 نفسه؟"
+    },
+    {
+      "source": "/^All names \\((\\d+)\\)$/",
+      "nl": "Alle namen ($1)",
+      "ar": "كل الأسماء ($1)"
+    },
+    {
+      "source": "/^next instalment (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "volgende termijn $1",
+      "ar": "القسط التالي $1"
+    },
+    {
+      "source": "/^Merge (.+) with (.+)\\?$/",
+      "nl": "$1 samenvoegen met $2?",
+      "ar": "دمج $1 مع $2؟"
     }
+  ],
+  "brands": [
+    "Bakkerij Van Dijk"
   ],
   "months": {
     "nl": {
@@ -7294,9 +7562,9 @@
         "gap": ""
       },
       "sign": {
-        "gap": "",
-        "mark": ""
+        "gap": ""
       },
+      "mark": "",
       "digits": "latn"
     },
     "nl": {
@@ -7308,9 +7576,9 @@
         "gap": " "
       },
       "sign": {
-        "gap": " ",
-        "mark": ""
+        "gap": " "
       },
+      "mark": "",
       "digits": "latn"
     },
     "ar": {
@@ -7322,9 +7590,9 @@
         "gap": " "
       },
       "sign": {
-        "gap": "",
-        "mark": "؜"
+        "gap": ""
       },
+      "mark": "؜",
       "digits": "arab"
     }
   }

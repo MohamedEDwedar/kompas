@@ -4,15 +4,15 @@ import { getDb } from '@/data/db';
 import { listMerchantSuggestedCategories, listTransactionsPage, transactionSummary, type MerchantCategory, type TxCursor, type TxPage, type TxRowRaw } from '@/data/repos/transactions';
 import { getPrimaryLiabilityDueDay } from '@/data/repos/plan';
 import { useClock } from '@/lib/clock';
-import { formatDay } from '@/lib/dates';
-import { cachedLabel, dayLabel } from '@/lib/labelCache';
+import { formatDay, relativeDay } from '@/lib/dates';
 import { nextMonthlyOccurrence, toIso } from '@/lib/dateMath';
-import { currentDigits, formatCents } from '@/lib/money';
+import { formatCents } from '@/lib/money';
 import { fixedCostLabel, klarnaPlan as klarnaPlanText } from '@/i18n/compose';
 import { trStored, trName } from '@/i18n';
 import { useSession, type Lang } from '@/state/session';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 /** The Transactions list's filters (Performance A: all of them run in SQL, one page at a time). */
 export type TransactionFilters = {
@@ -45,10 +45,10 @@ function isPendingPurchase(raw: TxRowRaw): boolean {
 // "pay in 3" plan, so the per-part amount is this purchase's own amount / 3).
 export interface PendingContext { suggested?: Map<string, MerchantCategory>; klarnaDueDay?: number | null }
 
-// Performance A: the day, name and category labels come from the shared label cache (src/lib/labelCache.ts): a page
-// of 150 rows spans ~14 days, a hundred merchants and a dozen categories, and the next page mostly the same ones.
+// Performance A: the row's display strings are made here, once per page, not per render. The name and category go
+// through trName()/trStored(), which remember their answers (src/i18n/index.ts); the day through relativeDay(), which
+// builds a date from the months table.
 export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingContext = {}, today: string = toIso(now)): TxRowModel {
-  const digits = currentDigits(lang);
   const pending = isPendingPurchase(raw);
   const suggestedCategory = pending ? ctx.suggested?.get(raw.merchantKey) : undefined;
   const categoryKey = suggestedCategory?.key ?? raw.categoryKey;
@@ -63,19 +63,19 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
     // Most display names are proper nouns (trName() passes them through unchanged, "Action" included) but a
     // commitment-style compound like "Huur · Woningstichting" has a real dictionary entry ("Rent · Housing
     // association") and must translate like any other row text.
-    name: cachedLabel(`n\u0000${lang}\u0000${digits}\u0000${raw.displayName}`, () => trName(raw.displayName, lang)),
+    name: trName(raw.displayName, lang),
     merchantKey: raw.merchantKey,
     searchHaystack: `${raw.displayName} ${raw.descriptionRaw}`.toLowerCase(),
     initials: initialsOf(raw.displayName),
     categoryKey,
-    categoryLabel: categoryLabelNl ? cachedLabel(`c\u0000${lang}\u0000${digits}\u0000${categoryLabelNl}`, () => trStored(categoryLabelNl, lang)) : categoryLabelNl,
+    categoryLabel: categoryLabelNl ? trStored(categoryLabelNl, lang) : categoryLabelNl,
     commitmentLabel: raw.commitmentLabel,
     // Performance A: the row's display strings are made here, once per data change, not in every render.
     commitmentText: raw.commitmentLabel ? fixedCostLabel(raw.commitmentLabel, lang) : null,
     amountText: formatCents(raw.amountCents, { lang, sign: income ? 'plus' : 'none' }),
     amountCents: raw.amountCents,
     income,
-    dateLabel: dayLabel(raw.bookingDate, now, lang, today),
+    dateLabel: relativeDay(raw.bookingDate, now, lang, today),
     bookingDate: raw.bookingDate,
     hasReceipt: raw.receiptId != null,
     receiptId: raw.receiptId,
@@ -132,7 +132,7 @@ export function useTransactions(filters: TransactionFilters = {}): TransactionLi
   const pages = useInfiniteQuery({
     // lang: TxRowModel bakes in translated relativeDay() text. demo/state: same demo dataset switch as
     // useToday's key, so a session-mode change doesn't serve a stale cached result from the other database.
-    queryKey: [qk.transactions, demo, state, lang, filters],
+    queryKey: [qk.transactions, demo, state, lang, filters], meta: FORMATTED,
     initialPageParam: null as TxCursor | null,
     queryFn: ({ pageParam }) => loadTransactionPage(getDb(), filters, pageParam, now, lang),
     getNextPageParam: (last: TxModelPage) => last.next ?? undefined,

@@ -13,6 +13,7 @@ import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { analyticsInput } from './analyticsInput';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export type CompareMode = 'previous' | 'year' | 'median';
 
@@ -84,7 +85,7 @@ export function useCompare(mode: CompareMode = 'previous') {
   const state = useSession((s) => s.state);
   const client = useQueryClient();
   return useQuery({
-    queryKey: [qk.compare, demo, state, lang, mode],
+    queryKey: [qk.compare, demo, state, lang, mode], meta: FORMATTED,
     queryFn: async (): Promise<CompareModel> => {
       const db = getDb();
       const stored = await getSetting<number>(db, 'payday');

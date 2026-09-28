@@ -23,6 +23,7 @@ import { exportLog, readLogEntries } from '@/lib/logStore';
 import { useSession, type Lang } from '@/state/session';
 import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // The daily bank-request cap the prototype shows ("2 van 4"); Phase 5 counts it per connection.
 const BANK_REQUESTS_PER_DAY = 4;
@@ -100,7 +101,7 @@ export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAda
 export function useNotificationDiagnostics(): NotificationDiagnostics | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
-  return useQuery({ queryKey: [qk.diagnosticsNotifications, lang], enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
+  return useQuery({ queryKey: [qk.diagnosticsNotifications, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadNotificationDiagnostics(platformAdapter(), lang) }).data;
 }
 
 // Phase 9 (F30): Diagnostics → "Background updates", real data only (hidden in the prototype's demo frame).
@@ -114,7 +115,7 @@ export function useBackgroundSync(): { model: BackgroundSyncModel | undefined; s
   const lang = useSession((s) => s.lang);
   const client = useQueryClient();
   const q = useQuery({
-    queryKey: [qk.diagnosticsBackground, lang],
+    queryKey: [qk.diagnosticsBackground, lang], meta: FORMATTED,
     enabled: !demo,
     queryFn: async (): Promise<BackgroundSyncModel> => {
       const db = getDb();
@@ -134,7 +135,7 @@ export function useDiagnostics(): DiagnosticsModel | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
-  const q = useQuery({ queryKey: [qk.diagnostics, demo, lang], enabled: !demo, queryFn: () => loadDiagnostics(getDb(), now, lang) });
+  const q = useQuery({ queryKey: [qk.diagnostics, demo, lang], meta: FORMATTED, enabled: !demo, queryFn: () => loadDiagnostics(getDb(), now, lang) });
   return demo ? diagnosticsModel(lang) : q.data;
 }
 

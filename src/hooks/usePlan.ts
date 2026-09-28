@@ -21,6 +21,7 @@ import { useSession, type Lang } from '@/state/session';
 import type { IconName } from '@/components/icons.gen';
 import { mapCandidate } from './useConfirmQueue';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface PlanHubModel {
   counts: { fixed: number; income: number; senders: number };
@@ -103,7 +104,7 @@ export function usePlan() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.plan, demo, state, lang],
+    queryKey: [qk.plan, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<PlanHubModel> => {
       const db = getDb();
       const settings = await getSettings(db, ['payday', 'householdType']);

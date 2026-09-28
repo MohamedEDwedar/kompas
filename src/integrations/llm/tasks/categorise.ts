@@ -1,7 +1,8 @@
 import { and, inArray, isNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, transactions } from '@/data/schema';
-import { upsertRule } from '@/data/repos/rules';
+import { getRules, upsertRule } from '@/data/repos/rules';
+import { recordVariant } from '@/data/repos/stores';
 import { payLaterAnswer, raisePayLaterQuestion, rememberPayLaterProvider } from '@/data/repos/payLater';
 import { setSetting } from '@/data/repos/settings';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
@@ -105,6 +106,7 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   const out: CategoriseResult = { rulesCreated: 0, needsReview: 0, skipped: null };
   const apply = async (m: (typeof merchants)[number], categoryId: number, displayName: string, confidence: number, promptVersion: string) => {
     const open = m.mine.filter((r) => r.categoryId == null).map((r) => r.id);
+    if (await followManualRule(db, m.key, open)) return;
     await upsertRule(db, { merchantKey: m.key, displayName, categoryId, confidence, source: 'llm', promptVersion });
     for (const id of open) await setCategory(db, id, categoryId, 'llm', promptVersion);
     if (open.length) await db.update(transactions).set({ displayName }).where(and(inArray(transactions.id, open), isNull(transactions.commitmentId)));
@@ -158,6 +160,18 @@ async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typ
   return out;
 }
 
+/**
+ * A key the owner already named and filed by hand (a manual rule) is never re-filed or renamed by an AI answer:
+ * its open rows take the manual rule. True when that happened, so the caller skips the answer.
+ */
+async function followManualRule(db: Db, key: string, openIds: number[]): Promise<boolean> {
+  const rule = (await getRules(db, [key])).get(key);
+  if (rule?.source !== 'manual') return false;
+  for (const id of openIds) await setCategory(db, id, rule.categoryId, 'rule');
+  if (openIds.length) await db.update(transactions).set({ displayName: rule.displayName }).where(and(inArray(transactions.id, openIds), isNull(transactions.commitmentId)));
+  return true;
+}
+
 // Confidence bands (phone spec §10.2): below REVIEW nothing is stored and the rows ask the owner; between
 // REVIEW and SURE the rule is kept but the rows still show the "?" chip once.
 const REVIEW = 0.7;
@@ -196,12 +210,17 @@ export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchI
   }
 
   const cats = await db.select({ id: categories.id, key: categories.key, kind: categories.kind }).from(categories);
+  const today = getClock()().toISOString().slice(0, 10);
   let rulesCreated = 0;
   let needsReview = 0;
   for (const a of answer) {
     const key = alias.get(a.merchant_key);
     if (!key) continue; // a key the model invented
     const mine = rows.filter((r) => r.merchantKey === key && r.categoryId == null).map((r) => r.id);
+    // Winkels (stores spec §2.5.5): the model's clean name is one of the store's candidate names for Jev's best
+    // name. The owner's own name and category (a manual rule) stay; its open rows follow that rule instead.
+    if (a.display_name) await recordVariant(db, key, a.display_name, 'ai', today);
+    if (await followManualRule(db, key, mine)) continue;
     const catKey = a.category === 'unknown' ? null : keyForCategoryName(a.category);
     let cat = catKey ? cats.find((c) => c.key === catKey) : undefined;
     // §27.2 post-rule: a recurring direct debit on a variable category is usually a fixed cost in disguise.

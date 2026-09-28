@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, real, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index, uniqueIndex, primaryKey, check } from 'drizzle-orm/sqlite-core';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 export const accounts = sqliteTable('accounts', {
@@ -601,6 +601,41 @@ export const productAliases = sqliteTable('product_aliases', {
   source: text('source', { enum: ['llm', 'manual'] }).notNull(),
 });
 
+// Winkels (stores spec §2.1): a store is one merchant key; other keys join it through an alias (one hop, never a
+// chain). `manual` (the owner's merge) always wins over `link` (a receipt or purchase linked to a bank row) and
+// `ai` (Jev's name match at ≥ 0.80).
+export const merchantAliases = sqliteTable('merchant_aliases', {
+  aliasKey: text('alias_key').primaryKey(),
+  merchantKey: text('merchant_key').notNull(),
+  source: text('source', { enum: ['link', 'ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+  createdAt: text('created_at').notNull(),
+}, (t) => [index('merchant_aliases_merchant_key_idx').on(t.merchantKey)]);
+
+// Every spelling of a store ever seen, per key and source (`ai`: the clean name the owner's model wrote). The
+// store it belongs to is resolved at read time, so merges and splits never rewrite it.
+export const storeVariants = sqliteTable('store_variants', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  aliasKey: text('alias_key').notNull(),
+  rawName: text('raw_name').notNull(),
+  source: text('source', { enum: ['bank', 'app', 'photo', 'mail', 'bnpl', 'ai'] }).notNull(),
+  firstSeen: text('first_seen').notNull(),
+  lastSeen: text('last_seen').notNull(),
+  seenCount: integer('seen_count').notNull().default(1),
+}, (t) => [uniqueIndex('store_variants_key_name_source').on(t.aliasKey, t.rawName, t.source)]);
+
+// A pair of keys judged once (a_key < b_key): Jev's answer (`answered` 0 until the owner says yes or no in the
+// 0.50–0.80 band) or the owner's. A manual "not the same" sticks: no later link or AI answer joins the two.
+export const storePairDecisions = sqliteTable('store_pair_decisions', {
+  aKey: text('a_key').notNull(),
+  bKey: text('b_key').notNull(),
+  same: integer('same').notNull(),
+  source: text('source', { enum: ['ai', 'manual'] }).notNull(),
+  confidence: real('confidence'),
+  answered: integer('answered').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+}, (t) => [primaryKey({ columns: [t.aKey, t.bKey] }), check('store_pair_decisions_ordered', sql`${t.aKey} < ${t.bKey}`)]);
+
 export const schema = {
   liabilityPurchases,
   liabilityPayments,
@@ -641,4 +676,7 @@ export const schema = {
   settings,
   corrections,
   llmCalls,
+  merchantAliases,
+  storeVariants,
+  storePairDecisions,
 };

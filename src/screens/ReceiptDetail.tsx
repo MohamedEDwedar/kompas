@@ -16,6 +16,8 @@ import { useReceipt } from '@/hooks/useReceipt';
 import { useDeleteReceipt } from '@/hooks/useReceiptWrites';
 import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
+import { useStoreLink } from '@/hooks/useStoreLink';
+import { Press } from '@/components/primitives/Pressable';
 import { t, tr, trStored, trName } from '@/i18n';
 import { itemCount, moreItems, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
@@ -58,6 +60,8 @@ export function ReceiptDetail({ id }: { id: string }) {
   }
   const { data: receipt } = useReceipt(Number(id));
   const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
+  // Winkels (stores spec §3.1): the shop's name opens its store (by the bank row's key once linked, else the name).
+  const storeLink = useStoreLink({ name: receipt?.merchant ?? null, key: tx?.merchantKey ?? null, hasDocs: true });
 
   if (receipt === undefined) return null; // still loading
   // An unknown id (a stale link, a deleted receipt): the header stays so there is always a way back, and
@@ -69,6 +73,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const visible = receipt.items.slice(0, VISIBLE_ROWS);
   const hiddenCount = receipt.items.length - visible.length;
   const productCount = receipt.items.filter((i) => !i.discount).length;
+  const shop = receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant;
 
   return (
     <View testID="screen-receipt-detail" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -85,7 +90,11 @@ export function ReceiptDetail({ id }: { id: string }) {
             too high; the second `.kv` row below already reaches 32px on its own (the `t-amount-l` line
             height), which is why only this one needed it. */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
-          <Txt weight="500">{receipt.store ? `${receipt.merchant}, ${receipt.store}` : receipt.merchant}</Txt>
+          {storeLink ? (
+            <Press accessibilityRole="link" onPress={() => router.push(storeLink)} style={{ flexShrink: 1 }}>
+              <Txt weight="500">{shop}</Txt>
+            </Press>
+          ) : <Txt weight="500">{shop}</Txt>}
           <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

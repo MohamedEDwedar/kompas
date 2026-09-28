@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, insertMessage, listMailAccounts, listSenders, setSenderStatus, updateMailAccount, upsertSender } from '@/data/repos/mail';
 import { getSetting, setSetting } from '@/data/repos/settings';
@@ -41,7 +41,7 @@ function llmFetch(...replies: unknown[]) {
 
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'enablebanking', currency: 'EUR' });
   const accountId = await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j•••@gmail.com', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });
@@ -571,7 +571,7 @@ describe('mail triage', () => {
     ['other', 'changed'],
   ] as const)('no model: a change mail Jev calls %s marks the sender\'s one open task %s', async (answer, change) => {
     const { db } = makeTestDb();
-    await seedTaxonomyAndRules(db);
+    await seedTaxonomy(db);
     await setSetting(db, 'mailTriage', true);
     await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });
     const account = (await listMailAccounts(db))[0];
@@ -585,7 +585,7 @@ describe('mail triage', () => {
 
   test('no model and no task to change: the change mail is its own item, marked as Jev says', async () => {
     const { db } = makeTestDb();
-    await seedTaxonomyAndRules(db);
+    await seedTaxonomy(db);
     await setSetting(db, 'mailTriage', true);
     await insertMailAccount(db, { provider: 'gmail_api', address: 'jan@gmail.com', display: 'j', status: 'connected', secretRef: 'mail.token.1', createdAt: 't' });
     const account = (await listMailAccounts(db))[0];

@@ -9,6 +9,7 @@ import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface LeaksModel {
   totalCents: number;
@@ -51,7 +52,7 @@ export function useLeaks() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.leaks, demo, state, lang],
+    queryKey: [qk.leaks, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<LeaksModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

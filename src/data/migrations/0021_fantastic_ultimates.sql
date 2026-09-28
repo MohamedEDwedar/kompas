@@ -1,2 +1,0 @@
-CREATE INDEX `receipt_items_unclassified_idx` ON `receipt_items` (`receipt_id`) WHERE subcategory_id is null;--> statement-breakpoint
-CREATE INDEX `transactions_income_booking_idx` ON `transactions` (`income_source_id`,`booking_date`) WHERE income_source_id is not null;

@@ -5,6 +5,8 @@ import { addItem, confirmReceipt, deleteReceipt, insertManualReceipt, linkReceip
 import { correctItem } from '@/integrations/receipts/classify';
 import { receiptImageFiles } from '@/integrations/receipts/capture';
 import { subcategoryByName } from '@/data/repos/products';
+import { linkReceiptAlias } from '@/services/stores/identity';
+import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { invalidate } from './queryKeys';
 
@@ -17,7 +19,11 @@ function useReceiptWrite<V, R>(fn: (db: Db, v: V) => Promise<R>) {
 
 export const useConfirmReceipt = () => useReceiptWrite((db, id: number) => confirmReceipt(db, id));
 export const useAddItem = () => useReceiptWrite((db, receiptId: number) => addItem(db, receiptId));
-export const useLinkReceipt = () => useReceiptWrite((db, v: { receiptId: number; transactionId: number }) => linkReceipt(db, v.receiptId, v.transactionId, 1));
+export const useLinkReceipt = () =>
+  useReceiptWrite(async (db, v: { receiptId: number; transactionId: number }) => {
+    await linkReceipt(db, v.receiptId, v.transactionId, 1);
+    await linkReceiptAlias(db, v.receiptId, v.transactionId, getClock()()); // Winkels: the two keys become one store
+  });
 export const useSaveReceiptStore = () => useReceiptWrite((db, v: { receiptId: number; merchant: string; store: string | null }) => setReceiptStore(db, v.receiptId, v));
 export const useManualReceipt = () => useReceiptWrite((db, v: { imagePath: string | null; purchasedAt: string }) => insertManualReceipt(db, v.imagePath, v.purchasedAt));
 

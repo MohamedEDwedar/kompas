@@ -12,6 +12,7 @@ import { paceStatus, elapsedFraction, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface BudgetTableRow {
   key: string;
@@ -88,7 +89,7 @@ export function useBudgets() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.budgets, demo, state, lang],
+    queryKey: [qk.budgets, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<BudgetsModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

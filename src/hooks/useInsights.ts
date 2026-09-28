@@ -14,6 +14,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface InsightsBarPair {
   key: string;
@@ -104,7 +105,7 @@ export function useInsights() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.insights, demo, state, lang],
+    queryKey: [qk.insights, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<InsightsModel> => {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;

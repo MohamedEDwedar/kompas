@@ -157,12 +157,12 @@ test('a collapsed group shows the sum of its rows\' counts next to its title', a
   expect(r.queryByTestId('drawer-group-badge-plan')).toBeNull();
 });
 
-test('planned rows (a screen a later plan builds) are not rendered', async () => {
+test('planned rows (a screen a later plan builds) are not rendered; Winkels is built (stores Task 7)', async () => {
   mockSaved = ['shopping'];
   const r = await renderDrawer();
-  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'groceries', 'wishlist', 'settings']);
+  expect(rowIds(r)).toEqual(['index', 'insights', 'health', 'stores', 'groceries', 'wishlist', 'settings']);
   expect(r.queryByTestId('drawer-row-lists')).toBeNull();
-  expect(r.queryByTestId('drawer-row-stores')).toBeNull();
+  expect(r.getByTestId('drawer-row-stores')).toHaveTextContent('Winkels');
 });
 
 test('a malformed saved value falls back to the default groups', async () => {

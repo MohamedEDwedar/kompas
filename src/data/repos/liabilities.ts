@@ -4,7 +4,8 @@ import { accounts, alerts, categories, liabilities, liabilityPayments, liability
 import { LIABILITY_PURCHASES, type LiabilityPurchaseRaw } from '../demo/liabilities';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
-import { normaliseName } from '@/normalise/merchant';
+import { normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { recordVariant } from './stores';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
 import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
@@ -74,12 +75,18 @@ export async function liabilityForProvider(db: Db, provider: string, label: stri
   return row.id;
 }
 
+// Winkels (stores spec §2.1): the shop's spelling on a pay-later purchase, keyed like a bank row.
+async function recordBnplVariant(db: Db, merchant: string, day: string): Promise<void> {
+  if (merchant.trim()) await recordVariant(db, storeKeyForName(merchant), merchant, 'bnpl', day.slice(0, 10));
+}
+
 /** A purchase on the provider's account: its amount joins the balance; the schedule gives the next instalments. */
-export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null }, now: Date): Promise<number> {
+export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string }, now: Date): Promise<number> {
   const [p] = await db.insert(liabilityPurchases).values({
     liabilityId: i.liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
     remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(),
   }).returning({ id: liabilityPurchases.id });
+  await recordBnplVariant(db, i.merchant, i.purchasedAt ?? amsterdamDay(now));
   const [cur] = await db.select().from(liabilities).where(eq(liabilities.id, i.liabilityId));
   await db.update(liabilities).set({ currentBalanceCents: cur.currentBalanceCents + i.amountCents, openingBalanceCents: cur.openingBalanceCents + i.amountCents, updatedAt: now.toISOString() }).where(eq(liabilities.id, i.liabilityId));
   return p.id;
@@ -161,6 +168,7 @@ async function recordPurchase(db: Db, liabilityId: number, i: { merchant: string
     liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.firstDue, instalments: PARTS[i.plan],
     remainingCents: i.amountCents, source: 'manual', categoryId: i.categoryId, createdAt: now.toISOString(),
   }).returning({ id: liabilityPurchases.id });
+  await recordBnplVariant(db, i.merchant, i.day);
   if (account) {
     const [tx] = await db.insert(transactions).values({
       accountId: account.id, bookingDate: i.day, valueDate: i.day, amountCents: -i.amountCents, currency: 'EUR', descriptionRaw: `${i.label} · ${i.merchant}`,

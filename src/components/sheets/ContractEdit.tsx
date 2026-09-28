@@ -76,7 +76,9 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
     const k = KIND_OPTIONS[kind];
     closeSheet();
     try {
-      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'en')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
+      // The label is stored as before English first (ruling T3: stored data stays Dutch-compatible): the kind's Dutch label and
+      // the provider, in every language; screens show it in theirs (trStored: 'Energie · Eneco' → 'Energy · Eneco').
+      await save.mutateAsync({ ...(edit && { id: edit.id }), label: `${t(labelIdOf(k), 'nl')} · ${name}`, kind: k, provider: name, commitmentId, endDate: parsedEnd, noticeDays: notice });
       toast(t('saved', lang));
     } catch (e) {
       log.error('plan.contract save failed', String(e));

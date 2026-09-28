@@ -7,7 +7,8 @@ import type { IconName } from './icons.gen';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, height: heightOverride, fontSize: fontSizeOverride, testID }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; height?: number; fontSize?: number; testID?: string }) {
+// `disabled`: `.btn:disabled` (a button that waits for input, e.g. Save on an empty name) — 45 % and no press.
+export function Button({ label, variant = 'primary', onPress, icon, style, small, autoWidth, color: fgOverride, padding, height: heightOverride, fontSize: fontSizeOverride, testID, disabled }: { label: string; variant?: 'primary' | 'secondary' | 'text' | 'danger'; onPress?: () => void; icon?: IconName; style?: ViewStyle; small?: boolean; autoWidth?: boolean; color?: string; padding?: number; height?: number; fontSize?: number; testID?: string; disabled?: boolean }) {
   const { color, radius, size, shadow } = useTheme();
   // height/fontSize: an explicit override for a `.btn` used with its own inline style (e.g.
   // LiabilityCard's `.btn-row .btn{height:40px;font-size:14px}`, prototype/parts/4b-extra-screens.html:221)
@@ -31,6 +32,7 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
     { height, borderRadius, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },
     shadowStyle,
     style as ViewStyle,
+    ...(disabled ? [{ opacity: 0.45 }] : []),
   ];
   const row = (
     <View style={{ flex: 1, paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -49,5 +51,6 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
     </View>
   );
 
+  if (disabled) return <Press disabled accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: true }}>{body}</Press>;
   return onPress ? <Press onPress={onPress}>{body}</Press> : body;
 }

@@ -8,8 +8,10 @@ import { schema } from '@/data/schema';
 import type { Db } from '@/data/db';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
-import { seedTaxonomyAndRules } from '@/data/seed';
-import rules from '@/data/seed/merchant-rules.json';
+import { seedTaxonomy } from '@/data/seed';
+// The merchants of the seed rules the app shipped before Winkels (32d1ae1): names and categories only, so the seed
+// stays the one the before/after numbers were measured on. [merchant key, display name, category key]
+import merchantList from './perfMerchants.json';
 
 export const NOW = new Date('2026-09-28T09:00:00Z');
 const MONTHS = 60;
@@ -23,7 +25,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 export async function buildPerfSeed() {
   const { db, raw } = makeTestDb();
   await seedDemo(db, null);
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const rnd = prng(42);
   const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
 
@@ -34,10 +36,10 @@ export async function buildPerfSeed() {
   const primary = raw.prepare('select id, amount_cents as a from income_sources where is_primary = 1').get() as { id: number; a: number } | undefined;
   const accountIds = (raw.prepare('select id from accounts').all() as { id: number }[]).map((r) => r.id);
 
-  // merchants: the seed rules plus 150 unknown shops on variable categories
+  // merchants: the former seed rules' merchants plus 150 unknown shops on variable categories
   const variableKeys = ['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig', 'verzorging', 'huishouden', 'elektronica', 'vermaak', 'hobby', 'cadeaus', 'parkeren', 'ov'];
   const merchants = [
-    ...rules.map((r) => ({ key: r.merchantKey, name: r.displayName, cat: cat.get(r.categoryKey)! })),
+    ...(merchantList as [string, string, string][]).map(([key, name, categoryKey]) => ({ key, name, cat: cat.get(categoryKey)! })),
     ...Array.from({ length: 150 }, (_, i) => ({ key: `name:SHOP ${i}`, name: `Winkel ${['De Hoek', 'Centrum', 'Van Dijk', 'Het Plein', 'Zuid'][i % 5]} ${i}`, cat: cat.get(variableKeys[i % variableKeys.length])! })),
   ].filter((m) => m.cat != null && !m.key.startsWith('transfer'));
   const groceryStores = [{ key: 'name:ALBERT HEIJN', name: 'Albert Heijn', src: 'ah' }, { key: 'name:LIDL', name: 'Lidl', src: 'lidl' }, { key: 'name:JUMBO', name: 'Jumbo', src: 'jumbo' }];

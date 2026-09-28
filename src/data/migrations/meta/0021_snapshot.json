@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f3df45c-9468-4580-ad83-aafa3d6fecab",
-  "prevId": "37af4f29-2d94-4b3c-b7e1-95587f6378ce",
+  "id": "d2384033-191f-4e5d-8c04-49df3526f671",
+  "prevId": "f67d4b6f-34b9-40a7-b925-b1276b0f86f7",
   "tables": {
     "accounts": {
       "name": "accounts",
@@ -2048,6 +2048,59 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "merchant_aliases": {
+      "name": "merchant_aliases",
+      "columns": {
+        "alias_key": {
+          "name": "alias_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "merchant_key": {
+          "name": "merchant_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "merchant_aliases_merchant_key_idx": {
+          "name": "merchant_aliases_merchant_key_idx",
+          "columns": [
+            "merchant_key"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "merchant_rules": {
       "name": "merchant_rules",
       "columns": {
@@ -3136,6 +3189,149 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "store_pair_decisions": {
+      "name": "store_pair_decisions",
+      "columns": {
+        "a_key": {
+          "name": "a_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "b_key": {
+          "name": "b_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "same": {
+          "name": "same",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "answered": {
+          "name": "answered",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "store_pair_decisions_a_key_b_key_pk": {
+          "columns": [
+            "a_key",
+            "b_key"
+          ],
+          "name": "store_pair_decisions_a_key_b_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "store_pair_decisions_ordered": {
+          "name": "store_pair_decisions_ordered",
+          "value": "\"store_pair_decisions\".\"a_key\" < \"store_pair_decisions\".\"b_key\""
+        }
+      }
+    },
+    "store_variants": {
+      "name": "store_variants",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "alias_key": {
+          "name": "alias_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "raw_name": {
+          "name": "raw_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "first_seen": {
+          "name": "first_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen": {
+          "name": "last_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "seen_count": {
+          "name": "seen_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "store_variants_key_name_source": {
+          "name": "store_variants_key_name_source",
+          "columns": [
+            "alias_key",
+            "raw_name",
+            "source"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "subcategories": {
       "name": "subcategories",
       "columns": {
@@ -3697,6 +3893,17 @@
           ],
           "isUnique": false,
           "where": "income_source_id is not null"
+        },
+        "transactions_spend_cover_idx": {
+          "name": "transactions_spend_cover_idx",
+          "columns": [
+            "booking_date",
+            "category_id",
+            "subcategory_id",
+            "amount_cents",
+            "receipt_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {

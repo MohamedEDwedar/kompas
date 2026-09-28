@@ -150,13 +150,15 @@ export function useTasks(): TaskLists | undefined {
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
-  // The rows are translated below, per render pass of the data, so the key needs no language.
+  // The rows are translated below, per render pass of the data, so the key needs no language; the digits choice
+  // re-translates them too (the memo's `digits`), with no refetch.
+  const digits = useSession((s) => s.digits);
   const q = useQuery({ queryKey: [qk.tasks, demo], enabled: !demo, queryFn: () => loadTaskSources(getDb()) });
   const src: { open: TaskSource[]; done: TaskSource[]; doneCount?: number } | undefined = demo ? DEMO_TASKS : q.data;
   // Regrouped when the Amsterdam day changes, not on every render.
   const today = amsterdamDay(now);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => (src ? taskLists(src.open, src.done, now, lang, src.doneCount ?? src.done.length) : undefined), [src, today, lang]);
+  return useMemo(() => (src ? taskLists(src.open, src.done, now, lang, src.doneCount ?? src.done.length) : undefined), [src, today, lang, digits]);
 }
 
 /** The done items, a page (50) at a time, for the open "Gedaan" group; the demo's two. */
@@ -164,6 +166,7 @@ export function useDoneTasks(enabled: boolean): { data: TaskView[] | undefined; 
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const now = useClock();
+  const digits = useSession((s) => s.digits);
   const q = useInfiniteQuery({
     queryKey: [qk.tasksDone, demo],
     enabled: enabled && !demo,
@@ -178,7 +181,7 @@ export function useDoneTasks(enabled: boolean): { data: TaskView[] | undefined; 
   });
   const today = amsterdamDay(now);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => (demo ? DEMO_TASKS.done : q.data?.pages.flatMap((p) => p.rows))?.map((t) => taskView(t, today, lang)), [demo, q.data, today, lang]);
+  const data = useMemo(() => (demo ? DEMO_TASKS.done : q.data?.pages.flatMap((p) => p.rows))?.map((t) => taskView(t, today, lang)), [demo, q.data, today, lang, digits]);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
   const more = useMemo(() => () => { if (hasNextPage && !isFetchingNextPage) void fetchNextPage(); }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
   return { data, fetchNextPage: more };

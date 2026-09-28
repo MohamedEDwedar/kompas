@@ -24,6 +24,7 @@ export type DataArea =
   | 'chat'
   | 'backups'
   | 'ai' // model keys and test results
+  | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
 /** Every query root and the data it reads. A root reading nothing stored (a platform question) lists none. */
@@ -85,6 +86,10 @@ export const QUERY_READS = {
   triageSettings: ['settings', 'mail'],
   mail: ['mail', 'settings'],
   drawerGroups: ['settings'],
+  // Winkels: the store list (and a shop name's link to its store), and one store's screen ([qk.store, key, …]). A store
+  // gathers the bank rows, receipts, orders and mail of its spellings.
+  stores: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
+  store: ['stores', 'transactions', 'receipts', 'mail', 'settings'],
 } as const satisfies Record<string, readonly DataArea[]>;
 
 export type QueryRoot = keyof typeof QUERY_READS;
@@ -129,6 +134,9 @@ export const WRITE_AREAS = {
   import: ['transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings', 'alerts', 'categories'],
   bank: ['transactions', 'plan', 'cycles', 'accounts', 'settings', 'alerts'],
   categorySeed: ['categories', 'transactions'],
+  // Winkels: a join, split, rename, label or exclusion (useStoreWrites) — invalidateStore narrows it to the list and
+  // the one store.
+  storeEdit: ['stores'],
 } as const satisfies Record<string, readonly DataArea[]>;
 export type WriteKind = keyof typeof WRITE_AREAS;
 
@@ -167,6 +175,7 @@ export function syncAreas(c: SyncChanges): DataArea[] {
   if (c.accounts) areas.push('accounts');
   if (c.mail) areas.push('mail');
   if (c.backups) areas.push('backups');
+  if (c.stores) areas.push('stores');
   return areas;
 }
 

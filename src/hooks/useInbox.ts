@@ -8,11 +8,10 @@ import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
 import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
-import { amsterdamDay, formatTime } from '@/lib/dates';
-import { dayLabel } from '@/lib/labelCache';
-import { currentDigits } from '@/lib/money';
+import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 // Task 8b: a question alert answers in its row (the pay-later question's Yes / No).
 export type InboxActionKey = 'paylater-yes' | 'paylater-no';
@@ -42,7 +41,7 @@ const actionsOf = (a: AlertRow, lang: Lang): InboxAction[] =>
 // Performance A: `today` is worked out once per list, not per row, and the day labels come from the label cache.
 export function alertTime(createdAt: string, now: Date, lang: Lang, today: string = amsterdamDay(now)): string {
   const day = amsterdamDay(new Date(createdAt));
-  return day === today ? formatTime(createdAt, lang) : dayLabel(day, now, lang, today);
+  return day === today ? formatTime(createdAt, lang) : relativeDay(day, now, lang, today);
 }
 
 // The copy table (src/data/demo/alertCopy.ts) is demo data keyed by the fixture's dedupeKey, so it is
@@ -57,18 +56,8 @@ function resolveCopy(known: AlertCopyEntry | undefined, alert: AlertRow, lang: L
 }
 
 // Copy for alerts the app raises on real data (Phase 6a Task 3's alertCopy), with the route stored in the payload.
-// Performance A: an alert's copy is a pure function of its kind, its payload and the language (and digits): made once,
-// then looked up when a page is read again (a refetch, the next page, a language switch back).
-const copies = new Map<string, { title: string; body: string; link: string | null } | undefined>();
+// Its sentences go through tr(), which remembers its answers (src/i18n/index.ts), so a page read again costs lookups.
 export function realAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
-  const key = `${lang}\u0000${currentDigits(lang)}\u0000${a.kind}\u0000${a.payloadJson}`;
-  if (copies.has(key)) return copies.get(key);
-  if (copies.size > 2000) copies.clear();
-  const copy = makeAlertCopy(a, lang);
-  copies.set(key, copy);
-  return copy;
-}
-function makeAlertCopy(a: AlertRow, lang: Lang): { title: string; body: string; link: string | null } | undefined {
   let p: Record<string, string | number | boolean | null>;
   try {
     p = JSON.parse(a.payloadJson);
@@ -125,7 +114,7 @@ export function useInbox(): InboxList {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const q = useInfiniteQuery({
-    queryKey: [qk.inbox, demo, state, lang],
+    queryKey: [qk.inbox, demo, state, lang], meta: FORMATTED,
     initialPageParam: null as AlertCursor | null,
     queryFn: ({ pageParam }) => loadInboxPage(getDb(), pageParam, { now, lang, demo }),
     getNextPageParam: (last: InboxModelPage) => last.next ?? undefined,

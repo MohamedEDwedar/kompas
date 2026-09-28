@@ -10,6 +10,7 @@ import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 
 // prototype/parts/7-js.html initials(): the same split-on-"·"/"," rule used elsewhere, kept here only as
@@ -85,7 +86,7 @@ export function useIncome() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.income, demo, state, lang],
+    queryKey: [qk.income, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<IncomeModel> => {
       const db = getDb();
       const [payday, incomeSources, incomeSeen] = await Promise.all([getSetting<number>(db, 'payday'), listIncomeSources(db), listIncomeSeen(db)]);

@@ -11,6 +11,7 @@ import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { analyticsInput } from './analyticsInput';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface MoverRowModel {
   name: string;
@@ -52,7 +53,7 @@ export function useMovers() {
   const state = useSession((s) => s.state);
   const client = useQueryClient();
   return useQuery({
-    queryKey: [qk.movers, demo, state, lang],
+    queryKey: [qk.movers, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<MoversModel> => {
       const db = getDb();
       const stored = await getSetting<number>(db, 'payday');

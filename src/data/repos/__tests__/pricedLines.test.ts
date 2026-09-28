@@ -1,5 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { seedTaxonomyAndRules } from '@/data/seed';
+import { seedTaxonomy } from '@/data/seed';
 import { insertReceipt } from '@/data/repos/receipts';
 import { receiptItems } from '@/data/schema';
 import { getBasket } from '@/data/repos/analytics';
@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 // for a photographed receipt, its merchant.
 async function setup() {
   const { db } = makeTestDb();
-  await seedTaxonomyAndRules(db);
+  await seedTaxonomy(db);
   const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
   const banana = await upsertProduct(db, 'Bananen', sub.id, 'kg');
   const milk = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');

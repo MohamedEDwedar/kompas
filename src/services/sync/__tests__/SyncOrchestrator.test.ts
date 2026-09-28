@@ -89,8 +89,17 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
   expect(first.changes).toMatchObject({ transactions: 9, accounts: true, lastSync: true });
   expect(seen).toEqual([first.changes]);
   const quiet = await createOrchestrator(d(null)).runSync('open');
-  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, lastSync: true });
+  expect(quiet.changes).toEqual({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: true });
   expect(seen).toHaveLength(2);
   await createOrchestrator(d(null, 'backup')).runSync('open'); // failed: no new sync time, and nothing else moved
   expect(seen).toHaveLength(2);
+});
+
+// Winkels: a store refinement that merged, named, labelled or excluded a store refreshes the store screens; one that
+// did nothing (no TypeSafe key: rules only) leaves them.
+test('the change summary: the store step', async () => {
+  const { db } = makeTestDb();
+  const withStores = (r: Record<string, number>): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, refineStores: async () => r } });
+  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(false);
+  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(true);
 });

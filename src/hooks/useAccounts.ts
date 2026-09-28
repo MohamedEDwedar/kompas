@@ -4,6 +4,7 @@ import { listAccounts, type AccountRow } from '@/data/repos/accounts';
 import { goalLabelsBySavingsAccount } from '@/data/repos/plan';
 import { useSession } from '@/state/session';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface AccountsSheetRow extends AccountRow {
   goalLabel: string | null;
@@ -31,7 +32,7 @@ export function useAccountsSheet() {
   const state = useSession((s) => s.state);
   const lang = useSession((s) => s.lang);
   return useQuery({
-    queryKey: [qk.accountsSheet, demo, state, lang],
+    queryKey: [qk.accountsSheet, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<AccountsSheetModel> => {
       const db = getDb();
       const [accounts, goalLabels] = await Promise.all([listAccounts(db), goalLabelsBySavingsAccount(db)]);

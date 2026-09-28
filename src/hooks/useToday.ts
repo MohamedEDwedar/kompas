@@ -27,6 +27,8 @@ import { analyticsFor } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
+import { dailySpendCents } from '@/engine/daily';
+import { FORMATTED } from '@/lib/queryMeta';
 
 export interface BannerModel {
   tone: 'info' | 'tight' | 'over' | 'brand';
@@ -432,7 +434,7 @@ export function useToday() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.today, demo, state, lang],
+    queryKey: [qk.today, demo, state, lang], meta: FORMATTED,
     queryFn: (): Promise<TodayModel> => loadToday(getDb(), { now, lang, demo, state }),
   });
 }

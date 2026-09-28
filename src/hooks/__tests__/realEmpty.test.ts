@@ -124,9 +124,9 @@ test('Today\'s hero counts only confirmed fixed costs, and a yearly one only in 
   jest.useFakeTimers({ now: new Date('2026-09-13T12:00:00+02:00'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask', 'clearTimeout', 'clearInterval'] });
   try {
     const { commitments, categories } = require('@/data/schema');
-    const { seedTaxonomyAndRules } = require('@/data/seed');
+    const { seedTaxonomy } = require('@/data/seed');
     const { eq } = require('drizzle-orm');
-    await seedTaxonomyAndRules(mockDb);
+    await seedTaxonomy(mockDb);
     const [wonen] = await mockDb.select({ id: categories.id }).from(categories).where(eq(categories.key, 'wonen'));
     await addTransaction(mockDb);
     await mockDb.insert(settings).values({ key: 'payday', value: '24', updatedAt: 't' });

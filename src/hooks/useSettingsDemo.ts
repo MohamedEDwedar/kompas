@@ -34,6 +34,7 @@ import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
 import type { BackupEntry } from '@/services/backup/BackupService';
 import { qk } from './queryKeys';
+import { FORMATTED } from '@/lib/queryMeta';
 
 const theme = () => useSession.getState().theme;
 const brand = () => color[theme()].brand;
@@ -270,7 +271,7 @@ export function useBank(id: string): BankDetail | null {
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const real = useQuery({
-    queryKey: [qk.bankDetail, id, lang],
+    queryKey: [qk.bankDetail, id, lang], meta: FORMATTED,
     queryFn: async () => {
       const input = await loadRealBank(getDb(), Number(id), now);
       return input ? realBankDetail(input, now, lang) : null;

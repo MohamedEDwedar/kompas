@@ -14,6 +14,7 @@ import { addDays } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { invalidate, qk } from './queryKeys';
+import { FORMATTED, MODEL_PROSE } from '@/lib/queryMeta';
 
 export interface ProposalTableRow {
   key: string;
@@ -103,7 +104,7 @@ export function useProposal() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.proposal, demo, state, lang],
+    queryKey: [qk.proposal, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<ProposalModel> => {
       const db = getDb();
       if (!demo) {
@@ -127,7 +128,7 @@ export function useProposalProse(model: ProposalModel | undefined) {
   const lang = useSession((s) => s.lang);
   const e = model?.explanation;
   return useQuery({
-    queryKey: [qk.proposalProse, lang, JSON.stringify(e ?? null)],
+    queryKey: [qk.proposalProse, lang, JSON.stringify(e ?? null)], meta: MODEL_PROSE,
     queryFn: () => explainPlan(getDb(), e!, model?.labels ?? {}, lang),
     enabled: !!e,
     staleTime: Infinity,

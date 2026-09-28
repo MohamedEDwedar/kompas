@@ -33,7 +33,7 @@ test('the registry is in drawer order: the groups per purpose, planned rows mark
     'spending:/transactions', 'spending:/scan', 'spending:/insights/leaks', 'spending:/insights/movers', 'spending:/insights/compare',
     'plan:/plan', 'plan:/plan/budgets', 'plan:/plan/income', 'plan:/plan/fixed', 'plan:/plan/provisions', 'plan:/plan/goals', 'plan:/plan/what-if',
     'commitments:/plan/contracts', 'commitments:/plan/outstanding',
-    'shopping:/lists (planned)', 'shopping:/stores (planned)', 'shopping:/insights/groceries', 'shopping:/plan/wishlist',
+    'shopping:/lists (planned)', 'shopping:/stores', 'shopping:/insights/groceries', 'shopping:/plan/wishlist',
     'todo:/todo', 'todo:/inbox',
     'assistant:/chat',
   ]);
@@ -75,6 +75,7 @@ test('the current row: the longest route that the path starts with; "/" only on 
   expect(currentFeatureKey('/insights/groceries/fruit')).toBe('groceries');
   expect(currentFeatureKey('/insights/category/boodschappen')).toBe('insights');
   expect(currentFeatureKey('/settings/mail')).toBe('settings');
+  expect(currentFeatureKey('/stores/albert%20heijn')).toBe('stores');
   expect(currentFeatureKey('/review')).toBeNull();
 });
 

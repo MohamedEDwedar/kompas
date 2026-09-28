@@ -4,7 +4,7 @@ import type { Digits, Lang } from '@/state/session';
 // Phone spec §13.4 and build spec §27.7: the chat assistant's rules. In English; the model answers in the owner's
 // language, which the app knows, so the prompt names it.
 // v2 (English first): the amount example is in the owner's own notation, from the formatter (digits: the owner's choice).
-export const CHAT_PROMPT_VERSION = 'chat@v2';
+export const CHAT_PROMPT_VERSION = 'chat@v3';
 const LANGUAGE: Record<Lang, string> = { nl: 'Dutch', en: 'English', ar: 'Arabic' };
 
 export function systemPrompt(lang: Lang, digits?: Digits): string {

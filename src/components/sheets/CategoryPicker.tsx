@@ -14,6 +14,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { t, trStored } from '@/i18n';
 import { applyToEarlier, categorySaved } from '@/i18n/compose';
 import { useSetCategory } from '@/hooks/useSetCategory';
+import { useSetStoreCategory } from '@/hooks/useStoreWrites';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:83-113 Sheet/CategoryPicker — the real category picker (task-9-brief.md):
@@ -26,12 +27,15 @@ import { useActionToast } from '@/hooks/useActionToast';
 // docs/DECISIONS.md): Check's "Categorie (optioneel)" field opens it. It lists the variable categories after
 // a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is recategorised), and
 // hands the picked key (null for "—") back instead of saving and toasting.
+// `storeKey` (Winkels, stores spec §3.2 "Categorie wijzigen"): the category of a whole store — the store's rule becomes
+// the owner's and every key of the store follows (useSetStoreCategory), so there is no "apply to earlier" switch.
 // Opened with no props (the visual gate's bare route, CandidateEdit's "Wijzig") it starts on the
 // prototype's Albert Heijn / Boodschappen / 14 in demo; outside demo nothing is preselected and the
 // "apply to earlier" switch shows only for a real merchant.
-export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect, group = 'variable' }: {
+export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect, group = 'variable' }: {
   // The transaction being recategorised (TransactionDetail passes it); without it the pick is demo-only.
   txId?: number;
+  storeKey?: string;
   merchant?: string;
   selectedKey?: string | null;
   applyCount?: number;
@@ -52,11 +56,12 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
   const showToast = useActionToast();
   const { data: categories } = useCategories();
   const setCategory = useSetCategory();
+  const setStoreCategory = useSetStoreCategory();
   const [query, setQuery] = useState('');
   const [applyAll, setApplyAll] = useState(true);
 
   useSheetSticky(
-    onSelect || merchant == null ? null : <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
+    onSelect || storeKey || merchant == null ? null : <Switch value={applyAll} onChange={setApplyAll} label={applyToEarlier(applyCount, merchant, lang)} labelStyle="meta" />,
   );
 
   const groups = useMemo(() => {
@@ -76,6 +81,14 @@ export function CategoryPicker({ txId, merchant: merchantProp, selectedKey: sele
     if (onSelect) return onSelect(key, id, label);
     closeSheet();
     const categoryId = categories?.find((c) => c.key === key)?.id;
+    if (storeKey) {
+      if (demo || categoryId == null) return showToast(categorySaved(label, null, lang));
+      setStoreCategory
+        .mutateAsync({ storeKey, categoryId })
+        .then(() => toast(categorySaved(label, null, lang)))
+        .catch(() => toast(t('couldn-t-save-try-again', lang)));
+      return;
+    }
     // Outside demo with a real row the pick is saved; the toast then reports the earlier rows that followed.
     if (!demo && txId != null && categoryId != null) {
       setCategory

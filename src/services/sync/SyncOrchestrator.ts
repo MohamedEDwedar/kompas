@@ -25,9 +25,10 @@ export interface SyncChanges {
   accounts: boolean; // balances read from the bank
   mail: boolean; // messages stored
   backups: boolean; // a backup written
+  stores: boolean; // Winkels: stores merged, named, labelled or excluded
   lastSync: boolean; // "updated 14:02" (Today's sync line) moved
 }
-export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, lastSync: false });
+export const noChanges = (): SyncChanges => ({ transactions: 0, cycles: 0, alerts: 0, tasks: 0, receipts: 0, plan: false, accounts: false, mail: false, backups: false, stores: false, lastSync: false });
 export const hasChanges = (c: SyncChanges) => Object.values(c).some((v) => (typeof v === 'number' ? v > 0 : v));
 export interface SyncSummary { startedAt: string; finishedAt: string; steps: { name: string; status: StepStatus; error?: string; inserted?: number }[]; changes?: SyncChanges }
 
@@ -46,6 +47,8 @@ export interface SyncDeps {
     syncMail?: (db: Db, now: Date, force: boolean) => Promise<unknown>;
     // Categorise, commitments/income, recurring, receipts, liabilities: postProcessNew, each step isolated there.
     postProcess: (db: Db, newTransactionIds: number[]) => Promise<unknown>;
+    /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
+    refineStores?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
   };
@@ -66,8 +69,9 @@ function bankStatus(r: SyncBankResult): StepStatus {
 
 /**
  * Phone spec §7: (1) close crossed cycles, (2) the banks, (3) receipts and (3b) mail when a later phase
- * provides them, (4) post-processing of the new rows, (5) alerts, (6) reschedule, (7) backup; then refresh
- * the screens and record the run. Every step is isolated; a second call while one runs returns at once.
+ * provides them, (4) post-processing of the new rows, (4b) the Jev store checks, (5) alerts, (6) reschedule,
+ * (7) backup; then refresh the screens and record the run. Every step is isolated; a second call while one runs
+ * returns at once.
  */
 export function createOrchestrator(deps: SyncDeps) {
   let running = false;
@@ -127,6 +131,11 @@ export function createOrchestrator(deps: SyncDeps) {
         changes.transactions += num(field(pp, 'purchasesMatched'));
         const liab = field(pp, 'liabilities');
         if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
+      }
+      if (deps.steps.refineStores) {
+        // Winkels: merged, named, labelled or excluded stores change the store screens (and the rows they group).
+        const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
+        if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
       }
       changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
