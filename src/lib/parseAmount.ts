@@ -17,13 +17,10 @@
 // Pure: no app imports but the notation table.
 import type { Lang } from '@/state/session';
 import { RULES } from './format';
+import { latinDigits } from './parseDay';
 
-const NOISE = /[\s   ‎‏؜‪-‮⁦-⁩]|€|يورو|eur/gi;
+const NOISE = /[\s\u00a0\u202f\u2009\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]|€|يورو|eur/gi;
 const LATIN_MARKS = ['.', ','] as const;
-
-function latinDigits(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
-}
 
 // The Latin mark a language writes decimals with: its own when Latin, else '.' (Arabic's ٫ has the point as its Latin twin).
 function latinDecimal(lang: Lang): string {

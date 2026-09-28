@@ -784,3 +784,15 @@ test('outside demo PurchaseAssign asks for the shop, then stores shop, amount, p
   expect(mockAssign).toHaveBeenCalledWith({ liabilityId: 7, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', categoryKey: 'kleding', date: '2026-08-05' });
   expect(useOverlay.getState().toast?.text).toBe('Shop assigned');
 });
+
+// English first (Task 5 follow-up): the day field reads Arabic-Indic and Persian digits (src/lib/parseDay.ts).
+test.each([['ar', '١٥'], ['ar', '۱۵'], ['en', '15']] as const)('LiabilityEdit in %s: typing the day "%s" stores 15', async (lang, typed) => {
+  const { t } = require('@/i18n') as typeof import('@/i18n');
+  mockSetBalance.mockClear();
+  useSession.setState({ lang, demo: false });
+  const { getByText, getByLabelText } = await renderSheet(<LiabilityEdit liabilityId={4} label="Riverty" currentBalanceCents={15000} instalmentCents={5000} dueDay={null} firstPaymentDate="2026-09-02" />);
+  await fireEvent.changeText(getByLabelText(t('day-of-the-month', lang)), typed);
+  await fireEvent.press(getByText(t('save', lang)));
+  expect(mockSetBalance).toHaveBeenCalledWith(expect.objectContaining({ liabilityId: 4, dueDay: 15 }));
+  useSession.setState({ lang: 'en' });
+});

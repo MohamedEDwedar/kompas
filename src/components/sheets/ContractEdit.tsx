@@ -14,6 +14,7 @@ import { contractReminderLine } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
+import { latinDigits, parseWholeNumber } from '@/lib/parseDay';
 import { noticeDeadline, type ContractKind } from '@/engine/contracts';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useFixed } from '@/hooks/useFixed';
@@ -28,7 +29,7 @@ export interface ContractEditRow { id: number; kind: string; provider: string; c
 // "1 march 2027" or "2027-03-01" → '2027-03-01'; an impossible date → null.
 const MONTH_PREFIX: Record<string, number> = { jan: 1, feb: 2, maa: 3, mrt: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
 export function parseEndDate(text: string): string | null {
-  const s = text.trim().toLowerCase();
+  const s = latinDigits(text).trim().toLowerCase(); // "١-٣-٢٠٢٧" reads as 1-3-2027
   let parts: [number, number, number] | null = null; // y, m, d
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
   const numeric = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);
@@ -63,7 +64,7 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
   const [error, setError] = useState<string | null>(null);
 
   const parsedEnd = parseEndDate(endDate);
-  const notice = Math.max(0, parseInt(noticeDays, 10) || 0);
+  const notice = parseWholeNumber(noticeDays) ?? 0; // any digits ("30", "٣٠"): src/lib/parseDay.ts
   const fixedRows = fixed?.groups.flatMap((g) => g.rows) ?? [];
 
   async function onSave() {

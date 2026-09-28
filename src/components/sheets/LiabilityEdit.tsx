@@ -14,6 +14,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useSetBalance } from '@/hooks/useLiabilityWrites';
 import { formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
+import { parseDayOfMonth } from '@/lib/parseDay';
 import { tr } from '@/i18n';
 
 // prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
@@ -43,9 +44,9 @@ export function LiabilityEdit({ liabilityId, label, currentBalanceCents, instalm
   async function onSave() {
     closeSheet();
     if (!real) return showToast(t('saved', lang));
-    const d = parseInt(day, 10);
+    const d = parseDayOfMonth(day); // any digits ("5", "٥", "the 5th"): src/lib/parseDay.ts
     try {
-      await save.mutateAsync({ liabilityId: liabilityId!, cents: outstandingCents ?? 0, instalmentCents, dueDay: d >= 1 && d <= 31 ? d : null });
+      await save.mutateAsync({ liabilityId: liabilityId!, cents: outstandingCents ?? 0, instalmentCents, dueDay: d });
       toast(t('saved', lang));
     } catch (e) {
       log.error('liability.save failed', String(e));
