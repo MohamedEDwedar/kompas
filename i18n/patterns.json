@@ -1673,5 +1673,25 @@
     "source": "/^Fast sorting \\((.+)\\)$/",
     "nl": "Snel sorteren ($1)",
     "ar": "فرز سريع ($1)"
+  },
+  {
+    "source": "/^Does this invoice of (€ [\\d.,]+) belong to (.+)\\?$/",
+    "nl": "Hoort deze factuur van $1 bij $2?",
+    "ar": "هل تعود هذه الفاتورة بقيمة $1 إلى $2؟"
+  },
+  {
+    "source": "/^How did you pay at (.+) \\((€ [\\d.,]+)\\)\\?$/",
+    "nl": "Hoe heb je betaald bij $1 ($2)?",
+    "ar": "كيف دفعت لدى $1 ($2)؟"
+  },
+  {
+    "source": "/^Does this refund of (€ [\\d.,]+) belong to (.+) on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\?$/",
+    "nl": "Hoort deze terugbetaling van $1 bij $2 van $3?",
+    "ar": "هل يعود هذا الاسترداد بقيمة $1 إلى $2 بتاريخ $3؟"
+  },
+  {
+    "source": "/^Is this payment to (.+) your (.+)\\?$/",
+    "nl": "Is deze betaling aan $1 je $2?",
+    "ar": "هل هذه الدفعة إلى $1 هي $2؟"
   }
 ]

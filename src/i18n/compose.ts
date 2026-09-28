@@ -313,13 +313,14 @@ export const backupMade = (bytes: number, lang?: Lang) => tr(`Backup made, ${sou
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI calls this month: ${calls} · ${thousands(tokens)} tokens`, lang);
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
-// without calls is left out; no calls at all → null (no line). Jev everywhere: the new Jev areas
-// (H1 `recurringKind`, M3 `paymentMethod`, M4 `refundMatch`, M5 `wishMatch`, M6 `senderDiscovery`) count under "Other"
-// until they get labels of their own; H3's product pick (`receiptProduct`) counts with the item classification it
-// continues, M8's tone guard with the explanations it checks, M9's routing with the chat.
+// without calls is left out; no calls at all → null (no line). Jev everywhere: each classifier area has its label —
+// H1 `recurringKind` "Recognise fixed costs"; the order checks (M3 `paymentMethod`, M4 `refundMatch`, H2
+// `invoiceMatch`, M1 `orderMatch`) together as "Check orders"; M5 `wishMatch` "Match wishes"; M6 `senderDiscovery`
+// "Find senders". H3's product pick (`receiptProduct`) counts with the item classification it continues, M8's tone
+// guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
 // existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind', 'paymentMethod', 'refundMatch', 'wishMatch', 'senderDiscovery'], 'other']];
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'chat'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-orders'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-task', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;
@@ -608,6 +609,17 @@ export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((
 export const tasksDone = (n: number, lang?: Lang) => tr(`Done (${n})`, lang);
 // Task 8b: the Inbox's pay-later question names the payee as the bank wrote it (verbatim, never translated).
 export const isPayLater = (payee: string, lang: Lang) => verbatim('Is VALUE a pay-later provider?', payee, lang);
+// Jev everywhere: the Inbox's questions for an answer in the ask band (4-insights-settings.html hidden rows). Amounts go
+// in formatted for the language; a fixed cost's label (a stored value) through NAME.
+export const invoiceBelongsTo = (amount: string, label: string, lang?: Lang) => named(`Does this invoice of ${amount} belong to NAME?`, label, lang);
+// Two proper names verbatim: the sentence is translated around VALUE and SECOND, and both go in in one pass (so a name
+// that reads "SECOND" is never replaced).
+const verbatimPair = (sentence: string, first: string, second: string, lang: Lang = useSession.getState().lang) =>
+  isolateAmounts(tr(sentence, lang).replace(/VALUE|SECOND/g, (m) => (m === 'VALUE' ? first : second)), lang);
+// M3–M5: the shop, the payee and the wish as written; `day` is an English day label (formatDay(iso, 'en')).
+export const howDidYouPay = (shop: string, amount: string, lang?: Lang) => verbatim(`How did you pay at VALUE (${amount})?`, shop, lang);
+export const refundBelongsTo = (amount: string, shop: string, day: string, lang?: Lang) => verbatim(`Does this refund of ${amount} belong to VALUE on ${day}?`, shop, lang);
+export const paymentIsYourWish = (payee: string, wish: string, lang?: Lang) => verbatimPair('Is this payment to VALUE your SECOND?', payee, wish, lang);
 // Settings → AI's classifier section ("Fast sorting (TypeSafe Jev)"): the classifier's name (config/classifier.json
 // `displayName`) is a proper name and goes in verbatim, so another provider needs no new string.
 export const fastSorting = (classifierName: string, lang?: Lang) => verbatim('Fast sorting (VALUE)', classifierName, lang);

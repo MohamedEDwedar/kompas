@@ -1,9 +1,8 @@
 # The classifier layer
 
 Every classification task in Kompas (mail triage, categories, pay later, receipt lines and products, recurring
-payments, payment methods, refunds, sender discovery, wishes, the tone guard, chat routing, Winkels' store match,
-payee type, name and label) goes through one
-provider-neutral layer: `src/integrations/classifier/`. Today the provider is TypeSafe Jev (provider notes:
+payments, payment methods, refunds, invoices to fixed costs, payments to orders, sender discovery, wishes, the tone
+guard, chat routing, Winkels' store match, payee type, name and label) goes through one provider-neutral layer: `src/integrations/classifier/`. Today the provider is TypeSafe Jev (provider notes:
 `docs/typesafe.md`). Replacing it takes one adapter file and one config value; no call site or questions file changes.
 
 ## Layout
@@ -90,6 +89,25 @@ the defaults (an override names only the thresholds it changes; `0 ≤ ask ≤ a
 llm_calls task name. The tone guard blocks from 0.50 on purpose (spec §3 M8), so its override sets `act` to 0.50.
 No threshold is written anywhere else: questions files and call sites call `band()` (triage shows `ask` as its
 `check`). The eval harness judges a set by its task's bands, or by bands passed in for tuning.
+
+### The ask band in the Inbox
+
+Where an answer would change money, the ask band asks the owner once in the Inbox before anything changes, with two
+buttons in the row (the pay-later question's pattern). `src/data/repos/questions.ts` raises a question (an unscheduled
+info alert, deduped per key) and keeps a No per pair (`question.no:<pair>`, never asked or acted on again);
+`src/services/alerts/answers.ts` `answerQuestion` carries out each kind's answer.
+
+| Task (questions file) | Act (≥ 0.80) | Ask (0.50–0.80) | Inbox kind, English title |
+|---|---|---|---|
+| `invoiceMatch` (`mail/invoiceQuestions.ts`) | the fixed cost's amount is updated (2 % rule) | ask first | `invoice_match_question` "Does this invoice of € 97 belong to Energy?" |
+| `orderMatch` (`mail/matchQuestions.ts`) | the highest yes merges order and payment | the review list (`needs_review`) | — |
+| `paymentMethod` (`mail/extractQuestions.ts`) | a different method wins | review, and ask when it decides a known provider's debt | `payment_method_question` "How did you pay at Zalando (€ 89,95)?" (Paid now / Pay later) |
+| `refundMatch` (`mail/extractQuestions.ts`) | the refund is settled | ask first | `refund_match_question` "Does this refund of € 30 belong to Zalando on 3 Sep?" |
+| `wishMatch` (`services/wishes/wishQuestions.ts`) | the wish is bought | ask about the likeliest wish | `wish_match_question` "Is this payment to Zalando your Sneakers?" |
+
+Winkels' payee type (`payeeType`) is read, not asked, elsewhere: an `iban:` key typed `person` at act is no leak and
+no fixed cost (`stores/queries.ts` `personPayeeKeys`). Diagnose counts every task under a label of its own
+(`compose.ts` `TASK_ORDER`).
 
 ## Limits
 

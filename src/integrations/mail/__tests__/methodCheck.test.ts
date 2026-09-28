@@ -4,7 +4,9 @@ import { upsertAccount } from '@/data/repos/import';
 import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { llmCalls, purchases } from '@/data/schema';
+import { alerts, llmCalls, purchases } from '@/data/schema';
+import { answerQuestion } from '@/services/alerts/answers';
+import { alertCopy } from '@/services/alerts/copy';
 import { setTaskConfig } from '@/integrations/model';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { runEval, type EvalSet, type RecordedResponse } from '@/integrations/classifier/eval/run';
@@ -128,6 +130,55 @@ describe('M3: without Jev', () => {
     expect(debts.map((l) => l.provider)).toEqual(['klarna']);
     expect(p).toMatchObject({ paymentMethod: 'klarna', status: 'matched' });
     expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(failure === 401 ? true : null);
+  });
+});
+
+// The ask band asks the owner in the Inbox (payment_method_question, once per purchase): "Pay later" makes the debt
+// through the provider's liability path, "Paid now" sends the purchase back to waiting for its bank row, no debt.
+describe('M3: the Inbox question', () => {
+  const questionsOf = async (db: Awaited<ReturnType<typeof read>>['db']) => (await db.select().from(alerts)).filter((a) => a.kind === 'payment_method_question');
+
+  test('the model says Klarna, Jev card at 0.6: review and a question naming the shop and amount', async () => {
+    const { db, p } = await read('klarna', classifierFetch(method('card', 0.6), []));
+    const [q] = await questionsOf(db);
+    expect(q).toMatchObject({ dedupeKey: `payment_method_question:${p.id}`, severity: 'info', scheduledFor: null, acknowledgedAt: null });
+    expect(JSON.parse(q.payloadJson)).toMatchObject({ purchaseId: p.id, shop: 'bol.com', cents: 10300, debt: 'klarna', direct: 'card' });
+    expect(alertCopy('payment_method_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'How did you pay at bol.com (€103)?', body: 'Pay later adds it to Outstanding.', action: null });
+  });
+
+  test('"Pay later" makes the Klarna debt through the liability path', async () => {
+    const { db, p } = await read('klarna', classifierFetch(method('card', 0.6), []));
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, true, NOW);
+    const debts = await listLiabilities(db, NOW);
+    expect(debts.map((l) => l.provider)).toEqual(['klarna']);
+    expect((await db.select().from(purchases))[0]).toMatchObject({ id: p.id, paymentMethod: 'klarna', status: 'matched', liabilityId: debts[0].id });
+    expect((await questionsOf(db))[0].acknowledgedAt).not.toBeNull();
+  });
+
+  test('"Paid now": no debt, the purchase waits for its bank row with the direct method', async () => {
+    const { db, p } = await read('card', classifierFetch(method('klarna', 0.6), []));
+    const [q] = await questionsOf(db);
+    expect(JSON.parse(q.payloadJson)).toMatchObject({ debt: 'klarna', direct: 'card' });
+    await answerQuestion(db, q.id, false, NOW);
+    expect(await listLiabilities(db, NOW)).toEqual([]);
+    expect((await db.select().from(purchases))[0]).toMatchObject({ id: p.id, paymentMethod: 'card', status: 'pending', liabilityId: null });
+  });
+
+  test('a pay-later kind without a known provider (Billink at 0.6): review only, no question', async () => {
+    const { db, p } = await read('card', classifierFetch(method('pay_later_30', 0.6), []));
+    expect(p.status).toBe('needs_review');
+    expect(await questionsOf(db)).toEqual([]);
+  });
+
+  test('act, agreement and no key raise no question', async () => {
+    for (const [said, f] of [['card', classifierFetch(method('klarna', 0.9), [])], ['ideal', classifierFetch(method('ideal', 0.6), [])]] as const) {
+      const { db } = await read(said, f);
+      expect(await questionsOf(db)).toEqual([]);
+    }
+    mockKey = null;
+    const { db } = await read('klarna', undefined);
+    expect(await questionsOf(db)).toEqual([]);
   });
 });
 

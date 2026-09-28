@@ -24,6 +24,23 @@ test('the store checks and the store insight count together under Shops', () => 
   expect(aiCallsPerTask({ storeMatch: 2 }, 'ar')).toBe('لكل مهمة: المتاجر ٢');
 });
 
+// Jev everywhere: the classifier's own areas get labels of their own instead of "Other"; the order checks (payment
+// method, refunds, invoices and payments ↔ orders) count together.
+test('the Jev areas have their own labels in all three languages', () => {
+  const n = { recurringKind: 2, paymentMethod: 1, refundMatch: 1, invoiceMatch: 1, orderMatch: 2, wishMatch: 3, senderDiscovery: 4 };
+  expect(aiCallsPerTask(n, 'en')).toBe('Per task: Recognise fixed costs 2 · Check orders 5 · Match wishes 3 · Find senders 4');
+  expect(aiCallsPerTask(n, 'nl')).toBe('Per taak: Vaste lasten herkennen 2 · Bestellingen controleren 5 · Wensen koppelen 3 · Afzenders vinden 4');
+  expect(aiCallsPerTask(n, 'ar')).toBe('لكل مهمة: التعرف على التكاليف الثابتة ٢ · فحص الطلبات ٥ · مطابقة الأمنيات ٣ · العثور على المرسلين ٤');
+  expect(aiCallsPerTask({ orderMatch: 1 }, 'en')).toBe('Per task: Check orders 1');
+  expect(aiCallsPerTask(n, 'en')).not.toContain('Other');
+});
+
+test('every classifier task counts under a label', () => {
+  const { CLASSIFIER_TASKS } = require('@/integrations/ai/route') as typeof import('@/integrations/ai/route');
+  // listWord and productEquivalence belong to the shopping list, which is not built yet (they make no calls).
+  for (const task of CLASSIFIER_TASKS.filter((x) => x !== 'listWord' && x !== 'productEquivalence')) expect(aiCallsPerTask({ [task]: 1 }, 'en')).not.toBeNull();
+});
+
 test('the last sync\'s duration in seconds, one decimal', () => {
   expect(lastSyncDuration(2800, 'nl')).toBe('Laatste sync: 2,8 s');
   expect(lastSyncDuration(2849, 'en')).toBe('Last sync: 2.8 s');

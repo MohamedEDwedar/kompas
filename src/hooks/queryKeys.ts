@@ -102,7 +102,9 @@ export const WRITE_AREAS = {
   clearReview: ['reviewFlags'],
   acknowledgeAlert: ['alerts'],
   muteNotifications: ['settings'],
-  answerPayLater: ['alerts', 'plan', 'transactions', 'reviewFlags'],
+  // An Inbox question's answer (Task 8b, Jev everywhere): a merchant to Openstaand, a fixed cost's amount, a refund, a wish
+  // bought, a debt — transactions, Plan and Today.
+  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags'],
   // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
   planEdit: ['plan', 'transactions'],
   // A contract or a wish moves its reminders: the alert rules run again.

@@ -31,6 +31,10 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   task_urgent: { taskId: 2, title: 'Machtiging terugsturen', sender: 'post@utrecht.nl', startsAt: null, kind: 'action' },
   appointment_soon: { taskId: 1, title: 'Controle tandarts', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-13T10:30', kind: 'appointment' },
   paylater_question: { merchantKey: 'iban:NL12DEUT0265186420', payee: 'Klarna Bank AB', label: 'Klarna' },
+  invoice_match_question: { commitmentId: 3, label: 'Energie', fromCents: 8500, toCents: 9700, sender: 'Vattenfall', pair: 'invoice:VATTENFALL KLANTENSERVICE:3' },
+  payment_method_question: { purchaseId: 4, shop: 'Zalando', cents: 8995, debt: 'klarna', direct: 'card', plan: null },
+  refund_match_question: { purchaseId: 4, shop: 'Zalando', purchasedAt: '2026-09-03', cents: 3000, day: '2026-09-18' },
+  wish_match_question: { wishId: 2, transactionId: 7, payee: 'Zalando', wish: 'Nike Air Max' },
 };
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
@@ -84,4 +88,29 @@ test('paylater_question: "Is <payee> a pay-later provider?" in nl, en and ar, th
   expect(alertCopy('paylater_question', p, 'nl')).toEqual({ title: 'Is Boodschappen Krediet voor later een dienst voor achteraf betalen?', body: 'Dan komen de betalingen onder Openstaand.', action: null });
   expect(alertCopy('paylater_question', p, 'en')).toEqual({ title: 'Is Boodschappen Krediet voor later a pay-later provider?', body: 'If so, its payments go under Outstanding.', action: null });
   expect(alertCopy('paylater_question', p, 'ar')).toEqual({ title: 'هل Boodschappen Krediet voor later خدمة للدفع لاحقًا؟', body: 'إن كان كذلك، تُسجَّل مدفوعاته ضمن المستحق.', action: null });
+});
+
+// Jev everywhere H2: the invoice question names the fixed cost as stored (translated like any stored label) and the
+// sender verbatim; the amount in the language's own notation.
+test('invoice_match_question: "Does this invoice of € … belong to <fixed cost>?" in nl, en and ar', () => {
+  const p = P.invoice_match_question;
+  expect(alertCopy('invoice_match_question', p, 'nl')).toEqual({ title: 'Hoort deze factuur van € 97 bij Energie?', body: 'Uit een mail van Vattenfall.', action: null });
+  expect(alertCopy('invoice_match_question', p, 'en')).toEqual({ title: 'Does this invoice of €97 belong to Energy?', body: 'In an e-mail from Vattenfall.', action: null });
+  expect(alertCopy('invoice_match_question', { ...p, toCents: 9745 }, 'en').title).toBe('Does this invoice of €97.45 belong to Energy?');
+  expect(alertCopy('invoice_match_question', p, 'ar')).toEqual({ title: arText('هل تعود هذه الفاتورة بقيمة ⁦٩٧ يورو⁩ إلى الطاقة؟'), body: 'في بريد إلكتروني من Vattenfall.', action: null });
+});
+
+// Jev everywhere M3–M5: shop, payee and wish names verbatim (never translated), amounts and days per language.
+test('payment_method_question, refund_match_question and wish_match_question in nl, en and ar', () => {
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'en')).toEqual({ title: 'How did you pay at Zalando (€89.95)?', body: 'Pay later adds it to Outstanding.', action: null });
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'nl')).toEqual({ title: 'Hoe heb je betaald bij Zalando (€ 89,95)?', body: 'Achteraf betalen zet het onder Openstaand.', action: null });
+  expect(alertCopy('payment_method_question', P.payment_method_question, 'ar')).toEqual({ title: arText('كيف دفعت لدى Zalando (⁦٨٩٫٩٥ يورو⁩)؟'), body: 'الدفع لاحقًا يضعه ضمن المستحق.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'en')).toEqual({ title: 'Does this refund of €30 belong to Zalando on 3 Sep?', body: 'If so, it is offset against that purchase.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'nl')).toEqual({ title: 'Hoort deze terugbetaling van € 30 bij Zalando van 3 sep?', body: 'Dan wordt het verrekend met die aankoop.', action: null });
+  expect(alertCopy('refund_match_question', P.refund_match_question, 'ar')).toEqual({ title: arText('هل يعود هذا الاسترداد بقيمة ⁦٣٠ يورو⁩ إلى Zalando بتاريخ ٣ سبتمبر؟'), body: 'إن كان كذلك، تتم تسويته مع عملية الشراء تلك.', action: null });
+  expect(alertCopy('wish_match_question', P.wish_match_question, 'en')).toEqual({ title: 'Is this payment to Zalando your Nike Air Max?', body: 'If so, the wish is marked as bought.', action: null });
+  expect(alertCopy('wish_match_question', P.wish_match_question, 'nl')).toEqual({ title: 'Is deze betaling aan Zalando je Nike Air Max?', body: 'Dan staat de wens op gekocht.', action: null });
+  expect(alertCopy('wish_match_question', P.wish_match_question, 'ar')).toEqual({ title: 'هل هذه الدفعة إلى Zalando هي Nike Air Max؟', body: 'إن كان كذلك، تُسجَّل الأمنية كمشتراة.', action: null });
+  // A Dutch shop or wish name stays as written in every language.
+  expect(alertCopy('wish_match_question', { ...P.wish_match_question, payee: 'Fietsenwinkel De Wit', wish: 'fiets voor Sanne' }, 'en').title).toBe('Is this payment to Fietsenwinkel De Wit your fiets voor Sanne?');
 });
