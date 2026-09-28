@@ -178,7 +178,7 @@ function translateNode(n){
     if (n.classList.contains('t-hero') && (n.dataset.hero || n.querySelector('.cents'))){ n.dataset.hero = '1'; localizeHero(n); return; }
     let attrs = origAttr.get(n); if (!attrs){ attrs = {}; origAttr.set(n, attrs); }
     for (const a of ['placeholder','aria-label','title']) if (n.hasAttribute(a)){ if (!(a in attrs)) attrs[a] = n.getAttribute(a); n.setAttribute(a, t(attrs[a])); }
-    if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === attrs.shown || n.value === NL[attrs.value] || n.value === AR[attrs.value]) n.value = attrs.shown = t(attrs.value); }
+    if (n.tagName === 'INPUT' && n.type === 'text' && n.value && !n.hasAttribute('inputmode')){ if (!('value' in attrs)) attrs.value = n.value; if (n.value === attrs.value || n.value === attrs.shown || n.value === NL[attrs.value] || n.value === AR[attrs.value]) n.value = attrs.shown = lang === 'en' || DICTS[lang][attrs.value] !== undefined ? t(attrs.value) : attrs.value; } // a value the dictionary does not know (a URL, a key) stays as typed, digits and all
     n.childNodes.forEach(translateNode);
   }
 }
