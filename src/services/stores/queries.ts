@@ -33,6 +33,17 @@ export interface StoreDetail {
  */
 const EXCLUDED_PREFIX = 'store.excluded.';
 export const excludedSettingKey = (key: string) => `${EXCLUDED_PREFIX}${key}`;
+/**
+ * Jev's payee type of a key (stores follow-up 3, for Jev everywhere): one of PAYEE_TYPES (storeQuestions.ts) with
+ * its confidence, kept for every `iban:` key and every ambiguous store once asked.
+ */
+export interface PayeeType { type: string; confidence: number }
+export const PAYEE_TYPE_PREFIX = 'store.payeeType.';
+export const payeeTypeSettingKey = (key: string) => `${PAYEE_TYPE_PREFIX}${key}`;
+export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null> {
+  const v = await getSetting<PayeeType>(db, payeeTypeSettingKey(key));
+  return v && typeof v.type === 'string' && typeof v.confidence === 'number' ? v : null;
+}
 /** How the store step chose the display name (storeAi.ts): 'ai' (Jev at >= 0.80) or 'tiebreak'. */
 export const nameBySettingKey = (key: string) => `store.nameBy.${key}`;
 

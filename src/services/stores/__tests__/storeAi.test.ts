@@ -188,6 +188,67 @@ describe('payee type', () => {
   });
 });
 
+// Stores follow-up 3 (for Jev everywhere): the payee type of every `iban:` key is asked once and kept with its
+// confidence; the exclusion from Winkels still follows the verdict of ambiguous keys only.
+describe('payee type for every iban: key', () => {
+  const { payeeTypeOf } = require('../queries');
+  const { MAX_PAYEE_TYPES_PER_SYNC } = require('../storeQuestions');
+  const typeIds = (sent: any[]) => sent.filter((b) => Object.keys(b.questions)[0]?.startsWith('type_'));
+  const askedNames = (sent: any[]) => typeIds(sent).flatMap((b) => Object.values<any>(b.state).map((s) => s.name));
+
+  test('every iban: key is asked, also one outside Winkels or with an order; the type is stored; the reader works', async () => {
+    const { db, bank, rule } = await shops();
+    const { insertPurchase } = require('@/data/repos/purchases');
+    const { purchases } = require('@/data/schema');
+    // Salary: never a store (income), asked anyway for Jev everywhere.
+    await rule('iban:NL00INGB0000000055', 'Werkgever B.V.', 'inkomen');
+    await bank('iban:NL00INGB0000000055', '2026-08-24', 250000, { displayName: 'Werkgever B.V.', counterpartyName: 'Werkgever B.V.' });
+    // A web shop paid by iDEAL with its order linked: a store by the rules, not ambiguous.
+    await rule('iban:NL00RABO0000000077', 'Coolblue B.V.', 'elektronica');
+    const tx = await bank('iban:NL00RABO0000000077', '2026-09-02', -9800, { displayName: 'Coolblue B.V.', counterpartyName: 'Coolblue B.V.' });
+    const pid = await insertPurchase(db, { source: 'mail', merchant: 'Coolblue', merchantKey: 'name:COOLBLUE', orderId: '7', purchasedAt: '2026-09-02', totalCents: 9800, paymentMethod: 'ideal', categoryId: null, messageRef: 'gmail_api:1:c7', rawJson: null, dedupeHash: 'mail:c7', items: [], status: 'matched' }, NOW);
+    await db.update(purchases).set({ transactionId: tx }).where(eq(purchases.id, pid));
+    expect(await payeeTypeOf(db, 'iban:NL00RABO0000000077')).toBeNull();
+    const sent: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({ type: ['bill', 0.92] }, sent) });
+    expect(askedNames(sent)).toEqual(expect.arrayContaining(['Werkgever B.V.', 'Coolblue B.V.', '(name withheld)']));
+    expect(await payeeTypeOf(db, 'iban:NL00INGB0000000055')).toEqual({ type: 'bill', confidence: 0.92 });
+    expect(await payeeTypeOf(db, 'iban:NL00RABO0000000077')).toEqual({ type: 'bill', confidence: 0.92 });
+    expect(await payeeTypeOf(db, 'iban:NL99BANK0000009876')).toEqual({ type: 'bill', confidence: 0.92 });
+    const listed = (await listStores(db, { cycle: CYCLE, sort: 'az', query: '', today: TODAY })).map((r) => r.key);
+    expect(listed).toContain('iban:NL00RABO0000000077'); // not ambiguous: its type decides nothing here
+    expect(listed).not.toContain('iban:NL99BANK0000009876'); // ambiguous: a confident bill is excluded, as before
+  });
+
+  test('asked once: a stored type is not asked again', async () => {
+    const { db } = await shops();
+    await refineStores(db, NOW, { fetch: jev({ type: ['person', 0.6] }, []) });
+    const again: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({ type: ['shop', 0.99] }, again) });
+    expect(typeIds(again)).toHaveLength(0);
+    expect(await payeeTypeOf(db, 'iban:NL99BANK0000009876')).toEqual({ type: 'person', confidence: 0.6 });
+  });
+
+  test('the per-sync cap holds, oldest unasked first; the rest come next sync', async () => {
+    const { db, bank } = await storeDb();
+    const n = MAX_PAYEE_TYPES_PER_SYNC + 5;
+    const day = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
+    for (let i = n - 1; i >= 0; i--) {
+      const iban = `NL00TEST${String(i).padStart(10, '0')}`;
+      await bank(`iban:${iban}`, day(i), -1000, { displayName: `Winkel ${i} B.V.`, counterpartyName: `Winkel ${i} B.V.` });
+    }
+    const first: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({ type: ['shop', 0.9] }, first) });
+    const firstNames = askedNames(first);
+    expect(firstNames).toHaveLength(MAX_PAYEE_TYPES_PER_SYNC);
+    expect(firstNames).toEqual(expect.arrayContaining(['Winkel 0 B.V.', `Winkel ${MAX_PAYEE_TYPES_PER_SYNC - 1} B.V.`]));
+    expect(firstNames).not.toContain(`Winkel ${n - 1} B.V.`);
+    const second: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({ type: ['shop', 0.9] }, second) });
+    expect(askedNames(second).sort()).toEqual(Array.from({ length: 5 }, (_, k) => `Winkel ${MAX_PAYEE_TYPES_PER_SYNC + k} B.V.`).sort());
+  });
+});
+
 describe('best name', () => {
   const nameOf = async (db: any) => (await storeDetail(db, 'name:LIDL', { cycle: CYCLE, today: TODAY }))!;
   test('the winner at 0.90 becomes the display name', async () => {

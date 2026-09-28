@@ -15,6 +15,8 @@ export const STORE_BANDS = { act: cfg.bands.act, ask: cfg.bands.check } as const
 export const MAX_MATCH_PAIRS = 60;
 /** Two names this similar (Jaro-Winkler on the normalised names) are a match candidate. */
 export const MATCH_SIMILARITY = 0.85;
+/** At most this many payee-type questions per sync (every `iban:` key is asked once, oldest first). */
+export const MAX_PAYEE_TYPES_PER_SYNC = 60;
 /** A request is split only past this many questions. */
 export const MAX_QUESTIONS_PER_REQUEST = 200;
 /** How many recent payments a payee-type state shows: enough to see a pattern, not a statement. */

@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, inArray, isNull, lt, ne } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, like, lt, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, merchantRules, purchaseItems, purchases, receiptItems, receipts, storePairDecisions, storeVariants, transactions } from '@/data/schema';
+import { categories, merchantRules, purchaseItems, purchases, receiptItems, receipts, settings, storePairDecisions, storeVariants, transactions } from '@/data/schema';
 import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { aliasesOf, decidePair, pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
@@ -12,9 +12,9 @@ import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { maySendName, transferNamedKeys } from './identity';
 import { jaroWinkler } from '@/normalise/similarity';
 import { aliasMap } from './purchases';
-import { excludedSettingKey, nameBySettingKey, storeCatalog, type CatalogRow } from './queries';
+import { excludedSettingKey, nameBySettingKey, PAYEE_TYPE_PREFIX, payeeTypeSettingKey, storeCatalog, type CatalogRow, type PayeeType } from './queries';
 import {
-  LABEL_EXCLUDED, LABEL_ITEM_KINDS, LABEL_NONE, MATCH_SIMILARITY, MAX_MATCH_PAIRS, MAX_QUESTIONS_PER_REQUEST, NAME_NONE, NAME_WITHHELD, NOT_A_STORE,
+  LABEL_EXCLUDED, LABEL_ITEM_KINDS, LABEL_NONE, MATCH_SIMILARITY, MAX_MATCH_PAIRS, MAX_PAYEE_TYPES_PER_SYNC, MAX_QUESTIONS_PER_REQUEST, NAME_NONE, NAME_WITHHELD, NOT_A_STORE,
   PAYEE_PAYMENTS_SHOWN, PAYEE_TYPE_VERSION, STORE_BANDS, STORE_LABEL_VERSION, STORE_MATCH_VERSION, STORE_NAME_VERSION,
   labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion,
 } from './storeQuestions';
@@ -148,13 +148,44 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   const side = (r: CatalogRow) => ({ name: r.name, sources: r.sources, category: catName(r.categoryKey), sample: r.sample && { date: r.sample.date, amount: euros(r.sample.cents) } });
   pairs.forEach(([a, b], i) => asked.match.push({ id: `match_${i}`, question: matchQuestion(`match_${i}`), state: { a: side(a), b: side(b) } }));
 
-  // §2.5.2 payee type: ambiguous keys, once each.
-  const typed = catalog.filter((r) => r.ambiguous && r.verdict == null);
+  // §2.5.2 payee type, asked once per key and kept with its confidence (payeeTypeOf): every `iban:` key (Jev
+  // everywhere reads the type of each) and every ambiguous store, oldest first, at most MAX_PAYEE_TYPES_PER_SYNC.
+  // Only an ambiguous key's answer decides whether it is a store (the verdict); a type already known for an
+  // ambiguous key without a verdict gives one without asking again.
+  const typeKnown = new Map<string, PayeeType>();
+  for (const s of await db.select({ key: settings.key, value: settings.value }).from(settings).where(like(settings.key, `${PAYEE_TYPE_PREFIX}%`))) {
+    try { typeKnown.set(s.key.slice(PAYEE_TYPE_PREFIX.length), JSON.parse(s.value) as PayeeType); } catch { /* unreadable: asked again */ }
+  }
+  const firstSeen = new Map((await db.select({ key: transactions.merchantKey, first: sql<string>`min(${transactions.bookingDate})` }).from(transactions).groupBy(transactions.merchantKey)).map((r) => [r.key, r.first]));
+  const ambiguous = new Map(catalog.filter((r) => r.ambiguous && r.verdict == null).map((r) => [r.key, r]));
+  const verdictOf = (t: PayeeType) => NOT_A_STORE.has(t.type) && t.confidence >= STORE_BANDS.act;
+  for (const [k, r] of ambiguous) {
+    const known = typeKnown.get(k);
+    if (!known) continue;
+    await setSetting(db, excludedSettingKey(r.key), verdictOf(known));
+    ambiguous.delete(k);
+  }
+  type Payee = { key: string; name: string | null; categoryKey: string | null; first: string };
+  const payees = new Map<string, Payee>();
+  for (const r of ambiguous.values()) payees.set(r.key, { key: r.key, name: r.name, categoryKey: r.categoryKey, first: members(r.key).map((k) => firstSeen.get(k) ?? '9999').sort()[0] });
+  const ibanKeys = [...firstSeen.keys()].filter((k) => k.startsWith('iban:') && !typeKnown.has(k) && !payees.has(k));
+  if (ibanKeys.length) {
+    const ibanRules = new Map((await db.select({ key: merchantRules.merchantKey, name: merchantRules.displayName, categoryId: merchantRules.categoryId }).from(merchantRules).where(like(merchantRules.merchantKey, 'iban:%'))).map((r) => [r.key, r]));
+    // The latest row's name and category (SQLite takes the bare columns from the max() row).
+    const latestRows = new Map((await db.select({ key: transactions.merchantKey, last: sql<string>`max(${transactions.bookingDate})`, name: transactions.displayName, categoryId: transactions.categoryId }).from(transactions).where(like(transactions.merchantKey, 'iban:%')).groupBy(transactions.merchantKey)).map((r) => [r.key, r]));
+    for (const k of ibanKeys) {
+      const rule = ibanRules.get(k);
+      const row = latestRows.get(k);
+      const catId = rule?.categoryId ?? row?.categoryId ?? null;
+      payees.set(k, { key: k, name: rule?.name ?? row?.name?.trim() ?? null, categoryKey: cats.find((c) => c.id === catId)?.key ?? null, first: firstSeen.get(k)! });
+    }
+  }
+  const typed = [...payees.values()].sort((a, b) => a.first.localeCompare(b.first) || a.key.localeCompare(b.key)).slice(0, MAX_PAYEE_TYPES_PER_SYNC);
   for (const [i, r] of typed.entries()) {
     const latest = await db.select({ date: transactions.bookingDate, amount: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, members(r.key))).orderBy(desc(transactions.bookingDate)).limit(PAYEE_PAYMENTS_SHOWN);
     asked.type.push({
       id: `type_${i}`, question: payeeTypeQuestion(`type_${i}`),
-      state: { name: withheld(r.key, r.name) ? NAME_WITHHELD : r.name, paid_by: r.key.startsWith('iban:') || transferNamed.has(r.key) ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
+      state: { name: r.name && !withheld(r.key, r.name) ? r.name : NAME_WITHHELD, paid_by: r.key.startsWith('iban:') || transferNamed.has(r.key) ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
     });
   }
 
@@ -212,12 +243,16 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
     if (await setAlias(db, join, keep, 'ai', p, now)) out.merged++;
   }
 
-  // Payee type: only a confident person, bill or own money takes a key out; any other answer keeps it a store.
+  // Payee type: kept for every key asked. For an ambiguous key, only a confident person, bill or own money takes it
+  // out of Winkels; any other answer keeps it a store.
   const t = answers.type;
   if (t) for (const [i, r] of typed.entries()) {
     const a = t[`type_${i}`] as Extract<Answer, { type: 'choice' }> | undefined;
     if (!a) continue;
-    const exclude = NOT_A_STORE.has(a.choice) && a.confidence >= STORE_BANDS.act;
+    const type: PayeeType = { type: a.choice, confidence: a.confidence };
+    await setSetting(db, payeeTypeSettingKey(r.key), type);
+    if (!ambiguous.has(r.key)) continue;
+    const exclude = verdictOf(type);
     await setSetting(db, excludedSettingKey(r.key), exclude);
     if (exclude) out.excluded++;
   }
