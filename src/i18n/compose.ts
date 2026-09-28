@@ -620,3 +620,10 @@ export const storeConnected = (store: string, lang?: Lang) => named('NAME connec
 // Sheet/PurchaseAssign's meta ("Klarna payment of € 103,00 seen on 5 Aug. Which purchase is it for?"): any
 // provider, amount (formatted) and English day label.
 export const paymentSeenFor = (provider: string, amount: string, day: string, lang?: Lang) => tr(`${provider} payment of ${amount} seen on ${day}. Which purchase is it for?`, lang);
+
+// Winkels (stores spec §3.1): a store row's meta, "48 purchases · last 12 Sep" (the last 12 months' purchases and the
+// last one's English day label, formatDay(iso, 'en')).
+export const storeMeta = (n: number, lastDay: string, lang?: Lang) => tr(`${n} ${plural(n, 'purchase', 'purchases')} · last ${lastDay}`, lang);
+// A shop's name as the data has it, in its own direction: in Arabic a first-strong isolate keeps a Latin name
+// ("bol.com", "AH to go") from being reordered by the right-to-left text around it, and keeps its digits as written.
+export const storeName = (name: string, lang: Lang) => (lang === 'ar' ? `⁨${name}⁩` : name);

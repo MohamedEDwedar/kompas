@@ -60,3 +60,25 @@ test('listStores and storeDetail stay under 50 ms with a 300-purchase store on 5
   expect(await time(() => listStores(db, { ...o, sort: 'spend', query: '' }))).toBeLessThan(50);
   expect(await time(() => storeDetail(db, 'name:LIDL', o))).toBeLessThan(50);
 });
+
+// Winkels Task 7 (AGENTS.md §7): the list screen's one query path — the stores and every row's text, made once in the
+// hook's queryFn (useStores) — under 50 ms on the same seed. Printed for the task's record.
+test('the Winkels list hook loads under 50 ms with a 300-purchase store on 5 000 transactions', async () => {
+  const { db } = await seeded();
+  const { loadStoreRows } = require('@/hooks/useStores');
+  const [a] = await db.select({ id: accounts.id }).from(accounts);
+  const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
+  const week = (i: number) => new Date(Date.UTC(2020, 11, 5) + i * 7 * 86_400_000).toISOString().slice(0, 10);
+  await db.insert(transactions).values(Array.from({ length: 300 }, (_, i) => ({
+    accountId: a.id, bookingDate: week(i), amountCents: -4200 - i, currency: 'EUR', descriptionRaw: 'BEA LIDL', merchantKey: 'name:LIDL', displayName: 'Lidl',
+    categoryId: cat.id, source: 'camt' as const, dedupeHash: `lidl${i}`, needsReview: 0, createdAt: 't',
+  })));
+  const now = new Date('2026-09-20T10:00:00Z');
+  const time = async (fn: () => Promise<unknown>, n = 5) => { await fn(); const t0 = performance.now(); for (let i = 0; i < n; i++) await fn(); return (performance.now() - t0) / n; };
+  const rows = await loadStoreRows(db, now, 'spend', '', 'ar');
+  expect(rows.length).toBeGreaterThan(0);
+  const ms = { list: await time(() => loadStoreRows(db, now, 'spend', '', 'nl')), search: await time(() => loadStoreRows(db, now, 'az', 'lid', 'ar')) };
+  console.log(`perf Winkels list hook: ${ms.list.toFixed(1)} ms, with a search ${ms.search.toFixed(1)} ms`);
+  expect(ms.list).toBeLessThan(50);
+  expect(ms.search).toBeLessThan(50);
+});

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T06:45:50.891Z",
+  "generated": "2026-09-28T07:47:45.242Z",
   "size": {
     "width": 412,
     "height": 915
@@ -724,6 +724,28 @@
         "nl": "reference/nl/settings-about.png",
         "ar": "reference/ar/settings-about.png"
       }
+    },
+    {
+      "id": "stores",
+      "label": "Shops",
+      "group": "Winkels",
+      "component": "Screen/Stores",
+      "files": {
+        "en": "reference/en/stores.png",
+        "nl": "reference/nl/stores.png",
+        "ar": "reference/ar/stores.png"
+      }
+    },
+    {
+      "id": "stores-empty",
+      "label": "Shops — empty",
+      "group": "Winkels",
+      "component": "Screen/Stores-Empty",
+      "files": {
+        "en": "reference/en/stores-empty.png",
+        "nl": "reference/nl/stores-empty.png",
+        "ar": "reference/ar/stores-empty.png"
+      }
     }
   ],
   "sheets": [
@@ -910,6 +932,7 @@
     "reference/en-dark/plan.png",
     "reference/en-dark/insights.png",
     "reference/en-dark/transactions.png",
-    "reference/en-dark/settings.png"
+    "reference/en-dark/settings.png",
+    "reference/en-dark/stores.png"
   ]
 }

@@ -25,6 +25,7 @@ import { useTransaction } from '@/hooks/useTransaction';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
+import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
 import { partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
@@ -52,6 +53,8 @@ export function TransactionDetail({ id }: { id: string }) {
   useClearReview(tx);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
+  // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.
+  const storeLink = useStoreLink({ key: tx?.merchantKey ?? null, hasDocs: !!tx && (tx.receiptId != null || tx.pending || tx.mail) });
 
   const back = useMemo(() => ({ label: t('transactions', lang), onPress: () => router.back() }), [lang, router]);
 
@@ -89,7 +92,11 @@ export function TransactionDetail({ id }: { id: string }) {
           {/* prototype/parts/2-shell.html:152 (plain), 4b-extra-screens.html:97,115 (commitment,
               pending) all use `.t-title` (600 22px/28px) for the merchant name here, not body text at
               600 weight — task-9 fix-round-4: `weight="600"` alone left it at the 16px body size. */}
-          <Txt style="title">{tx.name}</Txt>
+          {storeLink ? (
+            <Press accessibilityRole="link" accessibilityLabel={tx.name} onPress={() => router.push(storeLink)} style={{ flexShrink: 1 }}>
+              <Txt style="title">{tx.name}</Txt>
+            </Press>
+          ) : <Txt style="title">{tx.name}</Txt>}
         </View>
 
         {isPending ? (

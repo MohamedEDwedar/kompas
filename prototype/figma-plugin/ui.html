@@ -165,6 +165,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .tile{width:var(--size-tile);height:var(--size-tile);border-radius:var(--radius-tile);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--c,var(--color-brand));background:color-mix(in srgb,var(--c,var(--color-brand)) 14%,transparent)}
 .avatar{width:var(--size-avatar);height:var(--size-avatar);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;flex:none;font:600 13px/1 var(--font-family);letter-spacing:.02em;color:color-mix(in srgb,var(--c,var(--color-ink-2)) 70%,var(--color-ink));background:color-mix(in srgb,var(--c,var(--color-ink-2)) 14%,transparent)}
 .avatar.income{color:#fff;background:var(--cat-inkomen)}
+/* Winkels (stores spec §3.1): a store's badge is the tile's 36 px box with the first letter on the category colour. */
+.avatar.store{width:var(--size-tile);height:var(--size-tile);border-radius:var(--radius-tile);font-size:15px}
 
 /* HeroNumber card */
 .hero{display:block;text-align:start;width:100%;margin-top:12px;padding:20px 22px 20px;border-radius:var(--radius-hero);color:#fff;background:linear-gradient(135deg,var(--color-hero-1) 0%,var(--color-hero-2) 100%);position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(30,63,152,.30),0 2px 6px rgba(30,63,152,.16)}
@@ -409,6 +411,12 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
 .row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
+/* StoreRow: this period's amount at the end, the sources the store has (bank, app, photo, e-mail, pay later) under it. */
+.row .store-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.src-icons{display:inline-flex;gap:4px;color:var(--color-ink-3)}
+.src-icons .i{width:14px;height:14px}
+/* A store row keeps one fixed height (a virtualised list): its meta stays on one line. */
+.row[data-component="StoreRow"] .main .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day-head{display:flex;justify-content:space-between;color:var(--color-ink-2);font-size:13px;font-weight:500;padding:20px 4px 8px}
 .day-head:first-child{padding-top:8px}
 
@@ -1830,6 +1838,34 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-todo"/></svg><div>Nothing to do yet.</div><button class="btn secondary" onclick="go('settings-ai')">Turn on mail check</button></div>
         </div>
       </section>
+
+      <!-- ================= WINKELS (stores spec 2026-09-27 §3.1) =================
+           Every shop and service bought from, with this period's spend, over every source. Reached from the side
+           navigation (Shopping) and from a transaction's, receipt's or purchase's store name. Rows (StoreRow,
+           rendered from STORES in 7b-extra-js.html): a 36 px badge (the first letter on the category colour), the
+           name as the data has it (translate="no", its own direction: a Latin name never mirrors), "n purchases ·
+           last <day>", this period's amount at the end with the sources under it (bank, app, photo, e-mail, pay
+           later). Sort chips: Spending (this period, default), Recent, A–Z. A search that finds nothing shows the
+           hidden "No shop found." state with one button. -->
+      <section class="screen" id="s-stores" data-tab="today" data-component="Screen/Stores">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <label class="input search" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search a shop"></label>
+          <div class="chips" style="margin-top:12px"><button class="chip filter" aria-pressed="true" onclick="segPress(this)">Spending</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">Recent</button><button class="chip filter" aria-pressed="false" onclick="segPress(this)">A–Z</button></div>
+          <div class="list card" style="margin-top:16px" id="stores-list"></div>
+          <div class="empty" hidden data-component="EmptyState"><svg class="i"><use href="#i-search"/></svg><div>No shop found.</div><button class="btn secondary">Clear search</button></div>
+        </div>
+      </section>
+
+      <!-- Winkels, nothing bought yet: one line and the one button that brings the first payments in. -->
+      <section class="screen" id="s-stores-empty" data-tab="today" data-component="Screen/Stores-Empty">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Shops</div>
+          <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-store"/></svg><div>No purchases yet.</div><button class="btn secondary" onclick="go('settings-import')">Import CAMT</button></div>
+        </div>
+      </section>
       <!-- ================= INSIGHTS: groceries (subcategories) ================= -->
       <section class="screen" id="s-insights-groceries" data-tab="insights" data-component="Screen/InsightsGroceries">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Insights</button></div>
@@ -2582,7 +2618,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
               <button class="drawer-group-title" aria-expanded="false" onclick="toggleDrawerGroup(this)"><span class="lbl">Shopping</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <div class="drawer-group-rows" hidden>
                 <button class="drawer-row" data-screen="lists" data-planned hidden><svg class="i"><use href="#i-list"/></svg><span class="lbl">Shopping list</span></button>
-                <button class="drawer-row" data-screen="stores" data-planned hidden><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
+                <button class="drawer-row" data-screen="stores" onclick="go('stores')"><svg class="i"><use href="#i-store"/></svg><span class="lbl">Shops</span></button>
                 <button class="drawer-row" data-screen="insights-groceries" onclick="go('insights-groceries')"><svg class="i"><use href="#i-cart"/></svg><span class="lbl">Groceries</span></button>
                 <button class="drawer-row" data-screen="plan-wishlist" onclick="go('plan-wishlist')"><svg class="i"><use href="#i-bookmark"/></svg><span class="lbl">Wishlist</span></button>
               </div>
@@ -2753,6 +2789,7 @@ const SCREENS = [
   ['Plan', [['plan','Plan hub'],['plan-confirm','To confirm'],['plan-fixed','Fixed costs'],['plan-provisions','Provisions & calendar'],['plan-goals','Goals'],['plan-budgets','Budgets'],['plan-proposal','Proposal'],['plan-whatif','What-if'],['plan-wishlist','Wishlist']]],
   ['Inzicht', [['insights','Overview'],['insights-category','Category'],['insights-leaks','Leaks'],['insights-health','Health']]],
   ['Instellingen', [['settings','Settings hub'],['settings-bank','Bank'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-ai','AI provider'],['settings-import','Import CAMT'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-diagnostics','Diagnostics']]],
+  ['Winkels', [['stores','Shops'],['stores-empty','Shops — empty']]],
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. Check / Wens / Contant open sheets. Rulers are computed from the demo dataset: tick = day 21 of 31.',
@@ -3127,6 +3164,23 @@ const moverRow = m => `<div class="row two" data-component="MoverRow"><span clas
 $('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
 const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
 $('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Total</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
+/* Winkels (stores spec §3.1, §3.4): eight made-up stores covering every source, this period's spend first. The meta is
+   the last 12 months' purchase count and the last purchase; the icons are the sources Kompas heard of the store from. */
+const STORES = [
+  { n:'Albert Heijn', cat:'boodschappen', a:168.20, meta:'48 purchases · last 12 Sep', src:['bank','app','photo'] },
+  { n:'Lidl', cat:'boodschappen', a:112.45, meta:'36 purchases · last 12 Sep', src:['bank','app'] },
+  { n:'bol.com', cat:'kleding', a:103.00, meta:'4 purchases · last 11 Sep', src:['bank','mail','bnpl'] },
+  { n:'Jumbo', cat:'boodschappen', a:31.35, meta:'9 purchases · last 8 Sep', src:['bank','app'] },
+  { n:'Thuisbezorgd', cat:'bezorgd', a:30.95, meta:'14 purchases · last 11 Sep', src:['bank','mail'] },
+  { n:'Kruidvat', cat:'overig', a:18.47, meta:'6 purchases · last 2 Sep', src:['bank'] },
+  { n:'Netflix', cat:'abonnementen', a:12.00, meta:'12 purchases · last 6 Sep', src:['bank'] },
+  { n:'Bakkerij Van Dijk', cat:'koffie', a:4.20, meta:'6 purchases · last 3 Sep', src:['bank','photo'] },
+];
+const SRC_ICON = { bank:'i-bank', app:'i-receipt', photo:'i-camera', mail:'i-inbox', bnpl:'i-coins' };
+const SRC_LABEL = { bank:'Bank', app:'App', photo:'Photo', mail:'E-mail', bnpl:'Pay later' };
+const srcIcons = src => `<span class="src-icons">${src.map(k=>`<svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg>`).join('')}</span>`;
+const storeRow = s => `<button class="row two" data-component="StoreRow"><span class="avatar store" style="--c:var(--cat-${s.cat})">${s.n[0].toUpperCase()}</span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2">${s.meta}</div></div><div class="store-end"><span class="t-amount">${eur(s.a)}</span>${srcIcons(s.src)}</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
+$('#stores-list').innerHTML = STORES.map(storeRow).join('');
 /* Side navigation (sh-menu): the current row is the open screen's own row if it has one, else its tab's; its group
    always opens. A group title toggles its rows (the open state stays for the next opening, like the app's setting). */
 function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }
@@ -3535,6 +3589,10 @@ Object.assign(NL, {
 /* English first (Task 3): the lower-case day word the app's day labels and composed sentences use. */
 'today':'vandaag','Blocked':'Geblokkeerd','Proposed':'Voorgesteld',
 'Amounts and dates follow the language you choose.':'Bedragen en datums volgen de taal die je kiest.',
+/* Winkels (stores spec 2026-09-27 §3.1): the list, its sort chips, its empty states and the sources a store has. */
+'Search a shop':'Zoek een winkel','Recent':'Recent','A–Z':'A–Z','No purchases yet.':'Nog geen aankopen.','No shop found.':'Geen winkel gevonden.','App':'App','Pay later':'Achteraf betalen',
+/* Winkels: the demo stores' meta lines (the prototype runs every rule in turn, so its month pass would reach them first). */
+'48 purchases · last 12 Sep':'48 aankopen · laatst 12 sep','36 purchases · last 12 Sep':'36 aankopen · laatst 12 sep','4 purchases · last 11 Sep':'4 aankopen · laatst 11 sep','9 purchases · last 8 Sep':'9 aankopen · laatst 8 sep','14 purchases · last 11 Sep':'14 aankopen · laatst 11 sep','6 purchases · last 2 Sep':'6 aankopen · laatst 2 sep','12 purchases · last 6 Sep':'12 aankopen · laatst 6 sep','6 purchases · last 3 Sep':'6 aankopen · laatst 3 sep',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -3636,6 +3694,10 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) → expected (.+)$/, '$1 → verwacht $2'],
   [/^(.+), ([3-9]|10) items$/, '$1, $2 artikelen'], [/^(.+), (\d+) items$/, '$1, $2 artikelen'],
   [/^(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/, '$1 · foto'],
+  [/^1 purchase · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '1 aankoop · laatst $1'],
+  [/^2 purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '2 aankopen · laatst $1'],
+  [/^([3-9]|10) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 aankopen · laatst $2'],
+  [/^(\d+) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 aankopen · laatst $2'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -3698,6 +3760,10 @@ Object.assign(AR, {
 'Not a fixed cost. Check the category.':'ليست تكلفة ثابتة. تحقّق من الفئة.','Check the items and the total.':'تحقّق من الأصناف والمجموع.','Failed three times. Log in again or scan the receipt.':'فشل ثلاث مرات. سجّل الدخول مجددًا أو امسح الإيصال.','Bank connection expired':'انتهى ربط البنك','Your balance after fixed costs does not cover this instalment.':'رصيدك بعد التكاليف الثابتة لا يغطي هذا القسط.','Energy contract':'عقد الطاقة','Phone plan':'اشتراك الهاتف','Internet plan':'اشتراك الإنترنت','Kompas – attention':'كومباس – انتباه','Kompas – urgent':'كومباس – عاجل',
 'today':'اليوم','Blocked':'محظور','Proposed':'مقترح',
 'Amounts and dates follow the language you choose.':'تتبع المبالغ والتواريخ اللغة التي تختارها.',
+/* Winkels (stores spec 2026-09-27 §3.1): the list, its sort chips, its empty states and the sources a store has. */
+'Search a shop':'ابحث عن متجر','Recent':'الأحدث','A–Z':'أ–ي','No purchases yet.':'لا توجد مشتريات بعد.','No shop found.':'لم يُعثر على متجر.','App':'التطبيق','Pay later':'الدفع لاحقًا',
+/* Winkels: the demo stores' meta lines (the prototype runs every rule in turn, so its month pass would reach them first). */
+'48 purchases · last 12 Sep':'48 شراءً · آخرها 12 سبتمبر','36 purchases · last 12 Sep':'36 شراءً · آخرها 12 سبتمبر','4 purchases · last 11 Sep':'4 مشتريات · آخرها 11 سبتمبر','9 purchases · last 8 Sep':'9 مشتريات · آخرها 8 سبتمبر','14 purchases · last 11 Sep':'14 شراءً · آخرها 11 سبتمبر','6 purchases · last 2 Sep':'6 مشتريات · آخرها 2 سبتمبر','12 purchases · last 6 Sep':'12 شراءً · آخرها 6 سبتمبر','6 purchases · last 3 Sep':'6 مشتريات · آخرها 3 سبتمبر',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -3787,6 +3853,10 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) → expected (.+)$/, '$1 → المتوقع $2'],
   [/^(.+), ([3-9]|10) items$/, '$1، $2 أصناف'], [/^(.+), (\d+) items$/, '$1، $2 صنفًا'],
   [/^(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/, '$1 · صورة'],
+  [/^1 purchase · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'شراء واحد · آخره $1'],
+  [/^2 purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'شراءان · آخرهما $1'],
+  [/^([3-9]|10) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 مشتريات · آخرها $2'],
+  [/^(\d+) purchases · last (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 شراءً · آخرها $2'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

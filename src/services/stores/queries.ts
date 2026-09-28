@@ -165,25 +165,33 @@ export async function storeCatalog(db: Db, o: { cycle: { start: string; end: str
 /** Every store with at least one purchase, with this cycle's and the last 12 months' spend; searched and sorted. */
 export async function listStores(db: Db, o: { cycle: { start: string; end: string }; sort: StoreSort; query: string; today: string }): Promise<StoreRow[]> {
   const catalog = (await storeCatalog(db, o)).filter((r) => !r.excluded);
-  const q = fold(o.query.trim());
   const spellings = new Map<string, string[]>();
-  if (q) {
+  if (o.query.trim()) {
     const { resolve } = await aliasMap(db);
     for (const v of await db.select({ key: storeVariants.aliasKey, name: storeVariants.rawName }).from(storeVariants)) {
       const s = resolve(v.key);
       spellings.set(s, [...(spellings.get(s) ?? []), v.name]);
     }
   }
-  const rows: StoreRow[] = catalog
-    .filter((r) => !q || fold(r.name).includes(q) || (spellings.get(r.key) ?? []).some((s) => fold(s).includes(q)))
-    .map(({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }) => ({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }));
+  const rows: StoreRow[] = catalog.map(({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }) => ({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }));
+  return searchStores(rows, o.query, spellings, o.sort);
+}
+
+/**
+ * The list's search and sort (listStores; the demo list the same way): a store matches on its name or any of its
+ * spellings, accents and case ignored; Uitgaven is this period's spend (then the year's), Recent the last purchase,
+ * A–Z the name in the locale's order.
+ */
+export function searchStores(rows: StoreRow[], query: string, spellings: ReadonlyMap<string, string[]>, sort: StoreSort): StoreRow[] {
+  const q = fold(query.trim());
+  const found = q ? rows.filter((r) => fold(r.name).includes(q) || (spellings.get(r.key) ?? []).some((s) => fold(s).includes(q))) : [...rows];
   const byName = (a: StoreRow, b: StoreRow) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
   const cmp: Record<StoreSort, (a: StoreRow, b: StoreRow) => number> = {
     spend: (a, b) => b.cycleCents - a.cycleCents || b.yearCents - a.yearCents || byName(a, b),
     recent: (a, b) => b.lastDate.localeCompare(a.lastDate) || byName(a, b),
     az: byName,
   };
-  return rows.sort(cmp[o.sort]);
+  return found.sort(cmp[sort]);
 }
 
 type Instalment = { due: string; amountCents: number };

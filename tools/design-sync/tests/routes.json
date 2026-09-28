@@ -61,6 +61,18 @@
       "group": "Vandaag",
       "label": "To do — empty"
     },
+    "stores": {
+      "route": "/stores",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shops"
+    },
+    "stores-empty": {
+      "route": "/stores?state=empty",
+      "status": "done",
+      "group": "Winkels",
+      "label": "Shops — empty"
+    },
     "inbox-empty": {
       "route": "/inbox?state=empty",
       "status": "done",

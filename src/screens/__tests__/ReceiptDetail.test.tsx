@@ -12,6 +12,9 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
+// Winkels Task 7: the shop's name opens its store.
+const mockUseStoreLink = jest.fn((_o: unknown) => '/stores/lidl' as string | null);
+jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockDelete = jest.fn(async (_id: number) => undefined);
@@ -120,4 +123,12 @@ test('outside demo Delete removes the stored receipt, goes back and toasts', asy
   expect(mockDelete).toHaveBeenCalledWith(2);
   expect(mockBack).toHaveBeenCalled();
   expect(useOverlay.getState().toast?.text).toBe('Receipt deleted');
+});
+
+test('Winkels: the shop\'s name opens its store', async () => {
+  mockUseStoreLink.mockReturnValue('/stores/albert%20heijn');
+  const r = await renderScreen();
+  expect(mockUseStoreLink).toHaveBeenLastCalledWith({ name: 'Albert Heijn', key: 'albert heijn', hasDocs: true });
+  fireEvent.press(r.getByText('Albert Heijn, Veghel'));
+  expect(mockPush).toHaveBeenCalledWith('/stores/albert%20heijn');
 });

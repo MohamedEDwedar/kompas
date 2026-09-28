@@ -56,6 +56,23 @@ const moverRow = m => `<div class="row two" data-component="MoverRow"><span clas
 $('#movers-up').innerHTML = MOVERS_UP.map(moverRow).join(''); $('#movers-down').innerHTML = MOVERS_DOWN.map(moverRow).join('');
 const PREV = { boodschappen:308, uiteten:55, bezorgd:53, koffie:29, vervoer:79, kleding:36, overig:22 };
 $('#compare-table tbody').innerHTML = BUDGETS.map(b=>{ const d = b.spent - PREV[b.key]; return `<tr><td>${b.name}</td><td>${eur0(b.spent)}</td><td class="ink-2">${eur0(PREV[b.key])}</td><td class="${d>0?'c-tight':d<0?'c-fine':''}">${d===0?'—':(d>0?'+ ':'− ')+eur0(Math.abs(d))}</td></tr>`; }).join('') + `<tr><td><b style="font-weight:600">Total</b></td><td>€ 642</td><td class="ink-2">€ 522</td><td class="c-tight">+ € 120</td></tr>`;
+/* Winkels (stores spec §3.1, §3.4): eight made-up stores covering every source, this period's spend first. The meta is
+   the last 12 months' purchase count and the last purchase; the icons are the sources Kompas heard of the store from. */
+const STORES = [
+  { n:'Albert Heijn', cat:'boodschappen', a:168.20, meta:'48 purchases · last 12 Sep', src:['bank','app','photo'] },
+  { n:'Lidl', cat:'boodschappen', a:112.45, meta:'36 purchases · last 12 Sep', src:['bank','app'] },
+  { n:'bol.com', cat:'kleding', a:103.00, meta:'4 purchases · last 11 Sep', src:['bank','mail','bnpl'] },
+  { n:'Jumbo', cat:'boodschappen', a:31.35, meta:'9 purchases · last 8 Sep', src:['bank','app'] },
+  { n:'Thuisbezorgd', cat:'bezorgd', a:30.95, meta:'14 purchases · last 11 Sep', src:['bank','mail'] },
+  { n:'Kruidvat', cat:'overig', a:18.47, meta:'6 purchases · last 2 Sep', src:['bank'] },
+  { n:'Netflix', cat:'abonnementen', a:12.00, meta:'12 purchases · last 6 Sep', src:['bank'] },
+  { n:'Bakkerij Van Dijk', cat:'koffie', a:4.20, meta:'6 purchases · last 3 Sep', src:['bank','photo'] },
+];
+const SRC_ICON = { bank:'i-bank', app:'i-receipt', photo:'i-camera', mail:'i-inbox', bnpl:'i-coins' };
+const SRC_LABEL = { bank:'Bank', app:'App', photo:'Photo', mail:'E-mail', bnpl:'Pay later' };
+const srcIcons = src => `<span class="src-icons">${src.map(k=>`<svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg>`).join('')}</span>`;
+const storeRow = s => `<button class="row two" data-component="StoreRow"><span class="avatar store" style="--c:var(--cat-${s.cat})">${s.n[0].toUpperCase()}</span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${s.n}</span></div><div class="l2">${s.meta}</div></div><div class="store-end"><span class="t-amount">${eur(s.a)}</span>${srcIcons(s.src)}</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>`;
+$('#stores-list').innerHTML = STORES.map(storeRow).join('');
 /* Side navigation (sh-menu): the current row is the open screen's own row if it has one, else its tab's; its group
    always opens. A group title toggles its rows (the open state stays for the next opening, like the app's setting). */
 function markMenu(){ const s = $('#s-'+current), rows = $$('#sh-menu .drawer-row'); const hit = rows.find(r => r.dataset.screen === current) || rows.find(r => r.dataset.screen === s?.dataset.tab); rows.forEach(r => { if (r === hit) r.setAttribute('aria-current','page'); else r.removeAttribute('aria-current'); }); const g = hit?.closest('.drawer-group'); if (g) setDrawerGroup(g, true); }

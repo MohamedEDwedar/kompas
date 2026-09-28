@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-28T06:45:50.891Z",
+  "generated": "2026-09-28T07:47:45.242Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1126,
+  "count": 1141,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5561,6 +5561,81 @@
       "nl": "Bedragen en datums volgen de taal die je kiest.",
       "ar": "تتبع المبالغ والتواريخ اللغة التي تختارها."
     },
+    "search-a-shop": {
+      "en": "Search a shop",
+      "nl": "Zoek een winkel",
+      "ar": "ابحث عن متجر"
+    },
+    "recent": {
+      "en": "Recent",
+      "nl": "Recent",
+      "ar": "الأحدث"
+    },
+    "a-z": {
+      "en": "A–Z",
+      "nl": "A–Z",
+      "ar": "أ–ي"
+    },
+    "no-purchases-yet": {
+      "en": "No purchases yet.",
+      "nl": "Nog geen aankopen.",
+      "ar": "لا توجد مشتريات بعد."
+    },
+    "no-shop-found": {
+      "en": "No shop found.",
+      "nl": "Geen winkel gevonden.",
+      "ar": "لم يُعثر على متجر."
+    },
+    "app": {
+      "en": "App",
+      "nl": "App",
+      "ar": "التطبيق"
+    },
+    "pay-later": {
+      "en": "Pay later",
+      "nl": "Achteraf betalen",
+      "ar": "الدفع لاحقًا"
+    },
+    "48-purchases-last-12-sep": {
+      "en": "48 purchases · last 12 Sep",
+      "nl": "48 aankopen · laatst 12 sep",
+      "ar": "48 شراءً · آخرها 12 سبتمبر"
+    },
+    "36-purchases-last-12-sep": {
+      "en": "36 purchases · last 12 Sep",
+      "nl": "36 aankopen · laatst 12 sep",
+      "ar": "36 شراءً · آخرها 12 سبتمبر"
+    },
+    "4-purchases-last-11-sep": {
+      "en": "4 purchases · last 11 Sep",
+      "nl": "4 aankopen · laatst 11 sep",
+      "ar": "4 مشتريات · آخرها 11 سبتمبر"
+    },
+    "9-purchases-last-8-sep": {
+      "en": "9 purchases · last 8 Sep",
+      "nl": "9 aankopen · laatst 8 sep",
+      "ar": "9 مشتريات · آخرها 8 سبتمبر"
+    },
+    "14-purchases-last-11-sep": {
+      "en": "14 purchases · last 11 Sep",
+      "nl": "14 aankopen · laatst 11 sep",
+      "ar": "14 شراءً · آخرها 11 سبتمبر"
+    },
+    "6-purchases-last-2-sep": {
+      "en": "6 purchases · last 2 Sep",
+      "nl": "6 aankopen · laatst 2 sep",
+      "ar": "6 مشتريات · آخرها 2 سبتمبر"
+    },
+    "12-purchases-last-6-sep": {
+      "en": "12 purchases · last 6 Sep",
+      "nl": "12 aankopen · laatst 6 sep",
+      "ar": "12 شراءً · آخرها 6 سبتمبر"
+    },
+    "6-purchases-last-3-sep": {
+      "en": "6 purchases · last 3 Sep",
+      "nl": "6 aankopen · laatst 3 sep",
+      "ar": "6 مشتريات · آخرها 3 سبتمبر"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -7252,6 +7327,26 @@
       "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
       "nl": "$1 · foto",
       "ar": "$1 · صورة"
+    },
+    {
+      "source": "/^1 purchase · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "1 aankoop · laatst $1",
+      "ar": "شراء واحد · آخره $1"
+    },
+    {
+      "source": "/^2 purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "2 aankopen · laatst $1",
+      "ar": "شراءان · آخرهما $1"
+    },
+    {
+      "source": "/^([3-9]|10) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 aankopen · laatst $2",
+      "ar": "$1 مشتريات · آخرها $2"
+    },
+    {
+      "source": "/^(\\d+) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 aankopen · laatst $2",
+      "ar": "$1 شراءً · آخرها $2"
     }
   ],
   "brands": [

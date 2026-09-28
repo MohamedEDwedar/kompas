@@ -1613,5 +1613,25 @@
     "source": "/^(\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · photo$/",
     "nl": "$1 · foto",
     "ar": "$1 · صورة"
+  },
+  {
+    "source": "/^1 purchase · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "1 aankoop · laatst $1",
+    "ar": "شراء واحد · آخره $1"
+  },
+  {
+    "source": "/^2 purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "2 aankopen · laatst $1",
+    "ar": "شراءان · آخرهما $1"
+  },
+  {
+    "source": "/^([3-9]|10) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 aankopen · laatst $2",
+    "ar": "$1 مشتريات · آخرها $2"
+  },
+  {
+    "source": "/^(\\d+) purchases · last (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "$1 aankopen · laatst $2",
+    "ar": "$1 شراءً · آخرها $2"
   }
 ]
