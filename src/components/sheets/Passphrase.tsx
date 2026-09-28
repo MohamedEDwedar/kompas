@@ -27,7 +27,8 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const queryClient = useQueryClient();
   const entering = mode === 'restore';
   // The demo shows the prototype's filled-in state (two masked fields).

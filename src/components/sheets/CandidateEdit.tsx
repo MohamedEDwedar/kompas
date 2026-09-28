@@ -65,7 +65,9 @@ export function CandidateEdit({
 }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, openSheet, showToast: toastPlain } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const openSheet = useOverlay((s) => s.openSheet);
+  const toastPlain = useOverlay((s) => s.showToast);
   // Without a real row (the bare sheet) nothing is stored: outside demo the toast says so.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

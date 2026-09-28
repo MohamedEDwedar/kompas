@@ -51,7 +51,8 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveContract();
   const remove = useDeactivateContract();

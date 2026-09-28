@@ -39,7 +39,8 @@ function NotificationsScreen({ model }: { model: NotificationSettingsModel }) {
   const demo = useSession((s) => s.demo);
   const now = useClock();
   const { color, space } = useTheme();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const queryClient = useQueryClient();
   const [kinds, setKinds] = useState(model.kinds);
 

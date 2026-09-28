@@ -23,7 +23,9 @@ export function BankAdd() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog, showToast: toast } = useOverlay();
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
+  const toast = useOverlay((s) => s.showToast);
   // Demo: the prototype's toasts. Outside demo (Phase 5) the owner's Enable Banking application connects.
   const showToast = useActionToast();
   const demo = useSession((s) => s.demo);

@@ -74,9 +74,10 @@ export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const { openDialog, closeDialog } = useOverlay();
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
   const demo = useSession((s) => s.demo);
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const demoToast = useActionToast();
   const client = useQueryClient();
   const connectGmail = useConnectMailbox('gmail_api');

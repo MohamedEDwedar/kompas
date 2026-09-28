@@ -36,7 +36,7 @@ export function ScanProcessing({ failed: failedProp, live }: { failed?: boolean;
   const flow = useScanFlow();
   const client = useQueryClient();
   const manual = useManualReceipt();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   const failed = live ? flow.phase === 'failed' : failedProp;
   // Leaving this screen ends the processing/failed state; session.state only changes when the URL
   // carries ?state=, so a plain push would land back on this screen (final review #2).

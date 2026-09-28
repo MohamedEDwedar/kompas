@@ -32,7 +32,8 @@ const KIND_VALUES = ['kosten', 'inkomen', 'admin'] as const;
 export function ProvisionEdit({ edit }: { edit?: ProvisionEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveProvision();
   // Outside demo the sheet opens empty rather than on the demo's "APK + onderhoud € 400".

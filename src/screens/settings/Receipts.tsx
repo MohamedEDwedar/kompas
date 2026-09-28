@@ -44,7 +44,7 @@ export function Receipts() {
   const rows = useReceiptSources();
   const demo = useSession((s) => s.demo);
   const client = useQueryClient();
-  const { showToast } = useOverlay();
+  const showToast = useOverlay((s) => s.showToast);
   if (!rows) return null;
 
   // Phase 7: outside demo a store logs in through its page in the WebView, then syncs at once; the prototype's

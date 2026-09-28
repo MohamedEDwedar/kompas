@@ -23,7 +23,8 @@ export function QuietHours() {
 function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const queryClient = useQueryClient();
   const [from, setFrom] = useState(quiet.from);
   const [to, setTo] = useState(quiet.to);

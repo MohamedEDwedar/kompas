@@ -48,7 +48,8 @@ export const deadlineText = (iso: string | null, lang: Lang) => (iso ? `${monthN
 export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet, showToast: toast } = useOverlay();
+  const closeSheet = useOverlay((s) => s.closeSheet);
+  const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveGoal();
   // Outside demo the sheet opens empty and offers no demo savings account (NL•• 5678).

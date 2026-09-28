@@ -71,7 +71,8 @@ export function Today() {
   const state = useSession((s) => s.state);
   const now = useClock();
   const { data: model } = useToday();
-  const { openSheet, showToast } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const showToast = useOverlay((s) => s.showToast);
   const demo = useSession((s) => s.demo);
   // Phase 5: a running sync shows in the header; pulling down runs one by hand (forced past the 3 h gap).
   const syncing = useSyncState((s) => s.running) && !demo;
@@ -303,7 +304,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const router = useRouter();
   const { color } = useTheme();
   const lang = useSession((s) => s.lang);
-  const { openSheet } = useOverlay();
+  const openSheet = useOverlay((s) => s.openSheet);
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
