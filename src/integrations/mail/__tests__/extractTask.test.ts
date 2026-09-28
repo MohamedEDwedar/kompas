@@ -74,10 +74,13 @@ test('the model sees no address or name; the saved task has them back', async ()
   expect(x).toMatchObject({ title: 'Afspraak Jan', summary: 'Afspraak op Kerkstraat 12, 1234 AB Utrecht.', place: 'Kerkstraat 12, 1234 AB Utrecht' });
 });
 
-test('a placeholder the model invents is left as written', async () => {
+test('a placeholder the phone cannot restore (one the model invents) is dropped, never shown', async () => {
   const d = await db();
-  const { f } = llmWith({ ...ANSWER, place: '[adres-4]' });
-  expect((await extractTask(d, H, 'Afspraak op Kerkstraat 12, 1234 AB Utrecht.', { fetchImpl: f }))!.place).toBe('[adres-4]');
+  const { f } = llmWith({ ...ANSWER, place: '[adres-4]', title: 'Controle bij [naam-7], tandarts' });
+  const x = (await extractTask(d, H, 'Afspraak op Kerkstraat 12, 1234 AB Utrecht.', { fetchImpl: f }))!;
+  expect(x.place).toBeNull();
+  expect(x.title).toBe('Controle bij, tandarts');
+  expect(x.title).not.toMatch(/\[(naam|adres)-\d+\]/);
 });
 
 test('a restored title still fits its 60 characters', async () => {

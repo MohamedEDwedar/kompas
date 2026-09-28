@@ -59,7 +59,7 @@ export async function extractTask(db: Db, h: { from: string; subject: string; re
     const r = await complete(db, 'mailTask', [{ role: 'system', content: MAIL_TASK_PROMPT.system }, { role: 'user', content: user }], {
       json: true, schema: MailTaskSchema, promptVersion: MAIL_TASK_PROMPT.version, maxTokens: 400, fetchImpl: opts.fetchImpl,
     });
-    const back = (v: string | null) => (v === null ? null : masked.restore(v));
+    const back = (v: string | null) => (v === null ? null : masked.restore(v) || null);
     t = { ...r.data, title: cutAtWord(masked.restore(r.data.title), TITLE_MAX), summary: r.data.summary === null ? null : cutAtWord(masked.restore(r.data.summary), SUMMARY_MAX), place: back(r.data.place), action: back(r.data.action) };
   } catch (e) {
     if (e instanceof LlmError && e.code === 'not-configured') return null;

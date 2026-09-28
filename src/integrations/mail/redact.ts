@@ -38,8 +38,9 @@ export interface Reversible { text: string; restore(s: string): string }
 /**
  * The extraction path (extractTask): as redact, but a greeting's name and an address become numbered placeholders
  * (`[naam-1]`, `[adres-1]`; the same value twice is one placeholder) kept in a map on the phone, so `restore` can
- * put them back into what the model returns. A placeholder not in the map (one the model made up) is left as
- * written; e-mail addresses, phones, IBANs and BSNs never come back.
+ * put them back into what the model returns. A placeholder not in the map (one the model made up or changed) is
+ * dropped with the space and punctuation it leaves, so a task never shows one; e-mail addresses, phones, IBANs and
+ * BSNs never come back.
  */
 export function redactReversible(text: string): Reversible {
   const values = new Map<string, string>();
@@ -58,5 +59,10 @@ export function redactReversible(text: string): Reversible {
   const out = maskFixed(text)
     .replace(SALUTATION, (_m, lead: string, name: string) => `${lead} ${hold('naam', name)},`)
     .replace(POSTCODE, (m) => hold('adres', m));
-  return { text: out, restore: (s) => s.replace(/\[(?:naam|adres)-\d+\]/g, (id) => values.get(id) ?? id) };
+  const restore = (s: string) => {
+    let dropped = false;
+    const back = s.replace(/\[(?:naam|adres)-\d+\]/g, (id) => values.get(id) ?? ((dropped = true), ''));
+    return dropped ? back.replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,.;:]+|[\s,;:]+$/g, '') : back;
+  };
+  return { text: out, restore };
 }

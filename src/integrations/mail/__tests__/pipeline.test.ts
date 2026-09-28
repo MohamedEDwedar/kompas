@@ -135,7 +135,7 @@ test('redactReversible numbers names and addresses so the phone can put them bac
   expect(r.restore('[adres-1] Utrecht')).toBe('Kerkstraat 12, 1234 AB Utrecht');
   expect(r.restore('Afspraak met [naam-1] op [adres-2]')).toBe('Afspraak met Jan op Van Heemstralaan 7a 5678CD');
   // A placeholder the model made up stays as written; a masked phone or e-mail never comes back.
-  expect(r.restore('[adres-9] of [naam-3], [tel]')).toBe('[adres-9] of [naam-3], [tel]');
+  expect(r.restore('[adres-9] of [naam-3], [tel]')).toBe('of, [tel]'); // unknown placeholders are dropped; fixed masks stay
   // The same address twice is one placeholder.
   expect(redactReversible('Kerkstraat 12, 1234 AB en Kerkstraat 12, 1234 AB').text).toBe('[adres-1] en [adres-1]');
 });
