@@ -27,15 +27,22 @@ usually points there.
 | #28 | Performance A: keyset pages + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), SQL search, per-write/per-sync refresh (query-key registry `src/hooks/queryKeys.ts`), 15-min foreground sync throttle, indexes (migration 0021), Today 11 statements (was 52) + Outstanding bar fix, shared Insights input, batched rollover, selector re-renders, permanent perf suite (5-year seed, budgets, query-plan and render guards). Transactions first page 1.2 s → 2.5 ms; Inbox 0.3 s → 4 ms. |
 
 ## In progress
-Nothing. Every running piece is merged; no agents are running.
+Branch `jev-follow-up` (one PR, not pushed yet): the rest of Jev everywhere —
+- Task 3 (H2): invoice → fixed cost (`invoiceMatch`; act updates as today, ask raises `invoice_match_question`, a No is
+  kept per sender and fixed cost).
+- Task 5 (M1 + M2): payments ↔ orders (`orderMatch`; the higher yes at act merges, the ask band goes to the review
+  list, answers kept; a SumUp row needs no regex) and the stores payee type everywhere (a person `iban:` key at act is
+  no leak and no fixed cost).
+- The Inbox questions for the 0.50–0.80 band of M3–M5 (`payment_method_question` with Paid now / Pay later,
+  `refund_match_question`, `wish_match_question`), one pattern with the pay-later question
+  (`src/data/repos/questions.ts`, `src/services/alerts/answers.ts`).
+- Diagnose labels for the Jev areas: Recognise fixed costs, Check orders, Match wishes, Find senders (no more "Other").
+Details: `docs/DECISIONS.md` (28 Sep, "Jev everywhere, the follow-up"), `docs/classifier.md`.
 
 ## Parked
-Nothing. All built work is in `main`.
+Nothing. All other built work is in `main`.
 
 ## Remaining Jev everywhere work (not built)
-- Task 3: invoice → fixed cost (a new Inbox question when an invoice differs from the fixed cost).
-- Task 5: payments ↔ orders (uses the stores payee type `payeeTypeOf`).
-- The three Inbox questions for the 0.50–0.80 band (`payment_method_question`, `refund_match_question`, `wish_match_question`) and the Diagnose labels for recurringKind, paymentMethod/refundMatch, wishMatch and senderDiscovery (they count under "Other" today). Copy is English-first with Dutch and Arabic.
 - Task 9: thresholds from live evals — needs the owner's TypeSafe key; the current eval answers are hand-made.
 
 ## Not started (decided order)

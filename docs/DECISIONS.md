@@ -974,3 +974,8 @@ Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec �
   Composed with English-anchored rules (NL/AR at the RULES/AR_RULES anchors); names verbatim (a second verbatim name
   goes through `verbatimPair`), amounts and days per language. The payee shown in the wish question is the bank's
   name, on the phone only.
+- **Diagnose labels.** The Jev areas no longer count under "Other": `recurringKind` → "Recognise fixed costs" /
+  "Vaste lasten herkennen" / "التعرف على التكاليف الثابتة"; `paymentMethod`, `refundMatch`, `invoiceMatch` and
+  `orderMatch` together → "Check orders" / "Bestellingen controleren" / "فحص الطلبات"; `wishMatch` → "Match wishes" /
+  "Wensen koppelen" / "مطابقة الأمنيات"; `senderDiscovery` → "Find senders" / "Afzenders vinden" / "العثور على المرسلين".
+  The new task ids (`invoiceMatch`, `orderMatch`) are in `CLASSIFIER_TASKS`.
