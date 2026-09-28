@@ -116,7 +116,7 @@ export async function postProcessNew(db: Db, ids: number[], opts: { fetchImpl?: 
   }
   // Phase 6c: a debit that pays an announced purchase merges with it (a Mollie row takes the shop's name).
   try {
-    out.purchasesMatched = (await rematchPurchases(db, ids)).matched;
+    out.purchasesMatched = (await rematchPurchases(db, ids, { classifierFetch: opts.fetchImpl })).matched;
   } catch (e) {
     log.error('rematchPurchases failed', String(e));
   }

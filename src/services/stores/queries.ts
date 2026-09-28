@@ -1,8 +1,10 @@
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, purchaseItems, receiptItems, settings, storeVariants } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
+import { bandsFor } from '@/integrations/classifier';
 import { isExcludedKey } from './identity';
+import { PAYEE_TYPE_TASK } from './storeQuestions';
 import { aliasMap, buildLedgers, unlinkedTotals, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
 
 // Winkels (stores spec §2.4): the list of stores and one store's detail, computed at read time from the existing
@@ -43,6 +45,23 @@ export const payeeTypeSettingKey = (key: string) => `${PAYEE_TYPE_PREFIX}${key}`
 export async function payeeTypeOf(db: Db, key: string): Promise<PayeeType | null> {
   const v = await getSetting<PayeeType>(db, payeeTypeSettingKey(key));
   return v && typeof v.type === 'string' && typeof v.confidence === 'number' ? v : null;
+}
+
+/**
+ * M2 (Jev everywhere): the `iban:` keys the classifier is sure (act) are a private person's, as payeeTypeOf reads them —
+ * money sent to a friend or a housemate is not a leak and not a fixed cost. `personPayeeKeysSql` is the same set as a
+ * subquery, so a grouped query (the leaks') leaves them out without another statement.
+ */
+const PERSON = 'person';
+export function personPayeeKeysSql(db: Db) {
+  return db.select({ key: sql<string>`substr(${settings.key}, ${PAYEE_TYPE_PREFIX.length + 1})` }).from(settings).where(and(
+    like(settings.key, `${PAYEE_TYPE_PREFIX}iban:%`),
+    sql`json_extract(${settings.value}, '$.type') = ${PERSON}`,
+    sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
+  ));
+}
+export async function personPayeeKeys(db: Db): Promise<Set<string>> {
+  return new Set((await personPayeeKeysSql(db)).map((r) => r.key));
 }
 /** How the store step chose the display name (storeAi.ts): 'ai' (Jev at >= 0.80) or 'tiebreak'. */
 export const nameBySettingKey = (key: string) => `store.nameBy.${key}`;

@@ -214,12 +214,12 @@ describe('H1: without Jev', () => {
 });
 
 describe('H1: questions and logging', () => {
-  test('the calls are logged as recurringKind, a Jev task, counted in Diagnose under the generic label', async () => {
+  test('the calls are logged as recurringKind, a Jev task, counted in Diagnose under its own label', async () => {
     const db = await bank(NETFLIX);
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Netflix: { choice: 'subscription', confidence: 0.95 } }), []) });
     expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion, c.ok])).toEqual([['recurringKind', 'typesafe', 'recurring.jev@v1', 1]]);
     expect(CLASSIFIER_TASKS).toContain('recurringKind');
-    expect(aiCallsPerTask({ recurringKind: 2 }, 'en')).toBe('Per task: Other 2');
+    expect(aiCallsPerTask({ recurringKind: 2 }, 'en')).toBe('Per task: Recognise fixed costs 2');
   });
 
   test('a payment gets the kind Choice over the spending kinds and the contract yes/no', () => {

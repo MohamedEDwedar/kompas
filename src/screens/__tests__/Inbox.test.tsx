@@ -123,7 +123,7 @@ test('a real empty inbox (no ?state=) shows the empty state, not two empty secti
 const mockAck = jest.fn(async (_id: number) => undefined);
 const mockMute = jest.fn(async () => '2026-09-14T12:00:00.000Z');
 const mockAnswer = jest.fn(async (_v: { alertId: number; yes: boolean }) => undefined);
-jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }), useAnswerPayLater: () => ({ mutateAsync: mockAnswer }) }));
+jest.mock('@/hooks/useAlertWrites', () => ({ useAcknowledgeAlert: () => ({ mutateAsync: mockAck }), useMuteNotifications: () => ({ mutateAsync: mockMute }), useAnswerQuestion: () => ({ mutateAsync: mockAnswer }) }));
 test('outside demo: a press acknowledges and opens the route; a row without a route is acknowledged too; long press mutes 24 h', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
   mockUseInbox.mockReturnValue({ data: [row({ id: 7, title: 'New fixed cost', link: '/plan/confirm' }), row({ id: 9, title: 'Over budget' })] });
@@ -142,7 +142,7 @@ test('outside demo: a press acknowledges and opens the route; a row without a ro
 // itself does nothing on a press, so a stray tap never files it as read without an answer.
 test('a question row shows Yes and No; each answers it; the row body is not a button', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
-  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes', yes: true }, { key: 'paylater-no', label: 'No', yes: false }] })] });
   mockAck.mockClear();
   const { getByText, getByTestId } = await render(<Inbox />);
   await fireEvent.press(getByText('Is Klarna Bank AB a pay-later provider?'));
@@ -158,7 +158,7 @@ test('a question row shows Yes and No; each answers it; the row body is not a bu
 
 test('a failed answer shows the save-failed toast and is logged, not an unhandled rejection', async () => {
   useSession.setState({ demo: false, lang: 'en', state: null });
-  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes' }, { key: 'paylater-no', label: 'No' }] })] });
+  mockUseInbox.mockReturnValue({ data: [row({ id: 5, kind: 'paylater_question', title: 'Is Klarna Bank AB a pay-later provider?', actions: [{ key: 'paylater-yes', label: 'Yes', yes: true }, { key: 'paylater-no', label: 'No', yes: false }] })] });
   const logged = jest.spyOn(log, 'error').mockImplementation(() => undefined);
   mockAnswer.mockRejectedValueOnce(new Error('database is locked'));
   const { getByTestId } = await render(<Inbox />);

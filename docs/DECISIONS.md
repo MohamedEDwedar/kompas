@@ -924,3 +924,58 @@ Docs `docs/model.md`.
 - **Checked text output.** `output: { text: schema }` validates plain text (a length limit, say) with the same one
   retry. The store insight (`storeInsight`, migrated when Winkels merged) keeps plain `'text'` and its own checks
   (one sentence, 140 characters, known amounts), so it sends what it sent before and still never retries.
+
+## 2026-09-28 — Jev everywhere, the follow-up (H2, M1/M2, the Inbox questions, Diagnose labels)
+
+Plan `docs/superpowers/plans/2026-09-27-jev-everywhere.md` Tasks 3 and 5; spec §2 H2, §3 M1–M5.
+
+- **Inbox questions, one pattern.** Every classifier answer in the ask band (0.50–0.80) that would change money
+  (an amount, a refund, a debt, a wish bought) asks the owner in the Inbox first, the way the pay-later question
+  does: an unscheduled info row (no notification) raised once per dedupe key, two buttons in the row, the row not a
+  button itself. `src/data/repos/questions.ts` raises and closes them and keeps a No per pair
+  (`question.no:<pair>`), so the pair is never asked again and a later answer never acts on it;
+  `src/services/alerts/answers.ts` `answerQuestion` carries out each kind's answer (the pay-later one included), and
+  the Inbox's hook is `useAnswerQuestion` (write kind `answerQuestion`, was `answerPayLater`). An action carries the
+  answer it gives (`yes`), so a kind's buttons need not read Yes / No.
+- **H2 · invoice → fixed cost** (`invoiceMatch`, `invoiceMatch.jev@v1`, `src/integrations/mail/invoiceQuestions.ts`,
+  `match.ts` `matchInvoice` / `applyInvoice`). The exact-name rule stays the fast path, unchanged. Without it, and only
+  when some active fixed cost is more than 2 % off the invoice (else nothing could change and nothing is sent), one
+  Choice over the active fixed costs (label — withheld for a private person's —, category key, amount, cadence) plus
+  `none`, the invoice (merchant, sender, total, period) as the state; mail check on (consent) and a key only. Act →
+  today's update and `commitment_amount_changed`; ask → `invoice_match_question` ("Does this invoice of € 97 belong to
+  Energy?", body "In an e-mail from Vattenfall.") once per invoice and fixed cost, no amount changes until Yes; No
+  keeps the pair (the invoice's merchant and that fixed cost), which is not offered again; below, or `none`, nothing.
+- **M1 · payments ↔ orders** (`orderMatch`, `orderMatch.jev@v1`, `src/integrations/mail/matchQuestions.ts`, `match.ts`
+  `rematchPurchases`). A bank row with the shop's own name stays the fast path (today's scoring). For the other
+  purchases, every debit that passes today's amount (±1 cent) and date (±5 days) filters is asked about in one fan-out
+  request ("is this bank payment the payment for this order?", yes/no; the order's shop, date, total and item names,
+  the payment's payee — withheld for a private person's —, one PII-stripped description, amount and date). The highest
+  yes at act merges (and a payee that does not name the shop takes the shop's name and key, as an intermediary's row
+  does, so a SumUp row needs no regex); the best in the ask band sends a pending purchase to the review list
+  (`needs_review`); below, nothing. Answers are kept per purchase and bank row (`orderMatch.answer.<purchase>:<row>`)
+  and never asked again. No key, or a failed call: today's scoring, the intermediary list included. No Inbox question
+  here: the review list is the existing place for an unsure order.
+- **M2 · payee type everywhere.** Winkels already keeps the classifier's payee type for every `iban:` key
+  (`payeeTypeOf`). A key typed `person` at act is left out of the leaks (a subquery in the leaks' grouped query, so no
+  extra statement) and its payments are not proposed as fixed costs (a candidate proposed earlier is withdrawn; a
+  confirmed one stays). Income from a person is still proposed. Nothing is asked for this: the stored answer is read,
+  and it keeps applying if the key is removed later, like Winkels' own store verdicts.
+- **The ask band of M3–M5 asks.** Before, these cases went to review (M3) or were dropped (M4, M5) without a prompt.
+  - M3 `payment_method_question`: when a review in the ask band is between a pay-later method a known provider files
+    (Klarna, Riverty, in3) and a direct one, "How did you pay at <shop> (<amount>)?" with "Paid now" / "Pay later",
+    once per purchase. Pay later → the provider's liability path (`onMailPurchase`, the mail's pay-later plan kept in the
+    payload); Paid now → the direct method, the purchase back to pending (no debt). Another provider's pay-later kind,
+    or two pay-later methods, stays review only (the buttons could not name the debt).
+  - M4 `refund_match_question`: "Does this refund of <amount> belong to <shop> on <day>?"; nothing is settled until
+    Yes (the same arithmetic as the act band); No keeps the pair (the refund's shop, amount and day with that purchase),
+    which is not offered for that refund again.
+  - M5 `wish_match_question`: "Is this payment to <payee> your <wish>?" for the likeliest wish of a payment in the ask
+    band; Yes links it as the act band does; No keeps the pair, which is neither asked about nor linked again.
+  Composed with English-anchored rules (NL/AR at the RULES/AR_RULES anchors); names verbatim (a second verbatim name
+  goes through `verbatimPair`), amounts and days per language. The payee shown in the wish question is the bank's
+  name, on the phone only.
+- **Diagnose labels.** The Jev areas no longer count under "Other": `recurringKind` → "Recognise fixed costs" /
+  "Vaste lasten herkennen" / "التعرف على التكاليف الثابتة"; `paymentMethod`, `refundMatch`, `invoiceMatch` and
+  `orderMatch` together → "Check orders" / "Bestellingen controleren" / "فحص الطلبات"; `wishMatch` → "Match wishes" /
+  "Wensen koppelen" / "مطابقة الأمنيات"; `senderDiscovery` → "Find senders" / "Afzenders vinden" / "العثور على المرسلين".
+  The new task ids (`invoiceMatch`, `orderMatch`) are in `CLASSIFIER_TASKS`.

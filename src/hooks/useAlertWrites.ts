@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { acknowledge } from '@/data/repos/alerts';
-import { answerPayLater } from '@/data/repos/rules';
+import { answerQuestion } from '@/services/alerts/answers';
 import { muteFor24h } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
 import { requestReschedule } from '@/services/notifications/Scheduler';
@@ -34,12 +34,13 @@ export function useMuteNotifications() {
   });
 }
 
-// Task 8b: the Inbox's pay-later question. Yes moves the merchant's rows to Openstaand and may add a liability; No
-// clears their review chips — both touch transactions, Plan and Today, so everything refetches.
-export function useAnswerPayLater() {
+// Task 8b and Jev everywhere: an Inbox question's answer (src/services/alerts/answers.ts). The pay-later Yes moves the
+// merchant's rows to Openstaand and may add a liability; the others update a fixed cost, a refund, a wish or a debt —
+// they touch transactions, Plan and Today, so everything refetches.
+export function useAnswerQuestion() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: { alertId: number; yes: boolean }) => answerPayLater(getDb(), v.alertId, v.yes, new Date()),
-    onSuccess: () => invalidate(client, 'answerPayLater'),
+    mutationFn: (v: { alertId: number; yes: boolean }) => answerQuestion(getDb(), v.alertId, v.yes, new Date()),
+    onSuccess: () => invalidate(client, 'answerQuestion'),
   });
 }
