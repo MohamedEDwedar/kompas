@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { dropPendingAlerts, localStamp, raiseAlert } from '@/data/repos/alerts';
+import { dropPendingAlerts, raiseAlert } from '@/data/repos/alerts';
 import { getTask, type TaskRow } from '@/data/repos/tasks';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamInstant, amsterdamStamp } from '@/lib/dates';
@@ -10,7 +10,7 @@ import type { AlertPayload } from './types';
 // when the owner marks an item done or not relevant.
 //   task_urgent       an action at urgency 3 (`today`), or an appointment starting within 48 h. Inbox message and
 //                     notification, once per task (raiseAlert dedupes on every key ever stored): scheduled a minute
-//                     ahead in device-local time, because the scheduler only takes future times and applies quiet
+//                     ahead in Amsterdam wall-clock time, because the scheduler only takes future times and applies quiet
 //                     hours to them; its inbox row shows at once all the same (INBOX_AT_ONCE, repos/alerts.ts).
 //   appointment_soon  18:00 Amsterdam time the evening before the appointment's day (also one known by its day only,
 //                     stored as due_at; it counts as starting at 00:00 for the 48 h); dropped while still pending
@@ -21,7 +21,7 @@ const URGENT_WITHIN_MS = 48 * 3_600_000;
 const REMINDER_AT = '18:00';
 
 const URGENT_DELAY_MS = 60_000;
-const urgentNow = (now: Date) => localStamp(new Date(now.getTime() + URGENT_DELAY_MS));
+const urgentNow = (now: Date) => `${amsterdamStamp(new Date(now.getTime() + URGENT_DELAY_MS))}:00`;
 
 /** An appointment known by its day only (review B5): mail gave a day, no time; stored as due_at. */
 const onlyDay = (t: TaskRow) => (t.kind === 'appointment' && !t.startsAt && t.dueAt ? t.dueAt : null);

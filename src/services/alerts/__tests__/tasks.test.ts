@@ -6,6 +6,7 @@ import { DEFAULT_NOTIFICATION_SETTINGS } from '@/services/notifications/settings
 import { getTask, insertTask, setTaskStatus, updateTask, type NewTask, type TaskRow } from '@/data/repos/tasks';
 import { alerts } from '@/data/schema';
 import type { Db } from '@/data/db';
+import { amsterdamStamp } from '@/lib/dates';
 import { alertCopy } from '../copy';
 import { alertsForTask, dropTaskAlerts, onTaskSaved } from '../tasks';
 
@@ -25,8 +26,8 @@ async function add(db: Db, o: Partial<NewTask> = {}): Promise<TaskRow> {
   return (await getTask(db, id))!;
 }
 // Spec §4.5: task_urgent is an inbox message and a notification — due a minute after it is raised (the scheduler
-// only takes future times), so quiet hours still apply.
-const soon = (now: Date) => localStamp(new Date(now.getTime() + 60_000));
+// only takes future times), so quiet hours still apply. Review B7: in Amsterdam wall-clock time, like appointment_soon.
+const soon = (now: Date) => `${amsterdamStamp(new Date(now.getTime() + 60_000))}:00`;
 const rows = async (db: Db) => (await db.select().from(alerts)).map((a) => ({ kind: a.kind, dedupeKey: a.dedupeKey, severity: a.severity, scheduledFor: a.scheduledFor, payload: JSON.parse(a.payloadJson) }));
 
 test('an action at urgency 3 raises one task_urgent for the inbox and a notification, once', async () => {
@@ -40,6 +41,13 @@ test('an action at urgency 3 raises one task_urgent for the inbox and a notifica
   }]);
 });
 
+test('task_urgent and appointment_soon are both scheduled in Amsterdam wall-clock time, whatever the device zone', async () => {
+  const { db } = makeTestDb();
+  const t = await add(db, { startsAt: '2026-10-13T16:00' });
+  await alertsForTask(db, t, NOW); // 08:00 UTC = 10:00 in Amsterdam; the test host runs in UTC
+  expect((await rows(db)).map((a) => [a.kind, a.scheduledFor])).toEqual([['task_urgent', '2026-10-12T10:01:00'], ['appointment_soon', '2026-10-12T18:00:00']]);
+});
+
 test('a new urgent task is one notification candidate; in quiet hours it waits for their end', async () => {
   const { db } = makeTestDb();
   const late = new Date(2026, 9, 12, 23, 30); // device-local 23:30, inside the default 22:00–07:00
@@ -51,7 +59,7 @@ test('a new urgent task is one notification candidate; in quiet hours it waits f
   expect(rest).toEqual([]);
   expect(planned).toMatchObject({ kind: 'task_urgent', channel: 'kompas-warn', route: '/todo' });
   expect(planned.fireAt).toEqual(new Date(2026, 9, 13, 7, 0));
-  const noon = new Date(2026, 9, 13, 12, 0);
+  const noon = new Date('2026-10-13T10:00:00.000Z'); // 12:00 in Amsterdam; the phone reads scheduled_for as its (Amsterdam) wall clock
   const u = await add(db, { kind: 'action', urgency: 3, title: 'midday' });
   await alertsForTask(db, u, noon);
   const p2 = planNotifications((await scheduledCandidates(db, noon)).filter((c) => c.payload.taskId === u.id).map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: noon, settings: DEFAULT_NOTIFICATION_SETTINGS });
@@ -61,7 +69,7 @@ test('a new urgent task is one notification candidate; in quiet hours it waits f
 // Task 8b: the notification waits a minute (and for quiet hours), the inbox row does not.
 test('task_urgent raised at 12:00 is in the inbox (and the unread count) at 12:00; its notification is still 12:01', async () => {
   const { db } = makeTestDb();
-  const noon = new Date(2026, 9, 13, 12, 0);
+  const noon = new Date('2026-10-13T10:00:00.000Z'); // 12:00 in Amsterdam; the phone reads scheduled_for as its (Amsterdam) wall clock
   const t = await add(db, { kind: 'action', urgency: 3, title: 'Machtiging terugsturen' });
   await alertsForTask(db, t, noon);
   // Another kind scheduled in the future keeps waiting for its time.
@@ -72,7 +80,7 @@ test('task_urgent raised at 12:00 is in the inbox (and the unread count) at 12:0
   expect(shown[0].time).toBe(alertTime(noon.toISOString(), noon, 'nl'));
   expect(await countUnreadAlerts(db, noon)).toBe(1);
   const cands = await scheduledCandidates(db, noon);
-  expect(cands.filter((c) => c.kind === 'task_urgent').map((c) => c.scheduleAt)).toEqual([localStamp(new Date(2026, 9, 13, 12, 1))]);
+  expect(cands.filter((c) => c.kind === 'task_urgent').map((c) => c.scheduleAt)).toEqual(['2026-10-13T12:01:00']);
   const planned = planNotifications(cands.filter((c) => c.kind === 'task_urgent').map((c) => ({ ...c, kind: 'task_urgent' as const })), { now: noon, settings: DEFAULT_NOTIFICATION_SETTINGS });
   expect(planned.map((x) => x.fireAt)).toEqual([new Date(2026, 9, 13, 12, 1)]);
 });
