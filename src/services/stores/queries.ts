@@ -1,6 +1,7 @@
 import { and, eq, inArray, like } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, liabilities, merchantRules, purchaseItems, receiptItems, settings, storeVariants } from '@/data/schema';
+import { getSetting } from '@/data/repos/settings';
 import { isExcludedKey } from './identity';
 import { aliasMap, buildLedgers, unlinkedTotals, type PurchaseSource, type StoreLedger, type StorePurchase } from './purchases';
 
@@ -26,8 +27,14 @@ export interface StoreDetail {
   topItems: { name: string; count: number; cents: number }[];
 }
 
-/** Settings key Jev's payee-type answer sets for a key that is not a store (storeAi.ts). */
-export const excludedSettingKey = (key: string) => `store.excluded.${key}`;
+/**
+ * Jev's payee-type verdict for an ambiguous key (storeAi.ts): true = not a store (person, bill or own money at
+ * >= 0.80), false = a store. Absent: the spec 2.2 rules decide.
+ */
+const EXCLUDED_PREFIX = 'store.excluded.';
+export const excludedSettingKey = (key: string) => `${EXCLUDED_PREFIX}${key}`;
+/** How the store step chose the display name (storeAi.ts): 'ai' (Jev at >= 0.80) or 'tiebreak'. */
+export const nameBySettingKey = (key: string) => `store.nameBy.${key}`;
 
 const SOURCE_ORDER: PurchaseSource[] = ['bank', 'app', 'photo', 'mail', 'bnpl'];
 const monthOf = (day: string) => day.slice(0, 7);
@@ -42,7 +49,7 @@ function lastMonths(today: string, n = 12): string[] {
 const yearWindow = (today: string) => ({ from: `${lastMonths(today)[0]}-01`, to: today });
 const within = (p: StorePurchase, from: string, to: string) => p.date >= from && p.date <= to;
 const sum = (ps: StorePurchase[]) => ps.reduce((a, p) => a + p.cents, 0);
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const title = (key: string) => key.replace(/^(name|iban):/, '').toLowerCase().replace(/(^|\s|-)([a-z])/g, (_, p, c) => p + c.toUpperCase());
 
 type Rule = { key: string; name: string; categoryId: number; source: string; promptVersion: string | null };
@@ -66,23 +73,38 @@ async function categoryMap(db: Db) {
   return new Map((await db.select({ id: categories.id, key: categories.key, kind: categories.kind }).from(categories)).map((c) => [c.id, { key: c.key, kind: c.kind }]));
 }
 
+/** A store with what the rules and Jev know about it (storeAi.ts reads the whole catalog, the list the stores). */
+export interface CatalogRow extends StoreRow {
+  /** Not a store (spec §2.2 rules, or Jev's payee type at ≥ 0.80). */
+  excluded: boolean;
+  /** An ambiguous payee (spec §2.5.2): Jev's payee type decides; asked once. */
+  ambiguous: boolean;
+  /** Jev's payee-type verdict: true = not a store, false = a store; null = not asked. */
+  verdict: boolean | null;
+  /** The latest purchase (for Jev's match state: a date and an amount only). */
+  sample: { date: string; cents: number } | null;
+  /** The store's own rule's source ('manual' = the owner's name and category). */
+  ruleSource: string | null;
+}
+
 /**
- * Every store with at least one purchase, with this cycle's and the last 12 months' spend. Bank rows no document
- * points at are one purchase each and are summed per key in SQL; the rest (rows with a receipt, order or pay-later
- * purchase, and documents not on the bank yet) go through the same ledger as the detail, so both agree.
+ * Every key with at least one purchase, as a store. Bank rows no document points at are one purchase each and are
+ * summed per key in SQL; the rest (rows with a receipt, order or pay-later purchase, and documents not on the bank
+ * yet) go through the same ledger as the detail, so the list and the detail agree.
  */
-export async function listStores(db: Db, o: { cycle: { start: string; end: string }; sort: StoreSort; query: string; today: string }): Promise<StoreRow[]> {
+export async function storeCatalog(db: Db, o: { cycle: { start: string; end: string }; today: string }): Promise<CatalogRow[]> {
   const year = yearWindow(o.today);
   const [{ resolve, members }, ledgers, totals, rules, cats] = await Promise.all([
     aliasMap(db), buildLedgers(db, undefined, { linkedOnly: true }), unlinkedTotals(db, { cycle: o.cycle, year }), rulesFor(db), categoryMap(db),
   ]);
-  const excluded = new Set((await db.select({ key: settings.key, value: settings.value }).from(settings).where(like(settings.key, 'store.excluded.%'))).filter((s) => s.value === 'true').map((s) => s.key.slice('store.excluded.'.length)));
+  const verdicts = new Map((await db.select({ key: settings.key, value: settings.value }).from(settings).where(like(settings.key, `${EXCLUDED_PREFIX}%`))).map((s) => [s.key.slice(EXCLUDED_PREFIX.length), s.value === 'true']));
 
   type Latest = { date: string; name: string | null; categoryId: number | null };
-  type Acc = { cycleCents: number; yearCents: number; count: number; lastDate: string; spends: boolean; sources: Set<PurchaseSource>; card: boolean; docs: boolean; docName?: string; latest?: Latest };
+  type Acc = { cycleCents: number; yearCents: number; count: number; lastDate: string; spends: boolean; sources: Set<PurchaseSource>; card: boolean; docs: boolean; docName?: string; latest?: Latest; sample: { date: string; cents: number } | null };
   const newer = (a: Acc, l: Latest) => { if (!a.latest || l.date > a.latest.date) a.latest = l; };
+  const sampled = (a: Acc, date: string, cents: number) => { if (cents > 0 && (!a.sample || date > a.sample.date)) a.sample = { date, cents }; };
   const acc = new Map<string, Acc>();
-  const get = (store: string) => { let a = acc.get(store); if (!a) acc.set(store, (a = { cycleCents: 0, yearCents: 0, count: 0, lastDate: '', spends: false, sources: new Set(), card: false, docs: false })); return a; };
+  const get = (store: string) => { let a = acc.get(store); if (!a) acc.set(store, (a = { cycleCents: 0, yearCents: 0, count: 0, lastDate: '', spends: false, sources: new Set(), card: false, docs: false, sample: null })); return a; };
   for (const t of totals) {
     const a = get(resolve(t.key));
     a.cycleCents += t.cycleCents;
@@ -93,6 +115,7 @@ export async function listStores(db: Db, o: { cycle: { start: string; end: strin
     if (t.bank) a.sources.add('bank');
     if (t.card) a.card = true;
     newer(a, { date: t.lastDate, name: t.name, categoryId: t.categoryId });
+    sampled(a, t.lastDate, t.lastCents);
   }
   for (const [store, l] of ledgers) {
     const a = get(store);
@@ -102,26 +125,47 @@ export async function listStores(db: Db, o: { cycle: { start: string; end: strin
       if (p.date > a.lastDate) a.lastDate = p.date;
       if (p.status !== 'refunded') a.spends = true;
       for (const s of p.sources) { a.sources.add(s); if (s !== 'bank') a.docs = true; }
+      sampled(a, p.date, p.cents);
     }
     if (l.hasCard) a.card = true;
     for (const t of l.txs) newer(a, { date: t.date, name: t.displayName, categoryId: t.categoryId });
     a.docName = l.docNames.find((n) => n.trim());
   }
 
-  const q = fold(o.query.trim());
-  const spellings = new Map<string, string[]>();
-  if (q) for (const v of await db.select({ key: storeVariants.aliasKey, name: storeVariants.rawName }).from(storeVariants)) {
-    const s = resolve(v.key);
-    spellings.set(s, [...(spellings.get(s) ?? []), v.name]);
-  }
-  const rows: StoreRow[] = [];
+  const rows: CatalogRow[] = [];
   for (const [store, a] of acc) {
     if (!a.spends) continue;
     const { name, category } = identityOf(store, members(store), rules, cats, a.latest, a.docName);
-    if (excluded.has(store) || isExcludedKey(store, category, a.card || a.docs)) continue;
-    if (q && !fold(name).includes(q) && !(spellings.get(store) ?? []).some((s) => fold(s).includes(q))) continue;
-    rows.push({ key: store, name, categoryKey: category?.key ?? null, cycleCents: a.cycleCents, yearCents: a.yearCents, count: a.count, lastDate: a.lastDate, sources: SOURCE_ORDER.filter((s) => a.sources.has(s)) });
+    const cardOrDocs = a.card || a.docs;
+    // The rules that hold whatever Jev says (cash, own money, income, bills, payment requests), then the ambiguous
+    // payees: an `iban:` transfer with no card payment, receipt or purchase, or a payee filed under Overig.
+    const hard = isExcludedKey(store, category, true);
+    const ambiguous = !hard && ((store.startsWith('iban:') && !cardOrDocs) || category?.key === 'overig');
+    const verdict = verdicts.get(store) ?? null;
+    const excluded = hard || (verdict ?? isExcludedKey(store, category, cardOrDocs));
+    rows.push({
+      key: store, name, categoryKey: category?.key ?? null, cycleCents: a.cycleCents, yearCents: a.yearCents, count: a.count, lastDate: a.lastDate,
+      sources: SOURCE_ORDER.filter((s) => a.sources.has(s)), excluded, ambiguous, verdict, sample: a.sample, ruleSource: rules.get(store)?.source ?? null,
+    });
   }
+  return rows;
+}
+
+/** Every store with at least one purchase, with this cycle's and the last 12 months' spend; searched and sorted. */
+export async function listStores(db: Db, o: { cycle: { start: string; end: string }; sort: StoreSort; query: string; today: string }): Promise<StoreRow[]> {
+  const catalog = (await storeCatalog(db, o)).filter((r) => !r.excluded);
+  const q = fold(o.query.trim());
+  const spellings = new Map<string, string[]>();
+  if (q) {
+    const { resolve } = await aliasMap(db);
+    for (const v of await db.select({ key: storeVariants.aliasKey, name: storeVariants.rawName }).from(storeVariants)) {
+      const s = resolve(v.key);
+      spellings.set(s, [...(spellings.get(s) ?? []), v.name]);
+    }
+  }
+  const rows: StoreRow[] = catalog
+    .filter((r) => !q || fold(r.name).includes(q) || (spellings.get(r.key) ?? []).some((s) => fold(s).includes(q)))
+    .map(({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }) => ({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources }));
   const byName = (a: StoreRow, b: StoreRow) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
   const cmp: Record<StoreSort, (a: StoreRow, b: StoreRow) => number> = {
     spend: (a, b) => b.cycleCents - a.cycleCents || b.yearCents - a.yearCents || byName(a, b),
@@ -188,7 +232,8 @@ export async function storeDetail(db: Db, key: string, o: { cycle: { start: stri
   }
   const topItems = [...items.values()].sort((a, b) => b.count - a.count || b.cents - a.cents || a.name.localeCompare(b.name)).slice(0, 5);
 
-  const nameSource: StoreDetail['nameSource'] = rule?.source === 'manual' ? 'manual' : rule?.source === 'llm' ? (rule.promptVersion?.startsWith('storeName@') ? 'ai' : 'llm') : 'derived';
+  const nameBy = rule && rule.source !== 'manual' ? await getSetting<string>(db, nameBySettingKey(store)) : null;
+  const nameSource: StoreDetail['nameSource'] = rule?.source === 'manual' ? 'manual' : nameBy === 'ai' ? 'ai' : nameBy === 'tiebreak' ? 'derived' : rule?.source === 'llm' ? 'llm' : 'derived';
   return {
     key: store, name, nameSource, categoryKey: category?.key ?? null,
     aliases: aliasRows.filter((a) => a.merchantKey === store).map((a) => ({ key: a.aliasKey, source: a.source, confidence: a.confidence })),

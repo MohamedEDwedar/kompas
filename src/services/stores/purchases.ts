@@ -83,9 +83,9 @@ const UNLINKED = sql`(${transactions.receiptId} IS NULL AND ${transactions.id} N
 
 /**
  * Per key, the bank rows no document points at: those are one purchase each, so the list sums them in SQL. `name`
- * and `categoryId` are the latest row's (SQLite takes bare columns from the row of the one max() aggregate).
+ * `categoryId` and `lastCents` are the latest row's (SQLite takes bare columns from the row of the one max() aggregate).
  */
-export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; lastDate: string; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
+export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
 export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: string }; year: { from: string; to: string } }): Promise<KeyTotals[]> {
   const t = transactions;
   const inCycle = sql`${t.bookingDate} >= ${o.cycle.start} AND ${t.bookingDate} <= ${o.cycle.end}`;
@@ -102,11 +102,12 @@ export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: s
       lastDate: sql<string>`max(${t.bookingDate})`,
       name: t.displayName,
       categoryId: t.categoryId,
+      lastAmount: t.amountCents,
     })
     .from(t)
     .where(UNLINKED)
     .groupBy(t.merchantKey);
-  return rows.map((r) => ({ ...r, cycleCents: Number(r.cycleCents), yearCents: Number(r.yearCents), yearCount: Number(r.yearCount), spends: Number(r.spends), bank: Number(r.bank), card: Number(r.card) }));
+  return rows.map(({ lastAmount, ...r }) => ({ ...r, lastCents: -lastAmount, cycleCents: Number(r.cycleCents), yearCents: Number(r.yearCents), yearCount: Number(r.yearCount), spends: Number(r.spends), bank: Number(r.bank), card: Number(r.card) }));
 }
 
 const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false, receiptIds: [], purchaseIds: [], liabilityPurchases: [], docNames: [] });
