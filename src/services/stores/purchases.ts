@@ -1,6 +1,6 @@
-import { inArray, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { liabilityPurchases, merchantAliases, purchaseItems, purchases, receiptItems, receipts, transactions } from '@/data/schema';
+import { merchantAliases } from '@/data/schema';
 import { isIntermediary } from '@/normalise/intermediary';
 import { storeKeyForName } from '@/normalise/merchant';
 
@@ -27,8 +27,6 @@ export interface StorePurchase {
 const SOURCE_ORDER: PurchaseSource[] = ['bank', 'app', 'photo', 'mail', 'bnpl'];
 const ordered = (s: Set<PurchaseSource>) => SOURCE_ORDER.filter((x) => s.has(x));
 const LIVE_PENDING = new Set(['pending', 'needs_review']);
-const CHUNK = 500;
-const chunks = <T,>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / CHUNK) }, (_, i) => xs.slice(i * CHUNK, (i + 1) * CHUNK));
 
 type Tx = { id: number; key: string; date: string; amount: number; source: string; dedupe: string; counterparty: string | null; displayName: string | null; description: string; categoryId: number | null; receiptId: number | null };
 type Rc = { id: number; merchant: string; source: string; date: string; cents: number; txId: number | null; lines: number };
@@ -55,20 +53,30 @@ export async function aliasMap(db: Db): Promise<{ resolve: (k: string) => string
   return { resolve, members: (store: string) => [store, ...rows.filter((r) => r.merchantKey === store).map((r) => r.aliasKey)], rows };
 }
 
-const txColumns = {
-  id: transactions.id, key: transactions.merchantKey, date: transactions.bookingDate, amount: transactions.amountCents, source: transactions.source, dedupe: transactions.dedupeHash,
-  counterparty: transactions.counterpartyName, displayName: transactions.displayName, description: transactions.descriptionRaw, categoryId: transactions.categoryId, receiptId: transactions.receiptId,
-};
+// Performance B: the store reads are raw SQL read with db.values (positional rows). Drizzle's select builder maps every
+// cell through its column objects, which on the five-year seed (20 048 rows, 1 505 receipts) cost several times the
+// queries themselves — the Transactions list made the same move (repos/transactions.ts).
+type TxValues = [number, string, string, number, string, string, string | null, string | null, string, number | null, number | null];
+const TX_COLS = sql`id, merchant_key, booking_date, amount_cents, source, dedupe_hash, counterparty_name, display_name, description_raw, category_id, receipt_id`;
+async function txRows(db: Db, where: ReturnType<typeof sql>): Promise<Tx[]> {
+  const rows = (await db.values<TxValues>(sql`select ${TX_COLS} from transactions where ${where}`)) as unknown as TxValues[];
+  return rows.map(([id, key, date, amount, source, dedupe, counterparty, displayName, description, categoryId, receiptId]) => ({ id, key, date, amount, source, dedupe, counterparty, displayName, description, categoryId, receiptId }));
+}
+// A list as one JSON parameter (`IN (SELECT value FROM json_each(?))`): hundreds of ids as separate parameters cost more
+// in drizzle's SQL building than the query, and need chunking under SQLite's variable limit.
+const inList = (ids: readonly (number | string)[]) => sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`;
 
+// Every document: a store's list and detail need them all (a store's receipts can be any age). These are the only
+// reads that scan receipts (1 505 rows on the five-year seed, under a millisecond); the plan guard allows them by name.
 async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
-  const rLines = new Map((await db.select({ id: receiptItems.receiptId, n: sql<number>`count(*)` }).from(receiptItems).groupBy(receiptItems.receiptId)).map((r) => [r.id, Number(r.n)]));
-  const pLines = new Map((await db.select({ id: purchaseItems.purchaseId, n: sql<number>`count(*)` }).from(purchaseItems).groupBy(purchaseItems.purchaseId)).map((r) => [r.id, Number(r.n)]));
-  const rcs = (await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, date: receipts.purchasedAt, cents: receipts.totalCents, txId: receipts.transactionId }).from(receipts))
-    .map((r) => ({ ...r, date: r.date.slice(0, 10), lines: rLines.get(r.id) ?? 0 }));
-  const pus = (await db.select({ id: purchases.id, merchant: purchases.merchant, key: purchases.merchantKey, source: purchases.source, date: purchases.purchasedAt, cents: purchases.totalCents, status: purchases.status, txId: purchases.transactionId, liabilityId: purchases.liabilityId }).from(purchases))
-    .map((p) => ({ ...p, date: p.date.slice(0, 10), lines: pLines.get(p.id) ?? 0 }));
-  const lps = (await db.select({ id: liabilityPurchases.id, merchant: liabilityPurchases.merchant, cents: liabilityPurchases.amountCents, txId: liabilityPurchases.transactionId, liabilityId: liabilityPurchases.liabilityId, date: liabilityPurchases.createdAt, scheduleJson: liabilityPurchases.scheduleJson, firstDue: liabilityPurchases.firstDue, remaining: liabilityPurchases.remainingCents }).from(liabilityPurchases))
-    .map((l) => ({ ...l, date: l.date.slice(0, 10) }));
+  const rLines = new Map(((await db.values<[number, number]>(sql`select receipt_id, count(*) from receipt_items group by receipt_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
+  const pLines = new Map(((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
+  const rcs = ((await db.values<[number, string, string, string, number, number | null]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null][])
+    .map(([id, merchant, source, date, cents, txId]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0 }));
+  const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
+    .map(([id, merchant, key, source, date, cents, status, txId, liabilityId]) => ({ id, merchant, key, source, date: date.slice(0, 10), cents, status, txId, liabilityId, lines: pLines.get(id) ?? 0 }));
+  const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number][])
+    .map(([id, merchant, cents, txId, liabilityId, date, scheduleJson, firstDue, remaining]) => ({ id, merchant, cents, txId, liabilityId, date: date.slice(0, 10), scheduleJson, firstDue, remaining }));
   return { rcs, pus, lps };
 }
 
@@ -78,8 +86,14 @@ const NO_DOCS: { rcs: Rc[]; pus: Pu[]; lps: Lp[] } = { rcs: [], pus: [], lps: []
 const LINKED_IDS = sql`(SELECT transaction_id FROM receipts WHERE transaction_id IS NOT NULL
   UNION ALL SELECT transaction_id FROM purchases WHERE transaction_id IS NOT NULL
   UNION ALL SELECT transaction_id FROM liability_purchases WHERE transaction_id IS NOT NULL)`;
-const LINKED = sql`(${transactions.receiptId} IS NOT NULL OR ${transactions.id} IN ${LINKED_IDS})`;
-const UNLINKED = sql`(${transactions.receiptId} IS NULL AND ${transactions.id} NOT IN ${LINKED_IDS})`;
+// Every row a document points at, plus rows with their own receipt_id: the ids first (UNION ALL, each branch by an index —
+// a plain UNION merge-sorts and SQLite then scans transactions in rowid order), then the rows by primary key.
+// An OR across receipt_id and id, or an IN over the union, scans the table.
+async function linkedRows(db: Db): Promise<Tx[]> {
+  const ids = (await db.values<[number]>(sql`SELECT id FROM transactions WHERE receipt_id IS NOT NULL UNION ALL SELECT * FROM ${LINKED_IDS}`)) as unknown as [number][];
+  return ids.length ? txRows(db, sql`id IN ${inList([...new Set(ids.map(([id]) => id))])}`) : [];
+}
+const UNLINKED = sql`(receipt_id IS NULL AND id NOT IN ${LINKED_IDS})`;
 
 /**
  * Per key, the bank rows no document points at: those are one purchase each, so the list sums them in SQL. `name`
@@ -87,27 +101,21 @@ const UNLINKED = sql`(${transactions.receiptId} IS NULL AND ${transactions.id} N
  */
 export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
 export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: string }; year: { from: string; to: string } }): Promise<KeyTotals[]> {
-  const t = transactions;
-  const inCycle = sql`${t.bookingDate} >= ${o.cycle.start} AND ${t.bookingDate} <= ${o.cycle.end}`;
-  const inYear = sql`${t.bookingDate} >= ${o.year.from} AND ${t.bookingDate} <= ${o.year.to}`;
-  const rows = await db
-    .select({
-      key: t.merchantKey,
-      cycleCents: sql<number>`coalesce(sum(CASE WHEN ${inCycle} THEN -${t.amountCents} ELSE 0 END), 0)`,
-      yearCents: sql<number>`coalesce(sum(CASE WHEN ${inYear} THEN -${t.amountCents} ELSE 0 END), 0)`,
-      yearCount: sql<number>`coalesce(sum(CASE WHEN ${inYear} AND ${t.amountCents} < 0 THEN 1 ELSE 0 END), 0)`,
-      spends: sql<number>`coalesce(sum(CASE WHEN ${t.amountCents} < 0 THEN 1 ELSE 0 END), 0)`,
-      bank: sql<number>`coalesce(sum(CASE WHEN ${t.source} <> 'manual' THEN 1 ELSE 0 END), 0)`,
-      card: sql<number>`coalesce(sum(CASE WHEN ${t.source} <> 'manual' AND ${t.merchantKey} LIKE 'name:%' AND ${t.amountCents} < 0 THEN 1 ELSE 0 END), 0)`,
-      lastDate: sql<string>`max(${t.bookingDate})`,
-      name: t.displayName,
-      categoryId: t.categoryId,
-      lastAmount: t.amountCents,
-    })
-    .from(t)
-    .where(UNLINKED)
-    .groupBy(t.merchantKey);
-  return rows.map(({ lastAmount, ...r }) => ({ ...r, lastCents: -lastAmount, cycleCents: Number(r.cycleCents), yearCents: Number(r.yearCents), yearCount: Number(r.yearCount), spends: Number(r.spends), bank: Number(r.bank), card: Number(r.card) }));
+  const inCycle = sql`booking_date >= ${o.cycle.start} AND booking_date <= ${o.cycle.end}`;
+  const inYear = sql`booking_date >= ${o.year.from} AND booking_date <= ${o.year.to}`;
+  type Row = [string, number, number, number, number, number, number, string, string | null, number | null, number];
+  const rows = (await db.values<Row>(sql`select merchant_key,
+      coalesce(sum(CASE WHEN ${inCycle} THEN -amount_cents ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN ${inYear} THEN -amount_cents ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN ${inYear} AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN amount_cents < 0 THEN 1 ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN source <> 'manual' THEN 1 ELSE 0 END), 0),
+      coalesce(sum(CASE WHEN source <> 'manual' AND merchant_key LIKE 'name:%' AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
+      max(booking_date), display_name, category_id, amount_cents
+    from transactions where ${UNLINKED} group by merchant_key`)) as unknown as Row[];
+  return rows.map(([key, cycleCents, yearCents, yearCount, spends, bank, card, lastDate, name, categoryId, lastAmount]) => ({
+    key, cycleCents: Number(cycleCents), yearCents: Number(yearCents), yearCount: Number(yearCount), spends: Number(spends), bank: Number(bank), card: Number(card), lastDate, name, categoryId, lastCents: -lastAmount,
+  }));
 }
 
 const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false, receiptIds: [], purchaseIds: [], liabilityPurchases: [], docNames: [] });
@@ -119,28 +127,30 @@ const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false
 export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: boolean } = {}): Promise<Map<string, StoreLedger>> {
   const { resolve, members } = await aliasMap(db);
   const { rcs, pus, lps } = await loadDocs(db);
-  const rcStore = (r: Rc) => resolve(storeKeyForName(r.merchant));
+  // One normalisation per distinct merchant name (1 505 receipts carry a few dozen names; normaliseName costs ~8 µs).
+  const byName = new Map<string, string>();
+  const nameStore = (name: string) => { let k = byName.get(name); if (k === undefined) byName.set(name, (k = resolve(storeKeyForName(name)))); return k; };
+  const rcStore = (r: Rc) => nameStore(r.merchant);
   const puStore = (p: Pu) => resolve(p.key);
-  const lpStore = (l: Lp) => resolve(storeKeyForName(l.merchant));
+  const lpStore = (l: Lp) => nameStore(l.merchant);
 
   // The bank and manual rows: every one, only those a document points at (the list sums the rest in SQL,
   // unlinkedTotals), or the store's own keys plus the rows its documents point at.
   let txs: Tx[];
-  if (only == null) txs = opts.linkedOnly ? await db.select(txColumns).from(transactions).where(LINKED) : await db.select(txColumns).from(transactions);
+  if (only == null) txs = opts.linkedOnly ? await linkedRows(db) : await txRows(db, sql`1 = 1 /* stores: every row */`);
   else {
-    txs = [];
-    for (const part of chunks(members(only))) txs.push(...(await db.select(txColumns).from(transactions).where(inArray(transactions.merchantKey, part))));
+    txs = await txRows(db, sql`merchant_key IN ${inList(members(only))}`);
     const have = new Set(txs.map((t) => t.id));
     const linked = [...rcs.filter((r) => rcStore(r) === only).map((r) => r.txId), ...pus.filter((p) => puStore(p) === only).map((p) => p.txId), ...lps.filter((l) => lpStore(l) === only).map((l) => l.txId)]
       .filter((id): id is number => id != null && !have.has(id));
-    for (const part of chunks([...new Set(linked)])) txs.push(...(await db.select(txColumns).from(transactions).where(inArray(transactions.id, part))));
+    if (linked.length) txs.push(...(await txRows(db, sql`id IN ${inList([...new Set(linked)])}`)));
   }
   const txById = new Map(txs.map((t) => [t.id, t]));
   // In the scoped case a document's row may simply not be loaded (another store's key): ask whether it exists.
   const exists = new Set(txById.keys());
   if (only != null) {
     const pointed = [...rcs.map((r) => r.txId), ...pus.map((p) => p.txId), ...lps.map((l) => l.txId)].filter((id): id is number => id != null && !exists.has(id));
-    for (const part of chunks([...new Set(pointed)])) for (const r of await db.select({ id: transactions.id }).from(transactions).where(inArray(transactions.id, part))) exists.add(r.id);
+    if (pointed.length) for (const [id] of (await db.values<[number]>(sql`select id from transactions where id IN ${inList([...new Set(pointed)])}`)) as unknown as [number][]) exists.add(id);
   }
 
   const byTx = new Map<number, { rcs: Rc[]; pus: Pu[]; lps: Lp[] }>();
