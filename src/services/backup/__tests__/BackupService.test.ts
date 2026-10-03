@@ -38,6 +38,8 @@ const mockPlatform: BackupPlatform = {
   reload: async () => { mockReload(); },
 };
 jest.mock('../platform', () => ({ get platform() { return mockPlatform; } }));
+// Every export and restore runs an async scrypt (Performance B): seconds each when the machine is loaded.
+jest.setTimeout(30_000);
 
 const NOW = new Date('2026-09-27T12:02:00.000Z'); // 14:02 in Amsterdam
 
