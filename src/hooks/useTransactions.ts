@@ -72,7 +72,8 @@ export function mapTxRow(raw: TxRowRaw, now: Date, lang: Lang, ctx: PendingConte
     commitmentLabel: raw.commitmentLabel,
     // Performance A: the row's display strings are made here, once per data change, not in every render.
     commitmentText: raw.commitmentLabel ? fixedCostLabel(raw.commitmentLabel, lang) : null,
-    amountText: formatCents(raw.amountCents, { lang, sign: income ? 'plus' : 'none' }),
+    // Money in always carries its "+" (a refund, a transfer in, a credit not filed as income), so it never reads as spending.
+    amountText: formatCents(raw.amountCents, { lang, sign: raw.amountCents > 0 ? 'plus' : 'none' }),
     amountCents: raw.amountCents,
     income,
     dateLabel: relativeDay(raw.bookingDate, now, lang, today),

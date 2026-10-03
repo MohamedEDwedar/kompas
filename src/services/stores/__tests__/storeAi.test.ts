@@ -41,6 +41,12 @@ test('bands come from config: act at 0.80, ask from 0.50', () => {
 });
 
 describe('candidatePairs', () => {
+  // The owner's statements (Oct 2026): AH, AH - Jan Linders and AH to go are Albert Heijn; the initials pair them, Jev decides.
+  test('a name written as the initials of another', () => {
+    const stores = [{ key: 'name:ALBERT HEIJN', name: 'Albert Heijn' }, { key: 'name:AH - JAN LINDERS', name: 'Ah - Jan Linders' }, { key: 'name:AH TO GO RTDA', name: 'Ah To Go Rtda' }, { key: 'name:ACTION', name: 'Action' }];
+    expect(candidatePairs(stores, [], [])).toEqual(expect.arrayContaining([['name:AH - JAN LINDERS', 'name:ALBERT HEIJN'], ['name:AH TO GO RTDA', 'name:ALBERT HEIJN']]));
+    expect(candidatePairs(stores, [], []).some((p) => p.includes('name:ACTION'))).toBe(false);
+  });
   test('a shared first word, a Jaro-Winkler ≥ 0.85, or a document and an unlinked bank row on the same day and amount', () => {
     const stores = [
       { key: 'name:BAKKERIJ VAN DIJK', name: 'Bakkerij Van Dijk' },

@@ -53,6 +53,8 @@ export function candidatePairs(stores: { key: string; name: string }[], docs: { 
       const jw = jaroWinkler(a.n, b.n);
       const w = firstWord(a.n);
       if (jw >= MATCH_SIMILARITY || (w.length >= 2 && w === firstWord(b.n))) add(a.key, b.key, jw);
+      // One name written as the other's initials ("AH", "AH - Jan Linders", "AH to go" and "Albert Heijn").
+      else if (initialsMatch(a.n, b.n) || initialsMatch(b.n, a.n)) add(a.key, b.key, 0.8);
     }
   }
   const byDay = new Map<string, string[]>();
@@ -61,6 +63,12 @@ export function candidatePairs(stores: { key: string; name: string }[], docs: { 
   return [...scored.values()].sort((a, b) => b.score - a.score).map((s) => s.pair);
 }
 
+// `short`'s first word (2–4 letters) is the initials of `long`'s first two or more words.
+function initialsMatch(short: string, long: string): boolean {
+  const w = firstWord(short);
+  const words = long.split(' ').filter((x) => /^[A-Z]/.test(x));
+  return /^[A-Z]{2,4}$/.test(w) && words.length >= w.length && words.slice(0, w.length).map((x) => x[0]).join('') === w;
+}
 type Kind = 'match' | 'type' | 'name' | 'label';
 const TASK: Record<Kind, { task: string; version: string }> = {
   match: { task: STORE_MATCH_TASK, version: STORE_MATCH_VERSION },

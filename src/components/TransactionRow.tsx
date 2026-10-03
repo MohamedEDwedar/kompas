@@ -89,7 +89,7 @@ function TransactionRowImpl({ tx, onPress, hideDate }: { tx: TxRowModel; onPress
       {tx.amountText != null ? (
         <LtrText style="amount" textStyle={{ direction: 'ltr', ...(tx.refunded && { textDecorationLine: 'line-through' as const }) }}>{tx.amountText}</LtrText>
       ) : (
-        <MoneyText cents={tx.amountCents} size="m" sign={tx.income ? 'plus' : 'none'} strike={tx.refunded} />
+        <MoneyText cents={tx.amountCents} size="m" sign={tx.amountCents > 0 ? 'plus' : 'none'} strike={tx.refunded} />
       )}
     </Press>
   );

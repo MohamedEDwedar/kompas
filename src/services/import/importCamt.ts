@@ -9,6 +9,7 @@ import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/in
 import { importerFor } from '@/integrations/import';
 import { decodeStatement } from '@/integrations/import/csv';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { refineStores } from '@/services/stores/storeAi';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
@@ -180,6 +181,9 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
     onProgress({ stage: 'done', summary, categorised: 0, toReview: 0, fixedFound: 0, skippedLlm: 'error' });
   }
+  // Winkels: one store per shop right away ("AH" and "Albert Heijn"), names and categories, not only on the next sync.
+  // Bounded per run (storeAi.ts); without a classifier key it sends nothing. Never an error for the import.
+  if (newCount) await refineStores(db, getClock()(), { fetch: opts.fetchImpl }).catch((e) => log.warn('import: stores failed', String(e)));
   // Performance A: the planner's statistics after a big insert (a five-year import is ~20 000 rows).
   if (newCount) await optimizeDb(db);
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
