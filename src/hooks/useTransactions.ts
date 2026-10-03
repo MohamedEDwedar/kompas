@@ -17,6 +17,9 @@ import { FORMATTED } from '@/lib/queryMeta';
 /** The Transactions list's filters (Performance A: all of them run in SQL, one page at a time). */
 export type TransactionFilters = {
   accountId?: number;
+  categoryId?: number;
+  from?: string;
+  to?: string;
   needsReview?: boolean;
   search?: string;
 };

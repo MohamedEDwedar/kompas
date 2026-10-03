@@ -1,4 +1,22 @@
 <script>
+/* Transactions' filter chips (Sheet/TxFilter): the options per chip; the first-listed default clears the chip. */
+/* No row left under the chosen filters: 'No transactions match these filters' with 'Clear filters' (the app's empty state). */
+const TX_FILTERS = {
+  period: { title: 'Period', all: 'Everything', rows: [['This period', '24 Aug – 23 Sep'], ['Last period', '24 Jul – 23 Aug'], ['Last 3 months', ''], ['This year', ''], ['Everything', '']] },
+  category: { title: 'Category', all: 'All categories', rows: [['All categories', ''], ['Groceries', ''], ['Eating out', ''], ['Delivery', ''], ['Transport', ''], ['Clothing', ''], ['Housing', ''], ['Subscriptions', ''], ['Insurance', ''], ['Other', '']] },
+  account: { title: 'Account', all: 'All accounts', rows: [['All accounts', ''], ['ABN AMRO current', 'NL•• •••• 1234'], ['bunq', 'NL•• •••• 9012'], ['ABN AMRO savings', 'NL•• •••• 5678']] },
+};
+const txPicked = { period: 'Everything', category: 'All categories', account: 'All accounts' };
+function openTxFilter(kind){
+  const f = TX_FILTERS[kind];
+  $('#tx-filter-title').textContent = t(f.title);
+  $('#tx-filter-list').innerHTML = f.rows.map(([name, sub]) => { const on = txPicked[kind] === name; return `<button class="row" aria-pressed="${on}" onclick="pickTxFilter('${kind}', ${JSON.stringify(name).replace(/"/g, '&quot;')})"><div class="main"><div class="l1"><span class="name">${t(name)}</span></div>${sub ? `<div class="l2">${t(sub)}</div>` : ''}</div><span class="pick">${on ? '<svg class="i"><use href="#i-check"/></svg>' : ''}</span></button>`; }).join('');
+  openSheet('sh-tx-filter');
+}
+function pickTxFilter(kind, name){
+  txPicked[kind] = name; const f = TX_FILTERS[kind], chip = $('#tx-f-' + kind), on = name !== f.all;
+  chip.setAttribute('aria-pressed', on); chip.querySelector('span').textContent = t(on ? name : f.title); closeSheet();
+}
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */

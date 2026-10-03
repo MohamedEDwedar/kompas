@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-03T16:54:14.449Z",
+  "generated": "2026-10-03T17:06:52.693Z",
   "size": {
     "width": 412,
     "height": 915
@@ -931,6 +931,11 @@
       "id": "sh-menu",
       "component": "Sheet/Menu",
       "file": "reference/en/sh-menu.png"
+    },
+    {
+      "id": "sh-tx-filter",
+      "component": "Sheet/TxFilter",
+      "file": "reference/en/sh-tx-filter.png"
     }
   ],
   "dialogs": [

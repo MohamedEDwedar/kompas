@@ -25,6 +25,7 @@ const mockRouter = { push: jest.fn(), back: jest.fn() };
 jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
 jest.mock('@/hooks/useToday', () => ({ useToday: () => ({ data: undefined }) }));
 jest.mock('@/hooks/useAccounts', () => ({ useAccountList: () => ({ data: [] }) }));
+jest.mock('@/hooks/useCategories', () => ({ useCategories: () => ({ data: [] }) }));
 let mockTx: TxRowModel[] = [];
 const mockMore = () => undefined;
 jest.mock('@/hooks/useTransactions', () => ({ ...jest.requireActual('@/hooks/useTransactions'), useTransactions: () => ({ data: mockTx, any: true, reviewCount: 0, hasNextPage: false, fetchNextPage: mockMore }) }));

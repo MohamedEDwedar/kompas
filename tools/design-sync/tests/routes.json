@@ -431,6 +431,7 @@
     "sh-candidate": { "route": "/?sheet=sh-candidate", "status": "done", "label": "CandidateEdit" },
     "sh-category": { "route": "/?sheet=sh-category", "status": "done", "label": "CategoryPicker" },
     "sh-category-pick": { "route": "/?sheet=sh-category-pick", "status": "done", "label": "CategoryPicker (pick mode, from Check)" },
+    "sh-tx-filter": { "route": "/?sheet=sh-tx-filter", "status": "done", "label": "TxFilter (Transactions filter chip; Period shown)" },
     "sh-explain": { "route": "/?sheet=sh-explain", "status": "done", "label": "HeroExplain" },
     "sh-decide": { "route": "/?sheet=sh-decide", "status": "done", "label": "WishDecide" },
     "sh-accounts": { "route": "/?sheet=sh-accounts", "status": "done", "label": "Accounts" },

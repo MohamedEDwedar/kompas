@@ -167,9 +167,11 @@
         <div class="scroll">
           <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Search shop or description" oninput="renderTx()"></label>
           <div class="chips scroll-x" style="margin-top:12px">
-            <button class="chip filter">This period <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Category <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Account <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <!-- Filters (Oct 2026, owner: they did nothing): each opens Sheet/TxFilter, a pick list; a chip with a choice
+                 shows it and is pressed. Default: every period, category and account. -->
+            <button class="chip filter" id="tx-f-period" aria-pressed="false" onclick="openTxFilter('period')"><span>Period</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-category" aria-pressed="false" onclick="openTxFilter('category')"><span>Category</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-account" aria-pressed="false" onclick="openTxFilter('account')"><span>Account</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
             <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">To check · 4</button>
           </div>
           <div id="tx-period"></div>

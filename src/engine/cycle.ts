@@ -48,6 +48,19 @@ export function cycleFor(payday: number | null, now: Date, salaryDates?: string[
   return build(start, next, today, 'payday');
 }
 
+// Transactions' Period chip: the days each choice covers (inclusive ISO); 'all' has none.
+export type TxPeriod = 'this' | 'last' | 'months3' | 'year' | 'all';
+export function periodRange(p: TxPeriod, payday: number | null, now: Date): { from: string; to: string } | null {
+  const today = toIso(now);
+  if (p === 'all') return null;
+  if (p === 'year') return { from: `${now.getFullYear()}-01-01`, to: today };
+  if (p === 'months3') return { from: toIso(new Date(now.getFullYear(), now.getMonth() - 3, now.getDate())), to: today };
+  const c = cycleFor(payday, now);
+  if (p === 'this') return { from: c.start, to: c.end };
+  const prev = cycleContaining(payday, addDays(c.start, -1));
+  return { from: prev.start, to: prev.end };
+}
+
 // The cycle a past date belongs to (closed cycles, compare).
 export function cycleContaining(payday: number | null, date: string, salaryDates?: string[]): Cycle {
   const d = localDate(date);

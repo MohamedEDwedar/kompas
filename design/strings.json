@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-03T16:54:14.449Z",
+  "generated": "2026-10-03T17:06:52.693Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1229,
+  "count": 1237,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -6075,6 +6075,46 @@
       "en": "Nothing is removed",
       "nl": "Er wordt niets verwijderd",
       "ar": "لا يُحذف شيء"
+    },
+    "period": {
+      "en": "Period",
+      "nl": "Periode",
+      "ar": "الفترة"
+    },
+    "last-period": {
+      "en": "Last period",
+      "nl": "Vorige periode",
+      "ar": "الفترة السابقة"
+    },
+    "last-3-months": {
+      "en": "Last 3 months",
+      "nl": "Laatste 3 maanden",
+      "ar": "آخر 3 أشهر"
+    },
+    "this-year": {
+      "en": "This year",
+      "nl": "Dit jaar",
+      "ar": "هذا العام"
+    },
+    "all-categories": {
+      "en": "All categories",
+      "nl": "Alle categorieën",
+      "ar": "كل الفئات"
+    },
+    "all-accounts": {
+      "en": "All accounts",
+      "nl": "Alle rekeningen",
+      "ar": "كل الحسابات"
+    },
+    "no-transactions-match-these-filters": {
+      "en": "No transactions match these filters",
+      "nl": "Geen transacties met deze filters",
+      "ar": "لا معاملات تطابق هذه المرشحات"
+    },
+    "clear-filters": {
+      "en": "Clear filters",
+      "nl": "Filters wissen",
+      "ar": "مسح المرشحات"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

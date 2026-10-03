@@ -644,6 +644,7 @@ Banners on the sky keep 16px between the last banner and the hero (Oct 2026, own
 - Balance row opens the **Accounts sheet** (5.41) when more than one account counts.
 
 ### 5.33 Transactions — additions (F31, F34, F33)
+**Filters** (Oct 2026, owner: the chips did nothing): `Period ▾` / `Category ▾` / `Account ▾` each open Sheet/TxFilter, a pick list (the Language list's rows) — Period: This period and Last period (with their days, "24 Aug – 23 Sep"; calendar months without a payday), Last 3 months, This year, Everything (default); Category: All categories + every category; Account: All accounts + every account (name, masked IBAN). A pick closes the sheet; a chip with a choice shows it and is pressed. Every filter runs in SQL with the search and `To check`. Nothing left under the filters: "No transactions match these filters" with `Clear filters` (a search keeps its own "Nothing found for …").
 Filter chips add **Rekening ▾**. Rows: a purchase seen in e-mail before the bank shows the category chip + `e-mail` chip + `in afwachting` (tight) chip; a BNPL purchase adds a **Klarna** chip and its plan on the second line ("3 × € 34,33 · volgende 5 okt"); a store order confirmed by mail shows `e-mail`. Empty state frame: "Nog geen transacties" + `Importeer CAMT`.
 
 ### 5.34 Transaction detail — variants

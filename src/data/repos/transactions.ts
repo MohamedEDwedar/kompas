@@ -144,7 +144,8 @@ export const TX_PAGE = 150;
 export const SEARCH_WINDOW_DAYS = 365;
 /** Keyset cursor: the last row of the previous page, in the list's own order (booking_date DESC, id DESC). */
 export interface TxCursor { date: string; id: number }
-export interface TxListFilter { accountId?: number; needsReview?: boolean; search?: string; lang?: Lang }
+/** `from`/`to`: inclusive ISO days (Transactions' Period chip); `categoryId`: the Category chip. */
+export interface TxListFilter { accountId?: number; needsReview?: boolean; search?: string; lang?: Lang; from?: string; to?: string; categoryId?: number }
 export interface TxPage { rows: TxRowRaw[]; next: TxCursor | null }
 
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -183,6 +184,9 @@ const fromValues = (v: TxValues): TxRowRaw => ({
 function listWhere(f: TxListFilter): SQL[] {
   return [
     f.accountId !== undefined ? sql`t.account_id = ${f.accountId}` : undefined,
+    f.categoryId !== undefined ? sql`t.category_id = ${f.categoryId}` : undefined,
+    f.from ? sql`t.booking_date >= ${f.from}` : undefined,
+    f.to ? sql`t.booking_date <= ${f.to}` : undefined,
     // A literal, so the partial index transactions_needs_review_idx applies.
     f.needsReview ? sql`t.needs_review = 1` : undefined,
     f.search ? txSearchWhere(f.search, f.lang) : undefined,
@@ -212,7 +216,7 @@ export async function listTransactionsPage(db: Db, f: TxListFilter, cursor: TxCu
   }
   const rows = await pageRows(db, [...where, ...after, ...(floor ? [sql`t.booking_date >= ${floor}`] : [])], limit);
   if (rows.length < limit) {
-    if (!floor) return { rows, next: null };
+    if (!floor || (f.from && floor <= f.from)) return { rows, next: null }; // the period starts inside this window
     const [older] = await db.values<[number]>(sql`select exists(select 1 from transactions where booking_date < ${floor})`);
     return { rows, next: older?.[0] ? { date: floor, id: 0 } : null };
   }
@@ -235,9 +239,10 @@ export async function listRecentTransactions(db: Db, limit: number): Promise<TxR
 }
 
 /** The list's header facts in one statement: whether there is any row at all, and how many are still to check. */
+// `any` is the whole history's (a filter that matches nothing is not an empty phone); the review count follows the account.
 export async function transactionSummary(db: Db, f: { accountId?: number } = {}): Promise<{ any: boolean; reviewCount: number }> {
   const acct = f.accountId !== undefined ? sql` and account_id = ${f.accountId}` : sql``;
-  const [row] = await db.values<[number, number]>(sql`select exists(select 1 from transactions where 1 = 1${acct}), (select count(*) from transactions where needs_review = 1${acct})`);
+  const [row] = await db.values<[number, number]>(sql`select exists(select 1 from transactions), (select count(*) from transactions where needs_review = 1${acct})`);
   return { any: !!row?.[0], reviewCount: Number(row?.[1] ?? 0) };
 }
 
