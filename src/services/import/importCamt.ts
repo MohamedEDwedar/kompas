@@ -1,5 +1,5 @@
 import { File } from 'expo-file-system';
-import { strFromU8, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
 import { and, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
@@ -7,6 +7,7 @@ import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type
 import { listUnfinished } from '@/data/repos/transactions';
 import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/integrations/camt/parser';
 import { importerFor } from '@/integrations/import';
+import { decodeStatement } from '@/integrations/import/csv';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
@@ -36,12 +37,12 @@ function texts(name: string, data: Uint8Array | string): { name: string; text: s
   if (typeof data === 'string') return [{ name, text: data }];
   if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
     const files = unzipSync(data, { filter: (f) => !f.name.endsWith('/') && !f.name.startsWith('__MACOSX/') });
-    return Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([n, b]) => ({ name: n, text: strFromU8(b) }));
+    return Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([n, b]) => ({ name: n, text: decodeStatement(b) }));
   }
-  return [{ name, text: strFromU8(data) }];
+  return [{ name, text: decodeStatement(data) }];
 }
 
-// Settings → Import (phone spec §8.1): read each picked statement (CAMT.053 or MT940, a ZIP of them too), upsert its
+// Settings → Import (phone spec §8.1): read each picked statement (CAMT.053, MT940 or a bank's CSV, a ZIP of them too), upsert its
 // accounts with the closing balance, insert the entries oldest first (INSERT OR IGNORE on the statement key, so a
 // re-import, or the same days in the other format, adds nothing), then run the categorisation pipeline over the new
 // rows. A file that cannot be read is named in the summary and the rest still import; the import fails only when no

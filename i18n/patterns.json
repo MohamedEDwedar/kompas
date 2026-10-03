@@ -1693,5 +1693,35 @@
     "source": "/^Is this payment to (.+) your (.+)\\?$/",
     "nl": "Is deze betaling aan $1 je $2?",
     "ar": "هل هذه الدفعة إلى $1 هي $2؟"
+  },
+  {
+    "source": "/^Reading file (\\d+) of (\\d+)…$/",
+    "nl": "Bestand $1 van $2 lezen…",
+    "ar": "جارٍ قراءة الملف $1 من $2…"
+  },
+  {
+    "source": "/^([\\d.]+) new · ([\\d.]+) already imported$/",
+    "nl": "$1 nieuw · $2 al geïmporteerd",
+    "ar": "$1 جديدة · $2 مستوردة من قبل"
+  },
+  {
+    "source": "/^1 transaction$/",
+    "nl": "1 transactie",
+    "ar": "معاملة واحدة"
+  },
+  {
+    "source": "/^([\\d.]+) transactions$/",
+    "nl": "$1 transacties",
+    "ar": "$1 معاملة"
+  },
+  {
+    "source": "/^In (€ [\\d.,]+) · out (€ [\\d.,]+)$/",
+    "nl": "Ontvangen $1 · uitgegeven $2",
+    "ar": "وارد $1 · صادر $2"
+  },
+  {
+    "source": "/^Categories assigned · ([\\d.]+) to review · ([\\d.]+) fixed costs? found$/",
+    "nl": "Categorieën toegewezen · $1 te controleren · $2 vaste lasten gevonden",
+    "ar": "تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة"
   }
 ]

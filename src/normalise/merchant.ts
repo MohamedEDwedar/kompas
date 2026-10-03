@@ -107,3 +107,20 @@ export function isBusinessName(name: string): boolean {
     return /^([a-z]\.?)+$/.test(w) && w.includes('.') && DOTTED.has(w.replace(/\./g, ''));
   });
 }
+
+/**
+ * How a bank row was paid, for the transaction detail (the shop's name never carries it): a card's method ("Google Pay",
+ * "Apple Pay", or "Debit card" / "Credit card" for the card itself), the service a payment went through ("Tikkie" from
+ * "… via Tikkie"), else "iDEAL", "Direct debit" or "Transfer". English: the caller shows it through tr(); a brand stays
+ * as written. Null for a cash withdrawal or the bank's own line.
+ */
+export function paymentMethod(descriptionRaw: string, counterpartyName: string | null): string | null {
+  const card = cardLine(descriptionRaw);
+  if (card) return card.kind === 'GEA' ? null : card.method === 'Betaalpas' ? 'Debit card' : card.method === 'Creditcard' ? 'Credit card' : card.method;
+  const via = counterpartyName ? /\svia\s+(.+)$/i.exec(counterpartyName.trim())?.[1] : undefined;
+  if (via) return via;
+  if (/iDEAL/i.test(descriptionRaw)) return 'iDEAL';
+  if (/\bIncasso\b/i.test(descriptionRaw)) return 'Direct debit';
+  if (/\bOverboeking\b/i.test(descriptionRaw)) return 'Transfer';
+  return null;
+}

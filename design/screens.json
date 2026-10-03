@@ -1,5 +1,5 @@
 {
-  "generated": "2026-09-28T16:49:48.188Z",
+  "generated": "2026-10-03T14:56:57.943Z",
   "size": {
     "width": 412,
     "height": 915
@@ -639,13 +639,35 @@
     },
     {
       "id": "settings-import",
-      "label": "Import CAMT",
+      "label": "Import",
       "group": "Instellingen",
       "component": "Screen/SettingsImport",
       "files": {
         "en": "reference/en/settings-import.png",
         "nl": "reference/nl/settings-import.png",
         "ar": "reference/ar/settings-import.png"
+      }
+    },
+    {
+      "id": "settings-import-bank",
+      "label": "Import — bank steps",
+      "group": "Instellingen",
+      "component": "Screen/SettingsImportBank",
+      "files": {
+        "en": "reference/en/settings-import-bank.png",
+        "nl": "reference/nl/settings-import-bank.png",
+        "ar": "reference/ar/settings-import-bank.png"
+      }
+    },
+    {
+      "id": "settings-import-done",
+      "label": "Import — summary",
+      "group": "Instellingen",
+      "component": "Screen/SettingsImportBank-Done",
+      "files": {
+        "en": "reference/en/settings-import-done.png",
+        "nl": "reference/nl/settings-import-done.png",
+        "ar": "reference/ar/settings-import-done.png"
       }
     },
     {

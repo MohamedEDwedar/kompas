@@ -26,15 +26,17 @@ type Node = { [key: string]: any };
 const arr = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
 const txt = (x: unknown): string | null => (x == null ? null : typeof x === 'object' ? String((x as Node)['#text'] ?? '') : String(x));
 
-// ABN AMRO's structured remittance, in CAMT's AddtlNtryInf and MT940's :86: alike:
-// "/TRTP/iDEAL/Wero/IBAN/NL…/BIC/…/NAME/Shop via Tikkie/REMI/…/EREF/…" → its fields. Only the known field codes split,
-// so a value with a slash ("iDEAL/Wero") stays whole. Empty for any other text.
+// Structured remittance, in CAMT's AddtlNtryInf and MT940's :86: alike: ABN AMRO's
+// "/TRTP/iDEAL/Wero/IBAN/NL…/BIC/…/NAME/Shop via Tikkie/REMI/…/EREF/…", ING's "/EREF/…//CNTP/NL…/INGBNL2A/Name///REMI/…"
+// and Rabobank's "/EREF/…//ORDP//NAME/…/REMI/…" → its fields (the first of a code wins). Only the known field codes split,
+// so a value with a slash ("iDEAL/Wero") stays whole. Empty for text that does not start with a known code.
 const SLASH_CODES = 'TRTP|IBAN|BIC|NAME|REMI|EREF|MARF|CSID|ORDP|BENM|ADDR|ISDT|ULTC|ULTD|ULTB|PURP|RTRN|SVCL|CNTP|PREF|IREF|RTYP|ID';
 export function slashFields(text: string): Map<string, string> {
   const f = new Map<string, string>();
-  if (!text.trim().startsWith('/TRTP/')) return f;
+  const t = text.trim();
+  if (!new RegExp(`^/(?:${SLASH_CODES})/`).test(t)) return f;
   const re = new RegExp(`/(${SLASH_CODES})/([^]*?)(?=/(?:${SLASH_CODES})/|$)`, 'g');
-  for (let m = re.exec(text.trim()); m; m = re.exec(text.trim())) if (!f.has(m[1])) f.set(m[1], m[2].trim());
+  for (let m = re.exec(t); m; m = re.exec(t)) if (!f.has(m[1])) f.set(m[1], m[2].trim());
   return f;
 }
 

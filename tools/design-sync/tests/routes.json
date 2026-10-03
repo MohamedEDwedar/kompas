@@ -365,7 +365,19 @@
       "route": "/settings/import",
       "status": "done",
       "group": "Instellingen",
-      "label": "Import CAMT"
+      "label": "Import"
+    },
+    "settings-import-bank": {
+      "route": "/settings/import/abnamro",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Import — bank steps"
+    },
+    "settings-import-done": {
+      "route": "/settings/import/abnamro?state=done",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Import — summary"
     },
     "settings-backup": {
       "route": "/settings/backup",

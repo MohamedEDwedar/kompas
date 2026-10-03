@@ -1,10 +1,11 @@
 import { CamtError, slashFields, type ParsedEntry, type ParsedStatement } from '@/integrations/camt/parser';
 
 // MT940 (SWIFT customer statement), ABN AMRO's flavour: an "ABNANL2A / 940" header, :20:, :25: account, :60F: opening,
-// repeated :61: entries each followed by :86: free text, :62F: closing, "-" between statements. The result is the
+// repeated :61: entries each followed by :86: free text, :62F: closing, "-" between statements. ING's and Rabobank's
+// read alike: their :25: has the currency after the IBAN, their :86: has its own codes (below). The result is the
 // CAMT parser's own shape, so the import, the dedupe keys and the post-processing are shared. Pure.
-// ponytail: ABN AMRO's two :86: styles (the structured /TRTP/ fields and the column text "IBAN: … NAAM: …"); other
-// banks' :86: sub-field codes can be added here when an owner brings one.
+// ponytail: ABN AMRO's two :86: styles, ING's /CNTP/ and Rabobank's /ORDP/ /BENM/ fields; other banks' :86: sub-field
+// codes can be added here when an owner brings one.
 
 const IBAN = /[A-Z]{2}\d{2}[A-Z0-9]{10,30}/;
 
@@ -15,14 +16,23 @@ function amount(s: string): number {
 }
 const date6 = (yymmdd: string) => `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
 
+function mod97(s: string): number {
+  let r = 0;
+  for (const d of s.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))) r = (r * 10 + Number(d)) % 97;
+  return r;
+}
 // ABN AMRO's MT940 names the account by its bare number ("121680487"); its IBAN is NLkk ABNA and the number in ten
 // digits, kk the ISO 13616 check digits.
 export function abnIban(account: string): string {
   const bban = `ABNA${account.padStart(10, '0')}`;
-  const digits = `${bban}NL00`.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
-  let r = 0;
-  for (const d of digits) r = (r * 10 + Number(d)) % 97;
-  return `NL${String(98 - r).padStart(2, '0')}${bban}`;
+  return `NL${String(98 - mod97(`${bban}NL00`)).padStart(2, '0')}${bban}`;
+}
+const ibanOk = (s: string) => mod97(s.slice(4) + s.slice(0, 4)) === 1;
+// ING and Rabobank write ":25:NL69INGB0123456789EUR": the currency is not part of the IBAN.
+function account25(value: string): string | undefined {
+  const iban = value.match(IBAN)?.[0];
+  const bare = iban?.replace(/[A-Z]{3}$/, '');
+  return iban && bare !== iban && !ibanOk(iban) && ibanOk(bare!) ? bare : iban;
 }
 
 // The column text's field labels ("IBAN: … BIC: … NAAM: … OMSCHRIJVING: …"); a value runs to the next label.
@@ -37,7 +47,17 @@ function labelled(text: string, label: string): string | null {
 function field86(lines: string[]): { name: string | null; iban: string | null; description: string } {
   const joined = lines.map((l) => l.trim()).join('');
   const f = slashFields(joined);
-  if (f.size) return { name: f.get('NAME') || null, iban: f.get('IBAN')?.match(IBAN)?.[0] ?? null, description: joined };
+  if (f.has('TRTP')) return { name: f.get('NAME') || null, iban: f.get('IBAN')?.match(IBAN)?.[0] ?? null, description: joined };
+  // ING ("/CNTP/<IBAN>/<BIC>/<name>/<city>/", "/REMI/USTD//<text>/") and Rabobank ("/ORDP//NAME/<name>/ADDR/…" or
+  // "/BENM//NAME/…", "/REMI/<text>/"): values end in a "/" before the next code. Lines wrap at 65 characters
+  // mid-text, so they join as they are, a space at a wrap kept.
+  const g = slashFields(lines.join(''));
+  if (g.size) {
+    const clean = (s?: string) => s?.replace(/^[\s/]+|[\s/]+$/g, '') || null;
+    const cntp = g.get('CNTP')?.split('/') ?? [];
+    const text = clean(g.get('REMI')?.replace(/^USTD\/\//, ''));
+    return { name: clean(g.get('NAME')) ?? clean(cntp[2]), iban: (g.get('IBAN') ?? cntp[0])?.match(IBAN)?.[0] ?? null, description: text ?? lines.join('').trim() };
+  }
   const description = lines.map((l) => l.trim()).filter(Boolean).join(' ');
   if (/^(BEA|ECOM|GEA)\s*,/i.test(description)) return { name: null, iban: null, description };
   return { name: labelled(description, 'NAAM'), iban: labelled(description, 'IBAN')?.match(IBAN)?.[0] ?? null, description };
@@ -72,7 +92,7 @@ export function parseMt940(content: string): ParsedStatement[] {
     const value = lines.join('\n');
     if (tag === '25') {
       const bare = /^\s*(\d{9,10})\s*$/.exec(value)?.[1];
-      const iban = value.match(IBAN)?.[0] ?? (bare ? abnIban(bare) : undefined);
+      const iban = account25(value) ?? (bare ? abnIban(bare) : undefined);
       if (!iban) throw new CamtError('malformed', `account ${value}`);
       cur = { iban, currency: 'EUR', namespace: 'mt940', entries: [], closingBalanceCents: null, closingBalanceDate: null };
       out.push(cur);
@@ -86,7 +106,8 @@ export function parseMt940(content: string): ParsedStatement[] {
       const ref = m[8]?.trim() || null;
       const entry: ParsedEntry = {
         iban: cur.iban, bookingDate: m[2] ? bookingDate(valueDate, m[2]) : valueDate, valueDate, amountCents: amount(m[5]) * (credit ? 1 : -1), currency: cur.currency,
-        counterpartyName: f.name, counterpartyIban: f.iban, descriptionRaw: f.description, externalRef: ref && ref !== 'NONREF' ? ref : null, needsReview: false,
+        // Rabobank gives the counterparty's IBAN on the :61:'s second line (its supplementary details).
+        counterpartyName: f.name, counterpartyIban: f.iban ?? lines[1]?.trim().match(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/)?.[0] ?? null, descriptionRaw: f.description, externalRef: ref && ref !== 'NONREF' ? ref : null, needsReview: false,
       };
       cur.entries.push(entry);
     } else if ((tag === '62F' || tag === '60F') && cur) {

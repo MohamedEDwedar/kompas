@@ -2,6 +2,7 @@ import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { Ai } from '../settings/Ai';
 import { Import } from '../settings/Import';
+import { ImportBank } from '../settings/ImportBank';
 import { Backup } from '../settings/Backup';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
@@ -18,7 +19,8 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 // no db) — same reasoning as src/screens/__tests__/Chat.test.tsx, no data-hook mocks needed.
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+let mockParams: Record<string, string> = { bank: 'abnamro' };
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }), useLocalSearchParams: () => mockParams, Redirect: () => null }));
 // The real import (document picker + service) is mocked; the service has its own test.
 const mockImport = jest.fn();
 jest.mock('@/hooks/useImport', () => ({ useImport: () => mockImport() }));
@@ -32,6 +34,7 @@ beforeEach(() => {
   mockPush.mockClear();
   mockBack.mockClear();
   mockImport.mockReturnValue({ progress: null, pick: jest.fn() });
+  mockParams = { bank: 'abnamro' };
   useSession.setState({ lang: 'en', demo: true, state: null });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
 });
@@ -72,63 +75,74 @@ describe('Ai', () => {
 });
 
 describe('Import', () => {
-  test('idle: choose-file button, no result yet', async () => {
-    const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Import />));
+  test('the bank list: what an import does, the 3-month advice, Bank connect banks and another bank', async () => {
+    const { getByTestId, getByText } = await render(withQueryClient(<Import />));
     expect(getByTestId('screen-settings-import')).toBeTruthy();
-    expect(getByText('Choose CAMT file')).toBeTruthy();
-    expect(queryByText('Reading file…')).toBeNull();
+    expect(getByText('Import bank statement')).toBeTruthy();
+    expect(getByText('Import at least 3 months')).toBeTruthy();
+    for (const b of ['ABN AMRO', 'ING', 'Rabobank', 'bunq', 'Revolut', 'Triodos', 'ASN Bank', 'Other bank']) expect(getByText(b)).toBeTruthy();
+    await fireEvent.press(getByText('ING'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/import/ing');
+  });
+});
+
+describe('ImportBank', () => {
+  test('a bank steps, the shared last step and the file button', async () => {
+    mockParams = { bank: 'ing' };
+    const { getByTestId, getByText } = await render(withQueryClient(<ImportBank />));
+    expect(getByTestId('screen-settings-import-bank')).toBeTruthy();
+    expect(getByText('On a computer, log in to Mijn ING.')).toBeTruthy();
+    expect(getByText('Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.')).toBeTruthy();
+    expect(getByText('Choose files')).toBeTruthy();
   });
 
-  test('runs the demo import sequence in order on fake timers, then navigates to Today', async () => {
-    const { getByText, queryByText } = await render(withQueryClient(<Import />));
-    await fireEvent.press(getByText('Choose CAMT file'));
-    expect(getByText('Reading file…')).toBeTruthy();
-
-    await act(async () => { jest.advanceTimersByTime(700); });
-    expect(getByText('1,842 new, 0 duplicates, 2 accounts')).toBeTruthy();
+  test('the demo import reads two files, then shows the summary and goes to Today', async () => {
+    const { getByText, queryByText } = await render(withQueryClient(<ImportBank />));
+    await fireEvent.press(getByText('Choose files'));
+    expect(getByText('Reading file 1 of 2…')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(1200); });
+    expect(getByText('421 new · 96 already imported')).toBeTruthy();
     expect(getByText('Assigning categories…')).toBeTruthy();
-    expect(queryByText('Reading file…')).toBeNull();
-
-    await act(async () => { jest.advanceTimersByTime(700); });
-    expect(getByText('Categories assigned · 14 fixed costs found')).toBeTruthy();
-    expect(queryByText('Assigning categories…')).toBeNull();
-    const toToday = getByText('To Today');
-    await fireEvent.press(toToday);
+    await act(async () => { jest.advanceTimersByTime(1200); });
+    expect(getByText('ABN AMRO •••• 1234')).toBeTruthy();
+    expect(getByText('1 Jun – 30 Sep 2026 · 508 transactions')).toBeTruthy();
+    expect(getByText('Rekeningoverzicht.pdf')).toBeTruthy();
+    expect(getByText('Not a bank statement')).toBeTruthy();
+    expect(getByText('Categories assigned · 23 to review · 8 fixed costs found')).toBeTruthy();
+    expect(queryByText('Choose files')).toBeNull();
+    await fireEvent.press(getByText('To Today'));
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 
-  // Phase 1 Task 8: outside demo the button runs the real import (useImport, its own service test) and the
-  // screen shows its three stages with the real counts; errors say what went wrong.
-  test('outside demo the button picks files and the screen follows the real import', async () => {
+  // Outside demo the button runs the real import (useImport, its own service test); the screen follows its stages.
+  test('outside demo: progress per file, then the real summary; under 3 months it warns', async () => {
     useSession.setState({ demo: false });
     const pick = jest.fn(async () => undefined);
     mockImport.mockReturnValue({ progress: null, pick });
-    const view = await render(withQueryClient(<Import />));
-    await fireEvent.press(view.getByText('Choose CAMT file'));
+    const view = await render(withQueryClient(<ImportBank />));
+    await fireEvent.press(view.getByText('Choose files'));
     expect(pick).toHaveBeenCalled();
-
-    mockImport.mockReturnValue({ progress: { stage: 'reading' }, pick });
-    await view.rerender(withQueryClient(<Import />));
-    expect(view.getByText('Reading file…')).toBeTruthy();
-
-    mockImport.mockReturnValue({ progress: { stage: 'categorising', newCount: 1842, dupCount: 0, accounts: 2 }, pick });
-    await view.rerender(withQueryClient(<Import />));
-    expect(view.getByText('1,842 new, 0 duplicates, 2 accounts')).toBeTruthy();
-    expect(view.getByText('Assigning categories…')).toBeTruthy();
-
-    mockImport.mockReturnValue({ progress: { stage: 'done', newCount: 31, dupCount: 0, accounts: 1, fixedFound: 0, skippedLlm: null }, pick });
-    await view.rerender(withQueryClient(<Import />));
-    expect(view.getByText('31 new, 0 duplicates, 1 account')).toBeTruthy();
-    expect(view.getByText('Categories assigned')).toBeTruthy();
-    await fireEvent.press(view.getByText('To Today'));
-    expect(mockPush).toHaveBeenCalledWith('/');
+    mockImport.mockReturnValue({ progress: { stage: 'reading', file: 3, files: 98 }, pick });
+    await view.rerender(withQueryClient(<ImportBank />));
+    expect(view.getByText('Reading file 3 of 98…')).toBeTruthy();
+    const summary = { files: [{ name: 'x.STA', error: null, rows: 31 }], accounts: [{ iban: 'NL91ABNA0417164300', from: '2026-09-01', to: '2026-09-30', rows: 31, inCents: 10000, outCents: 2550 }], newCount: 31, dupCount: 0 };
+    mockImport.mockReturnValue({ progress: { stage: 'done', summary, categorised: 31, toReview: 2, fixedFound: 1, skippedLlm: null }, pick });
+    await view.rerender(withQueryClient(<ImportBank />));
+    expect(view.getByText('31 new · 0 already imported')).toBeTruthy();
+    expect(view.getByText('ABN AMRO •••• 4300')).toBeTruthy();
+    expect(view.getByText('In €100.00 · out €25.50')).toBeTruthy();
+    expect(view.getByText('Less than 3 months imported')).toBeTruthy();
+    expect(view.getByText('Categories assigned · 2 to review · 1 fixed costs found')).toBeTruthy();
   });
 
-  test('outside demo a file that is not CAMT.053 says so', async () => {
+  test('outside demo: no file could be read names each file and why', async () => {
     useSession.setState({ demo: false });
-    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'not-camt053' }, pick: jest.fn() });
-    const { getByText } = await render(withQueryClient(<Import />));
-    expect(getByText('This file is not a CAMT.053 statement.')).toBeTruthy();
+    const summary = { files: [{ name: 'photo.jpg', error: 'not-camt053', rows: 0 }, { name: 'cut.xml', error: 'malformed', rows: 0 }], accounts: [], newCount: 0, dupCount: 0 };
+    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'not-camt053', summary }, pick: jest.fn() });
+    const { getByText, queryByText } = await render(withQueryClient(<ImportBank />));
+    expect(getByText('Not a bank statement')).toBeTruthy();
+    expect(getByText('Damaged or incomplete file')).toBeTruthy();
+    expect(queryByText('To Today')).toBeNull();
   });
 });
 

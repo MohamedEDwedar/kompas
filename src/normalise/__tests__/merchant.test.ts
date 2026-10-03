@@ -1,4 +1,4 @@
-import { cardLine, merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
+import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -82,4 +82,17 @@ test.each([
 ])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
 test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas'])('%s is not', (name) => {
   expect(isBusinessName(name)).toBe(false);
+});
+
+// The transaction detail's "source": how the row was paid, apart from the shop's name.
+test('paymentMethod: card method, the collecting service, iDEAL, direct debit or transfer', () => {
+  expect(paymentMethod('BEA, Google Pay   Lidl 109 Veghel   NR:87105686, 30.05.26/14:10   VEGHEL', null)).toBe('Google Pay');
+  expect(paymentMethod('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31', null)).toBe('Debit card');
+  expect(paymentMethod('ECOM, Creditcard   SHOP NR:1, 01.01.26/10:00 X', null)).toBe('Credit card');
+  expect(paymentMethod('GEA, Betaalpas   GELDMAAT NR:1, 01.01.26/10:00 VEGHEL', null)).toBeNull();
+  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL13ABNA0506417344/NAME/Safa Mosa via Tikkie/REMI/x', 'Safa Mosa via Tikkie')).toBe('Tikkie');
+  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL04ADYB2017400157/NAME/Wise/REMI/x', 'Wise')).toBe('iDEAL');
+  expect(paymentMethod('/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', 'Vattenfall')).toBe('Direct debit');
+  expect(paymentMethod('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: Woningstichting', null)).toBe('Transfer');
+  expect(paymentMethod('ABN AMRO Bank N.V.   BASISPAKKET BETALEN   4,30', null)).toBeNull();
 });
