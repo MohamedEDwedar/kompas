@@ -14,7 +14,7 @@ export function OverlayHost() {
   const toast = useOverlay((s) => s.toast);
   const closeSheet = useOverlay((s) => s.closeSheet);
 
-  const SheetContent = sheet ? SHEETS[sheet.id] : null;
+  const SheetContent = sheet ? SHEETS[sheet.id]?.() ?? null : null;
 
   return (
     <>

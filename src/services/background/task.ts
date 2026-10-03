@@ -4,7 +4,6 @@ import { Platform } from 'react-native';
 import { ensureMigrated, openDb, type Db } from '@/data/db';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
-import { runAppSync } from '@/services/sync/appSync';
 import type { SyncTrigger } from '@/services/sync/SyncOrchestrator';
 
 // Phase 9 (phone spec §12.4, F30): an opt-in background sync through expo-background-task (expo-background-fetch,
@@ -24,7 +23,8 @@ export interface BackgroundDeps { db: () => Promise<Db>; sync: (t: SyncTrigger) 
 // The owner's own database, never the demo one; migrated first, since the app may not be open.
 const defaults: BackgroundDeps = {
   db: async () => { await ensureMigrated('kompas.db'); return openDb('kompas.db'); },
-  sync: (t) => runAppSync(t),
+  // Required on first use: this module is the app's first import, and the sync graph is most of the bundle.
+  sync: (t) => (require('@/services/sync/appSync') as typeof import('@/services/sync/appSync')).runAppSync(t),
   now: () => new Date(),
 };
 
