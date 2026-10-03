@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { saveNibudProfile, type NibudProfile } from '@/data/repos/nibudProfile';
-import { deactivateContract, upsertContract, type ContractInput } from '@/data/repos/contracts';
+import { deactivateContract, dismissContractSuggestion, upsertContract, type ContractInput } from '@/data/repos/contracts';
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { markReviewCompleted } from '@/data/repos/review';
@@ -51,6 +51,8 @@ export const useDeactivateContract = () => usePlanWrite(async (db, id: number) =
   await deactivateContract(db, id);
   await afterAlertInputChange(db);
 }, 'planAlerts');
+// Plan → Contracts → Suggested: "Not a contract" hides the suggestion for this payee for good.
+export const useDismissContractSuggestion = () => usePlanWrite((db, merchantKey: string) => dismissContractSuggestion(db, merchantKey), 'planEdit');
 
 // Phase 6b (§15.5): park a wish from the Wish sheet (the category comes from the check that led to it).
 export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {

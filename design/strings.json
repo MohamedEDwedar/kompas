@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-03T16:08:08.670Z",
+  "generated": "2026-10-03T16:31:43.268Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1223,
+  "count": 1226,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -6046,6 +6046,21 @@
       "nl": "Geschiedenis verwijderd",
       "ar": "حُذف السجل"
     },
+    "suggested": {
+      "en": "Suggested",
+      "nl": "Voorgesteld",
+      "ar": "مقترح"
+    },
+    "these-fixed-costs-look-like-a-contract-add-the-e": {
+      "en": "These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.",
+      "nl": "Deze vaste lasten lijken op een contract. Vul de einddatum in, dan herinnert Kompas je vóór de opzegtermijn.",
+      "ar": "تبدو هذه التكاليف الثابتة كعقود. أضف تاريخ الانتهاء وسيذكّرك Kompas قبل موعد الإشعار."
+    },
+    "not-a-contract": {
+      "en": "Not a contract",
+      "nl": "Geen contract",
+      "ar": "ليس عقدًا"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -7852,6 +7867,11 @@
       "source": "/^Transactions, receipts and purchases from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
       "nl": "Transacties, bonnen en aankopen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
       "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
+    },
+    {
+      "source": "/^Add a contract for (.+)\\?$/",
+      "nl": "Contract toevoegen voor $1?",
+      "ar": "إضافة عقد لـ $1؟"
     }
   ],
   "brands": [

@@ -26,7 +26,7 @@ export interface Candidate {
   suggestedCategoryId: number | null;
   role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null;
   // H1 (Jev everywhere): what TypeSafe Jev said the candidate is, when a key is set (services/recurring).
-  jev?: { kind: string; kindConfidence: number; contractual: number | null };
+  jev?: { kind: string; kindConfidence: number; contract: string | null; contractConfidence: number | null };
 }
 
 /** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */

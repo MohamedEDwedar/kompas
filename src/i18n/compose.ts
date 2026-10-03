@@ -256,6 +256,8 @@ export const consentValidUntil = (validUntil: string, lang?: Lang) => {
   const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
+// Plan → Contracts → Suggested: the provider as the fixed cost names it.
+export const addContractFor = (provider: string, lang?: Lang) => tr(`Add a contract for ${provider}?`, lang);
 // Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
 export const historyBody = (cutoff: string, lang?: Lang) => {
   const [y, m, d] = cutoff.split('-').map(Number);

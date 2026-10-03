@@ -22,7 +22,7 @@ const SURE = 0.8;
 // and the answer is kept with the row; without one the JSON is as before.
 export function detectedJsonOf(c: Candidate): string {
   const sure = c.confidence >= SURE && (!c.jev || band(RECURRING_TASK, c.jev.kindConfidence) === 'act');
-  const jev = c.jev && { kind: c.jev.kind, kindConfidence: c.jev.kindConfidence, contractual: c.jev.contractual };
+  const jev = c.jev && { kind: c.jev.kind, kindConfidence: c.jev.kindConfidence, contract: c.jev.contract, contractConfidence: c.jev.contractConfidence };
   return JSON.stringify({ seen: c.occurrences, lastSeen: c.lastSeen, sure, confidence: c.confidence, dates: c.seen, medianAmountCents: c.medianAmountCents, role: c.role, ...jev });
 }
 

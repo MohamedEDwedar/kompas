@@ -1,3 +1,4 @@
+import { useContext, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -7,11 +8,15 @@ import { RowChevron } from '@/components/Icon';
 import { Tile } from '@/components/Tile';
 import { Chip } from '@/components/Chip';
 import { Button } from '@/components/Button';
-import { List } from '@/components/List';
+import { List, ListSeparatorContext } from '@/components/List';
+import { SectionHeader } from '@/components/SectionHeader';
+import { StoreSuggestion } from '@/components/StoreSuggestion';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useContracts, type ContractModel } from '@/hooks/useContracts';
+import { useDismissContractSuggestion } from '@/hooks/usePlanWrites';
+import { log } from '@/lib/log';
 import type { IconName } from '@/components/icons.gen';
 import { t } from '@/i18n';
 
@@ -28,11 +33,13 @@ const CONTRACT_TILE: Record<string, { icon: IconName; category: string }> = {
 
 // prototype/parts/4b-extra-screens.html:241-245 `.row.two` — the "loopt af" chip sits inline in `l1`
 // next to the name (ListRow's `title` is a bare string), so this is a local row.
-function ContractRow({ c, onPress }: { c: ContractModel; onPress: () => void }) {
+// It draws its own `.list > * + *` border (List.tsx ownsSeparator): a two-line row is then 83px, as in the prototype.
+const ContractRow = Object.assign(function ContractRow({ c, onPress }: { c: ContractModel; onPress: () => void }) {
   const { color, size } = useTheme();
+  const separator = useContext(ListSeparatorContext);
   const tile = CONTRACT_TILE[c.kind] ?? { icon: 'file' as IconName, category: 'contracten' };
   return (
-    <Press onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
+    <Press onPress={onPress} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
       <Tile icon={tile.icon} color={categoryColor(tile.category)} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -47,16 +54,20 @@ function ContractRow({ c, onPress }: { c: ContractModel; onPress: () => void }) 
       <RowChevron />
     </Press>
   );
-}
+}, { ownsSeparator: true as const });
 
 export function PlanContracts() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
+  const demo = useSession((s) => s.demo);
   const { data: model } = useContracts();
+  const dismiss = useDismissContractSuggestion();
+  const [gone, setGone] = useState<string[]>([]); // dismissed this visit (the demo stores nothing)
 
   if (!model) return null;
+  const suggestions = model.suggestions.filter((s) => !gone.includes(s.key));
 
   return (
     <View testID="screen-plan-contracts" style={{ flex: 1, backgroundColor: color.paper }}>
@@ -72,6 +83,26 @@ export function PlanContracts() {
           </List>
         </View>
         <Button label={t('add-contract', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => openSheet('contract')} />
+        {suggestions.length > 0 && (
+          <>
+            <SectionHeader title={t('suggested', lang)} />
+            <Txt style="meta" color={color['ink-2']}>{t('these-fixed-costs-look-like-a-contract-add-the-e', lang)}</Txt>
+            {suggestions.map((s) => (
+              <StoreSuggestion
+                key={s.key}
+                question={s.question}
+                meta={s.meta}
+                yes={t('add', lang)}
+                no={t('not-a-contract', lang)}
+                onAnswer={(add) => {
+                  if (add) return openSheet('contract', { prefill: s.prefill });
+                  setGone([...gone, s.key]);
+                  if (!demo) dismiss.mutateAsync(s.key).catch((e) => log.error('plan.contract dismiss failed', String(e)));
+                }}
+              />
+            ))}
+          </>
+        )}
       </ScrollView>
     </View>
   );

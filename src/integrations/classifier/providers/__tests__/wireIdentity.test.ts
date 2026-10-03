@@ -9,7 +9,7 @@ import { methodQuestion, refundQuestion } from '@/integrations/mail/extractQuest
 import { kindHintQuestion, transactionalQuestion } from '@/integrations/mail/senderQuestions';
 import { CHANGE_QUESTION, TRIAGE_QUESTIONS } from '@/integrations/mail/triageQuestions';
 import { productQuestion } from '@/integrations/receipts/productQuestions';
-import { contractualQuestion, kindQuestion } from '@/services/recurring/recurringQuestions';
+import { contractQuestion, kindQuestion } from '@/services/recurring/recurringQuestions';
 import { LABEL_EXCLUDED, labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion } from '@/services/stores/storeQuestions';
 import { wishQuestion } from '@/services/wishes/wishQuestions';
 import taxonomy from '@/data/seed/taxonomy.json';
@@ -54,7 +54,7 @@ function cases(): Record<string, Batch> {
   );
   const [recurring] = buildBatch(
     [
-      { state: { name: 'Netflix', direction: 'out', category: 'abonnementen', cadence: 'monthly', amount: 13.99, dates: ['2026-09-01'], descriptions: ['Netflix'] }, questions: (p: string) => ({ [p]: kindQuestion(p, 'out'), [`${p}_contract`]: contractualQuestion(p) }) },
+      { state: { name: 'Netflix', direction: 'out', category: 'abonnementen', cadence: 'monthly', amount: 13.99, dates: ['2026-09-01'], descriptions: ['Netflix'] }, questions: (p: string) => ({ [p]: kindQuestion(p, 'out'), [`${p}_contract`]: contractQuestion(p) }) },
       { state: { name: 'Werkgever BV', direction: 'in', category: 'inkomen', cadence: 'monthly', amount: 2500, dates: ['2026-09-25'], descriptions: ['Salaris'] }, questions: (p: string) => ({ [p]: kindQuestion(p, 'in') }) },
     ],
     (_: unknown, i: number) => `r${i}`,

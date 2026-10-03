@@ -6,9 +6,9 @@ import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurrin
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, buildBatch, classify, type Answer, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { band, buildBatch, classify, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import { contractualQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type RecurringKind } from './recurringQuestions';
+import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type ContractGuess, type RecurringKind } from './recurringQuestions';
 
 // H1 (Jev everywhere, spec §2): the classifier says what kind of recurring payment or income each new candidate is.
 // Code keeps the detection, the amounts and the flow; the owner still confirms everything. Without a key (engineFor)
@@ -16,7 +16,7 @@ import { contractualQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXE
 
 export { RECURRING_TASK };
 
-export interface RecurringAnswer { kind: RecurringKind; kindConfidence: number; contractual: number | null }
+export interface RecurringAnswer { kind: RecurringKind; kindConfidence: number; contract: ContractGuess | null; contractConfidence: number | null }
 
 /** A candidate's id across both queues: `commitment:<merchantKey>` or `income:<merchantKey>`. */
 export const candidateId = (c: Pick<Candidate, 'kind' | 'merchantKey'>) => `${c.kind}:${c.merchantKey}`;
@@ -30,7 +30,7 @@ const eur = (cents: number) => Math.round(cents) / 100;
 type Choice = ChoiceAnswer<RecurringKind>;
 
 /**
- * The classifier's kind (and, for payments, the contract yes/no) per candidate, in one fan-out request per batch. The state per
+ * The classifier's kind (and, for payments, the kind of contract) per candidate, in one fan-out request per batch. The state per
  * candidate: the payee name (NAME_WITHHELD for an `iban:` key without a legal form), its category key, cadence,
  * median amount in euros, the latest dates and two PII-stripped descriptions. Empty without a key; on a failure the
  * answers gathered so far (a refused key is marked by classify, so later syncs skip the classifier).
@@ -42,7 +42,7 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
   const ask: Candidate[] = [];
   for (const c of candidates) {
     const hit = await getSetting<Cached>(db, CACHE + candidateId(c));
-    if (hit && hit.version === RECURRING_JEV_VERSION && hit.lastSeen === c.lastSeen) out.set(candidateId(c), { kind: hit.kind, kindConfidence: hit.kindConfidence, contractual: hit.contractual });
+    if (hit && hit.version === RECURRING_JEV_VERSION && hit.lastSeen === c.lastSeen) out.set(candidateId(c), { kind: hit.kind, kindConfidence: hit.kindConfidence, contract: hit.contract, contractConfidence: hit.contractConfidence });
     else ask.push(c);
   }
   if (!ask.length) return out;
@@ -67,7 +67,7 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
         dates: c.seen.slice(0, DATES_SHOWN),
         descriptions: descriptionSamples(c.merchantKey, mine),
       },
-      questions: (path: string) => ({ [path]: kindQuestion(path, direction), ...(direction === 'out' && { [`${path}_contract`]: contractualQuestion(path) }) }),
+      questions: (path: string) => ({ [path]: kindQuestion(path, direction), ...(direction === 'out' && { [`${path}_contract`]: contractQuestion(path) }) }),
     };
   });
   const pathOf = (_: unknown, i: number) => `r${i}`;
@@ -83,8 +83,8 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
   for (const [i, it] of items.entries()) {
     const a = answers[pathOf(it, i)] as Choice | undefined;
     if (!a) continue;
-    const contract = answers[`${pathOf(it, i)}_contract`] as YesNoAnswer | undefined;
-    const answer: RecurringAnswer = { kind: a.choice, kindConfidence: a.confidence, contractual: contract?.yes ?? null };
+    const contract = answers[`${pathOf(it, i)}_contract`] as ChoiceAnswer<ContractGuess> | undefined;
+    const answer: RecurringAnswer = { kind: a.choice, kindConfidence: a.confidence, contract: contract?.choice ?? null, contractConfidence: contract?.confidence ?? null };
     out.set(candidateId(it.c), answer);
     await setSetting<Cached>(db, CACHE + candidateId(it.c), { ...answer, lastSeen: it.c.lastSeen, version: RECURRING_JEV_VERSION });
   }
@@ -107,7 +107,7 @@ export function applyRecurringKinds(cs: Candidate[], answers: Map<string, Recurr
   const withdrawn: Candidate[] = [];
   for (const c of cs) {
     const a = answers.get(candidateId(c));
-    if (a) c.jev = { kind: a.kind, kindConfidence: a.kindConfidence, contractual: a.contractual };
+    if (a) c.jev = { kind: a.kind, kindConfidence: a.kindConfidence, contract: a.contract, contractConfidence: a.contractConfidence };
     const s = sure(c);
     if (c.kind === 'commitment' && s && NOT_A_FIXED_COST.has(s.kind)) withdrawn.push(c);
     else keep.push(c);
