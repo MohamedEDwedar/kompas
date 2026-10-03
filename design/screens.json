@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-03T17:06:52.693Z",
+  "generated": "2026-10-03T17:34:03.402Z",
   "size": {
     "width": 412,
     "height": 915
@@ -682,6 +682,17 @@
       }
     },
     {
+      "id": "settings-reset",
+      "label": "Reset data",
+      "group": "Instellingen",
+      "component": "Screen/SettingsReset",
+      "files": {
+        "en": "reference/en/settings-reset.png",
+        "nl": "reference/nl/settings-reset.png",
+        "ar": "reference/ar/settings-reset.png"
+      }
+    },
+    {
       "id": "settings-notifications",
       "label": "Notifications",
       "group": "Instellingen",
@@ -948,6 +959,11 @@
       "id": "dlg-restore",
       "component": "Dialog",
       "file": "reference/en/dlg-restore.png"
+    },
+    {
+      "id": "dlg-reset",
+      "component": "Dialog",
+      "file": "reference/en/dlg-reset.png"
     },
     {
       "id": "dlg-history",

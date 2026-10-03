@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-03T17:06:52.693Z",
+  "generated": "2026-10-03T17:34:03.402Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1237,
+  "count": 1268,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -6115,6 +6115,161 @@
       "en": "Clear filters",
       "nl": "Filters wissen",
       "ar": "مسح المرشحات"
+    },
+    "reset-data": {
+      "en": "Reset data",
+      "nl": "Gegevens wissen",
+      "ar": "مسح البيانات"
+    },
+    "start-over-with-a-clean-slate-a-backup-keeps-a-c": {
+      "en": "Start over with a clean slate. A backup keeps a copy; this phone does not.",
+      "nl": "Begin opnieuw met een schone lei. Een back-up bewaart een kopie; deze telefoon niet.",
+      "ar": "ابدأ من جديد بصفحة نظيفة. النسخة الاحتياطية تحتفظ بنسخة، وهذا الهاتف لا."
+    },
+    "imported-and-bank-rows-with-their-categories": {
+      "en": "Imported and bank rows, with their categories",
+      "nl": "Geïmporteerde en bankregels, met hun categorieën",
+      "ar": "السجلات المستوردة والبنكية مع فئاتها"
+    },
+    "banks-accounts": {
+      "en": "Banks & accounts",
+      "nl": "Banken & rekeningen",
+      "ar": "البنوك والحسابات"
+    },
+    "connections-accounts-and-their-transactions": {
+      "en": "Connections, accounts and their transactions",
+      "nl": "Koppelingen, rekeningen en hun transacties",
+      "ar": "الاتصالات والحسابات ومعاملاتها"
+    },
+    "shop-names-merges-and-what-kompas-learned": {
+      "en": "Shop names, merges and what Kompas learned",
+      "nl": "Winkelnamen, samenvoegingen en wat Kompas leerde",
+      "ar": "أسماء المتاجر وعمليات الدمج وما تعلّمه Kompas"
+    },
+    "fixed-costs-income-budgets-goals-contracts-and-w": {
+      "en": "Fixed costs, income, budgets, goals, contracts and wishes",
+      "nl": "Vaste lasten, inkomen, budgetten, doelen, contracten en wensen",
+      "ar": "التكاليف الثابتة والدخل والميزانيات والأهداف والعقود والأمنيات"
+    },
+    "receipts-their-items-and-photos": {
+      "en": "Receipts, their items and photos",
+      "nl": "Bonnen, hun artikelen en foto’s",
+      "ar": "الإيصالات وعناصرها وصورها"
+    },
+    "mailboxes-senders-and-orders-and-to-dos-from-mai": {
+      "en": "Mailboxes, senders, and orders and to-dos from mail",
+      "nl": "Mailboxen, afzenders, en bestellingen en taken uit mail",
+      "ar": "صناديق البريد والمرسلون والطلبات والمهام من البريد"
+    },
+    "reset-everything": {
+      "en": "Reset everything",
+      "nl": "Alles wissen",
+      "ar": "مسح كل شيء"
+    },
+    "reset-transactions": {
+      "en": "Reset transactions?",
+      "nl": "Transacties wissen?",
+      "ar": "مسح المعاملات؟"
+    },
+    "reset-banks-accounts": {
+      "en": "Reset banks & accounts?",
+      "nl": "Banken & rekeningen wissen?",
+      "ar": "مسح البنوك والحسابات؟"
+    },
+    "reset-shops": {
+      "en": "Reset shops?",
+      "nl": "Winkels wissen?",
+      "ar": "مسح المتاجر؟"
+    },
+    "reset-plan": {
+      "en": "Reset plan?",
+      "nl": "Plan wissen?",
+      "ar": "مسح الخطة؟"
+    },
+    "reset-receipts": {
+      "en": "Reset receipts?",
+      "nl": "Bonnen wissen?",
+      "ar": "مسح الإيصالات؟"
+    },
+    "reset-e-mail": {
+      "en": "Reset e-mail?",
+      "nl": "E-mail wissen?",
+      "ar": "مسح البريد الإلكتروني؟"
+    },
+    "reset-everything-2": {
+      "en": "Reset everything?",
+      "nl": "Alles wissen?",
+      "ar": "مسح كل شيء؟"
+    },
+    "they-are-removed-from-this-phone-and-can-t-be-br": {
+      "en": "They are removed from this phone and can't be brought back, except from a backup.",
+      "nl": "Ze worden van deze telefoon verwijderd en zijn alleen met een back-up terug te halen.",
+      "ar": "تُحذف من هذا الهاتف ولا يمكن استعادتها إلا من نسخة احتياطية."
+    },
+    "all-data-on-this-phone-is-removed-and-kompas-sta": {
+      "en": "All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.",
+      "nl": "Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven.",
+      "ar": "تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر."
+    },
+    "reset": {
+      "en": "Reset",
+      "nl": "Wissen",
+      "ar": "مسح"
+    },
+    "reset-done": {
+      "en": "Reset done",
+      "nl": "Gewist",
+      "ar": "تم المسح"
+    },
+    "two-ai-helpers-sort-and-explain-your-money-neith": {
+      "en": "Two AI helpers sort and explain your money. Neither sees account numbers.",
+      "nl": "Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.",
+      "ar": "مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات."
+    },
+    "sender-subject-and-the-first-lines-go-to-typesaf": {
+      "en": "Sender, subject and the first lines go to TypeSafe, cleaned up.",
+      "nl": "Afzender, onderwerp en de eerste regels gaan opgeschoond naar TypeSafe.",
+      "ar": "يُرسل المرسل والموضوع والأسطر الأولى إلى TypeSafe بعد تنظيفها."
+    },
+    "sorts-categories-receipt-items-and-mail": {
+      "en": "Sorts categories, receipt items and mail.",
+      "nl": "Sorteert categorieën, bonartikelen en mail.",
+      "ar": "يفرز الفئات وعناصر الإيصالات والبريد."
+    },
+    "chat-explanations-reading-receipts-and-mail": {
+      "en": "Chat, explanations, reading receipts and mail.",
+      "nl": "Chat, uitleg, bonnen en mail lezen.",
+      "ar": "الدردشة والشرح وقراءة الإيصالات والبريد."
+    },
+    "test-the-model": {
+      "en": "Test the model",
+      "nl": "Test het model",
+      "ar": "اختبر النموذج"
+    },
+    "what-is-sent": {
+      "en": "What is sent",
+      "nl": "Wat wordt verstuurd",
+      "ar": "ما الذي يُرسل"
+    },
+    "typesafe": {
+      "en": "TypeSafe",
+      "nl": "TypeSafe",
+      "ar": "TypeSafe"
+    },
+    "shop-and-item-names-cleaned-up-descriptions-and-": {
+      "en": "Shop and item names, cleaned-up descriptions and amounts",
+      "nl": "Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen",
+      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ"
+    },
+    "your-ai-model": {
+      "en": "Your AI model",
+      "nl": "Je AI-model",
+      "ar": "نموذج الذكاء الاصطناعي لديك"
+    },
+    "shop-and-item-names-receipt-photos-the-mail-you-": {
+      "en": "Shop and item names, receipt photos, the mail you chose and the figures chat needs",
+      "nl": "Winkel- en artikelnamen, bonfoto’s, de mail die je koos en de cijfers die de chat nodig heeft",
+      "ar": "أسماء المتاجر والعناصر، وصور الإيصالات، والبريد الذي اخترته، والأرقام التي تحتاجها الدردشة"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

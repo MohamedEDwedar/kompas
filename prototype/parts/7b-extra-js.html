@@ -17,6 +17,9 @@ function pickTxFilter(kind, name){
   txPicked[kind] = name; const f = TX_FILTERS[kind], chip = $('#tx-f-' + kind), on = name !== f.all;
   chip.setAttribute('aria-pressed', on); chip.querySelector('span').textContent = t(on ? name : f.title); closeSheet();
 }
+/* Settings → Reset data: the dialog names the area; everything has its own body. */
+const RESET_TITLES = {"transactions": "Reset transactions?", "banks": "Reset banks & accounts?", "shops": "Reset shops?", "plan": "Reset plan?", "receipts": "Reset receipts?", "mail": "Reset e-mail?", "all": "Reset everything?"};
+function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
 /* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
 function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
@@ -29,7 +32,7 @@ SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], 
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
-SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
+SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',

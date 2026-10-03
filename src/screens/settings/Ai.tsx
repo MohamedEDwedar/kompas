@@ -7,7 +7,6 @@ import { Txt } from '@/components/primitives/Txt';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow, RowValue } from '@/components/ListRow';
-import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
 import { Switch } from '@/components/Switch';
 import { useTheme } from '@/lib/theme';
@@ -58,9 +57,8 @@ export function Ai() {
       <ScreenHeader back={{ label: t('settings', lang), onPress: () => router.back() }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{tr('AI', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>
-          {t('typesafe-receives-shop-and-item-names-and-cleane', lang)}
-        </Txt>
+        {/* Oct 2026 (owner: too much text): one line; what each service receives is the "What is sent" card. */}
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('two-ai-helpers-sort-and-explain-your-money-neith', lang)}</Txt>
 
         {/* Snel sorteren (mail triage spec §3.3, Task 4b): the classifier's key, the opt-in mail check (disabled
             without a key) and a one-call connection test. The demo has no key. */}
@@ -84,28 +82,20 @@ export function Ai() {
             disabled={!triage.hasKey}
             onChange={(on) => { triage.setEnabled(on).catch(fail('switch')); }}
             label={t('check-all-mail-for-appointments-and-actions', lang)}
-            sub={t('sender-subject-and-the-start-of-the-text-cleaned', lang)}
+            sub={t('sender-subject-and-the-first-lines-go-to-typesaf', lang)}
           />
+          <ListRow title={t('test-connection', lang)} titleColor={color.brand} onPress={() => { onTest().catch(fail('test')); }} />
         </List>
         {triage.refused && triage.hasKey && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('key-refused', lang)}</Txt>}
         {badPaste && <Txt style="meta" color={color.over} textStyle={{ marginTop: 8 }}>{t('this-key-is-not-valid', lang)}</Txt>}
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('used-for-categories-receipt-items-and-sorting-ma', lang)}</Txt>
-        <Button label={t('test-connection', lang)} variant="text" style={{ marginTop: 8 }} onPress={() => { onTest().catch(fail('test')); }} />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('sorts-categories-receipt-items-and-mail', lang)}</Txt>
 
         {/* Slimme assistent: the model choice (ProviderPicker writes ai.default). Real data only: a model that cannot
             read receipt photos gets the provider's recommended vision model as a one-tap ai.receiptVision. */}
         <SectionHeader title={t('smart-assistant-your-ai-model', lang)} />
         <List card>
-          <ListRow
-            title={t('provider-and-model', lang)}
-            right={
-              <>
-                <RowValue ltr>{model.value}</RowValue>
-                <Icon name="chev-r" color={color['ink-3']} />
-              </>
-            }
-            onPress={() => openSheet('provider', { task: 'default' })}
-          />
+          {/* Two lines (Oct 2026): the model name no longer cuts the label short. */}
+          <ListRow two title={t('provider-and-model', lang)} sub={model.value} subLtr chevron onPress={() => openSheet('provider', { task: 'default' })} />
           {model.visionNote && (
             <ListRow
               two
@@ -119,10 +109,17 @@ export function Ai() {
               ) : <></>}
             />
           )}
+          <ListRow title={t('test-the-model', lang)} titleColor={color.brand} chevron onPress={() => openSheet('ai-test')} />
         </List>
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('used-for-chat-explanations-reading-receipts-and-', lang)}</Txt>
-        {!triage.hasKey && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('without-a-typesafe-key-this-model-does-the-sorti', lang)}</Txt>}
-        <Button label={t('test', lang)} variant="secondary" style={{ marginTop: 16 }} onPress={() => openSheet('ai-test')} />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>
+          {t('chat-explanations-reading-receipts-and-mail', lang)}{triage.hasKey ? '' : ` ${t('without-a-typesafe-key-this-model-does-the-sorti', lang)}`}
+        </Txt>
+
+        <SectionHeader title={t('what-is-sent', lang)} />
+        <List card>
+          <ListRow two title={t('typesafe', lang)} sub={t('shop-and-item-names-cleaned-up-descriptions-and-', lang)} />
+          <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-receipt-photos-the-mail-you-', lang)} />
+        </List>
       </ScrollView>
     </View>
   );

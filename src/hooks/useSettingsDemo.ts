@@ -44,7 +44,7 @@ const brand = () => color[theme()].brand;
 // Hub (prototype/parts/4-insights-settings.html:132-151, Screen/Settings)
 // ---------------------------------------------------------------------------------------------
 export type HubKey =
-  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'telegram'
+  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'reset' | 'telegram'
   | 'notifications' | 'language' | 'diagnostics' | 'about';
 
 export interface HubRow {
@@ -64,6 +64,7 @@ const HUB_ROUTES: Record<HubKey, string> = {
   ai: '/settings/ai',
   import: '/settings/import',
   backup: '/settings/backup',
+  reset: '/settings/reset',
   telegram: '/settings/telegram',
   notifications: '/settings/notifications',
   language: '/settings/language',
@@ -98,6 +99,8 @@ const HUB_DEFS: {
   { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
   { key: 'import', label: (l) => t('import', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
   { key: 'backup', label: (l) => t('backup', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('last-today-14-02', l) },
+  // Reset data (Oct 2026): start over per area or all at once.
+  { key: 'reset', label: (l) => t('reset-data', l), icon: 'trash', tileColor: () => categoryColor('overig'), value: () => '' },
   { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
   { key: 'notifications', label: (l) => t('notifications', l), icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('quiet-22-00-07-00', l) },
   { key: 'language', label: (l) => t('language-theme', l), icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-light', l) },

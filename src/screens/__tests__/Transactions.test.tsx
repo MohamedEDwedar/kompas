@@ -228,7 +228,7 @@ test('no row under the filters: its own empty state, and Clear filters resets th
   const { getByText } = await renderScreen([row()]);
   mockUseTransactions.mockImplementation((f: TransactionFilters) => ({ ...answer([row()], f), data: f.accountId ? [] : [row()] })); // any: the whole history's
   await fireEvent.press(getByText('Account'));
-  const sheet = useOverlay.getState().sheet as { props: { onPick: (k: string) => void } };
+  const sheet = useOverlay.getState().sheet as unknown as { props: { onPick: (k: string) => void } };
   await act(async () => { sheet.props.onPick('1'); });
   expect(getByText('No transactions match these filters')).toBeTruthy();
   await fireEvent.press(getByText('Clear filters'));

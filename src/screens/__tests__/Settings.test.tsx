@@ -42,12 +42,15 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('Ai', () => {
-  test('renders the privacy paragraph and the two choices; the demo model is DeepSeek · deepseek-chat', async () => {
+  test('renders the one-line intro, the two choices and what each service receives; the demo model is DeepSeek · deepseek-chat', async () => {
     const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Ai />));
     expect(getByTestId('screen-settings-ai')).toBeTruthy();
     expect(getByText('AI')).toBeTruthy();
-    // Review fix: the paragraph says what goes to TypeSafe and what to the owner's model.
-    expect(getByText(/^TypeSafe receives shop and item names, and cleaned-up descriptions and amounts\. Your AI model receives .*the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose/)).toBeTruthy();
+    // Oct 2026: one line up top; what goes to TypeSafe and what to the owner's model is its own card.
+    expect(getByText('Two AI helpers sort and explain your money. Neither sees account numbers.')).toBeTruthy();
+    expect(getByText('What is sent')).toBeTruthy();
+    expect(getByText('Shop and item names, cleaned-up descriptions and amounts')).toBeTruthy();
+    expect(getByText('Shop and item names, receipt photos, the mail you chose and the figures chat needs')).toBeTruthy();
     expect(queryByText(/Kompas only sends shop names/)).toBeNull();
     expect(getByText('Fast sorting (TypeSafe Jev)')).toBeTruthy();
     expect(getByText('Smart assistant (your AI model)')).toBeTruthy();
@@ -64,7 +67,7 @@ describe('Ai', () => {
 
   test('Test opens the AiTest sheet', async () => {
     const { getByText } = await render(withQueryClient(<Ai />));
-    await fireEvent.press(getByText('Test'));
+    await fireEvent.press(getByText('Test the model'));
     expect(useOverlay.getState().sheet?.id).toBe('ai-test');
   });
 

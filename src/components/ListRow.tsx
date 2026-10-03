@@ -9,11 +9,15 @@ import { Tile } from './Tile';
 import { Chip } from './Chip';
 import { useTheme, statusColor } from '@/lib/theme';
 
-export function ListRow({ title, titleLtr, sub, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two }: {
+export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, onPress, right, chip, chips, two }: {
   title: string;
   // An address/handle title that must not mirror (Settings > E-mail's mailbox address), like valueLtr.
   titleLtr?: boolean;
+  // An action row inside a card (`.name.c-action`: Settings → AI's Test connection): the title in brand.
+  titleColor?: string;
   sub?: string;
+  // A technical second line that must not mirror (Settings → AI's "DeepSeek · deepseek-chat", `.l2[dir=ltr]`).
+  subLtr?: boolean;
   tile?: { icon: IconName; color: string };
   value?: string;
   valueTone?: 'default' | 'tight' | 'over';
@@ -45,7 +49,7 @@ export function ListRow({ title, titleLtr, sub, tile, value, valueTone = 'defaul
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {titleLtr
             ? <LtrText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</LtrText>
-            : <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
+            : <Txt weight="500" color={titleColor} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{title}</Txt>}
           {(chips ?? (chip ? [chip] : [])).map((c) => <Chip key={c.label} sm label={c.label} variant={c.status ? 'status' : 'default'} status={c.status} />)}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps rather than
@@ -53,7 +57,9 @@ export function ListRow({ title, titleLtr, sub, tile, value, valueTone = 'defaul
             Fix-round-1 (controller review): the earlier `two`-gated version only wrapped 64px rows;
             confirmed with the full visual gate that ReceiptDetail's own short `sub` (its only other
             caller, default height, never long enough to overflow either way) doesn't move. */}
-        {sub && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>}
+        {sub && (subLtr
+          ? <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, alignSelf: 'flex-start' }}>{sub}</LtrText>
+          : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>)}
       </View>
       {right ?? (
         <>

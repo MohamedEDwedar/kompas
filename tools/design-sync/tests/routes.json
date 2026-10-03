@@ -385,6 +385,12 @@
       "group": "Instellingen",
       "label": "Backup"
     },
+    "settings-reset": {
+      "route": "/settings/reset",
+      "status": "done",
+      "group": "Instellingen",
+      "label": "Reset data"
+    },
     "settings-notifications": {
       "route": "/settings/notifications",
       "status": "done",
