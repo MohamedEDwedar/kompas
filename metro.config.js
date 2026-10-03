@@ -14,4 +14,12 @@ config.transformer.getTransformOptions = async (...args) => {
   const options = await baseTransformOptions(...args);
   return { ...options, transform: { ...options.transform, inlineRequires: true } };
 };
+const path = require('path');
+const zodLocales = path.resolve(__dirname, 'src/lib/zodLocales.js');
+const baseResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // zod's classic, core and mini entries each re-export the locales index (ESM and CommonJS builds).
+  if (/^\.\.\/locales\/index\.c?js$/.test(moduleName) && /[\\/]zod[\\/]v4[\\/](classic|core|mini)[\\/]/.test(context.originModulePath)) return { type: 'sourceFile', filePath: zodLocales };
+  return (baseResolve ?? context.resolveRequest)(context, moduleName, platform);
+};
 module.exports = config;
