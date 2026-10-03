@@ -8,6 +8,8 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
 jest.mock('@/hooks/useContracts', () => ({ useContracts: jest.fn() }));
 const mockUseContracts = useContracts as unknown as jest.Mock;
+const mockDismiss = jest.fn(async () => undefined);
+jest.mock('@/hooks/usePlanWrites', () => ({ useDismissContractSuggestion: () => ({ mutateAsync: mockDismiss }) }));
 
 function model(): ContractsModel {
   return {
@@ -19,6 +21,7 @@ function model(): ContractsModel {
       { id: 4, label: 'Internet · Ziggo', kind: 'internet', kindLabel: 'Internet', amountCents: 5200, endingChip: null, meta: '€ 52 per maand · maandelijks opzegbaar' },
       { id: 5, label: 'Autoverzekering · ANWB', kind: 'verzekering', kindLabel: 'Verzekering', amountCents: 6800, endingChip: null, meta: '€ 68 per maand · loopt af 1 jun' },
     ],
+    suggestions: [],
   };
 }
 
@@ -56,4 +59,19 @@ test('Contract toevoegen opens the contract sheet', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Contract toevoegen'));
   expect(useOverlay.getState().sheet?.id).toBe('contract');
+});
+
+test('a suggestion: Add opens the sheet filled in, Not a contract hides it', async () => {
+  useSession.setState({ lang: 'en', demo: false });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  const prefill = { kind: 'verzekering', provider: 'Univé', commitmentId: 7 };
+  mockUseContracts.mockReturnValue({ data: { ...model(), suggestions: [{ key: 'iban:NL01', question: 'Add a contract for Univé?', meta: 'Insurance · € 23 per month', prefill }] } });
+  const { getByText, queryByText } = await render(<PlanContracts />);
+  expect(getByText('Suggested')).toBeTruthy();
+  expect(getByText('Insurance · € 23 per month')).toBeTruthy();
+  await fireEvent.press(getByText('Add'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'contract', props: { prefill } });
+  await fireEvent.press(getByText('Not a contract'));
+  expect(queryByText('Add a contract for Univé?')).toBeNull();
+  expect(mockDismiss).toHaveBeenCalledWith('iban:NL01');
 });

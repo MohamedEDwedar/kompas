@@ -20,7 +20,7 @@ const offline = (async () => { throw new Error('offline'); }) as unknown as type
 
 async function run(db: ReturnType<typeof makeTestDb>['db'], uris: string[]) {
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, uris, (p) => seen.push(p), { readText, fetchImpl: offline });
+  await importCamtFiles(db, uris, (p) => seen.push(p), { read: readText, fetchImpl: offline });
   return seen;
 }
 
@@ -31,20 +31,24 @@ test('a month imports across two accounts, categorises by rule and reports count
   const first = await run(db, ['full-month.xml']);
   expect(first.map((p) => p.stage)).toEqual(['reading', 'categorising', 'done']);
   // No provider is configured here, so merchants without a rule wait for the next run.
-  expect(first.at(-1)).toEqual({ stage: 'done', newCount: 31, dupCount: 0, accounts: 2, fixedFound: 0, skippedLlm: 'not-configured' });
+  expect(first.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 31, dupCount: 0 }, fixedFound: 0, skippedLlm: 'not-configured' });
+  const done = first.at(-1) as Extract<ImportProgress, { stage: 'done' }>;
+  expect(done.summary.accounts.map((a) => [a.iban, a.rows])).toEqual([['NL00ABNA0000001234', expect.any(Number)], ['NL00BUNQ0000009012', expect.any(Number)]]);
+  expect(done.summary.accounts.reduce((n, a) => n + a.rows, 0)).toBe(31);
+  expect(done.categorised).toBeGreaterThan(0);
   expect((await db.select().from(accounts)).map((a) => [a.iban, a.balanceCents])).toEqual([['NL00ABNA0000001234', 181240], ['NL00BUNQ0000009012', 24015]]);
   const rows = await db.select().from(transactions);
   expect(rows.find((r) => r.displayName === 'Albert Heijn')?.categorySource).toBe('rule');
   const again = await run(db, ['full-month.xml']);
-  expect(again.at(-1)).toEqual(expect.objectContaining({ stage: 'done', newCount: 0, dupCount: 31 }));
+  expect(again.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 0, dupCount: 31 } });
   expect(await db.select().from(syncRuns)).toHaveLength(2);
 });
 
 test('not a CAMT.053 file → error not-camt053, nothing written but the failed run', async () => {
   const { db } = makeTestDb();
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['x.xml'], (p) => seen.push(p), { readText: async () => '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>' });
-  expect(seen.at(-1)).toEqual({ stage: 'error', code: 'not-camt053' });
+  await importCamtFiles(db, ['x.xml'], (p) => seen.push(p), { read: async () => '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03"/>' });
+  expect(seen.at(-1)).toMatchObject({ stage: 'error', code: 'not-camt053', summary: { files: [{ name: 'x.xml', error: 'not-camt053', rows: 0 }] } });
   expect(await db.select().from(transactions)).toHaveLength(0);
   expect((await db.select().from(syncRuns))[0]).toEqual(expect.objectContaining({ job: 'camt', status: 'error' }));
 });
@@ -52,23 +56,23 @@ test('not a CAMT.053 file → error not-camt053, nothing written but the failed 
 test('an unreadable file → error read', async () => {
   const { db } = makeTestDb();
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['gone.xml'], (p) => seen.push(p), { readText: async () => { throw new Error('ENOENT'); } });
-  expect(seen.at(-1)).toEqual({ stage: 'error', code: 'read' });
+  await importCamtFiles(db, ['gone.xml'], (p) => seen.push(p), { read: async () => { throw new Error('ENOENT'); } });
+  expect(seen.at(-1)).toMatchObject({ stage: 'error', code: 'read' });
 });
 
 // Final review: rows a run could not finish (a later file in the same pick failed, or the LLM was
 // unreachable) are picked up by the next import instead of waiting for the owner to save a key again.
-test('rows left unprocessed by a failed multi-file import are finished by the next import', async () => {
+test('one broken file in a pick: the others import, the summary names it, the next import adds nothing new', async () => {
   const { db } = makeTestDb();
   await seedTaxonomy(db);
   await seedTestRules(db);
   const failed: ImportProgress[] = [];
   await importCamtFiles(db, ['full-month.xml', 'broken.xml'], (p) => failed.push(p), {
-    readText: async (uri) => (uri === 'broken.xml' ? '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt>' : readText(uri)),
+    read: async (uri) => (uri === 'broken.xml' ? '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt>' : readText(uri)),
     fetchImpl: offline,
   });
-  expect(failed.at(-1)?.stage).toBe('error');
-  expect((await db.select().from(transactions)).filter((r) => r.merchantKey === '').length).toBeGreaterThan(0);
+  // The good file still imports; the broken one is named in the summary.
+  expect(failed.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 31, files: [{ name: 'full-month.xml', error: null }, { name: 'broken.xml', error: 'malformed' }] } });
   await run(db, ['bea.xml']);
   const rows = await db.select().from(transactions);
   expect(rows.filter((r) => r.merchantKey === '')).toEqual([]);
@@ -111,11 +115,11 @@ test('an MT940 statement imports once; a re-import adds nothing; merchants are r
   await seedTestRules(db);
   const readMt = async () => fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/mt940/abnamro.sta'), 'utf8');
   const seen: ImportProgress[] = [];
-  await importCamtFiles(db, ['abnamro.sta'], (p) => seen.push(p), { readText: readMt, fetchImpl: offline });
-  expect(seen.at(-1)).toMatchObject({ stage: 'done', newCount: 6, dupCount: 0, accounts: 1 });
+  await importCamtFiles(db, ['abnamro.sta'], (p) => seen.push(p), { read: readMt, fetchImpl: offline });
+  expect(seen.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 6, dupCount: 0 } });
   const again: ImportProgress[] = [];
-  await importCamtFiles(db, ['abnamro.sta'], (p) => again.push(p), { readText: readMt, fetchImpl: offline });
-  expect(again.at(-1)).toMatchObject({ stage: 'done', newCount: 0, dupCount: 6 });
+  await importCamtFiles(db, ['abnamro.sta'], (p) => again.push(p), { read: readMt, fetchImpl: offline });
+  expect(again.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 0, dupCount: 6 } });
   const rows = await db.select().from(transactions);
   expect(rows.map((r) => r.merchantKey).sort()).toEqual(expect.arrayContaining(['name:ALBERT HEIJN', 'name:LIDL', 'iban:NL00INGB0000012345', 'iban:NL00RABO0000077777']));
   expect((await db.select().from(accounts))[0].balanceCents).toBe(284230);
@@ -129,7 +133,7 @@ test('categorising failing after the rows are in reports done with the counts, n
   mockPostProcessFail.on = true;
   try {
     const seen = await run(db, ['full-month.xml']);
-    expect(seen.at(-1)).toEqual({ stage: 'done', newCount: 31, dupCount: 0, accounts: 2, fixedFound: 0, skippedLlm: 'error' });
+    expect(seen.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 31, dupCount: 0 }, fixedFound: 0, skippedLlm: 'error' });
     const [r] = await db.select().from(syncRuns);
     expect([r.status, r.inserted, r.error]).toEqual(['ok', 31, 'categorise: Error: disk I/O error']);
     expect(mockMaybeBackup).toHaveBeenCalledTimes(1);
@@ -138,6 +142,59 @@ test('categorising failing after the rows are in reports done with the counts, n
   }
   // The rows wait uncategorised; the next import finishes them.
   const next = await run(db, ['full-month.xml']);
-  expect(next.at(-1)).toEqual(expect.objectContaining({ stage: 'done', newCount: 0 }));
+  expect(next.at(-1)).toMatchObject({ stage: 'done', summary: { newCount: 0 } });
   expect((await db.select().from(transactions)).find((t) => t.displayName === 'Albert Heijn')?.categorySource).toBe('rule');
+});
+
+// The owner's own exports (Sep 2026): ABN AMRO's CAMT.053 download is a ZIP with one file per day, named DDMMYY, and
+// the MT940 download holds the same days. Each day imports once, in calendar order, whatever was picked.
+const camtDay = (day: string, amount: string, nr: string, at: string) => `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></Acct>`
+  + `<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>${day}</Dt></Dt></Bal>`
+  + `<Ntry><Amt Ccy="EUR">${amount}</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>${day}</Dt></BookgDt><AcctSvcrRef>REF${day}</AcctSvcrRef>`
+  + `<AddtlNtryInf>BEA, Google Pay                 Lidl 109 Veghel                 NR:${nr}, ${at}     VEGHEL                          KAARTNUMMER: **3308</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`;
+const mt940Days = [':20:ABN AMRO BANK NV', ':25:417164300', ':61:2606010601D87,34N526NONREF', ':86:BEA, Google Pay                 Lidl 109 Veghel', 'NR:87105686, 30.05.26/14:10     VEGHEL',
+  ':61:2605040504D10,00N526NONREF', ':86:BEA, Google Pay   Lidl 109 Veghel   NR:1, 02.05.26/10:00   VEGHEL', ':62F:C260601EUR100,00', '-'].join('\r\n');
+
+test('a ZIP of daily CAMT files and the MT940 of the same days import once, oldest first, with a summary', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const { zipSync, strToU8 } = require('fflate');
+  // Picked order: 1 Jun before 4 May, as a DDMMYY file name sorts.
+  const zip: Uint8Array = zipSync({ '010626.xml': strToU8(camtDay('2026-06-01', '87.34', '87105686', '30.05.26/14:10')), '040526.xml': strToU8(camtDay('2026-05-04', '10.00', '1', '02.05.26/10:00')) });
+  const files: Record<string, Uint8Array | string> = { 'camt.zip': zip, 'MT940.STA': mt940Days };
+  const seen: ImportProgress[] = [];
+  await importCamtFiles(db, [{ uri: 'camt.zip', name: 'camt.zip' }, { uri: 'MT940.STA' }], (p) => seen.push(p), { read: async (u) => files[u], fetchImpl: offline });
+  expect(seen.at(-1)).toMatchObject({
+    stage: 'done',
+    summary: {
+      newCount: 2, dupCount: 2,
+      files: [{ name: '010626.xml', error: null, rows: 1 }, { name: '040526.xml', error: null, rows: 1 }, { name: 'MT940.STA', error: null, rows: 2 }],
+      accounts: [{ iban: 'NL91ABNA0417164300', from: '2026-05-04', to: '2026-06-01', rows: 2, inCents: 0, outCents: 9734 }],
+    },
+  });
+  const rows = (await db.select().from(transactions)).sort((a, b) => a.id - b.id);
+  expect(rows.map((r) => r.bookingDate)).toEqual(['2026-05-04', '2026-06-01']);
+  expect(rows.map((r) => [r.merchantKey, r.displayName])).toEqual([['name:LIDL', 'Lidl'], ['name:LIDL', 'Lidl']]);
+});
+
+// ABN AMRO's MT940 cuts a long direct-debit text off before its IBAN; the CAMT.053 of the same day names it.
+const mtIncasso = [':20:ABN AMRO BANK NV', ':25:417164300', ':61:2605040504D93,N247NONREF', ':86:SEPA INCASSO ALGEMEEN DOORLOPEND INCASSANT: NL43B2C091055420000',
+  'NAAM: VATTENFALL KLANTENSERVICE  N.V.', 'MACHTIGING: M011000007194524     OMSCHRIJVING: 516605050712 FACTN', ':62F:C260504EUR100,00', '-'].join('\r\n');
+const camtIncasso = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></Acct>`
+  + `<Ntry><Amt Ccy="EUR">93.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2026-05-04</Dt></BookgDt><ValDt><Dt>2026-05-04</Dt></ValDt><AcctSvcrRef>R1</AcctSvcrRef>`
+  + `<NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Vattenfall Klantenservic</Nm></Cdtr><CdtrAcct><Id><IBAN>NL54INGB0000000503</IBAN></Id></CdtrAcct></RltdPties></TxDtls></NtryDtls>`
+  + `<AddtlNtryInf>/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL43B2C091055420000/NAME/Vattenfall Klantenservice N.V./IBAN/NL54INGB0000000503/EREF/X</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`;
+
+test('the same day in both formats: the CAMT row names the counterparty, in one pick or a later import', async () => {
+  const files: Record<string, string> = { 'a.STA': mtIncasso, 'b.xml': camtIncasso };
+  const read = async (u: string) => files[u];
+  for (const order of [['a.STA', 'b.xml'], ['a.STA']]) {
+    const { db } = makeTestDb();
+    await seedTaxonomy(db);
+    await importCamtFiles(db, order, () => undefined, { read, fetchImpl: offline });
+    if (order.length === 1) await importCamtFiles(db, ['b.xml'], () => undefined, { read, fetchImpl: offline });
+    const rows = await db.select().from(transactions);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ counterpartyIban: 'NL54INGB0000000503', merchantKey: 'iban:NL54INGB0000000503' });
+  }
 });

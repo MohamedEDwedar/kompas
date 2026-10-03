@@ -16,7 +16,7 @@ import { areaById } from '@/integrations/classifier/eval/areas';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
-import { contractualQuestion, kindQuestion, NOT_A_FIXED_COST, SPEND_KINDS, INCOME_KINDS } from '../recurringQuestions';
+import { CONTRACT_GUESSES, contractQuestion, kindQuestion, NOT_A_FIXED_COST, SPEND_KINDS, INCOME_KINDS } from '../recurringQuestions';
 import type { Db } from '@/data/db';
 
 // H1 (Jev everywhere, spec §2): what kind of recurring payment or income a candidate is. Transfers to people, own
@@ -51,13 +51,15 @@ async function bank(rows: Row[]): Promise<Db> {
   return db;
 }
 
-// Answers by the candidate's name as sent (`state.r<n>.name`); the contract yes/no by `<path>_contract`.
-type Kinds = Record<string, { choice: string; confidence: number; contract?: number }>;
+// Answers by the candidate's name as sent (`state.r<n>.name`); the kind of contract by `<path>_contract`.
+type Kinds = Record<string, { choice: string; confidence: number; contract?: [string, number] }>;
 const kinds = (answers: Kinds): Pick => (id, _q, state) => {
   const path = id.replace(/_contract$/, '');
   const a = answers[state[path]?.name];
   if (!a) return undefined;
-  return id.endsWith('_contract') ? { yes: a.contract ?? 0.9 } : { choice: a.choice, confidence: a.confidence };
+  if (!id.endsWith('_contract')) return { choice: a.choice, confidence: a.confidence };
+  const [choice, confidence] = a.contract ?? ['none', 0.9];
+  return { choice, confidence };
 };
 const offline = (async () => { throw new Error('should not be called'); }) as unknown as typeof fetch;
 const fixedCosts = async (db: Db) => (await db.select().from(commitments)).map((c) => c.label);
@@ -67,7 +69,7 @@ describe('H1: fixed costs', () => {
   test('Review Focus 1: a monthly Tikkie to a housemate is not proposed as a fixed cost', async () => {
     const db = await bank([...TIKKIE, ...NETFLIX]);
     const sent: any[] = [];
-    await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Tikkie: { choice: 'transfer_to_person', confidence: 0.9, contract: 0.1 }, Netflix: { choice: 'subscription', confidence: 0.95 } }), sent) });
+    await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Tikkie: { choice: 'transfer_to_person', confidence: 0.9, contract: ['none', 0.9] }, Netflix: { choice: 'subscription', confidence: 0.95 } }), sent) });
     expect(await fixedCosts(db)).toEqual(['Netflix']);
     // One fan-out request; the housemate's name and IBANs never leave the phone.
     expect(sent).toHaveLength(1);
@@ -93,10 +95,10 @@ describe('H1: fixed costs', () => {
 
   test('a Netflix subscription is proposed and sure; the kind and the contract answer are kept with it', async () => {
     const db = await bank(NETFLIX);
-    await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Netflix: { choice: 'subscription', confidence: 0.95, contract: 0.93 } }), []) });
+    await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Netflix: { choice: 'subscription', confidence: 0.95, contract: ['other_contract', 0.93] } }), []) });
     expect(await candidates(db)).toEqual([['commitment', 'Netflix', true, null]]);
     const [row] = await db.select().from(commitments);
-    expect(JSON.parse(row.detectedJson!)).toMatchObject({ sure: true, kind: 'subscription', kindConfidence: 0.95, contractual: 0.93 });
+    expect(JSON.parse(row.detectedJson!)).toMatchObject({ sure: true, kind: 'subscription', kindConfidence: 0.95, contract: 'other_contract', contractConfidence: 0.93 });
   });
 
   test.each([
@@ -167,7 +169,7 @@ describe('H1: income roles', () => {
     expect(await db.select().from(incomeSources)).toHaveLength(2);
     expect(JSON.stringify(sent)).not.toMatch(/Jansen|NL55INGB/);
     expect(Object.values<any>(sent[0].state).map((s) => s.name)).toEqual(expect.arrayContaining(['Werkgever B.V.', '(name withheld)']));
-    // Income gets the kind question only (no contract yes/no), over the income kinds.
+    // Income gets the kind question only (no contract question), over the income kinds.
     const ids = Object.keys(sent[0].questions);
     expect(ids.every((id) => !id.endsWith('_contract'))).toBe(true);
     expect(Object.keys(sent[0].questions[ids[0]].options)).toEqual([...INCOME_KINDS]);
@@ -216,15 +218,15 @@ describe('H1: questions and logging', () => {
   test('the calls are logged as recurringKind, a Jev task, counted in Diagnose under its own label', async () => {
     const db = await bank(NETFLIX);
     await detectRecurringCandidates(db, now, undefined, { fetchImpl: classifierFetch(kinds({ Netflix: { choice: 'subscription', confidence: 0.95 } }), []) });
-    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion, c.ok])).toEqual([['recurringKind', 'typesafe', 'recurring.jev@v1', 1]]);
+    expect((await db.select().from(llmCalls)).map((c) => [c.task, c.provider, c.promptVersion, c.ok])).toEqual([['recurringKind', 'typesafe', 'recurring.jev@v2', 1]]);
     expect(CLASSIFIER_TASKS).toContain('recurringKind');
     expect(aiCallsPerTask({ recurringKind: 2 }, 'en')).toBe('Per task: Recognise fixed costs 2');
   });
 
-  test('a payment gets the kind Choice over the spending kinds and the contract yes/no', () => {
+  test('a payment gets the kind Choice over the spending kinds and the kind of contract', () => {
     expect(Object.keys((kindQuestion('r0', 'out') as any).options)).toEqual([...SPEND_KINDS]);
     expect(kindQuestion('r0', 'out').prompt).toContain('`r0.descriptions`');
-    expect(contractualQuestion('r0')).toMatchObject({ kind: 'yesno' });
+    expect(Object.keys((contractQuestion('r0') as any).options)).toEqual([...CONTRACT_GUESSES]);
   });
 
   test('on the recorded H1 set (live Jev answers, Task 9) the act band is at least 90 % right', async () => {

@@ -1,4 +1,4 @@
-import { cycleFor, cycleContaining } from '../cycle';
+import { cycleFor, cycleContaining, periodRange } from '../cycle';
 
 test('13 Sep with payday 24 → 24 Aug–23 Sep, 31 days, 21 elapsed, 11 left', () => {
   const c = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
@@ -61,4 +61,15 @@ test('mid-cycle payday change recomputes from the new day', () => {
 });
 test('cycleContaining gives the cycle around a past date', () => {
   expect(cycleContaining(24, '2026-07-02')).toMatchObject({ start: '2026-06-24', end: '2026-07-23' });
+});
+
+// Transactions' Period chip: each choice's days; without a payday the periods are calendar months.
+test('periodRange: this and last period follow the payday, the rest the calendar', () => {
+  const now = new Date('2026-09-13T12:00:00+02:00');
+  expect(periodRange('this', 24, now)).toEqual({ from: '2026-08-24', to: '2026-09-23' });
+  expect(periodRange('last', 24, now)).toEqual({ from: '2026-07-24', to: '2026-08-23' });
+  expect(periodRange('last', null, now)).toEqual({ from: '2026-08-01', to: '2026-08-31' });
+  expect(periodRange('months3', 24, now)).toEqual({ from: '2026-06-13', to: '2026-09-13' });
+  expect(periodRange('year', 24, now)).toEqual({ from: '2026-01-01', to: '2026-09-13' });
+  expect(periodRange('all', 24, now)).toBeNull();
 });

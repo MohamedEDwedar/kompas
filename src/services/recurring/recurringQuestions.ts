@@ -1,4 +1,4 @@
-import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
+import type { ChoiceQuestion, OptionSpec } from '@/integrations/classifier';
 
 // H1 (Jev everywhere, spec §2): the classifier questions about a recurring payment or income the detector found, in
 // one file so the wording can be reviewed and tuned in one place. Prompts and options are English (the classifier's
@@ -14,7 +14,7 @@ import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/c
 export const RECURRING_TASK = 'recurringKind';
 
 /** Logged in llm_calls.prompt_version and kept with each cached answer; bump when wording or options change. */
-export const RECURRING_JEV_VERSION = 'recurring.jev@v1';
+export const RECURRING_JEV_VERSION = 'recurring.jev@v2';
 
 /** The latest dates sent per candidate: enough to see the rhythm, not a statement. */
 export const DATES_SHOWN = 6;
@@ -61,13 +61,24 @@ export function kindQuestion(path: string, direction: 'out' | 'in'): ChoiceQuest
   };
 }
 
-/** A yes/no per recurring payment (not asked for income): is it a cost the account holder is bound to? */
-export function contractualQuestion(path: string): YesNoQuestion {
+/** The contracts Plan → Contracts suggests for a fixed cost (v2 replaced v1's contractual yes/no, Oct 2026). */
+export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
+export type ContractGuess = (typeof CONTRACT_GUESSES)[number];
+
+/** A Choice per recurring payment (not asked for income): is it a contract the account holder can end or switch, and which? */
+export function contractQuestion(path: string): ChoiceQuestion<ContractGuess> {
   return {
-    kind: 'yesno',
-    prompt: `Is \`${path}\` a contractual fixed cost: a payment the account holder is bound to by a contract, subscription, policy, loan or law, due every period whether or not they choose to spend?`,
-    yes: 'Rent, mortgage, energy, water, phone, internet, insurance, subscriptions, memberships, loan or pay-later instalments, taxes and levies.',
-    no: 'Money sent to a person or to own savings, repeated shopping, or anything the account holder can skip without breaking an agreement.',
+    kind: 'choice',
+    prompt: `Is \`${path}\` paid under a contract the account holder can end or switch at the end of its term, and if so, which kind of contract?`,
+    options: {
+      energy: { what: 'Electricity or gas supply.', examples: ['Vattenfall', 'Eneco', 'Essent', 'Budget Energie'] },
+      health_insurance: { what: 'The basic or supplementary health insurance premium (zorgverzekering).', examples: ['Zilveren Kruis', 'CZ', 'VGZ', 'Menzis'] },
+      phone: { what: 'A mobile phone plan.', examples: ['Odido', 'Vodafone', 'Simyo', 'Lebara'] },
+      internet: { what: 'Home internet or television.', examples: ['Ziggo', 'KPN', 'Delta'] },
+      other_insurance: { what: 'Any other insurance: car, home contents, liability, travel, legal aid or funeral.', examples: ['Centraal Beheer', 'Interpolis', 'Univé'] },
+      other_contract: { what: 'Another contract with a term or a notice period: a lease, a gym or a subscription with a minimum term.', examples: ['Basic-Fit', 'Lease Plan'] },
+      none: 'Not a contract to manage: water, taxes and levies, rent or mortgage, loan instalments, money to a person or own savings, shopping, or a service cancelled any time.',
+    },
   };
 }
 

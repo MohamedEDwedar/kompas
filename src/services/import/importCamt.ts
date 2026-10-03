@@ -1,101 +1,238 @@
 import { File } from 'expo-file-system';
+import { unzipSync } from 'fflate';
+import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { upsertAccount, insertTransactions, recordSyncRun, type NewTransaction } from '@/data/repos/import';
+import { transactions } from '@/data/schema';
+import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
 import { listUnfinished } from '@/data/repos/transactions';
-import { dedupeHash, CamtError } from '@/integrations/camt/parser';
+import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/integrations/camt/parser';
 import { importerFor } from '@/integrations/import';
+import { decodeStatement } from '@/integrations/import/csv';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
+import { getSetting } from '@/data/repos/settings';
+import { refineStores } from '@/services/stores/storeAi';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { optimizeDb } from '@/data/optimize';
 
+export type ImportErrorCode = 'not-camt053' | 'malformed' | 'read';
+/** What the picked files held: per file whether it was read, per account the period, the rows and the money in and out. */
+export interface ImportSummary {
+  files: { name: string; error: ImportErrorCode | null; rows: number }[];
+  accounts: { iban: string; from: string; to: string; rows: number; inCents: number; outCents: number }[];
+  newCount: number;
+  dupCount: number;
+}
 export type ImportProgress =
-  | { stage: 'reading' }
-  | { stage: 'categorising'; newCount: number; dupCount: number; accounts: number }
-  | { stage: 'done'; newCount: number; dupCount: number; accounts: number; fixedFound: number; skippedLlm: string | null }
-  | { stage: 'error'; code: 'not-camt053' | 'malformed' | 'read' };
+  | { stage: 'reading'; file: number; files: number }
+  | { stage: 'categorising'; summary: ImportSummary }
+  | { stage: 'done'; summary: ImportSummary; categorised: number; toReview: number; fixedFound: number; skippedLlm: string | null }
+  | { stage: 'error'; code: ImportErrorCode; summary: ImportSummary };
 
-// Settings → Import (phone spec §8.1): read each picked statement (CAMT.053 or, Phase 5, MT940), upsert its accounts with the closing
-// balance, insert the entries (INSERT OR IGNORE on the dedupe hash, so a re-import adds nothing), then run
-// the categorisation pipeline over the new rows. One sync_runs row per import, failed or not.
-// `fixedFound` is the number of new recurring candidates the import produced (Phase 2).
-export async function importCamtFiles(db: Db, uris: string[], onProgress: (p: ImportProgress) => void, opts: { readText?: (uri: string) => Promise<string>; fetchImpl?: typeof fetch } = {}): Promise<void> {
-  const readText = opts.readText ?? ((uri: string) => new File(uri).text());
+export interface PickedFile { uri: string; name?: string }
+type Read = (uri: string) => Promise<Uint8Array | string>;
+
+// A picked file → its statement texts: a ZIP (ABN AMRO's CAMT.053 download is one file per day in a ZIP) gives each
+// entry that is not a folder or a macOS resource fork; anything else is one text.
+function texts(name: string, data: Uint8Array | string): { name: string; text: string }[] {
+  if (typeof data === 'string') return [{ name, text: data }];
+  if (data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04) {
+    const files = unzipSync(data, { filter: (f) => !f.name.endsWith('/') && !f.name.startsWith('__MACOSX/') });
+    return Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([n, b]) => ({ name: n, text: decodeStatement(b) }));
+  }
+  return [{ name, text: decodeStatement(data) }];
+}
+
+// Settings → Import (phone spec §8.1): read each picked statement (CAMT.053, MT940 or a bank's CSV, a ZIP of them too), upsert its
+// accounts with the closing balance, insert the entries oldest first (INSERT OR IGNORE on the statement key, so a
+// re-import, or the same days in the other format, adds nothing), then run the categorisation pipeline over the new
+// rows. A file that cannot be read is named in the summary and the rest still import; the import fails only when no
+// file could be read. One sync_runs row per import, failed or not.
+export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], onProgress: (p: ImportProgress) => void, opts: { read?: Read; fetchImpl?: typeof fetch } = {}): Promise<void> {
+  const read: Read = opts.read ?? ((uri) => new File(uri).bytes());
   const startedAt = getClock()().toISOString();
-  let newCount = 0;
-  let dupCount = 0;
-  const fail = async (code: 'not-camt053' | 'malformed' | 'read', detail: string) => {
-    log.error('import failed', { code, detail });
-    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount, dupCount, error: `${code}: ${detail}`.slice(0, 200) }).catch(() => undefined);
-    onProgress({ stage: 'error', code });
-  };
-  onProgress({ stage: 'reading' });
+  const summary: ImportSummary = { files: [], accounts: [], newCount: 0, dupCount: 0 };
 
-  const ids: number[] = [];
-  const ibans = new Set<string>();
-  for (const uri of uris) {
-    let xml: string;
+  // 1. Read and parse every file; a bad one is recorded and skipped.
+  const parsed: { st: ParsedStatement; keys: string[] }[] = [];
+  const files = picked.map((p) => (typeof p === 'string' ? { uri: p, name: p } : { uri: p.uri, name: p.name ?? p.uri.split('/').pop() ?? p.uri }));
+  for (const [i, f] of files.entries()) {
+    onProgress({ stage: 'reading', file: i + 1, files: files.length });
+    let parts: { name: string; text: string }[];
     try {
-      xml = await readText(uri);
+      parts = texts(f.name, await read(f.uri));
     } catch (e) {
-      return fail('read', String(e));
+      log.error('import: read failed', { file: f.name, error: String(e) });
+      summary.files.push({ name: f.name, error: 'read', rows: 0 });
+      continue;
     }
-    let statements;
-    try {
-      // Phase 5: CAMT.053 or MT940, read from the content.
-      const importer = importerFor(xml);
-      if (!importer) throw new CamtError('not-camt053', 'unknown statement format');
-      statements = importer.parse(xml);
-    } catch (e) {
-      return fail(e instanceof CamtError ? e.code : 'malformed', String(e));
-    }
-    try {
-      for (const st of statements) {
-        ibans.add(st.iban);
-        const accountId = await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: st.closingBalanceDate });
-        const now = getClock()().toISOString();
-        const rows: NewTransaction[] = st.entries.map((e) => ({
-          accountId,
-          bookingDate: e.bookingDate,
-          valueDate: e.valueDate,
-          amountCents: e.amountCents,
-          currency: e.currency,
-          counterpartyName: e.counterpartyName,
-          counterpartyIban: e.counterpartyIban,
-          descriptionRaw: e.descriptionRaw,
-          merchantKey: '', // set by postProcessNew from the normaliser
-          source: 'camt',
-          externalRef: e.externalRef,
-          dedupeHash: dedupeHash(e),
-          needsReview: e.needsReview ? 1 : 0,
-          createdAt: now,
-        }));
-        const r = await insertTransactions(db, rows);
-        ids.push(...r.inserted);
-        newCount += r.inserted.length;
-        dupCount += r.ignored;
+    for (const part of parts) {
+      try {
+        const importer = importerFor(part.text);
+        if (!importer) throw new CamtError('not-camt053', 'unknown statement format');
+        const sts = importer.parse(part.text);
+        // Keys per file: the n-th equal amount of a day is the same row in a CAMT and in an MT940 export.
+        const keys = statementKeys(sts.flatMap((s) => s.entries));
+        let k = 0;
+        for (const st of sts) {
+          parsed.push({ st, keys: keys.slice(k, k + st.entries.length) });
+          k += st.entries.length;
+        }
+        summary.files.push({ name: part.name, error: null, rows: keys.length });
+      } catch (e) {
+        log.error('import: parse failed', { file: part.name, error: String(e) });
+        summary.files.push({ name: part.name, error: e instanceof CamtError ? e.code : 'malformed', rows: 0 });
       }
-    } catch (e) {
-      return fail('malformed', String(e));
     }
   }
+  if (!parsed.length) {
+    const code = summary.files.find((f) => f.error)?.error ?? 'malformed';
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: summary.files.map((f) => `${f.name}: ${f.error}`).join('; ').slice(0, 200) }).catch(() => undefined);
+    onProgress({ stage: 'error', code, summary });
+    return;
+  }
 
-  onProgress({ stage: 'categorising', newCount, dupCount, accounts: ibans.size });
+  // 2. Accounts: the closing balance of each account's latest statement.
+  const accountIds = new Map<string, number>();
+  const latest = new Map<string, ParsedStatement>();
+  for (const { st } of parsed) {
+    const prev = latest.get(st.iban);
+    if (!prev || (st.closingBalanceDate ?? '') >= (prev.closingBalanceDate ?? '')) latest.set(st.iban, st);
+  }
+  for (const st of latest.values()) {
+    accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: st.closingBalanceDate }));
+  }
+
+  // 3. Rows, oldest first, so ids follow the calendar whatever order the files were picked in.
+  const now = getClock()().toISOString();
+  const rows: NewTransaction[] = parsed.flatMap(({ st, keys }) => st.entries.map((e, i) => ({
+    accountId: accountIds.get(st.iban)!,
+    bookingDate: e.bookingDate,
+    valueDate: e.valueDate,
+    amountCents: e.amountCents,
+    currency: e.currency,
+    counterpartyName: e.counterpartyName,
+    counterpartyIban: e.counterpartyIban,
+    descriptionRaw: e.descriptionRaw,
+    merchantKey: '', // set by postProcessNew from the normaliser
+    source: 'camt' as const,
+    externalRef: e.externalRef,
+    dedupeHash: keys[i],
+    needsReview: e.needsReview ? 1 : 0,
+    createdAt: now,
+  })));
+  const bankHashes = parsed.flatMap(({ st }) => st.entries.map(dedupeHash));
+  const rowCamt = parsed.flatMap(({ st }) => st.entries.map(() => st.namespace.startsWith('camt')));
+  const ids: number[] = [];
   try {
-    // The new rows, plus any an earlier run left unfinished (a later file failed, or the LLM was unreachable).
+    await rekeyLegacyRows(db);
+    // A row a bank sync (Bank connect) already brought in carries that sync's hash, not a statement key.
+    const synced = await existingHashes(db, bankHashes);
+    // The same row in two files of this import: the CAMT.053 one, which names the counterparty more fully (ABN AMRO's
+    // MT940 cuts the text off, IBAN and all).
+    const best = new Map<string, NewTransaction>();
+    rows.forEach((r, i) => {
+      if (synced.has(bankHashes[i])) return;
+      const had = best.get(r.dedupeHash);
+      if (!had || (rowCamt[i] && !had.counterpartyIban && r.counterpartyIban)) best.set(r.dedupeHash, r);
+    });
+    // Settings → Backup → Keep history: rows older than the window are not brought in (the sync removes rows as they age).
+    const cutoff = historyCutoff((await getSetting<KeepHistory>(db, KEEP_HISTORY)) ?? 'all', getClock()());
+    const fresh = [...best.values()].filter((t) => !cutoff || t.bookingDate >= cutoff).sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
+    const r = await insertTransactions(db, fresh);
+    ids.push(...r.inserted);
+    // A row an earlier import brought in without its counterparty (an MT940) gets it from this file, and is sorted again.
+    ids.push(...(await fillCounterparties(db, fresh)));
+    summary.newCount = r.inserted.length;
+    summary.dupCount = fresh.length - r.inserted.length + (rows.length - best.size);
+  } catch (e) {
+    log.error('import failed', { code: 'malformed', detail: String(e) });
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: `malformed: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
+    onProgress({ stage: 'error', code: 'malformed', summary });
+    return;
+  }
+  // The summary per account: what the files hold (new and already known rows alike), once per statement key.
+  const seen = new Set<string>();
+  const byIban = new Map<string, ImportSummary['accounts'][number]>();
+  for (const { st, keys } of parsed) {
+    st.entries.forEach((e, i) => {
+      if (seen.has(keys[i])) return;
+      seen.add(keys[i]);
+      const a = byIban.get(st.iban) ?? { iban: st.iban, from: e.bookingDate, to: e.bookingDate, rows: 0, inCents: 0, outCents: 0 };
+      a.rows++;
+      if (e.bookingDate < a.from) a.from = e.bookingDate;
+      if (e.bookingDate > a.to) a.to = e.bookingDate;
+      if (e.amountCents >= 0) a.inCents += e.amountCents;
+      else a.outCents -= e.amountCents;
+      byIban.set(st.iban, a);
+    });
+  }
+  summary.accounts = [...byIban.values()].sort((a, b) => a.iban.localeCompare(b.iban));
+
+  onProgress({ stage: 'categorising', summary });
+  const { newCount, dupCount } = summary;
+  try {
+    // The new rows, plus any an earlier run left unfinished (the LLM was unreachable, the app was closed).
     const pp = await postProcessNew(db, [...new Set([...ids, ...(await listUnfinished(db))])], { fetchImpl: opts.fetchImpl });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount });
-    onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: pp.candidates, skippedLlm: pp.skippedLlm });
+    onProgress({ stage: 'done', summary, ...(await categorisedOf(db, ids)), fixedFound: pp.candidates, skippedLlm: pp.skippedLlm });
   } catch (e) {
     // The rows are in; only categorisation failed. The import succeeded: its counts stand, and the rows stay
     // uncategorised until the next import or sync finishes them (listUnfinished).
     log.warn('import: categorising failed', { error: String(e) });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: true, newCount, dupCount, error: `categorise: ${String(e)}`.slice(0, 200) }).catch(() => undefined);
-    onProgress({ stage: 'done', newCount, dupCount, accounts: ibans.size, fixedFound: 0, skippedLlm: 'error' });
+    onProgress({ stage: 'done', summary, categorised: 0, toReview: 0, fixedFound: 0, skippedLlm: 'error' });
   }
+  // Winkels: one store per shop right away ("AH" and "Albert Heijn"), names and categories, not only on the next sync.
+  // Bounded per run (storeAi.ts); without a classifier key it sends nothing. Never an error for the import.
+  if (newCount) await refineStores(db, getClock()(), { fetch: opts.fetchImpl }).catch((e) => log.warn('import: stores failed', String(e)));
   // Performance A: the planner's statistics after a big insert (a five-year import is ~20 000 rows).
   if (newCount) await optimizeDb(db);
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
   await maybeBackup(db, getClock()());
+}
+
+// Existing rows (same statement key) without a counterparty IBAN, where the new file has one: the IBAN and name are
+// filled in and the row opens again for the normaliser and the classifier (listUnfinished's empty key). Never a row
+// the owner filed, or one a fixed cost, an income, a receipt or a purchase holds. Returns the ids reopened.
+async function fillCounterparties(db: Db, rows: NewTransaction[]): Promise<number[]> {
+  const withIban = new Map(rows.filter((r) => r.counterpartyIban).map((r) => [r.dedupeHash, r]));
+  const out: number[] = [];
+  const keys = [...withIban.keys()];
+  for (let i = 0; i < keys.length; i += 500) {
+    const open = await db.select({ id: transactions.id, h: transactions.dedupeHash }).from(transactions).where(and(
+      inArray(transactions.dedupeHash, keys.slice(i, i + 500)), isNull(transactions.counterpartyIban), isNull(transactions.commitmentId), isNull(transactions.incomeSourceId),
+      isNull(transactions.receiptId), or(isNull(transactions.categorySource), inArray(transactions.categorySource, ['rule', 'llm'])),
+      sql`${transactions.id} not in (select transaction_id from purchases where transaction_id is not null)`,
+    ));
+    for (const o of open) {
+      const r = withIban.get(o.h)!;
+      await db.update(transactions).set({ counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, merchantKey: '', categoryId: null, subcategoryId: null, categorySource: null, promptVersion: null, needsReview: 0 }).where(eq(transactions.id, o.id));
+      out.push(o.id);
+    }
+  }
+  return out;
+}
+
+async function existingHashes(db: Db, hashes: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < hashes.length; i += 500) {
+    for (const r of await db.select({ h: transactions.dedupeHash }).from(transactions).where(inArray(transactions.dedupeHash, hashes.slice(i, i + 500)))) out.add(r.h);
+  }
+  return out;
+}
+
+// Of the new rows: how many have a category, and how many of those wait for the owner's look (the "?" chip).
+async function categorisedOf(db: Db, ids: number[]): Promise<{ categorised: number; toReview: number }> {
+  let categorised = 0;
+  let toReview = 0;
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    const rows = await db.select({ review: transactions.needsReview }).from(transactions).where(and(inArray(transactions.id, chunk), isNotNull(transactions.categoryId)));
+    categorised += rows.length;
+    toReview += rows.filter((r) => r.review === 1).length;
+  }
+  return { categorised, toReview };
 }

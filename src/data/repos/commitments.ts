@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import { toIso } from '@/lib/dateMath';
 import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
@@ -162,23 +162,14 @@ export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: stri
 }
 
 /**
- * Commitments detected with high confidence but not yet confirmed by the owner — the "te bevestigen" badge
+ * Commitments the detector proposed and the owner has not confirmed yet — the "te bevestigen" badge
  * on Today (not in the brief's Interfaces block; `listCommitments` deliberately omits `confirmed`/detected
  * fields, so this is a small additional query rather than widening that shape).
  */
 export async function countCommitmentsToConfirm(db: Db): Promise<number> {
-  const rows = await db
-    .select({ detectedJson: commitments.detectedJson })
-    .from(commitments)
-    .where(and(eq(commitments.confirmed, 0), eq(commitments.active, 1)));
-  return rows.filter((r) => {
-    if (!r.detectedJson) return false;
-    try {
-      return (JSON.parse(r.detectedJson) as { sure?: boolean }).sure === true;
-    } catch {
-      return false;
-    }
-  }).length;
+  // Every candidate waiting in Plan → To confirm, sure or not (Oct 2026, owner: the chip counts what the list shows).
+  const [row] = await db.select({ n: count() }).from(commitments).where(and(eq(commitments.confirmed, 0), eq(commitments.active, 1)));
+  return row.n;
 }
 
 // PlanWhatIf's two toggles (task-5-fix1.md ruling R5) — see src/data/demo/whatIf.ts.

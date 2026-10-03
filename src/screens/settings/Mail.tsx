@@ -6,9 +6,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
 import { Button } from '@/components/Button';
-import { SenderRow } from '@/components/SenderRow';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -138,19 +136,12 @@ export function Mail() {
           )}
         </List>
 
-        <SectionHeader title={t('senders', lang)} meta={mail.activeMeta} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-          <Chip variant="filter" pressed label={mail.chips.active} />
-          <Chip variant="filter" label={mail.chips.proposed} onPress={() => router.push('/plan/confirm?filter=mail')} />
-          <Chip variant="filter" label={mail.chips.blocked} />
+        {/* Oct 2026 (owner): set-up only here; the senders (what was read from mail) are in Inbox → E-mail. */}
+        <View style={{ marginTop: 16 }}>
+          <List card>
+            <ListRow title={t('senders', lang)} value={mail.activeMeta} chevron onPress={() => router.push('/inbox?tab=mail')} />
+          </List>
         </View>
-        <List card>
-          {mail.senders.map((s) => (
-            <SenderRow key={s.name} name={s.name} initials={s.initials} categoryKey={s.categoryKey} sub={s.sub} status="active" />
-          ))}
-          {/* "… N meer" under the shown senders; with no sender at all, "Nog niets". */}
-          {mail.more ? <MetaRow text={mail.more} /> : mail.senders.length === 0 ? <MetaRow text={t('nothing-yet', lang)} /> : null}
-        </List>
 
         <SectionHeader title={t('privacy', lang)} />
         <Card style={{ paddingVertical: 12 }}>

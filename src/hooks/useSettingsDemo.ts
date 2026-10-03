@@ -33,6 +33,7 @@ import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
 import type { BackupEntry } from '@/services/backup/BackupService';
+import type { KeepHistory } from '@/services/history';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -43,7 +44,7 @@ const brand = () => color[theme()].brand;
 // Hub (prototype/parts/4-insights-settings.html:132-151, Screen/Settings)
 // ---------------------------------------------------------------------------------------------
 export type HubKey =
-  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'telegram'
+  | 'server' | 'banks' | 'receipts' | 'mail' | 'ai' | 'import' | 'backup' | 'reset' | 'telegram'
   | 'notifications' | 'language' | 'diagnostics' | 'about';
 
 export interface HubRow {
@@ -63,6 +64,7 @@ const HUB_ROUTES: Record<HubKey, string> = {
   ai: '/settings/ai',
   import: '/settings/import',
   backup: '/settings/backup',
+  reset: '/settings/reset',
   telegram: '/settings/telegram',
   notifications: '/settings/notifications',
   language: '/settings/language',
@@ -97,6 +99,8 @@ const HUB_DEFS: {
   { key: 'ai', label: (l) => tr('AI', l), icon: 'zap', tileColor: () => categoryColor('kleding'), value: (l) => tr('DeepSeek', l) },
   { key: 'import', label: (l) => t('import', l), icon: 'upload', tileColor: () => categoryColor('wonen'), value: (l) => tr('CAMT', l) },
   { key: 'backup', label: (l) => t('backup', l), icon: 'shield', tileColor: () => categoryColor('inkomen'), value: (l) => t('last-today-14-02', l) },
+  // Reset data (Oct 2026): start over per area or all at once.
+  { key: 'reset', label: (l) => t('reset-data', l), icon: 'trash', tileColor: () => categoryColor('overig'), value: () => '' },
   { key: 'telegram', label: (l) => tr('Telegram', l), icon: 'send', tileColor: () => categoryColor('vervoer'), value: (l) => tr('@kompas_mo_bot', l), demoOnly: true },
   { key: 'notifications', label: (l) => t('notifications', l), icon: 'bell', tileColor: () => categoryColor('potjes'), value: (l) => t('quiet-22-00-07-00', l) },
   { key: 'language', label: (l) => t('language-theme', l), icon: 'globe', tileColor: () => categoryColor('vervoer'), value: (l) => t('english-light', l) },
@@ -425,13 +429,17 @@ export interface MailModel {
   chips: { active: string; proposed: string; blocked: string };
   senders: { name: string; initials: string; categoryKey: string; sub: string }[];
   more: string | null;
+  // Inbox → E-mail → Blocked (Oct 2026): every blocked sender.
+  blocked: { name: string; initials: string; categoryKey: string; sub: string }[];
 }
 export interface MailData { mailboxes: MailModel['mailboxes']; senders: MailSenderRaw[]; proposed: number }
 // The list shows the first five active senders and folds the rest into "… N meer" (the prototype's split).
 const MAIL_SHOWN = 5;
 export function mailModel(lang: Lang, data: MailData): MailModel {
   const active = data.senders.filter((s) => s.status === 'active');
-  const blocked = data.senders.filter((s) => s.status === 'blocked').length;
+  const blockedRows = data.senders.filter((s) => s.status === 'blocked');
+  const blocked = blockedRows.length;
+  const row = (s: MailSenderRaw) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' });
   const shown = active.slice(0, MAIL_SHOWN);
   const more = active.length - shown.length;
   return {
@@ -442,8 +450,9 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
       proposed: tabBadge('Proposed', data.proposed, lang),
       blocked: tabBadge('Blocked', blocked, lang),
     },
-    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' })),
+    senders: shown.map(row),
     more: more > 0 ? moreItems(more, lang) : null,
+    blocked: blockedRows.map(row),
   };
 }
 // Demo: the prototype's mailbox and sender rows. A real database has no mailbox or sender store until
@@ -505,6 +514,8 @@ export interface BackupModel {
   history: { label: string; size: string }[];
   // Dutch-source label of the backup Restore would use ("gisteren 14:00"), for restoreBody().
   restoreFrom: string | null;
+  // Keep history (Oct 2026): the window of transactions, receipts and purchases kept on the phone.
+  keep: KeepHistory;
 }
 export function backupModel(lang: Lang): BackupModel {
   return {
@@ -518,6 +529,7 @@ export function backupModel(lang: Lang): BackupModel {
       { label: tr('11 Sep', lang), size: mb(4_100_000, lang) },
     ],
     restoreFrom: 'yesterday 14:00',
+    keep: 'all',
   };
 }
 // Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
@@ -542,6 +554,7 @@ export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, b
     includeReceipts: includeImages,
     history,
     restoreFrom: lastAt ? backupLabel(lastAt, now, 'en') : null,
+    keep: snap.backup.keep,
   };
 }
 export function useBackup(backups?: BackupEntry[]): BackupModel | undefined {

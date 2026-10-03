@@ -47,7 +47,7 @@ function tx(): TxDetailModel {
     categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -6742,
     income: false, dateLabel: 'yesterday', hasReceipt: true, receiptId: 2, needsReview: false, pending: false,
     mail: false, refunded: false, klarnaPlan: null, accountShort: null,
-    accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234',
+    accountRoleLabel: 'Current account', accountIbanMasked: 'NL•• •••• 1234', method: null,
     counterpartyName: null, counterpartyIban: null, valueDate: null, descriptionRaw: 'x',
     klarnaInstalments: null, klarnaPerInstalmentCents: null, klarnaNextDate: null,
   };

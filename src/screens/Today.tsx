@@ -158,7 +158,8 @@ export function Today() {
         <Banner key={i} onSky title={b.title} sub={b.sub} tone={b.tone === 'info' ? 'brand' : b.tone} actions={bannerActions(b)} />
       ))}
 
-      <View testID="hero-slot" onLayout={(e) => setHeroBottom(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
+      {/* prototype/parts/1-head.html `.banner + .hero.flat{margin-top:16px}`: a gap under the banners. */}
+      <View testID="hero-slot" style={model.banners.length ? { marginTop: 16 } : undefined} onLayout={(e) => setHeroBottom(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
         {checklist ? <SetupHero model={checklist} /> : <HeroNumber
           flat
           safeCents={model.hero && !isSetup && !isNoPayday ? model.hero.safeCents : null}

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { listContracts, type ContractRow } from '@/data/repos/contracts';
+import { listContracts, listContractSuggestions, type ContractRow, type ContractSuggestion } from '@/data/repos/contracts';
 import { listAlertsOfKinds } from '@/data/repos/alerts';
 import { t, trStored } from '@/i18n';
 import { labelIdOf } from '@/i18n/keyIds';
-import { contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonthNote } from '@/i18n/compose';
+import { addContractFor, contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonth, perMonthNote } from '@/i18n/compose';
 import { contractStatus, healthInsuranceEnd, switchWindow } from '@/engine/contracts';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -29,9 +29,18 @@ export interface ContractModel {
   edit?: ContractEditRow;
 }
 
+// Plan → Contracts → Suggested: a fixed cost that looks like a contract; Add opens Sheet/ContractEdit with `prefill`.
+export interface SuggestionModel {
+  key: string; // the payee's merchant key ("Not a contract" hides it by this)
+  question: string;
+  meta: string;
+  prefill: { kind: string; provider: string; commitmentId: number | null };
+}
+
 export interface ContractsModel {
   meta: string;
   contracts: ContractModel[];
+  suggestions: SuggestionModel[];
 }
 
 export interface ContractsInput {
@@ -40,6 +49,7 @@ export interface ContractsInput {
   demo: boolean;
   contracts: ContractRow[];
   alerts: { kind: string; payloadJson: string }[];
+  suggestions?: ContractSuggestion[];
 }
 
 /**
@@ -59,8 +69,23 @@ export function contractIdFromAlerts(alerts: ContractsInput['alerts']): number |
 export function buildContracts(i: ContractsInput): ContractsModel {
   const contracts = i.demo ? i.contracts.map((c) => demoContract(c, i)) : i.contracts.map((c) => realContract(c, i));
   const endingCount = contracts.filter((c) => c.endingChip).length;
-  return { meta: contractsSummary(contracts.length, endingCount, i.lang), contracts };
+  // The demo shows the prototype's two (fictional) suggestions.
+  const suggestions = i.demo ? DEMO_SUGGESTIONS : i.suggestions ?? [];
+  return {
+    meta: contractsSummary(contracts.length, endingCount, i.lang),
+    contracts,
+    suggestions: suggestions.map((s) => ({
+      key: s.merchantKey,
+      question: addContractFor(s.provider, i.lang),
+      meta: `${t(labelIdOf(s.kind), i.lang)} · ${perMonth(formatCents(s.amountCents, { lang: i.lang, whole: true }), i.lang)}`,
+      prefill: { kind: s.kind, provider: s.provider, commitmentId: i.demo ? null : s.commitmentId },
+    })),
+  };
 }
+const DEMO_SUGGESTIONS: ContractSuggestion[] = [
+  { commitmentId: 0, merchantKey: 'demo-unive', kind: 'verzekering', provider: 'Univé', amountCents: 2300 },
+  { commitmentId: 0, merchantKey: 'demo-lebara', kind: 'telefoon', provider: 'Lebara', amountCents: 1200 },
+];
 
 function demoContract(c: ContractRow, i: ContractsInput): ContractModel {
   const endingContractId = contractIdFromAlerts(i.alerts);
@@ -113,8 +138,8 @@ export function useContracts() {
     queryFn: async (): Promise<ContractsModel> => {
       const db = getDb();
       // Performance A: the contract alerts only (it read every alert there is).
-      const [contracts, alerts] = await Promise.all([listContracts(db), listAlertsOfKinds(db, ['contract_ending'])]);
-      return buildContracts({ now, lang, demo, contracts, alerts });
+      const [contracts, alerts, suggestions] = await Promise.all([listContracts(db), listAlertsOfKinds(db, ['contract_ending']), demo ? [] : listContractSuggestions(db)]);
+      return buildContracts({ now, lang, demo, contracts, alerts, suggestions });
     },
   });
 }

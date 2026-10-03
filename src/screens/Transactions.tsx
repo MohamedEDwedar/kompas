@@ -12,6 +12,11 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { PeriodBar } from '@/components/PeriodBar';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { useCategories } from '@/hooks/useCategories';
+import { useOverlay } from '@/state/overlay';
+import { useClock } from '@/lib/clock';
+import { periodRange, type TxPeriod } from '@/engine/cycle';
+import { periodOptions } from '@/components/sheets/TxFilter';
 import { useAccountList } from '@/hooks/useAccounts';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useToday } from '@/hooks/useToday';
@@ -64,12 +69,16 @@ export function Transactions() {
   const lang = useSession((s) => s.lang);
   const state = useSession((s) => s.state);
   const { space } = useTheme();
-  // Phase 5: outside demo, with more than one account, the Rekening chip steps through them (then all).
-  const demo = useSession((s) => s.demo);
-  const { data: accountList } = useAccountList();
-  const accounts = !demo && (accountList?.length ?? 0) > 1 ? accountList! : [];
-  const [accountIdx, setAccountIdx] = useState(-1);
-  const account = accountIdx >= 0 ? accounts[accountIdx] : undefined;
+  // The filter chips (Oct 2026): Period, Category and Account each open Sheet/TxFilter; a chip with a choice shows it.
+  const now = useClock();
+  const openSheet = useOverlay((s) => s.openSheet);
+  const { data: accounts } = useAccountList();
+  const { data: categories } = useCategories();
+  const [txPeriod, setTxPeriod] = useState<TxPeriod>('all');
+  const [categoryId, setCategoryId] = useState<number | undefined>();
+  const [accountId, setAccountId] = useState<number | undefined>();
+  const account = accounts?.find((a) => a.id === accountId);
+  const category = categories?.find((c) => c.id === categoryId);
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const { review } = useLocalSearchParams<{ review?: string }>();
@@ -77,11 +86,27 @@ export function Transactions() {
   // The tab stays mounted, so a later push of /transactions?review=1 must switch the filter on too.
   useEffect(() => { if (review === '1') setReviewOnly(true); }, [review]);
 
-  // The review filter, the account and the search all run in SQL (useTransactions pages them).
-  const filters = useMemo(() => ({ ...(account && { accountId: account.id }), ...(reviewOnly && { needsReview: true }), ...(search && { search }) }), [account, reviewOnly, search]);
-  const { data: rows, any, reviewCount, hasNextPage, fetchNextPage } = useTransactions(filters);
   // PeriodBar (kompas-ui-spec.md §4): the cycle's day bars and budget spend, from the Today model.
   const { data: today } = useToday();
+  const payday = today?.payday ?? null;
+  const range = useMemo(() => periodRange(txPeriod, payday, now), [txPeriod, payday, now]);
+  // Every filter and the search run in SQL (useTransactions pages them).
+  const filters = useMemo(() => ({ ...(accountId !== undefined && { accountId }), ...(categoryId !== undefined && { categoryId }), ...(range ?? {}), ...(reviewOnly && { needsReview: true }), ...(search && { search }) }), [accountId, categoryId, range, reviewOnly, search]);
+  const { data: rows, any, reviewCount, hasNextPage, fetchNextPage } = useTransactions(filters);
+  const periods = periodOptions(payday, now, lang);
+  const pickPeriod = () => openSheet('tx-filter', { title: t('period', lang), options: periods, selected: txPeriod, onPick: (k: string) => setTxPeriod(k as TxPeriod) });
+  const pickCategory = () => openSheet('tx-filter', {
+    title: t('category', lang),
+    options: [{ key: 'all', label: t('all-categories', lang) }, ...(categories ?? []).map((c) => ({ key: String(c.id), label: trStored(c.label, lang) }))],
+    selected: categoryId === undefined ? 'all' : String(categoryId),
+    onPick: (k: string) => setCategoryId(k === 'all' ? undefined : Number(k)),
+  });
+  const pickAccount = () => openSheet('tx-filter', {
+    title: t('account', lang),
+    options: [{ key: 'all', label: t('all-accounts', lang) }, ...(accounts ?? []).map((a) => ({ key: String(a.id), label: a.name, sub: a.ibanMasked ?? undefined }))],
+    selected: accountId === undefined ? 'all' : String(accountId),
+    onPick: (k: string) => setAccountId(k === 'all' ? undefined : Number(k)),
+  });
   const period = today?.cycle && today.daily ? { cycle: today.cycle, daily: today.daily } : null;
 
   const sections = useMemo<DaySection[]>(() => groupByDay(rows ?? []).map((g, i) => ({ key: `${i}:${g.label}`, label: g.label, subtotalCents: g.subtotalCents, first: i === 0, data: g.rows })), [rows]);
@@ -112,15 +137,9 @@ export function Transactions() {
           // day-head (and the whole list below it) sits 4px too high.
           contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 4, gap: 8 }}
         >
-          <Chip variant="filter" iconEnd="chev-d" label={t('this-period', lang)} />
-          <Chip variant="filter" iconEnd="chev-d" label={t('category', lang)} />
-          <Chip
-            variant="filter"
-            iconEnd="chev-d"
-            pressed={!!account}
-            label={account ? account.short : t('account', lang)}
-            onPress={accounts.length ? () => setAccountIdx((i) => (i + 1 < accounts.length ? i + 1 : -1)) : undefined}
-          />
+          <Chip variant="filter" iconEnd="chev-d" pressed={txPeriod !== 'all'} label={txPeriod !== 'all' ? periods.find((p) => p.key === txPeriod)!.label : t('period', lang)} onPress={pickPeriod} />
+          <Chip variant="filter" iconEnd="chev-d" pressed={!!category} label={category ? trStored(category.label, lang) : t('category', lang)} onPress={pickCategory} />
+          <Chip variant="filter" iconEnd="chev-d" pressed={!!account} label={account ? account.short : t('account', lang)} onPress={pickAccount} />
           <Chip variant="filter" pressed={reviewOnly} label={tabBadge('To check', reviewCount, lang)} onPress={() => setReviewOnly((v) => !v)} />
         </ScrollView>
       )}
@@ -132,7 +151,11 @@ export function Transactions() {
           screen
         />
       ) : rows === undefined || (sections.length === 0 && hasNextPage) ? null : sections.length === 0 ? (
-        <EmptyState icon="search" text={nothingFoundFor(search, lang)} action={{ label: t('clear-search', lang), onPress: () => setQuery('') }} />
+        search ? (
+          <EmptyState icon="search" text={nothingFoundFor(search, lang)} action={{ label: t('clear-search', lang), onPress: () => setQuery('') }} />
+        ) : (
+          <EmptyState icon="search" text={t('no-transactions-match-these-filters', lang)} action={{ label: t('clear-filters', lang), onPress: () => { setTxPeriod('all'); setCategoryId(undefined); setAccountId(undefined); setReviewOnly(false); } }} />
+        )
       ) : period ? (
         <PeriodBar
           valuesCents={period.daily.valuesCents}

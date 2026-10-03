@@ -1,8 +1,11 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, like } from 'drizzle-orm';
 import type { ContractKind } from '@/engine/contracts';
 import type { Db } from '../db';
 import { dropPendingAlerts } from './alerts';
-import { commitments, contracts } from '../schema';
+import { commitments, contracts, settings } from '../schema';
+import { setSetting } from './settings';
+import { band } from '@/integrations/classifier';
+import { RECURRING_TASK, type ContractGuess } from '@/services/recurring/recurringQuestions';
 
 export interface ContractRow {
   id: number;
@@ -56,4 +59,35 @@ export async function upsertContract(db: Db, c: ContractInput, now: Date = new D
 export async function deactivateContract(db: Db, id: number, now: Date = new Date()): Promise<void> {
   await db.update(contracts).set({ active: 0 }).where(eq(contracts.id, id));
   await dropPendingAlerts(db, `contract_expiring:${id}:`, now);
+}
+
+// Plan → Contracts → Suggested (Oct 2026): a fixed cost Jev reads, at its act band, as a contract to manage (the
+// recurring kind fan-out's `contract` answer, kept in detected_json), with no active contract linked yet and not
+// marked "Not a contract".
+const CONTRACT_OF: Partial<Record<ContractGuess, ContractKind>> = { energy: 'energie', health_insurance: 'zorg', phone: 'telefoon', internet: 'internet', other_insurance: 'verzekering', other_contract: 'anders' };
+const NOT_CONTRACT = 'contracts.notContract.';
+const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+/** `amountCents`: per month (a yearly premium divided by 12). */
+export interface ContractSuggestion { commitmentId: number; merchantKey: string; kind: ContractKind; provider: string; amountCents: number }
+
+export async function listContractSuggestions(db: Db): Promise<ContractSuggestion[]> {
+  const fixed = await db
+    .select({ id: commitments.id, merchantKey: commitments.merchantKey, label: commitments.label, amountCents: commitments.amountCents, cadence: commitments.cadence, detectedJson: commitments.detectedJson })
+    .from(commitments)
+    .where(and(eq(commitments.active, 1), isNotNull(commitments.merchantKey), isNotNull(commitments.detectedJson)))
+    .orderBy(asc(commitments.id));
+  const linked = new Set((await db.select({ id: contracts.commitmentId }).from(contracts).where(eq(contracts.active, 1))).map((r) => r.id));
+  const hidden = new Set((await db.select({ key: settings.key }).from(settings).where(like(settings.key, `${NOT_CONTRACT}%`))).map((r) => r.key.slice(NOT_CONTRACT.length)));
+  return fixed.flatMap((c) => {
+    if (linked.has(c.id) || hidden.has(c.merchantKey!)) return [];
+    const d = JSON.parse(c.detectedJson!) as { contract?: ContractGuess | null; contractConfidence?: number | null };
+    const kind = d.contract ? CONTRACT_OF[d.contract] : undefined;
+    if (!kind || d.contractConfidence == null || band(RECURRING_TASK, d.contractConfidence) !== 'act') return [];
+    return [{ commitmentId: c.id, merchantKey: c.merchantKey!, kind, provider: c.label, amountCents: Math.round(Math.abs(c.amountCents) / PER_MONTH[c.cadence]) }];
+  });
+}
+
+/** "Not a contract": the suggestion never comes back for this payee. */
+export async function dismissContractSuggestion(db: Db, merchantKey: string): Promise<void> {
+  await setSetting(db, NOT_CONTRACT + merchantKey, true);
 }

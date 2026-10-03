@@ -121,10 +121,10 @@ test('listCommitments returns all 14 fixture rows with their category key', asyn
   expect(rows.find((r) => r.label === 'Huur')?.categoryKey).toBe('wonen');
 });
 
-test('countCommitmentsToConfirm counts the 3 high-confidence unconfirmed candidates', async () => {
+test('countCommitmentsToConfirm counts every unconfirmed candidate, sure or not (5 in the demo seed)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  expect(await countCommitmentsToConfirm(db)).toBe(3);
+  expect(await countCommitmentsToConfirm(db)).toBe(5);
 });
 
 test('countReceiptsToConfirm counts the 2 receipts not yet confirmed', async () => {
@@ -380,7 +380,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   await seedDemo(db, null);
 
   // Repos (task-5-fix2.md ruling W4).
-  expect(await getHubCounts(db, false)).toEqual({ fixed: 3, income: 0, senders: 0 }); // no income source's detectedJson carries "sure":true in this fixture
+  expect(await getHubCounts(db, false)).toEqual({ fixed: 5, income: 2, senders: 0 }); // every unconfirmed candidate in the fixture, sure or not
   // Phase 2: the real queue is the fixture's unconfirmed, active rows (was [] before detection existed).
   expect((await listCandidates(db, false)).map((c) => [c.kind, c.name, c.sure])).toEqual([
     ['commitment', 'Odido', true], ['commitment', 'Gemeente', false], ['commitment', 'Sportschool', true], ['commitment', 'Disney+', true],
@@ -389,7 +389,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   // Phase 4: real purchases live in liability_purchases (and bank instalments in liability_payments); the demo
   // seed has neither, so the real path lists nothing — an uncategorised manual row is no longer a purchase.
   expect(await listLiabilityPurchases(db, false)).toEqual([]);
-  expect(await countIncomeSourcesToConfirm(db)).toBe(0);
+  expect(await countIncomeSourcesToConfirm(db)).toBe(2); // Vakantiegeld and 13e maand, as listed above
 
   // getCommitmentPaidThisCycle (fix #6): Energie · Eneco (id 2) paid 1 Sep, inside the cycle -> paid.
   // Huur (id 1) paid 23 Aug, one day before the cycle starts -> null, which buildFixedDetail composes as

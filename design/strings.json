@@ -1,8 +1,8 @@
 {
-  "generated": "2026-09-28T16:49:48.188Z",
+  "generated": "2026-10-03T17:37:57.995Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1176,
+  "count": 1271,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -586,10 +586,10 @@
       "nl": "gisteren 14:00",
       "ar": "أمس 14:00"
     },
-    "yesterday-current-account-nl-1234": {
-      "en": "yesterday · Current account NL•• •••• 1234",
-      "nl": "gisteren · Betaalrekening NL•• •••• 1234",
-      "ar": "أمس · الحساب الجاري NL•• •••• 1234"
+    "yesterday-debit-card-current-account-nl-1234": {
+      "en": "yesterday · Debit card · Current account NL•• •••• 1234",
+      "nl": "gisteren · Betaalpas · Betaalrekening NL•• •••• 1234",
+      "ar": "أمس · بطاقة الخصم · الحساب الجاري NL•• •••• 1234"
     },
     "yesterday-groceries": {
       "en": "yesterday · Groceries",
@@ -2871,10 +2871,10 @@
       "nl": "24 aug – 23 sep tegenover de vorige periode",
       "ar": "24 أغسطس – 23 سبتمبر مقابل الفترة السابقة"
     },
-    "24-aug-current-account-nl-1234": {
-      "en": "24 Aug · Current account NL•• •••• 1234",
-      "nl": "24 aug · Betaalrekening NL•• •••• 1234",
-      "ar": "24 أغسطس · الحساب الجاري NL•• •••• 1234"
+    "24-aug-transfer-current-account-nl-1234": {
+      "en": "24 Aug · Transfer · Current account NL•• •••• 1234",
+      "nl": "24 aug · Overboeking · Betaalrekening NL•• •••• 1234",
+      "ar": "24 أغسطس · التحويل · الحساب الجاري NL•• •••• 1234"
     },
     "26-aug-lidl-plus": {
       "en": "26 Aug · Lidl Plus",
@@ -5811,6 +5811,481 @@
       "nl": "Afzenders vinden",
       "ar": "العثور على المرسلين"
     },
+    "import-bank-statement": {
+      "en": "Import bank statement",
+      "nl": "Bankafschrift importeren",
+      "ar": "استيراد كشف حساب بنكي"
+    },
+    "kompas-reads-your-transactions-from-a-statement-": {
+      "en": "Kompas reads your transactions from a statement file you download from your bank, then sorts them into shops, income and fixed costs.",
+      "nl": "Kompas leest je transacties uit een afschriftbestand dat je bij je bank downloadt, en deelt ze in naar winkels, inkomen en vaste lasten.",
+      "ar": "يقرأ كومباس معاملاتك من ملف كشف الحساب الذي تنزّله من بنكك، ثم يرتّبها حسب المتاجر والدخل والتكاليف الثابتة."
+    },
+    "import-at-least-3-months": {
+      "en": "Import at least 3 months",
+      "nl": "Importeer minstens 3 maanden",
+      "ar": "استورد 3 أشهر على الأقل"
+    },
+    "with-3-months-or-more-kompas-can-tell-your-incom": {
+      "en": "With 3 months or more, Kompas can tell your income and fixed costs from one-off spending. A full year also finds yearly costs.",
+      "nl": "Met 3 maanden of meer onderscheidt Kompas je inkomen en vaste lasten van eenmalige uitgaven. Een heel jaar vindt ook jaarlijkse kosten.",
+      "ar": "مع 3 أشهر أو أكثر يميّز كومباس دخلك وتكاليفك الثابتة عن المصاريف العرضية. وسنة كاملة تكشف التكاليف السنوية أيضًا."
+    },
+    "your-bank": {
+      "en": "Your bank",
+      "nl": "Je bank",
+      "ar": "بنكك"
+    },
+    "other-bank": {
+      "en": "Other bank",
+      "nl": "Andere bank",
+      "ar": "بنك آخر"
+    },
+    "how-to-download": {
+      "en": "How to download",
+      "nl": "Zo download je het",
+      "ar": "طريقة التنزيل"
+    },
+    "on-a-computer-log-in-to-abn-amro-internet-bankin": {
+      "en": "On a computer, log in to ABN AMRO Internet Banking.",
+      "nl": "Log op een computer in bij ABN AMRO Internet Bankieren.",
+      "ar": "سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨ABN AMRO⁩."
+    },
+    "go-to-self-service-download-transactions": {
+      "en": "Go to Self-service › Download transactions.",
+      "nl": "Ga naar Zelf regelen › Af- en bijschrijvingen downloaden.",
+      "ar": "انتقل إلى الخدمة الذاتية › تنزيل المعاملات."
+    },
+    "choose-the-account-a-period-of-at-least-3-months": {
+      "en": "Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.",
+      "nl": "Kies de rekening, een periode van minstens 3 maanden en het formaat CAMT.053 of MT940.",
+      "ar": "اختر الحساب وفترة 3 أشهر على الأقل والصيغة ⁨CAMT.053⁩ أو ⁨MT940⁩."
+    },
+    "on-a-computer-log-in-to-mijn-ing": {
+      "en": "On a computer, log in to Mijn ING.",
+      "nl": "Log op een computer in bij Mijn ING.",
+      "ar": "سجّل الدخول على حاسوب إلى ⁨Mijn ING⁩."
+    },
+    "open-the-account-and-choose-download-transaction": {
+      "en": "Open the account and choose Download transactions.",
+      "nl": "Open de rekening en kies Af- en bijschrijvingen downloaden.",
+      "ar": "افتح الحساب واختر تنزيل المعاملات."
+    },
+    "choose-a-period-of-at-least-3-months-and-the-for": {
+      "en": "Choose a period of at least 3 months and the format CSV or MT940.",
+      "nl": "Kies een periode van minstens 3 maanden en het formaat CSV of MT940.",
+      "ar": "اختر فترة 3 أشهر على الأقل والصيغة ⁨CSV⁩ أو ⁨MT940⁩."
+    },
+    "on-a-computer-log-in-to-rabo-internet-banking": {
+      "en": "On a computer, log in to Rabo Internet Banking.",
+      "nl": "Log op een computer in bij Rabo Internetbankieren.",
+      "ar": "سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨Rabobank⁩."
+    },
+    "choose-a-period-of-at-least-3-months-and-the-for-2": {
+      "en": "Choose a period of at least 3 months and the format CSV.",
+      "nl": "Kies een periode van minstens 3 maanden en het formaat CSV.",
+      "ar": "اختر فترة 3 أشهر على الأقل والصيغة ⁨CSV⁩."
+    },
+    "in-the-bunq-app-open-the-account": {
+      "en": "In the bunq app, open the account.",
+      "nl": "Open de rekening in de bunq-app.",
+      "ar": "افتح الحساب في تطبيق ⁨bunq⁩."
+    },
+    "choose-statements-export": {
+      "en": "Choose Statements › Export.",
+      "nl": "Kies Afschriften › Exporteren.",
+      "ar": "اختر كشوف الحساب › تصدير."
+    },
+    "choose-csv-mt940-or-camt-053-and-a-period-of-at-": {
+      "en": "Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.",
+      "nl": "Kies CSV, MT940 of CAMT.053 en een periode van minstens 3 maanden.",
+      "ar": "اختر ⁨CSV⁩ أو ⁨MT940⁩ أو ⁨CAMT.053⁩ وفترة 3 أشهر على الأقل."
+    },
+    "in-the-revolut-app-open-the-account-and-tap-stat": {
+      "en": "In the Revolut app, open the account and tap Statement.",
+      "nl": "Open de rekening in de Revolut-app en tik op Afschrift.",
+      "ar": "افتح الحساب في تطبيق ⁨Revolut⁩ واضغط على كشف الحساب."
+    },
+    "choose-excel-csv-and-a-period-of-at-least-3-mont": {
+      "en": "Choose Excel (CSV) and a period of at least 3 months.",
+      "nl": "Kies Excel (CSV) en een periode van minstens 3 maanden.",
+      "ar": "اختر ⁨Excel (CSV)⁩ وفترة 3 أشهر على الأقل."
+    },
+    "on-a-computer-log-in-to-triodos-internet-banking": {
+      "en": "On a computer, log in to Triodos Internet Banking.",
+      "nl": "Log op een computer in bij Triodos Internet Bankieren.",
+      "ar": "سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨Triodos⁩."
+    },
+    "on-a-computer-log-in-to-mijn-asn": {
+      "en": "On a computer, log in to Mijn ASN.",
+      "nl": "Log op een computer in bij Mijn ASN.",
+      "ar": "سجّل الدخول على حاسوب إلى ⁨Mijn ASN⁩."
+    },
+    "log-in-to-your-bank-s-internet-banking": {
+      "en": "Log in to your bank's internet banking.",
+      "nl": "Log in bij het internetbankieren van je bank.",
+      "ar": "سجّل الدخول إلى الخدمات المصرفية عبر الإنترنت لدى بنكك."
+    },
+    "look-for-download-transactions-or-export": {
+      "en": "Look for Download transactions or Export.",
+      "nl": "Zoek naar Transacties downloaden of Exporteren.",
+      "ar": "ابحث عن تنزيل المعاملات أو تصدير."
+    },
+    "choose-a-period-of-at-least-3-months-and-the-for-3": {
+      "en": "Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.",
+      "nl": "Kies een periode van minstens 3 maanden en het formaat CAMT.053 of MT940 als dat er is.",
+      "ar": "اختر فترة 3 أشهر على الأقل والصيغة ⁨CAMT.053⁩ أو ⁨MT940⁩ إن توفّرت."
+    },
+    "send-the-file-to-this-phone-by-e-mail-or-a-cloud": {
+      "en": "Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.",
+      "nl": "Zet het bestand op deze telefoon, via e-mail of een cloudmap. Een ZIP mag ook.",
+      "ar": "انقل الملف إلى هذا الهاتف عبر البريد الإلكتروني أو مجلد سحابي. ملف ⁨ZIP⁩ مقبول أيضًا."
+    },
+    "menu-names-can-differ-a-little-per-version-of-yo": {
+      "en": "Menu names can differ a little per version of your bank's website or app.",
+      "nl": "Menunamen kunnen per versie van de website of app van je bank iets verschillen.",
+      "ar": "قد تختلف أسماء القوائم قليلًا حسب إصدار موقع بنكك أو تطبيقه."
+    },
+    "choose-files": {
+      "en": "Choose files",
+      "nl": "Bestanden kiezen",
+      "ar": "اختيار الملفات"
+    },
+    "you-can-pick-several-files-at-once-files-you-imp": {
+      "en": "You can pick several files at once. Files you imported before are skipped.",
+      "nl": "Je kunt meerdere bestanden tegelijk kiezen. Wat je eerder importeerde, wordt overgeslagen.",
+      "ar": "يمكنك اختيار عدة ملفات معًا. ما استوردته من قبل يُتخطّى."
+    },
+    "skipped-files": {
+      "en": "Skipped files",
+      "nl": "Overgeslagen bestanden",
+      "ar": "ملفات متخطّاة"
+    },
+    "not-a-bank-statement": {
+      "en": "Not a bank statement",
+      "nl": "Geen bankafschrift",
+      "ar": "ليس كشف حساب بنكي"
+    },
+    "could-not-be-read": {
+      "en": "Could not be read",
+      "nl": "Kon niet worden gelezen",
+      "ar": "تعذّرت قراءته"
+    },
+    "damaged-or-incomplete-file": {
+      "en": "Damaged or incomplete file",
+      "nl": "Beschadigd of onvolledig bestand",
+      "ar": "ملف تالف أو ناقص"
+    },
+    "less-than-3-months-imported": {
+      "en": "Less than 3 months imported",
+      "nl": "Minder dan 3 maanden geïmporteerd",
+      "ar": "تم استيراد أقل من 3 أشهر"
+    },
+    "income-and-fixed-costs-may-be-missed-import-an-o": {
+      "en": "Income and fixed costs may be missed. Import an older period too.",
+      "nl": "Inkomen en vaste lasten kunnen ontbreken. Importeer ook een oudere periode.",
+      "ar": "قد يفوت بعض الدخل والتكاليف الثابتة. استورد فترة أقدم أيضًا."
+    },
+    "debit-card": {
+      "en": "Debit card",
+      "nl": "Betaalpas",
+      "ar": "بطاقة الخصم"
+    },
+    "credit-card": {
+      "en": "Credit card",
+      "nl": "Creditcard",
+      "ar": "بطاقة ائتمان"
+    },
+    "direct-debit": {
+      "en": "Direct debit",
+      "nl": "Incasso",
+      "ar": "خصم مباشر"
+    },
+    "keep-history": {
+      "en": "Keep history",
+      "nl": "Geschiedenis bewaren",
+      "ar": "الاحتفاظ بالسجل"
+    },
+    "1-year": {
+      "en": "1 year",
+      "nl": "1 jaar",
+      "ar": "سنة واحدة"
+    },
+    "2-years": {
+      "en": "2 years",
+      "nl": "2 jaar",
+      "ar": "سنتان"
+    },
+    "everything": {
+      "en": "Everything",
+      "nl": "Alles",
+      "ar": "الكل"
+    },
+    "transactions-receipts-and-purchases-older-than-t": {
+      "en": "Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
+      "nl": "Transacties, bonnen en aankopen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.",
+      "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية."
+    },
+    "remove-history-older-than-1-year": {
+      "en": "Remove history older than 1 year?",
+      "nl": "Geschiedenis ouder dan 1 jaar verwijderen?",
+      "ar": "حذف السجل الأقدم من سنة واحدة؟"
+    },
+    "remove-history-older-than-2-years": {
+      "en": "Remove history older than 2 years?",
+      "nl": "Geschiedenis ouder dan 2 jaar verwijderen?",
+      "ar": "حذف السجل الأقدم من سنتين؟"
+    },
+    "remove": {
+      "en": "Remove",
+      "nl": "Verwijderen",
+      "ar": "حذف"
+    },
+    "history-removed": {
+      "en": "History removed",
+      "nl": "Geschiedenis verwijderd",
+      "ar": "حُذف السجل"
+    },
+    "suggested": {
+      "en": "Suggested",
+      "nl": "Voorgesteld",
+      "ar": "مقترح"
+    },
+    "these-fixed-costs-look-like-a-contract-add-the-e": {
+      "en": "These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.",
+      "nl": "Deze vaste lasten lijken op een contract. Vul de einddatum in, dan herinnert Kompas je vóór de opzegtermijn.",
+      "ar": "تبدو هذه التكاليف الثابتة كعقود. أضف تاريخ الانتهاء وسيذكّرك Kompas قبل موعد الإشعار."
+    },
+    "not-a-contract": {
+      "en": "Not a contract",
+      "nl": "Geen contract",
+      "ar": "ليس عقدًا"
+    },
+    "enough-for-budgets-and-monthly-costs": {
+      "en": "Enough for budgets and monthly costs",
+      "nl": "Genoeg voor budgetten en maandlasten",
+      "ar": "تكفي للميزانيات والتكاليف الشهرية"
+    },
+    "also-compares-with-the-same-month-last-year": {
+      "en": "Also compares with the same month last year",
+      "nl": "Vergelijkt ook met dezelfde maand vorig jaar",
+      "ar": "تقارن أيضًا بالشهر نفسه من العام الماضي"
+    },
+    "nothing-is-removed": {
+      "en": "Nothing is removed",
+      "nl": "Er wordt niets verwijderd",
+      "ar": "لا يُحذف شيء"
+    },
+    "period": {
+      "en": "Period",
+      "nl": "Periode",
+      "ar": "الفترة"
+    },
+    "last-period": {
+      "en": "Last period",
+      "nl": "Vorige periode",
+      "ar": "الفترة السابقة"
+    },
+    "last-3-months": {
+      "en": "Last 3 months",
+      "nl": "Laatste 3 maanden",
+      "ar": "آخر 3 أشهر"
+    },
+    "this-year": {
+      "en": "This year",
+      "nl": "Dit jaar",
+      "ar": "هذا العام"
+    },
+    "all-categories": {
+      "en": "All categories",
+      "nl": "Alle categorieën",
+      "ar": "كل الفئات"
+    },
+    "all-accounts": {
+      "en": "All accounts",
+      "nl": "Alle rekeningen",
+      "ar": "كل الحسابات"
+    },
+    "no-transactions-match-these-filters": {
+      "en": "No transactions match these filters",
+      "nl": "Geen transacties met deze filters",
+      "ar": "لا معاملات تطابق هذه المرشحات"
+    },
+    "clear-filters": {
+      "en": "Clear filters",
+      "nl": "Filters wissen",
+      "ar": "مسح المرشحات"
+    },
+    "reset-data": {
+      "en": "Reset data",
+      "nl": "Gegevens wissen",
+      "ar": "مسح البيانات"
+    },
+    "start-over-with-a-clean-slate-a-backup-keeps-a-c": {
+      "en": "Start over with a clean slate. A backup keeps a copy; this phone does not.",
+      "nl": "Begin opnieuw met een schone lei. Een back-up bewaart een kopie; deze telefoon niet.",
+      "ar": "ابدأ من جديد بصفحة نظيفة. النسخة الاحتياطية تحتفظ بنسخة، وهذا الهاتف لا."
+    },
+    "imported-and-bank-rows-with-their-categories": {
+      "en": "Imported and bank rows, with their categories",
+      "nl": "Geïmporteerde en bankregels, met hun categorieën",
+      "ar": "السجلات المستوردة والبنكية مع فئاتها"
+    },
+    "banks-accounts": {
+      "en": "Banks & accounts",
+      "nl": "Banken & rekeningen",
+      "ar": "البنوك والحسابات"
+    },
+    "connections-accounts-and-their-transactions": {
+      "en": "Connections, accounts and their transactions",
+      "nl": "Koppelingen, rekeningen en hun transacties",
+      "ar": "الاتصالات والحسابات ومعاملاتها"
+    },
+    "shop-names-merges-and-what-kompas-learned": {
+      "en": "Shop names, merges and what Kompas learned",
+      "nl": "Winkelnamen, samenvoegingen en wat Kompas leerde",
+      "ar": "أسماء المتاجر وعمليات الدمج وما تعلّمه Kompas"
+    },
+    "fixed-costs-income-budgets-goals-contracts-and-w": {
+      "en": "Fixed costs, income, budgets, goals, contracts and wishes",
+      "nl": "Vaste lasten, inkomen, budgetten, doelen, contracten en wensen",
+      "ar": "التكاليف الثابتة والدخل والميزانيات والأهداف والعقود والأمنيات"
+    },
+    "receipts-their-items-and-photos": {
+      "en": "Receipts, their items and photos",
+      "nl": "Bonnen, hun artikelen en foto’s",
+      "ar": "الإيصالات وعناصرها وصورها"
+    },
+    "mailboxes-senders-and-orders-and-to-dos-from-mai": {
+      "en": "Mailboxes, senders, and orders and to-dos from mail",
+      "nl": "Mailboxen, afzenders, en bestellingen en taken uit mail",
+      "ar": "صناديق البريد والمرسلون والطلبات والمهام من البريد"
+    },
+    "reset-everything": {
+      "en": "Reset everything",
+      "nl": "Alles wissen",
+      "ar": "مسح كل شيء"
+    },
+    "reset-transactions": {
+      "en": "Reset transactions?",
+      "nl": "Transacties wissen?",
+      "ar": "مسح المعاملات؟"
+    },
+    "reset-banks-accounts": {
+      "en": "Reset banks & accounts?",
+      "nl": "Banken & rekeningen wissen?",
+      "ar": "مسح البنوك والحسابات؟"
+    },
+    "reset-shops": {
+      "en": "Reset shops?",
+      "nl": "Winkels wissen?",
+      "ar": "مسح المتاجر؟"
+    },
+    "reset-plan": {
+      "en": "Reset plan?",
+      "nl": "Plan wissen?",
+      "ar": "مسح الخطة؟"
+    },
+    "reset-receipts": {
+      "en": "Reset receipts?",
+      "nl": "Bonnen wissen?",
+      "ar": "مسح الإيصالات؟"
+    },
+    "reset-e-mail": {
+      "en": "Reset e-mail?",
+      "nl": "E-mail wissen?",
+      "ar": "مسح البريد الإلكتروني؟"
+    },
+    "reset-everything-2": {
+      "en": "Reset everything?",
+      "nl": "Alles wissen?",
+      "ar": "مسح كل شيء؟"
+    },
+    "they-are-removed-from-this-phone-and-can-t-be-br": {
+      "en": "They are removed from this phone and can't be brought back, except from a backup.",
+      "nl": "Ze worden van deze telefoon verwijderd en zijn alleen met een back-up terug te halen.",
+      "ar": "تُحذف من هذا الهاتف ولا يمكن استعادتها إلا من نسخة احتياطية."
+    },
+    "all-data-on-this-phone-is-removed-and-kompas-sta": {
+      "en": "All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.",
+      "nl": "Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven.",
+      "ar": "تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر."
+    },
+    "reset": {
+      "en": "Reset",
+      "nl": "Wissen",
+      "ar": "مسح"
+    },
+    "reset-done": {
+      "en": "Reset done",
+      "nl": "Gewist",
+      "ar": "تم المسح"
+    },
+    "two-ai-helpers-sort-and-explain-your-money-neith": {
+      "en": "Two AI helpers sort and explain your money. Neither sees account numbers.",
+      "nl": "Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.",
+      "ar": "مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات."
+    },
+    "sender-subject-and-the-first-lines-go-to-typesaf": {
+      "en": "Sender, subject and the first lines go to TypeSafe, cleaned up.",
+      "nl": "Afzender, onderwerp en de eerste regels gaan opgeschoond naar TypeSafe.",
+      "ar": "يُرسل المرسل والموضوع والأسطر الأولى إلى TypeSafe بعد تنظيفها."
+    },
+    "sorts-categories-receipt-items-and-mail": {
+      "en": "Sorts categories, receipt items and mail.",
+      "nl": "Sorteert categorieën, bonartikelen en mail.",
+      "ar": "يفرز الفئات وعناصر الإيصالات والبريد."
+    },
+    "chat-explanations-reading-receipts-and-mail": {
+      "en": "Chat, explanations, reading receipts and mail.",
+      "nl": "Chat, uitleg, bonnen en mail lezen.",
+      "ar": "الدردشة والشرح وقراءة الإيصالات والبريد."
+    },
+    "test-the-model": {
+      "en": "Test the model",
+      "nl": "Test het model",
+      "ar": "اختبر النموذج"
+    },
+    "what-is-sent": {
+      "en": "What is sent",
+      "nl": "Wat wordt verstuurd",
+      "ar": "ما الذي يُرسل"
+    },
+    "typesafe": {
+      "en": "TypeSafe",
+      "nl": "TypeSafe",
+      "ar": "TypeSafe"
+    },
+    "shop-and-item-names-cleaned-up-descriptions-and-": {
+      "en": "Shop and item names, cleaned-up descriptions and amounts",
+      "nl": "Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen",
+      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ"
+    },
+    "your-ai-model": {
+      "en": "Your AI model",
+      "nl": "Je AI-model",
+      "ar": "نموذج الذكاء الاصطناعي لديك"
+    },
+    "shop-and-item-names-receipt-photos-the-mail-you-": {
+      "en": "Shop and item names, receipt photos, the mail you chose and the figures chat needs",
+      "nl": "Winkel- en artikelnamen, bonfoto’s, de mail die je koos en de cijfers die de chat nodig heeft",
+      "ar": "أسماء المتاجر والعناصر، وصور الإيصالات، والبريد الذي اخترته، والأرقام التي تحتاجها الدردشة"
+    },
+    "alerts": {
+      "en": "Alerts",
+      "nl": "Meldingen",
+      "ar": "التنبيهات"
+    },
+    "blocked-2": {
+      "en": "blocked",
+      "nl": "geblokkeerd",
+      "ar": "محظور"
+    },
+    "promo-deals": {
+      "en": "Promo Deals",
+      "nl": "Promo Deals",
+      "ar": "Promo Deals"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -7582,6 +8057,46 @@
       "source": "/^Is this payment to (.+) your (.+)\\?$/",
       "nl": "Is deze betaling aan $1 je $2?",
       "ar": "هل هذه الدفعة إلى $1 هي $2؟"
+    },
+    {
+      "source": "/^Reading file (\\d+) of (\\d+)…$/",
+      "nl": "Bestand $1 van $2 lezen…",
+      "ar": "جارٍ قراءة الملف $1 من $2…"
+    },
+    {
+      "source": "/^([\\d.]+) new · ([\\d.]+) already imported$/",
+      "nl": "$1 nieuw · $2 al geïmporteerd",
+      "ar": "$1 جديدة · $2 مستوردة من قبل"
+    },
+    {
+      "source": "/^1 transaction$/",
+      "nl": "1 transactie",
+      "ar": "معاملة واحدة"
+    },
+    {
+      "source": "/^([\\d.]+) transactions$/",
+      "nl": "$1 transacties",
+      "ar": "$1 معاملة"
+    },
+    {
+      "source": "/^In (€ [\\d.,]+) · out (€ [\\d.,]+)$/",
+      "nl": "Ontvangen $1 · uitgegeven $2",
+      "ar": "وارد $1 · صادر $2"
+    },
+    {
+      "source": "/^Categories assigned · ([\\d.]+) to review · ([\\d.]+) fixed costs? found$/",
+      "nl": "Categorieën toegewezen · $1 te controleren · $2 vaste lasten gevonden",
+      "ar": "تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة"
+    },
+    {
+      "source": "/^Transactions, receipts and purchases from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
+      "nl": "Transacties, bonnen en aankopen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
+      "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
+    },
+    {
+      "source": "/^Add a contract for (.+)\\?$/",
+      "nl": "Contract toevoegen voor $1?",
+      "ar": "إضافة عقد لـ $1؟"
     }
   ],
   "brands": [

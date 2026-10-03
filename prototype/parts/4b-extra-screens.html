@@ -94,7 +94,7 @@
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 1.150,00</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">HW</span><div class="t-title" style="font-weight:600">Rent · Housing association</div></div>
-          <div class="t-meta ink-2">24 Aug · Current account NL•• •••• 1234</div>
+          <div class="t-meta ink-2">24 Aug · Transfer · Current account NL•• •••• 1234</div>
           <div class="card" style="margin-top:20px;padding:4px 16px">
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Part of fixed cost: Rent<br><span class="t-meta ink-2">Switch off to unlink</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
@@ -255,6 +255,13 @@
             <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · ends 1 Jun</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <button class="btn secondary" style="margin-top:20px" onclick="openSheet('sh-contract')">Add contract</button>
+          <!-- Suggested (Oct 2026, owner request): fixed costs Jev reads as a contract (energy, health insurance, phone,
+               internet, other insurance) that have none yet. Add opens Sheet/ContractEdit filled in (kind, provider, the
+               linked fixed cost), the end date left to the owner; Not a contract hides it for good. Hidden when empty. -->
+          <div class="section-header"><span class="t-section">Suggested</span></div>
+          <p class="t-meta ink-2" style="margin:0">These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.</p>
+          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Univé?</span></div><div class="meta"><span>Insurance@2</span> · <span>€ 23 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
+          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Lebara?</span></div><div class="meta"><span>Phone</span> · <span>€ 12 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
         </div>
       </section>
 

@@ -29,6 +29,7 @@ import { Task } from './Task';
 import { StoreRename } from './StoreRename';
 import { StoreMerge } from './StoreMerge';
 import { StoreSplit } from './StoreSplit';
+import { TxFilter } from './TxFilter';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
 // accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
@@ -68,4 +69,6 @@ export const SHEETS: Record<SheetId, ComponentType<any> | null> = {
   'store-rename': StoreRename,
   'store-merge': StoreMerge,
   'store-split': StoreSplit,
+  // Transactions' filter chips (Period, Category, Account): one pick list.
+  'tx-filter': TxFilter,
 };

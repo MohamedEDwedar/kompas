@@ -37,25 +37,19 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('shows the header, title, the one mailbox and the five senders in prototype order', async () => {
-  const { getByTestId, getByText, getAllByText } = await render(withQueryClient(<Mail />));
+// Oct 2026 (owner): the set-up only; the senders are in Inbox → E-mail (MailSenders.test.tsx), linked by one row.
+test('shows the header, title, the one mailbox and the Senders row that opens Inbox → E-mail', async () => {
+  const { getByTestId, getByText, queryByText } = await render(withQueryClient(<Mail />));
   expect(getByTestId('screen-settings-mail')).toBeTruthy();
   expect(getByText('Settings')).toBeTruthy();
   expect(getByText('E-mail')).toBeTruthy();
   expect(getByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText('connected')).toBeTruthy(); // mailbox chip
 
-  // Behavioural order test (D3 ruling 3) — SenderRow order from the mail model.
-  const senders = ['bol.com', 'Klarna', 'Coolblue', 'Netflix', 'Tikkie'];
-  const found = getAllByText(new RegExp(`^(${senders.join('|')})$`)).map((el) => el.children[0]);
-  expect(found).toEqual(senders);
-  expect(getByText('… 7 more')).toBeTruthy();
-});
-
-test('"Proposed" filter chip pushes the mail plan-confirm route', async () => {
-  const { getByText } = await render(withQueryClient(<Mail />));
-  await fireEvent.press(getByText('Proposed · 2'));
-  expect(mockPush).toHaveBeenCalledWith('/plan/confirm?filter=mail');
+  expect(queryByText('bol.com')).toBeNull();
+  expect(getByText('12 active')).toBeTruthy();
+  await fireEvent.press(getByText('Senders'));
+  expect(mockPush).toHaveBeenCalledWith('/inbox?tab=mail');
 });
 
 // Mail.tsx doesn't mount OverlayHost itself (that's the app root's job — same as ReceiptDetail's
@@ -87,13 +81,13 @@ test('"Disconnect" opens the disconnect dialog; confirming closes it and toasts'
 test('outside demo: no mailbox or senders yet, "Nothing yet" and zero counts', async () => {
   useSession.setState({ demo: false });
   const { findAllByText, getByText, queryByText } = await render(withQueryClient(<Mail />));
-  expect(await findAllByText('Nothing yet')).toHaveLength(2);
+  expect(await findAllByText('Nothing yet')).toHaveLength(1);
   expect(queryByText('bol.com')).toBeNull();
   expect(getByText('0 active')).toBeTruthy();
 });
 
 // Phase 6c Task 3: the connected mailbox and its senders from the database.
-test('outside demo: the connected mailbox, its last sync and the active senders', async () => {
+test('outside demo: the connected mailbox, its last sync and the active-sender count', async () => {
   useSession.setState({ demo: false });
   await insertMailAccount(mockDb, { provider: 'gmail_api', address: 'mohamed@gmail.com', display: 'm•••••@gmail.com', status: 'connected', secretRef: 'mail.token.1', lastSync: new Date().toISOString(), createdAt: '' });
   await upsertSender(mockDb, { addressPattern: 'noreply@bol.com', displayName: 'bol.com', kindHint: 'purchase', status: 'active', seeded: 1 }, '');
@@ -102,10 +96,7 @@ test('outside demo: the connected mailbox, its last sync and the active senders'
   const { findByText, getByText } = await render(withQueryClient(<Mail />));
   expect(await findByText('Gmail · m•••••@gmail.com')).toBeTruthy();
   expect(getByText(/^read-only · last sync \d\d:\d\d$/)).toBeTruthy();
-  expect(getByText('bol.com')).toBeTruthy();
-  expect(getByText('Klarna')).toBeTruthy();
   expect(getByText('2 active')).toBeTruthy();
-  expect(getByText('Proposed · 1')).toBeTruthy();
   await fireEvent.press(getByText('Disconnect'));
   const dlg = useOverlay.getState().dialog?.props as { actions: { label: string; onPress: () => void }[] };
   await act(async () => { dlg.actions.find((a) => a.label === 'Disconnect')!.onPress(); });

@@ -9,6 +9,7 @@ import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { listMailAccounts } from '@/data/repos/mail';
 import { purchases } from '@/data/schema';
+import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { and, count, eq, gte, lte } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
@@ -30,7 +31,7 @@ export interface SettingsSnapshot {
   ai: Record<AiTask, AiTaskConfig | null>;
   // Task 4b: the one model choice Settings → AI edits ("Slimme assistent"); the per-task entries above keep their fallback.
   aiDefault: AiTaskConfig | null;
-  backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null };
+  backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null; keep: KeepHistory };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
   receiptSources: { lidl: StoreSourceState | null; ah: StoreSourceState | null; jumbo: StoreSourceState | null; mail: { connected: boolean; orders: number } };
 }
@@ -49,7 +50,7 @@ async function mailState(db: Db, cycle: { start: string; end: string }) {
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
   // Performance A: every setting the screens read, in one statement (it was one per key).
-  const st = await getSettings(db, ['payday', 'notifications.quiet', 'notifications.kinds', 'ai.default', 'backup.folderUri', 'backup.passphraseSet', 'backup.includeImages', 'backup.lastAt', 'backup.lastBytes', ...AI_TASKS.map((task) => `ai.${task}`)]);
+  const st = await getSettings(db, ['payday', 'notifications.quiet', 'notifications.kinds', 'ai.default', 'backup.folderUri', 'backup.passphraseSet', 'backup.includeImages', 'backup.lastAt', 'backup.lastBytes', KEEP_HISTORY, ...AI_TASKS.map((task) => `ai.${task}`)]);
   const get = <T,>(key: string) => (st.get(key) ?? null) as T | null;
   const payday = get<number>('payday') ?? 1;
   const cycle = cycleFor(payday, now);
@@ -78,6 +79,7 @@ export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsS
       includeImages: !!includeImages,
       lastAt: lastAt as string | null,
       lastBytes: lastBytes as number | null,
+      keep: get<KeepHistory>(KEEP_HISTORY) ?? 'all',
     },
     receiptSources: { lidl: await storeState(db, 'lidl', cycle), ah: await storeState(db, 'ah', cycle), jumbo: await storeState(db, 'jumbo', cycle), mail: await mailState(db, cycle) },
   };

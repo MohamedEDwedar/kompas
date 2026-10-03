@@ -45,7 +45,8 @@ test('the review filter, the account filter and the summary', async () => {
   expect(review.rows.every((r) => r.needsReview)).toBe(true);
   expect((await listTransactionsPage(db, { accountId: a }, null)).rows.every((r) => r.accountId === a)).toBe(true);
   expect(await transactionSummary(db)).toEqual({ any: true, reviewCount: 4 });
-  expect(await transactionSummary(db, { accountId: 999 })).toEqual({ any: false, reviewCount: 0 });
+  // A filter matching nothing is not an empty phone: `any` stays the whole history's, the review count follows the account.
+  expect(await transactionSummary(db, { accountId: 999 })).toEqual({ any: true, reviewCount: 0 });
   expect(await transactionSummary(makeTestDb().db)).toEqual({ any: false, reviewCount: 0 });
 });
 
@@ -82,4 +83,14 @@ test('a search page looks through one year; the pages after it go on through the
   expect(pages).toBeGreaterThan(5); // 40 × 60 days ≈ 6.5 years
   expect(found).toEqual([...found].sort().reverse());
   expect((await listTransactionsPage(db, { search: 'nothing like this' }, null)).next).not.toBeNull();
+});
+
+// Transactions' Period and Category chips run in SQL too.
+test('the period (inclusive days) and the category filter', async () => {
+  const { db, raw } = await seeded([{ date: '2026-08-30', n: 2 }, { date: '2026-08-20', n: 2 }, { date: '2026-08-10', n: 2 }]);
+  raw.exec(`insert into categories (id, key, name, kind) values (901, 'testcat', 'Test', 'variable'); update transactions set category_id = 901 where id in (1, 5)`);
+  const dates = async (f: Parameters<typeof listTransactionsPage>[1]) => (await listTransactionsPage(db, f, null)).rows.map((r) => r.bookingDate);
+  expect(await dates({ from: '2026-08-20', to: '2026-08-30' })).toEqual(['2026-08-30', '2026-08-30', '2026-08-20', '2026-08-20']);
+  expect(await dates({ categoryId: 901 })).toEqual(['2026-08-30', '2026-08-10']);
+  expect(await dates({ categoryId: 901, from: '2026-08-15' })).toEqual(['2026-08-30']);
 });

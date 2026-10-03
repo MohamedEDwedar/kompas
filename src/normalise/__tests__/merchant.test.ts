@@ -1,4 +1,4 @@
-import { merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
+import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -8,6 +8,43 @@ test('BEA: text between Betaalpas and ,PAS; store number and city stripped', () 
 });
 test('Apple Pay prefix stripped', () => { expect(mk('BEA, Apple Pay   COFFEE COMPANY,PAS123   NR:X, 12.09.26/09:12   VEGHEL')).toBe('name:COFFEE COMPANY'); });
 test('GEA → atm', () => { expect(mk('GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12')).toBe('atm'); });
+// ABN AMRO's current card line (2026): no ",PAS…", the shop runs up to "NR:", the city follows the time.
+test('BEA/ECOM (NR: … KAARTNUMMER): the shop, without the method, the terminal, the date or the city', () => {
+  expect(mk('BEA, Google Pay                 Lidl 109 Veghel                 NR:87105686, 30.05.26/14:10     VEGHEL                          KAARTNUMMER: **3308')).toBe('name:LIDL');
+  expect(mk('BEA, Google Pay                 Jumbo Veghel Station            NR:2K31J0, 01.06.26/17:53       VEGHEL                          KAARTNUMMER: **3308')).toBe('name:JUMBO VEGHEL STATION');
+  expect(mk('BEA,BETAALPAS                   AH - JAN LINDERS 4155\nNR:41S713    ,01.05.26/14:44   VEGHEL, LAND: NLD\nKAARTNUMMER:**3308   TERUGBOEKING BEA-TRANSACTIE')).toBe('name:AH - JAN LINDERS');
+  expect(mk('ECOM, BETAALPAS                 GIVLI, LLC NR:INUJPHLM, 21.05.26/13:00     NEWARK, LAND: USA KAARTNUMMER: **3308')).toBe('name:GIVLI LLC');
+  expect(mk('GEA, BETAALPAS                  GELDMAAT STADHUISPLE 6 NR:921695, 26.05.26/19:10       VEGHEL KAARTNUMMER: **3308')).toBe('atm');
+  expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'BEA, Google Pay   Lidl 109 Veghel   NR:87105686, 30.05.26/14:10   VEGHEL   KAARTNUMMER: **3308', ownIbans: own })).toBe('Lidl');
+});
+// The payment terminal's provider prefixes the shop on some lines (CCV's BCK, Lightspeed's LS, "NEU*", "GOOGLE*").
+test('terminal prefixes are not part of the shop', () => {
+  expect(mk('BEA, Google Pay   BCK AH to go Rtda   NR:BS1, 02.07.26/08:01   ROTTERDAM   KAARTNUMMER: **3308')).toBe('name:AH TO GO RTDA');
+  expect(mk('BEA,BETAALPAS   NEU*Madurodam BV   NR:EC010788,27.07.26/13:28   Den Haag, LAND: NLD')).toBe('name:MADURODAM BV');
+  expect(mk('ECOM,BETAALPAS GOOGLE*GOOGLE ONE NR:WPGTID01,26.05.26/08:55 DUBLIN, LAND: IRL KAARTNUMMER:**3308')).toBe('name:GOOGLE ONE');
+  expect(mk('BEA, Betaalpas   LS Dolcetto   NR:1, 02.07.26/08:01   EINDHOVEN')).toBe('name:DOLCETTO');
+  expect(mk('BEA, Betaalpas   CCV Pinky   NR:1, 02.07.26/08:01   VEGHEL')).toBe('name:PINKY');
+});
+// A line with no counterparty and no card (the bank's own fees): its first column, not the amounts after it.
+test('no counterparty, no card: the first column of the bank line', () => {
+  expect(mk('ABN AMRO Bank N.V.               BASISPAKKET BETALEN         4,30 BETAALPAS                   1,50')).toBe('name:ABN AMRO BANK N.V.');
+  expect(mk('ABN AMRO Bank N.V.               Debit card                  1,50')).toBe('name:ABN AMRO BANK N.V.');
+});
+test('cardLine: method, place and the moment of the payment', () => {
+  expect(cardLine('BEA, Google Pay   Lidl 109 Veghel   NR:87105686, 30.05.26/14:10   VEGHEL   KAARTNUMMER: **3308')).toEqual({ kind: 'BEA', method: 'Google Pay', merchant: 'Lidl 109', city: 'VEGHEL', country: null, at: '2026-05-30T14:10', ref: '87105686' });
+  expect(cardLine('ECOM,BETAALPAS GOOGLE*GOOGLE ONE NR:WPGTID01,26.05.26/08:55 DUBLIN, LAND: IRL KAARTNUMMER:**3308 KOSTEN 0,15EUR ACHTERAF BEREKEND')).toMatchObject({ kind: 'ECOM', method: 'Betaalpas', merchant: 'GOOGLE ONE', city: 'DUBLIN', country: 'IRL' });
+  expect(cardLine('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31   VEGHEL')).toMatchObject({ merchant: 'ALBERT HEIJN 1633', at: '2026-09-12T14:31' });
+  expect(cardLine('SEPA Overboeking   Naam: Woningstichting')).toBeNull();
+});
+// A payment service's account collects for many payees: Tikkie, Adyen, MultiSafepay… The payee names the store.
+test('a collecting payment service: the payee before "via", or the name on an Adyen account, keys the row', () => {
+  expect(mk('', { counterpartyIban: 'NL13ABNA0506417344', counterpartyName: 'Safa Mosa via Tikkie' })).toBe('name:SAFA MOSA');
+  expect(mk('', { counterpartyIban: 'NL17DEUT0265262879', counterpartyName: 'Zwembadstore.com via MultiSafepay' })).toBe('name:ZWEMBADSTORE.COM');
+  expect(mk('', { counterpartyIban: 'NL04ADYB2017400157', counterpartyName: 'Taptap Send EU' })).toBe('name:TAPTAP SEND EU');
+  expect(mk('', { counterpartyIban: 'NL04ADYB2017400157', counterpartyName: 'Wise' })).toBe('name:WISE');
+  expect(mk('', { counterpartyIban: 'NL83INGB0000325513', counterpartyName: 'KPN - Mobiel' })).toBe('iban:NL83INGB0000325513');
+  expect(displayNameFrom({ counterpartyIban: 'NL31ABNA0494688556', counterpartyName: 'Oost en West via Takeaway.com', descriptionRaw: '', ownIbans: own })).toBe('Oost en West');
+});
 test('SEPA incasso: Naam:', () => { expect(mk('SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1')).toBe('name:ZIGGO SERVICES BV'); });
 test('counterparty IBAN wins over the description; own IBAN → transfer', () => {
   expect(mk('SEPA Overboeking   Naam: Woningstichting', { counterpartyIban: 'NL99BANK0000009876' })).toBe('iban:NL99BANK0000009876');
@@ -26,6 +63,8 @@ test('isTransferNamed: a SEPA "Naam:" line is a transfer name; a card payment or
   expect(isTransferNamed('SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1')).toBe(true);
   expect(isTransferNamed('BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00')).toBe(false);
   expect(isTransferNamed('GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12')).toBe(false);
+  expect(isTransferNamed('/TRTP/iDEAL/WERO/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Safa Mosa via Tikkie/REMI/x')).toBe(true);
+  expect(isTransferNamed('ECOM, BETAALPAS GIVLI, LLC NR:INUJPHLM, 21.05.26/13:00 NEWARK')).toBe(false);
 });
 test('storeKeyForName keys a receipt or purchase name like a bank row', () => {
   expect(storeKeyForName('Lidl')).toBe('name:LIDL');
@@ -43,4 +82,17 @@ test.each([
 ])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
 test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas'])('%s is not', (name) => {
   expect(isBusinessName(name)).toBe(false);
+});
+
+// The transaction detail's "source": how the row was paid, apart from the shop's name.
+test('paymentMethod: card method, the collecting service, iDEAL, direct debit or transfer', () => {
+  expect(paymentMethod('BEA, Google Pay   Lidl 109 Veghel   NR:87105686, 30.05.26/14:10   VEGHEL', null)).toBe('Google Pay');
+  expect(paymentMethod('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31', null)).toBe('Debit card');
+  expect(paymentMethod('ECOM, Creditcard   SHOP NR:1, 01.01.26/10:00 X', null)).toBe('Credit card');
+  expect(paymentMethod('GEA, Betaalpas   GELDMAAT NR:1, 01.01.26/10:00 VEGHEL', null)).toBeNull();
+  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL13ABNA0506417344/NAME/Safa Mosa via Tikkie/REMI/x', 'Safa Mosa via Tikkie')).toBe('Tikkie');
+  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL04ADYB2017400157/NAME/Wise/REMI/x', 'Wise')).toBe('iDEAL');
+  expect(paymentMethod('/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', 'Vattenfall')).toBe('Direct debit');
+  expect(paymentMethod('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: Woningstichting', null)).toBe('Transfer');
+  expect(paymentMethod('ABN AMRO Bank N.V.   BASISPAKKET BETALEN   4,30', null)).toBeNull();
 });

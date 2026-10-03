@@ -11,7 +11,8 @@ import { log } from '@/lib/log';
 import { StyleSheet } from 'react-native';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/components/MailSenders', () => ({ MailSenders: () => require('react').createElement(require('react-native').Text, null, 'mail senders') }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({}) }));
 jest.mock('@/hooks/useInbox', () => ({ ...jest.requireActual('@/hooks/useInbox'), useInbox: jest.fn() }));
 const mockUseInbox = useInbox as unknown as jest.Mock;
 
@@ -65,6 +66,15 @@ test('renders the unread rows under Today, then the read rows under Earlier, in 
   const escaped = titles.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const found = getAllByText(new RegExp(`^(${escaped.join('|')})$`)).map((el) => el.children[0]);
   expect(found).toEqual(titles);
+});
+
+// Alerts | E-mail (Oct 2026): the mail senders moved here from Settings → E-mail.
+test('the E-mail chip swaps the alerts for the mail senders', async () => {
+  const { getByText, queryByText } = await renderScreen(ROWS);
+  expect(getByText('Disney+')).toBeTruthy();
+  await fireEvent.press(getByText('E-mail'));
+  expect(getByText('mail senders')).toBeTruthy();
+  expect(queryByText('Disney+')).toBeNull();
 });
 
 // ROWS' order was only documented by the comment above it. This ties it to the real data: seeded demo db,

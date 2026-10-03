@@ -210,6 +210,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[data-sky="negative"] .statusbar{background:var(--color-hero-negative-1);color:#fff}
 .hero.flat{background:none;box-shadow:none;border-radius:0;padding:2px 0 0;margin-top:0;overflow:visible}
 .hero.flat::before,.hero.flat::after{display:none}
+/* Oct 2026 (owner): the hero keeps 16px from the banners above it, so "Safe to spend" never reads as part of the last banner. */
+.screen.sky .banner + .hero.flat,#today-banners:not(:empty) + .hero.flat{margin-top:16px}
 .hero.flat .grid{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hero.flat .grid .min{min-width:0}
 .hero.flat .t-hero{font-size:52px;line-height:56px;white-space:nowrap}
@@ -246,9 +248,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 /* Settings → Taal & thema (27 Sep 2026): languages in their own name, themes as small previews. The previews
    paint each theme's own paper/sheet/sky, so they carry the light and dark token values themselves. */
 .lang-list .row .l1{font:500 16px/22px var(--font-family)}
-.lang-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
-.lang-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
-.lang-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
+.lang-list .row .pick,.pick-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
+.lang-list .row .pick svg,.pick-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
+.lang-list .row[aria-pressed="true"] .l1,.pick-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
 .digits-field{display:none}
 [dir="rtl"] .digits-field{display:block}
 .theme-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -635,6 +637,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .camera .close{position:absolute;inset-inline-start:12px;top:12px}
 .receipt-thumb{width:96px;height:140px;background:var(--color-sheet);border-radius:8px;margin:32px auto 24px;display:flex;flex-direction:column;gap:6px;padding:10px;box-shadow:var(--shadow-card)}
 .receipt-thumb i{display:block;height:4px;background:var(--color-rule);border-radius:2px}
+.howto{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font:400 16px/24px var(--font-family);color:var(--color-ink)} .howto li::marker{color:var(--color-brand);font-weight:600}
 .steps{display:flex;flex-direction:column;gap:12px;align-items:center}
 .steps div{display:flex;gap:10px;align-items:center;color:var(--color-ink-3)}
 .steps div.done{color:var(--color-fine)} .steps div.cur{color:var(--color-ink);font-weight:500}
@@ -887,9 +890,11 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <label class="input search" data-component="SearchField"><svg class="i ink-3"><use href="#i-search"/></svg><input id="tx-search" placeholder="Search shop or description" oninput="renderTx()"></label>
           <div class="chips scroll-x" style="margin-top:12px">
-            <button class="chip filter">This period <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Category <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
-            <button class="chip filter">Account <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <!-- Filters (Oct 2026, owner: they did nothing): each opens Sheet/TxFilter, a pick list; a chip with a choice
+                 shows it and is pressed. Default: every period, category and account. -->
+            <button class="chip filter" id="tx-f-period" aria-pressed="false" onclick="openTxFilter('period')"><span>Period</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-category" aria-pressed="false" onclick="openTxFilter('category')"><span>Category</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
+            <button class="chip filter" id="tx-f-account" aria-pressed="false" onclick="openTxFilter('account')"><span>Account</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button>
             <button class="chip filter" id="tx-review-filter" aria-pressed="false" onclick="toggleReviewFilter()">To check · 4</button>
           </div>
           <div id="tx-period"></div>
@@ -903,7 +908,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 67,42</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-boodschappen)">AH</span><div class="t-title" style="font-weight:600;cursor:pointer" role="link" onclick="go('store-detail')">Albert Heijn</div></div>
-          <div class="t-meta ink-2">yesterday · Current account NL•• •••• 1234</div>
+          <div class="t-meta ink-2">yesterday · Debit card · Current account NL•• •••• 1234</div>
 
           <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
           <div class="chips"><span class="chip cat" style="--c:var(--cat-boodschappen)">Groceries</span></div>
@@ -1250,6 +1255,24 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
+          <!-- Oct 2026 (owner): mail content lives here, not in Settings → E-mail. E-mail: the senders Kompas reads, by status
+               (Proposed opens Plan → To confirm → E-mail, where they are added or blocked). -->
+          <div class="chips" style="margin-top:12px"><button class="chip filter" id="inbox-tab-alerts" aria-pressed="true" onclick="inboxTab('alerts')">Alerts</button><button class="chip filter" id="inbox-tab-mail" aria-pressed="false" onclick="inboxTab('mail')">E-mail</button></div>
+          <div id="inbox-mail" hidden>
+          <div class="chips" style="margin-top:16px;margin-bottom:8px"><button class="chip filter" id="senders-active" aria-pressed="true" onclick="senderTab('active')">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter" id="senders-blocked" aria-pressed="false" onclick="senderTab('blocked')">Blocked · 1</button></div>
+          <div class="list card" data-component="SenderRow" id="senders-active-list">
+            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
+          </div>
+          <div class="list card" id="senders-blocked-list" hidden>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">PR</span><div class="main"><div class="l1"><span class="name">Promo Deals</span></div><div class="l2">news@promodeals.nl</div></div><span class="chip sm">blocked</span></div>
+          </div>
+          </div>
+          <div id="inbox-alerts">
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
             <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">New fixed cost found: Disney+ € 9<small>Seen 3×, last 11 Sep. Confirm in Plan.</small></div><span class="time">09:10</span></button>
@@ -1282,6 +1305,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">MOT &amp; maintenance in 24 days, not covered<small>€ 400 expected, € 264 set aside.</small></div><span class="time">25 Aug</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 paid<small>As expected on 10 Sep.</small></div><span class="time">10 Sep</span></button>
             <button class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bank connection renewed<small>Connected until 12 Mar.</small></div><span class="time">8 Sep</span></button>
+          </div>
           </div>
         </div>
       </section>
@@ -1347,6 +1371,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row" onclick="go('settings-ai')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-zap"/></svg></span><div class="main"><div class="l1"><span class="name">AI</span></div></div><span class="val">DeepSeek</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-import')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-upload"/></svg></span><div class="main"><div class="l1"><span class="name">Import</span></div></div><span class="val">CAMT</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-backup')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Backup</span></div></div><span class="val">last: today 14:02</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="go('settings-reset')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-trash"/></svg></span><div class="main"><div class="l1"><span class="name">Reset data</span></div></div><span class="val"></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-telegram')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-send"/></svg></span><div class="main"><div class="l1"><span class="name">Telegram</span></div></div><span class="val">@kompas_mo_bot</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-notifications')"><span class="tile" style="--c:var(--cat-potjes)"><svg class="i"><use href="#i-bell"/></svg></span><div class="main"><div class="l1"><span class="name">Notifications</span></div></div><span class="val">quiet 22:00–07:00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row" onclick="go('settings-language')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-globe"/></svg></span><div class="main"><div class="l1"><span class="name">Language &amp; theme</span></div></div><span class="val">English, light</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -1411,7 +1436,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">AI</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.</p>
+          <!-- Oct 2026 (owner: too much text, no separation): one line here; what each service receives moved to its own
+               "What is sent" card at the end; the tests sit inside their section's card. -->
+          <p class="t-meta ink-2" style="margin:4px 0 0">Two AI helpers sort and explain your money. Neither sees account numbers.</p>
           <!-- Task 4b (owner request, 27 Sep): two AI choices. "Snel sorteren" (TypeSafe Jev) does every classification
                task; "Slimme assistent" (the owner's model, ai.default via Sheet/ProviderPicker) does everything else.
                Per-task and per-provider choices stay in the backend (ai.<task>) without UI.
@@ -1422,35 +1449,92 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="section-header"><span class="t-section">Fast sorting (TypeSafe Jev)</span></div>
           <div class="list card">
             <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val">not set</span><button class="btn text">Paste</button><button class="btn text" hidden>Forget</button></div>
-            <button class="toggle" aria-disabled="true"><span>Check all mail for appointments and actions<br><span class="t-meta ink-2">Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="toggle" aria-disabled="true"><span>Check all mail for appointments and actions<br><span class="t-meta ink-2">Sender, subject and the first lines go to TypeSafe, cleaned up.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+            <button class="row" onclick="toast('Paste a key first')"><div class="main"><div class="l1"><span class="name c-action">Test connection</span></div></div></button>
           </div>
           <div class="t-meta c-over" hidden style="margin-top:8px">Key refused</div>
           <div class="t-meta c-over" hidden style="margin-top:8px">This key is not valid</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Used for: categories, receipt items and sorting mail.</p>
-          <button class="btn text" style="margin-top:8px" onclick="toast('Paste a key first')">Test connection</button>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Sorts categories, receipt items and mail.</p>
           <!-- Slimme assistent: the provider row opens Sheet/ProviderPicker (writes ai.default). The second meta line
                shows while Snel sorteren has no key (the model then sorts too, where it has a prompt for it). Real data
                only, hidden here: when the model cannot read receipt photos, the "Bonnen lezen" row with the provider's
                recommended vision model and "Gebruiken" (sets ai.receiptVision; toast "Bonnen lezen ingesteld"). -->
           <div class="section-header"><span class="t-section">Smart assistant (your AI model)</span></div>
           <div class="list card">
-            <button class="row" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Provider and model</span></div></div><span class="val">DeepSeek · deepseek-chat</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-provider')"><div class="main"><div class="l1"><span class="name">Provider and model</span></div><div class="l2" dir="ltr" style="justify-content:flex-start">DeepSeek · deepseek-chat</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <div class="row two" hidden><div class="main"><div class="l1"><span class="name">Read receipts</span></div><div class="l2">This model can't read receipt photos.</div></div><span class="val">gemini-2.5-flash</span><button class="btn text">Use</button></div>
+            <button class="row" onclick="openSheet('sh-ai-test')"><div class="main"><div class="l1"><span class="name c-action">Test the model</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Used for: chat, explanations, reading receipts and reading mail.</p>
-          <p class="t-meta ink-2" style="margin:4px 0 0">Without a TypeSafe key, this model does the sorting too.</p>
-          <button class="btn secondary" style="margin-top:16px" onclick="openSheet('sh-ai-test')">Test</button>
+          <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Chat, explanations, reading receipts and mail.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
+          <div class="section-header"><span class="t-section">What is sent</span></div>
+          <div class="list card">
+            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose and the figures chat needs</div></div></div>
+          </div>
         </div>
       </section>
 
       <!-- ================= SETTINGS: IMPORT ================= -->
+      <!-- Import revisit (Oct 2026): a bank statement file is how Kompas reads the history. Pick the bank for its download
+           steps; the file's format (CAMT.053, MT940, the bank's CSV, a ZIP of them) is read from the content. -->
       <section class="screen" id="s-settings-import" data-tab="today" data-component="Screen/SettingsImport">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
-          <div class="t-title" style="margin-top:4px">Import</div>
-          <p class="t-meta ink-2" style="margin:8px 0 0">Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.</p>
-          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Choose CAMT file</button>
+          <div class="t-title" style="margin-top:4px">Import bank statement</div>
+          <p class="t-meta ink-2" style="margin:8px 0 0">Kompas reads your transactions from a statement file you download from your bank, then sorts them into shops, income and fixed costs.</p>
+          <div class="banner" data-component="Banner"><div class="txt">Import at least 3 months<small>With 3 months or more, Kompas can tell your income and fixed costs from one-off spending. A full year also finds yearly costs.</small></div></div>
+          <div class="section-header"><span class="t-section">Your bank</span></div>
+          <div class="list card" data-component="AspspPicker">
+            <button class="row" onclick="openImportBank('abnamro')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ABN AMRO</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('ing')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ING</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('rabobank')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Rabobank</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('bunq')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">bunq</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('revolut')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Revolut</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('triodos')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Triodos</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('asn')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">ASN Bank</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row" onclick="openImportBank('other')"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Other bank</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- One bank's download steps, then the file picker. The steps come from IMPORT_BANKS (7-js.html); ABN AMRO shown. -->
+      <section class="screen" id="s-settings-import-bank" data-tab="today" data-component="Screen/SettingsImportBank">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px" id="import-bank-name" translate="no">ABN AMRO</div>
+          <div class="section-header"><span class="t-section">How to download</span></div>
+          <ol class="howto" id="import-bank-steps" data-component="HowToSteps">
+            <li>On a computer, log in to ABN AMRO Internet Banking.</li>
+            <li>Go to Self-service › Download transactions.</li>
+            <li>Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.</li>
+            <li>Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.</li>
+          </ol>
+          <p class="t-meta ink-3" style="margin:12px 0 0">Menu names can differ a little per version of your bank's website or app.</p>
+          <button class="btn primary" style="margin-top:24px" onclick="runImport()">Choose files</button>
+          <p class="t-meta ink-2" style="margin:12px 0 0">You can pick several files at once. Files you imported before are skipped.</p>
           <div id="import-result" style="margin-top:24px"></div>
+        </div>
+      </section>
+
+      <!-- The summary after an import: per account the period, the rows and the money in and out; skipped files with the reason;
+           a warning under 3 months; then the categorising result. -->
+      <section class="screen" id="s-settings-import-done" data-tab="today" data-component="Screen/SettingsImportBank-Done">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Import</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px" translate="no">ABN AMRO</div>
+          <div class="t-body" style="margin-top:12px">421 new · 96 already imported</div>
+          <div class="section-header"><span class="t-section">Accounts</span></div>
+          <div class="list card" data-component="ImportSummary">
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">ABN AMRO •••• 1234</span></div><div class="l2">1 Jun – 30 Sep 2026 · <span>508 transactions</span></div></div></div>
+            <div class="row two"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">ABN AMRO •••• 5678</span></div><div class="l2">3 Jun – 28 Sep 2026 · <span>9 transactions</span></div></div></div>
+          </div>
+          <p class="t-meta ink-2" style="margin:12px 0 0">In € 12.480,00 · out € 11.236,35</p>
+          <div class="section-header"><span class="t-section">Skipped files</span></div>
+          <div class="list card">
+            <div class="row two"><span class="tile" style="--c:var(--cat-overig)"><svg class="i"><use href="#i-file"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no">Rekeningoverzicht.pdf</span></div><div class="l2">Not a bank statement</div></div></div>
+          </div>
+          <div class="t-meta c-fine" style="margin-top:16px">Categories assigned · 23 to review · 8 fixed costs found</div>
+          <button class="btn primary" style="margin-top:24px" onclick="go('today')">To Today</button>
         </div>
       </section>
 
@@ -1472,6 +1556,36 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <div class="row"><div class="main"><div class="l1"><span class="name">11 Sep</span></div></div><span class="val">4,1 MB</span></div>
           </div>
           <button class="btn secondary" style="margin-top:24px" onclick="openDialog('dlg-restore')">Restore</button>
+          <!-- Keep history (Oct 2026, owner request): older transactions, receipts and purchases leave the phone; a shorter
+               choice than before asks first (dlg-history). Fixed costs, income, rules and shops stay. A pick list in its own
+               card (the Language list's rows: each choice says what it keeps, the chosen one in brand with a tick). -->
+          <div class="section-header"><span class="t-section">Keep history</span></div>
+          <div class="list card pick-list" data-component="HistoryPicker">
+            <button class="row" id="history-1y" aria-pressed="false" onclick="openDialog('dlg-history')"><div class="main"><div class="l1"><span class="name">1 year</span></div><div class="l2">Enough for budgets and monthly costs</div></div><span class="pick"></span></button>
+            <button class="row" id="history-2y" aria-pressed="false" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">2 years</span></div><div class="l2">Also compares with the same month last year</div></div><span class="pick"></span></button>
+            <button class="row" id="history-all" aria-pressed="true" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">Everything</span></div><div class="l2">Nothing is removed</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+          </div>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.</p>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS: reset data (Oct 2026, owner request) =================
+           Start over per area or all at once. Each row asks first (dlg-reset, Cancel focused, Reset in danger red) and names
+           the area; "Reset everything" wipes the phone back to first run but keeps the AI keys, language and theme. -->
+      <section class="screen" id="s-settings-reset" data-tab="today" data-component="Screen/SettingsReset">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Reset data</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Start over with a clean slate. A backup keeps a copy; this phone does not.</p>
+          <div class="list card" style="margin-top:16px">
+            <button class="row two" onclick="openReset('transactions')"><span class="tile" style="--c:var(--cat-boodschappen)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Imported and bank rows, with their categories</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('banks')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Banks & accounts</span></div><div class="l2">Connections, accounts and their transactions</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('shops')"><span class="tile" style="--c:var(--cat-kleding)"><svg class="i"><use href="#i-store"/></svg></span><div class="main"><div class="l1"><span class="name">Shops</span></div><div class="l2">Shop names, merges and what Kompas learned</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-plan"/></svg></span><div class="main"><div class="l1"><span class="name">Plan</span></div><div class="l2">Fixed costs, income, budgets, goals, contracts and wishes</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('receipts')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2">Receipts, their items and photos</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openReset('mail')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-inbox"/></svg></span><div class="main"><div class="l1"><span class="name">E-mail</span></div><div class="l2">Mailboxes, senders, and orders and to-dos from mail</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <button class="btn secondary danger" style="margin-top:24px" onclick="openReset('all')">Reset everything</button>
         </div>
       </section>
 
@@ -1633,7 +1747,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 1.150,00</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">HW</span><div class="t-title" style="font-weight:600">Rent · Housing association</div></div>
-          <div class="t-meta ink-2">24 Aug · Current account NL•• •••• 1234</div>
+          <div class="t-meta ink-2">24 Aug · Transfer · Current account NL•• •••• 1234</div>
           <div class="card" style="margin-top:20px;padding:4px 16px">
             <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Part of fixed cost: Rent<br><span class="t-meta ink-2">Switch off to unlink</span></span><span class="switch" role="switch" aria-checked="true"></span></button>
           </div>
@@ -1794,6 +1908,13 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
             <button class="row two" onclick="openSheet('sh-contract')"><span class="tile" style="--c:var(--cat-vervoer)"><svg class="i"><use href="#i-shield"/></svg></span><div class="main"><div class="l1"><span class="name">Car insurance · ANWB</span></div><div class="l2">€ 68 per month · ends 1 Jun</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <button class="btn secondary" style="margin-top:20px" onclick="openSheet('sh-contract')">Add contract</button>
+          <!-- Suggested (Oct 2026, owner request): fixed costs Jev reads as a contract (energy, health insurance, phone,
+               internet, other insurance) that have none yet. Add opens Sheet/ContractEdit filled in (kind, provider, the
+               linked fixed cost), the end date left to the owner; Not a contract hides it for good. Hidden when empty. -->
+          <div class="section-header"><span class="t-section">Suggested</span></div>
+          <p class="t-meta ink-2" style="margin:0">These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.</p>
+          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Univé?</span></div><div class="meta"><span>Insurance@2</span> · <span>€ 23 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
+          <div class="confirm" data-component="ContractSuggestion"><div class="head"><span class="who">Add a contract for Lebara?</span></div><div class="meta"><span>Phone</span> · <span>€ 12 per month</span></div><div class="actions"><button class="btn primary" onclick="openSheet('sh-contract')">Add</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">Not a contract</button></div></div>
         </div>
       </section>
 
@@ -2124,15 +2245,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
           <div class="list card">
             <div class="row two"><span class="tile" style="--c:var(--cat-openstaand)"><svg class="i"><use href="#i-chat"/></svg></span><div class="main"><div class="l1"><span class="name">Gmail · m•••••@gmail.com</span><span class="chip fine sm">connected</span></div><div class="l2">read-only · last sync 13:58 · 4 new</div></div><button class="btn text danger" onclick="openDialog('dlg-mail-disconnect')">Disconnect@2</button></div>
           </div>
-          <div class="section-header"><span class="t-section">Senders</span><span class="t-meta ink-2">12 active</span></div>
-          <div class="chips" style="margin-bottom:8px"><button class="chip filter" aria-pressed="true">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter">Blocked · 1</button></div>
-          <div class="list card" data-component="SenderRow">
-            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 orders</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 orders</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
-            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
+          <!-- Oct 2026 (owner): this screen is the set-up only; what was read from mail (the senders) lives in the Inbox. -->
+          <div class="list card" style="margin-top:16px">
+            <button class="row" onclick="go('inbox');inboxTab('mail')"><div class="main"><div class="l1"><span class="name">Senders</span></div></div><span class="val">12 active</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Privacy</span></div>
           <div class="card" style="padding:12px 16px"><p class="t-meta" style="margin:0">Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.</p></div>
@@ -2741,6 +2856,16 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 
         <div class="dialog" id="dlg-inactive" hidden data-component="Dialog"><div class="t-section">Rent no longer active?</div><p>The fixed cost is removed from your plan. Earlier transactions stay.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Rent set to inactive')">No longer active</button></div></div>
         <div class="dialog" id="dlg-restore" hidden data-component="Dialog"><div class="t-section">Restore backup?</div><p>This replaces all data on this phone with the backup from yesterday 14:00.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Restored')">Restore</button></div></div>
+        <!-- Transactions → a filter chip (Oct 2026): one pick list per chip (Period shown); the pick closes the sheet. -->
+        <div class="sheet" id="sh-tx-filter" hidden data-component="Sheet/TxFilter">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title" id="tx-filter-title">Period</div>
+            <div class="list pick-list" id="tx-filter-list" style="margin-top:12px"><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">This period</span></div><div class="l2">24 Aug – 23 Sep</div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">Last period</span></div><div class="l2">24 Jul – 23 Aug</div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">Last 3 months</span></div></div><span class="pick"></span></button><button class="row" aria-pressed="false"><div class="main"><div class="l1"><span class="name">This year</span></div></div><span class="pick"></span></button><button class="row" aria-pressed="true"><div class="main"><div class="l1"><span class="name">Everything</span></div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button></div>
+          </div>
+        </div>
+        <div class="dialog" id="dlg-reset" hidden data-component="Dialog"><div class="t-section" id="reset-title">Reset transactions?</div><p id="reset-body">They are removed from this phone and can't be brought back, except from a backup.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Reset done')">Reset</button></div></div>
+        <div class="dialog" id="dlg-history" hidden data-component="Dialog"><div class="t-section">Remove history older than 1 year?</div><p>Transactions, receipts and purchases from before 3 Oct 2025 are removed from this phone. A backup keeps them.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();pickRow($('#history-1y'));toast('History removed')">Remove</button></div></div>
         <div class="dialog" id="dlg-disconnect" hidden data-component="Dialog"><div class="t-section">Disconnect ABN AMRO?</div><p>New transactions will no longer arrive. Your existing data stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Disconnected')">Disconnect@3</button></div></div>
         <div class="dialog" id="dlg-delete-receipt" hidden data-component="Dialog"><div class="t-section">Delete receipt?</div><p>The 14 items disappear from your insights. The transaction stays.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Receipt deleted')">Delete</button></div></div>
         <div class="dialog" id="dlg-consent" hidden data-component="Dialog"><div class="t-section">To ING</div><p>You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()">Cancel</button><button class="btn primary" onclick="closeSheet();go('settings-banks');toast('ING connected, 1 account')">Continue</button></div></div>
@@ -3127,10 +3252,32 @@ function runProcessing(){
   const steps = $$('#proc-steps div'); steps.forEach(s=>{ s.className=''; s.querySelector('.spin')?.remove(); }); $('#proc-fail').style.display='none';
   let i = 0; const tick = () => { if (current!=='scan-processing') return; steps.forEach((s,j)=>{ s.className = j<i?'done':j===i?'cur':''; if(j===i && !s.querySelector('.spin')) s.insertAdjacentHTML('afterbegin','<span class="spin"></span>'); if(j!==i) s.querySelector('.spin')?.remove(); }); if (++i<=3) setTimeout(tick, 700); else { RECEIPT[3].p = 6.99; receiptFixed=false; renderReceipt(); go('scan-review'); } }; tick();
 }
+/* Import revisit (Oct 2026): each bank's download steps (English source; NL and AR in the dictionaries). The last step,
+   sending the file to the phone, is the same for every bank. The app keeps the same table (src/integrations/import/banks.ts). */
+const IMPORT_SEND = 'Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.';
+const IMPORT_BANKS = {
+  abnamro: ['ABN AMRO', ['On a computer, log in to ABN AMRO Internet Banking.', 'Go to Self-service › Download transactions.', 'Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.']],
+  ing: ['ING', ['On a computer, log in to Mijn ING.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV or MT940.']],
+  rabobank: ['Rabobank', ['On a computer, log in to Rabo Internet Banking.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV.']],
+  bunq: ['bunq', ['In the bunq app, open the account.', 'Choose Statements › Export.', 'Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.']],
+  revolut: ['Revolut', ['In the Revolut app, open the account and tap Statement.', 'Choose Excel (CSV) and a period of at least 3 months.']],
+  triodos: ['Triodos', ['On a computer, log in to Triodos Internet Banking.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV or MT940.']],
+  asn: ['ASN Bank', ['On a computer, log in to Mijn ASN.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV.']],
+  other: ['Other bank', ["Log in to your bank's internet banking.", 'Look for Download transactions or Export.', 'Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.']],
+};
+function openImportBank(id){
+  const [name, steps] = IMPORT_BANKS[id];
+  const title = $('#import-bank-name'); title.textContent = name;
+  if (id === 'other') title.removeAttribute('translate'); else title.setAttribute('translate', 'no');
+  $('#import-bank-steps').innerHTML = [...steps, IMPORT_SEND].map(s => `<li>${s}</li>`).join('');
+  $('#import-result').innerHTML = '';
+  go('settings-import-bank');
+}
 function runImport(){
-  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file…</div>';
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Assigning categories…</div>'; }, 900);
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="t-meta c-fine" style="margin-top:8px">Categories assigned · 14 fixed costs found</div><button class="btn primary" style="margin-top:24px" onclick="go(\'today-setup\')">To Today</button>'; }, 2200);
+  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file 1 of 2…</div>';
+  setTimeout(()=>{ el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file 2 of 2…</div>'; }, 600);
+  setTimeout(()=>{ el.innerHTML = '<div class="t-body">421 new · 96 already imported</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Assigning categories…</div>'; }, 1200);
+  setTimeout(()=>{ el.innerHTML = ''; go('settings-import-done'); }, 2200);
 }
 
 /* ===== Router / sheets / toast ===== */
@@ -3206,6 +3353,32 @@ try { const t = localStorage.getItem('kompas-theme'); if (t) setAppTheme(t); } c
 const start = (location.hash||'').slice(1); go(SCREENS.flatMap(g=>g[1]).some(s=>s[0]===start) || start==='design-system' ? start : 'today', false);
 </script>
 <script>
+/* Transactions' filter chips (Sheet/TxFilter): the options per chip; the first-listed default clears the chip. */
+/* No row left under the chosen filters: 'No transactions match these filters' with 'Clear filters' (the app's empty state). */
+const TX_FILTERS = {
+  period: { title: 'Period', all: 'Everything', rows: [['This period', '24 Aug – 23 Sep'], ['Last period', '24 Jul – 23 Aug'], ['Last 3 months', ''], ['This year', ''], ['Everything', '']] },
+  category: { title: 'Category', all: 'All categories', rows: [['All categories', ''], ['Groceries', ''], ['Eating out', ''], ['Delivery', ''], ['Transport', ''], ['Clothing', ''], ['Housing', ''], ['Subscriptions', ''], ['Insurance', ''], ['Other', '']] },
+  account: { title: 'Account', all: 'All accounts', rows: [['All accounts', ''], ['ABN AMRO current', 'NL•• •••• 1234'], ['bunq', 'NL•• •••• 9012'], ['ABN AMRO savings', 'NL•• •••• 5678']] },
+};
+const txPicked = { period: 'Everything', category: 'All categories', account: 'All accounts' };
+function openTxFilter(kind){
+  const f = TX_FILTERS[kind];
+  $('#tx-filter-title').textContent = t(f.title);
+  $('#tx-filter-list').innerHTML = f.rows.map(([name, sub]) => { const on = txPicked[kind] === name; return `<button class="row" aria-pressed="${on}" onclick="pickTxFilter('${kind}', ${JSON.stringify(name).replace(/"/g, '&quot;')})"><div class="main"><div class="l1"><span class="name">${t(name)}</span></div>${sub ? `<div class="l2">${t(sub)}</div>` : ''}</div><span class="pick">${on ? '<svg class="i"><use href="#i-check"/></svg>' : ''}</span></button>`; }).join('');
+  openSheet('sh-tx-filter');
+}
+function pickTxFilter(kind, name){
+  txPicked[kind] = name; const f = TX_FILTERS[kind], chip = $('#tx-f-' + kind), on = name !== f.all;
+  chip.setAttribute('aria-pressed', on); chip.querySelector('span').textContent = t(on ? name : f.title); closeSheet();
+}
+/* Settings → Reset data: the dialog names the area; everything has its own body. */
+const RESET_TITLES = {"transactions": "Reset transactions?", "banks": "Reset banks & accounts?", "shops": "Reset shops?", "plan": "Reset plan?", "receipts": "Reset receipts?", "mail": "Reset e-mail?", "all": "Reset everything?"};
+function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
+/* Inbox: Alerts | E-mail (the senders), and the senders' Active | Blocked lists. */
+function inboxTab(k){ $('#inbox-alerts').hidden = k !== 'alerts'; $('#inbox-mail').hidden = k !== 'mail'; $('#inbox-tab-alerts').setAttribute('aria-pressed', k === 'alerts'); $('#inbox-tab-mail').setAttribute('aria-pressed', k === 'mail'); }
+function senderTab(k){ $('#senders-active-list').hidden = k !== 'active'; $('#senders-blocked-list').hidden = k !== 'blocked'; $('#senders-active').setAttribute('aria-pressed', k === 'active'); $('#senders-blocked').setAttribute('aria-pressed', k === 'blocked'); }
+/* A pick list (.pick-list, Backup → Keep history): the pressed row gets the tick, the others lose it. */
+function pickRow(b){ b.parentNode.querySelectorAll('.row').forEach(r => { const on = r === b; r.setAttribute('aria-pressed', on); r.querySelector('.pick').innerHTML = on ? '<svg class="i"><use href="#i-check"/></svg>' : ''; }); }
 /* ===== Extra screens (build spec F31–F35 + spec states) ===== */
 SCREENS[0][1].splice(2, 0, ['today-payday','Today — payday + Sunday'], ['today-negative','Today — negative + stale'], ['today-nopayday','Today — no payday']);
 SCREENS[0][1].push(['inbox-empty','Inbox — empty'], ['chat-empty','Chat — empty'], ['chat-live','Chat — live']);
@@ -3216,7 +3389,7 @@ SCREENS[3][1].splice(2, 0, ['plan-confirm-mail','To confirm — mail senders'], 
 SCREENS[3][1].splice(5, 0, ['plan-fixed-detail','Fixed cost detail']);
 SCREENS[3][1].push(['plan-liabilities','Outstanding (Klarna)'], ['plan-contracts','Contracts'], ['plan-empty','Plan — empty']);
 SCREENS[4][1].splice(2, 0, ['insights-groceries','Groceries → subcategories'], ['insights-subcategory','Subcategory → products'], ['insights-product','Product patterns'], ['insights-movers','Movers'], ['insights-compare','Compare + narration']);
-SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import CAMT'],['settings-backup','Backup'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
+SCREENS[5][1] = [['settings','Settings hub'],['settings-server','Server'],['settings-banks','Banks'],['settings-bank-add','Add bank'],['settings-bank','Bank accounts'],['settings-receipts','Receipt sources'],['settings-webview','WebView login'],['settings-mail','E-mail'],['settings-ai','AI provider'],['settings-import','Import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — summary'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-telegram','Telegram'],['settings-language','Language & theme'],['settings-diagnostics','Diagnostics'],['settings-log','Log viewer'],['settings-about','About']];
 Object.assign(NOTES, {
   'today-payday':'Payday banner, syncing status, and the Sunday weekly-review card. Hero is day 1 of the new cycle.',
   'today-negative':'Negative safe-to-spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
@@ -3319,7 +3492,7 @@ const AR = {
 'Providers':'مزوّدو الخدمة','Subscriptions':'الاشتراكات','Albert Heijn, 14 items':'Albert Heijn، 14 صنفًا','View all 14':'عرض الـ 14 كلها','online orders only':'الطلبات عبر الإنترنت فقط','All':'الكل','All confirmed. New items will appear here by themselves.':'تم تأكيد كل شيء. ستظهر البنود الجديدة هنا تلقائيًا.','Cancel':'إلغاء','MOT & maintenance':'الفحص الفني والصيانة','April · € 400 per year':'أبريل · € 400 في السنة','Items':'الأصناف','Classify items':'تصنيف الأصناف','Classifying items…':'جارٍ تصنيف الأصناف…','Car insurance':'تأمين السيارة',
 'Backup':'النسخ الاحتياطي','Bank connection renewed':'تم تجديد ربط البنك','Bank description':'وصف البنك','Bank requests today: 2 of 4':'طلبات البنك اليوم: 2 من 4','Amount':'المبلغ','View':'عرض','Sets the payday':'يحدد يوم الراتب','decide now':'قرّر الآن','decide in 14 days':'قرّر بعد 14 يومًا','Decide in 7 days':'قرّر بعد 7 أيام','Decide':'قرار','paid 1 Sep':'مدفوع 1 سبتمبر','Current account':'الحساب الجاري','Confirm all with high confidence (9)':'تأكيد كل ما هو عالي الثقة (9)','Confirm your fixed costs':'أكّد تكاليفك الثابتة','Confirm':'تأكيد','Edit':'تعديل','Delivery':'التوصيل','updated 14:02':'حُدّث 14:02','E.g. sneakers':'مثلًا: حذاء رياضي','Receipt':'الإيصال','Reading receipt…':'جارٍ قراءة الإيصال…','Lidl receipt to check':'إيصال Lidl للمراجعة','Receipts':'الإيصالات','Read receipts':'قراءة الإيصالات','Include receipts':'تضمين الإيصالات','Bonus discount':'خصم Bonus','Groceries':'البقالة','Budgets':'الميزانيات','Buffer per month':'الاحتياطي شهريًا','buffer ↑':'الاحتياطي ↑','buffer':'الاحتياطي',
 'Category':'الفئة','Category (optional)':'الفئة (اختياري)','Categorise':'التصنيف','Cash':'نقدًا','Contracts':'العقود','Then € 16 per day until payday.':'بعدها € 16 في اليوم حتى الراتب.','Day':'اليوم','Daily allowance':'الميزانية اليومية','DeepSeek API key':'مفتاح DeepSeek API','Demo data':'بيانات تجريبية','Mute 24 hours':'كتم 24 ساعة','This period':'هذه الفترة','this period, day 21 of 31':'هذه الفترة، اليوم 21 من 31','This week':'هذا الأسبوع','Diagnostics':'التشخيص','discretionary ↓':'الإنفاق الحر ↓','discretionary':'الإنفاق الحر',"That's 3.5 days of your daily budget.":'هذا 3,5 يوم من ميزانيتك اليومية.','This is my main income':'هذا دخلي الرئيسي','Solid line: your median € 540 · dashed: Nibud € 420':'الخط المتصل: وسيطك € 540 · المتقطع: Nibud € 420','Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.':'نزّل ملف CAMT.053 من تطبيق ABN AMRO (Overzichten › Downloaden) ثم اختره هنا.','drink':'مشروبات','day 21 of 31':'اليوم 21 من 31','payday 24 Sep':'الراتب 24 سبتمبر',
-'Email address':'البريد الإلكتروني','Earlier':'سابقًا','Health excess':'التحمّل الصحي','Energy ends 1 Mar':'الطاقة تنتهي 1 مارس','Energy · Eneco':'الطاقة · Eneco','Energy contract ends on 1 Mar':'عقد الطاقة ينتهي في 1 مارس','Energy ends 1 Mar, 30 days notice':'الطاقة تنتهي 1 مارس، مهلة الإلغاء 30 يومًا','Export log':'تصدير السجل','Flash':'الفلاش','Take photo':'التقاط صورة','error':'خطأ','Frequency':'التكرار','Gallery':'المعرض','Events':'الأحداث','covered':'مغطّى','Bought':'اشتريت','Bought, recorded as Clothing':'اشتريت، سُجّل ضمن الملابس','Linked to: Lidl € 34,18 yesterday':'مرتبط بـ: Lidl € 34,18 أمس','Municipality':'البلدية','Parked on 6 Sep':'أُوقف في 6 سبتمبر','Parked until 20 Sep':'مؤجَّل حتى 20 سبتمبر','Planned vs actual':'المخطط مقابل الفعلي','Found 6×, last 24 Aug':'وُجد 6×، آخر مرة 24 أغسطس','Found: € 3.300 on the 24th':'وُجد: € 3.300 في يوم 24','Seen':'شوهد','Seen 3×, last 11 Sep. Confirm in Plan.':'شوهد 3×، آخر مرة 11 سبتمبر. أكّده في الخطة.','Health':'الصحة المالية','yesterday':'أمس','yesterday 14:00':'أمس 14:00','yesterday · Current account NL•• •••• 1234':'أمس · الحساب الجاري NL•• •••• 1234','yesterday · Groceries':'أمس · البقالة',
+'Email address':'البريد الإلكتروني','Earlier':'سابقًا','Health excess':'التحمّل الصحي','Energy ends 1 Mar':'الطاقة تنتهي 1 مارس','Energy · Eneco':'الطاقة · Eneco','Energy contract ends on 1 Mar':'عقد الطاقة ينتهي في 1 مارس','Energy ends 1 Mar, 30 days notice':'الطاقة تنتهي 1 مارس، مهلة الإلغاء 30 يومًا','Export log':'تصدير السجل','Flash':'الفلاش','Take photo':'التقاط صورة','error':'خطأ','Frequency':'التكرار','Gallery':'المعرض','Events':'الأحداث','covered':'مغطّى','Bought':'اشتريت','Bought, recorded as Clothing':'اشتريت، سُجّل ضمن الملابس','Linked to: Lidl € 34,18 yesterday':'مرتبط بـ: Lidl € 34,18 أمس','Municipality':'البلدية','Parked on 6 Sep':'أُوقف في 6 سبتمبر','Parked until 20 Sep':'مؤجَّل حتى 20 سبتمبر','Planned vs actual':'المخطط مقابل الفعلي','Found 6×, last 24 Aug':'وُجد 6×، آخر مرة 24 أغسطس','Found: € 3.300 on the 24th':'وُجد: € 3.300 في يوم 24','Seen':'شوهد','Seen 3×, last 11 Sep. Confirm in Plan.':'شوهد 3×، آخر مرة 11 سبتمبر. أكّده في الخطة.','Health':'الصحة المالية','yesterday':'أمس','yesterday 14:00':'أمس 14:00','yesterday · Debit card · Current account NL•• •••• 1234':'أمس · بطاقة الخصم · الحساب الجاري NL•• •••• 1234','yesterday · Groceries':'أمس · البقالة',
 'Semi-skimmed milk 1,5L':'حليب نصف دسم 1,5 ل','Semi-skimmed milk 2L':'حليب نصف دسم 2 ل','Enter manually':'إدخال يدوي','Restore':'استعادة','How is this calculated?':'كيف حُسب هذا؟','How much did I spend on snacks?':'كم أنفقت على الوجبات الخفيفة؟','Main navigation':'التنقل الرئيسي','Current':'الحالي','Rent':'الإيجار','Rent, 24 Sep':'الإيجار، 24 سبتمبر','Rent · Housing association':'الإيجار · جمعية الإسكان','Anything special this week?':'أي شيء مميز هذا الأسبوع؟','Import your transactions first':'استورد معاملاتك أولًا','Import your bank transactions':'استورد معاملاتك البنكية','Import':'استيراد','Inbox, 3 unread':'الوارد، 3 غير مقروءة','signed in':'مسجّل الدخول','set':'مضبوط','Income':'الدخل','Income this period':'الدخل هذه الفترة','Income · 2':'الدخل · 2','Income · Savings · Transfer':'الدخل · الادخار · التحويل','Sign in':'تسجيل الدخول','Set up':'ضبط','Settings':'الإعدادات','Insights':'رؤى',
 'Yearly':'سنويًا','yearly':'سنويًا','9 visits · median € 4,20':'9 زيارات · الوسيط € 4,20','3 orders · median € 14,50':'3 طلبات · الوسيط € 14,50','12 receipts · 23 % of groceries':'12 إيصالات · 23 % من البقالة','6 visits · median € 4,20':'6 زيارات · الوسيط € 4,20','8× · median € 4,50':'8× · الوسيط € 4,50','January · € 385 per year':'يناير · € 385 في السنة','You sign in at ABN AMRO. Kompas only sees your current account, 180 days.':'تسجّل الدخول لدى ABN AMRO. كومباس يرى حسابك الجاري فقط، 180 يومًا.','Your plan':'خطتك','Your variable spending is € 120 above your limits. Groceries sit at your median; the difference is in eating out and clothing. This proposal keeps groceries unchanged and lowers the rest to your median of the last 6 periods, so Buffer stays on track.':'إنفاقك المتغير يزيد € 120 عن حدودك. البقالة عند وسيطك؛ الفرق في الأكل خارج المنزل والملابس. هذا المقترح يبقي البقالة كما هي ويخفض الباقي إلى وسيطك في آخر 6 فترات، ليبقى الاحتياطي على المسار.','Your median':'وسيطك','July · € 1.200 per year':'يوليو · € 1.200 في السنة',
 'Can I afford this?':'هل أستطيع دفع هذا؟','Choose CAMT file':'اختر ملف CAMT','Chicken fillet 500g':'صدر دجاج 500 غ','Chicken fillet 600g':'صدر دجاج 600 غ','Done':'تم','Clothing':'الملابس','Clothing would then be at € 176 of € 150.':'الملابس ستصبح € 176 من € 150.','Small, frequently recurring expenses. € 214 together this period.':'مصروفات صغيرة متكررة. معًا € 214 هذه الفترة.','Coffee & snacks':'القهوة والوجبات الخفيفة','Next 7 days':'الأيام السبعة القادمة','Cucumber':'خيار','Kompas only sends shop names, item names and receipt photos to the AI provider — never account numbers or balances.':'كومباس يرسل أسماء المتاجر والأصناف وصور الإيصالات فقط إلى مزوّد الذكاء الاصطناعي — ولا يرسل أرقام الحسابات أو الأرصدة أبدًا.','Kompas · now':'كومباس · الآن','Kompas · 08:00':'كومباس · 08:00',"Couldn't read the receipt. Try a sharper photo.":'تعذّرت قراءة الإيصال. جرّب صورة أوضح.','Connect':'ربط','Connect your bank for automatic updates':'اربط بنكك للتحديث التلقائي','Linking to transaction…':'جارٍ الربط بالمعاملة…','Headphones':'سماعات رأس',
@@ -3407,7 +3580,7 @@ const NL = {
 'Providers':'Aanbieders','Subscriptions':'Abonnementen','Albert Heijn, 14 items':'Albert Heijn, 14 artikelen','View all 14':'Alle 14 bekijken','online orders only':'alleen online bestellingen','All':'Alles','All confirmed. New items will appear here by themselves.':'Alles bevestigd. Nieuwe posten verschijnen hier vanzelf.','Cancel':'Annuleren','MOT & maintenance':'APK & onderhoud','April · € 400 per year':'april · € 400 per jaar','Items':'Artikelen','Classify items':'Artikelen indelen','Classifying items…':'Artikelen indelen…','Car insurance':'Autoverzekering',
 'Backup':'Back-up','Bank connection renewed':'Bankkoppeling verlengd','Bank description':'Bankomschrijving','Bank requests today: 2 of 4':'Bankverzoeken vandaag: 2 van 4','Amount':'Bedrag','View':'Bekijken','Sets the payday':'Bepaalt de salarisdag','decide now':'beslis nu','decide in 14 days':'beslis over 14 dagen','Decide in 7 days':'Beslis over 7 dagen','Decide':'Beslissen','Current account':'Betaalrekening','Confirm all with high confidence (9)':'Bevestig alles met hoge zekerheid (9)','Confirm your fixed costs':'Bevestig je vaste lasten','Confirm':'Bevestigen','Edit':'Bewerken','Delivery':'Bezorgd','updated 14:02':'bijgewerkt 14:02','E.g. sneakers':'Bijv. sneakers','Receipt':'Bon','Reading receipt…':'Bon lezen…','Lidl receipt to check':'Bon van Lidl te controleren','Receipts':'Bonnen','Read receipts':'Bonnen lezen','Include receipts':'Bonnen meenemen','Bonus discount':'Bonus korting','Groceries':'Boodschappen','Budgets':'Budgetten','Buffer per month':'Buffer per maand','buffer ↑':'buffer ↑',
 'Category':'Categorie','Category (optional)':'Categorie (optioneel)','Categorise':'Categoriseren','Cash':'Contant','Contracts':'Contracten','Then € 16 per day until payday.':'Daarna € 16 per dag tot salaris.','Day':'Dag','Daily allowance':'Dagelijks dagbudget','DeepSeek API key':'DeepSeek API-sleutel','Demo data':'Demo-data','Mute 24 hours':'Demp 24 uur','This period':'Deze periode','this period, day 21 of 31':'deze periode, 21 van 31 dagen','This week':'Deze week','Diagnostics':'Diagnose','discretionary ↓':'discretionair ↓',"That's 3.5 days of your daily budget.":'Dit is 3,5 dag van je dagbudget.','This is my main income':'Dit is mijn hoofdinkomen','Solid line: your median € 540 · dashed: Nibud € 420':'Doorgetrokken lijn: jouw mediaan € 540 · gestippeld: Nibud € 420','Download a CAMT.053 file in the ABN AMRO app (Overviews › Download) and pick it here.':'Download een CAMT.053-bestand in de ABN AMRO app (Overzichten › Downloaden) en kies het hier.','drink':'drank',
-'Email address':'E-mailadres','Earlier':'Eerder','Health excess':'Eigen risico','Energy ends 1 Mar':'Energie loopt af 1 mrt','Energy · Eneco':'Energie · Eneco','Energy contract ends on 1 Mar':'Energiecontract loopt af op 1 mrt','Energy ends 1 Mar, 30 days notice':'Energie loopt af 1 mrt, opzegtermijn 30 dagen','Export log':'Exporteer logboek','Flash':'Flits','Take photo':'Foto maken','error':'fout','Frequency':'Frequentie','Gallery':'Galerij','Events':'Gebeurtenissen','covered':'gedekt','Bought':'Gekocht','Bought, recorded as Clothing':'Gekocht, genoteerd als Kleding','Linked to: Lidl € 34,18 yesterday':'Gekoppeld aan: Lidl € 34,18 gisteren','Municipality':'Gemeente','Parked on 6 Sep':'Geparkeerd op 6 sep','Parked until 20 Sep':'Geparkeerd tot 20 sep','Planned vs actual':'Gepland vs werkelijk','Found 6×, last 24 Aug':'Gevonden 6×, laatste 24 aug','Found: € 3.300 on the 24th':'Gevonden: € 3.300 op de 24e','Seen':'Gezien','Seen 3×, last 11 Sep. Confirm in Plan.':'Gezien 3×, laatste 11 sep. Bevestig in Plan.','Health':'Gezondheid','yesterday':'gisteren','yesterday 14:00':'gisteren 14:00','yesterday · Current account NL•• •••• 1234':'gisteren · Betaalrekening NL•• •••• 1234','yesterday · Groceries':'gisteren · Boodschappen',
+'Email address':'E-mailadres','Earlier':'Eerder','Health excess':'Eigen risico','Energy ends 1 Mar':'Energie loopt af 1 mrt','Energy · Eneco':'Energie · Eneco','Energy contract ends on 1 Mar':'Energiecontract loopt af op 1 mrt','Energy ends 1 Mar, 30 days notice':'Energie loopt af 1 mrt, opzegtermijn 30 dagen','Export log':'Exporteer logboek','Flash':'Flits','Take photo':'Foto maken','error':'fout','Frequency':'Frequentie','Gallery':'Galerij','Events':'Gebeurtenissen','covered':'gedekt','Bought':'Gekocht','Bought, recorded as Clothing':'Gekocht, genoteerd als Kleding','Linked to: Lidl € 34,18 yesterday':'Gekoppeld aan: Lidl € 34,18 gisteren','Municipality':'Gemeente','Parked on 6 Sep':'Geparkeerd op 6 sep','Parked until 20 Sep':'Geparkeerd tot 20 sep','Planned vs actual':'Gepland vs werkelijk','Found 6×, last 24 Aug':'Gevonden 6×, laatste 24 aug','Found: € 3.300 on the 24th':'Gevonden: € 3.300 op de 24e','Seen':'Gezien','Seen 3×, last 11 Sep. Confirm in Plan.':'Gezien 3×, laatste 11 sep. Bevestig in Plan.','Health':'Gezondheid','yesterday':'gisteren','yesterday 14:00':'gisteren 14:00','yesterday · Debit card · Current account NL•• •••• 1234':'gisteren · Betaalpas · Betaalrekening NL•• •••• 1234','yesterday · Groceries':'gisteren · Boodschappen',
 'Semi-skimmed milk 1,5L':'Halfvolle melk 1,5L','Semi-skimmed milk 2L':'Halfvolle melk 2L','Enter manually':'Handmatig invoeren','Restore':'Herstellen','How is this calculated?':'Hoe is dit berekend?','How much did I spend on snacks?':'Hoeveel gaf ik uit aan snacks?','Main navigation':'Hoofdnavigatie','Current':'Huidig','Rent':'Huur','Rent, 24 Sep':'Huur, 24 sep','Rent · Housing association':'Huur · Woningstichting','Anything special this week?':'Iets bijzonders deze week?','Import your transactions first':'Importeer eerst je transacties','Import your bank transactions':'Importeer je banktransacties','Import':'Importeren','Inbox, 3 unread':'Inbox, 3 ongelezen','signed in':'ingelogd','set':'ingesteld','Income':'Inkomen','Income this period':'Inkomen deze periode','Income · 2':'Inkomen · 2','Income · Savings · Transfer':'Inkomen · Sparen · Overboeking','Sign in':'Inloggen','Set up':'Instellen','Settings':'Instellingen','Insights':'Inzicht',
 'Yearly':'Jaarlijks','yearly':'jaarlijks','9 visits · median € 4,20':'9 bezoeken · mediaan € 4,20','3 orders · median € 14,50':'3 bestellingen · mediaan € 14,50','12 receipts · 23 % of groceries':'12 bonnen · 23 % van boodschappen','6 visits · median € 4,20':'6 bezoeken · mediaan € 4,20','8× · median € 4,50':'8× · mediaan € 4,50','January · € 385 per year':'januari · € 385 per jaar','You sign in at ABN AMRO. Kompas only sees your current account, 180 days.':'Je logt in bij ABN AMRO. Kompas ziet alleen je betaalrekening, 180 dagen.','Your plan':'Je plan','Your variable spending is € 120 above your limits. Groceries sit at your median; the difference is in eating out and clothing. This proposal keeps groceries unchanged and lowers the rest to your median of the last 6 periods, so Buffer stays on track.':'Je variabele uitgaven liggen € 120 boven je limieten. Boodschappen zit op je mediaan; het verschil zit in uit eten en kleding. Dit voorstel houdt boodschappen gelijk en verlaagt de rest tot je mediaan van de laatste 6 periodes, zodat Buffer op koers blijft.','Your median':'Jouw mediaan','July · € 1.200 per year':'juli · € 1.200 per jaar',
 'Can I afford this?':'Kan ik dit betalen?','Choose CAMT file':'Kies CAMT-bestand','Chicken fillet 500g':'Kipfilet 500g','Chicken fillet 600g':'Kipfilet 600g','Done':'Klaar','Clothing':'Kleding','Clothing would then be at € 176 of € 150.':'Kleding staat dan op € 176 van € 150.','Small, frequently recurring expenses. € 214 together this period.':'Kleine, vaak terugkerende uitgaven. Samen € 214 deze periode.','Coffee & snacks':'Koffie & snacks','Next 7 days':'Komende 7 dagen','Cucumber':'Komkommer','Kompas only sends shop names, item names and receipt photos to the AI provider — never account numbers or balances.':"Kompas stuurt alleen winkelnamen, artikelnamen en bonfoto's naar de AI-aanbieder — nooit rekeningnummers of saldo's.",'Kompas · now':'Kompas · nu',"Couldn't read the receipt. Try a sharper photo.":'Kon de bon niet lezen. Probeer een scherpere foto.','Connect':'Koppel','Connect your bank for automatic updates':'Koppel je bank voor automatische updates','Linking to transaction…':'Koppelen aan transactie…','Headphones':'Koptelefoon',
@@ -3676,7 +3849,7 @@ Object.assign(NL, {
 'Your medians fit within what is left after fixed costs, provisions and savings.':'Je medianen passen binnen wat er na vaste lasten, potjes en sparen overblijft.','Your budgets then follow your medians.':'Je budgetten volgen dan je medianen.','Mark the alert as read?':'Melding als gelezen markeren?',
 'Categories assigned':'Categorieën toegewezen','Key not accepted.':'Sleutel niet geaccepteerd.','Provider not reachable.':'Aanbieder niet bereikbaar.','Testing…':'Testen…','fair':'matig','poor':'slecht','This file is not a CAMT.053 statement.':'Dit bestand is geen CAMT.053-afschrift.',"Couldn't read the file.":'Kon het bestand niet lezen.','Spending this period':'Uitgaven deze periode','€ 31 per day on average':'€ 31 per dag gemiddeld','days':'dagen','Per receipt':'Per bon','Compare with last period':'Vergelijk met vorige periode','Breakdown':'Verdeling','Trend':'Trend',
 '11 days left':'nog 11 dagen','via e-mail':'via e-mail','snacks & drink · 3 receipts · 23 % of your groceries':'snacks & drank · 3 bonnen · 23 % van je boodschappen','View groceries':'Bekijk boodschappen','Send':'Verstuur',
-'*@klarna.com · 9 messages':'*@klarna.com · 9 berichten','+ € 3,10 vs last period · rising':'+ € 3,10 vs vorige periode · stijgend','+ € 6,10 vs last period':'+ € 6,10 vs vorige periode','1 account · no connection':'1 rekening · geen koppeling','1 account · renew consent':'1 rekening · vernieuw toestemming','1,1 kg · € 2,37':'1,1 kg · € 2,37','12 active':'12 actief','12 months · € 1.100 → € 1.150 since July (+ 4,5 %)':'12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)','12 fixed costs':'12 vaste lasten','13 % of groceries · 9 visits':'13 % van boodschappen · 9 bezoeken','13th month':'13e maand','2 senders':'2 afzenders','2 senders found':'2 afzenders gevonden','2 aliases':'2 aliassen','2 income':'2 inkomen','2 connections · 1 expiring':'2 koppelingen · 1 verloopt','2 connections · 3 accounts':'2 koppelingen · 3 rekeningen','2 minutes · 4 transactions to categorise':'2 minuten · 4 transacties om in te delen','2 minutes. 4 transactions to categorise.':'2 minuten. 4 transacties om in te delen.','2 accounts · until 12 Mar · updated 14:02':'2 rekeningen · tot 12 mrt · bijgewerkt 14:02','23 Aug · photo':'23 aug · foto','24 Aug – 23 Sep against the previous period':'24 aug – 23 sep tegenover de vorige periode','24 Aug · Current account NL•• •••• 1234':'24 aug · Betaalrekening NL•• •••• 1234','26 Aug · Lidl Plus':'26 aug · Lidl Plus','3 days ago':'3 dagen geleden','3 × € 34,33 · next 5 Oct':'3 × € 34,33 · volgende 5 okt','33 % of variable':'33 % van variabel','47 of 50 correct · 1,8 s average · € 0,002 per 100':'47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100','5 contracts · 1 ends soon':'5 contracten · 1 loopt binnenkort af','6× this period · usually Saturday':'6× deze periode · meestal zaterdag','9 times, median € 4,20. Biggest leak.':'9 keer, mediaan € 4,20. Grootste lek.',
+'*@klarna.com · 9 messages':'*@klarna.com · 9 berichten','+ € 3,10 vs last period · rising':'+ € 3,10 vs vorige periode · stijgend','+ € 6,10 vs last period':'+ € 6,10 vs vorige periode','1 account · no connection':'1 rekening · geen koppeling','1 account · renew consent':'1 rekening · vernieuw toestemming','1,1 kg · € 2,37':'1,1 kg · € 2,37','12 active':'12 actief','12 months · € 1.100 → € 1.150 since July (+ 4,5 %)':'12 maanden · € 1.100 → € 1.150 sinds juli (+ 4,5 %)','12 fixed costs':'12 vaste lasten','13 % of groceries · 9 visits':'13 % van boodschappen · 9 bezoeken','13th month':'13e maand','2 senders':'2 afzenders','2 senders found':'2 afzenders gevonden','2 aliases':'2 aliassen','2 income':'2 inkomen','2 connections · 1 expiring':'2 koppelingen · 1 verloopt','2 connections · 3 accounts':'2 koppelingen · 3 rekeningen','2 minutes · 4 transactions to categorise':'2 minuten · 4 transacties om in te delen','2 minutes. 4 transactions to categorise.':'2 minuten. 4 transacties om in te delen.','2 accounts · until 12 Mar · updated 14:02':'2 rekeningen · tot 12 mrt · bijgewerkt 14:02','23 Aug · photo':'23 aug · foto','24 Aug – 23 Sep against the previous period':'24 aug – 23 sep tegenover de vorige periode','24 Aug · Transfer · Current account NL•• •••• 1234':'24 aug · Overboeking · Betaalrekening NL•• •••• 1234','26 Aug · Lidl Plus':'26 aug · Lidl Plus','3 days ago':'3 dagen geleden','3 × € 34,33 · next 5 Oct':'3 × € 34,33 · volgende 5 okt','33 % of variable':'33 % van variabel','47 of 50 correct · 1,8 s average · € 0,002 per 100':'47 van 50 juist · 1,8 s gemiddeld · € 0,002 per 100','5 contracts · 1 ends soon':'5 contracten · 1 loopt binnenkort af','6× this period · usually Saturday':'6× deze periode · meestal zaterdag','9 times, median € 4,20. Biggest leak.':'9 keer, mediaan € 4,20. Grootste lek.',
 'Provider':'Aanbieder','Add purchase':'Aankoop toevoegen','Purchases':'Aankopen','ABN AMRO current':'ABN AMRO betaal','ABN AMRO savings':'ABN AMRO spaar','active':'actief','Active · 12':'Actief · 12','admin':'admin','Add sender? bol.com':'Afzender toevoegen? bol.com','Add sender? Thuisbezorgd':'Afzender toevoegen? Thuisbezorgd','Senders':'Afzenders','already connected':'al gekoppeld','Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.':"Alleen berichten van goedgekeurde afzenders worden gelezen. Adressen, telefoonnummers en IBAN's worden verwijderd voordat tekst naar de AI-aanbieder gaat. Bij verbreken worden alle berichtverwijzingen gewist.",'read-only · last sync 13:58 · 4 new':'alleen lezen · laatste sync 13:58 · 4 nieuwe','Read-only. Kompas never sends, moves or deletes mail.':'Alleen lezen. Kompas verstuurt, verplaatst of verwijdert nooit mail.',"Only subject and sender were read. On confirming, Kompas reads this sender's orders.":'Alleen onderwerp en afzender zijn gelezen. Bij bevestigen leest Kompas de bestellingen van deze afzender.','Only accounts with "Count in budget" are included.':'Alleen rekeningen met "Meetellen in budget" tellen mee.','server only':'alleen server','always on':'altijd aan','Other (IMAP)':'Andere (IMAP)','Other providers':'Andere aanbieders','Other@2':'Anders','other':'anders','API key':'API-sleutel','API key (DeepSeek)':'API-sleutel (DeepSeek)','MOT & maintenance in 24 days, not covered':'APK & onderhoud over 24 dagen, niet gedekt','April':'april','Edit item':'Artikel bewerken','Calculated automatically; adjust if you like':'Automatisch berekend; pas aan als je wilt','Car insurance · ANWB':'Autoverzekering · ANWB',
 'Restore backup?':'Back-up herstellen?','Banana':'Banaan','Bank not reachable. Your data is from 3 days ago.':'Bank niet bereikbaar. Je gegevens zijn van 3 dagen geleden.','bank ✓ · e-mail ✓':'bank ✓ · e-mail ✓','bank ✓ · e-mail ✓ · PSD2 –':'bank ✓ · e-mail ✓ · PSD2 –','Bank, receipts and e-mail are processed locally only.':'Bank, bonnen en e-mail worden alleen lokaal verwerkt.','Banks':'Banken','Bank connection expires in 3 days':'Bankkoppeling verloopt over 3 dagen','Manage':'Beheer','View@2':'Bekijk','View log':'Bekijk logboek','Order and payment confirmations become purchases. Read-only, only from senders you approve. Messages are never stored.':'Bestel- en betaalbevestigingen worden aankopen. Alleen lezen, alleen van afzenders die jij goedkeurt. Berichten worden nooit bewaard.','orders from approved senders · 4 this period':'bestellingen van goedgekeurde afzenders · 4 deze periode','Order number':'Bestelnummer','current':'betaal','Pay in 3 parts':'Betaal in 3 delen','Pay later, 30 days':'Betaal later 30 dagen','Pay later · due 28 Sep':'Betaal later · vervalt 28 sep','Paid with gift card or cash':'Betaald met cadeaukaart of contant','Paid with a gift card or cash? Otherwise the purchase lapses.':'Betaald met cadeaukaart of contant? Anders vervalt de aankoop.','E.g. Zalando':'Bijv. Zalando','updating…':'bijwerken…','Block':'Blokkeren','bol.com € 103 not seen on your bank account':'bol.com € 103 niet gezien op je bankrekening','bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44':'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44','Delete receipt?':'Bon verwijderen?','Receipts without a transaction, ± 3 days around 24 Aug':'Bonnen zonder transactie, ± 3 dagen rond 24 aug','Groceries → expected Coffee & snacks':'Boodschappen → verwacht Koffie & snacks','Groceries → expected Personal care':'Boodschappen → verwacht Verzorging','Bot token':'Bot-token','Sources':'Bronnen','Bread':'Brood','Buffer 32 %':'Buffer 32 %',
 'chat id •••• 4812 · last message today 08:00':'chat-id •••• 4812 · laatste bericht vandaag 08:00','Digits':'Cijfers','Contract':'Contract','Add contract':'Contract toevoegen','day 1 of 31':'dag 1 van 31','Day of the month':'Dag van de maand','The 14 items disappear from your insights. The transaction stays.':'De 14 artikelen verdwijnen uit je inzichten. De transactie blijft staan.','The app talks to your own Kompas server over Tailscale. This is the only setting needed to start.':'De app praat met je eigen Kompas-server over Tailscale. Dit is de enige instelling die nodig is om te beginnen.','Access is revoked and all message references are wiped. Purchases stay.':'De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Aankopen blijven staan.','The fixed cost is removed from your plan. Earlier transactions stay.':'De vaste last wordt uit je plan gehaald. Eerdere transacties blijven staan.','DeepSeek · deepseek-chat · 50 transactions from the test set':'DeepSeek · deepseek-chat · 50 transacties uit de testset','coverage 70 %':'dekking 70 %','coverage 83 %':'dekking 83 %','coverage 90 %':'dekking 90 %','This replaces all data on this phone with the backup from yesterday 14:00.':'Dit vervangt alle gegevens op deze telefoon met de back-up van gisteren 14:00.','Target':'Doel','Continue':'Doorgaan','Drinks':'Dranken',
@@ -3725,6 +3898,101 @@ Object.assign(NL, {
 'Paid now':'Direct betaald','Pay later adds it to Outstanding.':'Achteraf betalen zet het onder Openstaand.','If so, it is offset against that purchase.':'Dan wordt het verrekend met die aankoop.','If so, the wish is marked as bought.':'Dan staat de wens op gekocht.',
 /* Diagnose, AI calls per task (Jev everywhere): the classifier's own areas, instead of "Other". */
 'Recognise fixed costs':'Vaste lasten herkennen','Check orders':'Bestellingen controleren','Match wishes':'Wensen koppelen','Find senders':'Afzenders vinden',
+'Import bank statement':'Bankafschrift importeren',
+'Kompas reads your transactions from a statement file you download from your bank, then sorts them into shops, income and fixed costs.':'Kompas leest je transacties uit een afschriftbestand dat je bij je bank downloadt, en deelt ze in naar winkels, inkomen en vaste lasten.',
+'Import at least 3 months':'Importeer minstens 3 maanden',
+'With 3 months or more, Kompas can tell your income and fixed costs from one-off spending. A full year also finds yearly costs.':'Met 3 maanden of meer onderscheidt Kompas je inkomen en vaste lasten van eenmalige uitgaven. Een heel jaar vindt ook jaarlijkse kosten.',
+'Your bank':'Je bank',
+'Other bank':'Andere bank',
+'How to download':'Zo download je het',
+'On a computer, log in to ABN AMRO Internet Banking.':'Log op een computer in bij ABN AMRO Internet Bankieren.',
+'Go to Self-service › Download transactions.':'Ga naar Zelf regelen › Af- en bijschrijvingen downloaden.',
+'Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.':'Kies de rekening, een periode van minstens 3 maanden en het formaat CAMT.053 of MT940.',
+'On a computer, log in to Mijn ING.':'Log op een computer in bij Mijn ING.',
+'Open the account and choose Download transactions.':'Open de rekening en kies Af- en bijschrijvingen downloaden.',
+'Choose a period of at least 3 months and the format CSV or MT940.':'Kies een periode van minstens 3 maanden en het formaat CSV of MT940.',
+'On a computer, log in to Rabo Internet Banking.':'Log op een computer in bij Rabo Internetbankieren.',
+'Choose a period of at least 3 months and the format CSV.':'Kies een periode van minstens 3 maanden en het formaat CSV.',
+'In the bunq app, open the account.':'Open de rekening in de bunq-app.',
+'Choose Statements › Export.':'Kies Afschriften › Exporteren.',
+'Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.':'Kies CSV, MT940 of CAMT.053 en een periode van minstens 3 maanden.',
+'In the Revolut app, open the account and tap Statement.':'Open de rekening in de Revolut-app en tik op Afschrift.',
+'Choose Excel (CSV) and a period of at least 3 months.':'Kies Excel (CSV) en een periode van minstens 3 maanden.',
+'On a computer, log in to Triodos Internet Banking.':'Log op een computer in bij Triodos Internet Bankieren.',
+'On a computer, log in to Mijn ASN.':'Log op een computer in bij Mijn ASN.',
+'Log in to your bank\'s internet banking.':'Log in bij het internetbankieren van je bank.',
+'Look for Download transactions or Export.':'Zoek naar Transacties downloaden of Exporteren.',
+'Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.':'Kies een periode van minstens 3 maanden en het formaat CAMT.053 of MT940 als dat er is.',
+'Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.':'Zet het bestand op deze telefoon, via e-mail of een cloudmap. Een ZIP mag ook.',
+'Menu names can differ a little per version of your bank\'s website or app.':'Menunamen kunnen per versie van de website of app van je bank iets verschillen.',
+'Choose files':'Bestanden kiezen',
+'You can pick several files at once. Files you imported before are skipped.':'Je kunt meerdere bestanden tegelijk kiezen. Wat je eerder importeerde, wordt overgeslagen.',
+'Skipped files':'Overgeslagen bestanden',
+'Not a bank statement':'Geen bankafschrift',
+'Could not be read':'Kon niet worden gelezen',
+'Damaged or incomplete file':'Beschadigd of onvolledig bestand',
+'Less than 3 months imported':'Minder dan 3 maanden geïmporteerd',
+'Income and fixed costs may be missed. Import an older period too.':'Inkomen en vaste lasten kunnen ontbreken. Importeer ook een oudere periode.',
+'Debit card':'Betaalpas',
+'Credit card':'Creditcard',
+'Direct debit':'Incasso',
+'Keep history':'Geschiedenis bewaren',
+'1 year':'1 jaar',
+'2 years':'2 jaar',
+'Everything':'Alles',
+'Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties, bonnen en aankopen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
+'Remove history older than 1 year?':'Geschiedenis ouder dan 1 jaar verwijderen?',
+'Remove history older than 2 years?':'Geschiedenis ouder dan 2 jaar verwijderen?',
+'Remove':'Verwijderen',
+'History removed':'Geschiedenis verwijderd',
+'Suggested':'Voorgesteld',
+'These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.':'Deze vaste lasten lijken op een contract. Vul de einddatum in, dan herinnert Kompas je vóór de opzegtermijn.',
+'Not a contract':'Geen contract',
+'Enough for budgets and monthly costs':'Genoeg voor budgetten en maandlasten',
+'Also compares with the same month last year':'Vergelijkt ook met dezelfde maand vorig jaar',
+'Nothing is removed':'Er wordt niets verwijderd',
+'Period':'Periode',
+'Last period':'Vorige periode',
+'Last 3 months':'Laatste 3 maanden',
+'This year':'Dit jaar',
+'All categories':'Alle categorieën',
+'All accounts':'Alle rekeningen',
+'No transactions match these filters':'Geen transacties met deze filters',
+'Clear filters':'Filters wissen',
+'Reset data':'Gegevens wissen',
+'Start over with a clean slate. A backup keeps a copy; this phone does not.':'Begin opnieuw met een schone lei. Een back-up bewaart een kopie; deze telefoon niet.',
+'Imported and bank rows, with their categories':'Geïmporteerde en bankregels, met hun categorieën',
+'Banks & accounts':'Banken & rekeningen',
+'Connections, accounts and their transactions':'Koppelingen, rekeningen en hun transacties',
+'Shop names, merges and what Kompas learned':'Winkelnamen, samenvoegingen en wat Kompas leerde',
+'Fixed costs, income, budgets, goals, contracts and wishes':'Vaste lasten, inkomen, budgetten, doelen, contracten en wensen',
+'Receipts, their items and photos':'Bonnen, hun artikelen en foto’s',
+'Mailboxes, senders, and orders and to-dos from mail':'Mailboxen, afzenders, en bestellingen en taken uit mail',
+'Reset everything':'Alles wissen',
+'Reset transactions?':'Transacties wissen?',
+'Reset banks & accounts?':'Banken & rekeningen wissen?',
+'Reset shops?':'Winkels wissen?',
+'Reset plan?':'Plan wissen?',
+'Reset receipts?':'Bonnen wissen?',
+'Reset e-mail?':'E-mail wissen?',
+'Reset everything?':'Alles wissen?',
+'They are removed from this phone and can\'t be brought back, except from a backup.':'Ze worden van deze telefoon verwijderd en zijn alleen met een back-up terug te halen.',
+'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.':'Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven.',
+'Reset':'Wissen',
+'Reset done':'Gewist',
+'Two AI helpers sort and explain your money. Neither sees account numbers.':'Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.',
+'Sender, subject and the first lines go to TypeSafe, cleaned up.':'Afzender, onderwerp en de eerste regels gaan opgeschoond naar TypeSafe.',
+'Sorts categories, receipt items and mail.':'Sorteert categorieën, bonartikelen en mail.',
+'Chat, explanations, reading receipts and mail.':'Chat, uitleg, bonnen en mail lezen.',
+'Test the model':'Test het model',
+'What is sent':'Wat wordt verstuurd',
+'TypeSafe':'TypeSafe',
+'Shop and item names, cleaned-up descriptions and amounts':'Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen',
+'Your AI model':'Je AI-model',
+'Shop and item names, receipt photos, the mail you chose and the figures chat needs':'Winkel- en artikelnamen, bonfoto’s, de mail die je koos en de cijfers die de chat nodig heeft',
+'Alerts':'Meldingen',
+'blocked':'geblokkeerd',
+'Promo Deals':'Promo Deals',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -3844,6 +4112,17 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^How did you pay at (.+) \((€ [\d.,]+)\)\?$/, 'Hoe heb je betaald bij $1 ($2)?'],
   [/^Does this refund of (€ [\d.,]+) belong to (.+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\?$/, 'Hoort deze terugbetaling van $1 bij $2 van $3?'],
   [/^Is this payment to (.+) your (.+)\?$/, 'Is deze betaling aan $1 je $2?'],
+  /* Import (Oct 2026): progress, counts, an account's period and the categorising result. */
+  [/^Reading file (\d+) of (\d+)…$/, 'Bestand $1 van $2 lezen…'],
+  [/^([\d.]+) new · ([\d.]+) already imported$/, '$1 nieuw · $2 al geïmporteerd'],
+  [/^1 transaction$/, '1 transactie'],
+  [/^([\d.]+) transactions$/, '$1 transacties'],
+  [/^In (€ [\d.,]+) · out (€ [\d.,]+)$/, 'Ontvangen $1 · uitgegeven $2'],
+  [/^Categories assigned · ([\d.]+) to review · ([\d.]+) fixed costs? found$/, 'Categorieën toegewezen · $1 te controleren · $2 vaste lasten gevonden'],
+  /* Backup → Keep history (Oct 2026): the cut-off day. */
+  [/^Transactions, receipts and purchases from before (\d{1,2} \S+ \d{4}) are removed from this phone\. A backup keeps them\.$/, 'Transacties, bonnen en aankopen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.'],
+  /* Plan → Contracts → Suggested (Oct 2026): the provider as the bank names it. */
+  [/^Add a contract for (.+)\?$/, 'Contract toevoegen voor $1?'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -3873,7 +4152,7 @@ Object.assign(AR, {
 'Your medians fit within what is left after fixed costs, provisions and savings.':'متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والمخصصات والادخار.','Your budgets then follow your medians.':'تتبع ميزانياتك حينها متوسطاتك.','Mark the alert as read?':'وضع علامة مقروء على التنبيه؟',
 'Categories assigned':'تم تعيين الفئات','Key not accepted.':'المفتاح غير مقبول.','Provider not reachable.':'تعذّر الوصول إلى المزوّد.','Testing…':'جارٍ الاختبار…','fair':'مقبول','poor':'ضعيف','This file is not a CAMT.053 statement.':'هذا الملف ليس كشف حساب CAMT.053.',"Couldn't read the file.":'تعذّرت قراءة الملف.','Spending this period':'الإنفاق هذه الفترة','€ 31 per day on average':'€ 31 في اليوم في المتوسط','days':'أيام','Per receipt':'لكل إيصال','Compare with last period':'قارن مع الفترة السابقة','Breakdown':'التوزيع','Trend':'الاتجاه',
 '11 days left':'متبقٍ 11 يومًا','via e-mail':'عبر البريد الإلكتروني','snacks & drink · 3 receipts · 23 % of your groceries':'وجبات خفيفة ومشروبات · 3 إيصالات · 23 % من بقالتك','View groceries':'عرض البقالة','Send':'إرسال',
-'*@klarna.com · 9 messages':'*@klarna.com · 9 رسائل','+ € 3,10 vs last period · rising':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs last period':'+ € 6,10 مقارنة بالفترة السابقة','1 account · no connection':'حساب واحد · بلا ربط','1 account · renew consent':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 active':'12 نشطًا','12 months · € 1.100 → € 1.150 since July (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 fixed costs':'12 تكلفة ثابتة','13 % of groceries · 9 visits':'13 % من البقالة · 9 زيارات','13th month':'الشهر الثالث عشر','2 senders':'مرسلان','2 senders found':'وُجد مرسلان','2 aliases':'اسمان بديلان','2 income':'2 دخل','2 connections · 1 expiring':'ربطان · واحد ينتهي','2 connections · 3 accounts':'ربطان · 3 حسابات','2 minutes · 4 transactions to categorise':'دقيقتان · 4 معاملات للتصنيف','2 minutes. 4 transactions to categorise.':'دقيقتان. 4 معاملات للتصنيف.','2 accounts · until 12 Mar · updated 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 Aug · photo':'23 أغسطس · صورة','24 Aug – 23 Sep against the previous period':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 Aug · Current account NL•• •••• 1234':'24 أغسطس · الحساب الجاري NL•• •••• 1234','26 Aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 days ago':'قبل 3 أيام','3 × € 34,33 · next 5 Oct':'3 × € 34,33 · التالي 5 أكتوبر','33 % of variable':'33 % من المتغير','47 of 50 correct · 1,8 s average · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracts · 1 ends soon':'5 عقود · واحد ينتهي قريبًا','6× this period · usually Saturday':'6× هذه الفترة · غالبًا السبت','9 times, median € 4,20. Biggest leak.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
+'*@klarna.com · 9 messages':'*@klarna.com · 9 رسائل','+ € 3,10 vs last period · rising':'+ € 3,10 مقارنة بالفترة السابقة · صاعد','+ € 6,10 vs last period':'+ € 6,10 مقارنة بالفترة السابقة','1 account · no connection':'حساب واحد · بلا ربط','1 account · renew consent':'حساب واحد · جدّد الإذن','1,1 kg · € 2,37':'1,1 كغ · € 2,37','12 active':'12 نشطًا','12 months · € 1.100 → € 1.150 since July (+ 4,5 %)':'12 شهرًا · € 1.100 → € 1.150 منذ يوليو (+ 4,5 %)','12 fixed costs':'12 تكلفة ثابتة','13 % of groceries · 9 visits':'13 % من البقالة · 9 زيارات','13th month':'الشهر الثالث عشر','2 senders':'مرسلان','2 senders found':'وُجد مرسلان','2 aliases':'اسمان بديلان','2 income':'2 دخل','2 connections · 1 expiring':'ربطان · واحد ينتهي','2 connections · 3 accounts':'ربطان · 3 حسابات','2 minutes · 4 transactions to categorise':'دقيقتان · 4 معاملات للتصنيف','2 minutes. 4 transactions to categorise.':'دقيقتان. 4 معاملات للتصنيف.','2 accounts · until 12 Mar · updated 14:02':'حسابان · حتى 12 مارس · حُدّث 14:02','23 Aug · photo':'23 أغسطس · صورة','24 Aug – 23 Sep against the previous period':'24 أغسطس – 23 سبتمبر مقابل الفترة السابقة','24 Aug · Transfer · Current account NL•• •••• 1234':'24 أغسطس · التحويل · الحساب الجاري NL•• •••• 1234','26 Aug · Lidl Plus':'26 أغسطس · Lidl Plus','3 days ago':'قبل 3 أيام','3 × € 34,33 · next 5 Oct':'3 × € 34,33 · التالي 5 أكتوبر','33 % of variable':'33 % من المتغير','47 of 50 correct · 1,8 s average · € 0,002 per 100':'47 من 50 صحيحة · 1,8 ث متوسط · € 0,002 لكل 100','5 contracts · 1 ends soon':'5 عقود · واحد ينتهي قريبًا','6× this period · usually Saturday':'6× هذه الفترة · غالبًا السبت','9 times, median € 4,20. Biggest leak.':'9 مرات، الوسيط € 4,20. أكبر تسريب.',
 'Provider':'المزوّد','Add purchase':'إضافة عملية شراء','Purchases':'المشتريات','ABN AMRO current':'ABN AMRO جاري','ABN AMRO savings':'ABN AMRO توفير','active':'نشط','Active · 12':'نشط · 12','admin':'إداري','Add sender? bol.com':'إضافة المرسل؟ bol.com','Add sender? Thuisbezorgd':'إضافة المرسل؟ Thuisbezorgd','Senders':'المرسلون','already connected':'مرتبط بالفعل','Only messages from approved senders are read. Addresses, phone numbers and IBANs are removed before text goes to the AI provider. Disconnecting wipes all message references.':'تُقرأ فقط الرسائل من المرسلين المعتمدين. تُحذف العناوين وأرقام الهواتف وأرقام IBAN قبل إرسال النص إلى مزوّد الذكاء الاصطناعي. عند قطع الاتصال تُمسح كل مراجع الرسائل.','read-only · last sync 13:58 · 4 new':'قراءة فقط · آخر مزامنة 13:58 · 4 جديدة','Read-only. Kompas never sends, moves or deletes mail.':'قراءة فقط. كومباس لا يرسل أو ينقل أو يحذف البريد أبدًا.',"Only subject and sender were read. On confirming, Kompas reads this sender's orders.":'قُرئ الموضوع والمرسل فقط. عند التأكيد يقرأ كومباس طلبات هذا المرسل.','Only accounts with "Count in budget" are included.':'تُحتسب فقط الحسابات المفعّل فيها "احتساب في الميزانية".','server only':'الخادم فقط','always on':'مفعّل دائمًا','Other (IMAP)':'أخرى (IMAP)','Other providers':'مزوّدون آخرون','Other@2':'أخرى','other':'أخرى','API key':'مفتاح API','API key (DeepSeek)':'مفتاح API (DeepSeek)','MOT & maintenance in 24 days, not covered':'الفحص الفني والصيانة بعد 24 يومًا، غير مغطّى','April':'أبريل','Edit item':'تعديل الصنف','Calculated automatically; adjust if you like':'محسوب تلقائيًا؛ عدّله إن شئت','Car insurance · ANWB':'تأمين السيارة · ANWB',
 'Restore backup?':'استعادة النسخة الاحتياطية؟','Banana':'موز','Bank not reachable. Your data is from 3 days ago.':'تعذّر الوصول إلى البنك. بياناتك من قبل 3 أيام.','bank ✓ · e-mail ✓':'بنك ✓ · بريد ✓','bank ✓ · e-mail ✓ · PSD2 –':'بنك ✓ · بريد ✓ · PSD2 –','Bank, receipts and e-mail are processed locally only.':'البنك والإيصالات والبريد تُعالج محليًا فقط.','Banks':'البنوك','Bank connection expires in 3 days':'ربط البنك ينتهي بعد 3 أيام','Manage':'إدارة','View@2':'عرض','View log':'عرض السجل','Order and payment confirmations become purchases. Read-only, only from senders you approve. Messages are never stored.':'تأكيدات الطلب والدفع تصبح مشتريات. قراءة فقط، ومن المرسلين الذين تعتمدهم فقط. الرسائل لا تُحفظ أبدًا.','orders from approved senders · 4 this period':'طلبات من مرسلين معتمدين · 4 هذه الفترة','Order number':'رقم الطلب','current':'جاري','Pay in 3 parts':'الدفع على 3 أقساط','Pay later, 30 days':'ادفع لاحقًا، 30 يومًا','Pay later · due 28 Sep':'ادفع لاحقًا · يستحق 28 سبتمبر','Paid with gift card or cash':'مدفوع ببطاقة هدية أو نقدًا','Paid with a gift card or cash? Otherwise the purchase lapses.':'مدفوع ببطاقة هدية أو نقدًا؟ وإلا تُلغى عملية الشراء.','E.g. Zalando':'مثلًا: Zalando','updating…':'جارٍ التحديث…','Block':'حظر','bol.com € 103 not seen on your bank account':'bol.com € 103 لم يظهر في حسابك البنكي','bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44':'bol.com € 103 · Thuisbezorgd € 62 · Coolblue € 44','Delete receipt?':'حذف الإيصال؟','Receipts without a transaction, ± 3 days around 24 Aug':'إيصالات بلا معاملة، ± 3 أيام حول 24 أغسطس','Groceries → expected Coffee & snacks':'البقالة → المتوقع القهوة والوجبات الخفيفة','Groceries → expected Personal care':'البقالة → المتوقع العناية الشخصية','Bot token':'رمز البوت','Sources':'المصادر','Bread':'الخبز','Buffer 32 %':'الاحتياطي 32 %',
 'chat id •••• 4812 · last message today 08:00':'معرّف المحادثة •••• 4812 · آخر رسالة اليوم 08:00','Digits':'الأرقام','Contract':'العقد','Add contract':'إضافة عقد','day 1 of 31':'اليوم 1 من 31','Day of the month':'يوم الشهر','The 14 items disappear from your insights. The transaction stays.':'تختفي الأصناف الـ 14 من رؤاك. تبقى المعاملة.','The app talks to your own Kompas server over Tailscale. This is the only setting needed to start.':'يتواصل التطبيق مع خادم كومباس الخاص بك عبر Tailscale. هذا هو الإعداد الوحيد اللازم للبدء.','Access is revoked and all message references are wiped. Purchases stay.':'يُلغى الوصول وتُمسح كل مراجع الرسائل. تبقى المشتريات.','The fixed cost is removed from your plan. Earlier transactions stay.':'تُزال التكلفة الثابتة من خطتك. تبقى المعاملات السابقة.','DeepSeek · deepseek-chat · 50 transactions from the test set':'DeepSeek · deepseek-chat · 50 معاملة من مجموعة الاختبار','coverage 70 %':'تغطية 70 %','coverage 83 %':'تغطية 83 %','coverage 90 %':'تغطية 90 %','This replaces all data on this phone with the backup from yesterday 14:00.':'هذا يستبدل كل البيانات على هذا الهاتف بنسخة الأمس 14:00.','Target':'الهدف','Continue':'متابعة','Drinks':'المشروبات',
@@ -3920,6 +4199,101 @@ Object.assign(AR, {
 'Paid now':'دُفع الآن','Pay later adds it to Outstanding.':'الدفع لاحقًا يضعه ضمن المستحق.','If so, it is offset against that purchase.':'إن كان كذلك، تتم تسويته مع عملية الشراء تلك.','If so, the wish is marked as bought.':'إن كان كذلك، تُسجَّل الأمنية كمشتراة.',
 /* Diagnose, AI calls per task (Jev everywhere). */
 'Recognise fixed costs':'التعرف على التكاليف الثابتة','Check orders':'فحص الطلبات','Match wishes':'مطابقة الأمنيات','Find senders':'العثور على المرسلين',
+'Import bank statement':'استيراد كشف حساب بنكي',
+'Kompas reads your transactions from a statement file you download from your bank, then sorts them into shops, income and fixed costs.':'يقرأ كومباس معاملاتك من ملف كشف الحساب الذي تنزّله من بنكك، ثم يرتّبها حسب المتاجر والدخل والتكاليف الثابتة.',
+'Import at least 3 months':'استورد 3 أشهر على الأقل',
+'With 3 months or more, Kompas can tell your income and fixed costs from one-off spending. A full year also finds yearly costs.':'مع 3 أشهر أو أكثر يميّز كومباس دخلك وتكاليفك الثابتة عن المصاريف العرضية. وسنة كاملة تكشف التكاليف السنوية أيضًا.',
+'Your bank':'بنكك',
+'Other bank':'بنك آخر',
+'How to download':'طريقة التنزيل',
+'On a computer, log in to ABN AMRO Internet Banking.':'سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨ABN AMRO⁩.',
+'Go to Self-service › Download transactions.':'انتقل إلى الخدمة الذاتية › تنزيل المعاملات.',
+'Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.':'اختر الحساب وفترة 3 أشهر على الأقل والصيغة ⁨CAMT.053⁩ أو ⁨MT940⁩.',
+'On a computer, log in to Mijn ING.':'سجّل الدخول على حاسوب إلى ⁨Mijn ING⁩.',
+'Open the account and choose Download transactions.':'افتح الحساب واختر تنزيل المعاملات.',
+'Choose a period of at least 3 months and the format CSV or MT940.':'اختر فترة 3 أشهر على الأقل والصيغة ⁨CSV⁩ أو ⁨MT940⁩.',
+'On a computer, log in to Rabo Internet Banking.':'سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨Rabobank⁩.',
+'Choose a period of at least 3 months and the format CSV.':'اختر فترة 3 أشهر على الأقل والصيغة ⁨CSV⁩.',
+'In the bunq app, open the account.':'افتح الحساب في تطبيق ⁨bunq⁩.',
+'Choose Statements › Export.':'اختر كشوف الحساب › تصدير.',
+'Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.':'اختر ⁨CSV⁩ أو ⁨MT940⁩ أو ⁨CAMT.053⁩ وفترة 3 أشهر على الأقل.',
+'In the Revolut app, open the account and tap Statement.':'افتح الحساب في تطبيق ⁨Revolut⁩ واضغط على كشف الحساب.',
+'Choose Excel (CSV) and a period of at least 3 months.':'اختر ⁨Excel (CSV)⁩ وفترة 3 أشهر على الأقل.',
+'On a computer, log in to Triodos Internet Banking.':'سجّل الدخول على حاسوب إلى الخدمات المصرفية عبر الإنترنت لدى ⁨Triodos⁩.',
+'On a computer, log in to Mijn ASN.':'سجّل الدخول على حاسوب إلى ⁨Mijn ASN⁩.',
+'Log in to your bank\'s internet banking.':'سجّل الدخول إلى الخدمات المصرفية عبر الإنترنت لدى بنكك.',
+'Look for Download transactions or Export.':'ابحث عن تنزيل المعاملات أو تصدير.',
+'Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.':'اختر فترة 3 أشهر على الأقل والصيغة ⁨CAMT.053⁩ أو ⁨MT940⁩ إن توفّرت.',
+'Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.':'انقل الملف إلى هذا الهاتف عبر البريد الإلكتروني أو مجلد سحابي. ملف ⁨ZIP⁩ مقبول أيضًا.',
+'Menu names can differ a little per version of your bank\'s website or app.':'قد تختلف أسماء القوائم قليلًا حسب إصدار موقع بنكك أو تطبيقه.',
+'Choose files':'اختيار الملفات',
+'You can pick several files at once. Files you imported before are skipped.':'يمكنك اختيار عدة ملفات معًا. ما استوردته من قبل يُتخطّى.',
+'Skipped files':'ملفات متخطّاة',
+'Not a bank statement':'ليس كشف حساب بنكي',
+'Could not be read':'تعذّرت قراءته',
+'Damaged or incomplete file':'ملف تالف أو ناقص',
+'Less than 3 months imported':'تم استيراد أقل من 3 أشهر',
+'Income and fixed costs may be missed. Import an older period too.':'قد يفوت بعض الدخل والتكاليف الثابتة. استورد فترة أقدم أيضًا.',
+'Debit card':'بطاقة الخصم',
+'Credit card':'بطاقة ائتمان',
+'Direct debit':'خصم مباشر',
+'Keep history':'الاحتفاظ بالسجل',
+'1 year':'سنة واحدة',
+'2 years':'سنتان',
+'Everything':'الكل',
+'Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
+'Remove history older than 1 year?':'حذف السجل الأقدم من سنة واحدة؟',
+'Remove history older than 2 years?':'حذف السجل الأقدم من سنتين؟',
+'Remove':'حذف',
+'History removed':'حُذف السجل',
+'Suggested':'مقترح',
+'These fixed costs look like a contract. Add the end date and Kompas reminds you before the notice deadline.':'تبدو هذه التكاليف الثابتة كعقود. أضف تاريخ الانتهاء وسيذكّرك Kompas قبل موعد الإشعار.',
+'Not a contract':'ليس عقدًا',
+'Enough for budgets and monthly costs':'تكفي للميزانيات والتكاليف الشهرية',
+'Also compares with the same month last year':'تقارن أيضًا بالشهر نفسه من العام الماضي',
+'Nothing is removed':'لا يُحذف شيء',
+'Period':'الفترة',
+'Last period':'الفترة السابقة',
+'Last 3 months':'آخر 3 أشهر',
+'This year':'هذا العام',
+'All categories':'كل الفئات',
+'All accounts':'كل الحسابات',
+'No transactions match these filters':'لا معاملات تطابق هذه المرشحات',
+'Clear filters':'مسح المرشحات',
+'Reset data':'مسح البيانات',
+'Start over with a clean slate. A backup keeps a copy; this phone does not.':'ابدأ من جديد بصفحة نظيفة. النسخة الاحتياطية تحتفظ بنسخة، وهذا الهاتف لا.',
+'Imported and bank rows, with their categories':'السجلات المستوردة والبنكية مع فئاتها',
+'Banks & accounts':'البنوك والحسابات',
+'Connections, accounts and their transactions':'الاتصالات والحسابات ومعاملاتها',
+'Shop names, merges and what Kompas learned':'أسماء المتاجر وعمليات الدمج وما تعلّمه Kompas',
+'Fixed costs, income, budgets, goals, contracts and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والعقود والأمنيات',
+'Receipts, their items and photos':'الإيصالات وعناصرها وصورها',
+'Mailboxes, senders, and orders and to-dos from mail':'صناديق البريد والمرسلون والطلبات والمهام من البريد',
+'Reset everything':'مسح كل شيء',
+'Reset transactions?':'مسح المعاملات؟',
+'Reset banks & accounts?':'مسح البنوك والحسابات؟',
+'Reset shops?':'مسح المتاجر؟',
+'Reset plan?':'مسح الخطة؟',
+'Reset receipts?':'مسح الإيصالات؟',
+'Reset e-mail?':'مسح البريد الإلكتروني؟',
+'Reset everything?':'مسح كل شيء؟',
+'They are removed from this phone and can\'t be brought back, except from a backup.':'تُحذف من هذا الهاتف ولا يمكن استعادتها إلا من نسخة احتياطية.',
+'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.':'تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر.',
+'Reset':'مسح',
+'Reset done':'تم المسح',
+'Two AI helpers sort and explain your money. Neither sees account numbers.':'مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.',
+'Sender, subject and the first lines go to TypeSafe, cleaned up.':'يُرسل المرسل والموضوع والأسطر الأولى إلى TypeSafe بعد تنظيفها.',
+'Sorts categories, receipt items and mail.':'يفرز الفئات وعناصر الإيصالات والبريد.',
+'Chat, explanations, reading receipts and mail.':'الدردشة والشرح وقراءة الإيصالات والبريد.',
+'Test the model':'اختبر النموذج',
+'What is sent':'ما الذي يُرسل',
+'TypeSafe':'TypeSafe',
+'Shop and item names, cleaned-up descriptions and amounts':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ',
+'Your AI model':'نموذج الذكاء الاصطناعي لديك',
+'Shop and item names, receipt photos, the mail you chose and the figures chat needs':'أسماء المتاجر والعناصر، وصور الإيصالات، والبريد الذي اخترته، والأرقام التي تحتاجها الدردشة',
+'Alerts':'التنبيهات',
+'blocked':'محظور',
+'Promo Deals':'Promo Deals',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -4027,6 +4401,17 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^How did you pay at (.+) \((€ [\d.,]+)\)\?$/, 'كيف دفعت لدى $1 ($2)؟'],
   [/^Does this refund of (€ [\d.,]+) belong to (.+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\?$/, 'هل يعود هذا الاسترداد بقيمة $1 إلى $2 بتاريخ $3؟'],
   [/^Is this payment to (.+) your (.+)\?$/, 'هل هذه الدفعة إلى $1 هي $2؟'],
+  /* Import (Oct 2026). */
+  [/^Reading file (\d+) of (\d+)…$/, 'جارٍ قراءة الملف $1 من $2…'],
+  [/^([\d.]+) new · ([\d.]+) already imported$/, '$1 جديدة · $2 مستوردة من قبل'],
+  [/^1 transaction$/, 'معاملة واحدة'],
+  [/^([\d.]+) transactions$/, '$1 معاملة'],
+  [/^In (€ [\d.,]+) · out (€ [\d.,]+)$/, 'وارد $1 · صادر $2'],
+  [/^Categories assigned · ([\d.]+) to review · ([\d.]+) fixed costs? found$/, 'تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة'],
+  /* Backup → Keep history (Oct 2026). */
+  [/^Transactions, receipts and purchases from before (\d{1,2} \S+ \d{4}) are removed from this phone\. A backup keeps them\.$/, 'تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها.'],
+  /* Plan → Contracts → Suggested (Oct 2026). */
+  [/^Add a contract for (.+)\?$/, 'إضافة عقد لـ $1؟'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

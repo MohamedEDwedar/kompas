@@ -1,0 +1,130 @@
+import { sql } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { listBankConnections } from '@/data/repos/banks';
+import { listMailAccounts } from '@/data/repos/mail';
+import { disconnect } from '@/integrations/bank/connect';
+import { disconnectMailbox } from '@/integrations/mail/oauth';
+import { receiptImageFiles } from '@/integrations/receipts/capture';
+import { platform } from '@/services/backup/platform';
+import { log } from '@/lib/log';
+
+// Settings → Reset data (Oct 2026, owner request): start over per area or all at once. Each step leaves a consistent
+// database on its own (no db.transaction: src/data/demo/seed.ts explains the driver trap), so an interrupted reset
+// finishes when it is run again. Foreign keys are cleared before the rows they point at go.
+export type ResetArea = 'transactions' | 'banks' | 'shops' | 'plan' | 'receipts' | 'mail';
+export const RESET_AREAS: ResetArea[] = ['transactions', 'banks', 'shops', 'plan', 'receipts', 'mail'];
+
+const run = (db: Db, statements: ReturnType<typeof sql>[]) => statements.reduce<Promise<unknown>>((p, s) => p.then(() => db.run(s)), Promise.resolve());
+const dropSettings = (db: Db, ...patterns: string[]) => run(db, patterns.map((p) => sql`delete from settings where key like ${p}`));
+
+/** Every bank and imported row, and what was worked out from them (closed periods, scores, alerts). */
+async function resetTransactions(db: Db) {
+  await run(db, [
+    sql`update receipts set transaction_id = null`,
+    sql`update purchases set transaction_id = null, status = case when status = 'matched' then 'pending' else status end`,
+    sql`update wishlist set transaction_id = null`,
+    sql`update liability_purchases set transaction_id = null`,
+    sql`delete from liability_payments`,
+    sql`delete from transactions`,
+    sql`delete from sync_runs`,
+    sql`delete from health_scores`,
+    sql`delete from cycles`,
+    sql`delete from alerts`,
+  ]);
+  await dropSettings(db, 'lastSyncAt', 'firstImportAt');
+}
+
+/** The bank links (the session is forgotten here; the bank lets it lapse), the accounts and their rows. */
+async function resetBanks(db: Db) {
+  // ponytail: no aggregator client here, so the Enable Banking session is not revoked remotely; it expires on its own.
+  for (const c of await listBankConnections(db)) await disconnect(db, null, c.id);
+  await resetTransactions(db);
+  await run(db, [sql`update goals set savings_account_id = null`, sql`delete from accounts`]);
+  await dropSettings(db, 'bank.calls.%', 'eb.pendingConnect');
+}
+
+/** Shop names, merges and what Kompas learned; every row the owner did not file opens again for the classifier. */
+async function resetShops(db: Db) {
+  await run(db, [
+    sql`update commitments set merchant_rule_id = null`,
+    sql`update income_sources set merchant_rule_id = null`,
+    sql`update liabilities set merchant_rule_id = null`,
+    sql`delete from merchant_rules`,
+    sql`delete from merchant_aliases`,
+    sql`delete from store_variants`,
+    sql`delete from store_pair_decisions`,
+    sql`delete from corrections`,
+    sql`update transactions set merchant_key = '', display_name = null, category_id = null, subcategory_id = null, category_source = null, prompt_version = null, needs_review = 0
+      where category_source is null or category_source <> 'manual'`,
+  ]);
+  await dropSettings(db, 'store.%', 'storeInsight:%');
+}
+
+/** Fixed costs, income, budgets, set-asides, goals, debts, contracts, wishes and cash notes; the payday too. */
+async function resetPlan(db: Db) {
+  await run(db, [
+    sql`update transactions set commitment_id = null, income_source_id = null`,
+    sql`delete from contracts`,
+    sql`delete from liability_payments`,
+    sql`delete from liability_purchases`,
+    sql`update purchases set liability_id = null`,
+    sql`delete from liabilities`,
+    sql`delete from commitments`,
+    sql`delete from income_sources`,
+    sql`delete from budgets`,
+    sql`update calendar_events set provision_id = null`,
+    sql`delete from provisions`,
+    sql`delete from calendar_events where seeded = 0`,
+    sql`delete from goals`,
+    sql`delete from wishlist`,
+    sql`delete from cash_log`,
+    sql`delete from alerts`,
+  ]);
+  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'contracts.%', 'liability.%', 'paylater.%');
+}
+
+/** Receipts with their lines and photo files. */
+async function resetReceipts(db: Db) {
+  const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
+  await run(db, [sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
+  for (const uri of photos.flatMap(receiptImageFiles)) {
+    try {
+      platform.deleteFile(uri);
+    } catch (e) {
+      log.warn('reset: photo delete failed', String(e)); // already gone, or web (no files)
+    }
+  }
+}
+
+/** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */
+async function resetMail(db: Db) {
+  for (const a of await listMailAccounts(db)) await disconnectMailbox(db, a.id);
+  await run(db, [
+    sql`delete from tasks`,
+    sql`delete from mail_messages`,
+    sql`delete from mail_senders where seeded = 0`,
+    sql`update mail_senders set status = 'proposed', message_count = 0, mail_account_id = null`,
+    sql`delete from purchase_items where purchase_id in (select id from purchases where source = 'mail')`,
+    sql`delete from purchases where source = 'mail'`,
+  ]);
+  await dropSettings(db, 'mailTriage%', 'orderMatch.%');
+}
+
+const STEPS: Record<ResetArea, (db: Db) => Promise<void>> = { transactions: resetTransactions, banks: resetBanks, shops: resetShops, plan: resetPlan, receipts: resetReceipts, mail: resetMail };
+
+export async function resetArea(db: Db, area: ResetArea): Promise<void> {
+  await STEPS[area](db);
+}
+
+/** Everything back to a first run: every area, the chat and the AI log; the AI keys and settings, language and theme stay. */
+export async function resetEverything(db: Db): Promise<void> {
+  for (const area of ['mail', 'receipts', 'plan', 'shops', 'banks'] as const) await resetArea(db, area);
+  await run(db, [
+    sql`delete from purchase_items`,
+    sql`delete from purchases`,
+    sql`delete from chat_messages`,
+    sql`delete from llm_calls`,
+    sql`delete from item_kind_cache`,
+    sql`delete from settings where key not like 'ai.%' and key not in ('lang', 'themeMode', 'digits')`,
+  ]);
+}

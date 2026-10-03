@@ -39,7 +39,7 @@ export async function salaryDates(db: Db): Promise<string[]> {
 }
 
 export interface TodayCounts {
-  /** Fixed costs the detector is sure of, waiting for the owner (Plan → Te bevestigen). */
+  /** Fixed costs waiting for the owner (Plan → Te bevestigen), sure or not; `onlySure` (the demo) counts the sure ones. */
   commitmentsToConfirm: number;
   receiptsToConfirm: number;
   /** The newest receipt still to confirm (where the chip opens the review). */
@@ -55,10 +55,10 @@ export interface TodayCounts {
 }
 
 /** Today's counts and sums in one statement (the audit found them spread over a dozen). */
-export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCounts> {
+export async function todayCounts(db: Db, cycle: Cycle | null, o: { onlySure?: boolean } = {}): Promise<TodayCounts> {
   const s = cycle?.start ?? '', e = cycle?.end ?? '';
   const [r] = await db.values<unknown[]>(sql`select
-    (select count(*) from commitments where confirmed = 0 and active = 1 and case when json_valid(detected_json) then json_extract(detected_json, '$.sure') end = 1),
+    (select count(*) from commitments where confirmed = 0 and active = 1${o.onlySure ? sql` and case when json_valid(detected_json) then json_extract(detected_json, '$.sure') end = 1` : sql``}),
     (select count(*) from receipts where status in ('parsed', 'needs_review')),
     (select id from receipts where status in ('parsed', 'needs_review') order by purchased_at desc, id desc limit 1),
     (select count(*) from transactions where needs_review = 1),

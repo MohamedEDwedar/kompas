@@ -296,10 +296,32 @@ function runProcessing(){
   const steps = $$('#proc-steps div'); steps.forEach(s=>{ s.className=''; s.querySelector('.spin')?.remove(); }); $('#proc-fail').style.display='none';
   let i = 0; const tick = () => { if (current!=='scan-processing') return; steps.forEach((s,j)=>{ s.className = j<i?'done':j===i?'cur':''; if(j===i && !s.querySelector('.spin')) s.insertAdjacentHTML('afterbegin','<span class="spin"></span>'); if(j!==i) s.querySelector('.spin')?.remove(); }); if (++i<=3) setTimeout(tick, 700); else { RECEIPT[3].p = 6.99; receiptFixed=false; renderReceipt(); go('scan-review'); } }; tick();
 }
+/* Import revisit (Oct 2026): each bank's download steps (English source; NL and AR in the dictionaries). The last step,
+   sending the file to the phone, is the same for every bank. The app keeps the same table (src/integrations/import/banks.ts). */
+const IMPORT_SEND = 'Send the file to this phone, by e-mail or a cloud folder. A ZIP is fine.';
+const IMPORT_BANKS = {
+  abnamro: ['ABN AMRO', ['On a computer, log in to ABN AMRO Internet Banking.', 'Go to Self-service › Download transactions.', 'Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.']],
+  ing: ['ING', ['On a computer, log in to Mijn ING.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV or MT940.']],
+  rabobank: ['Rabobank', ['On a computer, log in to Rabo Internet Banking.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV.']],
+  bunq: ['bunq', ['In the bunq app, open the account.', 'Choose Statements › Export.', 'Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.']],
+  revolut: ['Revolut', ['In the Revolut app, open the account and tap Statement.', 'Choose Excel (CSV) and a period of at least 3 months.']],
+  triodos: ['Triodos', ['On a computer, log in to Triodos Internet Banking.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV or MT940.']],
+  asn: ['ASN Bank', ['On a computer, log in to Mijn ASN.', 'Open the account and choose Download transactions.', 'Choose a period of at least 3 months and the format CSV.']],
+  other: ['Other bank', ["Log in to your bank's internet banking.", 'Look for Download transactions or Export.', 'Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.']],
+};
+function openImportBank(id){
+  const [name, steps] = IMPORT_BANKS[id];
+  const title = $('#import-bank-name'); title.textContent = name;
+  if (id === 'other') title.removeAttribute('translate'); else title.setAttribute('translate', 'no');
+  $('#import-bank-steps').innerHTML = [...steps, IMPORT_SEND].map(s => `<li>${s}</li>`).join('');
+  $('#import-result').innerHTML = '';
+  go('settings-import-bank');
+}
 function runImport(){
-  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file…</div>';
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Assigning categories…</div>'; }, 900);
-  setTimeout(()=>{ el.innerHTML = '<div class="t-body">1.842 new, 0 duplicates, 2 accounts</div><div class="t-meta c-fine" style="margin-top:8px">Categories assigned · 14 fixed costs found</div><button class="btn primary" style="margin-top:24px" onclick="go(\'today-setup\')">To Today</button>'; }, 2200);
+  const el = $('#import-result'); el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file 1 of 2…</div>';
+  setTimeout(()=>{ el.innerHTML = '<div class="sync"><span class="spin"></span>Reading file 2 of 2…</div>'; }, 600);
+  setTimeout(()=>{ el.innerHTML = '<div class="t-body">421 new · 96 already imported</div><div class="sync" style="margin-top:8px"><span class="spin"></span>Assigning categories…</div>'; }, 1200);
+  setTimeout(()=>{ el.innerHTML = ''; go('settings-import-done'); }, 2200);
 }
 
 /* ===== Router / sheets / toast ===== */

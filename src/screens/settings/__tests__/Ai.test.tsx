@@ -53,7 +53,7 @@ test('demo: no key ("not set"), the switch is off and disabled, the test asks fo
   expect(r.getByText('Key')).toBeTruthy();
   expect(r.getByText('not set')).toBeTruthy();
   expect(r.getByText('Paste')).toBeTruthy();
-  expect(r.getByText('Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.')).toBeTruthy();
+  expect(r.getByText('Sender, subject and the first lines go to TypeSafe, cleaned up.')).toBeTruthy();
   expect(switchOf(r).props.accessibilityState).toMatchObject({ checked: false, disabled: true });
   for (const hidden of ['Forget', 'Key refused', 'This key is not valid']) expect(r.queryByText(hidden)).toBeNull();
   await act(async () => { fireEvent.press(r.getByText('Test connection')); });
@@ -152,7 +152,7 @@ test('a refused key shows "Key refused"; a new key clears it', async () => {
 test('only the two choices render: Fast sorting and Smart assistant, each with what it is used for', async () => {
   useSession.setState({ demo: true });
   const r = await show();
-  for (const text of ['Fast sorting (TypeSafe Jev)', 'Used for: categories, receipt items and sorting mail.', 'Smart assistant (your AI model)', 'Provider and model', 'DeepSeek · deepseek-chat', 'Used for: chat, explanations, reading receipts and reading mail.', 'Without a TypeSafe key, this model does the sorting too.', 'Test']) expect(r.getByText(text)).toBeTruthy();
+  for (const text of ['Fast sorting (TypeSafe Jev)', 'Sorts categories, receipt items and mail.', 'Smart assistant (your AI model)', 'Provider and model', 'DeepSeek · deepseek-chat', 'Chat, explanations, reading receipts and mail. Without a TypeSafe key, this model does the sorting too.', 'Test the model']) expect(r.getByText(text)).toBeTruthy();
   // The per-task rows and the provider key field are gone from the screen (the settings stay as hidden overrides).
   for (const gone of ['Per task', 'Providers', 'Categorise', 'Read receipts', 'Classify items', 'Explanations', 'DeepSeek API key', 'Quick mail check (TypeSafe Jev)', "This model can't read receipt photos."]) expect(r.queryByText(gone)).toBeNull();
   await act(async () => { fireEvent.press(r.getByText('Provider and model')); });
@@ -201,9 +201,9 @@ test('without a suggestion the note shows alone, with no button', async () => {
 });
 
 test.each([
-  ['nl', ['Naar TypeSafe gaan winkel- en artikelnamen en opgeschoonde omschrijvingen en bedragen. Naar je AI-model gaan winkelnamen met opgeschoonde omschrijvingen en bedragen, artikelnamen, bonfoto\'s, de opgeschoonde tekst van e-mails die de e-mailcontrole als afspraak of actie aanmerkte en van gekozen afzenders, en voor chat en uitleg de cijfers die daarvoor nodig zijn. Nooit rekeningnummers.', 'Snel sorteren (TypeSafe Jev)', 'Sleutel', 'niet ingesteld', 'Plakken', 'Test verbinding', 'Alle e-mail controleren op afspraken en acties', 'Afzender, onderwerp en het begin van de tekst (opgeschoond: adressen, nummers en aanhef weggelaten) gaan naar TypeSafe.', 'Gebruikt voor: categorieën, artikelen op bonnen en e-mail sorteren.', 'Slimme assistent (jouw AI-model)', 'Aanbieder en model', 'Gebruikt voor: chat, uitleg, bonnen lezen en e-mails uitlezen.', 'Zonder TypeSafe-sleutel sorteert dit model ook.']],
-  ['en', ['TypeSafe receives shop and item names, and cleaned-up descriptions and amounts. Your AI model receives shop names with cleaned-up descriptions and amounts, item names, receipt photos, the cleaned-up text of mail the mail check marked as an appointment or action and of mail from senders you chose, and for chat and explanations the figures they need. Never account numbers.', 'Fast sorting (TypeSafe Jev)', 'Key', 'not set', 'Paste', 'Test connection', 'Check all mail for appointments and actions', 'Sender, subject and the start of the text (cleaned up: addresses, numbers and greeting left out) go to TypeSafe.', 'Used for: categories, receipt items and sorting mail.', 'Smart assistant (your AI model)', 'Provider and model', 'Used for: chat, explanations, reading receipts and reading mail.', 'Without a TypeSafe key, this model does the sorting too.']],
-  ['ar', ['يتلقى TypeSafe أسماء المتاجر والأصناف، وأوصافًا منقّحة ومبالغ. ويتلقى نموذج الذكاء الاصطناعي الخاص بك أسماء المتاجر مع أوصاف منقّحة ومبالغ، وأسماء الأصناف، وصور الإيصالات، والنص المنقّح للرسائل التي علّمها فحص البريد كموعد أو إجراء وللرسائل من المرسلين الذين اخترتهم، وللمحادثة والشرح الأرقام التي تحتاجها. لا أرقام حسابات أبدًا.', 'فرز سريع (TypeSafe Jev)', 'المفتاح', 'غير مُعدّ', 'لصق', 'اختبار الاتصال', 'فحص كل البريد بحثًا عن المواعيد والمهام', 'يُرسَل المرسل والموضوع وبداية النص (بعد التنقيح: دون العناوين والأرقام والتحية) إلى TypeSafe.', 'يُستخدم لـ: الفئات وأصناف الإيصالات وفرز البريد.', 'المساعد الذكي (نموذج الذكاء الاصطناعي الخاص بك)', 'المزوّد والنموذج', 'يُستخدم لـ: المحادثة والشرح وقراءة الإيصالات وقراءة البريد.', 'بدون مفتاح TypeSafe يتولى هذا النموذج الفرز أيضًا.']],
+  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en artikelnamen, opgeschoonde omschrijvingen en bedragen']],
+  ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts']],
+  ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ']],
 ] as const)('the screen reads in %s', async (lang, texts) => {
   useSession.setState({ lang, demo: true });
   const r = await show();

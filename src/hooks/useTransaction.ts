@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { getTransaction, getTransactionByHash } from '@/data/repos/transactions';
 import { useClock } from '@/lib/clock';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
-import { t } from '@/i18n';
+import { hasEntry, t, tr } from '@/i18n';
+import { paymentMethod } from '@/normalise/merchant';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow, pendingContext } from './useTransactions';
 import { qk } from './queryKeys';
@@ -30,6 +31,9 @@ export interface TxDetailModel extends TxRowModel {
   // betaalrekening"); i18n/en.json's "betaalrekening"/"spaarrekening" ids already carry the translation.
   accountRoleLabel: string;
   accountIbanMasked: string;
+  // How the row was paid ("Google Pay", "Debit card", "Tikkie", "Direct debit"…), in the language; null when the bank line
+  // does not say (a cash withdrawal, the bank's own fees).
+  method: string | null;
   counterpartyName: string | null;
   counterpartyIban: string | null;
   valueDate: string | null;
@@ -43,6 +47,9 @@ export interface TxDetailModel extends TxRowModel {
 // Route params can be a numeric id (in-app navigation) or a dedupeHash (routes.json's demo links,
 // which stay stable across a reseed) — app/(tabs)/transactions/[id].tsx and app/purchases/[id].tsx
 // both pass their raw `id` param straight through.
+// The method in the language: the card and SEPA words through tr(); a brand (Google Pay, Tikkie) as written.
+const methodLabel = (m: string | null, lang: Lang) => (m == null ? null : hasEntry(m) ? tr(m, lang) : m);
+
 export function useTransaction(idOrHash: string | number) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -67,6 +74,7 @@ export function useTransaction(idOrHash: string | number) {
         initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
         accountRoleLabel: t(raw.accountRole === 'savings' ? 'savings-account' : 'current-account', lang),
         accountIbanMasked: raw.accountIbanMasked,
+        method: methodLabel(paymentMethod(raw.descriptionRaw, raw.counterpartyName), lang),
         counterpartyName: raw.counterpartyName,
         counterpartyIban: raw.counterpartyIban,
         valueDate: raw.valueDate,

@@ -210,6 +210,8 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .phone[data-sky="negative"] .statusbar{background:var(--color-hero-negative-1);color:#fff}
 .hero.flat{background:none;box-shadow:none;border-radius:0;padding:2px 0 0;margin-top:0;overflow:visible}
 .hero.flat::before,.hero.flat::after{display:none}
+/* Oct 2026 (owner): the hero keeps 16px from the banners above it, so "Safe to spend" never reads as part of the last banner. */
+.screen.sky .banner + .hero.flat,#today-banners:not(:empty) + .hero.flat{margin-top:16px}
 .hero.flat .grid{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hero.flat .grid .min{min-width:0}
 .hero.flat .t-hero{font-size:52px;line-height:56px;white-space:nowrap}
@@ -246,9 +248,9 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 /* Settings → Taal & thema (27 Sep 2026): languages in their own name, themes as small previews. The previews
    paint each theme's own paper/sheet/sky, so they carry the light and dark token values themselves. */
 .lang-list .row .l1{font:500 16px/22px var(--font-family)}
-.lang-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
-.lang-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
-.lang-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
+.lang-list .row .pick,.pick-list .row .pick{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--color-brand)}
+.lang-list .row .pick svg,.pick-list .row .pick svg{width:20px;height:20px;stroke-width:2.5}
+.lang-list .row[aria-pressed="true"] .l1,.pick-list .row[aria-pressed="true"] .l1{color:var(--color-brand)}
 .digits-field{display:none}
 [dir="rtl"] .digits-field{display:block}
 .theme-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -635,6 +637,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .camera .close{position:absolute;inset-inline-start:12px;top:12px}
 .receipt-thumb{width:96px;height:140px;background:var(--color-sheet);border-radius:8px;margin:32px auto 24px;display:flex;flex-direction:column;gap:6px;padding:10px;box-shadow:var(--shadow-card)}
 .receipt-thumb i{display:block;height:4px;background:var(--color-rule);border-radius:2px}
+.howto{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font:400 16px/24px var(--font-family);color:var(--color-ink)} .howto li::marker{color:var(--color-brand);font-weight:600}
 .steps{display:flex;flex-direction:column;gap:12px;align-items:center}
 .steps div{display:flex;gap:10px;align-items:center;color:var(--color-ink-3)}
 .steps div.done{color:var(--color-fine)} .steps div.cur{color:var(--color-ink);font-weight:500}

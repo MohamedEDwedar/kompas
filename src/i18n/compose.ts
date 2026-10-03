@@ -256,6 +256,13 @@ export const consentValidUntil = (validUntil: string, lang?: Lang) => {
   const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
+// Plan → Contracts → Suggested: the provider as the fixed cost names it.
+export const addContractFor = (provider: string, lang?: Lang) => tr(`Add a contract for ${provider}?`, lang);
+// Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
+export const historyBody = (cutoff: string, lang?: Lang) => {
+  const [y, m, d] = cutoff.split('-').map(Number);
+  return tr(`Transactions, receipts and purchases from before ${d} ${MONTHS_EN[m - 1]} ${y} are removed from this phone. A backup keeps them.`, lang);
+};
 
 // dlg-consent's primary-action toast ("ING connected, 1 account"; its dictionary entry confirms
 // the nl/ar word order below). ponytail: the brief only ever calls bankLinked(name, 1) — the Arabic
@@ -300,10 +307,15 @@ export const apiKeyFor = (provider: string, lang?: Lang) => tr(`API key (${provi
 // Settings → Diagnose on real data (closeout #57). Both have a patterns.json rule
 // (prototype/parts/10-extra-i18n.html), so any count and time translate. `time` is formatTime()'s "HH:MM".
 export const bankRequestsToday = (used: number, cap: number, lang?: Lang) => tr(`Bank requests today: ${used} of ${cap}`, lang);
-// Settings → Import's count line ("1.842 new, 0 duplicates, 2 accounts"); the new count takes the language's thousands mark.
+// A count in the source notation, so it takes the language's thousands mark.
 const thousands = (n: number) => sourceNumber(n);
-export const importCounts = (newCount: number, dupCount: number, accounts: number, lang?: Lang) =>
-  tr(`${thousands(newCount)} new, ${dupCount} duplicates, ${accounts} ${plural(accounts, 'account', 'accounts')}`, lang);
+// Settings → Import (Oct 2026): the file being read, the new and known rows, an account's rows, the money in and out
+// over the files, and the categorising result.
+export const readingFile = (n: number, total: number, lang?: Lang) => tr(`Reading file ${n} of ${total}…`, lang);
+export const importNewCounts = (newCount: number, dupCount: number, lang?: Lang) => tr(`${thousands(newCount)} new · ${thousands(dupCount)} already imported`, lang);
+export const transactionCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 transaction' : `${thousands(n)} transactions`, lang);
+export const moneyInOut = (inCents: number, outCents: number, lang?: Lang) => tr(`In € ${sourceNumber(inCents / 100, 2)} · out € ${sourceNumber(outCents / 100, 2)}`, lang);
+export const categorisedSummary = (toReview: number, fixedFound: number, lang?: Lang) => tr(`Categories assigned · ${thousands(toReview)} to review · ${thousands(fixedFound)} fixed costs found`, lang);
 // AiTest's summary ("47 of 50 correct · 1,8 s average · € 0,002 per 100"); no price known → "—".
 export const evalSummary = (correct: number, total: number, avgMs: number, costPer100: number | null, lang?: Lang) =>
   tr(`${correct} of ${total} correct · ${sourceNumber(avgMs / 1000, 1)} s average · ${costPer100 == null ? '—' : formatEuros(costPer100, { lang: L(lang), decimals: 3 })} per 100`, lang);

@@ -5,7 +5,7 @@ import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { aliasesOf, decidePair, pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
 import { engineFor } from '@/integrations/ai/route';
-import { band, bandsFor, classify, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
+import { band, bandsFor, classifierLimits, classify, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
@@ -16,7 +16,7 @@ import { excludedSettingKey, nameBySettingKey, PAYEE_TYPE_PREFIX, payeeTypeSetti
 import {
   LABEL_EXCLUDED, LABEL_ITEM_KINDS, LABEL_NONE, MATCH_SIMILARITY, MAX_MATCH_PAIRS, MAX_PAYEE_TYPES_PER_SYNC, MAX_QUESTIONS_PER_REQUEST, NAME_NONE, NAME_WITHHELD, NOT_A_STORE,
   PAYEE_PAYMENTS_SHOWN, PAYEE_TYPE_TASK, PAYEE_TYPE_VERSION, STORE_LABEL_TASK, STORE_LABEL_VERSION, STORE_MATCH_TASK, STORE_MATCH_VERSION, STORE_NAME_TASK, STORE_NAME_VERSION,
-  labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion,
+  labelQuestion, matchQuestion, nameQuestion, payeeTypeQuestion, findQuestion, FIND_NONE, MAX_FIND_PER_SYNC, STORE_FIND_VERSION,
 } from './storeQuestions';
 
 // Winkels (stores spec §2.5): the sync step `stores`. Code owns the flow and the classifier (classify(), docs/
@@ -29,6 +29,7 @@ import {
 export interface RefineResult { merged: number; asked: number; named: number; labelled: number; excluded: number }
 const NOTHING: RefineResult = { merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 };
 const nameAskedKey = (store: string) => `store.nameAsked.${store}`;
+const findAskedKey = (store: string) => `store.findAsked.${store}`;
 const labelAskedKey = (store: string) => `store.labelAsked.${store}`;
 const euros = (cents: number) => Math.round(cents) / 100;
 const firstWord = (n: string) => n.split(' ')[0] ?? '';
@@ -53,6 +54,8 @@ export function candidatePairs(stores: { key: string; name: string }[], docs: { 
       const jw = jaroWinkler(a.n, b.n);
       const w = firstWord(a.n);
       if (jw >= MATCH_SIMILARITY || (w.length >= 2 && w === firstWord(b.n))) add(a.key, b.key, jw);
+      // One name written as the other's initials ("AH", "AH - Jan Linders", "AH to go" and "Albert Heijn").
+      else if (initialsMatch(a.n, b.n) || initialsMatch(b.n, a.n)) add(a.key, b.key, 0.8);
     }
   }
   const byDay = new Map<string, string[]>();
@@ -61,9 +64,16 @@ export function candidatePairs(stores: { key: string; name: string }[], docs: { 
   return [...scored.values()].sort((a, b) => b.score - a.score).map((s) => s.pair);
 }
 
-type Kind = 'match' | 'type' | 'name' | 'label';
+// `short`'s first word (2–4 letters) is the initials of `long`'s first two or more words.
+function initialsMatch(short: string, long: string): boolean {
+  const w = firstWord(short);
+  const words = long.split(' ').filter((x) => /^[A-Z]/.test(x));
+  return /^[A-Z]{2,4}$/.test(w) && words.length >= w.length && words.slice(0, w.length).map((x) => x[0]).join('') === w;
+}
+type Kind = 'match' | 'find' | 'type' | 'name' | 'label';
 const TASK: Record<Kind, { task: string; version: string }> = {
   match: { task: STORE_MATCH_TASK, version: STORE_MATCH_VERSION },
+  find: { task: STORE_MATCH_TASK, version: STORE_FIND_VERSION },
   type: { task: PAYEE_TYPE_TASK, version: PAYEE_TYPE_VERSION },
   name: { task: STORE_NAME_TASK, version: STORE_NAME_VERSION },
   label: { task: STORE_LABEL_TASK, version: STORE_LABEL_VERSION },
@@ -118,7 +128,7 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   }
   const distinctNames = (store: string) => [...new Set((spellings.get(store) ?? []).map((v) => v.name))];
 
-  const asked: Record<Kind, Asked[]> = { match: [], type: [], name: [], label: [] };
+  const asked: Record<Kind, Asked[]> = { match: [], find: [], type: [], name: [], label: [] };
 
   // §2.5.1 name matching: undecided candidate pairs between stores whose names may be sent.
   const sendable = new Map(live.filter((r) => !withheld(r.key, r.name)).map((r) => [r.key, r]));
@@ -145,6 +155,22 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   }
   const side = (r: CatalogRow) => ({ name: r.name, sources: r.sources, category: catName(r.categoryKey), sample: r.sample && { date: r.sample.date, amount: euros(r.sample.cents) } });
   pairs.forEach(([a, b], i) => asked.match.push({ id: `match_${i}`, question: matchQuestion(`match_${i}`), state: { a: side(a), b: side(b) } }));
+
+  // §2.5.1 find: each store not asked before picks, among every other store whose name may be sent, the one it is (or
+  // none) — the classifier finds the spellings, no name rule has to guess them. A new store meets the old ones in its
+  // own question. Past the option cap, the most similar names are offered.
+  const pool = [...sendable.values()];
+  const finds: { row: CatalogRow; options: CatalogRow[] }[] = [];
+  const maxOptions = classifierLimits().maxOptions - 1;
+  if (pool.length >= 2) for (const r of pool) {
+    if (finds.length >= MAX_FIND_PER_SYNC) break;
+    if (await getSetting<boolean>(db, findAskedKey(r.key))) continue;
+    const others = pool.filter((o) => o.key !== r.key);
+    const n = normaliseName(r.name);
+    const options = others.length <= maxOptions ? others : [...others].sort((x, y) => jaroWinkler(n, normaliseName(y.name)) - jaroWinkler(n, normaliseName(x.name))).slice(0, maxOptions);
+    finds.push({ row: r, options });
+  }
+  finds.forEach((f, i) => asked.find.push({ id: `find_${i}`, question: findQuestion(`find_${i}`, f.options.map((o) => o.name)), state: side(f.row) }));
 
   // §2.5.2 payee type, asked once per key and kept with its confidence (payeeTypeOf): every `iban:` key (Jev
   // everywhere reads the type of each) and every ambiguous store, oldest first, at most MAX_PAYEE_TYPES_PER_SYNC.
@@ -240,6 +266,26 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
     const bigger = a.count > b.count || (a.count === b.count && (!!ruleOf.get(a.key) || !ruleOf.get(b.key)));
     const [keep, join] = bigger ? [ka, kb] : [kb, ka];
     if (await setAlias(db, join, keep, 'ai', p, now)) out.merged++;
+  }
+
+  // Finds (the chosen store): act one store; ask a suggestion for the owner; none or below, nothing. A pair the owner
+  // decided (by hand, or by answering a suggestion) is never overruled; an earlier AI answer is. Each store asked is not asked again.
+  const fa = answers.find;
+  if (fa) for (const [i, f] of finds.entries()) {
+    const a = fa[`find_${i}`] as ChoiceAnswer | undefined;
+    if (!a) continue;
+    await setSetting(db, findAskedKey(f.row.key), true);
+    const other = a.choice !== FIND_NONE ? f.options[Number(a.choice.slice(1))] : undefined;
+    const verdict = band(STORE_MATCH_TASK, a.confidence);
+    const decided = other && (await pairDecision(db, f.row.key, other.key));
+    if (!other || verdict === 'ignore' || (decided && (decided.source === 'manual' || decided.answered))) continue;
+    await decidePair(db, f.row.key, other.key, true, 'ai', now, a.confidence);
+    if (verdict !== 'act') continue;
+    const [ka, kb] = [await resolveStore(db, f.row.key), await resolveStore(db, other.key)];
+    if (ka === kb) continue;
+    const bigger = f.row.count > other.count || (f.row.count === other.count && (!!ruleOf.get(f.row.key) || !ruleOf.get(other.key)));
+    const [keep, join] = bigger ? [ka, kb] : [kb, ka];
+    if (await setAlias(db, join, keep, 'ai', a.confidence, now)) out.merged++;
   }
 
   // Payee type: kept for every key asked. For an ambiguous key, only a confident person, bill or own money takes it

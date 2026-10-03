@@ -6,6 +6,7 @@ import { listTransactionsPage } from '@/data/repos/transactions';
 import { useTransactions, type TransactionFilters } from '@/hooks/useTransactions';
 import { useSession } from '@/state/session';
 import { useToday } from '@/hooks/useToday';
+import { useOverlay } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 
 let mockParams: Record<string, string> = {};
@@ -15,8 +16,9 @@ jest.mock('@/hooks/useHeaderIcons', () => ({ useHeaderIcons: () => [] }));
 // PeriodBar reads the cycle, daily series and budget spend from the Today model.
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 const mockUseTransactions = useTransactions as unknown as jest.Mock;
-// Phase 5: the Rekening chip steps through the accounts (outside demo, with more than one).
-const mockAccounts = jest.fn(() => ({ data: [{ id: 1, short: 'ABN •••• 1234' }, { id: 3, short: 'bunq •••• 9012' }] }));
+// The Account chip's pick list.
+const mockAccounts = jest.fn(() => ({ data: [{ id: 1, name: 'ABN AMRO current', short: 'ABN •••• 1234', ibanMasked: 'NL•• •••• 1234' }, { id: 3, name: 'bunq', short: 'bunq •••• 9012', ibanMasked: 'NL•• •••• 9012' }] }));
+jest.mock('@/hooks/useCategories', () => ({ useCategories: () => ({ data: [{ id: 7, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' }] }) }));
 jest.mock('@/hooks/useAccounts', () => ({ ...jest.requireActual('@/hooks/useAccounts'), useAccountList: () => mockAccounts() }));
 const mockUseToday = useToday as unknown as jest.Mock;
 const PERIOD = {
@@ -196,18 +198,41 @@ test('the "To check" chip passes the review filter to the query', async () => {
   expect(mockUseTransactions).toHaveBeenLastCalledWith({ needsReview: true });
 });
 
-test('outside demo the Rekening chip steps through the accounts and filters the list', async () => {
-  useSession.setState({ demo: false });
+// The filter chips (Oct 2026): each opens Sheet/TxFilter; the pick narrows the query, and Clear filters undoes them all.
+test('Period, Category and Account open their pick list and filter the list in SQL', async () => {
   mockUseTransactions.mockClear();
   const { getByText } = await renderScreen([row()]);
   expect(mockUseTransactions).toHaveBeenLastCalledWith({});
-  await fireEvent.press(getByText('Account'));
-  expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 1 });
-  await fireEvent.press(getByText('ABN •••• 1234'));
+  const pick = async (chip: string, key: string) => {
+    await fireEvent.press(getByText(chip));
+    const sheet = useOverlay.getState().sheet as { id: string; props: { options: { key: string; label: string }[]; onPick: (k: string) => void } };
+    expect(sheet.id).toBe('tx-filter');
+    await act(async () => { sheet.props.onPick(key); });
+    return sheet.props.options;
+  };
+  const accounts = await pick('Account', '3');
+  expect(accounts.map((o) => o.label)).toEqual(['All accounts', 'ABN AMRO current', 'bunq']);
   expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 3 });
-  await fireEvent.press(getByText('bunq •••• 9012'));
+  const cats = await pick('Category', '7');
+  expect(cats[0].label).toBe('All categories');
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 3, categoryId: 7 });
+  const periods = await pick('Period', 'year');
+  expect(periods.map((o) => o.key)).toEqual(['this', 'last', 'months3', 'year', 'all']);
+  expect(mockUseTransactions).toHaveBeenLastCalledWith({ accountId: 3, categoryId: 7, from: '2026-01-01', to: expect.stringMatching(/^2026-/) });
+  expect(getByText('bunq •••• 9012')).toBeTruthy(); // the chip shows the choice
+  expect(getByText('This year')).toBeTruthy();
+});
+
+test('no row under the filters: its own empty state, and Clear filters resets them', async () => {
+  mockUseTransactions.mockClear();
+  const { getByText } = await renderScreen([row()]);
+  mockUseTransactions.mockImplementation((f: TransactionFilters) => ({ ...answer([row()], f), data: f.accountId ? [] : [row()] })); // any: the whole history's
+  await fireEvent.press(getByText('Account'));
+  const sheet = useOverlay.getState().sheet as unknown as { props: { onPick: (k: string) => void } };
+  await act(async () => { sheet.props.onPick('1'); });
+  expect(getByText('No transactions match these filters')).toBeTruthy();
+  await fireEvent.press(getByText('Clear filters'));
   expect(mockUseTransactions).toHaveBeenLastCalledWith({});
-  useSession.setState({ demo: true });
 });
 
 // Performance A: a long history is a virtualised SectionList — only a screenful of rows is mounted, and the next page

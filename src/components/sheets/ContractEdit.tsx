@@ -47,7 +47,8 @@ const endDateText = (iso: string | null) => (iso ? `${Number(iso.slice(8, 10))}-
 // prototype/parts/5b-extra-sheets.html:94-105 Sheet/ContractEdit. Demo mode: no props (Cash/Wish/Check's
 // own zero-prop precedent), and saving stores nothing. Outside demo (Phase 6a, F24) it stores the contract,
 // links a fixed cost for its amount and, from a valid end date, shows when the two reminders come.
-export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
+// `prefill`: a new contract from Plan → Contracts → Suggested (kind, provider, the fixed cost); the end date is the owner's.
+export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefill?: Pick<ContractEditRow, 'kind' | 'provider' | 'commitmentId'> } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
@@ -57,11 +58,12 @@ export function ContractEdit({ edit }: { edit?: ContractEditRow } = {}) {
   const save = useSaveContract();
   const remove = useDeactivateContract();
   const { data: fixed } = useFixed();
-  const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((edit?.kind ?? 'energie') as ContractKind)));
-  const [provider, setProvider] = useState(edit?.provider ?? (demo ? 'Eneco' : ''));
-  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo ? tr('1 Mar 2027', lang) : '');
+  const init = edit ?? prefill;
+  const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((init?.kind ?? 'energie') as ContractKind)));
+  const [provider, setProvider] = useState(init?.provider ?? (demo ? 'Eneco' : ''));
+  const [endDate, setEndDate] = useState(edit ? endDateText(edit.endDate) : demo && !prefill ? tr('1 Mar 2027', lang) : '');
   const [noticeDays, setNoticeDays] = useState(edit ? String(edit.noticeDays) : '30');
-  const [commitmentId, setCommitmentId] = useState<number | null>(edit?.commitmentId ?? null);
+  const [commitmentId, setCommitmentId] = useState<number | null>(init?.commitmentId ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const parsedEnd = parseEndDate(endDate);

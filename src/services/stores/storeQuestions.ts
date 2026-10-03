@@ -20,6 +20,8 @@ export const MAX_MATCH_PAIRS = 60;
 export const MATCH_SIMILARITY = 0.85;
 /** At most this many payee-type questions per sync (every `iban:` key is asked once, oldest first). */
 export const MAX_PAYEE_TYPES_PER_SYNC = 60;
+/** At most this many stores per sync are asked which other store they are (each store once; spec §2.5.1). */
+export const MAX_FIND_PER_SYNC = 200;
 /** A request is split only past this many questions. */
 export const MAX_QUESTIONS_PER_REQUEST = 200;
 /** How many recent payments a payee-type state shows: enough to see a pattern, not a statement. */
@@ -29,9 +31,25 @@ export const LABEL_ITEM_KINDS = 5;
 
 /** Logged in llm_calls.prompt_version (and on a rule set from the answer); bump when the wording changes. */
 export const STORE_MATCH_VERSION = 'storeMatch@v1';
+export const STORE_FIND_VERSION = 'storeFind@v1';
 export const PAYEE_TYPE_VERSION = 'payeeType@v1';
 export const STORE_NAME_VERSION = 'storeName@v1';
 export const STORE_LABEL_VERSION = 'storeLabel@v1';
+
+// ─── Find the same store (Choice over the owner's other stores, one per store not asked before) ───
+// The classifier, not a name rule, finds a shop's other spellings: each store once against every other store whose name
+// may be sent. State: the store's side (as for a match pair). Options: the other stores' names, and none.
+export const FIND_NONE = 'none';
+export function findQuestion(id: string, others: string[]): ChoiceQuestion {
+  return {
+    kind: 'choice',
+    prompt: `\`${id}\` is a payee from one person's Dutch bank statement, store-app receipts and order e-mails: its name as written there, where it was seen, its spending category and one recent purchase (date, amount in euros). The options are the other shops and services this person pays. Which option is the same business as \`${id}\`, written differently: an abbreviation ("AH" for Albert Heijn), a branch number or town, a legal form, a web-shop domain, a franchise owner's name next to the brand or the store app's spelling?`,
+    options: {
+      ...Object.fromEntries(others.map((n, i) => [`s${i}`, n])),
+      [FIND_NONE]: { what: 'None: no option is the same business. A similar name, a shared word or the same category is not enough.', examples: ['"Bakkerij Van Dijk" and "Bakkerij Jansen"', '"Jumbo" and "Jumbo Foodmarkt Café"', '"Shell" and "Shell Recharge"'] },
+    },
+  };
+}
 
 // ─── Name matching (yes/no, one per candidate pair) ───
 // State per pair: { a: { name, sources, category, sample: { date, amount } }, b: { … } }.

@@ -21,11 +21,11 @@ afterEach(() => useSession.setState({ lang: 'en', digits: 'auto' }));
 // that is not a source-notation number), plus the order number the pattern rules cannot tell from a count.
 const IDENTIFIERS: Record<string, string[]> = {
   'download-a-camt-053-file-in-the-abn-amro-app-ove': ['CAMT.053'],
-  'yesterday-current-account-nl-1234': ['NL•• •••• 1234'],
+  'yesterday-debit-card-current-account-nl-1234': ['NL•• •••• 1234'],
   'nl-1234-updated-14-02': ['NL•• •••• 1234'],
   'nl-5678-updated-14-02': ['NL•• •••• 5678'],
   'this-file-is-not-a-camt-053-statement': ['CAMT.053'],
-  '24-aug-current-account-nl-1234': ['NL•• •••• 1234'],
+  '24-aug-transfer-current-account-nl-1234': ['NL•• •••• 1234'],
   'bank-e-mail-psd2': ['PSD2'],
   'chat-id-4812-last-message-today-08-00': ['•••• 4812'],
   'kompas-api-0-8-last-sync-14-02': ['Kompas.Api 0.8'],
