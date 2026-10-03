@@ -17,7 +17,8 @@ export function SectionHeader({ title, link, meta, note, first, marginTop }: { t
           <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{note}</Txt>
         </View>
       ) : (
-        <Txt style="section">{title}</Txt>
+        // flexGrow: Android measures some semibold titles a few px short and wraps the last word under the next card.
+        <Txt style="section" textStyle={{ flexGrow: 1, flexShrink: 1 }}>{title}</Txt>
       )}
       {link ? (
         <Press onPress={link.onPress}>

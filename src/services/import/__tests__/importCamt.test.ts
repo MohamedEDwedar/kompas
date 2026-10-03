@@ -176,3 +176,25 @@ test('a ZIP of daily CAMT files and the MT940 of the same days import once, olde
   expect(rows.map((r) => r.bookingDate)).toEqual(['2026-05-04', '2026-06-01']);
   expect(rows.map((r) => [r.merchantKey, r.displayName])).toEqual([['name:LIDL', 'Lidl'], ['name:LIDL', 'Lidl']]);
 });
+
+// ABN AMRO's MT940 cuts a long direct-debit text off before its IBAN; the CAMT.053 of the same day names it.
+const mtIncasso = [':20:ABN AMRO BANK NV', ':25:417164300', ':61:2605040504D93,N247NONREF', ':86:SEPA INCASSO ALGEMEEN DOORLOPEND INCASSANT: NL43B2C091055420000',
+  'NAAM: VATTENFALL KLANTENSERVICE  N.V.', 'MACHTIGING: M011000007194524     OMSCHRIJVING: 516605050712 FACTN', ':62F:C260504EUR100,00', '-'].join('\r\n');
+const camtIncasso = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></Acct>`
+  + `<Ntry><Amt Ccy="EUR">93.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2026-05-04</Dt></BookgDt><ValDt><Dt>2026-05-04</Dt></ValDt><AcctSvcrRef>R1</AcctSvcrRef>`
+  + `<NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Vattenfall Klantenservic</Nm></Cdtr><CdtrAcct><Id><IBAN>NL54INGB0000000503</IBAN></Id></CdtrAcct></RltdPties></TxDtls></NtryDtls>`
+  + `<AddtlNtryInf>/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL43B2C091055420000/NAME/Vattenfall Klantenservice N.V./IBAN/NL54INGB0000000503/EREF/X</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`;
+
+test('the same day in both formats: the CAMT row names the counterparty, in one pick or a later import', async () => {
+  const files: Record<string, string> = { 'a.STA': mtIncasso, 'b.xml': camtIncasso };
+  const read = async (u: string) => files[u];
+  for (const order of [['a.STA', 'b.xml'], ['a.STA']]) {
+    const { db } = makeTestDb();
+    await seedTaxonomy(db);
+    await importCamtFiles(db, order, () => undefined, { read, fetchImpl: offline });
+    if (order.length === 1) await importCamtFiles(db, ['b.xml'], () => undefined, { read, fetchImpl: offline });
+    const rows = await db.select().from(transactions);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ counterpartyIban: 'NL54INGB0000000503', merchantKey: 'iban:NL54INGB0000000503' });
+  }
+});

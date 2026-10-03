@@ -1,6 +1,6 @@
 import { File } from 'expo-file-system';
 import { unzipSync } from 'fflate';
-import { and, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
@@ -121,15 +121,25 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
     createdAt: now,
   })));
   const bankHashes = parsed.flatMap(({ st }) => st.entries.map(dedupeHash));
+  const rowCamt = parsed.flatMap(({ st }) => st.entries.map(() => st.namespace.startsWith('camt')));
   const ids: number[] = [];
   try {
     await rekeyLegacyRows(db);
     // A row a bank sync (Bank connect) already brought in carries that sync's hash, not a statement key.
     const synced = await existingHashes(db, bankHashes);
-    const fresh = rows.filter((_, i) => !synced.has(bankHashes[i]));
-    fresh.sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
+    // The same row in two files of this import: the CAMT.053 one, which names the counterparty more fully (ABN AMRO's
+    // MT940 cuts the text off, IBAN and all).
+    const best = new Map<string, NewTransaction>();
+    rows.forEach((r, i) => {
+      if (synced.has(bankHashes[i])) return;
+      const had = best.get(r.dedupeHash);
+      if (!had || (rowCamt[i] && !had.counterpartyIban && r.counterpartyIban)) best.set(r.dedupeHash, r);
+    });
+    const fresh = [...best.values()].sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
     const r = await insertTransactions(db, fresh);
     ids.push(...r.inserted);
+    // A row an earlier import brought in without its counterparty (an MT940) gets it from this file, and is sorted again.
+    ids.push(...(await fillCounterparties(db, fresh)));
     summary.newCount = r.inserted.length;
     summary.dupCount = rows.length - r.inserted.length;
   } catch (e) {
@@ -174,6 +184,28 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
   if (newCount) await optimizeDb(db);
   // Phase 4: the last step of a sync — at most one automatic backup a day, never an error for the import.
   await maybeBackup(db, getClock()());
+}
+
+// Existing rows (same statement key) without a counterparty IBAN, where the new file has one: the IBAN and name are
+// filled in and the row opens again for the normaliser and the classifier (listUnfinished's empty key). Never a row
+// the owner filed, or one a fixed cost, an income, a receipt or a purchase holds. Returns the ids reopened.
+async function fillCounterparties(db: Db, rows: NewTransaction[]): Promise<number[]> {
+  const withIban = new Map(rows.filter((r) => r.counterpartyIban).map((r) => [r.dedupeHash, r]));
+  const out: number[] = [];
+  const keys = [...withIban.keys()];
+  for (let i = 0; i < keys.length; i += 500) {
+    const open = await db.select({ id: transactions.id, h: transactions.dedupeHash }).from(transactions).where(and(
+      inArray(transactions.dedupeHash, keys.slice(i, i + 500)), isNull(transactions.counterpartyIban), isNull(transactions.commitmentId), isNull(transactions.incomeSourceId),
+      isNull(transactions.receiptId), or(isNull(transactions.categorySource), inArray(transactions.categorySource, ['rule', 'llm'])),
+      sql`${transactions.id} not in (select transaction_id from purchases where transaction_id is not null)`,
+    ));
+    for (const o of open) {
+      const r = withIban.get(o.h)!;
+      await db.update(transactions).set({ counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, merchantKey: '', categoryId: null, subcategoryId: null, categorySource: null, promptVersion: null, needsReview: 0 }).where(eq(transactions.id, o.id));
+      out.push(o.id);
+    }
+  }
+  return out;
 }
 
 async function existingHashes(db: Db, hashes: string[]): Promise<Set<string>> {

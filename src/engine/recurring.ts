@@ -1,9 +1,13 @@
 import { addDays, daysBetween, toIso } from '@/lib/dateMath';
 
 // Recurring detection (phone spec §10.3): group by merchant key, debits and credits apart; ≥ 3 occurrences;
-// the median gap decides the cadence (26–34 monthly, 84–98 quarterly, 350–380 yearly, or monthly with one
+// the median gap decides the cadence (24–36 monthly, 84–98 quarterly, 350–380 yearly, or monthly with one
 // skipped month); amounts stable within 15 % for ≥ 80 % of occurrences, or the last three stable among
-// themselves (a step change, e.g. a new energy contract). Pure: plain rows in, candidates out.
+// themselves (a step change, e.g. a new energy contract). A payee paid by account (an `iban:` key: direct debits and
+// transfers, never a shop's card payments) and an income also count when (Oct 2026, the owner's own statements) a
+// mid-month extra invoice sits between the monthly debits, two charges fall on one day each month (their total is the
+// cost), or the monthly debit's amount moves (a settlement month; proposed with less confidence). Pure: plain rows in,
+// candidates out.
 export interface TxLite { merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }
 export type Cadence = 'monthly' | 'quarterly' | 'yearly';
 export interface Candidate {
@@ -35,7 +39,7 @@ const median = (xs: number[]) => {
 };
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
-const isMonthlyGap = (g: number) => g >= 26 && g <= 34;
+const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
 const isSkippedGap = (g: number) => g >= 55 && g <= 65;
 
 function cadenceOf(dates: string[]): Cadence | null {
@@ -48,6 +52,34 @@ function cadenceOf(dates: string[]): Cadence | null {
   const sameDay = dates.every((d) => Math.abs(dayOf(d) - d0) <= 3);
   if (sameDay && gaps.filter(isSkippedGap).length <= 1 && gaps.every((x) => isMonthlyGap(x) || isSkippedGap(x))) return 'monthly';
   return null;
+}
+
+// One merchant's rows (date order) → the series that recurs, or null. Strict: the rows as they are. `byAccount` (a payee
+// paid by account, or an income) also tries: the rows on the usual day of the month only (an extra invoice mid-month
+// left out); each month's total when its charges fall on one day; and a strictly monthly series whose amount moves,
+// at the recent amount (`loose`).
+function seriesOf(rows: TxLite[], byAccount: boolean): { sorted: TxLite[]; cadence: Cadence; amt: { cents: number; stableShare: number }; loose: boolean } | null {
+  const strict = (r: TxLite[]) => {
+    if (r.length < 3) return null;
+    const cadence = cadenceOf(r.map((t) => t.bookingDate));
+    const amt = cadence && amountOf(r.map((t) => Math.abs(t.amountCents)));
+    return cadence && amt ? { sorted: r, cadence, amt, loose: false } : null;
+  };
+  const hit = strict(rows);
+  if (hit || !byAccount) return hit;
+  const day = median(rows.map((t) => dayOf(t.bookingDate)));
+  const usual = rows.filter((t) => Math.abs(dayOf(t.bookingDate) - day) <= 4);
+  const months = new Map<string, TxLite[]>();
+  for (const t of usual) months.set(t.bookingDate.slice(0, 7), [...(months.get(t.bookingDate.slice(0, 7)) ?? []), t]);
+  const sameDay = [...months.values()].every((m) => Math.max(...m.map((t) => dayOf(t.bookingDate))) - Math.min(...m.map((t) => dayOf(t.bookingDate))) <= 3);
+  const totals = sameDay ? [...months.values()].map((m) => ({ ...m[0], amountCents: m.reduce((n, t) => n + t.amountCents, 0) })) : usual;
+  const tried = strict(usual) ?? (totals.length < usual.length ? strict(totals) : null);
+  if (tried) return tried;
+  // A strictly monthly debit on its usual day whose amount moves: four or more months, every gap a month.
+  const dates = totals.map((t) => t.bookingDate);
+  const gaps = dates.slice(1).map((d, i) => daysBetween(dates[i], d));
+  if (totals.length < 4 || !gaps.every(isMonthlyGap)) return null;
+  return { sorted: totals, cadence: 'monthly', amt: { cents: median(totals.slice(-3).map((t) => Math.abs(t.amountCents))), stableShare: 0 }, loose: true };
 }
 
 // Absolute amounts in date order.
@@ -73,13 +105,12 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
   const out: Candidate[] = [];
   for (const [k, g] of groups) {
     if (g.length < 3) continue;
-    const sorted = [...g].sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
+    const all = [...g].sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
+    const found = seriesOf(all, k[0] === 'c' || all[0].merchantKey.startsWith('iban:'));
+    if (!found) continue;
+    const { sorted, cadence, amt, loose } = found;
     const dates = sorted.map((t) => t.bookingDate);
-    const cadence = cadenceOf(dates);
-    if (!cadence) continue;
-    const amt = amountOf(sorted.map((t) => Math.abs(t.amountCents)));
-    if (!amt) continue;
-    const confidence = Math.min(1, 0.5 + 0.1 * Math.min(g.length - 3, 3) + (amt.stableShare >= 0.8 ? 0.2 : 0));
+    const confidence = loose ? 0.5 : Math.min(1, 0.5 + 0.1 * Math.min(sorted.length - 3, 3) + (amt.stableShare >= 0.8 ? 0.2 : 0));
     // The category most of its rows carry (ties: the newest row's).
     const counts = new Map<number, number>();
     for (const t of sorted) if (t.categoryId != null) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
@@ -92,7 +123,7 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
       medianAmountCents: amt.cents,
       typicalDay: median(dates.map(dayOf)),
       typicalMonth: cadence === 'yearly' ? monthOf(dates[dates.length - 1]) : null,
-      occurrences: g.length,
+      occurrences: sorted.length,
       firstSeen: dates[0],
       lastSeen: dates[dates.length - 1],
       seen: [...dates].reverse(),
