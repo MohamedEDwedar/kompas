@@ -34,7 +34,7 @@ test('KMP2: an archive over several chunks round-trips; empty too', async () => 
 
 test('KMP2: cut at a chunk boundary, or two chunks swapped, never restores', async () => {
   const blob = await encrypt(bytes(2 * CHUNK + 10), 'pw');
-  const H = 32, C = CHUNK + 16;
+  const H = 36, C = CHUNK + 16;
   await expect(decrypt(blob.slice(0, H + 2 * C), 'pw')).rejects.toBeInstanceOf(BackupError);
   const swapped = blob.slice();
   swapped.set(blob.slice(H + C, H + 2 * C), H);
@@ -42,3 +42,17 @@ test('KMP2: cut at a chunk boundary, or two chunks swapped, never restores', asy
   await expect(decrypt(swapped, 'pw')).rejects.toBeInstanceOf(BackupError);
   await expect(decrypt(blob, 'wrong')).rejects.toMatchObject({ code: 'wrong-passphrase' });
 }, 30_000);
+
+// Final review: the chunk size is in the header (bound into every chunk's AAD), so a later size still reads old files.
+test('KMP2: the chunk size travels in the file; a changed size field never restores', async () => {
+  const plain = bytes(3000);
+  const blob = await encrypt(plain, 'pw', { chunk: 1024 });
+  expect(new DataView(blob.buffer, blob.byteOffset).getUint32(32)).toBe(1024);
+  expect(await decrypt(blob, 'pw')).toEqual(plain);
+  const bent = blob.slice();
+  new DataView(bent.buffer).setUint32(32, 2048);
+  await expect(decrypt(bent, 'pw')).rejects.toBeInstanceOf(BackupError);
+  const zero = blob.slice();
+  new DataView(zero.buffer).setUint32(32, 0);
+  await expect(decrypt(zero, 'pw')).rejects.toMatchObject({ code: 'corrupt' });
+});

@@ -77,9 +77,11 @@ A slow or laggy screen is a bug. Every change keeps these budgets on a mid-range
   added to `WRITE_AREAS`. A sync invalidates only what it changed, nothing when nothing changed.
 - **Proof:** a feature with a data path adds a perf test on the perf seed (`src/data/__tests__/perfSeed.ts`) with its
   budget. `src/hooks/__tests__/hooks.perf.test.ts` times every screen hook (en/nl/ar where it translates), every list
-  page and the sync steps against the budgets there (screen query ≤ 10 ms and ≤ 15 statements, Insights ≤ 25 ms, list
+  page and the sync steps against the budgets there (screen query ≤ 10 ms and ≤ 15 statements, Insights ≤ 25 ms, Winkels
+  store screens ≤ 50 ms and ≤ 30 statements, list
   page ≤ 5 ms and ≤ 200 rows, sync steady state ≤ 20 ms, rollover catch-up ≤ 200 ms), and fails on any statement that
-  scans transactions, receipts, receipt_items or alerts without an index. `src/screens/__tests__/lists.perf.test.tsx`
+  scans transactions, receipts, receipt_items or alerts without an index (its `PLAN_ALLOWLIST` names the few deliberate
+  scans, each with its reason). `src/screens/__tests__/lists.perf.test.tsx`
   guards the lists (500 rows mount at most 2× the cost of 20; opening a sheet re-renders no row). Both run with plain
   `npx jest` (`*.perf.test.*`); `KOMPAS_PERF_REPORT=1` prints the table, `KOMPAS_PERF_SCALE=2` doubles the time budgets
   on a slow machine. A change that makes an existing perf test slower than its budget is not done.
