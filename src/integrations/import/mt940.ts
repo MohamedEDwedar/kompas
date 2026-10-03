@@ -1,9 +1,9 @@
-import { CamtError, type ParsedEntry, type ParsedStatement } from '@/integrations/camt/parser';
+import { CamtError, slashFields, type ParsedEntry, type ParsedStatement } from '@/integrations/camt/parser';
 
-// MT940 (SWIFT customer statement), ABN AMRO's flavour: :20:, :25: account, :60F: opening, repeated
-// :61: entries each followed by :86: free text, :62F: closing. The result is the CAMT parser's own shape,
-// so the import, the dedupe hash and the post-processing are shared. Pure.
-// ponytail: ABN AMRO's /TRTP/…/NAME/…/REMI/… structure and its plain "BEA, Betaalpas …" lines; other
+// MT940 (SWIFT customer statement), ABN AMRO's flavour: an "ABNANL2A / 940" header, :20:, :25: account, :60F: opening,
+// repeated :61: entries each followed by :86: free text, :62F: closing, "-" between statements. The result is the
+// CAMT parser's own shape, so the import, the dedupe keys and the post-processing are shared. Pure.
+// ponytail: ABN AMRO's two :86: styles (the structured /TRTP/ fields and the column text "IBAN: … NAAM: …"); other
 // banks' :86: sub-field codes can be added here when an owner brings one.
 
 const IBAN = /[A-Z]{2}\d{2}[A-Z0-9]{10,30}/;
@@ -15,56 +15,78 @@ function amount(s: string): number {
 }
 const date6 = (yymmdd: string) => `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
 
-// "/TRTP/SEPA Incasso/NAME/Ziggo/REMI/Factuur/IBAN/NL…" → its fields; the text itself otherwise.
-function field86(text: string): { name: string | null; iban: string | null; description: string } {
-  const t = text.replace(/\s*\r?\n\s*/g, '').trim();
-  if (!t.startsWith('/')) return { name: null, iban: null, description: text.replace(/\s*\r?\n\s*/g, ' ').trim() };
-  const f = new Map<string, string>();
-  const re = /\/([A-Z]{2,5})\/([\s\S]*?)(?=\/[A-Z]{2,5}\/|$)/g;
-  for (let m = re.exec(t); m; m = re.exec(t)) if (!f.has(m[1])) f.set(m[1], m[2].trim());
-  const name = f.get('NAME') ?? null;
-  const iban = f.get('IBAN')?.match(IBAN)?.[0] ?? null;
-  // Written like ABN AMRO's CAMT text, so normalise/merchant.ts reads both the same way.
-  const description = [f.get('TRTP'), iban && `IBAN: ${iban}`, name && `Naam: ${name}`, f.get('REMI') && `Omschrijving: ${f.get('REMI')}`].filter(Boolean).join(' ');
-  return { name, iban, description };
+// ABN AMRO's MT940 names the account by its bare number ("121680487"); its IBAN is NLkk ABNA and the number in ten
+// digits, kk the ISO 13616 check digits.
+export function abnIban(account: string): string {
+  const bban = `ABNA${account.padStart(10, '0')}`;
+  const digits = `${bban}NL00`.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let r = 0;
+  for (const d of digits) r = (r * 10 + Number(d)) % 97;
+  return `NL${String(98 - r).padStart(2, '0')}${bban}`;
+}
+
+// The column text's field labels ("IBAN: … BIC: … NAAM: … OMSCHRIJVING: …"); a value runs to the next label.
+const LABELS = 'IBAN|BIC|NAAM|OMSCHRIJVING|KENMERK|MACHTIGING|INCASSANT|BETALINGSKENM\\.';
+function labelled(text: string, label: string): string | null {
+  const m = new RegExp(`\\b${label}:\\s*(.*?)\\s*(?=\\b(?:${LABELS}):|$)`, 'i').exec(text);
+  return m?.[1]?.trim() || null;
+}
+
+// A :86: → the counterparty and the description. Structured lines wrap mid-word, so they join without a space;
+// the column text joins its lines with one.
+function field86(lines: string[]): { name: string | null; iban: string | null; description: string } {
+  const joined = lines.map((l) => l.trim()).join('');
+  const f = slashFields(joined);
+  if (f.size) return { name: f.get('NAME') || null, iban: f.get('IBAN')?.match(IBAN)?.[0] ?? null, description: joined };
+  const description = lines.map((l) => l.trim()).filter(Boolean).join(' ');
+  if (/^(BEA|ECOM|GEA)\s*,/i.test(description)) return { name: null, iban: null, description };
+  return { name: labelled(description, 'NAAM'), iban: labelled(description, 'IBAN')?.match(IBAN)?.[0] ?? null, description };
+}
+
+// The entry date (MMDD) of a :61: next to its value date: the same year, or the one before or after across New Year.
+function bookingDate(valueDate: string, mmdd: string): string {
+  const y = Number(valueDate.slice(0, 4));
+  const near = [y - 1, y, y + 1].map((yy) => `${yy}-${mmdd.slice(0, 2)}-${mmdd.slice(2, 4)}`);
+  const dist = (d: string) => Math.abs(Date.parse(d) - Date.parse(valueDate));
+  return near.reduce((a, b) => (dist(b) < dist(a) ? b : a));
 }
 
 export function parseMt940(content: string): ParsedStatement[] {
-  // Tags start a line (":61:"); a tag's value runs until the next tag line.
-  const tags: { tag: string; value: string }[] = [];
+  // Tags start a line (":61:"); a tag's value runs until the next tag line. "-" ends a statement: what follows it up
+  // to the next tag (ABN AMRO's repeated "ABNANL2A / 940" header) belongs to no tag.
+  const tags: { tag: string; lines: string[] }[] = [];
+  let open = false;
   for (const line of content.replace(/\r/g, '').split('\n')) {
     const m = /^:(\d{2}[A-Z]?):(.*)$/.exec(line);
-    if (m) tags.push({ tag: m[1], value: m[2] });
-    else if (tags.length && line.trim() && line.trim() !== '-') tags[tags.length - 1].value += `\n${line}`;
+    if (m) {
+      tags.push({ tag: m[1], lines: [m[2]] });
+      open = true;
+    } else if (line.trim() === '-') open = false;
+    else if (open && line.trim()) tags[tags.length - 1].lines.push(line);
   }
   if (!tags.some((t) => t.tag === '20')) throw new CamtError('not-camt053', 'no :20:');
   const out: ParsedStatement[] = [];
   let cur: ParsedStatement | null = null;
   for (let i = 0; i < tags.length; i++) {
-    const { tag, value } = tags[i];
+    const { tag, lines } = tags[i];
+    const value = lines.join('\n');
     if (tag === '25') {
-      const iban = value.match(IBAN)?.[0];
+      const bare = /^\s*(\d{9,10})\s*$/.exec(value)?.[1];
+      const iban = value.match(IBAN)?.[0] ?? (bare ? abnIban(bare) : undefined);
       if (!iban) throw new CamtError('malformed', `account ${value}`);
       cur = { iban, currency: 'EUR', namespace: 'mt940', entries: [], closingBalanceCents: null, closingBalanceDate: null };
       out.push(cur);
     } else if (tag === '61' && cur) {
-      const m = /^(\d{6})(\d{4})?(R?[DC])([A-Z])?(\d+,\d{0,2})([A-Z]\w{3})?([^/\n]*)(?:\/\/([^\n]*))?/.exec(value.split('\n')[0]);
+      const m = /^(\d{6})(\d{4})?(R?[DC])([A-Z])?(\d+,\d{0,2})([A-Z]\w{3})?([^/\n]*)(?:\/\/([^\n]*))?/.exec(lines[0]);
       if (!m) throw new CamtError('malformed', `:61: ${value}`);
       const valueDate = date6(m[1]);
-      let bookingDate = valueDate;
-      if (m[2]) {
-        const y = Number(valueDate.slice(0, 4)) + (m[2] < valueDate.slice(5, 7) + valueDate.slice(8, 10) && valueDate.slice(5, 7) === '12' ? 1 : 0);
-        bookingDate = `${y}-${m[2].slice(0, 2)}-${m[2].slice(2, 4)}`;
-      }
       // D debit, C credit; RD (reversal of a debit) is money back, RC takes it away.
       const credit = m[3] === 'C' || m[3] === 'RD';
-      const cents = amount(m[5]) * (credit ? 1 : -1);
-      const next = tags[i + 1]?.tag === '86' ? tags[i + 1].value : '';
-      const f = field86(next);
+      const f = field86(tags[i + 1]?.tag === '86' ? tags[i + 1].lines : []);
       const ref = m[8]?.trim() || null;
       const entry: ParsedEntry = {
-        iban: cur.iban, bookingDate, valueDate, amountCents: cents, currency: cur.currency, counterpartyName: f.name, counterpartyIban: f.iban,
-        descriptionRaw: f.description, externalRef: ref && ref !== 'NONREF' ? ref : null, needsReview: false,
+        iban: cur.iban, bookingDate: m[2] ? bookingDate(valueDate, m[2]) : valueDate, valueDate, amountCents: amount(m[5]) * (credit ? 1 : -1), currency: cur.currency,
+        counterpartyName: f.name, counterpartyIban: f.iban, descriptionRaw: f.description, externalRef: ref && ref !== 'NONREF' ? ref : null, needsReview: false,
       };
       cur.entries.push(entry);
     } else if ((tag === '62F' || tag === '60F') && cur) {

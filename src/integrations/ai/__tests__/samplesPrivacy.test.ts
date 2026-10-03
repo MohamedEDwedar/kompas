@@ -42,6 +42,7 @@ test('categorise on Jev: neither the category nor the pay-later request carries 
   expect(JSON.stringify(sent)).toContain('[naam], IBAN');
 });
 
+// A structured /NAME/ is a transfer name like "Naam:" (it may be a person's), so the key goes out as an opaque ref.
 test('categorise on the model (no key): the samples carry no name either', async () => {
   mockKey = null;
   const db = await tikkieDb();
@@ -49,7 +50,7 @@ test('categorise on the model (no key): the samples carry no name either', async
   const bodies: any[] = [];
   const f = (async (_u: string, init: { body: string }) => {
     bodies.push(JSON.parse(init.body));
-    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'name:AAB INZ TIKKIE', display_name: 'Tikkie', category: 'Internal transfer', subcategory: null, confidence: 0.9 }]) } }] }) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify([{ merchant_key: 'ref:1', display_name: 'Tikkie', category: 'Internal transfer', subcategory: null, confidence: 0.9 }]) } }] }) };
   }) as unknown as typeof fetch;
   await categoriseMerchants(db, ['name:AAB INZ TIKKIE'], { fetchImpl: f });
   expect(bodies).toHaveLength(1);

@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { statementKeys } from '@/integrations/camt/parser';
 import { schema } from '../schema';
 import type { Db } from '../db';
 import { getClock } from '@/lib/clock';
@@ -39,4 +40,27 @@ export async function insertTransactions(db: Db, rows: NewTransaction[]): Promis
 // One sync_runs row per import or fetch (Settings → Diagnose reads them): `job` is the source.
 export async function recordSyncRun(db: Db, r: { source: 'camt' | 'bank' | 'lidl' | 'ah' | 'jumbo' | 'mail'; startedAt: string; finishedAt: string; ok: boolean; newCount: number; dupCount: number; error?: string }): Promise<void> {
   await db.insert(schema.syncRuns).values({ job: r.source, startedAt: r.startedAt, finishedAt: r.finishedAt, status: r.ok ? 'ok' : 'error', inserted: r.newCount, skipped: r.dupCount, error: r.error ?? null });
+}
+
+/**
+ * Rows imported before the statement keys (Oct 2026) still carry the old hash, so the same days imported again (or in
+ * the other format) would land twice. Once, before an import: each account's old rows, oldest first, get the keys the
+ * import now gives (statementKeys). A key another row already holds marks a duplicate the old hash let in; that row
+ * keeps its old hash rather than be dropped.
+ */
+export async function rekeyLegacyRows(db: Db): Promise<number> {
+  const rows = (await db.values<[number, string, string, string | null, number, string]>(sql`select t.id, a.iban, t.booking_date, t.value_date, t.amount_cents, t.description_raw
+    from transactions t join accounts a on a.id = t.account_id where t.source = 'camt' and a.iban is not null and t.dedupe_hash not like 'stmt:%' and t.dedupe_hash not like 'demo-%' order by t.id`)) as unknown as [number, string, string, string | null, number, string][];
+  if (!rows.length) return 0;
+  const byIban = new Map<string, typeof rows>();
+  for (const r of rows) byIban.set(r[1], [...(byIban.get(r[1]) ?? []), r]);
+  let n = 0;
+  for (const list of byIban.values()) {
+    const keys = statementKeys(list.map(([, iban, bookingDate, valueDate, amountCents, descriptionRaw]) => ({ iban, bookingDate, valueDate, amountCents, descriptionRaw, currency: 'EUR', counterpartyName: null, counterpartyIban: null, externalRef: null, needsReview: false })));
+    for (const [i, r] of list.entries()) {
+      await db.run(sql`update or ignore transactions set dedupe_hash = ${keys[i]} where id = ${r[0]}`);
+      n++;
+    }
+  }
+  return n;
 }
