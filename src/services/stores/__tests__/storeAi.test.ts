@@ -18,11 +18,17 @@ beforeEach(() => { mockKey = 'ts-key'; });
 // Code owns the flow; the bands decide; the owner's choices always win; nothing but names, categories, dates,
 // amounts and item kinds leaves the phone.
 
-type Answers = { match?: number; type?: [string, number]; name?: [string, number]; label?: [string, number] };
+type Answers = { match?: number; find?: [string, number]; type?: [string, number]; name?: [string, number]; label?: [string, number] };
 /** The classifier's fake answers (neutral): every match yes/no, payee-type, name and label Choice gets the given value. */
 function jev(a: Answers, sent: Sent[]): typeof fetch {
-  const pick: Pick = (id, q) => {
+  const pick: Pick = (id, q, state) => {
     if (id.startsWith('match_')) return { yes: a.match ?? 0.1 };
+    if (id.startsWith('find_')) {
+      // Only Kruidvat.nl's question finds an answer: the fake knows one pair, Kruidvat.nl and the named store.
+      if (!a.find || !/kruidvat\.nl/i.test(JSON.stringify(state?.[id] ?? ''))) return { choice: 'none', confidence: 0.3 };
+      const opt = (q.kind === 'choice' ? Object.entries(q.options).find(([, v]) => v === a.find![0])?.[0] : undefined) ?? 'none';
+      return { choice: opt, confidence: a.find[1] };
+    }
     if (id.startsWith('type_')) return a.type ? { choice: a.type[0], confidence: a.type[1] } : { choice: 'shop', confidence: 0.3 };
     if (id.startsWith('name_')) {
       if (!a.name) return { choice: 'none', confidence: 0.3 };
@@ -90,16 +96,17 @@ async function shops() {
   return s;
 }
 
-test('each kind is asked of Jev and logged under its own task; four kinds in one sync', async () => {
+test('each kind is asked of Jev and logged under its own task; five kinds in one sync', async () => {
   const { db } = await shops();
   const sent: any[] = [];
   await refineStores(db, NOW, { fetch: jev({}, sent) });
   expect(questionsOf(sent, 'match_').length).toBeGreaterThan(0);
+  expect(questionsOf(sent, 'find_').length).toBeGreaterThan(0);
   expect(questionsOf(sent, 'type_').length).toBeGreaterThan(0);
   expect(questionsOf(sent, 'name_').length).toBeGreaterThan(0);
   expect(questionsOf(sent, 'label_').length).toBeGreaterThan(0);
   const tasks = (await db.select({ task: llmCalls.task, pv: llmCalls.promptVersion, ok: llmCalls.ok }).from(llmCalls)).map((r) => `${r.task}:${r.pv}:${r.ok}`).sort();
-  expect(tasks).toEqual(['payeeType:payeeType@v1:1', 'storeLabel:storeLabel@v1:1', 'storeMatch:storeMatch@v1:1', 'storeName:storeName@v1:1']);
+  expect(tasks).toEqual(['payeeType:payeeType@v1:1', 'storeLabel:storeLabel@v1:1', 'storeMatch:storeFind@v1:1', 'storeMatch:storeMatch@v1:1', 'storeName:storeName@v1:1']);
   // One request per kind: no request mixes kinds.
   for (const b of sent) expect(new Set(Object.keys(b.questions).map((k) => k.split('_')[0])).size).toBe(1);
 });
@@ -384,4 +391,33 @@ test('a refused key is marked and nothing changes; 429 changes nothing and logs'
   const { getSetting } = require('@/data/repos/settings');
   expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
   warn.mockRestore();
+});
+
+// Jev finds a shop's other spellings itself: each store once picks among every other store (or none). No name rule
+// nominates the pair; the bands decide as for a match; the owner's "not the same" always wins.
+describe('find', () => {
+  test('every store is asked once, against every other store; at 0.90 the two become one store', async () => {
+    const { db } = await shops();
+    const sent: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({ find: ['Kruidvat', 0.9] }, sent) });
+    const finds = sent.flatMap((b) => Object.entries(b.questions).filter(([k]) => k.startsWith('find_')).map(([, q]) => q as any));
+    expect(finds.length).toBeGreaterThan(2);
+    for (const q of finds) expect(Object.keys(q.options)).toContain('none');
+    expect(await resolveStore(db, 'name:KRUIDVAT.NL')).toBe(await resolveStore(db, 'name:KRUIDVAT'));
+    const again: any[] = [];
+    await refineStores(db, NOW, { fetch: jev({}, again) });
+    expect(questionsOf(again, 'find_')).toHaveLength(0);
+  });
+  test('at 0.60 it is a suggestion for the owner; none changes nothing', async () => {
+    const { db } = await shops();
+    await refineStores(db, NOW, { fetch: jev({ find: ['Kruidvat', 0.6] }, []) });
+    expect(await resolveStore(db, 'name:KRUIDVAT.NL')).toBe('name:KRUIDVAT.NL');
+    expect([...(await pendingSuggestions(db, 'name:KRUIDVAT.NL')), ...(await pendingSuggestions(db, 'name:KRUIDVAT'))].length).toBeGreaterThan(0);
+  });
+  test('a pair the owner kept apart is never joined by a find', async () => {
+    const { db } = await shops();
+    await decidePair(db, 'name:KRUIDVAT', 'name:KRUIDVAT.NL', false, 'manual', NOW);
+    await refineStores(db, NOW, { fetch: jev({ find: ['Kruidvat', 0.95] }, []) });
+    expect(await resolveStore(db, 'name:KRUIDVAT.NL')).toBe('name:KRUIDVAT.NL');
+  });
 });
