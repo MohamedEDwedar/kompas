@@ -89,5 +89,15 @@ export async function runEval(set: EvalSet, questionFor: (c: EvalCase, path: str
   return report;
 }
 
+/**
+ * The act band a report would have with its act threshold at `act` (the ask threshold unchanged): the cases whose
+ * band value is at least `act`. For tuning: a yes/no's prediction depends on the ask threshold only, so this is exact.
+ */
+export function actAt(report: EvalReport, act: number): BandResult {
+  const hit = report.cases.filter((c) => c.confidence >= act);
+  const correct = hit.filter((c) => c.correct).length;
+  return { n: hit.length, correct, accuracy: hit.length ? correct / hit.length : null };
+}
+
 /** A live run (opt-in, needs a key): each request logged in llm_calls under the set's area task. */
 export const liveAsk = (db: Db, task: string, opts: ClassifyOptions = {}): Ask => (req) => classify(db, { task, promptVersion: 'eval', ...req }, opts);

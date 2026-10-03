@@ -1,64 +1,39 @@
 {
-  "_note": "Recorded answers in the documented response shape (docs/typesafe.md). No live Jev call has been made from the build environment: the values are made up by hand to exercise every band, including wrong answers.",
+  "_note": "Recorded live from TypeSafe Jev (jev-1.13.0) on 2026-09-28 by tools/jev-eval.ts (Task 9): the answers only, in the provider's response shape. Re-record with `npx tsx tools/jev-eval.ts --record`.",
+  "provider": "typesafe-jev",
   "model": "jev-1.13.0",
   "answers": {
-    "c0": {
-      "type": "choice",
-      "choice": "f1",
-      "confidence": 0.6,
-      "probabilities": {
-        "f1": 0.8,
-        "none": 0.2
-      }
-    },
-    "c1": {
-      "type": "choice",
-      "choice": "f2",
-      "confidence": 0.92,
-      "probabilities": {
-        "f2": 0.96,
-        "none": 0.04
-      }
-    },
-    "c2": {
-      "type": "choice",
-      "choice": "none",
-      "confidence": 0.95,
-      "probabilities": {
-        "none": 0.975,
-        "f1": 0.025
-      }
-    },
-    "c3": {
-      "type": "choice",
-      "choice": "f3",
-      "confidence": 0.97,
-      "probabilities": {
-        "f3": 0.985,
-        "none": 0.015
-      }
-    },
-    "c4": {
-      "type": "choice",
-      "choice": "f1",
-      "confidence": 0.81,
-      "probabilities": {
-        "f1": 0.905,
-        "none": 0.095
-      }
-    },
-    "c5": {
-      "type": "choice",
-      "choice": "f1",
-      "confidence": 0.52,
-      "probabilities": {
-        "f1": 0.76,
-        "none": 0.24
-      }
-    }
-  },
-  "usage": {
-    "input_tokens": 2480,
-    "output_tokens": 0
+    "c0": {"type":"choice","choice":"f1","confidence":0.94,"probabilities":{"f3":0,"none":0.05,"f1":0.95,"f2":0}},
+    "c1": {"type":"choice","choice":"f2","confidence":0.99,"probabilities":{"f1":0,"f3":0,"none":0.01,"f2":0.99}},
+    "c2": {"type":"choice","choice":"none","confidence":1,"probabilities":{"f1":0,"f3":0,"none":1,"f2":0}},
+    "c3": {"type":"choice","choice":"f3","confidence":1,"probabilities":{"none":0,"f3":1,"f1":0,"f2":0}},
+    "c4": {"type":"choice","choice":"none","confidence":0.85,"probabilities":{"f1":0.1,"none":0.9,"f2":0}},
+    "c5": {"type":"choice","choice":"none","confidence":0.96,"probabilities":{"f2":0,"none":0.97,"f1":0.03}},
+    "c6": {"type":"choice","choice":"f2","confidence":1,"probabilities":{"f1":0,"none":0,"f4":0,"f3":0,"f2":1}},
+    "c7": {"type":"choice","choice":"f1","confidence":0.91,"probabilities":{"f1":0.93,"none":0.07,"f3":0,"f2":0}},
+    "c8": {"type":"choice","choice":"f1","confidence":0.93,"probabilities":{"f1":0.94,"none":0.06,"f2":0,"f3":0}},
+    "c9": {"type":"choice","choice":"f1","confidence":1,"probabilities":{"f3":0,"f2":0,"none":0,"f1":1}},
+    "c10": {"type":"choice","choice":"f2","confidence":0.93,"probabilities":{"none":0.05,"f1":0,"f3":0,"f2":0.95}},
+    "c11": {"type":"choice","choice":"f1","confidence":0.99,"probabilities":{"f2":0,"f1":0.99,"none":0.01,"f3":0}},
+    "c12": {"type":"choice","choice":"f1","confidence":1,"probabilities":{"f3":0,"f1":1,"none":0,"f2":0}},
+    "c13": {"type":"choice","choice":"f1","confidence":0.99,"probabilities":{"f1":0.99,"f3":0,"none":0.01,"f2":0}},
+    "c14": {"type":"choice","choice":"none","confidence":0.46,"probabilities":{"none":0.6,"f3":0,"f2":0,"f1":0.4}},
+    "c15": {"type":"choice","choice":"f1","confidence":0.91,"probabilities":{"f2":0,"none":0.07,"f3":0,"f1":0.93}},
+    "c16": {"type":"choice","choice":"f2","confidence":0.67,"probabilities":{"f3":0,"f1":0,"f2":0.76,"none":0.24}},
+    "c17": {"type":"choice","choice":"f1","confidence":0.82,"probabilities":{"none":0.13,"f3":0,"f1":0.87,"f2":0}},
+    "c18": {"type":"choice","choice":"none","confidence":0.96,"probabilities":{"f3":0,"f2":0,"none":0.97,"f1":0.03}},
+    "c19": {"type":"choice","choice":"none","confidence":0.94,"probabilities":{"f2":0,"f3":0,"f1":0.04,"none":0.96}},
+    "c20": {"type":"choice","choice":"none","confidence":1,"probabilities":{"none":1,"f2":0,"f1":0}},
+    "c21": {"type":"choice","choice":"none","confidence":0.89,"probabilities":{"f2":0,"f1":0.07,"none":0.93}},
+    "c22": {"type":"choice","choice":"none","confidence":0.69,"probabilities":{"f1":0,"f3":0,"none":0.77,"f2":0.23}},
+    "c23": {"type":"choice","choice":"none","confidence":0.98,"probabilities":{"none":0.99,"f2":0,"f1":0.01}},
+    "c24": {"type":"choice","choice":"f1","confidence":0.5,"probabilities":{"f2":0,"f3":0,"f1":0.63,"none":0.37}},
+    "c25": {"type":"choice","choice":"f1","confidence":0.65,"probabilities":{"f1":0.76,"none":0.24,"f2":0}},
+    "c26": {"type":"choice","choice":"none","confidence":1,"probabilities":{"f1":0,"none":1,"f2":0}},
+    "c27": {"type":"choice","choice":"none","confidence":0.38,"probabilities":{"none":0.54,"f2":0,"f3":0,"f1":0.46}},
+    "c28": {"type":"choice","choice":"none","confidence":0.99,"probabilities":{"f2":0.01,"f1":0,"none":0.99}},
+    "c29": {"type":"choice","choice":"f2","confidence":0.59,"probabilities":{"f3":0,"f1":0.01,"f2":0.69,"none":0.3}},
+    "c30": {"type":"choice","choice":"none","confidence":0.97,"probabilities":{"f2":0,"none":0.98,"f1":0.02}},
+    "c31": {"type":"choice","choice":"none","confidence":0.68,"probabilities":{"f1":0.21,"none":0.79,"f2":0}}
   }
 }
