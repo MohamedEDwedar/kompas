@@ -1,8 +1,44 @@
-import { encrypt, decrypt } from '../crypto';
+import { gcm } from '@noble/ciphers/aes.js';
+import { scrypt } from '@noble/hashes/scrypt.js';
+import { CHUNK, decrypt, encrypt, BackupError } from '../crypto';
 
-const bytes = new TextEncoder().encode('hello kompas');
-test('round trip', () => { expect(new TextDecoder().decode(decrypt(encrypt(bytes, 'pw'), 'pw'))).toBe('hello kompas'); });
-test('wrong passphrase', () => { expect(() => decrypt(encrypt(bytes, 'pw'), 'nope')).toThrow('wrong-passphrase'); });
-test('tampered → corrupt', () => { const b = encrypt(bytes, 'pw'); b[b.length - 1] ^= 1; expect(() => decrypt(b, 'pw')).toThrow(/wrong-passphrase|corrupt/); });
-test('magic header', () => { expect(new TextDecoder().decode(encrypt(bytes, 'pw').slice(0, 4))).toBe('KMP1'); });
-test('not a backup → corrupt', () => { expect(() => decrypt(new TextEncoder().encode('plain text, not a backup at all'), 'pw')).toThrow('corrupt'); });
+const hello = new TextEncoder().encode('hello kompas');
+test('round trip', async () => { expect(new TextDecoder().decode(await decrypt(await encrypt(hello, 'pw'), 'pw'))).toBe('hello kompas'); });
+test('wrong passphrase', async () => { await expect(decrypt(await encrypt(hello, 'pw'), 'nope')).rejects.toThrow('wrong-passphrase'); });
+test('tampered → corrupt', async () => { const b = await encrypt(hello, 'pw'); b[b.length - 1] ^= 1; await expect(decrypt(b, 'pw')).rejects.toThrow(/wrong-passphrase|corrupt/); });
+test('magic header', async () => { expect(new TextDecoder().decode((await encrypt(hello, 'pw')).slice(0, 4))).toBe('KMP2'); });
+test('not a backup → corrupt', async () => { await expect(decrypt(new TextEncoder().encode('plain text, not a backup at all'), 'pw')).rejects.toThrow('corrupt'); });
+
+// A KMP1 file as the previous version wrote it: 'KMP1' | salt | nonce | one GCM over the whole archive.
+function kmp1(plain: Uint8Array, pass: string): Uint8Array {
+  const salt = new Uint8Array(16).fill(7), nonce = new Uint8Array(12).fill(9);
+  const key = scrypt(new TextEncoder().encode(pass.normalize('NFKC')), salt, { N: 2 ** 15, r: 8, p: 1, dkLen: 32 });
+  const ct = gcm(key, nonce).encrypt(plain);
+  return new Uint8Array([...new TextEncoder().encode('KMP1'), ...salt, ...nonce, ...ct]);
+}
+const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251);
+
+test('a KMP1 backup from the previous version still restores', async () => {
+  const plain = bytes(5000);
+  expect(await decrypt(kmp1(plain, 'correct horse'), 'correct horse')).toEqual(plain);
+});
+
+test('KMP2: an archive over several chunks round-trips; empty too', async () => {
+  const plain = bytes(2 * CHUNK + 123);
+  const blob = await encrypt(plain, 'pw');
+  expect(new TextDecoder().decode(blob.slice(0, 4))).toBe('KMP2');
+  // Buffer.equals: toEqual walks 2 MiB element by element (seconds).
+  expect(Buffer.from(await decrypt(blob, 'pw')).equals(Buffer.from(plain))).toBe(true);
+  expect(await decrypt(await encrypt(new Uint8Array(0), 'pw'), 'pw')).toEqual(new Uint8Array(0));
+}, 30_000);
+
+test('KMP2: cut at a chunk boundary, or two chunks swapped, never restores', async () => {
+  const blob = await encrypt(bytes(2 * CHUNK + 10), 'pw');
+  const H = 32, C = CHUNK + 16;
+  await expect(decrypt(blob.slice(0, H + 2 * C), 'pw')).rejects.toBeInstanceOf(BackupError);
+  const swapped = blob.slice();
+  swapped.set(blob.slice(H + C, H + 2 * C), H);
+  swapped.set(blob.slice(H, H + C), H + C);
+  await expect(decrypt(swapped, 'pw')).rejects.toBeInstanceOf(BackupError);
+  await expect(decrypt(blob, 'wrong')).rejects.toMatchObject({ code: 'wrong-passphrase' });
+}, 30_000);

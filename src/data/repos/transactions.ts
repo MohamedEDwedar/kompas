@@ -378,7 +378,10 @@ export async function listTransactionsLite(db: Db): Promise<{ merchantKey: strin
   const rows = await db
     .select({ merchantKey: transactions.merchantKey, displayName: transactions.displayName, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, categoryId: transactions.categoryId })
     .from(transactions)
-    .where(notLike(transactions.merchantKey, 'transfer:%'));
+    .where(notLike(transactions.merchantKey, 'transfer:%'))
+    // Insertion order, as the detector's proposals have always come: without it SQLite may read the rows through
+    // transactions_store_totals_idx (it covers these columns) in merchant-key order.
+    .orderBy(transactions.id);
   return rows.map((r) => ({ ...r, displayName: r.displayName ?? r.merchantKey }));
 }
 

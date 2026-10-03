@@ -116,7 +116,7 @@ export async function exportBackup(db: Db, opts: { includeImages: boolean; passp
 
   await backfillSourceRefs(db); // before the scrub drops the mail rows it is read from
   const files = [{ path: 'db', bytes: await platform.scrubDb(await platform.serializeDb(), BACKUP_SCRUB) }, ...(opts.includeImages ? await platform.readReceipts() : [])];
-  const blob = encrypt(pack(files, now.toISOString()), passphrase);
+  const blob = await encrypt(pack(files, now.toISOString()), passphrase);
   const name = backupName(now);
   const existing = platform.listFolder(folder);
   // A second backup in the same minute replaces the first rather than becoming "… (1).enc".
@@ -150,7 +150,7 @@ export const isReceiptPath = (path: string) => {
 // the receipts switch) are kept: the backup's may name a folder this install has no permission for. API
 // keys are not in backups; the AI screen shows them missing.
 export async function restoreBackup(db: Db, fileUri: string, passphrase: string): Promise<void> {
-  const { files } = unpack(decrypt(await platform.readFile(fileUri), passphrase));
+  const { files } = unpack(await decrypt(await platform.readFile(fileUri), passphrase));
   const dbFile = files.find((f) => f.path === 'db');
   if (!dbFile) throw new BackupError('corrupt');
   const keep = await Promise.all((['backup.folderUri', 'backup.passphraseSet', 'backup.includeImages'] as const).map(async (k) => [k, await getSetting(db, k)] as const));

@@ -85,7 +85,7 @@ test('export writes an encrypted file, records lastAt/lastBytes, and restore rou
   const r = await exportBackup(db, { includeImages: false, now: NOW });
   expect(r.name).toBe('kompas-backup-20260927-1402.enc');
   expect(r.bytes).toBe(mockFolder.get(r.name)!.bytes.length);
-  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes.slice(0, 4))).toBe('KMP1');
+  expect(new TextDecoder().decode(mockFolder.get(r.name)!.bytes.slice(0, 4))).toBe('KMP2');
   expect(await getSetting(db, 'backup.lastAt')).toBe(NOW.toISOString());
   expect(await getSetting(db, 'backup.lastBytes')).toBe(r.bytes);
 
@@ -160,7 +160,7 @@ test('restore keeps this phone\'s backup folder and passphrase settings, not the
   old.exec("CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL, updated_at text NOT NULL); INSERT INTO settings VALUES ('backup.folderUri', '\"content://old-phone\"', 'x')");
   await setSetting(db, 'backup.folderUri', 'content://new-phone-folder');
   await setSetting(db, 'backup.includeImages', true);
-  const blob = encrypt(pack([{ path: 'db', bytes: new Uint8Array(old.serialize()) }], NOW.toISOString()), 'pw');
+  const blob = await encrypt(pack([{ path: 'db', bytes: new Uint8Array(old.serialize()) }], NOW.toISOString()), 'pw');
   mockFolder.set('kompas-backup-20260101-0900.enc', { bytes: blob, modifiedAt: 1 });
   await restoreBackup(db, 'mem://kompas-backup-20260101-0900.enc', 'pw');
   expect(await getSetting(db, 'backup.folderUri')).toBe('content://new-phone-folder');
@@ -170,7 +170,7 @@ test('restore keeps this phone\'s backup folder and passphrase settings, not the
 
 test('an archive without a database is corrupt', async () => {
   const { db } = await ready();
-  mockFolder.set('x.enc', { bytes: encrypt(pack([], NOW.toISOString()), 'pw'), modifiedAt: 1 });
+  mockFolder.set('x.enc', { bytes: await encrypt(pack([], NOW.toISOString()), 'pw'), modifiedAt: 1 });
   await expect(restoreBackup(db, 'mem://x.enc', 'pw')).rejects.toThrow('corrupt');
 });
 
@@ -193,7 +193,7 @@ test('only the newest 14 backups are kept; other files in the folder are left al
   expect(names).toHaveLength(14);
   expect(names[0]).toBe('kompas-backup-20260903-1200.enc');
   expect(mockFolder.has('notes.txt')).toBe(true);
-});
+}, 60_000); // 16 exports, each an async scrypt: past 5 s under a full parallel run
 
 test('a second backup in the same minute replaces the first', async () => {
   const { db } = await ready();
@@ -260,7 +260,7 @@ test('restore writes receipts/<file> and receipts/<year>/<file>; a path that cli
   const dbBytes = new Uint8Array(raw.serialize());
   const one = new Uint8Array([7]);
   const files = [{ path: 'db', bytes: dbBytes }, ...['receipts/ok.jpg', 'receipts/2026/a1b2.jpg', 'receipts/2026/a1b2-2.jpg', 'receipts/../kompas.db', 'receipts/sub/x.jpg', 'receipts/2026/../x.jpg', 'receipts/2026/sub/x.jpg', 'receipts/2026/..', 'receipts/..', 'receipts/', 'receipts\\..\\y.jpg'].map((path) => ({ path, bytes: one }))];
-  mockFolder.set('t.enc', { bytes: encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
+  mockFolder.set('t.enc', { bytes: await encrypt(pack(files, NOW.toISOString()), 'pw'), modifiedAt: 1 });
   await restoreBackup(db, 'mem://t.enc', 'pw');
   expect([...mockReceipts.keys()]).toEqual(['receipts/ok.jpg', 'receipts/2026/a1b2.jpg', 'receipts/2026/a1b2-2.jpg']);
 });
