@@ -33,6 +33,7 @@ import { fixture } from '@/data/demo/fixture';
 import type { IconName } from '@/components/icons.gen';
 import providersJson from '../../config/providers.json';
 import type { BackupEntry } from '@/services/backup/BackupService';
+import type { KeepHistory } from '@/services/history';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -505,6 +506,8 @@ export interface BackupModel {
   history: { label: string; size: string }[];
   // Dutch-source label of the backup Restore would use ("gisteren 14:00"), for restoreBody().
   restoreFrom: string | null;
+  // Keep history (Oct 2026): the window of transactions, receipts and purchases kept on the phone.
+  keep: KeepHistory;
 }
 export function backupModel(lang: Lang): BackupModel {
   return {
@@ -518,6 +521,7 @@ export function backupModel(lang: Lang): BackupModel {
       { label: tr('11 Sep', lang), size: mb(4_100_000, lang) },
     ],
     restoreFrom: 'yesterday 14:00',
+    keep: 'all',
   };
 }
 // Real data (closeout B): Phase 1's `backup.*` settings. A folder shows its last path segment, the
@@ -542,6 +546,7 @@ export function realBackupModel(snap: SettingsSnapshot, now: Date, lang: Lang, b
     includeReceipts: includeImages,
     history,
     restoreFrom: lastAt ? backupLabel(lastAt, now, 'en') : null,
+    keep: snap.backup.keep,
   };
 }
 export function useBackup(backups?: BackupEntry[]): BackupModel | undefined {

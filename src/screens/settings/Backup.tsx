@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -10,6 +11,7 @@ import { ListRow } from '@/components/ListRow';
 import { Icon } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
+import { Segmented } from '@/components/Segmented';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -21,8 +23,12 @@ import { setSetting } from '@/data/repos/settings';
 import { useClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { backupMade, restoreBody, restoreBodyFile } from '@/i18n/compose';
+import { backupMade, historyBody, restoreBody, restoreBodyFile } from '@/i18n/compose';
+import { applyKeepHistory, historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
+import { invalidate } from '@/hooks/queryKeys';
 import { fileNameOf } from '@/lib/fileName';
+
+const KEEPS: KeepHistory[] = ['1y', '2y', 'all'];
 
 export function Backup() {
   const backup = useBackup(useBackupList());
@@ -48,6 +54,35 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const onIncludeReceipts = (v: boolean) => {
     setIncludeReceipts(v);
     if (!demo) void setSetting(getDb(), 'backup.includeImages', v);
+  };
+  // Keep history: a shorter window asks first (dlg-history, Cancel focused); a longer one just saves. Outside demo
+  // the old rows go at once, and the next import and sync keep to the window.
+  const client = useQueryClient();
+  const [keep, setKeep] = useState(backup.keep);
+  async function saveKeep(k: KeepHistory) {
+    setKeep(k);
+    if (demo) return;
+    try {
+      await setSetting(getDb(), KEEP_HISTORY, k);
+      if (await applyKeepHistory(getDb(), now)) {
+        await invalidate(client, 'import');
+        showToast(t('history-removed', lang));
+      }
+    } catch (e) {
+      log.error('history.prune failed', e);
+    }
+  }
+  const onKeep = (i: number) => {
+    const k = KEEPS[i];
+    if (KEEPS.indexOf(k) >= KEEPS.indexOf(keep)) return void saveKeep(k);
+    openDialog('history', {
+      title: t(k === '1y' ? 'remove-history-older-than-1-year' : 'remove-history-older-than-2-years', lang),
+      body: historyBody(historyCutoff(k, now)!, lang),
+      actions: [
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: t('remove', lang), variant: 'danger', onPress: () => { closeDialog(); if (demo) actionToast(t('history-removed', lang)); void saveKeep(k); } },
+      ],
+    });
   };
   // Until a folder is chosen there is nothing to back up to, and the toast says so.
   const noFolder = !demo && !backup.folderSet;
@@ -138,6 +173,10 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
         </List>
 
         <Button label={t('restore', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => { void restore(); }} />
+
+        <SectionHeader title={t('keep-history', lang)} />
+        <Segmented options={[t('1-year', lang), t('2-years', lang), t('everything', lang)]} value={KEEPS.indexOf(keep)} onChange={onKeep} />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('transactions-receipts-and-purchases-older-than-t', lang)}</Txt>
       </ScrollView>
     </View>
   );

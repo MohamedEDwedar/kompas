@@ -256,6 +256,11 @@ export const consentValidUntil = (validUntil: string, lang?: Lang) => {
   const [y, m, d] = validUntil.slice(0, 10).split('-').map(Number);
   return tr(`Consent valid until ${d} ${MONTHS_EN[m - 1]} ${y}`, lang);
 };
+// Settings → Backup → Keep history's dialog (dlg-history): names the first day kept (ISO).
+export const historyBody = (cutoff: string, lang?: Lang) => {
+  const [y, m, d] = cutoff.split('-').map(Number);
+  return tr(`Transactions, receipts and purchases from before ${d} ${MONTHS_EN[m - 1]} ${y} are removed from this phone. A backup keeps them.`, lang);
+};
 
 // dlg-consent's primary-action toast ("ING connected, 1 account"; its dictionary entry confirms
 // the nl/ar word order below). ponytail: the brief only ever calls bankLinked(name, 1) — the Arabic

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-03T14:56:57.943Z",
+  "generated": "2026-10-03T16:08:08.670Z",
   "size": {
     "width": 412,
     "height": 915
@@ -943,6 +943,11 @@
       "id": "dlg-restore",
       "component": "Dialog",
       "file": "reference/en/dlg-restore.png"
+    },
+    {
+      "id": "dlg-history",
+      "component": "Dialog",
+      "file": "reference/en/dlg-history.png"
     },
     {
       "id": "dlg-disconnect",

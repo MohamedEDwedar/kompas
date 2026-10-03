@@ -4,6 +4,7 @@ import { Ai } from '../settings/Ai';
 import { Import } from '../settings/Import';
 import { ImportBank } from '../settings/ImportBank';
 import { Backup } from '../settings/Backup';
+import { historyBody } from '@/i18n/compose';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
@@ -188,6 +189,20 @@ describe('Backup', () => {
     await act(async () => { props.actions[1].onPress(); });
     expect(useOverlay.getState().dialog).toBeNull();
     expect(useOverlay.getState().toast?.text).toBe('Restored');
+  });
+
+  test('Keep history: a shorter window asks first and names the cut-off day; Dutch goes through its rule', async () => {
+    const { getByText } = await render(withQueryClient(<Backup />));
+    await fireEvent.press(getByText('1 year'));
+    const dialog = useOverlay.getState().dialog;
+    expect(dialog?.id).toBe('history');
+    const props = dialog?.props as { title: string; body: string; actions: { label: string; autofocus?: boolean; onPress: () => void }[] };
+    expect(props.title).toBe('Remove history older than 1 year?');
+    expect(props.body).toMatch(/^Transactions, receipts and purchases from before \d{1,2} [A-Z][a-z]{2} \d{4} are removed from this phone\. A backup keeps them\.$/);
+    expect(props.actions.map((a) => [a.label, !!a.autofocus])).toEqual([['Cancel', true], ['Remove', false]]);
+    await act(async () => { props.actions[1].onPress(); });
+    expect(useOverlay.getState().toast?.text).toBe('History removed');
+    expect(historyBody('2025-10-03', 'nl')).toBe('Transacties, bonnen en aankopen van vóór 3 okt 2025 worden van deze telefoon verwijderd. Een back-up bewaart ze.');
   });
 
   test('Restore dialog Cancel just closes', async () => {

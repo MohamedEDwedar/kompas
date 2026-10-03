@@ -9,6 +9,8 @@ import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/in
 import { importerFor } from '@/integrations/import';
 import { decodeStatement } from '@/integrations/import/csv';
 import { postProcessNew } from '@/services/sync/postProcess';
+import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
+import { getSetting } from '@/data/repos/settings';
 import { refineStores } from '@/services/stores/storeAi';
 import { maybeBackup } from '@/services/backup/BackupService';
 import { getClock } from '@/lib/clock';
@@ -136,13 +138,15 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
       const had = best.get(r.dedupeHash);
       if (!had || (rowCamt[i] && !had.counterpartyIban && r.counterpartyIban)) best.set(r.dedupeHash, r);
     });
-    const fresh = [...best.values()].sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
+    // Settings → Backup → Keep history: rows older than the window are not brought in (the sync removes rows as they age).
+    const cutoff = historyCutoff((await getSetting<KeepHistory>(db, KEEP_HISTORY)) ?? 'all', getClock()());
+    const fresh = [...best.values()].filter((t) => !cutoff || t.bookingDate >= cutoff).sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
     const r = await insertTransactions(db, fresh);
     ids.push(...r.inserted);
     // A row an earlier import brought in without its counterparty (an MT940) gets it from this file, and is sorted again.
     ids.push(...(await fillCounterparties(db, fresh)));
     summary.newCount = r.inserted.length;
-    summary.dupCount = rows.length - r.inserted.length;
+    summary.dupCount = fresh.length - r.inserted.length + (rows.length - best.size);
   } catch (e) {
     log.error('import failed', { code: 'malformed', detail: String(e) });
     await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: `malformed: ${String(e)}`.slice(0, 200) }).catch(() => undefined);

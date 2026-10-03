@@ -51,6 +51,8 @@ export interface SyncDeps {
     refineStores?: (db: Db, now: Date) => Promise<unknown>;
     reschedule?: (db: Db, now: Date) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
+    /** Settings → Backup → Keep history: removes what aged out of the window (after the day's backup). Returns the rows removed. */
+    keepHistory?: (db: Db, now: Date) => Promise<number>;
   };
   /** Refresh the screens for what the run changed; not called when nothing did. */
   invalidate: (changes: SyncChanges) => void;
@@ -140,6 +142,11 @@ export function createOrchestrator(deps: SyncDeps) {
       changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids })));
       if (deps.steps.reschedule) await run('reschedule', () => deps.steps.reschedule!(db, deps.now()));
       if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;
+      if (deps.steps.keepHistory && num(await run('history', () => deps.steps.keepHistory!(db, deps.now())))) {
+        changes.transactions += 1;
+        changes.receipts += 1;
+        changes.plan = true;
+      }
 
       const finishedAt = deps.now().toISOString();
       // §19: a typical run stays under 5 s; a slower one is worth a line in the log (Diagnose shows every run's time).

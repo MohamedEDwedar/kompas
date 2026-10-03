@@ -1723,5 +1723,10 @@
     "source": "/^Categories assigned · ([\\d.]+) to review · ([\\d.]+) fixed costs? found$/",
     "nl": "Categorieën toegewezen · $1 te controleren · $2 vaste lasten gevonden",
     "ar": "تم تعيين الفئات · $1 للمراجعة · $2 تكاليف ثابتة مكتشفة"
+  },
+  {
+    "source": "/^Transactions, receipts and purchases from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
+    "nl": "Transacties, bonnen en aankopen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
+    "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات والمشتريات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
   }
 ]

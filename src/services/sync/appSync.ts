@@ -3,6 +3,7 @@ import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { bankClientFromStore } from '@/integrations/bank/credentials';
 import { maybeBackup } from '@/services/backup/BackupService';
+import { applyKeepHistory } from '@/services/history';
 import { NotificationScheduler } from '@/services/notifications/Scheduler';
 import { runMailStep } from '@/integrations/mail/sync';
 import { narrateClosedCycle } from '@/integrations/llm/narration';
@@ -55,6 +56,7 @@ const make = () => createOrchestrator({
     // Winkels: Jev's store checks (nothing is sent without a TypeSafe key).
     refineStores: (db, now) => refineStores(db, now),
     maybeBackup,
+    keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.
     reschedule: (db, now) => NotificationScheduler.reschedule(db, now),
   },

@@ -185,7 +185,7 @@ describe('loadSettingsSnapshot on a real database', () => {
     expect(snap).toEqual({
       quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
-      backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null },
+      backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
       receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } },
     });
   });
