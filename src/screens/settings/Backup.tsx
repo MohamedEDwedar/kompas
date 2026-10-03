@@ -11,7 +11,7 @@ import { ListRow } from '@/components/ListRow';
 import { Icon } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
-import { Segmented } from '@/components/Segmented';
+import { PickRow } from '@/components/PickRow';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -29,6 +29,8 @@ import { invalidate } from '@/hooks/queryKeys';
 import { fileNameOf } from '@/lib/fileName';
 
 const KEEPS: KeepHistory[] = ['1y', '2y', 'all'];
+const KEEP_LABEL = { '1y': '1-year', '2y': '2-years', all: 'everything' } as const;
+const KEEP_SUB = { '1y': 'enough-for-budgets-and-monthly-costs', '2y': 'also-compares-with-the-same-month-last-year', all: 'nothing-is-removed' } as const;
 
 export function Backup() {
   const backup = useBackup(useBackupList());
@@ -175,8 +177,15 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
         <Button label={t('restore', lang)} variant="secondary" style={{ marginTop: 24 }} onPress={() => { void restore(); }} />
 
         <SectionHeader title={t('keep-history', lang)} />
-        <Segmented options={[t('1-year', lang), t('2-years', lang), t('everything', lang)]} value={KEEPS.indexOf(keep)} onChange={onKeep} />
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('transactions-receipts-and-purchases-older-than-t', lang)}</Txt>
+        {/* `.pick-list` (prototype HistoryPicker): each choice says what it keeps; the chosen one is ticked in brand. */}
+        <List card>
+          {KEEPS.map((k, i) => (
+            <PickRow key={k} testID={`keep-${k}`} selected={k === keep} onPress={() => onKeep(i)}
+              title={<Txt weight="500" color={k === keep ? color.brand : color.ink}>{t(KEEP_LABEL[k], lang)}</Txt>}
+              sub={t(KEEP_SUB[k], lang)} />
+          ))}
+        </List>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('transactions-receipts-and-purchases-older-than-t', lang)}</Txt>
       </ScrollView>
     </View>
   );

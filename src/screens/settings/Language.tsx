@@ -4,13 +4,12 @@ import * as Updates from 'expo-updates';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { resolveScheme } from '@/components/AppProviders';
 import { Txt } from '@/components/primitives/Txt';
-import type { ReactNode } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LtrText } from '@/components/primitives/LtrText';
 import { Press } from '@/components/primitives/Pressable';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
-import { Icon } from '@/components/Icon';
+import { PickRow } from '@/components/PickRow';
 import { fontFamily, useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
@@ -111,19 +110,6 @@ export function Language() {
   );
 }
 
-// A card row with a tick on the chosen option (`.lang-list .row`).
-function PickRow({ title, sub, selected, onPress, testID, ltrSub }: { title: ReactNode; sub?: string; selected: boolean; onPress: () => void; testID: string; ltrSub?: boolean }) {
-  const { color, size } = useTheme();
-  return (
-    <Press testID={testID} onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 10, width: '100%' }}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        {title}
-        {!!sub && (ltrSub ? <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, alignSelf: 'flex-start' }}>{sub}</LtrText> : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>)}
-      </View>
-      <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>{selected && <Icon name="check" size={20} color={color.brand} strokeWidth={2.5} />}</View>
-    </Press>
-  );
-}
 
 // `.theme-pick`: a small preview of the theme — its own sky, paper and cards — so the choice is seen, not read.
 function ThemePick({ mode, label, selected, onPress }: { mode: ThemeMode; label: string; selected: boolean; onPress: () => void }) {

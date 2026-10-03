@@ -355,7 +355,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const [accounts, budgets, counts, latest, liabilityParts] = await Promise.all([
     listAccounts(db),
     cycle ? listBudgetsWithSpend(db, cycle.start, cycle.end, get<string>('householdType')) : Promise.resolve([]),
-    todayCounts(db, cycle),
+    // The demo keeps the prototype's "3 fixed costs" (its fixture's sure candidates); real data counts every one waiting.
+    todayCounts(db, cycle, { onlySure: demo }),
     listRecentTransactions(db, 2),
     // The bug the audit found: this read every purchase ever made, so the bar drew one segment per paid-off one too.
     demo ? Promise.resolve(TODAY_LIABILITY_PARTS) : listOpenPurchaseParts(db),

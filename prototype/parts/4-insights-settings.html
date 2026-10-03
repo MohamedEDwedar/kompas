@@ -360,10 +360,15 @@
           </div>
           <button class="btn secondary" style="margin-top:24px" onclick="openDialog('dlg-restore')">Restore</button>
           <!-- Keep history (Oct 2026, owner request): older transactions, receipts and purchases leave the phone; a shorter
-               choice than before asks first (dlg-history). Fixed costs, income, rules and shops stay. -->
+               choice than before asks first (dlg-history). Fixed costs, income, rules and shops stay. A pick list in its own
+               card (the Language list's rows: each choice says what it keeps, the chosen one in brand with a tick). -->
           <div class="section-header"><span class="t-section">Keep history</span></div>
-          <div class="seg" data-component="Segmented"><button onclick="segPress(this);openDialog('dlg-history')">1 year</button><button onclick="segPress(this)">2 years</button><button aria-pressed="true" onclick="segPress(this)">Everything</button></div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.</p>
+          <div class="list card pick-list" data-component="HistoryPicker">
+            <button class="row" id="history-1y" aria-pressed="false" onclick="openDialog('dlg-history')"><div class="main"><div class="l1"><span class="name">1 year</span></div><div class="l2">Enough for budgets and monthly costs</div></div><span class="pick"></span></button>
+            <button class="row" id="history-2y" aria-pressed="false" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">2 years</span></div><div class="l2">Also compares with the same month last year</div></div><span class="pick"></span></button>
+            <button class="row" id="history-all" aria-pressed="true" onclick="pickRow(this)"><div class="main"><div class="l1"><span class="name">Everything</span></div><div class="l2">Nothing is removed</div></div><span class="pick"><svg class="i"><use href="#i-check"/></svg></span></button>
+          </div>
+          <p class="t-meta ink-2" style="margin:12px 4px 0">Transactions, receipts and purchases older than this are removed from this phone. Yearly costs need 3 years of history to be found.</p>
         </div>
       </section>
 
