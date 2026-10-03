@@ -96,21 +96,37 @@ export async function aliasesOf(db: Db, merchantKey: string): Promise<{ aliasKey
     .orderBy(merchantAliases.aliasKey);
 }
 
+export interface VariantSeen { aliasKey: string; rawName: string; source: VariantSource; firstSeen: string; lastSeen: string; count: number }
+/** Many spellings in one go (post-processing): grouped first, so each (key, name, source) is one row of the insert. */
+export async function recordVariants(db: Db, seen: VariantSeen[]): Promise<void> {
+  const groups = new Map<string, VariantSeen>();
+  for (const v of seen) {
+    const rawName = v.rawName.replace(/\s+/g, ' ').trim();
+    if (!rawName || !v.aliasKey) continue;
+    const k = `${v.aliasKey}\u0000${rawName}\u0000${v.source}`;
+    const g = groups.get(k);
+    if (!g) groups.set(k, { ...v, rawName });
+    else { g.count += v.count; if (v.firstSeen < g.firstSeen) g.firstSeen = v.firstSeen; if (v.lastSeen > g.lastSeen) g.lastSeen = v.lastSeen; }
+  }
+  const rows = [...groups.values()];
+  // 6 columns a row: 100 rows stay far below SQLite's variable limit.
+  for (let i = 0; i < rows.length; i += 100) {
+    await db
+      .insert(storeVariants)
+      .values(rows.slice(i, i + 100).map((v) => ({ aliasKey: v.aliasKey, rawName: v.rawName, source: v.source, firstSeen: v.firstSeen, lastSeen: v.lastSeen, seenCount: v.count })))
+      .onConflictDoUpdate({
+        target: [storeVariants.aliasKey, storeVariants.rawName, storeVariants.source],
+        set: {
+          seenCount: sql`${storeVariants.seenCount} + excluded.seen_count`,
+          firstSeen: sql`min(${storeVariants.firstSeen}, excluded.first_seen)`,
+          lastSeen: sql`max(${storeVariants.lastSeen}, excluded.last_seen)`,
+        },
+      });
+  }
+}
 /** Counts one sighting of a spelling: first sighting inserts, later ones add to the count and widen the dates. */
 export async function recordVariant(db: Db, aliasKey: string, rawName: string, source: VariantSource, seenAt: string): Promise<void> {
-  const name = rawName.replace(/\s+/g, ' ').trim();
-  if (!name || !aliasKey) return;
-  await db
-    .insert(storeVariants)
-    .values({ aliasKey, rawName: name, source, firstSeen: seenAt, lastSeen: seenAt, seenCount: 1 })
-    .onConflictDoUpdate({
-      target: [storeVariants.aliasKey, storeVariants.rawName, storeVariants.source],
-      set: {
-        seenCount: sql`${storeVariants.seenCount} + 1`,
-        firstSeen: sql`min(${storeVariants.firstSeen}, excluded.first_seen)`,
-        lastSeen: sql`max(${storeVariants.lastSeen}, excluded.last_seen)`,
-      },
-    });
+  await recordVariants(db, [{ aliasKey, rawName, source, firstSeen: seenAt, lastSeen: seenAt, count: 1 }]);
 }
 
 /** Every spelling of the store (the key's store, its own key and all its aliases), most seen first. */

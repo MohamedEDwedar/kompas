@@ -181,3 +181,21 @@ test('with a model: unchanged — an unreachable model leaves the row open, noth
   const [tx] = await db.select().from(transactions);
   expect([tx.categoryId, tx.needsReview]).toEqual([null, 0]); // waits for the next run, as before
 });
+
+// Performance B: the writes go per merchant; what each row ends up with is the same.
+test('two card rows of one shop: one spelling seen twice with both dates, each row its own display name', async () => {
+  const { db } = makeTestDb(); await seedTaxonomy(db); await seedTestRules(db);
+  const { storeVariants, transactions } = require('@/data/schema');
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  const lidl = (d: string, h: string) => ({ ...row('BEA, Google Pay LIDL VEGHEL,PAS123 NR:1 01.09.26/10:00', -1234, h, acc), bookingDate: d });
+  const xfer = (name: string, h: string) => ({ ...row(`SEPA Overboeking   IBAN: NL91ABNA0417164300   Naam: ${name}`, -2500, h, acc), counterpartyIban: 'NL91ABNA0417164300', counterpartyName: name });
+  const { inserted } = await insertTransactions(db, [lidl('2026-09-01', 'l1'), lidl('2026-09-05', 'l2'), xfer('J. de Vries', 'x1'), xfer('Jan de Vries', 'x2')]);
+  await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
+  const v = (await db.select().from(storeVariants)).filter((r: any) => r.aliasKey === 'name:LIDL');
+  expect(v.map((r: any) => [r.rawName, r.source, r.seenCount, r.firstSeen, r.lastSeen])).toEqual([['LIDL VEGHEL', 'bank', 2, '2026-09-01', '2026-09-05']]);
+  const rows = await db.select().from(transactions);
+  const transfers = rows.filter((r: any) => r.dedupeHash.startsWith('x'));
+  expect(new Set(transfers.map((r: any) => r.merchantKey)).size).toBe(1);
+  expect(transfers[0].merchantKey).toMatch(/^iban:/);
+  expect(transfers.map((r: any) => r.displayName).sort()).toEqual(['J. de Vries', 'Jan de Vries']);
+});

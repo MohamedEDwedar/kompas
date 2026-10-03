@@ -367,6 +367,15 @@ describe('sync', () => {
     expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
   });
 
+  test('post-processing 200 new rows writes per merchant, not per row', async () => {
+    const ids = (raw.prepare('select id from transactions order by id desc limit 200').all() as { id: number }[]).map((r) => r.id);
+    raw.prepare(`update transactions set merchant_key = '', category_id = null, category_source = null where id in (${ids.join(',')})`).run();
+    const t = await timeFn('sync.postProcess200', () => postProcessNew(seed.db, ids), 1);
+    record('sync: post-processing 200 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
+    expect(t.stmts).toBeLessThanOrEqual(120);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE);
+  });
+
   test('rollover catch-up closes 59 cycles', async () => {
     // A fresh copy of the seed per run (the catch-up writes): the median of three.
     const ts: number[] = [];
