@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 28 Sep 2026 (release 0.2.0 prepared). This file records where every piece of work stands so it can be
+Last updated: 28 Sep 2026 (release 0.2.0 prepared; Jev everywhere Task 9 done). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -23,21 +23,17 @@ usually points there.
 | #26 | English first: English source, full Dutch and Arabic, numbers/amounts/dates per language, AGENTS §6 and §7 |
 | #27 | Winkels (stores): store identity across every source, no preset lists, AI names/labels/insight, list + detail + rename/merge/split, privacy for private names (plan Tasks 1–10 complete) |
 | #30 | Jev everywhere: the central classifier layer (`src/integrations/classifier/`, `config/classifier.json`, Jev as one adapter, boundary test, byte-identical requests) and Jev for recurring payments/income, receipt products, payment method, refunds, wishes, sender discovery, subcategories, tone guard, chat routing; Winkels' store checks on the layer; transfer-named payees withheld like IBAN payees. |
+| #32 | Jev follow-up: invoice → fixed cost, payments ↔ orders, the Inbox questions for the ask band, Diagnose labels. |
 | #31 | AI model layer (`src/integrations/model/`: one `generate()`, provider adapters chosen by the preset's `api`, boundary test, byte-identical requests incl. the store insight) and the app version 0.2.0. |
 | #28 | Performance A: keyset pages + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), SQL search, per-write/per-sync refresh (query-key registry `src/hooks/queryKeys.ts`), 15-min foreground sync throttle, indexes (migration 0021), Today 11 statements (was 52) + Outstanding bar fix, shared Insights input, batched rollover, selector re-renders, permanent perf suite (5-year seed, budgets, query-plan and render guards). Transactions first page 1.2 s → 2.5 ms; Inbox 0.3 s → 4 ms. |
 
 ## In progress
-Branch `jev-follow-up` (one PR, not pushed yet): the rest of Jev everywhere —
-- Task 3 (H2): invoice → fixed cost (`invoiceMatch`; act updates as today, ask raises `invoice_match_question`, a No is
-  kept per sender and fixed cost).
-- Task 5 (M1 + M2): payments ↔ orders (`orderMatch`; the higher yes at act merges, the ask band goes to the review
-  list, answers kept; a SumUp row needs no regex) and the stores payee type everywhere (a person `iban:` key at act is
-  no leak and no fixed cost).
-- The Inbox questions for the 0.50–0.80 band of M3–M5 (`payment_method_question` with Paid now / Pay later,
-  `refund_match_question`, `wish_match_question`), one pattern with the pay-later question
-  (`src/data/repos/questions.ts`, `src/services/alerts/answers.ts`).
-- Diagnose labels for the Jev areas: Recognise fixed costs, Check orders, Match wishes, Find senders (no more "Other").
-Details: `docs/DECISIONS.md` (28 Sep, "Jev everywhere, the follow-up"), `docs/classifier.md`.
+Branch `jev-tuning` (committed, not pushed): Jev everywhere **Task 9 done** (28 Sep 2026) — the classifier's
+thresholds calibrated on live TypeSafe Jev answers (model `jev-1.13.0`, 247 calls). Every area has a labelled set of
+29–42 cases and the recorded answers (`tests/fixtures/jev/`); `orderMatch` now merges from 0.90 (its act band was
+88 % at 0.80), every other area stays at 0.80 (toneGuard at 0.50). Tables: `docs/classifier.md` "Calibration",
+`docs/DECISIONS.md` (28 Sep, "Jev everywhere Task 9"). After a Jev model update, re-run
+`npx tsx tools/jev-eval.ts --record` (key from `KOMPAS_TYPESAFE_KEY`) to recheck.
 
 Branch `perf-b` (stacked on `fix/import-revisit`, PR #34; not pushed yet): **Performance B**, plan
 `docs/superpowers/plans/2026-10-03-performance-b.md`, all five tasks done —
@@ -55,7 +51,7 @@ and prices, store categories, receipt items in the app's language (brand names k
 Nothing. All other built work is in `main`.
 
 ## Remaining Jev everywhere work (not built)
-- Task 9: thresholds from live evals — needs the owner's TypeSafe key; the current eval answers are hand-made.
+Nothing: Task 9 is on `jev-tuning` (above).
 
 ## Not started (decided order)
 1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
