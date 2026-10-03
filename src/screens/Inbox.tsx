@@ -1,5 +1,7 @@
-import { memo, useCallback, useMemo } from 'react';
-import { useRouter, type Href } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Chip } from '@/components/Chip';
+import { MailSenders } from '@/components/MailSenders';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -60,6 +62,10 @@ export function Inbox() {
   const ack = useAcknowledgeAlert();
   const mute = useMuteNotifications();
   const answer = useAnswerQuestion();
+  // Alerts | E-mail (Oct 2026): the mail senders moved here from Settings → E-mail, which links to `?tab=mail`.
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'alerts' | 'mail'>(tabParam === 'mail' ? 'mail' : 'alerts');
+  useEffect(() => { if (tabParam === 'mail') setTab('mail'); }, [tabParam]);
 
   // Outside demo (Phase 6a Task 9) a press marks the alert read, then opens its screen; the demo keeps its
   // prototype behaviour (links and toasts only).
@@ -107,10 +113,14 @@ export function Inbox() {
         ListHeaderComponent={(
           <>
             <Txt style="title" textStyle={{ marginTop: 4 }}>{t('inbox', lang)}</Txt>
-            {isEmpty && <EmptyState icon="bell" text={t('nothing-new', lang)} screen />}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              <Chip variant="filter" pressed={tab === 'alerts'} label={t('alerts', lang)} onPress={() => setTab('alerts')} />
+              <Chip variant="filter" pressed={tab === 'mail'} label={t('e-mail-2', lang)} onPress={() => setTab('mail')} />
+            </View>
+            {tab === 'mail' ? <MailSenders /> : isEmpty && <EmptyState icon="bell" text={t('nothing-new', lang)} screen />}
           </>
         )}
-        sections={isEmpty || !data ? [] : sections}
+        sections={tab === 'mail' || isEmpty || !data ? [] : sections}
         keyExtractor={keyOf}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}

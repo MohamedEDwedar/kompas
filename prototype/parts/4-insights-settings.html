@@ -84,6 +84,24 @@
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Today</button></div>
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Inbox</div>
+          <!-- Oct 2026 (owner): mail content lives here, not in Settings → E-mail. E-mail: the senders Kompas reads, by status
+               (Proposed opens Plan → To confirm → E-mail, where they are added or blocked). -->
+          <div class="chips" style="margin-top:12px"><button class="chip filter" id="inbox-tab-alerts" aria-pressed="true" onclick="inboxTab('alerts')">Alerts</button><button class="chip filter" id="inbox-tab-mail" aria-pressed="false" onclick="inboxTab('mail')">E-mail</button></div>
+          <div id="inbox-mail" hidden>
+          <div class="chips" style="margin-top:16px;margin-bottom:8px"><button class="chip filter" id="senders-active" aria-pressed="true" onclick="senderTab('active')">Active · 12</button><button class="chip filter" onclick="go('plan-confirm-mail')">Proposed · 2</button><button class="chip filter" id="senders-blocked" aria-pressed="false" onclick="senderTab('blocked')">Blocked · 1</button></div>
+          <div class="list card" data-component="SenderRow" id="senders-active-list">
+            <div class="row"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span></div><div class="l2">noreply@bol.com · 14 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna</span></div><div class="l2">*@klarna.com · 9 messages</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-uiteten)">CB</span><div class="main"><div class="l1"><span class="name">Coolblue</span></div><div class="l2">no-reply@coolblue.nl · 2 orders</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-abonnementen)">NF</span><div class="main"><div class="l1"><span class="name">Netflix</span></div><div class="l2">info@netflix.com · invoices</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">TK</span><div class="main"><div class="l1"><span class="name">Tikkie</span></div><div class="l2">noreply@tikkie.me · payments</div></div><span class="chip fine sm">active</span></div>
+            <div class="row"><div class="main t-meta ink-2">… 7 more</div></div>
+          </div>
+          <div class="list card" id="senders-blocked-list" hidden>
+            <div class="row"><span class="avatar" style="--c:var(--cat-overig)">PR</span><div class="main"><div class="l1"><span class="name">Promo Deals</span></div><div class="l2">news@promodeals.nl</div></div><span class="chip sm">blocked</span></div>
+          </div>
+          </div>
+          <div id="inbox-alerts">
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
             <button class="alert warn" onclick="go('plan-confirm')"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">New fixed cost found: Disney+ € 9<small>Seen 3×, last 11 Sep. Confirm in Plan.</small></div><span class="time">09:10</span></button>
@@ -116,6 +134,7 @@
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">MOT &amp; maintenance in 24 days, not covered<small>€ 400 expected, € 264 set aside.</small></div><span class="time">25 Aug</span></button>
             <button class="alert read"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Ziggo € 52 paid<small>As expected on 10 Sep.</small></div><span class="time">10 Sep</span></button>
             <button class="alert read critical"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Bank connection renewed<small>Connected until 12 Mar.</small></div><span class="time">8 Sep</span></button>
+          </div>
           </div>
         </div>
       </section>

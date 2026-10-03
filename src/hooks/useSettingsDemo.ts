@@ -429,13 +429,17 @@ export interface MailModel {
   chips: { active: string; proposed: string; blocked: string };
   senders: { name: string; initials: string; categoryKey: string; sub: string }[];
   more: string | null;
+  // Inbox → E-mail → Blocked (Oct 2026): every blocked sender.
+  blocked: { name: string; initials: string; categoryKey: string; sub: string }[];
 }
 export interface MailData { mailboxes: MailModel['mailboxes']; senders: MailSenderRaw[]; proposed: number }
 // The list shows the first five active senders and folds the rest into "… N meer" (the prototype's split).
 const MAIL_SHOWN = 5;
 export function mailModel(lang: Lang, data: MailData): MailModel {
   const active = data.senders.filter((s) => s.status === 'active');
-  const blocked = data.senders.filter((s) => s.status === 'blocked').length;
+  const blockedRows = data.senders.filter((s) => s.status === 'blocked');
+  const blocked = blockedRows.length;
+  const row = (s: MailSenderRaw) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' });
   const shown = active.slice(0, MAIL_SHOWN);
   const more = active.length - shown.length;
   return {
@@ -446,8 +450,9 @@ export function mailModel(lang: Lang, data: MailData): MailModel {
       proposed: tabBadge('Proposed', data.proposed, lang),
       blocked: tabBadge('Blocked', blocked, lang),
     },
-    senders: shown.map((s) => ({ name: s.name, initials: s.initials ?? s.name.slice(0, 2).toUpperCase(), categoryKey: s.categoryKey ?? 'overig', sub: s.subId ? t(s.subId, lang) : s.sub ?? '' })),
+    senders: shown.map(row),
     more: more > 0 ? moreItems(more, lang) : null,
+    blocked: blockedRows.map(row),
   };
 }
 // Demo: the prototype's mailbox and sender rows. A real database has no mailbox or sender store until

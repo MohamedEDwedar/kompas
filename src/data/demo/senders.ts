@@ -22,8 +22,7 @@ export const SENDERS: SenderRaw[] = [
 // five rows, "… 7 meer", "Geblokkeerd · 1"). Until Phase 6c's `mail_senders` table these rows are the demo
 // data the screen's counts are computed from (closeout #54). The five shown rows carry their prototype sub
 // line (a string id); the seven hidden ones are the rest of Phase 6c's seed allow-list, minus Thuisbezorgd,
-// which the demo proposes instead. The prototype never names the blocked sender, so its name here is a
-// placeholder that is never rendered.
+// which the demo proposes instead. The blocked sender is the prototype's fictional "Promo Deals" (Inbox → E-mail → Blocked).
 export interface MailSenderRaw {
   name: string;
   status: 'active' | 'blocked';
@@ -41,5 +40,5 @@ export const MAIL_SENDERS: MailSenderRaw[] = [
   { name: 'Netflix', status: 'active', initials: 'NF', categoryKey: 'abonnementen', subId: 'info-netflix-com-invoices' },
   { name: 'Tikkie', status: 'active', initials: 'TK', categoryKey: 'overig', subId: 'noreply-tikkie-me-payments' },
   hidden('Zalando'), hidden('Amazon'), hidden('Riverty'), hidden('in3'), hidden('Jumbo'), hidden('Albert Heijn'), hidden('PayPal'),
-  { name: 'blocked-placeholder', status: 'blocked' },
+  { name: 'Promo Deals', status: 'blocked', initials: 'PR', categoryKey: 'overig', sub: 'news@promodeals.nl' },
 ];

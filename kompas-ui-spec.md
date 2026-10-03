@@ -542,6 +542,7 @@ List: merchant/kind, visits, total, median ticket, sparkline. One sentence at th
 Four blocks, each: figure, one‑line meaning ("Spaarquote 6 % — deel van je inkomen dat naar sparen ging"), 12‑cycle sparkline, arrow. No composite score, no colour.
 
 ### 5.22 Inbox
+**Alerts | E-mail** (Oct 2026, owner: mail content belongs here, not in Settings): two filter chips under the title. E-mail shows the senders Kompas reads — chips `Active · n` (the first five, "… n more"), `Proposed · n` (opens Plan → To confirm → E-mail) and `Blocked · n` (its own list); "Nothing yet" for an empty list. Settings → E-mail's Senders row opens it (`/inbox?tab=mail`).
 List of AlertRows, unread first, grouped "Vandaag / Eerder". Swipe to mark read. Empty: "Niets nieuws." Long‑press → "Dempen 24 uur" (mute).
 Leak alert (`leak_summary`, phone spec §12.2, owner request 27 Sep 2026): from mid‑cycle, when the top leak (§11.10) is over € 75, once per cycle — title `<leak>: € 81 deze periode`, body `9 keer, mediaan € 9. Grootste lek.`; tap → Insights → Lekken.
 Pay‑later question (`paylater_question`, Task 8b, 27 Sep 2026): a pay‑later guess in the check band (0.50–0.80) asks once per merchant — title `Is <payee> een dienst voor achteraf betalen?` (the payee as the bank wrote it, never translated), body `Dan komen de betalingen onder Openstaand.`, and ConfirmCard's small actions under the text (`Ja` primary, `Nee` text). The row itself is not a button; an answer files it under Eerder without its buttons. Ja → the merchant goes to Openstaand and its liability asks for the balance; Nee → the category stays and the merchant is never asked again. Real data only (hidden in the demo frame).
@@ -710,6 +711,7 @@ Server (`verbonden · 42 ms`) · Banken (`2 koppelingen · 1 verloopt`) · Bonne
 Intro "Elke bron levert dezelfde bon. Een nieuwe winkel verschijnt hier zodra hij is toegevoegd." Rows: Lidl Plus, Albert Heijn (ingelogd, last sync, count, `Uitloggen`), Jumbo (`Inloggen` → WebView), **Foto** (`altijd aan`), **E-mail** (`verbonden`, `Beheer` → 5.52).
 
 ### 5.52 Settings — E-mail (F34)
+**Set-up only** (Oct 2026): intro, Mailboxes (Add / Disconnect), one row `Senders` with the active count that opens Inbox → E-mail, and Privacy. The sender lists live in the Inbox (§5.22). Where this differs from the text below, this wins.
 Intro (read-only, approved senders only, messages never stored). **Mailboxen**: rows (Gmail · masked address · `verbonden` · "alleen lezen · laatste sync 13:58 · 4 nieuwe" · `Verbreek` → Dialog); `Toevoegen` → Dialog with Gmail / Outlook / Andere (IMAP, server only). **Afzenders**: filter chips Actief · Voorgesteld (→ 5.37) · Geblokkeerd; SenderRows with avatar, address pattern, count, status chip. **Privacy** card with the redaction and wipe rules.
 
 ### 5.53 Settings — Telegram, Language & theme, About, Log viewer
