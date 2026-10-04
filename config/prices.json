@@ -1,6 +1,13 @@
 {
-  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24 },
+  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24, "fileRetryMinutes": 60 },
+  "coupons": { "lidl-plus": { "label": "Lidl Plus coupon", "activate": "Activate it in the Lidl Plus app" } },
   "sources": [{ "id": "ah" }, { "id": "lidl" }, { "id": "jumbo" }, { "id": "checkjebon" }],
   "checkjebon": { "url": "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json" },
-  "chains": [{ "id": "plus", "label": "Plus", "pattern": "^plus\\b" }, { "id": "dirk", "label": "Dirk", "pattern": "^dirk\\b" }]
+  "chains": [{ "id": "ah", "color": "bezorgd", "hint": "store app signed in · offers included" }, { "id": "lidl", "color": "koffie", "hint": "Lidl Plus offers · prices from the price file" }, { "id": "jumbo", "color": "vers", "hint": "prices from the price file · sign in for the app" },
+    { "id": "plus", "label": "Plus", "pattern": "^plus\\b" }, { "id": "dirk", "label": "Dirk", "pattern": "^dirk\\b" },
+    { "id": "aldi", "label": "Aldi", "pattern": "^aldi\\b" }, { "id": "vomar", "label": "Vomar", "pattern": "^vomar\\b" },
+    { "id": "hoogvliet", "label": "Hoogvliet", "pattern": "^hoogvliet\\b" }, { "id": "coop", "label": "Coop", "pattern": "^coop\\b" },
+    { "id": "spar", "label": "Spar", "pattern": "^(euro)?spar\\b" }, { "id": "ekoplaza", "label": "Ekoplaza", "pattern": "^eko\\s?plaza\\b" },
+    { "id": "dekamarkt", "label": "DekaMarkt", "pattern": "^deka\\s?markt\\b" }, { "id": "poiesz", "label": "Poiesz", "pattern": "^poiesz\\b" },
+    { "id": "janlinders", "label": "Jan Linders", "pattern": "^jan\\s?linders\\b" }]
 }

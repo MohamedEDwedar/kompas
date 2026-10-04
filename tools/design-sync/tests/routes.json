@@ -429,61 +429,61 @@
     },
     "lists": {
       "route": "/lists",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "Shopping list"
     },
     "lists-empty": {
       "route": "/lists?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "Shopping list — empty"
     },
     "list-detail": {
       "route": "/lists/weekboodschappen",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — this week"
     },
     "list-detail-empty": {
       "route": "/lists/weekboodschappen?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — new, empty"
     },
     "list-detail-checking": {
       "route": "/lists/weekboodschappen?state=checking",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — checking prices"
     },
     "list-detail-prices": {
       "route": "/lists/weekboodschappen?state=prices",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — prices (one source down)"
     },
     "list-detail-offline": {
       "route": "/lists/weekboodschappen?state=offline",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — offline"
     },
     "list-detail-plan": {
       "route": "/lists/weekboodschappen?state=plan",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — plan chosen, by store"
     },
     "list-detail-shopped": {
       "route": "/lists/weekboodschappen?state=shopped",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — after shopping"
     },
     "list-detail-closed": {
       "route": "/lists/weekboodschappen?state=closed",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — finished"
     },
@@ -604,15 +604,15 @@
     "sh-store-rename": { "route": "/?sheet=sh-store-rename", "status": "done", "label": "StoreRename" },
     "sh-store-merge": { "route": "/?sheet=sh-store-merge", "status": "done", "label": "StoreMerge" },
     "sh-store-split": { "route": "/?sheet=sh-store-split", "status": "done", "label": "StoreSplit" },
-    "sh-add-item": { "route": "/?sheet=sh-add-item", "status": "planned", "label": "AddItem" },
-    "sh-pick-product": { "route": "/?sheet=sh-pick-product", "status": "planned", "label": "PickProduct" },
-    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "planned", "label": "ItemPrices" },
-    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "planned", "label": "ItemPrices-Differ" },
-    "sh-plan": { "route": "/?sheet=sh-plan", "status": "planned", "label": "Plan" },
-    "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "planned", "label": "ListStores" },
-    "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "planned", "label": "ListSettings" },
-    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "planned", "label": "NewList" },
-    "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "planned", "label": "ListItem" },
+    "sh-add-item": { "route": "/?sheet=sh-add-item", "status": "done", "label": "AddItem" },
+    "sh-pick-product": { "route": "/?sheet=sh-pick-product", "status": "done", "label": "PickProduct" },
+    "sh-item-prices": { "route": "/?sheet=sh-item-prices", "status": "done", "label": "ItemPrices" },
+    "sh-item-prices-differ": { "route": "/?sheet=sh-item-prices-differ", "status": "done", "label": "ItemPrices-Differ" },
+    "sh-plan": { "route": "/?sheet=sh-plan", "status": "done", "label": "Plan" },
+    "sh-list-stores": { "route": "/?sheet=sh-list-stores", "status": "done", "label": "ListStores" },
+    "sh-list-settings": { "route": "/?sheet=sh-list-settings", "status": "done", "label": "ListSettings" },
+    "sh-new-list": { "route": "/?sheet=sh-new-list", "status": "done", "label": "NewList" },
+    "sh-list-item": { "route": "/?sheet=sh-list-item", "status": "done", "label": "ListItem" },
     "sh-share-types": { "route": "/?sheet=sh-share-types", "status": "done", "label": "ShareTypes" },
     "sh-share-carrier": { "route": "/?sheet=sh-share-carrier", "status": "done", "label": "ShareCarrier" },
     "sh-share-import": { "route": "/?sheet=sh-share-import", "status": "done", "label": "ShareImport" },

@@ -91,6 +91,14 @@ describe('Import', () => {
 });
 
 describe('ImportBank', () => {
+  test('the demo summary state is its own screen (routes.json settings-import-done)', async () => {
+    mockParams = { bank: 'abnamro' };
+    useSession.setState({ demo: true, state: 'done' });
+    try {
+      const { getByTestId } = await render(withQueryClient(<ImportBank />));
+      expect(getByTestId('screen-settings-import-done')).toBeTruthy();
+    } finally { useSession.setState({ demo: false, state: null }); }
+  });
   test('a bank steps, the shared last step and the file button', async () => {
     mockParams = { bank: 'ing' };
     const { getByTestId, getByText } = await render(withQueryClient(<ImportBank />));

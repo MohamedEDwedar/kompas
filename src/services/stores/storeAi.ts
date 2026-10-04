@@ -6,7 +6,7 @@ import { applyRuleToRows, upsertRule } from '@/data/repos/rules';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { aliasesOf, decidePair, pairDecision, resolveStore, setAlias } from '@/data/repos/stores';
 import { engineFor } from '@/integrations/ai/route';
-import { band, bandsFor, classifierLimits, classify, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
+import { band, bandsFor, classifierLimits, classifyBatched, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
@@ -81,17 +81,10 @@ const TASK: Record<Kind, { task: string; version: string }> = {
 };
 type Asked = { id: string; question: Question; state: unknown };
 
-/** Sends one kind's questions (split only past MAX_QUESTIONS_PER_REQUEST); null when the classifier could not answer. */
+/** Sends one kind's questions in batches (classifyBatched); null when the classifier could not answer. */
 async function ask(db: Db, kind: Kind, qs: Asked[], f: typeof fetch | undefined): Promise<Record<string, Answer> | null> {
-  const out: Record<string, Answer> = {};
   try {
-    for (let i = 0; i < qs.length; i += MAX_QUESTIONS_PER_REQUEST) {
-      const part = qs.slice(i, i + MAX_QUESTIONS_PER_REQUEST);
-      const state = Object.fromEntries(part.map((q) => [q.id, q.state]));
-      const questions = Object.fromEntries(part.map((q) => [q.id, q.question]));
-      Object.assign(out, await classify(db, { task: TASK[kind].task, promptVersion: TASK[kind].version, state, questions }, { fetch: f }));
-    }
-    return out;
+    return await classifyBatched(db, { task: TASK[kind].task, promptVersion: TASK[kind].version }, qs.map((q) => ({ id: q.id, state: q.state, questions: () => ({ [q.id]: q.question }) })), (q) => q.id, { fetch: f, maxQuestions: MAX_QUESTIONS_PER_REQUEST });
   } catch (e) {
     // classify() remembers a refused key itself (routing then skips the classifier); anything else waits for the next sync.
     log.warn(`stores: classifier ${TASK[kind].task} failed, nothing changed`, String(e).slice(0, 120));

@@ -82,6 +82,7 @@ async function resetPlan(db: Db) {
     sql`delete from shopping_lists`,
     sql`delete from shopping_word_links`,
     sql`delete from price_quotes`,
+    sql`delete from price_verdicts`,
     sql`delete from cash_log`,
     sql`delete from alerts`,
   ]);

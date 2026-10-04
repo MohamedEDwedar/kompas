@@ -1,5 +1,5 @@
 import { llmCalls } from '@/data/schema';
-import { getSetting } from '@/data/repos/settings';
+import { getSetting, setSetting } from '@/data/repos/settings';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { log } from '@/lib/log';
 import fixture from '../__fixtures__/systemone-response.json';
@@ -108,6 +108,19 @@ test('400 → ClassifierInvalidRequest with the body own detail (nested error, t
   await expect(err({ error: 'plain' })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: plain'));
   await expect(err(undefined)).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400'));
   await expect(err({ detail: 'x'.repeat(500) })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: ' + 'x'.repeat(160)));
+});
+
+test('live bodies (4 Oct 2026): 401 and 403 → ClassifierAuthError and the key is remembered; 400 reads the object detail', async () => {
+  const { db } = makeTestDb();
+  const with_ = (status: number, body: unknown) => (async () => reply(status, body)) as unknown as typeof fetch;
+  const msg401 = 'Cannot authenticate with the server. Please check your API key and try again.';
+  const msg403 = 'Must supply an API key! Check your request and try again.';
+  await expect(classify(db, REQ, { key: 'k', fetch: with_(401, { detail: { error_type: 'authentication_error', message: msg401 } }) })).rejects.toThrow(new ClassifierAuthError('typesafe 401'));
+  await setSetting(db, 'mailTriage.keyRefused', false);
+  await expect(classify(db, REQ, { key: 'k', fetch: with_(403, { detail: { error_type: 'authentication_error', message: msg403 } }) })).rejects.toThrow(new ClassifierAuthError('typesafe 403'));
+  expect(await getSetting(db, 'mailTriage.keyRefused')).toBe(true);
+  await expect(classify(db, REQ, { key: 'k', fetch: with_(400, { detail: { error_type: 'invalid_request_error', message: 'Bad thing' } }) })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: invalid_request_error: Bad thing'));
+  await expect(classify(db, REQ, { key: 'k', fetch: with_(400, { detail: { error_type: 'invalid_request_error', message: 'Bad', param: 'questions.u' } }) })).rejects.toThrow(new ClassifierInvalidRequest('typesafe 400: questions.u: invalid_request_error: Bad'));
 });
 
 test('429 and 529 retry once after retry-after (capped at 5 s) or 1 s, then ClassifierRateLimited', async () => {

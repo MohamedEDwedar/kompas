@@ -7,7 +7,7 @@ import { matchWish, wishesWithin, type WishRow } from '@/engine/wishlist';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, buildBatch, classify, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, type YesNoAnswer } from '@/integrations/classifier';
 import { WISH_MATCH_VERSION, wishQuestion } from '@/services/wishes/wishQuestions';
 import { log } from '@/lib/log';
 
@@ -58,7 +58,7 @@ async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, op
   const pathOf = (_: unknown, i: number) => `w${i}`;
   const answers: Record<string, YesNoAnswer> = {};
   try {
-    for (const req of buildBatch(pairs, pathOf)) Object.assign(answers, await classify(db, { task: WISH_TASK, promptVersion: WISH_MATCH_VERSION, ...req }, { fetch: opts.fetchImpl }));
+    Object.assign(answers, await classifyBatched(db, { task: WISH_TASK, promptVersion: WISH_MATCH_VERSION }, pairs, pathOf, { fetch: opts.fetchImpl }));
   } catch (e) {
     log.warn('wishMatch: jev failed', String(e).slice(0, 120));
     return 0;

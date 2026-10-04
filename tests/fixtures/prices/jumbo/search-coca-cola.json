@@ -1,0 +1,1640 @@
+{
+ "data": {
+  "searchProducts": {
+   "products": [
+    {
+     "id": "712417PAK",
+     "sku": "712417PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "6 x 1.5 L",
+     "title": "Coca-Cola Original Taste 5+1 Gratis PET Fles 6 x 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-51-gratis-pet-fles-6-x-1,5-l-712417PAK",
+     "retailSet": false,
+     "price": {
+      "price": 1145,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 127,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 30,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "bk_colafles_c",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Bundels/Colafles-26.png",
+       "tags": [
+        {
+         "text": "5+1 gratis",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 7,
+        "monthShort": "jan",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 29,
+        "monthShort": "dec",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 7 jan t/m di 29 dec",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/coca-cola/bk_colafles_c",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533150TRA",
+     "sku": "533150TRA",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "24 x 330 ml",
+     "title": "Coca-Cola Original Taste 24 x 330 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-24-x-330-ml-533150TRA",
+     "retailSet": false,
+     "price": {
+      "price": 1911,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 241,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 10,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "534893PAK",
+     "sku": "534893PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "12 x 250 ml",
+     "title": "Coca-Cola Original Taste 10+2 Gratis 12 x 250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-102-gratis-12-x-250-ml-534893PAK",
+     "retailSet": false,
+     "price": {
+      "price": 619,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 206,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "bk_colablik_c",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Bundels/Colablik26.png",
+       "tags": [
+        {
+         "text": "10+2 gratis",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 7,
+        "monthShort": "jan",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 29,
+        "monthShort": "dec",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 7 jan t/m di 29 dec",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/coca-cola/bk_colablik_c",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "712419PAK",
+     "sku": "712419PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "6 x 1.5 L",
+     "title": "Coca-Cola Zero Sugar 6 x 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-6-x-1,5-l-712419PAK",
+     "retailSet": false,
+     "price": {
+      "price": 1145,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 127,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 30,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "bk_colafles_c",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Bundels/Colafles-26.png",
+       "tags": [
+        {
+         "text": "5+1 gratis",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 7,
+        "monthShort": "jan",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 29,
+        "monthShort": "dec",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 7 jan t/m di 29 dec",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/coca-cola/bk_colafles_c",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533227TRA",
+     "sku": "533227TRA",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "24 x 330 ml",
+     "title": "Coca-Cola Zero Sugar 24 x 330 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-24-x-330-ml-533227TRA",
+     "retailSet": false,
+     "price": {
+      "price": 1839,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 232,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 10,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "428483FLS",
+     "sku": "428483FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "1.5 L",
+     "title": "Coca-Cola Original Taste 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-1,5-l-428483FLS",
+     "retailSet": false,
+     "price": {
+      "price": 229,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 153,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 48,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533151PAK",
+     "sku": "533151PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "12 x 330 ml",
+     "title": "Coca-Cola Original Taste 12 x 330 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-12-x-330-ml-533151PAK",
+     "retailSet": false,
+     "price": {
+      "price": 965,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 244,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533214PAK",
+     "sku": "533214PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "12 x 250 ml",
+     "title": "Coca-Cola Zero Sugar 12 x 250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-12-x-250-ml-533214PAK",
+     "retailSet": false,
+     "price": {
+      "price": 559,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 186,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [
+      {
+       "id": "bk_colablik_c",
+       "group": "Seizoen",
+       "isKiesAndMix": false,
+       "image": "https://www.jumbo.com/INTERSHOP/static/WFS/Jumbo-Grocery-Site/-/Jumbo-Grocery/nl_NL/Images_Aanbiedingen/2026/Bundels/Colablik26.png",
+       "tags": [
+        {
+         "text": "10+2 gratis",
+         "inverse": false,
+         "__typename": "PromotionTag"
+        }
+       ],
+       "start": {
+        "dayShort": "wo",
+        "date": 7,
+        "monthShort": "jan",
+        "__typename": "PromotionDateTime"
+       },
+       "end": {
+        "dayShort": "di",
+        "date": 29,
+        "monthShort": "dec",
+        "__typename": "PromotionDateTime"
+       },
+       "attachments": [],
+       "primaryBadges": [],
+       "volumeDiscounts": [],
+       "durationTexts": {
+        "shortTitle": "wo 7 jan t/m di 29 dec",
+        "__typename": "PromotionDurationTexts"
+       },
+       "maxPromotionQuantity": null,
+       "url": "/aanbiedingen/coca-cola/bk_colablik_c",
+       "__typename": "Promotion"
+      }
+     ],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "428470FLS",
+     "sku": "428470FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "1 L",
+     "title": "Coca-Cola Original Taste 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-1-l-428470FLS",
+     "retailSet": false,
+     "price": {
+      "price": 219,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 219,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 48,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533218PAK",
+     "sku": "533218PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "12 x 330 ml",
+     "title": "Coca-Cola Zero Sugar 12 x 330 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-12-x-330-ml-533218PAK",
+     "retailSet": false,
+     "price": {
+      "price": 965,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 244,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533153TRA",
+     "sku": "533153TRA",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "8 x 250 ml",
+     "title": "Coca-Cola Original Taste 8 x 250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-8-x-250-ml-533153TRA",
+     "retailSet": false,
+     "price": {
+      "price": 499,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 250,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "429181FLS",
+     "sku": "429181FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "1.5 L",
+     "title": "Coca-Cola Zero Sugar 1,5 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-1,5-l-429181FLS",
+     "retailSet": false,
+     "price": {
+      "price": 229,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 153,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 48,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533213TRL",
+     "sku": "533213TRL",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": null,
+     "title": "Coca-Cola Zero Sugar 3x 8x250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-3x-8x250-ml-533213TRL",
+     "retailSet": false,
+     "price": {
+      "price": 1344,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 224,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "608183PAK",
+     "sku": "608183PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "4 x 500 ml",
+     "title": "Coca-Cola Zero Sugar 4 x 500 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-4-x-500-ml-608183PAK",
+     "retailSet": false,
+     "price": {
+      "price": 715,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 358,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "740991DS",
+     "sku": "740991DS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "8 x 150 ml",
+     "title": "Coca-Cola Original Taste Mini 8 x 150 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-mini-8-x-150-ml-740991DS",
+     "retailSet": false,
+     "price": {
+      "price": 499,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 416,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "608184PAK",
+     "sku": "608184PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "4 x 500 ml",
+     "title": "Coca-Cola Original Taste 4 x 500 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-4-x-500-ml-608184PAK",
+     "retailSet": false,
+     "price": {
+      "price": 715,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 358,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "447853PAK",
+     "sku": "447853PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "6 x 250 ml",
+     "title": "Coca-Cola 6 x 250ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-6-x-250ml-447853PAK",
+     "retailSet": false,
+     "price": {
+      "price": 649,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 433,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "533007TRL",
+     "sku": "533007TRL",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": null,
+     "title": "Coca-Cola Zero Sugar Cherry 6x 4x250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-cherry-6x-4x250-ml-533007TRL",
+     "retailSet": false,
+     "price": {
+      "price": 1950,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 325,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 10,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "429170FLS",
+     "sku": "429170FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "1 L",
+     "title": "Coca-Cola Zero Sugar 1 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-1-l-429170FLS",
+     "retailSet": false,
+     "price": {
+      "price": 219,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 219,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 48,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "608119PAK",
+     "sku": "608119PAK",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "6 x 250 ml",
+     "title": "Coca-Cola Zero Sugar 6 x 250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-6-x-250-ml-608119PAK",
+     "retailSet": false,
+     "price": {
+      "price": 649,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 433,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "685551FLS",
+     "sku": "685551FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "2 L",
+     "title": "Coca-Cola Original Taste Familieverpakking 2 L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-original-taste-familieverpakking-2-l-685551FLS",
+     "retailSet": false,
+     "price": {
+      "price": 302,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 151,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "740284PAK",
+     "sku": "740284PAK",
+     "brand": "Bacardi",
+     "category": "Bier en wijn",
+     "subtitle": "4 x 250 ml",
+     "title": "Bacardí Mixed with Coca-Cola 4 x 250 ml",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/bacardi-mixed-with-coca-cola-4-x-250-ml-740284PAK",
+     "retailSet": false,
+     "price": {
+      "price": 1069,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 1069,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "775772FLS",
+     "sku": "775772FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": null,
+     "title": "Coca-Cola Zero Sugar Holiday Creamy Vanilla 1,5L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-zero-sugar-holiday-creamy-vanilla-1,5l-775772FLS",
+     "retailSet": false,
+     "price": {
+      "price": 305,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 203,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    },
+    {
+     "id": "608117FLS",
+     "sku": "608117FLS",
+     "brand": "Coca-Cola",
+     "category": "Frisdrank en sappen",
+     "subtitle": "1.5 L",
+     "title": "Coca-Cola Cherry 1,5L",
+     "inAssortment": true,
+     "assortmentEligibility": {
+      "orderable": true,
+      "orderabilityStatus": "ORDERABLE",
+      "__typename": "AssortmentEligibility"
+     },
+     "dataProcessingRestricted": false,
+     "availability": {
+      "availability": "AVAILABLE",
+      "isAvailable": true,
+      "label": null,
+      "stockLimit": null,
+      "reason": null,
+      "availabilityNote": null,
+      "__typename": "ProductAvailability"
+     },
+     "sponsored": false,
+     "link": "/producten/coca-cola-cherry-1,5l-608117FLS",
+     "retailSet": false,
+     "price": {
+      "price": 299,
+      "promoPrice": null,
+      "pricePerUnit": {
+       "price": 199,
+       "unit": "l",
+       "__typename": "PricePerUnit"
+      },
+      "__typename": "Price"
+     },
+     "quantityDetails": {
+      "maxAmount": 99,
+      "minAmount": 1,
+      "stepAmount": 1,
+      "defaultAmount": 1,
+      "__typename": "Quantity"
+     },
+     "primaryProductBadges": [],
+     "secondaryProductBadges": [],
+     "customerAllergies": {
+      "short": "",
+      "__typename": "CustomerAllergies"
+     },
+     "promotions": [],
+     "characteristics": {
+      "freshness": null,
+      "logo": null,
+      "tags": null,
+      "__typename": "Characteristics"
+     },
+     "list": {
+      "isInCustomerList": false,
+      "__typename": "ProductListDetails"
+     },
+     "__typename": "Product"
+    }
+   ]
+  }
+ }
+}

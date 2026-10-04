@@ -194,8 +194,22 @@
     {
       "idx": 27,
       "version": "6",
-      "when": 1791083109984,
-      "tag": "0027_steep_slyde",
+      "when": 1791091570269,
+      "tag": "0027_price_verdicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1791096895802,
+      "tag": "0028_price_quotes_cached",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1791099375461,
+      "tag": "0029_sharing_tables",
       "breakpoints": true
     }
   ]

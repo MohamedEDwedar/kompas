@@ -53,5 +53,5 @@ export const jevFake: ProviderFake = {
   reply: (answers, model) =>
     response(200, { model, answers: Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, wireAnswer(a)])), usage: { input_tokens: 10, output_tokens: 0 } }),
   failure: (f, retryAfterS) =>
-    f === 'badReply' ? response(200, { answers: 'none' }) : response(STATUS[f], { error: f }, retryAfterS === undefined ? {} : { 'retry-after': String(retryAfterS) }),
+    f === 'badReply' ? response(200, { answers: 'none' }) : f === 'tooLarge' ? response(400, { detail: { error_type: 'max_tokens_exceeded', message: 'Request exceeds the token limit' } }) : response(STATUS[f as keyof typeof STATUS], { error: f }, retryAfterS === undefined ? {} : { 'retry-after': String(retryAfterS) }),
 };

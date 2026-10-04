@@ -34,6 +34,16 @@ test('a weighted item is priced by weight, and an unparsable offer is shown but 
   expect(u.text).toBe('Extra voordelig!');
   expect(priceFor(q(200, u), 1, '2026-10-03')).toEqual({ cents: 200, offerApplied: false, offerIgnored: 'unknown' });
 });
+test('C3: a kg/l item against a pack of the same unit is priced per kg/l, offers on that base; other units stay per pack', () => {
+  const pack = (priceCents: number, sizeNorm: number, unit: Quote['unit'], offer?: Offer): Quote => ({ ...q(priceCents, offer, unit), sizeNorm });
+  expect(priceFor(pack(400, 0.4, 'kg'), 1.5, '2026-10-03', 'kg').cents).toBe(1500); // 3.75 packs of 400 g
+  expect(priceFor(pack(799, 0.8, 'kg'), 0.5, '2026-10-03', 'kg').cents).toBe(499);
+  expect(priceFor(pack(400, 0.4, 'kg', parseOffer('25% korting', null, null)), 1.5, '2026-10-03', 'kg')).toEqual({ cents: 1125, offerApplied: true });
+  expect(priceFor(pack(400, 0.4, 'kg', parseOffer('nu € 3,00', null, null)), 1.5, '2026-10-03', 'kg').cents).toBe(1125);
+  expect(priceFor(pack(200, 12, 'pc'), 2, '2026-10-03', 'pc').cents).toBe(400); // pieces: per pack
+  expect(priceFor(pack(400, 0.4, 'kg'), 2, '2026-10-03', 'l').cents).toBe(800); // units differ: per pack
+  expect(priceFor(pack(400, 0.4, 'kg'), 2, '2026-10-03').cents).toBe(800); // no unit: per pack
+});
 test('an offer never makes the item dearer; nth_half on an odd price charges the extra cent', () => {
   expect(priceFor(q(200, parseOffer('2 voor € 5,00', null, null)), 2, '2026-10-03')).toEqual({ cents: 400, offerApplied: false });
   expect(priceFor(q(250, parseOffer('nu € 3,00', null, null)), 1, '2026-10-03')).toEqual({ cents: 250, offerApplied: false });

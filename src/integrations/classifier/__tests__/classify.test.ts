@@ -63,6 +63,7 @@ function echoProvider(behave: (n: number) => 'ok' | 'limited' | 'down' | 'bug' |
       return { answers: { ...answers, extra: { kind: 'yesno', yes: 1, confidence: 1 } }, model: 'echo-1.2' };
     },
     decode: () => { throw new Error('no recordings'); },
+    encode: () => { throw new Error('no recordings'); },
   };
   return { provider, calls };
 }

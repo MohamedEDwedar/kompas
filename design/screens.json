@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T04:31:56.833Z",
+  "generated": "2026-10-04T07:38:22.193Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1368,6 +1368,11 @@
       "id": "dlg-share-remove",
       "component": "Dialog",
       "file": "reference/en/dlg-share-remove.png"
+    },
+    {
+      "id": "dlg-list-delete",
+      "component": "Dialog",
+      "file": "reference/en/dlg-list-delete.png"
     }
   ],
   "dark": [

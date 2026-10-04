@@ -6,6 +6,7 @@ import {
   ClassifierBadReply,
   ClassifierInvalidRequest,
   ClassifierRateLimited,
+  ClassifierTooLarge,
   ClassifierUnavailable,
   type Answer,
   type ClassifyRequest,
@@ -122,11 +123,13 @@ const retryAfterMs = (h: string | null) => {
 // goes to the local log only (never to a server or the UI); it may quote part of the request, so keep it out of the UI.
 function invalidDetail(body: unknown): string {
   const b = (body ?? {}) as Record<string, any>;
-  const e = typeof b.error === 'object' && b.error ? b.error : b;
+  // Live shape (4 Oct 2026): {"detail":{"error_type","message"}}; FastAPI 422 sends detail as an array.
+  const obj = typeof b.detail === 'object' && b.detail && !Array.isArray(b.detail) ? b.detail : undefined;
+  const e = obj ?? (typeof b.error === 'object' && b.error ? b.error : b);
   const d = Array.isArray(b.detail) ? b.detail[0] : undefined;
-  const field = e.field ?? e.param ?? (Array.isArray(d?.loc) ? d.loc.join('.') : undefined);
+  const field = e.field ?? e.param ?? (Array.isArray(e.loc ?? d?.loc) ? (e.loc ?? d.loc).join('.') : undefined);
   const msg = e.message ?? d?.msg ?? (typeof b.error === 'string' ? b.error : undefined) ?? (typeof b.detail === 'string' ? b.detail : undefined);
-  return [field, msg].filter((x) => typeof x === 'string' && x).join(': ').slice(0, 160);
+  return [field, obj?.error_type, msg].filter((x) => typeof x === 'string' && x).join(': ').slice(0, 160);
 }
 
 async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fetch): Promise<ProviderReply> {
@@ -149,10 +152,12 @@ async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fet
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 401) throw new ClassifierAuthError('typesafe 401');
+  // 403 = no Authorization header, 401 = key refused (both verified live, 4 Oct 2026): either way the key is unusable.
+  if (res.status === 401 || res.status === 403) throw new ClassifierAuthError(`typesafe ${res.status}`);
   if (res.status === 400 || res.status === 422) {
     const detail = invalidDetail(body);
-    throw new ClassifierInvalidRequest(`typesafe ${res.status}${detail ? `: ${detail}` : ''}`);
+    const Err = /max_tokens_exceeded/.test(detail) ? ClassifierTooLarge : ClassifierInvalidRequest;
+    throw new Err(`typesafe ${res.status}${detail ? `: ${detail}` : ''}`);
   }
   // 529 (overloaded) is handled as 429: retried once by the layer, then the run stops for this sync (spec §6).
   if (RATE_LIMITED.has(res.status)) {
@@ -172,8 +177,14 @@ export const jev: ClassifierProvider = {
   maxOptions: 255,
   // docs /models: 32k tokens for the state plus the longest question (the context is 64k per request).
   maxStateTokens: 32_000,
+  // Live (4 Oct 2026) a 60-pair store match (about 25k by the estimate below, almost all of it questions) and 200 find
+  // questions of 250 options each were refused max_tokens_exceeded: the limit counts the whole request, so batching
+  // fills a request to 75% of the documented limit, counting every question, and the layer splits on a refusal.
+  batchTokens: 24_000,
   // One token per three characters of the JSON sent (the layer's estimate for the state, too).
   questionTokens: (q) => Math.ceil(JSON.stringify(toWire(q)).length / 3),
   classify,
   decode,
+  encode: (answers) =>
+    Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.kind === 'yesno' ? { type: 'noul', noul: a.yes } : a.kind === 'score' ? { type: 'score', score: a.score, confidence: a.confidence, probabilities: a.probabilities } : { type: 'choice', choice: a.choice, confidence: a.confidence, probabilities: a.probabilities }])),
 };

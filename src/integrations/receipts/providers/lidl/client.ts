@@ -41,8 +41,8 @@ export const exchangeCode = (cfg: LidlConfig, code: string, verifier: string, f:
 export const refreshTokens = (cfg: LidlConfig, refreshToken: string, f: typeof fetch = fetch) =>
   tokenCall(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken }, f);
 
-export async function lidlGet<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch): Promise<T> {
-  const r = await f(url, { headers: { Authorization: `Bearer ${token}`, 'App-Version': cfg.appVersion, 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': cfg.language } });
+export async function lidlGet<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch, extra: Record<string, string> = {}): Promise<T> {
+  const r = await f(url, { headers: { Authorization: `Bearer ${token}`, 'App-Version': cfg.appVersion, 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': cfg.language, ...extra } });
   if (r.status === 401) throw new StoreAuthError('lidl');
   if (!r.ok) throw new StoreHttpError('lidl', r.status);
   return (await r.json()) as T;

@@ -8,7 +8,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, buildBatch, classify, type Band, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
+import { band, classify, classifyBatched, type Band, type ChoiceAnswer, type YesNoAnswer } from '@/integrations/classifier';
 import { ORDER_MATCH_TASK, ORDER_MATCH_VERSION, orderMatchQuestion } from './matchQuestions';
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
@@ -107,7 +107,7 @@ async function orderAnswers(db: Db, waiting: Waiting[], f?: typeof fetch): Promi
   const pathOf = (_: unknown, i: number) => `m${i}`;
   const answers: Record<string, YesNoAnswer> = {};
   try {
-    for (const req of buildBatch(batch, pathOf)) Object.assign(answers, await classify(db, { task: ORDER_MATCH_TASK, promptVersion: ORDER_MATCH_VERSION, ...req }, { fetch: f }));
+    Object.assign(answers, await classifyBatched(db, { task: ORDER_MATCH_TASK, promptVersion: ORDER_MATCH_VERSION }, batch, pathOf, { fetch: f }));
   } catch (e) {
     log.warn('orderMatch: jev failed', String(e).slice(0, 120));
     return null;

@@ -54,6 +54,8 @@ export class ClassifierRateLimited extends ClassifierError {
 export class ClassifierUnavailable extends ClassifierError { name = 'ClassifierUnavailable'; }
 /** The provider refused the request as malformed (our bug); the message names the field. */
 export class ClassifierInvalidRequest extends ClassifierError { name = 'ClassifierInvalidRequest'; }
+/** The request was refused as too big for the provider (max_tokens_exceeded): classifyBatched splits it and retries. */
+export class ClassifierTooLarge extends ClassifierInvalidRequest { name = 'ClassifierTooLarge'; }
 /** The reply was not usable: not JSON, or an answer missing, of the wrong kind or out of range. */
 export class ClassifierBadReply extends ClassifierError {
   name = 'ClassifierBadReply';

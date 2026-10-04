@@ -26,6 +26,7 @@ export type DataArea =
   | 'ai' // model keys and test results
   | 'lists' // shopping lists, their items and check-offs
   | 'sharing' // the household, its members, carrier state and last sync
+  | 'prices' // cached price quotes and product verdicts (a price check writes only these)
   | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
@@ -97,6 +98,13 @@ export const QUERY_READS = {
   listDetail: ['lists', 'receipts', 'stores', 'settings'],
   // Household sharing: members, switches, carrier and last sync.
   sharing: ['sharing', 'settings'],
+  // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
+  listSuggestions: ['lists', 'receipts', 'settings'],
+  // Sheet/AddItem's matches for the typed words: the owner's products and when they last bought them.
+  listCandidates: ['receipts'],
+  // A list's prices and plans ([qk.listPrices, id, …]): the cached quotes over its items, and the usual store they are compared with.
+  // The usual store comes from the stores root's own cache entry; a bank sync reaches it through 'transactions'.
+  listPrices: ['lists', 'prices', 'receipts', 'stores', 'transactions'],
 } as const satisfies Record<string, readonly DataArea[]>;
 
 export type QueryRoot = keyof typeof QUERY_READS;
@@ -148,7 +156,7 @@ export const WRITE_AREAS = {
   storeEdit: ['stores'],
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
   listEdit: ['lists'],
-  listPrices: ['lists'],
+  listPrices: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
 } as const satisfies Record<string, readonly DataArea[]>;

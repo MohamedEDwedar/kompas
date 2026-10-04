@@ -3,7 +3,8 @@ import config from '../../../../../config/prices.json';
 import { priceStoreIds } from '../../chains';
 import { PriceSourceUnavailable, type PriceDeps, type PriceQuery, type PriceSource, type Quote } from '../../types';
 import { documentFileStore, type FileStore } from './file';
-import { buildIndex, toCompact, words, type Index, type Row } from './parse';
+import { words } from '../common';
+import { buildIndex, compactOf, indexOf, type Index, type Row } from './parse';
 
 const MAX_QUOTES = 10;
 export interface CheckjebonDeps { fs: FileStore; network: () => Promise<{ wifi: boolean }> }
@@ -15,6 +16,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
   type Loaded = { index: Index; fetchedAt: string };
   let current: Loaded | null = null;
   let pending: Promise<Loaded> | null = null;
+  let failure: { error: PriceSourceUnavailable; at: number } | null = null; // a failed download is not retried for fileRetryMinutes
 
   async function load(d: PriceDeps): Promise<Loaded> {
     if (!current) {
@@ -28,17 +30,19 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
       if (current) return current; // off Wi-Fi the old file answers, dated its own fetch time
       throw new PriceSourceUnavailable('no price file yet and not on Wi-Fi');
     }
+    if (failure && d.now.getTime() - failure.at < config.limits.fileRetryMinutes * 60_000) { if (current) return current; throw failure.error; }
     try {
       const res = await d.fetch(config.checkjebon.url);
       if (!res.ok) throw new PriceSourceUnavailable(`price file HTTP ${res.status}`);
-      const compact = toCompact(await res.text()); // a malformed file throws here, before anything is written
-      const index = await buildIndex(compact);
+      const compact = compactOf(await res.text()); // a malformed file throws here, before anything is written
+      const index = await indexOf(compact); // the index comes from this one parse; the compact text is only written
       const fetchedAt = d.now.toISOString();
-      await fs.write(compact, fetchedAt);
+      await fs.write(JSON.stringify(compact), fetchedAt);
       return (current = { index, fetchedAt });
     } catch (e) {
+      failure = { error: e instanceof PriceSourceUnavailable ? e : new PriceSourceUnavailable('price file download failed'), at: d.now.getTime() };
       if (current) return current;
-      throw e instanceof PriceSourceUnavailable ? e : new PriceSourceUnavailable('price file download failed');
+      throw failure.error;
     }
   }
 

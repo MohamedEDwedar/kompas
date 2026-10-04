@@ -57,18 +57,18 @@ test('the store screens: their own write narrows to the list and one store; new 
   const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push([...(f?.queryKey ?? [])]); } };
   await invalidateStore(client, 'name:LIDL');
   expect(keys).toEqual([['stores'], ['store', 'name:LIDL']]);
-  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail']); // a list's detail names its stores
+  expect(rootsReading(WRITE_AREAS.storeEdit)).toEqual(['stores', 'store', 'listDetail', 'listPrices']); // a list's detail names its stores, and its prices compare in them
   for (const kind of ['setCategory', 'scan', 'purchase', 'import', 'bank', 'senderConfirm'] as const) expect(rootsReading(WRITE_AREAS[kind])).toEqual(expect.arrayContaining(['stores', 'store']));
   keys.length = 0;
   await invalidateForSync(client, { ...noChanges(), stores: true });
-  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'store', 'stores']);
+  expect(keys.map((k) => k[0]).sort()).toEqual(['listDetail', 'listPrices', 'store', 'stores']);
 });
 
 // Shopping lists: the overview and one list read the lists; a sync that renewed or ticked one reaches both.
 test('the list screens: lists and listDetail read the lists area; a sync that changed a list refreshes them', () => {
   expect(rootsReading(['lists'])).toEqual(expect.arrayContaining(['lists', 'listDetail']));
   expect(syncAreas({ ...noChanges(), lists: true })).toEqual(['lists']);
-  for (const kind of ['listEdit', 'listPrices'] as const) expect(WRITE_AREAS[kind]).toEqual(['lists']);
+  expect(WRITE_AREAS.listEdit).toEqual(['lists']);
 });
 
 // Household sharing: the sharing screens read the sharing area and the settings; a sync that moved sharing refreshes them.
@@ -77,4 +77,11 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
   expect(rootsReading(['sharing'])).toEqual(['settingsSnapshot', 'sharing']); // the hub's Sharing row counts the members too
+});
+
+// A price check writes only quotes and verdicts: it refreshes the prices, never the list page or its suggestions (it ran up to twice a second).
+test('a price check refreshes listPrices only; a bank sync reaches the prices through the usual store', () => {
+  expect(WRITE_AREAS.listPrices).toEqual(['prices']);
+  expect(rootsReading(WRITE_AREAS.listPrices)).toEqual(['listPrices']);
+  expect(rootsReading(['transactions'])).toContain('listPrices');
 });

@@ -1,0 +1,142 @@
+import type { ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import type { Db } from '@/data/db';
+import { addItem, createList, getList, listItems, setPlanned } from '@/data/repos/shopping';
+import { PriceSourceUnavailable } from '@/integrations/prices/types';
+import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
+import { useSession } from '@/state/session';
+import { forgetChecks, useListPrices, usePriceCheck } from '../usePriceCheck';
+
+// Shopping list Task 17: Check prices runs as a mutation (progress per store, a failed source named, one run at a time) and the
+// prices read back from the cache choose, cross-check and plan; choosing a plan persists it on the list and its items.
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockNet: { isConnected?: boolean; isInternetReachable?: boolean } = { isConnected: true, isInternetReachable: true };
+jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(async () => mockNet) }));
+const NOW = new Date('2026-09-23T10:00:00Z');
+jest.mock('@/lib/clock', () => {
+  const actual = jest.requireActual('@/lib/clock');
+  return { ...actual, getClock: () => () => new Date('2026-09-23T10:00:00Z'), useClock: () => new Date('2026-09-23T10:00:00Z') };
+});
+
+beforeEach(() => { mockNet = { isConnected: true, isInternetReachable: true }; useSession.setState({ lang: 'en', demo: false, state: null }); forgetChecks(); });
+afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
+
+const PRICES: Record<string, Record<string, number>> = { ah: { melk: 150, brood: 200 }, lidl: { melk: 120, brood: 220, kaas: 300 } };
+function sources(calls: string[] = []) {
+  const priced = (store: string, id: string) => fakeSource({
+    id, stores: [store], kind: store === 'ah' ? 'app' : 'file',
+    search: async (q) => { calls.push(`${store}:${q.text}`); await new Promise((r) => setTimeout(r, 25)); const c = PRICES[store][q.text.toLowerCase()]; return c ? [fakeQuote(store, q.text, { priceCents: c, kind: store === 'ah' ? 'app' : 'file', sourceId: id })] : []; },
+  });
+  return [priced('ah', 'ah-app'), priced('lidl', 'lidl-file'), fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('down'); } })];
+}
+
+async function fixture(texts = ['Melk', 'Brood', 'Kaas']) {
+  const { db } = makeTestDb();
+  mockDb = db;
+  const list = await createList(db, { name: 'Week', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'lidl', 'jumbo'], shoppingDay: '2026-09-25' }, NOW);
+  const ids: number[] = [];
+  for (const text of [...texts, 'Tahin']) ids.push(await addItem(db, { listId: list, text, productId: null, origin: 'typed' }, NOW));
+  return { db, list, ids };
+}
+function mount(list: number, calls: string[] = []) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const hook = renderHook(() => ({ check: usePriceCheck(String(list), { sources: sources(calls) }), prices: useListPrices(String(list)) }), { wrapper });
+  return hook;
+}
+
+test('Check prices shows progress per store, names the failed source, and the plans follow from the cached quotes', async () => {
+  const { list, ids } = await fixture();
+  const r = await mount(list);
+  await waitFor(() => expect(r.result.current.prices.model).toBeNull());
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(true));
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect(r.result.current.check.progress).toEqual([{ store: 'ah', state: 'ok' }, { store: 'lidl', state: 'ok' }, { store: 'jumbo', state: 'failed' }]);
+  expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', kind: null }]);
+  await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
+  const m = r.result.current.prices.model!;
+  expect(m.items.get(ids[0])!.best).toMatchObject({ store: 'lidl', cents: 120 }); // melk: Lidl 1,20 against AH 1,50
+  expect(m.items.get(ids[1])!.best).toMatchObject({ store: 'ah', cents: 200 });
+  expect(m.items.get(ids[3])!.best).toBeNull(); // Tahin: no price anywhere
+  expect(m.plans.two_stores).toMatchObject({ totalCents: 620, priced: 3, unpriced: 1 });
+  expect(r.result.current.prices.check?.failed.map((f) => f.store)).toEqual(['jumbo']);
+});
+
+test('a second tap while a check runs starts nothing', async () => {
+  const { list } = await fixture();
+  const calls: string[] = [];
+  const r = await mount(list, calls);
+  await act(async () => { r.result.current.check.start(); r.result.current.check.start(); r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect(calls.filter((c) => c.startsWith('ah:'))).toHaveLength(4); // one ask per item, not three
+});
+
+test('a check that could not ask everything says how many are left', async () => {
+  const many = Array.from({ length: 31 }, (_, i) => `Item ${i}`);
+  const { list } = await fixture(many);
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  await waitFor(() => expect(r.result.current.check.skipped).toBeGreaterThan(0));
+  expect(r.result.current.check.skipped).toBeGreaterThan(0);
+});
+
+test('choosing a plan sets chosen_plan and each item\'s planned store, cost and source; items without a price lose theirs', async () => {
+  const { db, list, ids } = await fixture();
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
+  await act(async () => { await r.result.current.prices.choose('two_stores'); });
+  expect((await getList(db, list))!.chosenPlan).toBe('two_stores');
+  const rows = await listItems(db, list);
+  const of = (id: number) => rows.find((i) => i.id === id)!;
+  expect(of(ids[0])).toMatchObject({ plannedStore: 'lidl', plannedCents: 120, plannedSource: 'lidl-file' });
+  expect(of(ids[1])).toMatchObject({ plannedStore: 'ah', plannedCents: 200, plannedSource: 'ah-app' });
+  expect(of(ids[3])).toMatchObject({ plannedStore: null, plannedCents: null });
+  await act(async () => { await r.result.current.prices.unchoose(); });
+  expect((await getList(db, list))!.chosenPlan).toBeNull();
+  expect((await listItems(db, list)).every((i) => i.plannedStore == null)).toBe(true);
+});
+
+test('items finish one by one: "7 of 12" counts items done at every store, and the cached prices of finished items show before the end', async () => {
+  const { list, ids } = await fixture();
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect(r.result.current.check.step).toEqual({ done: 4, total: 4 }); // the last store's pass: 4 of the 4 items
+  expect([...r.result.current.check.doneIds].sort()).toEqual([...ids].sort());
+});
+
+test('no connection: the offline frame at once, nothing asked, the old prices stand', async () => {
+  const { list } = await fixture();
+  const calls: string[] = [];
+  const r = await mount(list, calls);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
+  const asked = calls.length;
+  mockNet = { isConnected: false };
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.prices.check?.offline).toBe(true));
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect(calls.length).toBe(asked);
+  expect(r.result.current.prices.model).toBeTruthy(); // the earlier prices are still there
+  mockNet = { isConnected: true, isInternetReachable: false };
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect(calls.length).toBe(asked);
+});
+
+test('a plan is written in chunks of one UPDATE, not one per item, and every item gets its own values', async () => {
+  const many = Array.from({ length: 85 }, (_, i) => `Item ${i}`);
+  const { db, list, ids } = await fixture(many);
+  await setPlanned(db, list, ids, ids.slice(0, 84).map((itemId, n) => ({ itemId, store: n % 2 ? 'ah' : 'lidl', cents: 100 + n, source: 's' })), NOW);
+  const rows = await listItems(db, list);
+  expect(rows.filter((i) => i.plannedStore != null)).toHaveLength(84);
+  expect(rows.find((i) => i.id === ids[83])).toMatchObject({ plannedStore: 'ah', plannedCents: 183 });
+  expect(rows.find((i) => i.id === ids[84])).toMatchObject({ plannedStore: null, plannedCents: null });
+});

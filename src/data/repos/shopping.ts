@@ -1,11 +1,12 @@
-import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
-import { priceQuotes, products, shareLinks, shoppingItems, shoppingLists, shoppingWordLinks } from '../schema';
+import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
 import type { SharedType } from '@/sharing/records';
+import { categories, priceQuotes, priceVerdicts, products, shareLinks, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
 export type { Rhythm } from '@/engine/shopping';
@@ -67,6 +68,19 @@ export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
   return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
 }
 
+interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null }
+/** The items of several lists in one grouped statement: how many, how many ticked, the planned and the paid sums (null when no item has one). */
+export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[]> {
+  if (!ids.length) return [];
+  return db.select({
+    listId: shoppingItems.listId,
+    total: sql<number>`count(*)`,
+    done: sql<number>`coalesce(sum(${shoppingItems.checked}), 0)`,
+    plannedCents: sql<number | null>`sum(${shoppingItems.plannedCents})`,
+    paidCents: sql<number | null>`sum(${shoppingItems.paidCents})`,
+  }).from(shoppingItems).where(inArray(shoppingItems.listId, ids)).groupBy(shoppingItems.listId);
+}
+
 export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
   const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
   // An item can only arrive after its list: a list made before sharing was switched on is sent first.
@@ -80,6 +94,12 @@ export async function updateItem(db: Db, id: number, patch: Partial<Omit<ItemRow
   const { productId, ...rest } = patch;
   const name = productId === undefined ? {} : { productName: productId == null ? null : (await db.select({ n: products.canonicalName }).from(products).where(eq(products.id, productId)))[0]?.n ?? null };
   await share(db, 'listItem', id, { ...rest, ...name }, now);
+}
+
+/** The list and its items (a list the owner deletes from its settings). */
+export async function deleteList(db: Db, id: number): Promise<void> {
+  await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
+  await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
@@ -98,14 +118,18 @@ export async function setWordLink(db: Db, wordNorm: string, productId: number, s
     .onConflictDoUpdate({ target: shoppingWordLinks.wordNorm, set: { productId, source, confidence }, ...(source === 'ai' ? { setWhere: sql`${shoppingWordLinks.source} <> 'manual'` } : {}) });
 }
 
-export async function cachedQuotes(db: Db, queryNorm: string, storeKey: string, sourceId: string, since: string): Promise<QuoteRow[]> {
-  return db.select().from(priceQuotes)
-    .where(and(eq(priceQuotes.queryNorm, queryNorm), eq(priceQuotes.storeKey, storeKey), eq(priceQuotes.sourceId, sourceId), gte(priceQuotes.fetchedAt, since)))
-    .orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id));
+/** When and where each product was last bought: ONE grouped statement over receipt_items_product_idx (the bare columns come from the row holding max(): the latest purchase). `chain` is the store's chain id, or its merchant name for a store that is no chain. */
+export async function lastBoughtByProduct(db: Db, productIds: number[]): Promise<Map<number, { at: string; chain: string }>> {
+  if (!productIds.length) return new Map();
+  type V = [number, string, string, string];
+  const rows = (await db.values<V>(sql`
+    select ri.product_id, max(r.purchased_at), r.source, r.merchant from receipt_items ri join receipts r on r.id = ri.receipt_id
+      where ri.product_id in (${sql.join(productIds.map((i) => sql`${i}`), sql`, `)}) group by ri.product_id`)) as unknown as V[];
+  return new Map(rows.map(([id, at, source, merchant]) => [id, { at, chain: chainOf(source, merchant) }]));
 }
 
-// 12 bound values per row; SQLite allows 999 per statement.
-export async function saveQuotes(db: Db, rows: Omit<QuoteRow, 'id'>[]): Promise<void> {
+// 13 bound values per row; SQLite allows 999 per statement.
+export async function saveQuotes(db: Db, rows: Omit<typeof priceQuotes.$inferInsert, 'id'>[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) await db.insert(priceQuotes).values(rows.slice(n, n + 25));
 }
 
@@ -130,11 +154,11 @@ export async function skipSuggestion(db: Db, listId: number, productId: number):
   await setSetting(db, skippedKey(listId), [...s]);
 }
 
-/** Every cached quote for these queries fetched at or after `since`: one statement per 500 queries, one for a whole check. */
+/** Every cached quote for these queries asked at or after `since` (cached_at; rows from before 0028 age by fetched_at): one statement per 500 queries, one for a whole check. */
 export async function cachedQuotesFor(db: Db, queryNorms: string[], since: string): Promise<QuoteRow[]> {
   const rows: QuoteRow[] = [];
   for (let n = 0; n < queryNorms.length; n += 500) { // SQLite allows 999 bound values per statement
-    rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(priceQuotes.fetchedAt, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
+    rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(sql`coalesce(${priceQuotes.cachedAt}, ${priceQuotes.fetchedAt})`, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
   }
   return rows;
 }
@@ -146,7 +170,64 @@ export async function purchaseCounts(db: Db, productIds: number[]): Promise<Map<
   return new Map(rows);
 }
 
-/** Drops cached quotes fetched before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_fetched_idx. */
+/** The size per pack a product is usually bought in (its most common receipt-line size per unit; the larger on a tie): ONE statement. */
+export async function usualSizes(db: Db, productIds: number[]): Promise<Map<number, { sizeNorm: number; unit: 'kg' | 'l' | 'pc' }>> {
+  if (!productIds.length) return new Map();
+  const rows = (await db.values<[number, string, number, number]>(sql`select product_id, unit_norm, round(quantity_norm / qty, 3) as size, count(*) as n from receipt_items where product_id in (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)}) and quantity_norm > 0 and qty > 0 and unit_norm in ('kg', 'l', 'pc') group by product_id, unit_norm, size order by n asc, size asc`)) as unknown as [number, string, number, number][];
+  const out = new Map<number, { sizeNorm: number; unit: 'kg' | 'l' | 'pc' }>();
+  for (const [id, unit, size] of rows) out.set(id, { sizeNorm: size, unit: unit as 'kg' | 'l' | 'pc' }); // ascending: the last row of a product is its most common
+  return out;
+}
+
+/** Drops cached quotes asked before `before` (the 6 h cache never reads them): one DELETE, served by price_quotes_cached_idx (rows from before 0028 by price_quotes_fetched_idx). */
 export async function pruneQuotes(db: Db, before: string): Promise<void> {
-  await db.delete(priceQuotes).where(lt(priceQuotes.fetchedAt, before));
+  await db.delete(priceQuotes).where(or(lt(priceQuotes.cachedAt, before), and(isNull(priceQuotes.cachedAt), lt(priceQuotes.fetchedAt, before))));
+}
+
+/** The category key (its colour) of each of these products: one statement. */
+export async function productCategoryKeys(db: Db, productIds: number[]): Promise<Map<number, string>> {
+  if (!productIds.length) return new Map();
+  const rows = await db.select({ id: products.id, key: categories.key }).from(products)
+    .innerJoin(subcategories, eq(subcategories.id, products.subcategoryId)).innerJoin(categories, eq(categories.id, subcategories.categoryId))
+    .where(inArray(products.id, productIds));
+  return new Map(rows.map((r) => [r.id, r.key]));
+}
+
+type VerdictRow = typeof priceVerdicts.$inferSelect;
+/** The verdicts kept for these wanted products (one statement per 500). */
+export async function verdictsFor(db: Db, wantedNorms: string[]): Promise<VerdictRow[]> {
+  const rows: VerdictRow[] = [];
+  for (let n = 0; n < wantedNorms.length; n += 500) rows.push(...await db.select().from(priceVerdicts).where(inArray(priceVerdicts.wantedNorm, wantedNorms.slice(n, n + 500))));
+  return rows;
+}
+/** 9 bound values per row, 25 rows a statement; a pair judged again replaces its old verdict. */
+export async function saveVerdicts(db: Db, rows: VerdictRow[]): Promise<void> {
+  for (let n = 0; n < rows.length; n += 25) {
+    await db.insert(priceVerdicts).values(rows.slice(n, n + 25)).onConflictDoUpdate({ target: [priceVerdicts.wantedNorm, priceVerdicts.store, priceVerdicts.titleNorm, priceVerdicts.unit, priceVerdicts.sizeNorm], set: { verdict: sql`excluded.verdict`, yes: sql`excluded.yes`, promptVersion: sql`excluded.prompt_version`, judgedAt: sql`excluded.judged_at` } });
+  }
+}
+/** Drops verdicts judged before `before`: one DELETE, served by price_verdicts_judged_idx. */
+export async function pruneVerdicts(db: Db, before: string): Promise<void> {
+  await db.delete(priceVerdicts).where(lt(priceVerdicts.judgedAt, before));
+}
+
+export interface Planned { itemId: number; store: string; cents: number; source: string }
+/**
+ * A chosen plan on its items: ONE UPDATE per 80 items (a CASE per column), not one per item, so a crash leaves at most
+ * a later chunk unplanned. No db.transaction (src/data/demo/seed.ts explains the driver trap). Items of `itemIds` with no
+ * entry in `planned` lose their plan.
+ */
+export async function setPlanned(db: Db, listId: number, itemIds: number[], planned: Planned[], now: Date): Promise<void> {
+  const at = new Map(planned.map((p) => [p.itemId, p]));
+  for (let n = 0; n < itemIds.length; n += 80) {
+    const ids = itemIds.slice(n, n + 80);
+    const when = (f: (p: Planned | undefined) => string | number | null) => sql.join(ids.map((id) => sql`when ${id} then ${f(at.get(id))}`), sql` `);
+    await db.run(sql`update shopping_items set planned_store = case id ${when((p) => p?.store ?? null)} end, planned_cents = case id ${when((p) => p?.cents ?? null)} end,
+      planned_source = case id ${when((p) => p?.source ?? null)} end, updated_at = ${now.toISOString()}
+      where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  }
+}
+/** "Back to prices": every item of the list forgets its plan: one UPDATE. */
+export async function clearPlanned(db: Db, listId: number, now: Date): Promise<void> {
+  await db.update(shoppingItems).set({ plannedStore: null, plannedCents: null, plannedSource: null, updatedAt: now.toISOString() }).where(eq(shoppingItems.listId, listId));
 }

@@ -102,3 +102,16 @@ test('no receipts: nothing to do', async () => {
   const { db } = await shoppingDb();
   expect(await checkListsFromReceipts(db, [], NOW)).toBe(0);
 });
+
+test('C12: a line of the product classified later joins the linked item (amount recomputed) and is not taken by a second item', async () => {
+  const { db, P_MELK, list } = await shoppingDb();
+  await addItem(db, { listId: list, text: 'melk 2', productId: P_MELK, origin: 'typed' }, NOW);
+  const r = await addReceipt(db, { source: 'ah', purchasedAt: '2026-10-01T10:00:00Z', items: [{ name: 'a', productId: P_MELK, lineTotalCents: 100, discountCents: 0 }, { name: 'b', lineTotalCents: 119, discountCents: 0 }] });
+  await checkListsFromReceipts(db, [r.id], NOW);
+  expect(await itemOf(db, list, 'melk')).toMatchObject({ paidCents: 100, receiptItemId: r.itemIds[0] });
+  await setLineProduct(db, r.itemIds[1], P_MELK);
+  await checkListsFromReceipts(db, [r.id], NOW);
+  expect(await itemOf(db, list, 'melk')).toMatchObject({ paidCents: 219, receiptItemId: r.itemIds[0] });
+  expect(await itemOf(db, list, 'melk 2')).toMatchObject({ checked: 0, paidCents: null, receiptItemId: null });
+  expect(await checkListsFromReceipts(db, [r.id], NOW)).toBe(0);
+});

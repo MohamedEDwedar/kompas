@@ -691,3 +691,5 @@ export const kindSub = (base: string, count: string | null, lang?: Lang) => (cou
 export const privateKeeps = (name: string, lang?: Lang) => tr(`Private keeps further changes on this phone. What ${kept(name)} already has stays on her phone until she deletes it.`, lang);
 export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s last file could not be opened.`, lang);
 export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
+// Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
+export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);

@@ -6,7 +6,7 @@ import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurrin
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
-import { band, buildBatch, classify, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
+import { band, classifyBatched, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_COST, RECURRING_JEV_VERSION, RECURRING_TASK, type ContractGuess, type RecurringKind } from './recurringQuestions';
 
@@ -72,13 +72,10 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
   });
   const pathOf = (_: unknown, i: number) => `r${i}`;
   const answers: Record<string, Answer> = {};
-  for (const req of buildBatch(items, pathOf)) {
-    try {
-      Object.assign(answers, await classify(db, { task: RECURRING_TASK, promptVersion: RECURRING_JEV_VERSION, ...req }, { fetch: opts.fetchImpl }));
-    } catch (e) {
-      log.warn('recurringKind: jev failed', String(e).slice(0, 120));
-      break;
-    }
+  try {
+    Object.assign(answers, await classifyBatched(db, { task: RECURRING_TASK, promptVersion: RECURRING_JEV_VERSION }, items, pathOf, { fetch: opts.fetchImpl }));
+  } catch (e) {
+    log.warn('recurringKind: jev failed', String(e).slice(0, 120));
   }
   for (const [i, it] of items.entries()) {
     const a = answers[pathOf(it, i)] as Choice | undefined;

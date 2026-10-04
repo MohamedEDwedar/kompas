@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCheckjebonSource } from '../index';
 import * as parse from '../parse';
+import { words } from '../../common';
 import { PriceSourceUnavailable } from '../../../types';
 import { sourcesFor } from '../../../registry';
 
@@ -82,19 +83,6 @@ test('a second search in the same process does not re-parse', async () => {
   spy.mockRestore();
 });
 
-test('size text forms parse; a product with no size text gives sizeNorm null', () => {
-  expect(parse.parseSize('1 l')).toEqual({ size: 1, unit: 'l' });
-  expect(parse.parseSize('0,75 l')).toEqual({ size: 0.75, unit: 'l' });
-  expect(parse.parseSize('500 g')).toEqual({ size: 0.5, unit: 'kg' });
-  expect(parse.parseSize('1.5 liter')).toEqual({ size: 1.5, unit: 'l' });
-  expect(parse.parseSize('6 stuks')).toEqual({ size: 6, unit: 'pc' });
-  expect(parse.parseSize('Per 350 g')).toEqual({ size: 0.35, unit: 'kg' });
-  expect(parse.parseSize('3 x 200 ml')).toEqual({ size: 0.6, unit: 'l' });
-  expect(parse.parseSize('per stuk')).toEqual({ size: 1, unit: 'pc' });
-  expect(parse.parseSize('')).toEqual({ size: null, unit: null });
-  expect(parse.parseSize('Per m')).toEqual({ size: null, unit: null });
-});
-
 test('a search over the slice replicated 100 times stays under 5 ms', async () => {
   const chains = JSON.parse(RAW) as { d: unknown[] }[];
   const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() }))));
@@ -124,7 +112,7 @@ test('the chunked build gives the same index as an unchunked one', async () => {
   for (const c of data.chains) {
     const chain = idx.get(c.id)!;
     const expected = new Map<string, number>();
-    for (const r of c.rows) for (const w of parse.words(r[0] as string)) expected.set(w, (expected.get(w) ?? 0) + 1);
+    for (const r of c.rows) for (const w of words(r[0] as string)) expected.set(w, (expected.get(w) ?? 0) + 1);
     expect(new Map([...chain.words].map(([w, rows]) => [w, rows.length]))).toEqual(expected);
   }
 });
@@ -143,4 +131,41 @@ test('first search from the compact file (timing, logged)', async () => {
   const t = performance.now();
   await src(f).search({ text: 'melk' }, 'ah', deps(f));
   console.log('first search from compact file, ~70k rows, ms:', Math.round(performance.now() - t));
+});
+
+test('S6: a malformed row is skipped, the rest of the file still answers', () => {
+  const rows = JSON.parse(RAW) as { n: string; c?: string; d: unknown[] }[];
+  const bad = rows.map((c, i) => (i ? c : { ...c, d: [{ n: 42, l: 'x', p: 1 }, { n: 'Melk', p: 1 }, { n: 'Melk', l: 'x', p: '1' }, null, ...c.d] }));
+  const idx = JSON.parse(parse.toCompact(JSON.stringify(bad))) as { chains: { rows: unknown[][] }[] };
+  const good = JSON.parse(parse.toCompact(RAW)) as typeof idx;
+  expect(idx.chains.map((c) => c.rows.length)).toEqual(good.chains.map((c) => c.rows.length));
+});
+
+test('S6: a failed download is not retried within the hour, retried after it', async () => {
+  const f = fakes({ file: null, wifi: true, download: new Error('offline') });
+  const s = src(f);
+  await expect(s.search({ text: 'melk' }, 'ah', deps(f))).rejects.toBeInstanceOf(PriceSourceUnavailable);
+  await expect(s.search({ text: 'kaas' }, 'ah', deps(f))).rejects.toBeInstanceOf(PriceSourceUnavailable);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  await expect(s.search({ text: 'kaas' }, 'ah', deps(f, new Date(NOW.getTime() + 61 * 60_000)))).rejects.toBeInstanceOf(PriceSourceUnavailable);
+  expect(f.fetch).toHaveBeenCalledTimes(2);
+});
+
+test('S9: a download is parsed once (the compact text is only written, never parsed again)', async () => {
+  const f = fakes({ file: null, wifi: true });
+  const spy = jest.spyOn(JSON, 'parse');
+  await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  const n = spy.mock.calls.length;
+  spy.mockRestore();
+  expect(n).toBe(1);
+});
+
+test('S6: with an old file on Wi-Fi, a failed refresh answers from the old file and is not retried within the hour either', async () => {
+  const f = fakes({ file: SLICE, fetchedAt: '2026-09-01T05:00:00Z', wifi: true, download: new Error('offline') });
+  const s = src(f);
+  expect((await s.search({ text: 'melk' }, 'ah', deps(f))).length).toBeGreaterThan(0);
+  expect((await s.search({ text: 'kaas' }, 'ah', deps(f))).length).toBeGreaterThan(0);
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  await s.search({ text: 'kaas' }, 'ah', deps(f, new Date(NOW.getTime() + 61 * 60_000)));
+  expect(f.fetch).toHaveBeenCalledTimes(2);
 });

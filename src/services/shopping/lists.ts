@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { products, shoppingLists } from '@/data/schema';
+import { categories, products, shoppingLists, subcategories } from '@/data/schema';
 import { addItem, closeList, createList, getList, listItems, purchaseRhythmInputs, skippedSuggestions, type ItemRow, type List } from '@/data/repos/shopping';
 import { periodFor, rhythmSuggestions } from '@/engine/shopping';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -15,12 +15,14 @@ function shiftedDay(old: List, startsOn: string, endsOn: string): string | null 
 }
 
 /** A new open list for the period of `day`, same name/rhythm/stores, with the old list's items picked by `keep`, one row per product (text when unlinked). */
-async function copyList(db: Db, old: List, day: string, now: Date, keep: (i: ItemRow) => boolean): Promise<number> {
+const itemKey = (i: ItemRow) => i.productId != null ? `p${i.productId}` : `t${i.text.trim().toLowerCase()}`;
+/** With `into` (a successor a crashed run left part-copied) only the items it does not have yet are added. */
+async function copyList(db: Db, old: List, day: string, now: Date, keep: (i: ItemRow) => boolean, into?: number): Promise<number> {
   const { startsOn, endsOn } = periodFor(old.rhythm, day);
-  const id = await createList(db, { name: old.name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn) }, now);
-  const seen = new Set<string>();
+  const id = into ?? await createList(db, { name: old.name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn) }, now);
+  const seen = new Set<string>(into != null ? (await listItems(db, id)).map(itemKey) : []);
   for (const i of (await listItems(db, old.id)).filter(keep)) {
-    const k = i.productId != null ? `p${i.productId}` : `t${i.text.trim().toLowerCase()}`;
+    const k = itemKey(i);
     if (seen.has(k)) continue;
     seen.add(k);
     await addItem(db, { listId: id, text: i.text, productId: i.productId, qty: i.qty, unit: i.unit, origin: i.always ? 'always' : 'carried', always: !!i.always }, now);
@@ -34,20 +36,27 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
   const today = amsterdamDay(now);
   const due = await db.select({ id: shoppingLists.id }).from(shoppingLists).where(and(eq(shoppingLists.status, 'open'), lt(shoppingLists.endsOn, today)));
   if (!due.length) return [];
-  const expired: List[] = [];
-  for (const { id } of due) {
-    await closeList(db, id, 'expired', now);
-    expired.push((await getList(db, id))!);
-  }
-  // every expired list is closed now, so any open list left ends on or after today; a series is name + rhythm
+  const expired = (await Promise.all(due.map(({ id }) => getList(db, id)))).filter((l): l is List => !!l);
+  // a series is name + rhythm; the lists left open that are not due end on or after today and block their own series
   const key = (l: { name: string; rhythm: string }) => `${l.rhythm}|${l.name}`;
-  const open = new Set((await db.select({ name: shoppingLists.name, rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).map(key));
+  const dueIds = new Set(due.map((d) => d.id));
+  const open = new Map((await db.select({ id: shoppingLists.id, name: shoppingLists.name, rhythm: shoppingLists.rhythm, startsOn: shoppingLists.startsOn }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).filter((l) => !dueIds.has(l.id)).map((l) => [key(l), l] as const));
   const created: number[] = [];
-  // newest first: the first expired list of a series is the one renewed, older misses of it are skipped
-  for (const l of expired.filter((x) => x.rhythm !== 'once').sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
-    if (open.has(key(l))) continue;
-    open.add(key(l));
-    created.push(await copyList(db, l, today, now, carry));
+  const handled = new Set<string>(); // series already renewed or completed this run (older misses only close)
+  // newest first: the first expired list of a series is the one renewed, older misses of it are skipped.
+  // The successor is created BEFORE the old list closes: a crash in between leaves the old list due, and the next run
+  // sees the successor in `open`, adds the items it lacks and closes the old list (no lost series, no duplicate).
+  for (const l of expired.sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
+    if (l.rhythm !== 'once' && !handled.has(key(l))) {
+      handled.add(key(l));
+      const succ = open.get(key(l));
+      if (!succ) {
+        const id = await copyList(db, l, today, now, carry);
+        open.set(key(l), { id, name: l.name, rhythm: l.rhythm, startsOn: periodFor(l.rhythm, today).startsOn });
+        created.push(id);
+      } else if (succ.startsOn === periodFor(l.rhythm, today).startsOn) await copyList(db, l, today, now, carry, succ.id); // complete a part-copied successor
+    }
+    await closeList(db, l.id, 'expired', now);
   }
   return created;
 }
@@ -55,7 +64,7 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
 /** "Done": the list is done and the next period's list carries the unticked and always items (null for 'once'). */
 export async function finishList(db: Db, listId: number, now: Date): Promise<number | null> {
   const l = await getList(db, listId);
-  if (!l) return null;
+  if (!l || l.status !== 'open') return null;
   await closeList(db, listId, 'done', now);
   if (l.rhythm === 'once') return null;
   const next = addDays(l.endsOn, 1);
@@ -69,11 +78,16 @@ export async function reuseList(db: Db, listId: number, now: Date): Promise<numb
   return copyList(db, l, amsterdamDay(now), now, () => true);
 }
 
-export async function suggestionsFor(db: Db, listId: number, today: string): Promise<{ productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null }[]> {
+export interface Due { productId: number; canonicalName: string; nameEn: string | null; nameAr: string | null; categoryKey: string | null; daysSince: number; intervalDays: number }
+
+/** Products due again for this list (not on it, not skipped). */
+export async function suggestionsFor(db: Db, listId: number, today: string): Promise<Due[]> {
   const exclude = await skippedSuggestions(db, listId);
   for (const i of await listItems(db, listId)) if (i.productId != null) exclude.add(i.productId);
   const found = rhythmSuggestions(await purchaseRhythmInputs(db, addDays(today, -365)), today, exclude);
   if (!found.length) return [];
-  const names = new Map((await db.select({ id: products.id, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr }).from(products).where(inArray(products.id, found.map((s) => s.productId)))).map((p) => [p.id, p]));
-  return found.flatMap((s) => { const p = names.get(s.productId); return p ? [{ productId: s.productId, canonicalName: p.canonicalName, nameEn: p.nameEn, nameAr: p.nameAr }] : []; });
+  const names = new Map((await db.select({ id: products.id, canonicalName: products.canonicalName, nameEn: products.nameEn, nameAr: products.nameAr, categoryKey: categories.key })
+    .from(products).leftJoin(subcategories, eq(subcategories.id, products.subcategoryId)).leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    .where(inArray(products.id, found.map((s) => s.productId)))).map((p) => [p.id, p]));
+  return found.flatMap((s) => { const p = names.get(s.productId); return p ? [{ productId: s.productId, canonicalName: p.canonicalName, nameEn: p.nameEn, nameAr: p.nameAr, categoryKey: p.categoryKey, daysSince: s.daysSince, intervalDays: s.intervalDays }] : []; });
 }
