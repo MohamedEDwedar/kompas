@@ -53,7 +53,7 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
 function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  const { closeSheet } = useOverlay();
+  const { closeSheet, openSheet } = useOverlay();
   const now = useClock();
   const d = useListDetail(String(listId ?? ''));
   const pr = useListPrices(String(listId ?? ''));
@@ -110,6 +110,9 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
         </>
       )}
       {!differing && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest store source wins.', lang)}</Txt>}
+      <View style={{ marginTop: 12, alignItems: 'flex-start' }}>
+        <Button label={tr('Edit item', lang)} variant="text" padding={0} onPress={() => { closeSheet(); openSheet('list-item', { listId, itemId: item.id }); }} />
+      </View>
     </>
   );
 }

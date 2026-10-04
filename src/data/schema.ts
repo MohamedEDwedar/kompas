@@ -712,6 +712,19 @@ export const priceQuotes = sqliteTable('price_quotes', {
   fetchedAt: text('fetched_at').notNull(),
 }, (t) => [index('price_quotes_lookup_idx').on(t.queryNorm, t.storeKey, t.sourceId, t.fetchedAt), index('price_quotes_fetched_idx').on(t.fetchedAt)]);
 
+/** What the classifier (or the exact rule) decided about a found product against a wanted one: kept, so a restart or a second check asks nothing new. */
+export const priceVerdicts = sqliteTable('price_verdicts', {
+  wantedNorm: text('wanted_norm').notNull(),
+  store: text('store').notNull(),
+  titleNorm: text('title_norm').notNull(),
+  unit: text('unit').notNull(), // '' when the quote has none (part of the key)
+  sizeNorm: real('size_norm').notNull(), // -1 when the quote has none
+  verdict: text('verdict', { enum: ['use', 'alternative', 'drop'] }).notNull(),
+  yes: real('yes'),
+  promptVersion: text('prompt_version').notNull(),
+  judgedAt: text('judged_at').notNull(),
+}, (t) => [primaryKey({ columns: [t.wantedNorm, t.store, t.titleNorm, t.unit, t.sizeNorm] }), index('price_verdicts_wanted_idx').on(t.wantedNorm), index('price_verdicts_judged_idx').on(t.judgedAt)]);
+
 export const schema = {
   liabilityPurchases,
   liabilityPayments,
@@ -759,4 +772,5 @@ export const schema = {
   shoppingItems,
   shoppingWordLinks,
   priceQuotes,
+  priceVerdicts,
 };

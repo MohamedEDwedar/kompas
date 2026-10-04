@@ -1,4 +1,5 @@
 import type { Db } from '@/data/db';
+import { saveVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
@@ -16,15 +17,36 @@ const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
 export const exact = (w: Wanted, q: Quote) => norm(w.name) === norm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
 const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: exact(w, quote) ? 'use' : 'drop', yes: null });
 
+const keyOf = (w: Wanted, q: Quote) => `${norm(w.name)}|${q.store}|${norm(q.title)}|${q.unit ?? ''}|${q.sizeNorm ?? -1}`;
+
+/** The verdicts already kept for these pairs (a pair judged once is never asked again, whatever the app did since). */
+async function known(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<Map<string, Judged['verdict']>> {
+  const norms = [...new Set([...found.keys()].flatMap((id) => (wanted.has(id) ? [norm(wanted.get(id)!.name)] : [])))];
+  const rows = await verdictsFor(db, norms);
+  return new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION).map((r) => [`${r.wantedNorm}|${r.store}|${r.titleNorm}|${r.unit}|${r.sizeNorm}`, r.verdict]));
+}
+
+/** What a list's cached quotes count as, with no question asked: an exact product counts, a pair judged before keeps its verdict, the rest is an alternative. */
+export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<Map<number, Judged[]>> {
+  const kept = await known(db, wanted, found);
+  const out = new Map<number, Judged[]>();
+  for (const [id, quotes] of found) {
+    const w = wanted.get(id);
+    if (w) out.set(id, quotes.map((quote) => ({ quote, verdict: exact(w, quote) ? 'use' : kept.get(keyOf(w, quote)) ?? 'alternative', yes: null })));
+  }
+  return out;
+}
+
 export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>, deps: { fetch?: typeof fetch } = {}): Promise<Map<number, Judged[]>> {
   const out = new Map<number, Judged[]>();
+  const kept = await known(db, wanted, found);
   const asked: { w: Wanted; quote: Quote; slot: Judged[]; at: number }[] = [];
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (!w) continue;
-    const list: Judged[] = quotes.map((q) => ruled(q, w));
+    const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && !exact(w, q) ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
-    quotes.forEach((q, at) => { if (!exact(w, q)) asked.push({ w, quote: q, slot: list, at }); });
+    quotes.forEach((q, at) => { if (!exact(w, q) && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at }); });
   }
   const pairs = asked.slice(0, MAX_EQUIVALENCE_PAIRS); // the surplus keeps its rule verdict
   if (!pairs.length || (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier') return out;
@@ -33,11 +55,17 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
   const items = pairs.map((p) => ({ state: { wanted: side(p.w.name, p.w.unit, p.w.sizeNorm), found: { title: p.quote.title, unit: p.quote.unit, size: p.quote.sizeNorm } }, questions: (path: string) => ({ [path]: equivalenceQuestion(path) }) }));
   try {
     const answers = await classifyBatched(db, { task: PRODUCT_EQUIVALENCE_TASK, promptVersion: EQUIVALENCE_VERSION }, items, (_, i) => `e${i}`, { fetch: deps.fetch });
+    const fresh: Parameters<typeof saveVerdicts>[1] = [];
+    const at = new Date().toISOString();
     for (const [path, a] of Object.entries(answers)) {
       const p = pairs[Number(path.slice(1))];
       const level = band(PRODUCT_EQUIVALENCE_TASK, (a as YesNoAnswer).yes);
-      p.slot[p.at] = { quote: p.quote, verdict: level === 'act' ? 'use' : level === 'ask' ? 'alternative' : 'drop', yes: (a as YesNoAnswer).yes };
+      const verdict = level === 'act' ? 'use' : level === 'ask' ? 'alternative' : 'drop';
+      p.slot[p.at] = { quote: p.quote, verdict, yes: (a as YesNoAnswer).yes };
+      fresh.push({ wantedNorm: norm(p.w.name), store: p.quote.store, titleNorm: norm(p.quote.title), unit: p.quote.unit ?? '', sizeNorm: p.quote.sizeNorm ?? -1, verdict, yes: (a as YesNoAnswer).yes, promptVersion: EQUIVALENCE_VERSION, judgedAt: at });
     }
+    // two quotes can be the same pair (two sources): the last answer is kept
+    await saveVerdicts(db, [...new Map(fresh.map((r) => [`${r.wantedNorm}|${r.store}|${r.titleNorm}|${r.unit}|${r.sizeNorm}`, r])).values()]);
   } catch (e) {
     log.warn('shopping: classifier productEquivalence failed, using the rule', String(e).slice(0, 120)); // every pair without an answer keeps its rule verdict
   }

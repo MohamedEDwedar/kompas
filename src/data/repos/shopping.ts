@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
-import { categories, priceQuotes, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
+import { categories, priceQuotes, priceVerdicts, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
 export type { Rhythm } from '@/engine/shopping';
@@ -158,4 +158,43 @@ export async function productCategoryKeys(db: Db, productIds: number[]): Promise
     .innerJoin(subcategories, eq(subcategories.id, products.subcategoryId)).innerJoin(categories, eq(categories.id, subcategories.categoryId))
     .where(inArray(products.id, productIds));
   return new Map(rows.map((r) => [r.id, r.key]));
+}
+
+export type VerdictRow = typeof priceVerdicts.$inferSelect;
+/** The verdicts kept for these wanted products (one statement per 500). */
+export async function verdictsFor(db: Db, wantedNorms: string[]): Promise<VerdictRow[]> {
+  const rows: VerdictRow[] = [];
+  for (let n = 0; n < wantedNorms.length; n += 500) rows.push(...await db.select().from(priceVerdicts).where(inArray(priceVerdicts.wantedNorm, wantedNorms.slice(n, n + 500))));
+  return rows;
+}
+/** 9 bound values per row, 25 rows a statement; a pair judged again replaces its old verdict. */
+export async function saveVerdicts(db: Db, rows: VerdictRow[]): Promise<void> {
+  for (let n = 0; n < rows.length; n += 25) {
+    await db.insert(priceVerdicts).values(rows.slice(n, n + 25)).onConflictDoUpdate({ target: [priceVerdicts.wantedNorm, priceVerdicts.store, priceVerdicts.titleNorm, priceVerdicts.unit, priceVerdicts.sizeNorm], set: { verdict: sql`excluded.verdict`, yes: sql`excluded.yes`, promptVersion: sql`excluded.prompt_version`, judgedAt: sql`excluded.judged_at` } });
+  }
+}
+/** Drops verdicts judged before `before`: one DELETE, served by price_verdicts_judged_idx. */
+export async function pruneVerdicts(db: Db, before: string): Promise<void> {
+  await db.delete(priceVerdicts).where(lt(priceVerdicts.judgedAt, before));
+}
+
+export interface Planned { itemId: number; store: string; cents: number; source: string }
+/**
+ * A chosen plan on its items: ONE UPDATE per 80 items (a CASE per column), not one per item, so a crash leaves at most
+ * a later chunk unplanned. No db.transaction (src/data/demo/seed.ts explains the driver trap). Items of `itemIds` with no
+ * entry in `planned` lose their plan.
+ */
+export async function setPlanned(db: Db, listId: number, itemIds: number[], planned: Planned[], now: Date): Promise<void> {
+  const at = new Map(planned.map((p) => [p.itemId, p]));
+  for (let n = 0; n < itemIds.length; n += 80) {
+    const ids = itemIds.slice(n, n + 80);
+    const when = (f: (p: Planned | undefined) => string | number | null) => sql.join(ids.map((id) => sql`when ${id} then ${f(at.get(id))}`), sql` `);
+    await db.run(sql`update shopping_items set planned_store = case id ${when((p) => p?.store ?? null)} end, planned_cents = case id ${when((p) => p?.cents ?? null)} end,
+      planned_source = case id ${when((p) => p?.source ?? null)} end, updated_at = ${now.toISOString()}
+      where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  }
+}
+/** "Back to prices": every item of the list forgets its plan: one UPDATE. */
+export async function clearPlanned(db: Db, listId: number, now: Date): Promise<void> {
+  await db.update(shoppingItems).set({ plannedStore: null, plannedCents: null, plannedSource: null, updatedAt: now.toISOString() }).where(eq(shoppingItems.listId, listId));
 }

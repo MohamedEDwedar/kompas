@@ -41,6 +41,12 @@ describe('ItemPrices (Kipfilet)', () => {
     expect(r.getByText('app €6.49 · file €6.49 · offer until 20 Sep')).toBeTruthy();
   });
 
+  test('Edit item opens the item sheet for this item', async () => {
+    const r = await mount(<ItemPrices />);
+    await act(async () => { fireEvent.press(r.getByText('Edit item')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item', props: { itemId: 4 } });
+  });
+
   test('the store whose app could not be reached says so', async () => {
     const r = await mount(<ItemPrices />);
     expect(r.getAllByText(/app not reachable/).length).toBe(1); // Jumbo: the check named its app as down

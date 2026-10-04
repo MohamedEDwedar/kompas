@@ -2,17 +2,18 @@
 // tap), reports progress per store, and leaves quotes in the cache table; the page reads them back through useListPrices
 // (cached quotes -> verdicts -> crossCheck -> plans), a query of its own so useListDetail's statement budget is untouched.
 import { useCallback, useRef, useState } from 'react';
+import * as Network from 'expo-network';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { getDb } from '@/data/db';
-import { getList, listItems } from '@/data/repos/shopping';
+import { getList } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
 import { priceSources } from '@/integrations/prices/registry';
 import type { PriceSource } from '@/integrations/prices/types';
-import { judgeEquivalence, type Judged } from '@/services/shopping/equivalence';
+import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
 import { runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
-import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, ruleVerdicts, type PriceModel } from '@/services/shopping/prices';
+import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceModel } from '@/services/shopping/prices';
 import { usualStore } from '@/services/shopping/usualStore';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
@@ -20,14 +21,19 @@ import { log } from '@/lib/log';
 import { useSession } from '@/state/session';
 
 export interface FailedSource { store: string; sourceId: string; kind: 'app' | 'file' | null }
-/** What the last check of a list said (kept for the session: the verdicts are the classifier's, not stored). */
-export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean; judged: Map<number, Judged[]> }
+/** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
+export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean }
 const last = new Map<number, CheckInfo>();
 export const forgetChecks = () => last.clear(); // tests
 
+/** No connection at all (the phone says so): nothing is asked. Unknown (the call failing) counts as connected; the "every store failed" rule is the fallback. */
+async function offlineNow(): Promise<boolean> {
+  try { const n = await Network.getNetworkStateAsync(); return n.isConnected === false || n.isInternetReachable === false; } catch { return false; }
+}
+
 const kindOf = (sourceId: string): 'app' | 'file' | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
-export interface ListPrices { model: PriceModel | null; check: Omit<CheckInfo, 'judged'> | null }
+export interface ListPrices { model: PriceModel | null; check: CheckInfo | null }
 
 /** The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list. */
 export function useListPrices(idParam: string, enabled = true) {
@@ -49,7 +55,7 @@ export function useListPrices(idParam: string, enabled = true) {
       const { items, wanted, found } = await cachedListQuotes(db, id, now);
       const check = last.get(id) ?? null;
       if (!found.size) return { model: null, check };
-      const judged = new Map([...ruleVerdicts(wanted, found), ...(check?.judged ?? [])]);
+      const judged = await readVerdicts(db, wanted, found);
       const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty })), judged, await usualStore(db, today), list.shoppingDay ?? today);
       return { model, check };
     },
@@ -63,7 +69,7 @@ export function useListPrices(idParam: string, enabled = true) {
   /** "Back to prices". */
   const unchoose = useCallback(async () => {
     if (demo) { useSession.setState({ state: 'prices' }); return; }
-    try { await clearPlan(getDb(), id, (await listItems(getDb(), id)).map((i) => i.id), getClock()()); } finally { await invalidate(client, 'listEdit'); }
+    try { await clearPlan(getDb(), id, getClock()()); } finally { await invalidate(client, 'listEdit'); }
   }, [demo, id, client]);
   return { model: q.data?.model ?? null, check: q.data?.check ?? null, choose, unchoose };
 }
@@ -77,22 +83,33 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
   const id = Number(idParam);
   const [progress, setProgress] = useState<CheckProgress>(IDLE);
   const [step, setStep] = useState({ done: 0, total: 0 });
+  const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
+  const refresh = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busy = useRef(false);
   const m = useMutation({
     mutationFn: async () => {
       const db = getDb();
       const now = getClock()();
+      if (await offlineNow()) { // the offline frame at once, no requests
+        last.set(id, { failed: [], skipped: 0, at: now.toISOString(), offline: true });
+        return { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
+      }
       let latest: CheckProgress = [];
-      const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onStep: (done, total) => setStep({ done, total }) });
+      const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onItem: (done, total, itemId) => {
+        setStep({ done, total });
+        setDoneIds((ids) => new Set(ids).add(itemId));
+        // the prices of finished items show while the rest is asked: refresh the read now and then, not per item
+        refresh.current ??= setTimeout(() => { refresh.current = null; void invalidate(client, 'listPrices'); }, 600);
+      } });
       const { wanted } = await cachedListQuotes(db, id, now);
-      const judged = await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch });
+      await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts
       const failed = r.failed.map((f) => ({ ...f, kind: kindOf(f.sourceId) }));
       // every store failed on a real source: nothing could be asked, the cached prices stand and the screen says so
       const offline = latest.length > 0 && latest.every((p) => p.state === 'failed') && failed.some((f) => f.sourceId !== '');
-      last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, judged });
+      last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline });
       return { ...r, failed };
     },
-    onSettled: () => invalidate(client, 'listPrices'),
+    onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'listPrices'); },
     onError: (e) => log.error('priceCheck failed', String(e)),
   });
   const start = useCallback(() => {
@@ -106,8 +123,9 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
     busy.current = true;
     setProgress(IDLE);
     setStep({ done: 0, total: 0 });
+    setDoneIds(new Set());
     m.mutate(undefined, { onSettled: () => { busy.current = false; } });
   }, [demo, m]);
   const info = m.data;
-  return { start, progress, step, running: m.isPending, failed: info?.failed ?? [], skipped: info?.skipped ?? 0, error: m.error as Error | null };
+  return { start, progress, step, doneIds, running: m.isPending, failed: info?.failed ?? [], skipped: info?.skipped ?? 0, error: m.error as Error | null };
 }

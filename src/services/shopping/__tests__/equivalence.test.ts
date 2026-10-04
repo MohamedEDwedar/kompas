@@ -3,7 +3,8 @@ import { bandsFor } from '@/integrations/classifier';
 import { failingClassifierFetch, fakeClassifierFetch } from '@/integrations/classifier/testing';
 import { classifierFetch, type Sent } from '@/test-utils/classifierFetch';
 import type { Quote } from '@/engine/priceTypes';
-import { judgeEquivalence, type Wanted } from '../equivalence';
+import { judgeEquivalence, readVerdicts, type Wanted } from '../equivalence';
+import { pruneVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK } from '../shoppingQuestions';
 
 let mockKey: string | null = 'ts-key';
@@ -84,4 +85,25 @@ test('a provider that refuses big requests as too large: halved, every pair stil
   const v = r.get(1)!.map((j) => j.verdict);
   expect(v.filter((x) => x === 'use')).toHaveLength(39);
   expect(v[7]).toBe('drop'); // skipped as too big alone: its rule verdict
+});
+
+test('a judged pair is kept: the second check asks nothing, a restart reads it back, and verdicts older than a month are pruned', async () => {
+  const d = db();
+  const f = new Map([[1, [quote('Halfvolle melk'), quote('AH Halfvolle melk'), quote('AH Volle melk')]]]);
+  const sent: Sent[] = [];
+  const first = await judgeEquivalence(d, wanted1, f, { fetch: classifierFetch((id, _q, state) => ({ yes: JSON.stringify(state[id]).includes('Volle') ? 0.1 : 0.9 }), sent) });
+  expect(first.get(1)!.map((j) => j.verdict)).toEqual(['use', 'use', 'drop']);
+  expect(await verdictsFor(d, ['halfvolle melk'])).toHaveLength(2);
+  const again: Sent[] = [];
+  const second = await judgeEquivalence(d, wanted1, f, { fetch: classifierFetch(() => ({ yes: 0.5 }), again) });
+  expect(again).toHaveLength(0); // nothing new to ask
+  expect(second.get(1)!.map((j) => j.verdict)).toEqual(['use', 'use', 'drop']);
+  // "after a restart": no classifier involved at all
+  mockKey = null;
+  expect((await readVerdicts(d, wanted1, f)).get(1)!.map((j) => j.verdict)).toEqual(['use', 'use', 'drop']);
+  // a pair never judged is an alternative, not a price
+  const other = new Map([[1, [quote('Biologische melk')]]]);
+  expect((await readVerdicts(d, wanted1, other)).get(1)![0].verdict).toBe('alternative');
+  await pruneVerdicts(d, '2999-01-01T00:00:00Z');
+  expect(await verdictsFor(d, ['halfvolle melk'])).toHaveLength(0);
 });

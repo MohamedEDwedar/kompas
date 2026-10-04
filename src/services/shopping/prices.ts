@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, listItems, updateItem, updateList, type ItemRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, listItems, setPlanned, updateList, type ItemRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { priceFor } from '@/engine/offers';
@@ -8,7 +8,7 @@ import { plans, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
 import type { Quote } from '@/engine/priceTypes';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import config from '../../../config/prices.json';
-import { exact, type Judged, type Wanted } from './equivalence';
+import type { Judged, Wanted } from './equivalence';
 import { norm, toQuote } from './priceCheck';
 
 // What a list's prices are, as numbers: per item, per store, the counted quote (the app's before the file's, two sources
@@ -65,26 +65,12 @@ export async function cachedListQuotes(db: Db, listId: number, now: Date): Promi
   return { items, wanted, found };
 }
 
-/** Without a classifier verdict (the app restarted since the check) the exact product counts and the rest is shown as an alternative. */
-export function ruleVerdicts(wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Map<number, Judged[]> {
-  const out = new Map<number, Judged[]>();
-  for (const [id, qs] of found) {
-    const w = wanted.get(id);
-    if (!w) continue;
-    out.set(id, qs.map((quote) => ({ quote, verdict: exact(w, quote) ? 'use' : 'alternative', yes: null })));
-  }
-  return out;
-}
-
 /** Choosing a plan: the list remembers it and each item its store, cost and source (items the plan leaves out lose theirs). */
 export async function choosePlan(db: Db, listId: number, kind: PlanKind, model: PriceModel, now: Date): Promise<void> {
   const plan = model.plans[kind];
-  const at = new Map<number, { store: string; line: StoreLine }>();
-  for (const [store, ids] of Object.entries(plan.byStore)) for (const id of ids) { const line = model.items.get(id)?.lines.find((l) => l.store === store); if (line) at.set(id, { store, line }); }
-  for (const id of model.items.keys()) {
-    const p = at.get(id);
-    await updateItem(db, id, { plannedStore: p?.store ?? null, plannedCents: p?.line.cents ?? null, plannedSource: p?.line.chosen.sourceId ?? null }, now);
-  }
+  const planned: { itemId: number; store: string; cents: number; source: string }[] = [];
+  for (const [store, ids] of Object.entries(plan.byStore)) for (const id of ids) { const line = model.items.get(id)?.lines.find((l) => l.store === store); if (line) planned.push({ itemId: id, store, cents: line.cents, source: line.chosen.sourceId }); }
+  await setPlanned(db, listId, [...model.items.keys()], planned, now);
   await updateList(db, listId, { chosenPlan: kind }, now);
 }
 
@@ -96,7 +82,7 @@ export function planStops(plan: Plan, model: PriceModel): { store: string; cents
 }
 
 /** "Back to prices": the list forgets its plan and every item its planned store. */
-export async function clearPlan(db: Db, listId: number, itemIds: number[], now: Date): Promise<void> {
-  for (const id of itemIds) await updateItem(db, id, { plannedStore: null, plannedCents: null, plannedSource: null }, now);
+export async function clearPlan(db: Db, listId: number, now: Date): Promise<void> {
+  await clearPlanned(db, listId, now);
   await updateList(db, listId, { chosenPlan: null }, now);
 }

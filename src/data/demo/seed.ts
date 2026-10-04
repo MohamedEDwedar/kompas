@@ -11,7 +11,7 @@ import { states, type DemoState } from './states';
  */
 export const ORDER = [
   'categories', 'subcategories', 'products', 'productAliases', 'bankConnections', 'accounts', 'merchantRules', 'incomeSources', 'commitments', 'provisions', 'budgets', 'goals',
-  'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'contracts', 'wishlist', 'shoppingLists', 'shoppingItems', 'shoppingWordLinks', 'priceQuotes', 'alerts',
+  'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'contracts', 'wishlist', 'shoppingLists', 'shoppingItems', 'shoppingWordLinks', 'priceQuotes', 'priceVerdicts', 'alerts',
   'mailAccounts', 'mailSenders', 'mailMessages', 'tasks', 'purchases', 'purchaseItems', 'receiptSources', 'chatMessages',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'syncRuns',
   'settings', 'corrections', 'llmCalls', 'merchantAliases', 'storeVariants', 'storePairDecisions',

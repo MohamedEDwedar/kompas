@@ -202,10 +202,10 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const views = useMemo(() => new Map((items ?? []).map((i) => {
     const prices = model?.items.get(i.id);
-    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && !prices?.best })] as const;
+    return [i.id, rowView(i, mode, grouped, lang, { phase, prices, shoppingDay, now, pending: phase === 'checking' && (demo ? !prices?.best : !check.doneIds.has(i.id) || (!prices?.best && !!prices?.alternatives.length)) })] as const;
   })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [items, mode, grouped, lang, digits, model, phase, shoppingDay]);
+  [items, mode, grouped, lang, digits, model, phase, shoppingDay, check.doneIds]);
 
   const tick = useCallback((itemId: number) => { d.toggle(itemId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.toggle, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // Under the price phases an item opens its prices; a plan's no-price group and the other frames open the item itself.
@@ -262,13 +262,14 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const failedStores = phase === 'prices' ? [...new Set((pr.check?.failed ?? []).filter((f) => f.sourceId !== '').map((f) => f.store))] : [];
   const skipped = phase === 'prices' ? pr.check?.skipped ?? 0 : 0;
   const saves = (c: number | null | undefined) => (c != null && c > 0 ? `${tr('saves', lang)} ${formatCents(c, { lang })}` : undefined);
+  // The teaser shows the two-store plan: it is the sheet's preselected plan and the figure the prototype's frames give (cheapest per item needs three stops).
   const best = model?.plans.two_stores;
   const stops = best && model ? planStops(best, model) : [];
   const plannedTotal = items.reduce((a, i) => a + (i.plannedCents ?? 0), 0);
   const plannedItems = items.filter((i) => i.plannedCents != null).length;
   const plannedStores = new Set(items.map((i) => i.plannedStore).filter((x) => x != null)).size;
-  // "7 of 12": the demo frame's own figure; a real check counts its lookups (stores x items) over the list's items
-  const checked = demo ? (model ? [...model.items.values()].filter((x) => x.best).length : 0) : check.step.total ? Math.floor((check.step.done / check.step.total) * total) : 0;
+  // "7 of 12": items finished at every store (the demo frame's own figure: the priced ones)
+  const checked = demo ? (model ? [...model.items.values()].filter((x) => x.best).length : 0) : check.step.done;
   const file: StepItem = { label: tr('Price file (Checkjebon)', lang), status: demo || check.progress.some((p) => p.state !== 'busy') ? 'done' : 'current' };
   const steps: StepItem[] = phase !== 'checking' ? [] : [...new Set(list.storeKeys.map((k) => priceStoreOf(k) ?? k))].map((k, n): StepItem => {
     const p = check.progress.find((x) => x.store === k);
@@ -276,6 +277,14 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
     const status: StepItem['status'] = demo ? (n < 2 ? 'done' : 'current') : !p ? 'pending' : p.state === 'busy' ? 'current' : p.state === 'ok' ? 'done' : 'failed';
     return { label: storeName(k), status };
   }).concat(file);
+
+  const addField = (
+    <Press onPress={() => openSheet('add-item', { listId: list.id })} accessibilityRole="button" accessibilityLabel={tr('Add an item', lang)}
+      style={[{ marginTop: 16, height: 48, borderRadius: 24, backgroundColor: color.sheet, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, boxShadow(shadow.card)]}>
+      <Icon name="plus" color={color['ink-3']} />
+      <Txt color={color['ink-3']} textStyle={{ fontSize: 16, marginStart: 3 }}>{tr('Add an item', lang)}</Txt>
+    </Press>
+  );
 
   const header = (
     <Header>
@@ -303,11 +312,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
       {!closed && !shopped && phase === 'open' && (
         <>
-          <Press onPress={() => openSheet('add-item', { listId: list.id })} accessibilityRole="button" accessibilityLabel={tr('Add an item', lang)}
-            style={[{ marginTop: 16, height: 48, borderRadius: 24, backgroundColor: color.sheet, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, boxShadow(shadow.card)]}>
-            <Icon name="plus" color={color['ink-3']} />
-            <Txt color={color['ink-3']} textStyle={{ fontSize: 16, marginStart: 3 }}>{tr('Add an item', lang)}</Txt>
-          </Press>
+          {addField}
           <Suggested items={suggestions} onAdd={acceptDue} lang={lang} />
           {!empty && <View style={{ marginTop: 8 }}>
             <ListRow title={t('stores', lang)} onPress={() => openSheet('list-stores', { listId: list.id })} right={<><StoreAvatarStack names={names} /><RowChevron /></>} />
@@ -375,10 +380,11 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
 
   const footer = !closed && !empty ? (
     <View>
+      {phase === 'prices' || phase === 'offline' || phase === 'plan' ? addField : null}
       {phase === 'prices' && model?.pricedAt ? (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{verbatim('Prices from VALUE. Offers that end before your shopping day are ignored.', whenLabel(model.pricedAt, now, lang), lang)}</Txt>
       ) : null}
-      {phase === 'plan' ? <View style={{ marginTop: SECTION_GAP }}><Button label={tr('Back to prices', lang)} variant="secondary" onPress={() => { pr.unchoose().catch(() => showToast(t('couldn-t-save-try-again', lang))); }} /></View> : null}
+      {phase === 'plan' ? <View style={{ marginTop: 16 }}><Button label={tr('Back to prices', lang)} variant="secondary" onPress={() => { pr.unchoose().catch(() => showToast(t('couldn-t-save-try-again', lang))); }} /></View> : null}
       {done > 0 ? (
         <View style={{ marginTop: SECTION_GAP }}>
           <Button label={tr('Finish list', lang)} variant="primary" onPress={() => { void go(d.finish); }} />

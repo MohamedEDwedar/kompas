@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, getList, listItems, purchaseCounts, pruneQuotes, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
+import { cachedQuotesFor, getList, listItems, purchaseCounts, pruneQuotes, pruneVerdicts, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { PriceNotLoggedIn, type PriceSource, type Quote } from '@/integrations/prices/types';
 import { priceStoreIds, priceStoreOf, sourcesFor } from '@/integrations/prices/registry';
@@ -9,7 +9,7 @@ import config from '../../../config/prices.json';
 
 export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
 export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string }[]; skipped: number; requests: number }
-export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** Item lookups finished so far of all there are (stores x items): the screen's "7 of 12". */ onStep?: (done: number, total: number) => void }
+export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void }
 
 const CONCURRENCY = 4;
 export const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
@@ -26,7 +26,9 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
   const result: PriceCheckResult = { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
   const list = await getList(db, listId);
   if (!list) return result;
-  await pruneQuotes(db, new Date(deps.now.getTime() - 30 * 86_400_000).toISOString());
+  const monthAgo = new Date(deps.now.getTime() - 30 * 86_400_000).toISOString();
+  await pruneQuotes(db, monthAgo);
+  await pruneVerdicts(db, monthAgo);
   const items = await listItems(db, listId);
   const productIds = [...new Set(items.map((i) => i.productId).filter((id): id is number => id != null))];
   const [counts, names] = await Promise.all([
@@ -49,12 +51,13 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
   const progress: CheckProgress = [];
   const emit = () => deps.onProgress?.(progress.map((p) => ({ ...p })));
   let budget = config.limits.maxRequestsPerCheck;
-  let steps = 0;
-  const total = stores.length * ordered.length;
+  const sourcesOf = (store: string) => (deps.sources ? deps.sources.filter((s) => s.stores.includes(store)) : sourcesFor(store));
+  const left = new Map(ordered.map((i) => [i.id, stores.reduce((n, store) => n + sourcesOf(store).length, 0)]));
+  let finished = 0;
   const add = (itemId: number, qs: Quote[]) => { if (qs.length) result.quotes.set(itemId, [...(result.quotes.get(itemId) ?? []), ...qs]); };
 
   for (const store of stores) {
-    const sources = deps.sources ? deps.sources.filter((s) => s.stores.includes(store)) : sourcesFor(store);
+    const sources = sourcesOf(store);
     const entry: CheckProgress[number] = { store, state: 'busy' };
     progress.push(entry);
     emit();
@@ -89,7 +92,11 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
       }
     };
     await pool(tasks, CONCURRENCY, async (task) => {
-      try { await lookup(task); } finally { deps.onStep?.(Math.min(++steps, total), total); }
+      try { await lookup(task); } finally {
+        const n = left.get(task.item.id)! - 1;
+        left.set(task.item.id, n);
+        if (n === 0) deps.onItem?.(++finished, ordered.length, task.item.id);
+      }
     });
     entry.state = result.failed.some((f) => f.store === store) ? 'failed' : 'ok';
     emit();

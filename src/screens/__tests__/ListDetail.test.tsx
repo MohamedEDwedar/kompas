@@ -30,6 +30,7 @@ jest.mock('@/lib/clock', () => {
   return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-23T10:00:00Z')) };
 });
 
+jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })) }));
 const NOW = new Date('2026-09-23T10:00:00Z');
 beforeEach(() => {
   mockPush.mockClear();
@@ -173,6 +174,8 @@ describe('Check prices: the demo frames', () => {
     for (const s of ['Jumbo prices are not available right now.', 'Its prices come from the price file of 12 Sep. The other sources still count.', 'Try again', 'Best plan', '€34.93', 'saves €7.02', 'Lidl + Albert Heijn', 'Check again',
       '25 % off', 'confirmed', '2 for €3', '2nd half price: buy 2', 'alternative?', 'no price', 'Prices from today 11:42. Offers that end before your shopping day are ignored.']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getAllByLabelText('Price file').length).toBeGreaterThan(8);
+    await act(async () => { fireEvent.press(r.getByLabelText('Add an item')); }); // the owner can still add below the prices
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'add-item' });
     await act(async () => { fireEvent.press(r.getByText('Best plan')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'plan' });
     await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
@@ -188,6 +191,7 @@ describe('Check prices: the demo frames', () => {
     expect(r.getAllByText('yesterday').length).toBe(11);
     expect(r.queryByText('alternative?')).toBeNull();
     expect(r.getAllByText('Check again').length).toBe(2); // the banner's action and the disabled button
+    expect(r.getByLabelText('Add an item')).toBeTruthy();
   });
 
   test('plan: the summary, the list by store with subtotals, no price last; Change plan, Back to prices', async () => {
@@ -196,6 +200,7 @@ describe('Check prices: the demo frames', () => {
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy();
     for (const s of ['Best two stores', 'Change plan', '€34.93', 'saves €7.02', '2 stores · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getByLabelText('Add an item')).toBeTruthy();
     await act(async () => { fireEvent.press(r.getByText('Tahin 250 g')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item' }); // the no-price group opens the item itself
     await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
