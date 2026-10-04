@@ -143,3 +143,20 @@ Price checks for the shopping list. Code: `src/integrations/prices/`; config: `c
   `prices/__tests__/boundary.test.ts`).
 
 Per-store notes arrive with each adapter.
+
+### Checkjebon (the public daily file)
+
+- **URL** (`config/prices.json` `checkjebon.url`, checked live 2026-10-04, unchanged): the `supermarkt/checkjebon` GitHub
+  repo, `data/supermarkets.json` on raw.githubusercontent.com. About 10 MB, refreshed by the project roughly daily.
+- **Shape**: `[{ n: chainId, c: label, u: productUrlBase, i: logo, d: [{ n: name, l: link, p: euros, s: sizeText }] }]`.
+  `n` is the file's chain id, `c` its label (the adapter maps the label to a store through `priceStoreOf`; chains with
+  no known store are dropped). `p` is a decimal in euros. A product link is `u + l`. Some chains (aldi, ekoplaza) have
+  an empty `d`; the file has no offers/validity, so quotes carry no `Offer`.
+- **Size text** varies per chain: `1 l`, `0,75 l`, `1.5 liter`, `500 g`, `750 gram`, `330ML`, `6 stuks`, `Per 350 g`,
+  `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo and Lidl rows (then `sizeNorm` is null).
+- **Adapter** (`providers/checkjebon/`): stored in the document directory (`prices/checkjebon.json` plus its fetch time
+  in `checkjebon.at`); refreshed when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`); off Wi-Fi the
+  old file answers with its own date. Parsed once per process into a per-chain word index (~2 s on a desktop for the
+  first search, then about 1 ms per search). Search is whole-word, accent-insensitive, every query word must match.
+- **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`; a malformed
+  download never replaces a good file.
