@@ -551,8 +551,8 @@
   },
   {
     "source": "/^Sign in at (.+); you'll return here automatically\\.$/",
-    "nl": "Log in bij $1; daarna keer je vanzelf terug.",
-    "ar": "سجّل الدخول لدى $1؛ ستعود تلقائيًا بعدها."
+    "nl": "Log in bij $1; je komt hier vanzelf terug.",
+    "ar": "سجّل الدخول في \u2068$1\u2069؛ ستعود إلى هنا تلقائيًا."
   },
   {
     "source": "/^last sync (\\d{1,2}:\\d{2}|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|—) · 1 receipt$/",

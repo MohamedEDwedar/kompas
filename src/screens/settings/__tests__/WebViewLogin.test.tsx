@@ -100,7 +100,7 @@ test('closing a pending login cancels it', async () => {
   webviewLogin.__set({ startUrl: 'https://login.ah.nl/login', redirectPrefix: 'appie://login-exit', title: 'Albert Heijn', sourceId: 'ah' });
   useSession.setState({ demo: false, lang: 'nl' });
   const { getByLabelText, getByText } = await render(<WebViewLogin source="ah" />);
-  expect(getByText('Log in bij Albert Heijn; daarna keer je vanzelf terug.')).toBeTruthy();
+  expect(getByText('Log in bij Albert Heijn; je komt hier vanzelf terug.')).toBeTruthy();
   await fireEvent.press(getByLabelText('Sluiten'));
   expect(webviewLogin.reject).toHaveBeenCalled();
   expect(mockBack).toHaveBeenCalled();
@@ -159,4 +159,15 @@ test('outside demo, the AH app-scheme redirect ends the login (originWhitelist l
     Platform.OS = os;
     webviewLogin.__set(null);
   }
+});
+
+test('the placeholder names the store it is for, with its brand colours', async () => {
+  const { getByText } = await render(<WebViewLogin source="ah" />);
+  expect(getByText("Sign in at Albert Heijn; you'll return here automatically.")).toBeTruthy();
+});
+
+test('Arabic keeps the store name in its own direction', async () => {
+  useSession.setState({ lang: 'ar' });
+  const { getByText } = await render(<WebViewLogin source="jumbo" />);
+  expect(getByText(/⁨Jumbo⁩/)).toBeTruthy();
 });

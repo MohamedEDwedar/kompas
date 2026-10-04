@@ -422,7 +422,7 @@ test.each([
   ['senderAdded bol.com (demo)', () => compose.senderAdded(6, 'ar'), 'أُضيف المرسل، قُرئت ٦ طلبات'],
   ['senderAdded Thuisbezorgd (demo)', () => compose.senderAdded(3, 'ar'), 'أُضيف المرسل، قُرئت ٣ طلبات'],
   ['senderAdded any count', () => compose.senderAdded(12, 'ar'), 'أُضيف المرسل، الطلبات المقروءة: ١٢'],
-  ['loginAt', () => compose.loginAt('Lidl Plus', 'ar'), 'سجّل الدخول لدى Lidl Plus؛ ستعود تلقائيًا بعدها.'],
+  ['loginAt', () => compose.loginAt('Lidl Plus', 'ar'), 'سجّل الدخول في ⁨Lidl Plus⁩؛ ستعود إلى هنا تلقائيًا.'],
   ['senderAdded one', () => compose.senderAdded(1, 'ar'), 'أُضيف المرسل، قُرئ طلب واحد'],
   // Task 11 (Insights: groceries tree, subcategory, product, movers, compare).
   ['rangeVsPrevious (demo)', () => compose.rangeVsPrevious('24 Aug', '23 Sep', 'ar'), '٢٤ أغسطس – ٢٣ سبتمبر مقابل الفترة السابقة'],
@@ -645,7 +645,7 @@ test.each([
   ['taskOn a date', () => compose.taskOn('14 Oct', 'nl'), 'op 14 okt'],
   ['taskDue', () => compose.taskDue('14 Oct', 'nl'), 'uiterlijk 14 okt'],
   ['isPayLater', () => compose.isPayLater('Klarna', 'nl'), 'Is Klarna een dienst voor achteraf betalen?'],
-  ['loginAt', () => compose.loginAt('Jumbo', 'nl'), 'Log in bij Jumbo; daarna keer je vanzelf terug.'],
+  ['loginAt', () => compose.loginAt('Jumbo', 'nl'), 'Log in bij Jumbo; je komt hier vanzelf terug.'],
   ['lastSyncReceipts 12', () => compose.lastSyncReceipts('13:58', 12, 'nl'), 'laatste sync 13:58 · 12 bonnen'],
   ['lastSyncReceipts 1', () => compose.lastSyncReceipts('5 Sep', 1, 'nl'), 'laatste sync 5 sep · 1 bon'],
   ['storeConnected', () => compose.storeConnected('Jumbo', 'nl'), 'Jumbo gekoppeld'],

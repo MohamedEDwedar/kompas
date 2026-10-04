@@ -8,14 +8,14 @@ import { Icon } from '@/components/Icon';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { STORE_BRANDS, STORE_LOGIN_URL } from '@/integrations/receipts/storeBrands';
+import { descriptorOf } from '@/integrations/receipts/registry';
 import { t, dirOf } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
-import { loginAt } from '@/i18n/compose';
+import { loginAt, storeConnected } from '@/i18n/compose';
 import { webviewLogin } from '@/state/webviewLogin';
 
 // prototype/parts/4-insights-settings.html:190-201 (Screen/WebViewLogin, `no-tabs`). Generic placeholder
-// chrome for the mimicked store login form — not brand-specific (storeBrands.ts holds the per-store
+// chrome for the mimicked store login form — not brand-specific (the source's descriptor holds the per-store
 // colours), so these greys live here with the drift-check marker instead.
 const BOX_BORDER = '#ccc'; // eslint-disable-line design
 const BOX_TEXT = '#888'; // eslint-disable-line design
@@ -28,10 +28,11 @@ export function WebViewLogin({ source }: { source: string }) {
   const showToast = useActionToast();
   const { color, space } = useTheme();
   const rtl = dirOf(lang) === 'rtl';
-  const store = STORE_BRANDS[source] ?? STORE_BRANDS.jumbo;
+  const d = descriptorOf(source) ?? descriptorOf('jumbo')!;
+  const store = { name: d.name, ...(d.brand ?? { color: color.brand, fg: color['on-brand'] }) };
 
   // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
-  // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on the jumbo.com cookies); the app redirect it would open ends the login instead. Demo and web show the
+  // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on its site's cookies); the app redirect it would open ends the login instead. Demo and web show the
   // prototype's placeholder frame.
   const useRealWebView = Platform.OS !== 'web' && !demo;
   const pending = webviewLogin.current();
@@ -68,7 +69,7 @@ export function WebViewLogin({ source }: { source: string }) {
         >
           <Icon name="x" color={color.brand} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
         </Press>
-        <Txt style="meta" textStyle={{ flex: 1 }}>{live ? loginAt(live.title, lang) : t('sign-in-at-jumbo-you-ll-return-here-automaticall', lang)}</Txt>
+        <Txt style="meta" textStyle={{ flex: 1 }}>{live ? loginAt(live.title, lang) : loginAt(d.name, lang)}</Txt>
       </View>
 
       {live ? (
@@ -88,7 +89,7 @@ export function WebViewLogin({ source }: { source: string }) {
           onNavigationStateChange={(nav) => { if (nav.url?.startsWith(live.redirectPrefix)) finish(nav.url); }}
         />
       ) : useRealWebView && !form ? (
-        <WebView source={{ uri: STORE_LOGIN_URL[source] ?? 'about:blank' }} style={{ flex: 1 }} />
+        <WebView source={{ uri: d.loginUrl ?? 'about:blank' }} style={{ flex: 1 }} />
       ) : (
         <View style={{ flex: 1, backgroundColor: color.sheet, paddingTop: 40 }}>
           <View style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }}>
@@ -117,7 +118,7 @@ export function WebViewLogin({ source }: { source: string }) {
               </>
             )}
             <Press
-              onPress={form ? submit : () => { router.back(); showToast(t('jumbo-connected', lang)); }}
+              onPress={form ? submit : () => { router.back(); showToast(storeConnected(d.name, lang)); }}
               style={{ backgroundColor: store.color, borderRadius: 4, padding: 12, alignItems: 'center' }}
             >
               <Txt weight="600" color={store.fg}>{t('sign-in', lang)}</Txt>
