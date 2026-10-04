@@ -22,16 +22,18 @@ export function FieldShell({ label, children }: { label: string; children: React
 }
 
 export function TextField({
-  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID,
+  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw,
 }: {
   label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
+  /** Pasted machine text (a key, a token): several lines kept as pasted, no autocorrect or capitals. */
+  raw?: boolean;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
   const { ring, inputStyle, focusProps } = useFocusRing();
   return (
     <FieldShell label={label}>
-      <View style={[{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
+      <View style={[{ ...(raw ? { minHeight: 48, maxHeight: 120, paddingVertical: 10 } : { height: 48 }), borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, justifyContent: 'center' }, ring]}>
         <TextInput
           testID={testID}
           value={value}
@@ -40,6 +42,7 @@ export function TextField({
           placeholderTextColor={color['ink-3']}
           autoFocus={autoFocus}
           keyboardType={keyboardType}
+          {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
           {...focusProps}
           accessibilityLabel={label}
           style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
