@@ -237,15 +237,6 @@ export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', ke
   };
 }
 
-export function discretionarySplit(i: AnalyticsInput, cycleIdx: number): Record<'boodschappen' | 'uiteten', { discretionaryCents: number; stapleCents: number }> {
-  const split = (cat: 'boodschappen' | 'uiteten') => {
-    const rows = rowsOf(i, 'subcategory', cat).filter((r) => r.cycleIdx === cycleIdx);
-    const d = rows.filter((r) => r.discretionary).reduce((a, r) => a + r.cents, 0);
-    return { discretionaryCents: d, stapleCents: rows.reduce((a, r) => a + r.cents, 0) - d };
-  };
-  return { boodschappen: split('boodschappen'), uiteten: split('uiteten') };
-}
-
 export function receiptCoverage(i: AnalyticsInput, cycleIdx: number, categoryKey: string): { coveredCents: number; totalCents: number; share: number } {
   const tx = i.transactions.filter((t) => t.cycleIdx === cycleIdx && t.categoryKey === categoryKey);
   const totalCents = tx.reduce((a, t) => a - t.amountCents, 0);

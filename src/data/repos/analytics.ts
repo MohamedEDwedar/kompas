@@ -186,11 +186,6 @@ export async function getBasket(db: Db, now: Date, demo: boolean): Promise<{ sta
 // The prototype's own basket is the 30 staples of its intro.
 const DEMO_STAPLES = 30;
 
-export async function getWithoutReceipt(db: Db, cycle: Cycle, demo: boolean, input?: AnalyticsInput): Promise<{ cents: number; pct: number }> {
-  if (demo) return analyticsFor(demo).withoutReceipt;
-  return withoutReceiptOf(input ?? await loadAnalyticsInput(db, cycle));
-}
-
 function withoutReceiptOf(i: AnalyticsInput): { cents: number; pct: number } {
   const g = spendTree(i).find((n) => n.key === 'boodschappen');
   const rest = g?.children?.find((c) => c.noReceipt);

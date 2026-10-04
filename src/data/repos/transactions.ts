@@ -142,9 +142,9 @@ export async function listTransactions(
 // ---- Performance A: the Transactions list, one page at a time -------------------------------------------------
 
 /** Rows per page: a screenful many times over, small enough that a page reads and maps in a few ms. */
-export const TX_PAGE = 150;
+const TX_PAGE = 150;
 /** The stretch of history one search page looks through (see listTransactionsPage). */
-export const SEARCH_WINDOW_DAYS = 365;
+const SEARCH_WINDOW_DAYS = 365;
 /** Keyset cursor: the last row of the previous page, in the list's own order (booking_date DESC, id DESC). */
 export interface TxCursor { date: string; id: number }
 /** `from`/`to`: inclusive ISO days (Transactions' Period chip); `categoryId`: the Category chip. */

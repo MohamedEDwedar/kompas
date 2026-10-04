@@ -33,10 +33,10 @@ export async function listAlerts(db: Db): Promise<AlertRow[]> {
 // ---- Performance A: the Inbox, a page at a time -------------------------------------------------------------------
 
 /** Read rows per page; the unread ones (at most INBOX_UNREAD_CAP) all come with the first page. */
-export const INBOX_PAGE = 50;
-export const INBOX_UNREAD_CAP = 100;
+const INBOX_PAGE = 50;
+const INBOX_UNREAD_CAP = 100;
 /** A read alert older than this leaves the Inbox listing (the row stays in the table: dedupe, history). */
-export const INBOX_READ_DAYS = 90;
+const INBOX_READ_DAYS = 90;
 export interface AlertCursor { at: string; id: number }
 export interface InboxPage { unread: AlertRow[]; read: AlertRow[]; next: AlertCursor | null }
 

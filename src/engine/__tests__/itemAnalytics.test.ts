@@ -1,5 +1,5 @@
 import raw from '../../../tests/fixtures/analytics/six-cycles.json';
-import { spendTree, ranked, compare, movers, patterns, discretionarySplit, receiptCoverage, trendOf, median, dataStart, totalsBy, type AnalyticsInput } from '../itemAnalytics';
+import { spendTree, ranked, compare, movers, patterns, receiptCoverage, trendOf, median, dataStart, totalsBy, type AnalyticsInput } from '../itemAnalytics';
 
 const fx = raw as AnalyticsInput;
 
@@ -68,9 +68,7 @@ test('patterns: unit price drift + 14 % over 6 cycles', () => {
   expect(p.typicalWeekday).not.toBeNull();
 });
 
-test('discretionary split and coverage', () => {
-  expect(discretionarySplit(fx, 6).boodschappen).toEqual({ discretionaryCents: 800, stapleCents: 41836 - 800 });
-  expect(discretionarySplit(fx, 6).uiteten).toEqual({ discretionaryCents: 0, stapleCents: 2450 });
+test('receipt coverage', () => {
   expect(receiptCoverage(fx, 6, 'boodschappen').share).toBeCloseTo(0.78, 2);
   expect(receiptCoverage(fx, 6, 'kleding')).toEqual({ coveredCents: 0, totalCents: 0, share: 0 });
 });

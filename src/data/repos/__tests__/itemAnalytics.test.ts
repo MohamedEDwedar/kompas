@@ -9,7 +9,7 @@ import { subcategoryByName, upsertProduct } from '../products';
 import { cycleFor } from '@/engine/cycle';
 import { spendTree } from '@/engine/itemAnalytics';
 import { products, receiptItems } from '../../schema';
-import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, getWithoutReceipt, loadAnalyticsInput } from '../analytics';
+import { getComparison, getGroceries, getGroceriesTree, getMovers, getProduct, getProducts, getSubcategoryExtras, loadAnalyticsInput } from '../analytics';
 
 const cycle = cycleFor(24, new Date('2026-10-10T12:00:00+02:00')); // 24 Sep – 23 Oct
 
@@ -58,7 +58,6 @@ test('the groceries tree: subcategories with share, delta and trend, then the sp
     { name: 'Fruit', cents: 604, pct: 26, delta: '+ € 4,25', trend: 'up', discretionary: false },
     { name: 'Zuivel & eieren', cents: 400, pct: 17, delta: 'new', trend: 'up', discretionary: false },
   ]);
-  expect(await getWithoutReceipt(db, cycle, false)).toEqual({ cents: 500, pct: 22 });
   // The groceries screen reads both from one load of the analytics input.
   expect(await getGroceries(db, cycle, false)).toEqual({ subcats: await getGroceriesTree(db, cycle, false), withoutReceipt: { cents: 500, pct: 22 } });
   expect(await getSubcategoryExtras(db, cycle, 'fruit', false)).toEqual({ visits: 2, medianCents: 179 });

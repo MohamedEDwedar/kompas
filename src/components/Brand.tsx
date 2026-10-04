@@ -14,7 +14,7 @@ import { color as palette } from '@theme';
 // not this mark). Shared here so BrandMini/BrandBar/Brand render one implementation instead of three
 // copies of the same five SVG nodes, at every size — the prototype's MARK is one template, not a
 // size-conditional one, so this draws the same five nodes regardless of `markSize`.
-export function DialMark({ markSize, on, northStroke }: { markSize: number; on: string; northStroke: string }) {
+function DialMark({ markSize, on, northStroke }: { markSize: number; on: string; northStroke: string }) {
   return (
     <Svg width={markSize} height={markSize} viewBox="0 0 24 24">
       <Circle cx={12} cy={12} r={8.2} fill="none" stroke={on} strokeWidth={1.5} />

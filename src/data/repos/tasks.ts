@@ -120,7 +120,7 @@ export async function listTasks(db: Db, status: 'open' | 'done'): Promise<TaskRo
 }
 
 // Performance A: the done items, a page at a time (newest first); five years of mail make hundreds of them.
-export const DONE_PAGE = 50;
+const DONE_PAGE = 50;
 export interface DoneCursor { at: string; id: number }
 export async function listDoneTasks(db: Db, cursor: DoneCursor | null, limit = DONE_PAGE): Promise<{ rows: TaskRow[]; next: DoneCursor | null }> {
   const after = cursor ? sql`(coalesce(${tasks.doneAt}, ''), ${tasks.id}) < (${cursor.at}, ${cursor.id})` : undefined;
