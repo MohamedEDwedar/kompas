@@ -7,6 +7,7 @@ import { occurrenceFrom } from '@/engine/occurrence';
 import { addDays, amsterdamWindow } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { listSalaryDates, loadCycleInputs } from './engineInputs';
+import { atomic } from '../atomic';
 import { listBudgetsWithSpend } from './budgets';
 import { listCandidates } from './candidates';
 import { getSetting, setSetting } from './settings';
@@ -53,10 +54,13 @@ export async function reviewInputFor(db: Db, now: Date): Promise<ReviewInput> {
 /** "Klaar": this ISO week is done (Today's card and the reminder stop), and the note joins the cycle's notes. */
 export async function markReviewCompleted(db: Db, now: Date, note: string | null): Promise<void> {
   const today = amsterdamDay(now);
-  await setSetting(db, 'review.completedWeek', isoWeek(today));
-  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.kind, 'weekly_review'), isNull(alerts.acknowledgedAt)));
   const text = note?.trim();
-  if (!text) return;
-  const [cycle] = await db.select({ id: cycles.id, note: cycles.note }).from(cycles).where(and(lte(cycles.startDate, today), gte(cycles.endDate, today))).limit(1);
-  if (cycle) await db.update(cycles).set({ note: cycle.note ? `${cycle.note}\n${text}` : text }).where(eq(cycles.id, cycle.id));
+  // One transaction: a failed note leaves the week open and the reminder alive, so the owner can try again.
+  await atomic(db, async () => {
+    await setSetting(db, 'review.completedWeek', isoWeek(today));
+    await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.kind, 'weekly_review'), isNull(alerts.acknowledgedAt)));
+    if (!text) return;
+    const [cycle] = await db.select({ id: cycles.id, note: cycles.note }).from(cycles).where(and(lte(cycles.startDate, today), gte(cycles.endDate, today))).limit(1);
+    if (cycle) await db.update(cycles).set({ note: cycle.note ? `${cycle.note}\n${text}` : text }).where(eq(cycles.id, cycle.id));
+  });
 }

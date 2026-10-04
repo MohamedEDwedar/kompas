@@ -48,3 +48,11 @@ test('the composed copy reads in English and Arabic', () => {
     [null, 'ينتهي ١ مارس، مهلة إلغاء ٧ أيام'],
   ]);
 });
+
+test('Q9: a contract whose end date has passed reads as ended in all three languages, with no chip', () => {
+  const old = [row({ id: 7, kind: 'telefoon', provider: 'Odido', amountCents: 2700, endDate: '2026-08-15' })];
+  const line = (lang: 'en' | 'nl' | 'ar') => buildContracts({ now: NOW, lang, demo: false, contracts: old, alerts: [] }).contracts[0];
+  expect(line('en')).toMatchObject({ endingChip: null, meta: '€27 per month · ended 15 Aug' });
+  expect(line('nl').meta).toBe('€ 27 per maand · liep af 15 aug');
+  expect(line('ar').meta).toContain('انتهى');
+});

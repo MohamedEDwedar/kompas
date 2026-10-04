@@ -4,7 +4,7 @@ import { listContracts, listContractSuggestions, type ContractRow, type Contract
 import { listAlertsOfKinds } from '@/data/repos/alerts';
 import { t, trStored } from '@/i18n';
 import { labelIdOf } from '@/i18n/keyIds';
-import { addContractFor, contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonth, perMonthNote } from '@/i18n/compose';
+import { addContractFor, contractEnded, contractEndsNotice, contractMonthly, contractNotice, contractsSummary, contractSwitch, endsOn, perMonth, perMonthNote } from '@/i18n/compose';
 import { contractStatus, healthInsuranceEnd, switchWindow } from '@/engine/contracts';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -114,6 +114,7 @@ function realContract(c: ContractRow, i: ContractsInput): ContractModel {
   const window = switchWindow(c.kind, i.now);
   const meta = window && !c.endDate ? contractSwitch(amount, day(window.from), day(window.to), i.lang)
     : !endDate ? contractMonthly(amount, i.lang)
+    : status === 'ended' ? contractEnded(amount, day(endDate), i.lang)
     : status === 'expiring' && c.noticeDays > 0 ? contractNotice(amount, c.noticeDays, i.lang)
     : contractEndsNotice(amount, day(endDate), c.noticeDays, i.lang);
   return {

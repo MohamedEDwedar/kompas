@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T15:43:51.504Z",
+  "generated": "2026-10-04T15:57:47.376Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1635,
@@ -10197,6 +10197,21 @@
       "source": "/^You sign in at (.+)\\. Kompas only sees your current account, (\\d+) days\\.$/",
       "nl": "Je logt in bij $1. Kompas ziet alleen je betaalrekening, $2 dagen.",
       "ar": "تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا."
+    },
+    {
+      "source": "/^(€ [\\d.,]+) per month · ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 per maand · liep af $2",
+      "ar": "$1 شهريًا · انتهى $2"
+    },
+    {
+      "source": "/^(.+) ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "$1 liep af $2",
+      "ar": "$1 انتهى $2"
+    },
+    {
+      "source": "/^ended (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "liep af $1",
+      "ar": "انتهى $1"
     }
   ],
   "brands": [

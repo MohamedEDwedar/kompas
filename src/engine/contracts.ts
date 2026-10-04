@@ -22,9 +22,11 @@ export function switchWindow(kind: ContractKind | string, now: Date): { from: st
   return kind === 'zorg' ? { from: `${amsterdamYearMonth(now)[0]}-11-12`, to: healthInsuranceEnd(now) } : null;
 }
 
-/** monthly: no end date; expiring: from 60 days before the notice deadline; deadline_passed after it. */
-export function contractStatus(c: { endDate: string | null; noticeDays: number }, now: Date): 'monthly' | 'ok' | 'expiring' | 'deadline_passed' {
+/** monthly: no end date; expiring: from 60 days before the notice deadline; deadline_passed after it; ended once the end date itself is behind us. */
+export function contractStatus(c: { endDate: string | null; noticeDays: number }, now: Date): 'monthly' | 'ok' | 'expiring' | 'deadline_passed' | 'ended' {
   if (!c.endDate) return 'monthly';
+  if (c.endDate < localIso(now)) return 'ended'; // the end date itself is behind us
+  if (c.endDate < localIso(now)) return 'ended';
   const left = daysBetween(localIso(now), noticeDeadline(c.endDate, c.noticeDays));
   return left < 0 ? 'deadline_passed' : left <= 60 ? 'expiring' : 'ok';
 }

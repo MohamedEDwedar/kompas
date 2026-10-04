@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories, commitments, cycles, transactions } from '@/data/schema';
@@ -52,4 +52,15 @@ test('"Klaar" also closes this week\'s weekly_review reminder, so its notificati
   await db.insert(alerts).values({ kind: 'weekly_review', severity: 'info', dedupeKey: 'weekly_review:2026-09-13', payloadJson: '{}', createdAt: SUNDAY.toISOString(), scheduledFor: '2026-09-13T18:00:00' });
   await markReviewCompleted(db, SUNDAY, null);
   expect((await db.select().from(alerts))[0].acknowledgedAt).not.toBeNull();
+});
+
+// Q10: the three writes land together or not at all, so a failed note leaves the week open to try again.
+test('"Klaar" writes nothing when the note cannot be saved', async () => {
+  const db = await setup();
+  await db.insert(cycles).values({ startDate: '2026-08-24', endDate: '2026-09-23', expectedIncomeCents: 0 });
+  await db.insert(alerts).values({ kind: 'weekly_review', severity: 'info', dedupeKey: 'weekly_review:2026-09-13', payloadJson: '{}', createdAt: SUNDAY.toISOString(), scheduledFor: '2026-09-13T18:00:00' });
+  await db.run(sql`create trigger no_note before update on cycles begin select raise(abort, 'disk full'); end`);
+  await expect(markReviewCompleted(db, SUNDAY, 'Fiets gerepareerd')).rejects.toThrow();
+  expect(await getSetting(db, 'review.completedWeek')).toBeNull();
+  expect((await db.select().from(alerts))[0].acknowledgedAt).toBeNull();
 });
