@@ -35,6 +35,7 @@ export function priceFor(q: Quote, qty: number, shoppingDay: string): PricedItem
     }
     case 'nth_half': {
       const pairs = Math.floor(qty / 2);
+      // every second unit at half price; the discount rounds down in cents, so an odd price charges the extra cent (199 x2 = 199 + 100)
       if (pairs > 0) out = full - pairs * Math.floor(unit / 2);
       break;
     }
@@ -45,5 +46,7 @@ export function priceFor(q: Quote, qty: number, shoppingDay: string): PricedItem
     }
     default: return { cents: full, offerApplied: false, offerIgnored: 'unknown' };
   }
-  return out === null ? { cents: full, offerApplied: false, offerIgnored: 'qty' } : { cents: out, offerApplied: true };
+  if (out === null) return { cents: full, offerApplied: false, offerIgnored: 'qty' };
+  // an offer never makes the item dearer (a mis-parsed or odd text): then it simply is not applied
+  return out < full ? { cents: out, offerApplied: true } : { cents: full, offerApplied: false };
 }

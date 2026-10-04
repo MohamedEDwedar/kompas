@@ -34,3 +34,8 @@ test('a weighted item is priced by weight, and an unparsable offer is shown but 
   expect(u.text).toBe('Extra voordelig!');
   expect(priceFor(q(200, u), 1, '2026-10-03')).toEqual({ cents: 200, offerApplied: false, offerIgnored: 'unknown' });
 });
+test('an offer never makes the item dearer; nth_half on an odd price charges the extra cent', () => {
+  expect(priceFor(q(200, parseOffer('2 voor € 5,00', null, null)), 2, '2026-10-03')).toEqual({ cents: 400, offerApplied: false });
+  expect(priceFor(q(250, parseOffer('nu € 3,00', null, null)), 1, '2026-10-03')).toEqual({ cents: 250, offerApplied: false });
+  expect(priceFor(q(199, parseOffer('2e halve prijs', null, null)), 2, '2026-10-03').cents).toBe(299); // 199 + (199 - floor(199 / 2))
+});
