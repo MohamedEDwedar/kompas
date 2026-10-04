@@ -1,6 +1,5 @@
-import { ScreenStub } from '@/components/ScreenStub';
+import { SharingSplit } from '@/screens/settings/SharingSplit';
 
-// Planned (routes.json): the Sharing screens land with the sharing branch, which replaces this stub.
 export default function Screen() {
-  return <ScreenStub id="sharing-split" />;
+  return <SharingSplit />;
 }

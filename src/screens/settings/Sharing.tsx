@@ -22,10 +22,14 @@ import { useOverlay } from '@/state/overlay';
 import { useQueryClient } from '@tanstack/react-query';
 import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
+import { useBalance } from '@/hooks/useSharingSplit';
+import { formatCents } from '@/lib/money';
+import type { BalanceView } from '@/sharing/settle';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
 import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, syncedChanges, youLeft } from '@/i18n/compose';
 import { useNearby } from '@/hooks/useNearby';
-import { t, tr } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
+import type { Lang } from '@/state/session';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SettingsSharing, -Empty and -Error. A real household lists the
 // enabled carriers (the share file in S1); the prototype's own rows (the file and the same Wi-Fi), its problem banners
@@ -57,6 +61,14 @@ function SharingScreen({ model }: { model: SharingModel }) {
   );
 }
 
+/** The row's value: who owes what ("Sara owes you € 86,40", "You owe Sara € 86,40"), nothing when square or with more than one other member. */
+function balanceValue(v: BalanceView | null | undefined, lang: Lang): string | undefined {
+  const r = v && !v.netted ? v.rows.find((x) => x.cents !== 0) : undefined;
+  if (!r) return undefined;
+  const amount = formatCents(Math.abs(r.cents), { lang });
+  return r.cents > 0 ? `${trStored(r.name, lang)} ${t('owes-you', lang)} ${amount}` : `${t('you-owe', lang)} ${trStored(r.name, lang)} ${amount}`;
+}
+
 function NoHousehold() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -86,6 +98,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
   const { leave, syncNow } = useSharing();
   const nearby = useNearby();
+  const { data: balance } = useBalance();
   const others = model.members.filter((m) => !m.isMe);
   const only = others.length === 1 ? others[0] : null;
   const carrierProblem = demo ? null : model.problems.carrier;
@@ -220,14 +233,10 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         </Txt>
       )}
 
-      {demo && (
-        <>
-          <SectionHeader title={t('shared-costs', lang)} />
-          <List card>
-            <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor('sparen') }} value={`Sara ${t('owes-you', lang)} ${tr('€ 86,40', lang)}`} chevron onPress={() => showToast(t('not-available-yet', lang))} />
-          </List>
-        </>
-      )}
+      <SectionHeader title={t('shared-costs', lang)} />
+      <List card>
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor('sparen') }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/settings/sharing/split')} />
+      </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('kompas-has-no-server-changes-travel-between-your-2', lang)}</Txt>

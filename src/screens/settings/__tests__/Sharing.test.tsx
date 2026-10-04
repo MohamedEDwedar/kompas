@@ -83,7 +83,8 @@ test('a household: its card, the members with last seen, the switches (default o
   expect(r.getByText('Share file')).toBeTruthy();
   expect(r.getByText('last file today 10:14')).toBeTruthy();
   expect(r.queryByText('Same Wi-Fi')).toBeNull(); // only the enabled carriers outside the demo
-  expect(r.queryByText('Shared costs')).toBeNull();
+  expect(r.getByText('Split and settle up')).toBeTruthy(); // a real household has the row; with nothing owed it has no value
+  expect(r.queryByText(/owes you/)).toBeNull();
   await fireEvent.press(r.getByText('Sara'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { memberId: 'sara', name: 'Sara', me: false, seen: '2 min ago' } });
   await fireEvent.press(r.getByText('Add a member'));

@@ -92,3 +92,10 @@ test('until: a day on or after since is stored; a bad day, or one before since, 
   expect((await rows(db))[0].until).toBe('2026-11-06');
   expect(localId).toBeGreaterThan(0);
 });
+
+test('a purchase split may carry the purchase day; a bad day is rejected', async () => {
+  const db = await db2();
+  await splitAdapter.apply(db, 's3', { ...lidl, since: '2026-09-12' }, ctx);
+  expect((await rows(db))[0]).toMatchObject({ kind: 'purchase', since: '2026-09-12', cadence: null });
+  await expect(splitAdapter.apply(db, 's4', { ...lidl, since: '12 Sep' }, ctx)).rejects.toThrow();
+});

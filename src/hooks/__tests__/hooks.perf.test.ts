@@ -94,12 +94,13 @@ import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
 import { useSharing } from '@/hooks/useSharing';
+import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/sharing/repo';
 import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit };
 
 jest.setTimeout(300_000);
 
@@ -338,6 +339,27 @@ test('useSharing (a household of two, changes waiting)', async () => {
     expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
   } finally {
     await clearHousehold(seed.db);
+  }
+});
+
+// Sharing S2 Task 4: who owes whom is computed on read from every split and settle-up: one statement per table (six at most), whatever the history.
+test('useSharingSplit (a household of two, five years of a shared rent, purchases, a settle-up and a bank credit to propose)', async () => {
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    await setSplit(seed.db, { kind: 'commitment', attachedId: 1, label: 'Rent', amountCents: 120000, payerId: 'me', mode: 'equal', since: '2021-10-01', cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' }, NOW);
+    for (let i = 0; i < 40; i++) await setSplit(seed.db, { kind: 'purchase', attachedId: 1000 + i, label: `Shop ${i}`, amountCents: 1000 + i, payerId: i % 2 ? 'me' : 'sa', mode: 'equal', shares: { me: 500, sa: 500 + i }, purchaseShareId: `${i}`.padStart(32, '0'), since: '2026-09-01' }, NOW);
+    useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+    const qs = (await queriesOf(() => H.useSharingSplit())).filter((q) => !q.infinite);
+    expect(qs.length).toBeGreaterThan(0);
+    const t = await within(BUDGET.screenMs, () => timeFn('useSharingSplit', () => qs[0].queryFn!(ctx(qs[0], undefined))));
+    record('useSharingSplit', 'en', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
+    expect(t.stmts).toBeLessThanOrEqual(10);
+    expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
+  } finally {
+    await clearHousehold(seed.db);
+    raw.prepare('delete from share_splits').run();
   }
 });
 

@@ -18,7 +18,8 @@ export interface SplitLine {
 /** removedAt: when the member left the household (an ISO instant); a split they pay ends that day. */
 export interface SplitMember { id: string; splitIncomeCents: number | null; removedAt?: string | null }
 export interface Settle { fromId: string; toId: string; amountCents: number; day: string }
-export interface Labelled { shareId: string; commitmentId: number; yourShareCents: number; fullCents: number; fellBack: boolean; shares: Record<string, number> }
+/** due: the occurrence's day inside the cycle (null with no cycle). */
+export interface Labelled { shareId: string; commitmentId: number; yourShareCents: number; fullCents: number; fellBack: boolean; shares: Record<string, number>; due: string | null }
 
 /** What settled from `me` to each payer inside the cycle (a settle's day is its own, so a cycle counts the ones dated in it). */
 export function settledToPayer(settles: readonly Settle[], me: string, cycle: Pick<Cycle, 'start' | 'end'>): Record<string, number> {
@@ -82,7 +83,7 @@ export function applyShares(
     const ids = (left ? members : active).map((m) => m.id);
     try { r = shareOf(line.amountCents, { mode: line.mode, percents: line.percents }, ids, incomes, line.payerId); } catch { log.warn('share: split skipped', { reason: 'invalid split' }); continue; }
     const mine = r.shares.get(me) ?? 0;
-    labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares) });
+    labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares), due: due || null });
     if (source) out.set(source.id, { ...source, amountCents: mine });
     else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', payerId: line.payerId });
   }

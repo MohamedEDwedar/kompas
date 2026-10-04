@@ -5418,6 +5418,12 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Application (\S+)… · key saved$/, 'Applicatie ⁨$1⁩… · sleutel opgeslagen'],
   [/^Synced (\d+) changes$/, 'Gesynchroniseerd: $1 wijzigingen'],
   [/^Synced 1 change$/, 'Gesynchroniseerd: 1 wijziging'],
+  [/^Paid by (.+)$/, 'Betaald door $1'],
+  [/^Transfer to (.+)$/, 'Overboeking naar $1'],
+  [/^Transfer from (.+)$/, 'Overboeking van $1'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · 1 shared purchase$/, 'sinds $1 · 1 gedeelde aankoop'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\d+) shared purchases$/, 'sinds $1 · $2 gedeelde aankopen'],
+  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6135,6 +6141,12 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Application (\S+)… · key saved$/, 'التطبيق ⁨$1⁩… · المفتاح محفوظ'],
   [/^Synced (\d+) changes$/, 'تمت مزامنة $1 تغييرًا'],
   [/^Synced 1 change$/, 'تمت مزامنة تغيير واحد'],
+  [/^Paid by (.+)$/, 'دفعها $1'],
+  [/^Transfer to (.+)$/, 'تحويل إلى $1'],
+  [/^Transfer from (.+)$/, 'تحويل من $1'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · 1 shared purchase$/, 'منذ $1 · مشترى مشترك واحد'],
+  [/^since (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\d+) shared purchases$/, 'منذ $1 · $2 مشتريات مشتركة'],
+  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

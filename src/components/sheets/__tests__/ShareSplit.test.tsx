@@ -10,7 +10,7 @@ import { createHousehold } from '@/sharing/household';
 import { newMemberKeyPair } from '@/sharing/crypto';
 import { addMember } from '@/sharing/repo';
 import { Sheet } from '../../Sheet';
-import { ShareSplit, ShareSplitCustom, type SplitCost } from '../ShareSplit';
+import { ShareSplit, ShareSplitCustom, ShareSplitPurchase, type SplitCost, type SplitPurchase } from '../ShareSplit';
 
 // Sheet/ShareSplit: Task 3 opens it from a fixed cost's "Mark as shared" / "Change the split".
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
@@ -103,4 +103,29 @@ test('the Custom frame: a percent field per member, the running total, no previe
   expect(r.getByText('100 %')).toBeTruthy();
   expect(r.queryByText('The percentages must add up to 100 %.')).toBeNull();
   expect(r.getByText('€32.97')).toBeTruthy(); // 60 % of 54,95
+});
+
+const PURCHASE: SplitPurchase = { attachedId: 9, label: 'Albert Heijn', amountCents: 6743, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) };
+
+test('purchase: Save freezes the split into shares that add up to the amount (setSplit kind purchase)', async () => {
+  const r = await renderSheet(<ShareSplit purchase={PURCHASE} />);
+  expect(r.getByText('Albert Heijn')).toBeTruthy();
+  expect(r.getByText(/paid by you/)).toBeTruthy();
+  expect(r.getByText(/What .*Sara.* owes you appears under Shared costs\./)).toBeTruthy();
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  const [row] = await mockDb.select().from(shareSplits);
+  expect(row).toMatchObject({ kind: 'purchase', attachedId: 9, amountCents: 6743, since: '2026-09-12', purchaseShareId: 'd'.repeat(32), cadence: null });
+  const shares = Object.values(JSON.parse(row.sharesJson!) as Record<string, number>);
+  expect(shares.reduce((a, b) => a + b, 0)).toBe(6743);
+  expect(shares.slice().sort()).toEqual([3371, 3372]); // the odd cent goes to the payer
+});
+
+test('purchase: the demo frame is Albert Heijn, 50 / 50, and Save only toasts', async () => {
+  useSession.setState({ demo: true });
+  const r = await renderSheet(<ShareSplitPurchase />);
+  expect(r.getByText('Albert Heijn')).toBeTruthy();
+  expect(r.getAllByText('€33.71')).toHaveLength(2);
+  await fireEvent.press(r.getByText('Save'));
+  expect(await mockDb.select().from(shareSplits)).toHaveLength(0);
 });

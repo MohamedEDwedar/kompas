@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T12:29:50.914Z",
+  "generated": "2026-10-04T12:43:20.957Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1651,
@@ -10282,6 +10282,36 @@
       "source": "/^Synced 1 change$/",
       "nl": "Gesynchroniseerd: 1 wijziging",
       "ar": "تمت مزامنة تغيير واحد"
+    },
+    {
+      "source": "/^Paid by (.+)$/",
+      "nl": "Betaald door $1",
+      "ar": "دفعها $1"
+    },
+    {
+      "source": "/^Transfer to (.+)$/",
+      "nl": "Overboeking naar $1",
+      "ar": "تحويل إلى $1"
+    },
+    {
+      "source": "/^Transfer from (.+)$/",
+      "nl": "Overboeking van $1",
+      "ar": "تحويل من $1"
+    },
+    {
+      "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · 1 shared purchase$/",
+      "nl": "sinds $1 · 1 gedeelde aankoop",
+      "ar": "منذ $1 · مشترى مشترك واحد"
+    },
+    {
+      "source": "/^since (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) · (\\d+) shared purchases$/",
+      "nl": "sinds $1 · $2 gedeelde aankopen",
+      "ar": "منذ $1 · $2 مشتريات مشتركة"
+    },
+    {
+      "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
+      "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
+      "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
     }
   ],
   "brands": [

@@ -13,7 +13,8 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useSaveSplit, useShareSplitSetup } from '@/hooks/useShareSplit';
 import { useClock } from '@/lib/clock';
-import { amsterdamDay } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
+import { splitFixedNote } from '@/i18n/compose';
 import { shareOf, validateSplit, type SplitMode } from '@/engine/split';
 import { log } from '@/lib/log';
 import { localizeText, t, trStored } from '@/i18n';
@@ -26,12 +27,20 @@ export interface SplitCost {
   /** The split already saved, when this edits one. */
   current?: { mode: SplitMode; percents?: Record<string, number>; since: string };
 }
+/** A purchase you paid (Screen/TransactionDetail's "Split with the household"): its split is frozen into shares when saved. */
+export interface SplitPurchase {
+  attachedId: number; label: string; amountCents: number; day: string; purchaseShareId: string;
+  current?: { mode: SplitMode; percents?: Record<string, number> };
+}
+const DEMO_PURCHASE: SplitPurchase = { attachedId: 0, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: '0'.repeat(32) };
 const MODES: SplitMode[] = ['equal', 'income', 'custom'];
 
 /** The Custom frame: the prototype's Internet & TV with 60 and 30 typed, which makes 90 and keeps Save off. */
 export const ShareSplitCustom = () => <ShareSplit custom />;
+/** The purchase frame: Albert Heijn, 12 Sep, paid by you € 67,42, 50 / 50. */
+export const ShareSplitPurchase = ({ purchase }: { purchase?: SplitPurchase }) => <ShareSplit purchase={purchase ?? DEMO_PURCHASE} />;
 
-export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolean } = {}) {
+export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custom?: boolean; purchase?: SplitPurchase } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, radius } = useTheme();
@@ -39,14 +48,15 @@ export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolea
   const { closeSheet, showToast } = useOverlay();
   const setup = useShareSplitSetup().data;
   const save = useSaveSplit();
-  const bare = !cost; // the demo's frame: Internet & TV at 54,95 by income
-  const label = cost?.label ?? 'Internet & TV';
-  const amountCents = cost?.amountCents ?? 5495;
-  const [mode, setMode] = useState<SplitMode>(cost?.current?.mode ?? (custom ? 'custom' : bare ? 'income' : 'equal'));
+  const bare = !cost && !purchase; // the demo's frame: Internet & TV at 54,95 by income
+  const label = purchase?.label ?? cost?.label ?? 'Internet & TV';
+  const amountCents = purchase?.amountCents ?? cost?.amountCents ?? 5495;
+  const current = purchase?.current ?? cost?.current;
+  const [mode, setMode] = useState<SplitMode>(current?.mode ?? (custom ? 'custom' : bare ? 'income' : 'equal'));
   const me = setup?.me ?? '';
   const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? null;
   const [income, setIncome] = useState<number | null | undefined>(undefined); // undefined: not touched
-  const [pct, setPct] = useState<Record<string, string>>(() => custom ? { me: '60', sara: '30' } : Object.fromEntries(Object.entries(cost?.current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
+  const [pct, setPct] = useState<Record<string, string>>(() => custom ? { me: '60', sara: '30' } : Object.fromEntries(Object.entries(current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
   const members = setup?.members ?? [];
   const ids = members.map((m) => m.id);
   const percents = Object.fromEntries(ids.map((id) => [id, Number((pct[id] ?? '').replace(',', '.')) || 0]));
@@ -63,12 +73,15 @@ export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolea
   }, [setup, mode, income, pct, valid, amountCents]);
 
   async function onSave() {
-    if (demo || !cost || !setup) { closeSheet(); return showToast(t('saved', lang)); }
+    if (demo || (!cost && !purchase) || !setup) { closeSheet(); return showToast(t('saved', lang)); }
     try {
       await save.mutateAsync({
-        input: {
-          kind: 'commitment', attachedId: cost.attachedId, label: cost.label, amountCents: cost.amountCents, payerId: me, mode, percents: mode === 'custom' ? percents : null,
-          since: cost.current?.since ?? amsterdamDay(now), cadence: cost.cadence, dueDay: cost.dueDay, dueMonth: cost.dueMonth, categoryKey: cost.categoryKey,
+        input: purchase ? {
+          kind: 'purchase', attachedId: purchase.attachedId, label: purchase.label, amountCents: purchase.amountCents, payerId: me, mode, percents: mode === 'custom' ? percents : null,
+          shares: Object.fromEntries(preview!.shares), purchaseShareId: purchase.purchaseShareId, since: purchase.day,
+        } : {
+          kind: 'commitment', attachedId: cost!.attachedId, label: cost!.label, amountCents: cost!.amountCents, payerId: me, mode, percents: mode === 'custom' ? percents : null,
+          since: cost!.current?.since ?? amsterdamDay(now), cadence: cost!.cadence, dueDay: cost!.dueDay, dueMonth: cost!.dueMonth, categoryKey: cost!.categoryKey,
         },
         income: mode === 'income' ? income ?? undefined : undefined,
       });
@@ -79,14 +92,14 @@ export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolea
       showToast(t('couldn-t-save-try-again', lang));
     }
   }
-  useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || (!demo && !cost)} onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || (!demo && !cost && !purchase)} onPress={() => { void onSave(); }} />);
 
   const others = members.filter((m) => m.id !== me);
   return (
     <>
       <Txt style="title">{trStored(label, lang)}</Txt>
-      <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}>
-        <Txt style="meta" color={color['ink-2']}>{t(cost?.cadence ?? 'monthly', lang)}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+        <Txt style="meta" color={color['ink-2']}>{purchase ? `${formatDay(purchase.day, lang)} · ${t('paid-by-you', lang)}` : t(cost?.cadence ?? 'monthly', lang)}</Txt>
         <MoneyText cents={amountCents} size="meta" color={color['ink-2']} />
       </View>
       <View style={{ marginTop: 16 }}>
@@ -117,7 +130,8 @@ export function ShareSplit({ cost, custom }: { cost?: SplitCost; custom?: boolea
           <LtrText style="meta" color={color['ink-2']}>{preview.ratio}</LtrText>
         </View>
       )}
-      {mode === 'income' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('by-income-uses-the-income-each-of-you-chose-to-s', lang)}</Txt>}
+      {purchase && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{splitFixedNote(others.map((m) => trStored(m.name, lang)).join(', ') || 'Sara', lang)}</Txt>}
+      {!purchase && mode === 'income' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('by-income-uses-the-income-each-of-you-chose-to-s', lang)}</Txt>}
     </>
   );
 }

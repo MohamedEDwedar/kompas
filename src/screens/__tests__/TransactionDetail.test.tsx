@@ -23,13 +23,15 @@ jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUse
 const mockSettle = jest.fn(async (_id: number) => undefined);
 const mockDismissPurchase = jest.fn(async (_id: number) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({ useSettlePurchase: () => ({ mutateAsync: mockSettle }), useDismissPurchase: () => ({ mutateAsync: mockDismissPurchase }) }));
+let mockTxSplit: unknown = null;
+jest.mock('@/hooks/useSharingSplit', () => ({ useTxSplit: () => ({ data: mockTxSplit }) }));
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same reasoning
 // as src/components/sheets/__tests__/sheets.test.tsx).
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => { jest.useFakeTimers(); mockTxSplit = null; });
 afterEach(() => jest.useRealTimers());
 
 function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
@@ -173,4 +175,21 @@ test('Winkels: a payee that is not a store is plain text', async () => {
   fireEvent.press(r.getByText('J. Jansen'));
   expect(mockPush).not.toHaveBeenCalled();
   expect(r.queryByRole('link')).toBeNull();
+});
+
+test('household on, not split yet: one entry opens the purchase split sheet with the purchase', async () => {
+  mockTxSplit = { purchase: { attachedId: 5, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) }, split: null };
+  const r = await renderScreen(base());
+  await fireEvent.press(r.getByText('Split with the household'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-split-purchase', props: { purchase: { attachedId: 5 } } });
+});
+
+test('split: the card shows the ratio, your share and what the other member owes', async () => {
+  mockTxSplit = { purchase: { attachedId: 5, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) }, split: { ratio: '50 / 50', yourShareCents: 3371, owes: [{ name: 'Sara', cents: 3371 }] } };
+  const r = await renderScreen(base());
+  expect(r.getByTestId('screen-tx-detail-split')).toBeTruthy();
+  expect(r.getByText('50 / 50')).toBeTruthy();
+  expect(r.getByText('Your share')).toBeTruthy();
+  expect(r.getByText('Sara owes you')).toBeTruthy();
+  expect(r.queryByText('Split with the household')).toBeTruthy(); // the card's own title, not an entry button
 });

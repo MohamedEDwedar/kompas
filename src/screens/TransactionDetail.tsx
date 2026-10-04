@@ -22,6 +22,8 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useTransaction } from '@/hooks/useTransaction';
+import { useTxSplit } from '@/hooks/useSharingSplit';
+import { KvRow } from '@/components/KvRow';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
@@ -52,6 +54,7 @@ export function TransactionDetail({ id }: { id: string }) {
   const dismissMut = useDismissPurchase();
   const { data: tx } = useTransaction(id);
   useClearReview(tx);
+  const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.pending && !tx.commitmentLabel);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
   // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.
@@ -75,7 +78,7 @@ export function TransactionDetail({ id }: { id: string }) {
   const isCommitment = !!tx.commitmentLabel;
 
   return (
-    <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-${isPending ? 'tx-detail-pending' : isCommitment ? 'tx-detail-commit' : txSplit?.split ? 'tx-detail-split' : txSplit && demo ? 'tx-detail-household' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
@@ -153,6 +156,15 @@ export function TransactionDetail({ id }: { id: string }) {
           </>
         )}
 
+        {/* prototype/parts/7b-extra-js.html Screen/TransactionDetail-Split: the split and what each member owes. */}
+        {txSplit?.split && (
+          <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
+            <KvRow k={t('split-with-the-household', lang)} v={<View style={{ direction: 'ltr' }}><Chip label={txSplit.split.ratio} sm /></View>} />
+            <KvRow k={t('your-share', lang)} v={<MoneyText cents={txSplit.split.yourShareCents} size="m" />} />
+            {txSplit.split.owes.map((o) => <KvRow key={o.name} k={`${trStored(o.name, lang)} ${t('owes-you', lang)}`} v={<MoneyText cents={o.cents} size="m" />} />)}
+          </Card>
+        )}
+
         {/* prototype/parts/4b-extra-screens.html:102 (commitment) and :128 (pending) both have a
             Categorie section — only the plain variant is missing one from the code below; the
             pending variant's own tx.categoryKey is already the merchant-rule-suggested category
@@ -216,6 +228,7 @@ export function TransactionDetail({ id }: { id: string }) {
           // (prototype/parts/4b-extra-screens.html:92-108) ends right after the bank description — a
           // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".
           <View style={{ marginTop: 32, gap: 4 }}>
+            {txSplit && !txSplit.split && <Button label={t('split-with-the-household', lang)} variant="text" padding={0} onPress={() => openSheet('share-split-purchase', demo ? undefined : { purchase: txSplit.purchase })} />}
             <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
             <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => showToast(t('candidate-created-confirm-in-plan', lang))} />
           </View>

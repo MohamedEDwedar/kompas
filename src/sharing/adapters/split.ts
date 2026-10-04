@@ -59,7 +59,9 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     if (!isMap(shares)) return bad('shares');
     const parts = Object.entries(shares);
     if (!parts.length || parts.some(([id, c]) => !ids.includes(id) || !inRange(c, 0, MAX_AMOUNT)) || parts.reduce((a, [, c]) => a + (c as number), 0) !== m.amountCents) bad('shares');
-    Object.assign(out, { shares, purchaseShareId: m.purchaseShareId });
+    // The day of the purchase (optional, shown on the balance screen); nothing else reads it.
+    if (!nullOr(m.since, (x) => typeof x === 'string' && DAY.test(x))) bad('since');
+    Object.assign(out, { shares, purchaseShareId: m.purchaseShareId, since: m.since ?? null });
   }
   return out;
 }

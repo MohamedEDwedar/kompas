@@ -22,11 +22,13 @@ export function FieldShell({ label, children }: { label: string; children: React
 }
 
 export function TextField({
-  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw,
+  label, value, onChangeText, placeholder, autoFocus, keyboardType, testID, raw, ltr,
 }: {
   label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; autoFocus?: boolean; keyboardType?: KeyboardTypeOptions; testID?: string;
   /** Pasted machine text (a key, a token): several lines kept as pasted, no autocorrect or capitals. */
   raw?: boolean;
+  /** A date or number that never mirrors (`input[dir=ltr]`). */
+  ltr?: boolean;
 }) {
   const lang = useSession((s) => s.lang);
   const { color, radius } = useTheme();
@@ -45,7 +47,7 @@ export function TextField({
           {...(raw ? { multiline: true, autoCorrect: false, autoCapitalize: 'none' as const, spellCheck: false } : {})}
           {...focusProps}
           accessibilityLabel={label}
-          style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }]}
+          style={[inputStyle, { fontSize: 16, color: color.ink, fontFamily: fontFamily(lang, '400') }, ltr && { textAlign: 'left', writingDirection: 'ltr' }]}
         />
       </View>
     </FieldShell>
