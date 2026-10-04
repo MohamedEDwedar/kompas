@@ -94,7 +94,7 @@ export const merchantRules = sqliteTable('merchant_rules', {
 
 export const receipts = sqliteTable('receipts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  source: text('source', { enum: ['photo', 'lidl', 'ah', 'jumbo'] }).notNull(),
+  source: text('source').notNull(),                     // a registered receipt source id (src/integrations/receipts/registry.ts)
   externalId: text('external_id'),                      // UNIQUE(source, external_id)
   merchant: text('merchant').notNull(),
   store: text('store'),

@@ -38,7 +38,7 @@ export async function insertTransactions(db: Db, rows: NewTransaction[]): Promis
 }
 
 // One sync_runs row per import or fetch (Settings → Diagnose reads them): `job` is the source.
-export async function recordSyncRun(db: Db, r: { source: 'camt' | 'bank' | 'lidl' | 'ah' | 'jumbo' | 'mail'; startedAt: string; finishedAt: string; ok: boolean; newCount: number; dupCount: number; error?: string }): Promise<void> {
+export async function recordSyncRun(db: Db, r: { source: string /* a receipt source id, or camt / bank / bank:<iban> / mail */; startedAt: string; finishedAt: string; ok: boolean; newCount: number; dupCount: number; error?: string }): Promise<void> {
   await db.insert(schema.syncRuns).values({ job: r.source, startedAt: r.startedAt, finishedAt: r.finishedAt, status: r.ok ? 'ok' : 'error', inserted: r.newCount, skipped: r.dupCount, error: r.error ?? null });
 }
 

@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { insertReceipt } from '@/data/repos/receipts';
 import { receiptItems } from '@/data/schema';
 import { getBasket } from '@/data/repos/analytics';
-import { listPricedLines, storeLabel, upsertProduct } from '../products';
+import { chainOf, listPricedLines, storeLabel, upsertProduct } from '../products';
 import { subcategories } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 
@@ -41,4 +41,11 @@ test('getBasket: the stores with enough coverage, labelled, coverage in whole pe
   await receipt('jumbo', 'Jumbo', '2026-09-03', [[banana, 219, 1]]);
   expect(await getBasket(db, new Date('2026-09-13T12:00:00Z'), false)).toEqual({ staples: 2, rows: [{ store: 'Lidl', coverage: 100, cents: 308 }, { store: 'Albert Heijn', coverage: 100, cents: 354 }] });
   expect((await getBasket(db, new Date('2026-09-13T12:00:00Z'), true)).staples).toBe(30); // the demo's own basket
+});
+
+test('a photographed receipt naming a chain belongs to that chain; a store receipt to its source', () => {
+  expect(chainOf('photo', 'LIDL VEGHEL')).toBe('lidl');
+  expect(chainOf('ah', 'whatever')).toBe('ah');
+  expect(chainOf('photo', 'Bakkerij Jansen')).toBe('Bakkerij Jansen');
+  expect(storeLabel('ah')).toBe('Albert Heijn');
 });
