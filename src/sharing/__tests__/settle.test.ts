@@ -101,7 +101,7 @@ test('a credit categorised by hand keeps its category', async () => {
 test('two identical settlements and two identical credits link one each', async () => {
   const { a, A, B, insertBankRow } = await pairedWithRentOwing();
   await settle(a, B, A, 5000, '2026-10-01');
-  await settle(a, B, A, 5000, '2026-10-01');
+  await on(a, () => recordSettlement(a.db, { fromId: B, toId: A, amountCents: 5000, day: '2026-10-01' }, new Date(NOW.getTime() + 11_000))); // not a double tap: 11 s later
   const t1 = await insertBankRow(a.db, { bookingDate: '2026-10-02', amountCents: 5000 });
   expect(await match(a)).toEqual({ linked: 1 });
   const t2 = await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 5000 });
