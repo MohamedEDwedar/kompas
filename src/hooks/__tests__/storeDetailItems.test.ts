@@ -28,3 +28,16 @@ test('a store receipt row names its source: a shop app receipt, a scan', () => {
   expect(chips).not.toContain('App');
   expect(chips).not.toContain('Photo');
 });
+
+test('a mail receipt row reads Email · sender and a store receipt Shop · shop, from the receipts behind the row', () => {
+  const s = demoStore('albert heijn')!;
+  const base = s.detail.purchases[0];
+  const rows = [
+    { ...base, id: 'x1', date: '2026-09-10', sources: ['mail' as const], receipts: [{ source: 'mail', merchant: 'bol.com', manual: false }] },
+    { ...base, id: 'x2', date: '2026-09-09', sources: ['bank' as const, 'app' as const], receipts: [{ source: 'lidl', merchant: 'Lidl', manual: false }] },
+  ];
+  const v = storeDetailView({ ...s, detail: { ...s.detail, purchases: rows }, orderRow: new Map() }, '2026-09-20', 'en');
+  const chips = Object.fromEntries(v.months.flatMap((m) => m.rows.map((r) => [r.id, r.chips])));
+  expect(chips.x1).toEqual(['Email · ⁨bol.com⁩']);
+  expect(chips.x2).toContain('Shop · ⁨Lidl⁩');
+});

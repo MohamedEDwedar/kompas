@@ -18,7 +18,7 @@ import { storeInsight } from '@/services/stores/insight';
 import type { PurchaseSource, StorePurchase } from '@/services/stores/purchases';
 import type { IconName } from '@/components/icons.gen';
 import { SOURCE_ICON, SOURCE_LABEL_ID } from '@/components/StoreRow';
-import { sourceLabel } from '@/services/receipts/sourceLabel';
+import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { t, tr, trName, trStored } from '@/i18n';
 import type { Href } from 'expo-router';
 import { itemName } from '@/i18n/itemName';
@@ -92,8 +92,12 @@ export interface DetailInput {
 export function storeDetailView(i: DetailInput, today: string, lang: Lang, payday: number | null = null): StoreDetailView {
   const d = i.detail;
   const shown = trName(d.name, lang);
-  // A receipt's source reads like everywhere else (decision 5): the shop's app, a scan or an order e-mail; bank and pay later keep their words.
-  const src = (s: PurchaseSource) => (s === 'app' ? sourceLabel('store', d.name, lang) : s === 'photo' ? sourceLabel('photo', d.name, lang) : s === 'mail' ? sourceLabel('mail', d.name, lang) : t(SOURCE_LABEL_ID[s], lang));
+  // A receipt's source reads like everywhere else (decision 5): receiptSourceLabel is its one producer; bank and pay later keep their words.
+  const chipsOf = (p: StorePurchase): string[] => {
+    const receipts = [...new Set((p.receipts ?? []).map((r) => receiptSourceLabel(r, lang)))];
+    const word = (s: PurchaseSource) => t(SOURCE_LABEL_ID[s], lang);
+    return [...p.sources.filter((s) => s === 'bank').map(word), ...receipts, ...p.sources.filter((s) => s === 'bnpl').map(word)];
+  };
   const thisYear = today.slice(0, 4);
   const byMonth = new Map<string, StorePurchase[]>();
   for (const p of d.purchases) { const m = p.date.slice(0, 7); byMonth.set(m, [...(byMonth.get(m) ?? []), p]); }
@@ -125,7 +129,7 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang, payda
           day: formatDay(p.date, lang),
           amount: p.cents < 0 ? formatCents(-p.cents, { lang, sign: 'plus' }) : formatCents(p.cents, { lang }),
           refund: p.cents < 0,
-          chips: [...p.sources.map(src), ...(p.status === 'pending' ? [t('not-charged-yet', lang)] : [])],
+          chips: [...chipsOf(p), ...(p.status === 'pending' ? [t('not-charged-yet', lang)] : [])],
           items: p.status === 'refunded' ? t('refunded', lang) : p.lineCount > 0 ? lineItems(p.lineCount, lang) : null,
         })),
       };
