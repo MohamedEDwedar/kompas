@@ -20,6 +20,8 @@ jest.mock('@/lib/clock', () => {
   return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-20T10:00:00Z')) };
 });
 
+const realOpenSheet = useOverlay.getState().openSheet;
+afterEach(() => useOverlay.setState({ openSheet: realOpenSheet }));
 beforeEach(() => {
   mockPush.mockClear();
   useSession.setState({ lang: 'en', demo: true, state: null, theme: 'light' });

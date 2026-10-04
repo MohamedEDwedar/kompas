@@ -28,7 +28,6 @@ import { FORMATTED, MODEL_PROSE } from '@/lib/queryMeta';
 import { useSession, type Lang } from '@/state/session';
 import { storeWindow } from './useStores';
 import { periodRange, type TxPeriod } from '@/engine/cycle';
-import { periodOptions } from '@/components/sheets/TxFilter';
 
 /** One purchase row: every text made; `href` null when there is nothing to open. */
 export interface PurchaseRowView { id: string; href: Href | null; day: string; amount: string; refund: boolean; chips: string[]; items: string | null }
@@ -42,8 +41,7 @@ export interface StoreDetailView {
   badge: string;
   categoryKey: string | null;
   cycleAmount: string;
-  /** The picked period (Period chip): its name and what was spent in it; "Everything" until one is picked. */
-  periodLabel: string;
+  /** What was spent in the picked period (the screen names the period itself, from its own pick). */
   periodAmount: string;
   /** For the Period sheet's own period names (this and last period follow the payday). */
   payday: number | null;
@@ -86,7 +84,7 @@ export interface DetailInput {
 }
 
 /** The screen's text, in the language, from the store's figures (`today`: the Amsterdam day). */
-export function storeDetailView(i: DetailInput, today: string, lang: Lang, payday: number | null = null, period: TxPeriod = 'all', now: Date = new Date()): StoreDetailView {
+export function storeDetailView(i: DetailInput, today: string, lang: Lang, payday: number | null = null): StoreDetailView {
   const d = i.detail;
   const shown = trName(d.name, lang);
   const src = (s: PurchaseSource) => t(SOURCE_LABEL_ID[s], lang);
@@ -102,7 +100,6 @@ export function storeDetailView(i: DetailInput, today: string, lang: Lang, payda
     badge: (shown.trim()[0] ?? '?').toUpperCase(),
     categoryKey: d.categoryKey,
     cycleAmount: formatCents(d.cycleCents, { lang }),
-    periodLabel: periodOptions(payday, now, lang, { months: 24 }).find((o) => o.key === period)?.label ?? t('everything', lang),
     periodAmount: formatCents(d.periodCents, { lang }),
     payday,
     yearMeta: storeYearMeta(formatCents(d.yearCents, { lang, whole: true }), formatCents(d.avgCents, { lang }), lang),
@@ -170,7 +167,19 @@ export async function loadStoreDetail(db: Db, key: string, now: Date, lang: Lang
     pendingSuggestions(db, detail.key),
     orders.length ? db.select({ id: purchasesTable.id, tx: purchasesTable.transactionId }).from(purchasesTable).where(inArray(purchasesTable.id, orders)) : Promise.resolve([]),
   ]);
-  return storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday, period, now);
+  return storeDetailView({ detail, variants, suggestions, insightId: null, orderRow: new Map(rows.map((r) => [r.id, r.tx])) }, w.today, lang, w.payday);
+}
+
+/** The demo's store for the picked period (null for an unknown key). */
+export function demoDetailView(key: string, now: Date, lang: Lang, period: TxPeriod): StoreDetailView | null {
+  const s = demoStore(key);
+  if (!s) return null;
+  const range = periodRange(period, 24, now);
+  const purchases = range ? s.detail.purchases.filter((p) => p.date >= range.from && p.date <= range.to) : s.detail.purchases;
+  // The demo's lines are not dated: "Often bought" is shown only while the period holds a purchase that has lines.
+  const topItems = range && !purchases.some((p) => p.lineCount > 0) ? [] : s.detail.topItems;
+  const detail = { ...s.detail, purchases, topItems, periodCents: purchases.reduce((a, p) => a + p.cents, 0) };
+  return storeDetailView({ ...s, detail, orderRow: new Map() }, amsterdamDay(now), lang, 24);
 }
 
 /** The store (undefined while loading, null for an unknown key). */
@@ -182,12 +191,7 @@ export function useStoreDetail(key: string, period: TxPeriod = 'all'): StoreDeta
   const q = useQuery({ queryKey: [qk.store, key, demo, lang, period], meta: FORMATTED, enabled: !demo, placeholderData: keepPreviousData, queryFn: () => loadStoreDetail(getDb(), key, now, lang, period) });
   const demoView = useMemo(() => {
     if (!demo) return undefined;
-    const s = demoStore(key);
-    if (!s) return null;
-    const range = periodRange(period, 24, now);
-    const purchases = range ? s.detail.purchases.filter((p) => p.date >= range.from && p.date <= range.to) : s.detail.purchases;
-    const detail = { ...s.detail, purchases, periodCents: purchases.reduce((a, p) => a + p.cents, 0) };
-    return storeDetailView({ ...s, detail, orderRow: new Map() }, amsterdamDay(now), lang, 24, period, now);
+    return demoDetailView(key, now, lang, period);
     // digits: the demo's texts follow the owner's digits choice too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, key, lang, digits, period]);
