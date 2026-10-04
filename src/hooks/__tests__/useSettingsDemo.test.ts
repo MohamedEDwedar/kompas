@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { insertMailAccount, upsertSender } from '@/data/repos/mail';
 import { loadSettingsSnapshot } from '../useSettingsData';
 // review fix-round-1: aboutModel(false) reads Constants.expoConfig.version / .nativeBuildVersion
 // (src/hooks/useSettingsDemo.ts) — mocked here so the "outside demo" test is deterministic rather than
@@ -186,7 +187,7 @@ describe('loadSettingsSnapshot on a real database', () => {
       quiet: null, notificationKinds: null, connections: [], unlinkedAccounts: 0, photoReceipts: 0,
       ai: { categorise: null, receiptVision: null, itemKinds: null, explain: null, chat: null }, aiDefault: null,
       backup: { folderUri: null, passphraseSet: false, includeImages: false, lastAt: null, lastBytes: null, keep: 'all' },
-      receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0 } },
+      receiptSources: { lidl: null, ah: null, jumbo: null, mail: { connected: false, orders: 0, providers: [], senders: 0 } },
     });
   });
 });
@@ -268,4 +269,16 @@ test('notifications (real): stored kinds and quiet hours over the defaults; prev
   expect(m.quiet).toEqual({ from: '23:00', to: '06:30' });
   expect(Object.fromEntries(m.kinds.map((k) => [k.key, k.on]))).toEqual({ daily: false, fixed: true, payday: true, wishes: true, contracts: true, bank: true });
   expect(m.previews).toEqual(notificationSettingsModel('en').previews);
+});
+
+test('hub E-mail row: the connected mailbox and its active senders, "Nothing yet" without a mailbox', async () => {
+  const { db } = makeTestDb();
+  const now = new Date('2026-10-04T08:00:00Z');
+  const row = async (lang: 'en' | 'nl' = 'en') => hubRows({ demo: false, lang, real: { snap: await loadSettingsSnapshot(db, now), themeMode: 'light', now, version: '1' } }).find((r) => r.key === 'mail')!.value;
+  expect(await row()).toBe('Nothing yet');
+  await insertMailAccount(db, { provider: 'gmail_api', address: 'a@gmail.com', display: 'a', status: 'connected', secretRef: 's', createdAt: 't' });
+  for (let i = 0; i < 20; i++) await upsertSender(db, { addressPattern: `s${i}@x.nl`, displayName: `S${i}`, kindHint: null, status: 'active', seeded: 0 }, 't');
+  await upsertSender(db, { addressPattern: 'p@x.nl', displayName: 'P', kindHint: null, status: 'proposed', seeded: 0 }, 't');
+  expect(await row()).toBe('Gmail · 20 senders');
+  expect(await row('nl')).toBe('Gmail · 20 afzenders');
 });

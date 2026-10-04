@@ -9,7 +9,7 @@ import { countReceiptsSince } from '@/data/repos/receipts';
 import { countReceiptsThisCycle, getSourceRow } from '@/data/repos/receiptSources';
 import { listMailAccounts } from '@/data/repos/mail';
 import { descriptors } from '@/integrations/receipts/registry';
-import { purchases } from '@/data/schema';
+import { mailSenders, purchases } from '@/data/schema';
 import { KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { and, count, eq, gte, lte } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
@@ -34,7 +34,7 @@ export interface SettingsSnapshot {
   aiDefault: AiTaskConfig | null;
   backup: { folderUri: string | null; passphraseSet: boolean; includeImages: boolean; lastAt: string | null; lastBytes: number | null; keep: KeepHistory };
   // Phase 7: a store logged in (null when not), its last successful sync and receipts this period; mail's orders.
-  receiptSources: Record<string, StoreSourceState | null> & { mail: { connected: boolean; orders: number } };
+  receiptSources: Record<string, StoreSourceState | null> & { mail: { connected: boolean; orders: number; providers: string[]; senders: number } };
 }
 export interface StoreSourceState { status: 'ok' | 'error' | 'not_logged_in'; lastSync: string | null; receipts: number }
 
@@ -44,9 +44,10 @@ async function storeState(db: Db, id: string, cycle: { start: string; end: strin
   return { status: row.status, lastSync: row.lastSync, receipts: await countReceiptsThisCycle(db, id, cycle.start, cycle.end) };
 }
 async function mailState(db: Db, cycle: { start: string; end: string }) {
-  const connected = (await listMailAccounts(db)).some((a) => a.status === 'connected');
+  const live = (await listMailAccounts(db)).filter((a) => a.status === 'connected');
+  const [s] = await db.select({ n: count() }).from(mailSenders).where(eq(mailSenders.status, 'active'));
   const [r] = await db.select({ n: count() }).from(purchases).where(and(eq(purchases.source, 'mail'), gte(purchases.purchasedAt, cycle.start), lte(purchases.purchasedAt, cycle.end)));
-  return { connected, orders: r?.n ?? 0 };
+  return { connected: live.length > 0, orders: r?.n ?? 0, providers: [...new Set(live.map((a) => (a.provider === 'graph' ? 'Outlook' : 'Gmail')))], senders: s?.n ?? 0 }; // brand names, not prose
 }
 
 export async function loadSettingsSnapshot(db: Db, now: Date): Promise<SettingsSnapshot> {
