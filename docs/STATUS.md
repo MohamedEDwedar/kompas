@@ -30,6 +30,14 @@ usually points there.
 | #34 | Import revisit: code-first ABN AMRO parsing, one key across CAMT and MT940, the bank step with download steps, a summary per account, other banks' CSV, payment method on the detail. |
 | #35 | Performance B: Winkels hooks ~78 → ~25 ms and ~72 → ~14 ms, post-processing 282 → ~83 statements, sheets and the sync graph load on first use, fonts 38 → 16 and zod locales out (JS 4.87 → 4.56 MB), backup scrypt async + 1 MiB GCM chunks (KMP2). |
 | #36 | Shops & receipts repair (below). |
+| #37–#39 | Jumbo through jumbo.com, receipt-source adapters, TypeSafe error bodies, classifier batching. |
+| #40 | Shopping list (below). |
+| #41 | Mail: outages leave mail unread; one-time re-read of mail stuck in error (verified on kompas-p8: 66 read, 0 errors); Settings mail row "Gmail · N senders". |
+| #42–#43 | A list store known only from a document shows its real name; suggested list names in the app language ("Weekly 29 Sep – 5 Oct"), old Dutch defaults renamed once. |
+| #44–#45 | Design sync captures every prototype screen (a load-time crash had hidden ~60 frames); the visual gate is green (0 failures). |
+| #46, #48 | Household sharing S1 (below), plus the inflate-cap test fix. |
+| #47, #49, #50 | Bank setup on a phone: secure random numbers on Hermes, a multi-line key field, key-before-id storage, and the Enable Banking card with Edit on the bank list. |
+| #51 | List prices query ~3x faster; millisecond-budget suites run serially after the main jest run (`npm test`). |
 
 ## Shops & receipts repair (merged)
 **Shops & receipts repair** (#36, merged 4 Oct), plan
@@ -50,26 +58,27 @@ usually points there.
   connected and read 66 mails; Lidl appears once in Shops (€1,501.13, 33 purchases).
 - Gates: 3,391 tests, perf suite serially 78/78, tsc 0, no drift; visual gate no new failure on the shop and receipt
   screens (the 33 others are main's known baseline).
-Next: Jumbo through jumbo.com (spec `docs/superpowers/specs/2026-10-04-jumbo-web-source-design.md`, plan
-`plans/2026-10-04-jumbo-web-source.md`), in progress on branch `jumbo-web`.
+Jumbo through jumbo.com followed in #37.
 
-## Shopping list (built, branch `shopping-list`)
+## Shopping list (merged, #40)
 Lists with renewal and rhythm suggestions, smart adding, check-off from receipts, and Check prices (AH, Lidl, Jumbo apps and the
 Checkjebon file; equivalence, offers, cross-check, three plans). Docs: `docs/stores.md` (Prices), `docs/classifier.md`
 (calibration), `docs/DECISIONS.md` (2026-10-04). Live checks on kompas-p8 with the owner's logins ran on 4 Oct: AH, Lidl and
 Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/e1 recorded on the phone (jev-1.13.0). The
 visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
-in the Lidl Plus app, to see the "activate" hint disappear on a real coupon. Sharing S1 is built on its own branch (below).
+in the Lidl Plus app, to see the "activate" hint disappear on a real coupon.
 
-## Household sharing S1 (built, gate fixes in review)
+## Household sharing S1 (merged, #46)
 Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and
 code, key rotation, the share file (default, two-way), Drive and OneDrive carriers (disabled), settings and pairing screens,
-shared markers, Private and demo data. Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 (same Wi-Fi, shared
+shared markers, Private and demo data. A four-lens gate review found 5 critical, 25 important and 29 minor issues; all were fixed
+before the merge (key generations bound into sealed keys, the join authenticated with the QR nonce, a capped inflate, backfill on
+switch-on, sync order receive → collect keys → send, Leave rotates the key). Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 (same Wi-Fi, shared
 costs and split) is not built. Owner-gated, all open and nothing of it live-checked:
 - A second phone: send a `.kompas` file by a messenger, open it on the other phone, pair, sync both ways, remove a member (rotation).
 - Google: Cloud project, Drive and Picker APIs, Android OAuth client, API key, then the two-account spike; Drive stays `enabled: false` until it passes.
 - Microsoft: Entra app (public client, `Files.ReadWrite`), then a two-account check; OneDrive stays `enabled: false` until it passes.
-- A new development build (intent filters for `.kompas`); `@noble/curves` is already in package.json and the lockfile.
+- A new development build (intent filters for `.kompas`); an EAS preview build from main carries them.
 
 ## Parked
 Nothing. All other built work is in `main`.
@@ -78,20 +87,17 @@ Nothing. All other built work is in `main`.
 Nothing: Task 9 is merged (#33).
 
 ## Not started (decided order)
-0. **After the shops repair (owner, 3 Oct):** (a) the receipt-source adapter conversion — spec and plan written
-   (`docs/superpowers/specs/2026-10-03-receipt-source-adapters-design.md`, `plans/2026-10-03-receipt-source-adapters.md`);
-   (b) **a real bank via Enable Banking, verified live**: the PSD2 client (`src/integrations/bank/enableBanking.ts`) has
-   never run against a bank — its fixtures are hand-written from the docs. Needs the owner's Enable Banking application
-   (application id + private key, `src/integrations/bank/credentials.ts`), then a live session like the stores': connect
-   the owner's bank on the kompas-p8 emulator, record real responses as fixtures (scrubbed), fix what differs from the
-   docs, check consent renewal (~180 days) and that bank rows join their shops.
+0. **A real bank via Enable Banking, live:** the owner's application is registered (Restricted Production, ABN AMRO linked) and
+   Enable Banking accepted the app's signed request on 4 Oct; the first consent and sync on kompas-p8 are next, then scrubbed real
+   fixtures, fixes for doc/real differences, consent renewal and bank rows joining their shops. (The receipt-source adapters are done.)
 1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
    (Enable Banking) → one pay-later provider
    registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
    notifications copy → statement importers + bank app launcher.
    Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-3. Later, on the owner's word only: Sharing S2, iOS.
+3. Sharing S2 (same Wi-Fi, shared costs and split): owner asked to build it (4 Oct); premise audit first.
+4. Later, on the owner's word only: iOS.
 
 ## Needs a new dev build (sharing S1, Task 11)
 `app.json` gained Android intent filters (VIEW and SEND for `application/x-kompas` and `.kompas`) and `app/+native-intent.tsx` / `app/share-open.tsx` handle an opened share file: a new development client is required. Owner-gated live check, not done: install on kompas-p8 and a second phone, send a `.kompas` file by a messenger, open it on the other phone, confirm it applies and that Send changes returns. Result: pending.
