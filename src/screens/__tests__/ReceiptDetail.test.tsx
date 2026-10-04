@@ -178,3 +178,13 @@ test('a translated item shows its name with the printed Dutch line under it', as
   expect(getByText('Fresh figs')).toBeTruthy();
   expect(getByText('Vijgen vers')).toBeTruthy();
 });
+
+test('a merged row keeps the quantity or weight of its lines (A4)', async () => {
+  useSession.setState({ lang: 'en' });
+  const l = (name: string, qty: number) => ({ name, qty, kind: 'fresh', priceCents: 150, discount: false });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [l('Appels', 0.5), l('Appels', 0.5), l('Blikjes', 3), l('Blikjes', 3)] }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getByText } = await render(<ReceiptDetail id="2" />);
+  expect(getByText('2× · 0.5 kg')).toBeTruthy();
+  expect(getByText('2× · 3×')).toBeTruthy();
+});
