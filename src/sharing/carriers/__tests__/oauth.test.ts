@@ -1,5 +1,5 @@
 import { authorize, forget, token, tokenKey } from '../oauth';
-import { CarrierAuthRequired } from '../types';
+import { CarrierAuthRequired, CarrierUnavailable } from '../types';
 import config from '../../../../config/sharing.json';
 
 const mockStore = new Map<string, string>();
@@ -68,4 +68,26 @@ test('two refreshes at once make one exchange (Microsoft rotates refresh tokens:
   release({ accessToken: 'NEW', refreshToken: 'R2', expiresIn: 3600 });
   expect(await Promise.all([a, b])).toEqual(['NEW', 'NEW']);
   expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('a refresh that fails for the network is CarrierUnavailable; only a refused grant needs the user', async () => {
+  mockStore.set(tokenKey('drive'), JSON.stringify({ accessToken: 'OLD', refreshToken: 'R1', expiresAt: 0 }));
+  mockRefresh.mockRejectedValue(new TypeError('Network request failed'));
+  await expect(token('drive', true)).rejects.toBeInstanceOf(CarrierUnavailable);
+  mockRefresh.mockRejectedValue(Object.assign(new Error('Token refused'), { code: 'invalid_grant' }));
+  await expect(token('drive', true)).rejects.toBeInstanceOf(CarrierAuthRequired);
+  mockRefresh.mockRejectedValue(Object.assign(new Error('x'), { status: 401 }));
+  await expect(token('drive', true)).rejects.toBeInstanceOf(CarrierAuthRequired);
+});
+
+test('the consent request takes its extra parameters from the carrier config entry, none when it has none', async () => {
+  drive.extraParams = { access_type: 'offline', prompt: 'consent' };
+  await authorize('drive');
+  expect(mockRequests[0].extraParams).toEqual({ access_type: 'offline', prompt: 'consent' });
+  drive.extraParams = {};
+  await authorize('drive');
+  expect(mockRequests[1].extraParams).toEqual({});
+  delete drive.extraParams; // not in the config yet: today's Drive values
+  await authorize('drive');
+  expect(mockRequests[2].extraParams).toEqual({ access_type: 'offline', prompt: 'consent' });
 });

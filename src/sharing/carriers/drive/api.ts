@@ -22,8 +22,10 @@ async function failFor(res: Response): Promise<Error> {
   if (res.status === 429 || res.status >= 500) return new CarrierUnavailable(`drive ${res.status}`, retryAfter(res.headers.get('Retry-After')));
   if (res.status === 403) {
     const body = (await res.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[] } };
-    const rate = body.error?.errors?.some((e) => /rateLimit/i.test(e.reason ?? ''));
-    return rate ? new CarrierUnavailable('drive rate limit', retryAfter(res.headers.get('Retry-After'))) : new CarrierAuthRequired('drive 403');
+    const reasons = (body.error?.errors ?? []).map((e) => e.reason ?? '');
+    // by reason: a limit or a full quota waits (changes stay queued), consent problems need the user, anything else is a plain failure
+    if (reasons.some((r) => /rateLimit|quota|limit/i.test(r))) return new CarrierUnavailable('drive rate limit', retryAfter(res.headers.get('Retry-After')));
+    return reasons.some((r) => /^(forbidden|authError|insufficient|appNotAuthorized)/i.test(r)) ? new CarrierAuthRequired('drive 403') : new Error('drive 403');
   }
   return new Error(`drive ${res.status}`);
 }

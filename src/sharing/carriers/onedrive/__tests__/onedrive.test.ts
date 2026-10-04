@@ -62,6 +62,23 @@ describe('onedrive carrier', () => {
     expect([...(await carrier.get('members/m1/100-a.kch'))]).toEqual([1, 2, 3]);
   });
 
+  it('S20: a nextLink on another origin is never followed, so the bearer token is not sent there', async () => {
+    const { carrier, calls } = setup((c) => (c.url.includes('/children') ? json({ value: [], '@odata.nextLink': 'https://evil.example/steal' }) : json(shareItem)));
+    await carrier.openShared('https://1drv.ms/f/s!KompasShareLink');
+    await expect(carrier.list('members/m1/')).rejects.toBeInstanceOf(CarrierUnavailable);
+    expect(calls.some((c) => c.url.startsWith('https://evil.example'))).toBe(false);
+  });
+
+  it('a nextLink on the graph origin is followed', async () => {
+    let page = 0;
+    const { carrier, calls } = setup((c) => (c.url.includes('/children') || c.url.includes('skiptoken')
+      ? json(page++ === 0 ? { value: [], '@odata.nextLink': `${G}/me/drive/items/x/children?skiptoken=2` } : { value: [] })
+      : json(shareItem)));
+    await carrier.openShared('https://1drv.ms/f/s!KompasShareLink');
+    await carrier.list('members/m1/');
+    expect(calls.some((c) => c.url.includes('skiptoken=2'))).toBe(true);
+  });
+
   it('put sends exactly the view bytes, not the whole underlying buffer', async () => {
     const { carrier, calls } = setup(() => json({}), '/me/drive/items/F');
     await carrier.put('a.kch', new Uint8Array([9, 9, 1, 2, 3, 9]).subarray(2, 5));

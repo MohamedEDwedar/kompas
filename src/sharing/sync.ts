@@ -1,6 +1,6 @@
-import { eq, isNotNull, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { goals, purchases, shareHousehold, shareMembers, shareOutbox, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { goals, purchases, shareHousehold, shareOutbox, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
@@ -71,7 +71,7 @@ const rewind = (since?: string): string | undefined => {
 
 /**
  * Applies the newest snapshot that decodes (when none of the listed ones was applied before), then every other member's files newer than
- * the last one read. A removed member's folder is skipped unread (it cannot hold anything sealed with the current key). Returns whether
+ * the last one read. Returns whether
  * every listed file was dealt with, which compaction needs.
  * ponytail: files of the last 5 minutes are read again every run (replays are cheap); a per-file "read" list would avoid it.
  */
@@ -79,11 +79,10 @@ async function receive(db: Db, carrier: Carrier, h: Household, now: Date, out: S
   const t0 = Date.now();
   const since = (await getSetting<string | null>(db, SINCE)) ?? undefined;
   const mine = `members/${h.myMemberId}/`;
-  const removed = (await db.select({ id: shareMembers.id }).from(shareMembers).where(isNotNull(shareMembers.removedAt))).map((m) => `members/${m.id}/`);
   let seenSnaps = (await getSetting<string[] | null>(db, SNAPSHOTS)) ?? [];
   const snaps = (await carrier.list('snapshot-')).map((f) => f.name).sort().reverse().filter((n) => !seenSnaps.includes(n));
   const files = (await carrier.list('members/', rewind(since)))
-    .filter((f) => !f.name.startsWith(mine) && !removed.some((r) => f.name.startsWith(r)))
+    .filter((f) => !f.name.startsWith(mine))
     .sort((a, b) => a.modified.localeCompare(b.modified));
   const future = (await getSetting<FutureState | null>(db, FUTURE)) ?? {};
   const names = new Set([...snaps, ...files.map((f) => f.name)]);

@@ -1,14 +1,16 @@
 import * as WebBrowser from 'expo-web-browser';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import config from '../../../config/sharing.json';
-import { CarrierAuthRequired } from './types';
+import { CarrierAuthRequired, CarrierUnavailable } from './types';
 
 // A minimal OAuth 2 + PKCE flow for the cloud carriers (Drive, OneDrive): no client secret. The token lives in SecureStore under
 // `share.token.<provider>`; the access token is refreshed a minute before it expires. Provider settings come from config/sharing.json
 // (the carrier entry with that id). Never logs a token or a code. ponytail: the neutral OAuthProvider (STATUS "Not started" 1) absorbs this.
 WebBrowser.maybeCompleteAuthSession();
 
-export type OAuthConfig = { clientId: string; authorizationEndpoint: string; tokenEndpoint: string; redirectUri: string; scopes: string[] };
+export type OAuthConfig = { clientId: string; authorizationEndpoint: string; tokenEndpoint: string; redirectUri: string; scopes: string[]; extraParams?: Record<string, string> };
+// ponytail: until every carrier entry in config/sharing.json has `extraParams`, Drive keeps the offline-access pair it always asked for; drop this when the config has it.
+const LEGACY_EXTRA: Record<string, Record<string, string>> = { drive: { access_type: 'offline', prompt: 'consent' } };
 type Stored = { accessToken: string; refreshToken: string; expiresAt: number };
 
 export const tokenKey = (provider: string) => `share.token.${provider}`;
@@ -30,7 +32,7 @@ export async function authorize(provider: string): Promise<boolean> {
   const { AuthRequest, ResponseType, exchangeCodeAsync } = authSession();
   const request = new AuthRequest({
     clientId: c.clientId, scopes: c.scopes, redirectUri: c.redirectUri, responseType: ResponseType.Code, usePKCE: true,
-    extraParams: provider === 'drive' ? { access_type: 'offline', prompt: 'consent' } : {},
+    extraParams: c.extraParams ?? LEGACY_EXTRA[provider] ?? {},
   });
   const res = await request.promptAsync({ authorizationEndpoint: c.authorizationEndpoint });
   if (res.type !== 'success') return false;
@@ -45,6 +47,12 @@ export async function authorize(provider: string): Promise<boolean> {
 // One refresh in flight per provider: Microsoft rotates the refresh token, so a second exchange would spend a dead one.
 const refreshing = new Map<string, Promise<string>>();
 
+/** The provider said no (an OAuth error body or a 400/401), as opposed to the request not getting through. */
+const refused = (e: unknown): boolean => {
+  const x = e as { code?: unknown; status?: unknown; message?: unknown } | null;
+  return /invalid_grant|invalid_client|invalid_token|unauthorized_client|access_denied/i.test(`${x?.code ?? ''} ${x?.message ?? ''}`) || x?.status === 400 || x?.status === 401;
+};
+
 async function refreshNow(provider: string, t: Stored): Promise<string> {
   const c = providerConfig(provider);
   try {
@@ -52,8 +60,8 @@ async function refreshNow(provider: string, t: Stored): Promise<string> {
     const next = toStored(r, t.refreshToken);
     await setSecret(tokenKey(provider), JSON.stringify(next));
     return next.accessToken;
-  } catch {
-    throw new CarrierAuthRequired('refresh refused');
+  } catch (e) {
+    throw refused(e) ? new CarrierAuthRequired('refresh refused') : new CarrierUnavailable('token refresh failed'); // offline is not "sign in again"
   }
 }
 

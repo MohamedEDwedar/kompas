@@ -266,15 +266,13 @@ test('R-B (C2): a member that was offline during a rotation still reads the batc
   expect((await d.db.select().from(shareMembers)).find((m) => m.removedAt)).toBeDefined(); // the gen-2 removal record was read too
 });
 
-test('R-B: a removed member\'s old-key files are never downloaded or applied', async () => {
+test('R-B: an old-key batch of a removed member is dropped by a phone already on the new generation', async () => {
   const { a, others: [, c], carrier, idOf } = await pairN(3);
   const cId = await idOf(c);
   await on(a, () => removeMember(a.db, cId, carrier, NOW));
   await addWish(c, 'From removed'); // C does not know yet; it uploads under generation 1
   await sync(c, carrier);
-  const get = jest.spyOn(carrier, 'get');
-  await sync(a, carrier);
-  expect(get.mock.calls.filter(([n]) => n.startsWith(`members/${cId}/`))).toEqual([]);
+  expect(await sync(a, carrier)).toMatchObject({ received: 0, rejected: 1 });
   expect(await labels(a)).toEqual([]);
 });
 

@@ -188,6 +188,10 @@ test('5xx, a rate-limit 403, 429 and a network failure are CarrierUnavailable (w
   expect((await run({ status: 503 })).retryAfterMs).toBeUndefined();
   expect(await run('throw')).toBeInstanceOf(CarrierUnavailable);
   expect(await run({ status: 403, json: { error: { code: 403, errors: [{ reason: 'forbidden' }] } } })).toBeInstanceOf(CarrierAuthRequired);
+  // S16: a 403 that is not about consent is not "sign in again"
+  const quota = await run({ status: 403, json: { error: { code: 403, errors: [{ reason: 'storageQuotaExceeded' }] } } });
+  expect(quota).toBeInstanceOf(CarrierUnavailable);
+  expect(await run({ status: 403, json: { error: { code: 403, errors: [{ reason: 'somethingNew' }] } } })).not.toBeInstanceOf(CarrierAuthRequired);
 });
 
 test('no token reaches a log line or the database', async () => {

@@ -1,6 +1,7 @@
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable } from '../types';
 
-export const GRAPH = 'https://graph.microsoft.com/v1.0';
+const GRAPH_ORIGIN = 'https://graph.microsoft.com';
+export const GRAPH = `${GRAPH_ORIGIN}/v1.0`;
 
 export interface GraphDeps {
   fetch: typeof fetch;
@@ -10,6 +11,8 @@ export interface GraphDeps {
 
 /** One Graph call. 401 refreshes the token once; a second 401 or a 403 needs consent; 404 is "gone" for the caller to decide. */
 export async function graph(d: GraphDeps, path: string, init: RequestInit = {}, opts: { notFound?: 'gone' | 'null' } = {}): Promise<Response | null> {
+  // an absolute path is an @odata.nextLink: only the graph origin may receive the bearer token
+  if (path.startsWith('http') && !path.startsWith(`${GRAPH_ORIGIN}/`)) throw new CarrierUnavailable('OneDrive returned a link to another host');
   const url = path.startsWith('http') ? path : GRAPH + path;
   let res: Response | undefined;
   for (const refresh of [false, true]) {
