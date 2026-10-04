@@ -24,10 +24,10 @@ export const PriceLine = Object.assign(function PriceLine({ v }: { v: PriceLineV
   const chip = (c: Extract<SubPart, { chip: string }>) => <Chip key={c.chip} sm ci={!!c.icon} icon={c.icon} brand={c.tone === 'brand'} variant={c.tone === 'review' ? 'review' : 'default'} label={c.chip} />;
   return (
     <View testID={`price-${v.key}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, opacity: v.faded ? 0.55 : 1 }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
-      <Avatar tile initials={storeName(v.store).charAt(0).toUpperCase()} categoryKey={storeColorKey(v.store)} />
+      <Avatar tile initials={(v.name ?? storeName(v.store)).charAt(0).toUpperCase()} categoryKey={storeColorKey(v.store)} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <DataText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{storeName(v.store)}</DataText>
+          <DataText weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{v.name ?? storeName(v.store)}</DataText>
           {v.nameChip ? chip(v.nameChip) : null}
         </View>
         {(v.sources?.length || v.chips?.length || v.note) ? (

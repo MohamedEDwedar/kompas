@@ -5,10 +5,12 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import type { Db } from '@/data/db';
-import { categories, merchantRules, receiptItems, subcategories } from '@/data/schema';
+import { categories, merchantAliases, merchantRules, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, setWordLink, skipSuggestion as skipDue, updateItem, wordLink } from '@/data/repos/shopping';
+import { storeDb } from '@/test-utils/storeFixture';
+import { listStores } from '@/services/stores/queries';
 import { loadListDetail, loadSuggestions } from '@/services/shopping/detail';
 import { useSession } from '@/state/session';
 import { useListDetail, useListSuggestions } from '../useListDetail';
@@ -88,14 +90,30 @@ describe('loadListDetail', () => {
     expect(await loadListDetail(db, 999, TODAY)).toBeNull();
   });
 
-  test('storeNames: the merchant rule name of each non-chain store of the list, in one read; none for chains or unknown keys', async () => {
+  test('storeNames: the Shops screen name of each non-chain store of the list (rule, else latest row, else the key)', async () => {
     const { db } = makeTestDb();
     await seedTaxonomy(db);
     const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
     await db.insert(merchantRules).values({ merchantKey: 'name:oost-west supermarkt b', displayName: 'Oost en West', categoryId: cat.id, confidence: 1, source: 'manual', createdAt: 't', updatedAt: 't' });
     const list = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'name:oost-west supermarkt b', 'name:onbekend'] }, NOW);
     const d = (await loadListDetail(db, list, TODAY))!;
-    expect(d.storeNames).toEqual({ 'name:oost-west supermarkt b': 'Oost en West' });
+    expect(d.storeNames).toEqual({ 'name:oost-west supermarkt b': 'Oost en West', 'name:onbekend': 'Onbekend' }); // the Shops screen's own fallback for a key nothing is known about
+  });
+
+  test('storeNames agree with the Shops list: a key that resolves to another store gets the name of that store, one with no rule the name of its latest row', async () => {
+    const f = await storeDb();
+    const raw = 'name:OOST-WEST SUPERMARKT B', tidy = 'name:oost-west supermarkt b';
+    await f.rule(raw, 'OOST-WEST SUPERMARKT B', 'boodschappen');
+    await f.rule(tidy, 'Oost-West Supermarkt B', 'boodschappen');
+    await f.db.insert(merchantAliases).values({ aliasKey: raw, merchantKey: tidy, source: 'manual', confidence: 1, createdAt: 't' });
+    await f.bank(tidy, '2026-09-10', -1500);
+    await f.bank('name:kruidvat 12', '2026-09-11', -500, { displayName: 'Kruidvat Veghel' });
+    const list = await createList(f.db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [raw, 'name:kruidvat 12'] }, NOW);
+    const shops = await listStores(f.db, { cycle: { start: '2026-08-24', end: '2026-09-23' }, sort: 'spend', query: '', today: '2026-09-20' });
+    const d = (await loadListDetail(f.db, list, TODAY))!;
+    expect(d.storeNames).toEqual({ [raw]: shops.find((s) => s.key === tidy)!.name, 'name:kruidvat 12': shops.find((s) => s.key === 'name:kruidvat 12')!.name });
+    expect(d.storeNames![raw]).toBe('Oost-West Supermarkt B');
+    expect(d.storeNames!['name:kruidvat 12']).toBe('Kruidvat Veghel');
   });
 
   test('a handful of statements however long the list is', async () => {

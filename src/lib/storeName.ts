@@ -12,7 +12,7 @@ export const storeLabel = (key: string, names?: Record<string, string>): string 
 export function storeName(key: string): string {
   const chain = priceStoreOf(key);
   if (chain) return priceStoreLabel(chain);
-  return unkeyed(key).replace(/(^|[\s-])(\p{L})/gu, (_, sp: string, c: string) => sp + c.toUpperCase());
+  return unkeyed(key).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, sp: string, c: string) => sp + c.toUpperCase());
 }
 
 export function storeColorKey(key: string): string {

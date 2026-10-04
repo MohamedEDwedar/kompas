@@ -18,7 +18,7 @@ import { isolateAmounts, t, tr } from '@/i18n';
 import { verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
 import { agreementChip, couponHint, offerChip, sourceIcons } from '@/lib/priceText';
-import { storeName } from '@/lib/storeName';
+import { storeLabel } from '@/lib/storeName';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
 import { useListDetail } from '@/hooks/useListDetail';
@@ -77,6 +77,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   const order = [...new Set([...(d.list?.storeKeys ?? []).map((k) => priceStoreOf(k) ?? k), ...(p?.lines.map((l) => l.store) ?? [])])];
   const appDown = new Set((pr.check?.failed ?? []).filter((f) => f.kind === 'app').map((f) => f.store));
   const day = (q: Quote) => dayOf(q, now, lang);
+  const label = (store: string) => storeLabel(store, d.model?.storeNames); // every store name on the sheet reads as the Shops screen has it
 
   const l3Of = (line: StoreLine): string => {
     const kinds = (['app', 'file'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
@@ -90,21 +91,21 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
 
   const rows: { view: PriceLineView; sub?: { q: Quote; counted: boolean }[] }[] = order.map((store) => {
     const line = p?.lines.find((l) => l.store === store);
-    if (!line) return { view: { key: store, store, note: tr('no price', lang), cents: null } };
+    if (!line) return { view: { key: store, store, name: label(store), note: tr('no price', lang), cents: null } };
     const agree = agreementChip(line.state, lang);
     const differs = line.state === 'differs';
     const chips = [offerChip(line, item.qty, shoppingDay, lang), couponHint(line, lang), differs ? null : agree].filter((c) => c != null);
-    const view: PriceLineView = { key: store, store, sources: sourceIcons(line, lang).sources, chips, cents: line.cents, ...(differs ? { nameChip: agree!, note: tr(`counted: ${line.chosen.kind === 'app' ? 'app' : 'file'}`, lang) } : { l3: l3Of(line) }) };
+    const view: PriceLineView = { key: store, store, name: label(store), sources: sourceIcons(line, lang).sources, chips, cents: line.cents, ...(differs ? { nameChip: agree!, note: tr(`counted: ${line.chosen.kind === 'app' ? 'app' : 'file'}`, lang) } : { l3: l3Of(line) }) };
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
   const others: PriceLineView[] = (p?.alternatives ?? []).map((q, n) => ({
-    key: `alt-${n}`, store: q.store, sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Store app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
+    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Store app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
     l3: `${q.title} · ${tr(/\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product', lang)}`, cents: q.priceCents, faded: true, dim: true,
   }));
 
   const differing = p?.lines.find((l) => l.state === 'differs');
-  const meta = differing ? verbatim('Sources disagree for VALUE: the freshest store source is used', storeName(differing.store), lang)
-    : p?.best ? verbatim(p.best.offerApplied ? 'Cheapest now: VALUE with the offer' : 'Cheapest now: VALUE', storeName(p.best.store), lang) : tr('no price', lang);
+  const meta = differing ? verbatim('Sources disagree for VALUE: the freshest store source is used', label(differing.store), lang)
+    : p?.best ? verbatim(p.best.offerApplied ? 'Cheapest now: VALUE with the offer' : 'Cheapest now: VALUE', label(p.best.store), lang) : tr('no price', lang);
   return (
     <>
       <DataText style="title" block>{nameOf(item, lang)}</DataText>

@@ -1,8 +1,9 @@
-import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, merchantRules, products, shoppingItems, subcategories } from '@/data/schema';
+import { categories, products, shoppingItems, subcategories } from '@/data/schema';
 import { getList, type List } from '@/data/repos/shopping';
 import { chainOf, storeLabel } from '@/data/repos/products';
+import { storeDisplayNames } from '@/services/stores/queries';
 import { priceStoreOf } from '@/integrations/prices/chains';
 import { descriptorOf } from '@/integrations/receipts/descriptors';
 import { suggestionsFor, type Due } from './lists';
@@ -17,7 +18,7 @@ export interface ItemView {
   lastBought: string | null; lastStore: string | null;
 }
 export interface ReceiptView { store: string; day: string }
-/** `storeNames`: the display name (merchant rule) of each of the list's stores that is no chain, by key; a store with no rule has none. */
+/** `storeNames`: the Shops screen's name of each of the list's stores that is no chain, by key (storeDisplayNames). */
 export interface ListDetail { list: List; items: ItemView[]; receipts: ReceiptView[]; storeNames?: Record<string, string> }
 
 type Bought = [number, string, string, string];
@@ -52,9 +53,8 @@ export async function loadListDetail(db: Db, id: number, today: string): Promise
     lastBought: (r.productId != null && bought.get(r.productId)?.day) || null, lastStore: (r.productId != null && bought.get(r.productId)?.store) || null,
   }));
   const own = list.storeKeys.filter((k) => !priceStoreOf(k));
-  const rules = own.length ? await db.select({ key: merchantRules.merchantKey, name: merchantRules.displayName }).from(merchantRules).where(inArray(merchantRules.merchantKey, own)) : [];
   return {
-    list, items, storeNames: Object.fromEntries(rules.map((r) => [r.key, r.name])),
+    list, items, storeNames: await storeDisplayNames(db, own),
     receipts: items.some((i) => i.paidCents != null) ? await receiptsOf(db, id) : [],
   };
 }
