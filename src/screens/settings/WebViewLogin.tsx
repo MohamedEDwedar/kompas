@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { Platform, TextInput, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { descriptorOf } from '@/integrations/receipts/registry';
+import { descriptors } from '@/integrations/receipts/descriptors';
 import { t, dirOf } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
 import { loginAt, storeConnected } from '@/i18n/compose';
@@ -28,23 +28,15 @@ export function WebViewLogin({ source }: { source: string }) {
   const showToast = useActionToast();
   const { color, space } = useTheme();
   const rtl = dirOf(lang) === 'rtl';
-  const d = descriptorOf(source); // an unknown route param shows nothing and goes back
+  // Only an enabled store logs in here: a photo or mail source, a disabled one or an unknown route param shows nothing and goes back.
+  const d = descriptors().find((x) => x.id === source && x.kind === 'store');
 
   // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
   // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on its site's cookies); the app redirect it would open ends the login instead. Demo and web show the
   // prototype's placeholder frame.
   const useRealWebView = Platform.OS !== 'web' && !demo;
   const pending = webviewLogin.current();
-  const live = useRealWebView && pending?.sourceId === source && !pending.credentials ? pending : null;
-  // Phase 9: a store without a login page (Jumbo) — the frame's own fields are real, outside demo on every platform.
-  const form = !demo && pending?.sourceId === source && pending.credentials ? pending : null;
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const submit = () => {
-    if (!username.trim() || !password) return;
-    webviewLogin.resolveCredentials({ username: username.trim(), password });
-    router.back();
-  };
+  const live = useRealWebView && pending?.sourceId === source ? pending : null;
   const finish = (url: string) => { webviewLogin.resolve(url); router.back(); };
   const close = () => { router.back(); }; // unmounting cancels a login still waiting
   // Leaving the screen in any way (the close button, the system back, the web placeholder) cancels a login that
@@ -91,37 +83,20 @@ export function WebViewLogin({ source }: { source: string }) {
           // A redirect that is an https page rather than an app scheme still ends the login.
           onNavigationStateChange={(nav) => { if (nav.url?.startsWith(live.redirectPrefix)) finish(nav.url); }}
         />
-      ) : useRealWebView && !form ? (
+      ) : useRealWebView ? (
         <WebView source={{ uri: d.loginUrl ?? 'about:blank' }} style={{ flex: 1 }} />
       ) : (
         <View style={{ flex: 1, backgroundColor: color.sheet, paddingTop: 40 }}>
           <View style={{ width: '100%', maxWidth: 300, alignSelf: 'center' }}>
             <Txt style="title" weight="700" color={store.color} textStyle={{ marginBottom: 24 }}>{store.name}</Txt>
-            {form ? (
-              <>
-                <TextInput
-                  value={username} onChangeText={setUsername} placeholder={t('email-address', lang)} placeholderTextColor={BOX_TEXT}
-                  keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username"
-                  style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 12, color: color.ink, fontSize: 16 }}
-                />
-                <TextInput
-                  value={password} onChangeText={setPassword} placeholder={t('password', lang)} placeholderTextColor={BOX_TEXT}
-                  secureTextEntry autoCapitalize="none" autoComplete="password" textContentType="password" onSubmitEditing={submit}
-                  style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 16, color: color.ink, fontSize: 16 }}
-                />
-              </>
-            ) : (
-              <>
-                <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 12 }}>
-                  <Txt color={BOX_TEXT}>{t('email-address', lang)}</Txt>
-                </View>
-                <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 16 }}>
-                  <Txt color={BOX_TEXT}>{t('password', lang)}</Txt>
-                </View>
-              </>
-            )}
+            <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 12 }}>
+              <Txt color={BOX_TEXT}>{t('email-address', lang)}</Txt>
+            </View>
+            <View style={{ borderWidth: 1, borderColor: BOX_BORDER, borderRadius: 4, padding: 10, marginBottom: 16 }}>
+              <Txt color={BOX_TEXT}>{t('password', lang)}</Txt>
+            </View>
             <Press
-              onPress={form ? submit : () => { router.back(); showToast(storeConnected(d.name, lang)); }}
+              onPress={() => { router.back(); showToast(storeConnected(d.name, lang)); }}
               style={{ backgroundColor: store.color, borderRadius: 4, padding: 12, alignItems: 'center' }}
             >
               <Txt weight="600" color={store.fg}>{t('sign-in', lang)}</Txt>

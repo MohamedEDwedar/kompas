@@ -263,7 +263,8 @@ test('runRepairs: replaced lines are classified, then their products translated'
 test('a source whose descriptor has no repairReceipts is not repaired', async () => {
   jest.resetModules();
   try {
-    jest.doMock('@/integrations/receipts/registry', () => ({ descriptors: () => [{ id: 'lidl', name: 'Lidl Plus' }], receiptSources: () => [] }));
+    jest.doMock('@/integrations/receipts/descriptors', () => ({ allDescriptors: () => [{ id: 'lidl', name: 'Lidl Plus' }] }));
+    jest.doMock('@/integrations/receipts/registry', () => ({ receiptSources: () => [] }));
     const { repairStoreReceipts: repairIsolated } = require('../steps/repairStoreReceipts');
     const { makeTestDb: mk } = require('@/data/__tests__/testDb');
     const { db } = mk();
@@ -271,5 +272,22 @@ test('a source whose descriptor has no repairReceipts is not repaired', async ()
     await stored(db, 4);
     expect(await repairIsolated(db, { now: NOW, sources: [lidl(true, getReceipt)] })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: true });
     expect(getReceipt).not.toHaveBeenCalled();
-  } finally { jest.dontMock('@/integrations/receipts/registry'); jest.resetModules(); }
+  } finally { jest.dontMock('@/integrations/receipts/registry'); jest.dontMock('@/integrations/receipts/descriptors'); jest.resetModules(); }
+});
+
+// A source switched off in config still owns stored rows: the repair leaves the marker open until they are repaired.
+test('a disabled source with pending rows keeps the marker open; with none, done', async () => {
+  jest.resetModules();
+  try {
+    jest.doMock('../../../../config/receipts.json', () => ({ sources: [{ id: 'photo' }, { id: 'lidl', enabled: false }, { id: 'ah' }, { id: 'jumbo' }, { id: 'mail' }] }));
+    const { repairStoreReceipts: repairIsolated } = require('../steps/repairStoreReceipts');
+    const { makeTestDb: mk } = require('@/data/__tests__/testDb');
+    const empty = mk().db;
+    expect(await repairIsolated(empty, { now: NOW })).toMatchObject({ done: true }); // no rows at all
+    expect(await getSetting(empty, REPAIR_MARKER)).toBe('done');
+    const { db } = mk();
+    await stored(db, 4);
+    expect(await repairIsolated(db, { now: NOW })).toEqual({ repaired: 0, flagged: 0, skipped: 0, done: false });
+    expect(await getSetting(db, REPAIR_MARKER)).not.toBe('done');
+  } finally { jest.dontMock('../../../../config/receipts.json'); jest.resetModules(); }
 });

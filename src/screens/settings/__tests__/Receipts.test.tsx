@@ -114,19 +114,8 @@ describe('store logins outside demo', () => {
     await act(async () => { fireEvent.press((await findAllByText('Sign in'))[2]); });
     expect(mockLogin).toHaveBeenCalledTimes(1);
     expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ openWebView: expect.any(Function) }));
-    expect((mockLogin.mock.calls[0][0] as { askCredentials?: unknown }).askCredentials).toBeUndefined(); // descriptor.auth is webview_oauth
     expect(mockPush).not.toHaveBeenCalledWith('/settings/receipts/login/jumbo'); // the login opens the route itself
     expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Jumbo connected');
-  });
-
-  test('a credentials store (descriptor.auth) logs in through askCredentials', async () => {
-    const reg = require('@/integrations/receipts/registry');
-    const real = reg.descriptorOf;
-    const spy = jest.spyOn(reg, 'descriptorOf').mockImplementation((id: unknown) => (id === 'ah' ? { ...real('ah'), auth: 'credentials' } : real(id as string)));
-    const { findAllByText } = await render(withQueryClient(<Receipts />));
-    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[1]); });
-    expect(mockLogin.mock.calls[0][0]).toEqual(expect.objectContaining({ askCredentials: expect.any(Function) }));
-    spy.mockRestore();
   });
 
   test('the WebView stores say the sign-in was refused, not wrong password; an unknown error says to try again', async () => {

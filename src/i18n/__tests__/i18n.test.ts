@@ -682,3 +682,16 @@ test.each([
 ])('ar (non-demo): %s', (_name, run, want) => {
   expect(run()).toEqual(want);
 });
+
+test('receiptSourcesState without a language uses the session language (Arabic comma)', () => {
+  const { receiptSourcesState } = require('../compose');
+  const states = [{ label: 'Lidl', on: true }, { label: 'AH', on: false }];
+  const { useSession } = require('@/state/session');
+  const lang = useSession.getState().lang;
+  try {
+    useSession.setState({ lang: 'ar' });
+    expect(receiptSourcesState(states)).toBe('Lidl ✓، AH –');
+    useSession.setState({ lang: 'en' });
+    expect(receiptSourcesState(states)).toBe('Lidl ✓, AH –');
+  } finally { useSession.setState({ lang }); }
+});

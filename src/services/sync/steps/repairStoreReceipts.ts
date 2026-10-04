@@ -3,7 +3,8 @@ import type { Db } from '@/data/db';
 import { receiptItems, receipts } from '@/data/schema';
 import { replaceReceiptItems } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { descriptors, receiptSources } from '@/integrations/receipts/registry';
+import { receiptSources } from '@/integrations/receipts/registry';
+import { allDescriptors } from '@/integrations/receipts/descriptors';
 import type { ReceiptSource } from '@/integrations/receipts/source';
 import { linesMatchTotal } from '@/integrations/receipts/sanity';
 import { NotLoggedIn } from '@/integrations/receipts/source';
@@ -24,8 +25,8 @@ const PROGRESS = 'receipts.repair.v1.lastId';
 // Receipts handled per call, across sources (AGENTS §7): a store API is slow and unofficial; the cursors resume the rest.
 const MAX_PER_RUN = 40;
 const REPLACING = 'receipts.repair.v1.replacing';
-// The sources to repair are the descriptors with repairReceipts (their normalisers changed: grouped lines; discounts and deposits).
-const repairIds = () => descriptors().filter((d) => d.repairReceipts).map((d) => d.id);
+// The sources to repair are ALL known descriptors (a disabled source with stored rows keeps the marker open) with repairReceipts (their normalisers changed: grouped lines; discounts and deposits).
+const repairIds = () => allDescriptors().filter((d) => d.repairReceipts).map((d) => d.id);
 
 // The owner edited a receipt when its stored lines (in id order) differ from the items it was stored with
 // (raw_json.items, written by syncReceipts exactly as its lines): another count, or a name or total changed. A

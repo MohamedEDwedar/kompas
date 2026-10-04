@@ -53,13 +53,12 @@ export function Receipts() {
   const login = async (id: string) => {
     const src = sourceById(id)!;
     try {
-      // A webview_oauth source opens its login page; a credentials source asks in the same screen's form.
-      await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }), ...(descriptorOf(id)?.auth === 'credentials' && { askCredentials: (o: { title: string }) => webviewLogin.startCredentials({ ...o, sourceId: id }) }) });
+      await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }) });
     } catch (e) {
       if ((e as Error).message !== 'cancelled') {
         log.error('receipts.login failed', String(e));
         const failure = loginFailureOf(e);
-        showToast(t(failure === 'credentials' ? (src.auth === 'credentials' ? 'wrong-e-mail-or-password' : 'sign-in-was-refused-try-again') : failure === 'network' ? 'no-connection-try-again' : failure === 'unknown' ? 'connecting-failed-try-again' : 'the-shop-changed-its-sign-in-update-kompas-and-t', lang));
+        showToast(t(failure === 'credentials' ? 'sign-in-was-refused-try-again' : failure === 'network' ? 'no-connection-try-again' : failure === 'unknown' ? 'connecting-failed-try-again' : 'the-shop-changed-its-sign-in-update-kompas-and-t', lang));
       }
       return;
     }

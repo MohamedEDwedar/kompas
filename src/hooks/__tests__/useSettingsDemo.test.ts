@@ -204,7 +204,7 @@ describe('real receipt sources from the registry', () => {
     jest.isolateModules(() => {
       jest.doMock('@/integrations/receipts/registry', () => {
         const real = jest.requireActual('@/integrations/receipts/registry');
-        const extra = { id: 'teststore', name: 'Test Store', kind: 'store', auth: 'credentials', merchantAliases: [] };
+        const extra = { id: 'teststore', name: 'Test Store', kind: 'store', auth: 'webview_oauth', merchantAliases: [] };
         return { ...real, descriptors: () => [...real.descriptors().slice(0, 4), extra, ...real.descriptors().slice(4)], descriptorOf: (id: string) => (id === 'teststore' ? extra : real.descriptorOf(id)) };
       });
       const { realReceiptSourcesModel: model } = require('@/hooks/useSettingsDemo');

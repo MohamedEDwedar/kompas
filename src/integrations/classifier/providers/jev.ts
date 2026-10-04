@@ -118,7 +118,8 @@ const retryAfterMs = (h: string | null) => {
   return Number.isFinite(s) && s >= 0 ? s * 1000 : undefined;
 };
 
-// The 400/422 body names the offending field (docs /api); only the field and message are kept — never the echoed input.
+// The 400/422 body names the offending field (docs /api). The API's own message is kept, capped at 160 characters, and
+// goes to the local log only (never to a server or the UI); it may quote part of the request, so keep it out of the UI.
 function invalidDetail(body: unknown): string {
   const b = (body ?? {}) as Record<string, any>;
   const e = typeof b.error === 'object' && b.error ? b.error : b;

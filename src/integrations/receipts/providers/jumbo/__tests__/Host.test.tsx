@@ -19,7 +19,7 @@ jest.mock('react-native-webview', () => {
 });
 
 const reply = (id: number, status: number, body: string) =>
-  act(async () => { mockProps.onMessage({ nativeEvent: { data: JSON.stringify({ id, status, body }) } } as never); });
+  act(async () => { mockProps.onMessage({ nativeEvent: { url: 'https://www.jumbo.com/', data: JSON.stringify({ id, status, body }) } } as never); });
 const idOf = (call: number) => Number(/const id = (\d+)/.exec(mockInject.mock.calls[call][0])![1]);
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 const ready = async () => { const r = await render(<JumboBridge />); await act(async () => { mockProps.onLoadEnd(); }); return r; };
@@ -37,6 +37,21 @@ test('loads jumbo.com in a persistent, cookie-sharing WebView', async () => {
 
 // react-native-webview wraps the WebView in a `flex: 1` container that `style` does not reach; without these the
 // bridge takes half of the root layout.
+test('only www.jumbo.com may load in the bridge, and only its pages may answer it', async () => {
+  const r = await ready();
+  expect(mockProps.originWhitelist).toEqual(['https://www.jumbo.com']);
+  const p = jumboBridge.get('/a', {});
+  await flush();
+  const msg = (url: string | undefined) => act(async () => { mockProps.onMessage({ nativeEvent: { url, data: JSON.stringify({ id: idOf(0), status: 200, body: 'evil' }) } } as never); });
+  let done = false; p.then(() => { done = true; });
+  for (const u of ['https://evil.example/', 'https://www.jumbo.com.evil.example/', 'http://www.jumbo.com/', undefined]) await msg(u);
+  await flush();
+  expect(done).toBe(false);
+  await msg('https://www.jumbo.com/account');
+  await expect(p).resolves.toEqual({ status: 200, body: 'evil' });
+  await r.unmount();
+});
+
 test('stays a 1x1 absolute, invisible box that cannot take layout space', async () => {
   const { getByTestId, unmount } = await render(<JumboBridge />);
   expect(StyleSheet.flatten(getByTestId('jumbo-bridge').props.style)).toMatchObject({ position: 'absolute', width: 1, height: 1, opacity: 0 });
@@ -68,8 +83,8 @@ test('ignores messages that are not JSON objects with a known id', async () => {
   const r = await ready();
   const p = jumboBridge.get('/a', {});
   await flush();
-  await act(async () => { mockProps.onMessage({ nativeEvent: { data: 'nope' } } as never); });
-  await act(async () => { mockProps.onMessage({ nativeEvent: { data: '[1]' } } as never); });
+  await act(async () => { mockProps.onMessage({ nativeEvent: { url: 'https://www.jumbo.com/', data: 'nope' } } as never); });
+  await act(async () => { mockProps.onMessage({ nativeEvent: { url: 'https://www.jumbo.com/', data: '[1]' } } as never); });
   await reply(9999, 200, 'x');
   let done = false; p.then(() => { done = true; });
   await flush();
