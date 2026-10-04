@@ -16,7 +16,7 @@ import type { Db } from '@/data/db';
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 
-// Ai/Import/Backup are all fixture-backed (useSettingsDemo.ts reads src/data/demo/fixture.ts directly,
+// Ai/Import/Backup are all fixture-backed (hooks/settings/* read src/data/demo/fixture.ts directly,
 // no db) — same reasoning as src/screens/__tests__/Chat.test.tsx, no data-hook mocks needed.
 const mockPush = jest.fn();
 const mockBack = jest.fn();

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { AspspPicker } from '../AspspPicker';
-import { aspspList } from '@/hooks/useSettingsDemo';
+import { aspspList } from '@/hooks/settings/aspsps';
 import { useSession } from '@/state/session';
 
 beforeEach(() => { useSession.setState({ lang: 'en', theme: 'light', demo: false, state: null }); });

@@ -8,7 +8,7 @@ import { ListRow } from '@/components/ListRow';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { useReceiptSources, type ReceiptSourceRow } from '@/hooks/useSettingsDemo';
+import { useReceiptSources, type ReceiptSourceRow } from '@/hooks/settings/receiptSources';
 import { t } from '@/i18n';
 import { storeConnected } from '@/i18n/compose';
 import { useQueryClient } from '@tanstack/react-query';

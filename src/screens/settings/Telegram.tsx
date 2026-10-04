@@ -18,7 +18,7 @@ import { t, tr } from '@/i18n';
 // prototype/parts/4c-extra-screens.html:185-199, Screen/SettingsTelegram. Demo-only content: no
 // SettingsDemo view model (a real bot token/chat-id has no fixture to derive from), so the copy is
 // ported verbatim from the prototype, same as the hub's own 'ai'/'telegram' literals (tr() passthrough
-// — 'telegram' has no dictionary id, see useSettingsDemo.ts's HUB_DEFS comment).
+// — 'telegram' has no dictionary id, see hooks/settings/hub.ts's HUB_DEFS comment).
 // The phone build has no Kompas server or Telegram bot (server variant only; the hub lists these rows in
 // demo only). Reached outside demo, the screen says it is not available rather than showing demo values.
 export function Telegram() {

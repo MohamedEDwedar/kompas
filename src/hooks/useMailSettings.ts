@@ -8,7 +8,7 @@ import { t, tr } from '@/i18n';
 import { formatTime, amsterdamDay, formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
-import { mailData, mailModel, type MailData, type MailModel } from './useSettingsDemo';
+import { mailData, mailModel, type MailData, type MailModel } from './settings/mail';
 import { invalidate, qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 

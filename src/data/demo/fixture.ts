@@ -487,7 +487,7 @@ export const fixture: Fixture = {
   ],
 
   // -- Stage D3 Task 2 (settings view models, prototype/parts/4-insights-settings.html #s-settings-banks
-  // and #s-settings-diagnostics): bankConnections/syncRuns rows read by useSettingsDemo.ts's banksModel()/
+  // and #s-settings-diagnostics): bankConnections/syncRuns rows read by hooks/settings/banks.ts's banksModel()/
   // bankDetail()/diagnosticsModel(). Kept in their own block so this doesn't collide with D2's own
   // additions elsewhere in this file.
   bankConnections: [

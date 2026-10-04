@@ -12,7 +12,7 @@ import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks/useSettingsDemo';
+import { useNotificationSettings, type NotificationSettingsModel } from '@/hooks/settings/notifications';
 import { useMuteNotifications } from '@/hooks/useAlertWrites';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { formatTime } from '@/lib/dates';

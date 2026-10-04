@@ -14,7 +14,7 @@ import { useTheme } from '@/lib/theme';
 import { color as palette } from '@theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useBank, type BankAccountRow } from '@/hooks/useSettingsDemo';
+import { useBank, type BankAccountRow } from '@/hooks/settings/bankDetail';
 import { useBankActions } from '@/hooks/useBankConnect';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';

@@ -6,7 +6,7 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useNotificationSettings } from '@/hooks/useSettingsDemo';
+import { useNotificationSettings } from '@/hooks/settings/notifications';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { t } from '@/i18n';
 

@@ -7,7 +7,7 @@ import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { aiSettingsModel, type AiSettingsModel } from '@/hooks/useSettingsDemo';
+import { aiSettingsModel, type AiSettingsModel } from '@/hooks/settings/ai';
 import { t } from '@/i18n';
 import { apiKeyFor } from '@/i18n/compose';
 import { useSettingsSnapshot } from '@/hooks/useSettingsData';

@@ -11,8 +11,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: m
 const mockActions = { renew: jest.fn(async () => {}), disconnect: jest.fn(async () => {}), setInBudget: jest.fn(async () => {}) };
 jest.mock('@/hooks/useBankConnect', () => ({ useBankActions: () => mockActions }));
 const mockRealBank = jest.fn();
-jest.mock('@/hooks/useSettingsDemo', () => {
-  const actual = jest.requireActual('@/hooks/useSettingsDemo');
+jest.mock('@/hooks/settings/bankDetail', () => {
+  const actual = jest.requireActual('@/hooks/settings/bankDetail');
   return { ...actual, useBank: (id: string) => (require('@/state/session').useSession.getState().demo ? actual.bankDetail(id, 'en') : mockRealBank(id)) };
 });
 
@@ -44,7 +44,7 @@ test("the local 'Count' toggle starts from each account's inBudget", async () =>
   const { getAllByLabelText } = await render(withQueryClient(<Bank id="demo-abnamro" />));
   const switches = getAllByLabelText('Count');
   expect(switches).toHaveLength(2);
-  // demo-abnamro: current account inBudget true, savings inBudget false (useSettingsDemo.test.ts).
+  // demo-abnamro: current account inBudget true, savings inBudget false (settingsModels.test.ts).
   expect(switches[0].props.accessibilityState).toEqual({ checked: true });
   expect(switches[1].props.accessibilityState).toEqual({ checked: false });
 

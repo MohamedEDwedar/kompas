@@ -15,7 +15,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
-import { backupLabel, useBackup, type BackupModel } from '@/hooks/useSettingsDemo';
+import { backupLabel, useBackup, type BackupModel } from '@/hooks/settings/backup';
 import { useBackupActions, useBackupList, useKeepHistory } from '@/hooks/useBackup';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
 import { useClock } from '@/lib/clock';

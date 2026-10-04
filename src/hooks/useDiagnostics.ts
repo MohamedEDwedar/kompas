@@ -1,5 +1,5 @@
 // Settings → Diagnose and Logboek (closeout #57). Demo mode keeps the prototype's fixture rows
-// (useSettingsDemo.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
+// (hooks/settings/diagnostics.ts's diagnosticsModel/logLines, synchronous so the visual gate sees them on the first
 // frame); a real database reads `sync_runs`, `llm_calls` and the log files instead, with no demo rows.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clipboard } from '@/platform/registry';
@@ -22,7 +22,7 @@ import { log, type LogEntry } from '@/lib/log';
 import { descriptorOf } from '@/integrations/receipts/registry';
 import { exportLog, readLogEntries } from '@/lib/logStore';
 import { useSession, type Lang } from '@/state/session';
-import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './useSettingsDemo';
+import { diagnosticsModel, logLines, type DiagnosticsModel, type LogFilter } from './settings/diagnostics';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
