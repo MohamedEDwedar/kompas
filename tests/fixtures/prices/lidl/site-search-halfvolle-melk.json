@@ -1,0 +1,893 @@
+{
+ "q": "halfvolle melk",
+ "numFound": 48,
+ "items": [
+  {
+   "code": "100412771",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Staafmixerset , 4-delig, retro",
+     "keyfacts": {
+      "title": "Staafmixerset , 4-delig, retro"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Staafmixers",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 4,
+       "deletedPrice": 19.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": true,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 20,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-04T21:59:59Z",
+      "endDateExclusive": "2026-10-04T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "oldPrice": 19.99,
+      "packaging": {},
+      "price": 15.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-16T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1790373600,
+        "validUntil": 1790978399
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-staafmixerset-4-delig-retro/p100412771",
+     "erpNumber": "100412771"
+    }
+   }
+  },
+  {
+   "code": "100399255",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Staafmixer",
+     "keyfacts": {
+      "title": "Staafmixer"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Staafmixers",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 3,
+       "deletedPrice": 12.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": true,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 23,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-11T21:59:59Z",
+      "endDateExclusive": "2026-10-11T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "oldPrice": 12.99,
+      "packaging": {},
+      "price": 9.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-30T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1781647200,
+        "validUntil": 1782251999
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-staafmixer/p100399255",
+     "erpNumber": "100399255"
+    }
+   }
+  },
+  {
+   "code": "10035062",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kattendroogvoer",
+     "keyfacts": {
+      "title": "Kattendroogvoer"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "discountHasStar": false,
+       "discountText": "44% volumevoordeel",
+       "fromRecommendedPrice": false,
+       "showDiscount": false,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "5 kilo"
+      },
+      "price": 6.49,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kattendroogvoer/p10035062",
+     "erpNumber": "10035062"
+    }
+   }
+  },
+  {
+   "code": "100409514",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "INFANTINO Drinkfles »My 1st Tumbler«, 295 ml.",
+     "keyfacts": {
+      "title": "Drinkfles »My 1st Tumbler«, 295 ml."
+     },
+     "category": "Assortiment/Kinderwereld/Kinder- en babyspullen/Babyvoeding",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 8.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-06T12:07:48.359Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/infantino-drinkfles-my-1st-tumbler-295-ml/p100409514",
+     "erpNumber": "100409514"
+    }
+   }
+  },
+  {
+   "code": "10035046",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Eierkoeken",
+     "keyfacts": {
+      "title": "Eierkoeken"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 0.37,
+       "deletedPrice": 1.46,
+       "discountHasStar": false,
+       "discountText": "-25%",
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 25,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 1.46,
+      "packaging": {
+       "text": "12 stuks"
+      },
+      "price": 1.09,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/eierkoeken/p10035046",
+     "erpNumber": "10035046"
+    }
+   }
+  },
+  {
+   "code": "100397676",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Staafmixer »SSM 350 D1«",
+     "keyfacts": {
+      "title": "Staafmixer »SSM 350 D1«"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Staafmixers",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 8.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-17T13:08:40.971Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1787349600,
+        "validUntil": 1787954399
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-staafmixer-ssm-350-d1/p100397676",
+     "erpNumber": "100397676"
+    }
+   }
+  },
+  {
+   "code": "100405425",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Staafmixer »SSMR 600 A1«",
+     "keyfacts": {
+      "title": "Staafmixer »SSMR 600 A1«"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Staafmixers",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 5,
+       "deletedPrice": 19.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": true,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 25,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-11T21:59:59Z",
+      "endDateExclusive": "2026-10-11T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "oldPrice": 19.99,
+      "packaging": {},
+      "price": 14.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-30T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-staafmixer-ssmr-600-a1/p100405425",
+     "erpNumber": "100405425"
+    }
+   }
+  },
+  {
+   "code": "100408246",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "KENWOOD Staafmixer »TRIBLADE XL+«",
+     "keyfacts": {
+      "title": "Staafmixer »TRIBLADE XL+«"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Mixapparaten/Staafmixers",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 89.9,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 64.99,
+      "recommendedPrice": 89.9,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-07-09T11:32:53.274Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/kenwood-staafmixer-triblade-xl/p100408246",
+     "erpNumber": "100408246"
+    }
+   }
+  },
+  {
+   "code": "100411204",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "MAX & MILA'S WORLD Voer- en drinkbak, onderlegger of likmat",
+     "keyfacts": {
+      "title": "Voer- en drinkbak, onderlegger of likmat"
+     },
+     "category": "Assortiment/Dierenbenodigdheden/Honden accessoires/Voedingsapparaten & Houders",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 2.5,
+       "deletedPrice": 5.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": true,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 41,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-11T21:59:59Z",
+      "endDateExclusive": "2026-10-11T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "oldPrice": 5.99,
+      "packaging": {},
+      "price": 3.49,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-23T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Ook in de winkel 30/09 - 06/10",
+         "type": "ALSO_IN_STORE_PAST_DATE_RANGE"
+        },
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Ook in de winkel 30/09 - 06/10",
+          "type": "ALSO_IN_STORE_PAST_DATE_RANGE"
+         },
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ],
+        "validFrom": 1790719200,
+        "validUntil": 1791323999
+       },
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/max-mila-s-world-voer-en-drinkbak-onderlegger-of-likmat/p100411204",
+     "erpNumber": "100411204"
+    }
+   }
+  },
+  {
+   "code": "100411871",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ZENKER Broodbakvorm",
+     "keyfacts": {
+      "title": "Broodbakvorm"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Bakgerei/Bakvormen & toebehoren",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 11.99,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": true,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 9.99,
+      "recommendedPrice": 11.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-21T15:25:52.396Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/zenker-broodbakvorm/p100411871",
+     "erpNumber": "100411871"
+    }
+   }
+  },
+  {
+   "code": "100386472",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "COOX Quichevorm met glazen bodem Ø 12 cm.",
+     "keyfacts": {
+      "title": "Quichevorm met glazen bodem Ø 12 cm."
+     },
+     "category": "Assortiment/Keuken & Huishouden/Bakgerei/Bakvormen & toebehoren",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "deletedPrice": 10.9,
+       "discountHasStar": false,
+       "fromNormalPriceForLidlPlus": false,
+       "fromRecommendedPrice": true,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": false,
+       "showUpTo": false
+      },
+      "endDate": "2026-10-21T21:59:59Z",
+      "endDateExclusive": "2026-10-21T22:00Z",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 6.99,
+      "recommendedPrice": 10.9,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-21T12:31:07.853Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/coox-quichevorm-met-glazen-bodem-o-12-cm/p100386472",
+     "erpNumber": "100386472"
+    }
+   }
+  },
+  {
+   "code": "100396995",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "NUBY Koelfles »RapidCool™«",
+     "keyfacts": {
+      "title": "Koelfles »RapidCool™«"
+     },
+     "category": "Assortiment/Kinderwereld/Kinder- en babyspullen/Babyvoeding",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 29.99,
+      "recommendedPrice": 29.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-13T05:30:39.170Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/nuby-koelfles-rapidcool/p100396995",
+     "erpNumber": "100396995"
+    }
+   }
+  }
+ ]
+}

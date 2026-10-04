@@ -26,7 +26,7 @@ function setup(search: Response[] | unknown, tokens: Response[] = [res(200, TOKE
   const run = (text = 'melk', now = NOW) => src.search({ text }, 'ah', { fetch: fetchFn as any, now });
   return { run, calls, fetchFn };
 }
-const only = (qs: { title: string }[], title: string) => qs.find((q) => q.title === title)!;
+const only = <T extends { title: string }>(qs: T[], title: string): T => qs.find((q) => q.title === title)!;
 const product = (over: Record<string, unknown>) => ({ products: [{ title: 'AH Test', salesUnitSize: '500 g', currentPrice: null, priceBeforeBonus: 3, isBonus: false, isSponsored: false, isVirtualBundle: false, ...over }] });
 
 test('plain products: price, size and unit price; "Tros" has no size, "per stuk" is one piece', async () => {

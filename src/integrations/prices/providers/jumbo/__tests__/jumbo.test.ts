@@ -18,7 +18,7 @@ function setup(reply: { status: number; body: string } | Error) {
 }
 const ok = (b: unknown) => ({ status: 200, body: JSON.stringify(b) });
 const one = (over: Record<string, unknown>) => ({ data: { searchProducts: { products: [{ title: 'Jumbo Test 500 g', subtitle: '', sponsored: false, availability: { isAvailable: true }, price: { price: 300, promoPrice: null }, promotions: [], ...over }] } } });
-const only = (qs: { title: string }[], title: string) => qs.find((q) => q.title === title)!;
+const only = <T extends { title: string }>(qs: T[], title: string): T => qs.find((q) => q.title === title)!;
 
 test('prices are cents; the size comes from the subtitle, then the title', async () => {
   const q = await setup(ok(kip)).run('kipfilet');

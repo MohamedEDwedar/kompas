@@ -37,3 +37,7 @@ export function resolveDays(start: Md | null, end: Md | null, now: Date): { from
   const startY = !start ? null : endY == null ? nearest(start) : at(endY, start) > at(endY, end!) ? endY - 1 : endY;
   return { from: start && startY != null ? iso(startY, start) : null, until: end && endY != null ? iso(endY, end) : null };
 }
+
+/** Every query word is a title word, or (4+ letters) the start or end of one: "brood" finds "vloerbrood", "kaas" finds "kaasplakken". */
+export const wordsMatch = (query: string[], title: string[]): boolean =>
+  query.length > 0 && query.every((q) => title.some((t) => t === q || (q.length >= 4 && (t.startsWith(q) || t.endsWith(q)))));

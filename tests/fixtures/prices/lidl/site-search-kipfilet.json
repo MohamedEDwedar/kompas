@@ -1,0 +1,815 @@
+{
+ "q": "kipfilet",
+ "numFound": 48,
+ "items": [
+  {
+   "code": "10034952",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kipfilet",
+     "keyfacts": {
+      "title": "Kipfilet"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false
+        },
+        "discount": {
+         "deletedPrice": 8.28,
+         "discountHasStar": false,
+         "discountText": "-28%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 8.28,
+        "packaging": {
+         "text": "600 g"
+        },
+        "price": 5.99,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-28%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kipfilet/p10034952",
+     "erpNumber": "10034952"
+    }
+   }
+  },
+  {
+   "code": "10035014",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kipfilet",
+     "keyfacts": {
+      "title": "Kipfilet"
+     },
+     "category": "Food",
+     "price": {
+      "basePrice": {
+       "prefix": false,
+       "text": "Van prijzen variëren van €2,49 - €2,59."
+      },
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "discount": {
+       "absoluteDiscount": 0.6,
+       "deletedPrice": 2.59,
+       "discountHasStar": false,
+       "discountText": "tot -23%",
+       "fromRecommendedPrice": false,
+       "hideBargainHint": false,
+       "bargainHintEnabled": false,
+       "bargainHintText": "Mega deal!",
+       "percentageDiscount": 23,
+       "showDiscount": true,
+       "showFrom": false,
+       "showPercentage": true,
+       "showUpTo": false
+      },
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 2.59,
+      "packaging": {
+       "text": "150 g"
+      },
+      "price": 1.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kipfilet/p10035014",
+     "erpNumber": "10035014"
+    }
+   }
+  },
+  {
+   "code": "10035030",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Chicken wings of kipdrumsticks",
+     "keyfacts": {
+      "title": "Chicken wings of kipdrumsticks"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false,
+         "text": "Van prijzen variëren van €4,59 - €5,39."
+        },
+        "discount": {
+         "deletedPrice": 5.39,
+         "discountHasStar": false,
+         "discountText": "-26%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 5.39,
+        "packaging": {
+         "text": "750 g"
+        },
+        "price": 3.99,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-26%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/chicken-wings-of-kipdrumsticks/p10035030",
+     "erpNumber": "10035030"
+    }
+   }
+  },
+  {
+   "code": "10034998",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Plantaardige nuggets of krokante kipburgers",
+     "keyfacts": {
+      "title": "Plantaardige nuggets of krokante kipburgers"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [
+      {
+       "price": {
+        "basePrice": {
+         "prefix": false,
+         "text": "Van prijzen variëren van €1,79 - €1,95."
+        },
+        "discount": {
+         "deletedPrice": 1.95,
+         "discountHasStar": false,
+         "discountText": "-29%",
+         "fromNormalPriceForLidlPlus": false,
+         "fromRecommendedPrice": false,
+         "hideBargainHint": false,
+         "bargainHintEnabled": false,
+         "bargainHintText": "Mega deal!",
+         "showDiscount": true,
+         "showFrom": false,
+         "showPercentage": true,
+         "showUpTo": false
+        },
+        "hasStar": false,
+        "hasVat": false,
+        "oldPrice": 1.95,
+        "packaging": {
+         "text": "200 g"
+        },
+        "price": 1.39,
+        "priceTheme": "white_yellow",
+        "specialTaxes": [],
+        "superscript": ""
+       },
+       "lidlPlusText": "met Lidl Plus",
+       "highlightText": "-29%"
+      }
+     ],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+         "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel vanaf 05/10 - 11/10",
+          "type": "IN_STORE_FROM_FUTURE_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1791151200,
+        "validUntil": 1791755999
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/plantaardige-nuggets-of-krokante-kipburgers/p10034998",
+     "erpNumber": "10034998"
+    }
+   }
+  },
+  {
+   "code": "10034747",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kip Karaage",
+     "keyfacts": {
+      "title": "Kip Karaage"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "300 g"
+      },
+      "price": 3.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel 30/09 - 07/10",
+         "type": "IN_STORE_PAST_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel 30/09 - 07/10",
+          "type": "IN_STORE_PAST_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1790719200,
+        "validUntil": 1791410399
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kip-karaage/p10034747",
+     "erpNumber": "10034747"
+    }
+   }
+  },
+  {
+   "code": "100388985",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "CRIVIT Koepeltent, 4 personen",
+     "keyfacts": {
+      "title": "Koepeltent, 4 personen"
+     },
+     "category": "Assortiment/Sport en hobby/Outdoor/Tenten/Kampeertenten",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 69.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2025-03-07T08:06:32Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/crivit-koepeltent-4-personen/p100388985",
+     "erpNumber": "100388985"
+    }
+   }
+  },
+  {
+   "code": "10034753",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kippendijen in hoisin saus",
+     "keyfacts": {
+      "title": "Kippendijen in hoisin saus"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "750 gram"
+      },
+      "price": 4.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel 30/09 - 07/10",
+         "type": "IN_STORE_PAST_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel 30/09 - 07/10",
+          "type": "IN_STORE_PAST_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1790719200,
+        "validUntil": 1791410399
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kippendijen-in-hoisin-saus/p10034753",
+     "erpNumber": "10034753"
+    }
+   }
+  },
+  {
+   "code": "100396995",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "NUBY Koelfles »RapidCool™«",
+     "keyfacts": {
+      "title": "Koelfles »RapidCool™«"
+     },
+     "category": "Assortiment/Kinderwereld/Kinder- en babyspullen/Babyvoeding",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 29.99,
+      "recommendedPrice": 29.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-13T05:30:39.170Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/nuby-koelfles-rapidcool/p100396995",
+     "erpNumber": "100396995"
+    }
+   }
+  },
+  {
+   "code": "10034749",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "Kipspiesjes",
+     "keyfacts": {
+      "title": "Kipspiesjes"
+     },
+     "category": "Food",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": false,
+      "oldPrice": 0,
+      "packaging": {
+       "text": "100 g"
+      },
+      "price": 1.99,
+      "priceTheme": "white_red",
+      "specialTaxes": [],
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 0,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Alleen in de winkel 30/09 - 07/10",
+         "type": "IN_STORE_PAST_DATE_RANGE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Alleen in de winkel 30/09 - 07/10",
+          "type": "IN_STORE_PAST_DATE_RANGE"
+         }
+        ],
+        "validFrom": 1790719200,
+        "validUntil": 1791410399
+       }
+      ],
+      "onlineAvailable": false,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": false,
+      "backInStockNotificationSoldOut": false
+     },
+     "canonicalPath": "/p/kipspiesjes/p10034749",
+     "erpNumber": "10034749"
+    }
+   }
+  },
+  {
+   "code": "100395487",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "SILVERCREST® Raclette-grill »SRGB 800 A1«",
+     "keyfacts": {
+      "title": "Raclette-grill »SRGB 800 A1«"
+     },
+     "category": "Assortiment/Keuken & Huishouden/Keukenapparatuur/Raclette grills",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 23.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-25T22:00Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/silvercrest-raclette-grill-srgb-800-a1/p100395487",
+     "erpNumber": "100395487"
+    }
+   }
+  },
+  {
+   "code": "100409207",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "LIVARNO® Plaid, 130 x 170 cm",
+     "keyfacts": {
+      "title": "Plaid, 130 x 170 cm"
+     },
+     "category": "Assortiment/Wonen en slapen/Woontextiel/Fleecedekens en plaids",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 9.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-08-21T15:25:50.944Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": false
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/livarno-plaid-130-x-170-cm/p100409207",
+     "erpNumber": "100409207"
+    }
+   }
+  },
+  {
+   "code": "100397140",
+   "label": "",
+   "gridbox": {
+    "data": {
+     "fullTitle": "ROBA Tipibett »Montessori«",
+     "keyfacts": {
+      "title": "Tipibett »Montessori«"
+     },
+     "category": "Assortiment/Wonen en slapen/Meubelen/Bedden/Kinderbedden",
+     "price": {
+      "currencyCode": "EUR",
+      "currencyCodeSecond": "",
+      "currencySymbol": "€",
+      "currencySymbolSecond": "",
+      "hasStar": false,
+      "hasVat": true,
+      "hasZeroVat": false,
+      "packaging": {},
+      "price": 68.99,
+      "showEndDate": false,
+      "specialTaxes": [],
+      "startDate": "2026-09-20T05:30:37.223Z",
+      "superscript": "",
+      "tax": "21",
+      "variantsHaveDifferentPrices": true
+     },
+     "lidlPlus": [],
+     "stockAvailability": {
+      "availabilityIndicator": 3,
+      "badgeInfo": {
+       "badges": [
+        {
+         "text": "Leverbaar",
+         "type": "AVAILABLE_ONLINE"
+        }
+       ]
+      },
+      "badgeInfoV2": [
+       {
+        "badges": [
+         {
+          "text": "Leverbaar",
+          "type": "AVAILABLE_ONLINE"
+         }
+        ]
+       }
+      ],
+      "onlineAvailable": true,
+      "minOrderableQuantity": 1,
+      "backInStockNotification": true,
+      "backInStockNotificationSoldOut": true
+     },
+     "canonicalPath": "/p/roba-tipibett-montessori/p100397140",
+     "erpNumber": "100397140"
+    }
+   }
+  }
+ ]
+}
