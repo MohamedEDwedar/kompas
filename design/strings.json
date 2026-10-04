@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T14:56:36.508Z",
+  "generated": "2026-10-04T15:43:51.504Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1634,
+  "count": 1635,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8100,6 +8100,11 @@
       "en": "Paste the new key, or leave empty to keep the saved one",
       "nl": "Plak de nieuwe sleutel, of laat leeg om de opgeslagen sleutel te houden",
       "ar": "الصق المفتاح الجديد، أو اتركه فارغًا للإبقاء على المفتاح المحفوظ"
+    },
+    "one-question-at-a-time": {
+      "en": "One question at a time",
+      "nl": "Eén vraag tegelijk",
+      "ar": "سؤال واحد في كل مرة"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
