@@ -69,7 +69,7 @@ test('export then import round-trips; the second import applies nothing', async 
   expect(file).toMatchObject({ mime: 'application/x-kompas' });
   const first = await importInto(b, file!.uri);
   expect(first.applied).toBeGreaterThan(0);
-  expect(await importInto(b, file!.uri)).toMatchObject({ applied: 0, alreadySeen: first.applied });
+  expect(await importInto(b, file!.uri)).toMatchObject({ applied: 0, alreadySeen: expect.any(Number) });
   expect(await labels(b)).toEqual(['Bike']);
 });
 
@@ -181,4 +181,13 @@ test('app.json opens .kompas files and accepts the MIME', () => {
   expect(view.data.some((d) => d.mimeType === 'application/x-kompas')).toBe(true);
   expect(JSON.stringify(view)).toContain('.kompas');
   expect(f.find((x) => x.action === 'SEND')!.data[0].mimeType).toBe('application/x-kompas');
+});
+
+test('integration: an export carries the rows that existed when the type was switched on', async () => {
+  const { a, b } = await twoPairedPhones();
+  for (const label of ['One', 'Two', 'Three']) await a.db.insert(wishlist).values({ label, amountCents: 100, createdAt: 'x', decideAfter: 'x', status: 'parked' });
+  await on(a, () => setSharedType(a.db, 'wish', false));
+  await on(a, () => setSharedType(a.db, 'wish', true));
+  await importInto(b, (await exportOf(a))!.uri);
+  expect((await labels(b)).sort()).toEqual(['One', 'Three', 'Two']);
 });

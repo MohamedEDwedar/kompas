@@ -44,7 +44,7 @@ export const joinMac = (nonce: Uint8Array, householdId: string, memberId: string
 export const sealContext = (gen: number, householdId: string, to: string, what = 'key'): Uint8Array => enc.encode(`${what}|${gen}|${householdId}|${to}`);
 
 // Sealed key: nonce(24) | XChaCha20-Poly1305. The nonce is random per call (24 bytes: collision-safe across devices).
-export function sealKey(key: Uint8Array, toPublic: Uint8Array, fromPrivate: Uint8Array, aad?: Uint8Array): Uint8Array {
+export function sealKey(key: Uint8Array, toPublic: Uint8Array, fromPrivate: Uint8Array, aad: Uint8Array): Uint8Array {
   const nonce = randomBytes(24);
   const ct = xchacha20poly1305(shared(fromPrivate, toPublic, new Uint8Array(0), 'kompas-key-seal'), nonce, aad).encrypt(key);
   const out = new Uint8Array(24 + ct.length);
@@ -53,7 +53,7 @@ export function sealKey(key: Uint8Array, toPublic: Uint8Array, fromPrivate: Uint
 }
 
 /** Throws when the key was not sealed for this private key by that public key, or was altered. */
-export function openKey(sealed: Uint8Array, fromPublic: Uint8Array, myPrivate: Uint8Array, aad?: Uint8Array): Uint8Array {
+export function openKey(sealed: Uint8Array, fromPublic: Uint8Array, myPrivate: Uint8Array, aad: Uint8Array): Uint8Array {
   if (sealed.length < 24 + 16) throw new Error('sealed key too short');
   return xchacha20poly1305(shared(myPrivate, fromPublic, new Uint8Array(0), 'kompas-key-seal'), sealed.subarray(0, 24), aad).decrypt(sealed.subarray(24));
 }

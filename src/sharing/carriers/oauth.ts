@@ -1,5 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { tokenKey } from './tokens';
+export { tokenKey };
 import config from '../../../config/sharing.json';
 import { CarrierAuthRequired, CarrierUnavailable } from './types';
 
@@ -9,11 +11,8 @@ import { CarrierAuthRequired, CarrierUnavailable } from './types';
 WebBrowser.maybeCompleteAuthSession();
 
 export type OAuthConfig = { clientId: string; authorizationEndpoint: string; tokenEndpoint: string; redirectUri: string; scopes: string[]; extraParams?: Record<string, string> };
-// ponytail: until every carrier entry in config/sharing.json has `extraParams`, Drive keeps the offline-access pair it always asked for; drop this when the config has it.
-const LEGACY_EXTRA: Record<string, Record<string, string>> = { drive: { access_type: 'offline', prompt: 'consent' } };
 type Stored = { accessToken: string; refreshToken: string; expiresAt: number };
 
-export const tokenKey = (provider: string) => `share.token.${provider}`;
 const needsRefresh = (t: Stored, now = Date.now()) => t.expiresAt - now < 60_000;
 const authSession = () => require('expo-auth-session') as typeof import('expo-auth-session');
 
@@ -32,7 +31,7 @@ export async function authorize(provider: string): Promise<boolean> {
   const { AuthRequest, ResponseType, exchangeCodeAsync } = authSession();
   const request = new AuthRequest({
     clientId: c.clientId, scopes: c.scopes, redirectUri: c.redirectUri, responseType: ResponseType.Code, usePKCE: true,
-    extraParams: c.extraParams ?? LEGACY_EXTRA[provider] ?? {},
+    extraParams: c.extraParams ?? {},
   });
   const res = await request.promptAsync({ authorizationEndpoint: c.authorizationEndpoint });
   if (res.type !== 'success') return false;

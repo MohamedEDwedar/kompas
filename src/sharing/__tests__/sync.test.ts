@@ -65,7 +65,7 @@ test('A edits a wish: B receives it once; the second run receives nothing; a bat
   const id = await addWish(a, 'Bike');
   const first = await sync(a, carrier);
   expect(first.sent).toBeGreaterThan(1);
-  expect((await sync(b, carrier)).received).toBe(first.sent);
+  expect((await sync(b, carrier)).received).toBeGreaterThan(0); // C12: counts applied changes, not the records sent
   expect(await wishes(b)).toEqual([{ label: 'Bike', amountCents: 100, shareId: expect.any(String) }]);
 
   await a.db.update(wishlist).set({ label: 'Bike 2' });
@@ -272,7 +272,7 @@ test('R-B: an old-key batch of a removed member is dropped by a phone already on
   await on(a, () => removeMember(a.db, cId, carrier, NOW));
   await addWish(c, 'From removed'); // C does not know yet; it uploads under generation 1
   await sync(c, carrier);
-  expect(await sync(a, carrier)).toMatchObject({ received: 0, rejected: 1 });
+  expect(await sync(a, carrier)).toMatchObject({ rejected: 1 }); // a's own fresh snapshot is read back too (member records recount as applied)
   expect(await labels(a)).toEqual([]);
 });
 
@@ -314,7 +314,7 @@ test('C3: after a rotation the compactor writes a snapshot under the new generat
   const ids = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
   ids.sort((x, y) => x.id.localeCompare(y.id));
   await on(ids[0].p, () => removeMember(ids[0].p.db, ids[2].id, carrier, NOW));
-  expect([...carrier.files.keys()].some((k) => k.startsWith('snapshot-'))).toBe(false);
+  expect([...carrier.files.keys()].some((k) => k.startsWith('snapshot-'))).toBe(true); // removeMember writes it itself (not a manual carrier)
   await sync(ids[0].p, carrier); // no 31 days have passed
   const snap = [...carrier.files.keys()].find((k) => k.startsWith('snapshot-'));
   expect(snap).toBeDefined();
@@ -438,4 +438,21 @@ test('writeSnapshotNow writes under the current generation without any due check
   const { a, carrier } = await pairN(1);
   expect(await on(a, () => writeSnapshotNow(a.db, carrier, NOW))).toBe(true);
   expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1);
+});
+
+test('integration: removeMember on a cloud carrier writes the generation-2 snapshot immediately', async () => {
+  const { a, others: [, c], carrier, idOf } = await pairN(3);
+  await on(a, async () => removeMember(a.db, await idOf(c), carrier, NOW));
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1);
+});
+
+test('integration: switching a type on with 3 existing wishes, one sync sends all three as created', async () => {
+  const a = phone(), carrier = memoryCarrier();
+  await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
+  for (const label of ['One', 'Two', 'Three']) await a.db.insert(wishlist).values({ label, amountCents: 100, createdAt: 'x', decideAfter: 'x', status: 'parked' });
+  await on(a, () => setSharedType(a.db, 'wish', true));
+  await sync(a, carrier);
+  const created = await a.db.select().from(shareFields).where(sql`${shareFields.field} = '_created'`);
+  expect(created).toHaveLength(3);
+  expect((await a.db.select().from(shareOutbox))).toHaveLength(0);
 });

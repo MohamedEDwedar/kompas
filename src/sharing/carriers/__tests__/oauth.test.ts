@@ -87,7 +87,7 @@ test('the consent request takes its extra parameters from the carrier config ent
   drive.extraParams = {};
   await authorize('drive');
   expect(mockRequests[1].extraParams).toEqual({});
-  delete drive.extraParams; // not in the config yet: today's Drive values
+  delete drive.extraParams; // no entry value: none
   await authorize('drive');
-  expect(mockRequests[2].extraParams).toEqual({ access_type: 'offline', prompt: 'consent' });
+  expect(mockRequests[2].extraParams).toEqual({});
 });

@@ -5,6 +5,7 @@ import { getSetting, setSetting } from '@/data/repos/settings';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
 import { type ShareArea } from './adapters';
+import { backfillStep } from './backfill';
 import { encodeBatch } from './batch';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from './carriers/types';
 import { clockName, compactIfDue, markSeen, writeSnapshotNow } from './compact';
@@ -146,6 +147,7 @@ export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): 
     const collected = await collectKeys(db, carrier);
     if (collected !== null && !complete) complete = await receive(db, carrier, h, now, out, await loadKeys(db)); // files that waited for the new key
     const now2 = (await getHousehold(db)) ?? h;
+    await backfillStep(db, now, Math.ceil(config.limits.maxRecordsPerSync / 10));
     await send(db, carrier, now2, now, out);
     // This phone rotated the key (the generation rose without a key message for it): the snapshot under the new key goes up now, so a member invited next is not left with an empty household.
     // ponytail: a rotator that never synced before rotating has no baseline; removeMember/leaveRotation call writeSnapshotNow themselves.

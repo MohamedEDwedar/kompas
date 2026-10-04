@@ -8,7 +8,7 @@ import config from '../../config/sharing.json';
 import type { Carrier } from './carriers/types';
 import { confirmationCode, joinMac, newHouseholdKey, newMemberKeyPair, openKey, sealContext, sealKey } from './crypto';
 import { encodeBatch } from './batch';
-import { clockName } from './compact';
+import { clockName, writeSnapshotNow } from './compact';
 import { announceMember, announceRemoved, cleanName, COLORS, MEMBER_ID, validColor, validKey } from './members';
 import { addMember, clearHousehold, createHouseholdRow, getHousehold, MAX_KEY_GENS, randomHex, removeMemberRow } from './repo';
 
@@ -226,6 +226,7 @@ export async function removeMember(db: Db, memberId: string, carrier: Carrier, n
     if (m.id === h.myMemberId) continue;
     await carrier.put(`pair-key-${h.id}-${m.id}-${gen}`, pairMsg({ type: 'key', householdId: h.id, to: m.id, gen, from: me.publicKey, sealed: b64(sealKey(key, unb64(m.publicKey), priv, sealContext(gen, h.id, m.id))) }));
   }
+  if (!carrier.manual) await writeSnapshotNow(db, carrier, now); // a rotation's snapshot goes up under the new key now (the file carrier's export carries one)
 }
 
 /**
@@ -287,6 +288,7 @@ export async function leaveRotation(db: Db, carrier: Carrier, now: Date): Promis
       const name = `members/${h.myMemberId}/${clockName({ wall: now.getTime(), counter: Math.floor(Math.random() * 100000), member: h.myMemberId })}`;
       await carrier.put(name, encodeBatch([JSON.parse(row.record)], key, { householdId: h.id, keyGen: gen, batchId: randomHex(16) }));
     }
+    await writeSnapshotNow(db, carrier, now);
   }
   return true;
 }
