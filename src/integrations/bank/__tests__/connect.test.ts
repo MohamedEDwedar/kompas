@@ -6,7 +6,7 @@ import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections } from '@/data/repos/bankConnections';
 import { getSetting } from '@/data/repos/settings';
 import type { EbClient } from '../enableBanking';
-import { cachedAspsps, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
+import { applicationInfo, cachedAspsps, completeConnect, disconnect, hasApplication, kindOf, parseCallback, saveApplication, startConnect } from '../connect';
 import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
@@ -131,6 +131,28 @@ test('an id stored without its key (a phone hit by the old order) counts as not 
   expect(await hasApplication()).toBe(false);
   mockLarge.set('eb.key', pem);
   expect(await hasApplication()).toBe(true);
+});
+
+test('applicationInfo gives the first 8 characters of the id, never the key', async () => {
+  mockSecrets.clear(); mockLarge.clear();
+  expect(await applicationInfo()).toEqual({ configured: false, appId: '', appIdShort: '' });
+  mockSecrets.set('eb.applicationId', '3f9a1c2e-7b4d-4a10');
+  mockLarge.set('eb.key', pem);
+  expect(await applicationInfo()).toEqual({ configured: true, appId: '3f9a1c2e-7b4d-4a10', appIdShort: '3f9a1c2e' });
+});
+
+test('saveApplication with an empty key re-checks with the stored key and replaces only the id', async () => {
+  mockSecrets.clear(); mockLarge.clear();
+  mockSecrets.set('eb.applicationId', 'old-app'); mockLarge.set('eb.key', pem.trim());
+  const ok = jest.fn(async () => new Response(JSON.stringify(fx('application')), { status: 200 })) as unknown as typeof fetch;
+  await saveApplication({ applicationId: ' new-app ', privateKeyPem: '  ' }, { fetch: ok, now: () => now });
+  expect(ok).toHaveBeenCalledTimes(1);
+  expect([mockSecrets.get('eb.applicationId'), mockLarge.get('eb.key')]).toEqual(['new-app', pem.trim()]);
+  const bad = jest.fn(async () => new Response('{}', { status: 401 })) as unknown as typeof fetch;
+  await expect(saveApplication({ applicationId: 'other', privateKeyPem: '' }, { fetch: bad, now: () => now })).rejects.toThrow();
+  expect(mockSecrets.get('eb.applicationId')).toBe('new-app');
+  mockLarge.clear();
+  await expect(saveApplication({ applicationId: 'x', privateKeyPem: '' }, { fetch: ok, now: () => now })).rejects.toThrow('bad-key');
 });
 
 test('the bank list is fetched once a day, ABN AMRO first, then alphabetical', async () => {
