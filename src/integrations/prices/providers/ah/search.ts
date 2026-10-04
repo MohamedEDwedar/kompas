@@ -1,61 +1,50 @@
 import { z } from 'zod';
+import { parseOffer } from '@/engine/offers';
 import { AH_HEADERS } from '../../../receipts/providers/ah/client';
-import { StoreAuthError } from '../../../receipts/storeAuth';
-import type { Quote } from '../../types';
-import { PriceRateLimited, PriceSourceUnavailable } from '../../types';
-import { ahOffer } from './offers';
+import { PriceRateLimited, PriceSourceUnavailable, type Offer, type Quote } from '../../types';
+import { parseSize } from '../common';
 
-// Unverified shape (made-up until Task 18's live recording); every field but title and price is optional.
-const GRAPHQL = 'https://api.ah.nl/graphql';
-const SEARCH = `query SearchProducts($query: String!, $size: Int!) {
-  productSearch(query: $query, size: $size) {
-    products { id title salesUnitSize price { now { amount } } bonusMechanism bonusStartDate bonusEndDate bonusPrice }
-  }
-}`;
+// Recorded live on 4 Oct 2026 (docs/stores.md, Prices): prices in euros, `currentPrice` null on a multi-buy.
+const SEARCH = 'https://api.ah.nl/mobile-services/product/search/v2';
+const str = z.string().nullish();
+const num = z.number().nullish();
 const Product = z.object({
-  id: z.union([z.number(), z.string()]).optional(),
-  title: z.string(),
-  salesUnitSize: z.string().nullish(),
-  price: z.object({ now: z.object({ amount: z.number() }).passthrough() }).passthrough(),
-  bonusMechanism: z.string().nullish(), bonusStartDate: z.string().nullish(), bonusEndDate: z.string().nullish(), bonusPrice: z.number().nullish(),
+  title: z.string(), salesUnitSize: str, currentPrice: num, priceBeforeBonus: num,
+  bonusMechanism: str, bonusStartDate: str, bonusEndDate: str,
+  promotionType: str, discountType: str, labelType: str,
+  isSponsored: z.boolean().nullish(), isVirtualBundle: z.boolean().nullish(),
 }).passthrough();
-const Reply = z.object({ data: z.object({ productSearch: z.object({ products: z.array(z.unknown()) }).passthrough().nullish() }).passthrough().nullish() }).passthrough();
+const Reply = z.object({ products: z.array(z.unknown()) }).passthrough();
 
-/** "500 g" -> 0.5 kg, "1,5 l", "250 ml", "6 stuks", "4 x 330 ml"; anything else: no size. */
-export function parseSize(text?: string | null): { sizeNorm: number | null; unit: Quote['unit'] } {
-  const m = text?.toLowerCase().match(/^\s*(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|gr|gram|l|liter|cl|ml|stuks?|st)\b/);
-  if (!m) return { sizeNorm: null, unit: null };
-  const n = (m[1] ? +m[1] : 1) * parseFloat(m[2].replace(',', '.'));
-  switch (m[3]) {
-    case 'kg': return { sizeNorm: n, unit: 'kg' };
-    case 'g': case 'gr': case 'gram': return { sizeNorm: n / 1000, unit: 'kg' };
-    case 'l': case 'liter': return { sizeNorm: n, unit: 'l' };
-    case 'cl': return { sizeNorm: n / 100, unit: 'l' };
-    case 'ml': return { sizeNorm: n / 1000, unit: 'l' };
-    default: return { sizeNorm: n, unit: 'pc' };
-  }
-}
+// AHOO / AHONLINE / ONLINE: a volume discount of the web shop only, not an offer in a shop.
+const ONLINE = /^(AHOO|AHONLINE|ONLINE)$/;
+const day = (s?: string | null) => (s && !s.startsWith('2999') ? s.slice(0, 10) : null); // 2999-12-31 = no end
 
-/** Only the query words go out (never ids, names or amounts). Status errors map to the price errors; a 401 is the keeper's cue to refresh. */
-export async function searchAh(token: string, text: string, store: string, f: typeof fetch, now: Date): Promise<Quote[]> {
+/** Only the query words go out. A 401 is for the caller (token expired); 429 and the rest map to the price errors. */
+export async function searchAh(token: string, text: string, store: string, f: typeof fetch, now: Date): Promise<Quote[] | 'unauthorized'> {
   let r: Response;
   try {
-    r = await f(GRAPHQL, { method: 'POST', headers: { ...AH_HEADERS, Authorization: `Bearer ${token}` }, body: JSON.stringify({ query: SEARCH, variables: { query: text, size: 10 } }) });
+    r = await f(`${SEARCH}?query=${encodeURIComponent(text)}&sortOn=RELEVANCE&size=10&page=0`, { headers: { ...AH_HEADERS, Authorization: `Bearer ${token}` } });
   } catch { throw new PriceSourceUnavailable('network'); }
-  if (r.status === 401) throw new StoreAuthError('ah');
+  if (r.status === 401) return 'unauthorized';
   if (r.status === 429) { const s = parseFloat(r.headers.get('retry-after') ?? ''); throw new PriceRateLimited(Number.isFinite(s) ? s * 1000 : undefined); }
   if (!r.ok) throw new PriceSourceUnavailable(`HTTP ${r.status}`);
   let body: z.infer<typeof Reply>;
   try { body = Reply.parse(await r.json()); } catch { throw new PriceSourceUnavailable('unexpected reply'); }
   const out: Quote[] = [];
-  for (const raw of body.data?.productSearch?.products ?? []) {
+  for (const raw of body.products) {
     const p = Product.safeParse(raw);
-    if (!p.success) continue; // a product in a shape we do not know is skipped, not a failure
-    const priceCents = Math.round(p.data.price.now.amount * 100);
+    if (!p.success || p.data.isSponsored || p.data.isVirtualBundle) continue; // ads and pack bundles are no shelf products
+    const d = p.data, regular = d.priceBeforeBonus ?? d.currentPrice ?? 0, shelf = d.currentPrice ?? regular;
+    const text = d.bonusMechanism?.trim();
+    const online = [d.promotionType, d.discountType, d.labelType].some((v) => !!v && ONLINE.test(v));
+    // A multi-buy or percent offer is applied later (priceFor) to the regular price; only text we cannot read keeps the shelf price.
+    const offer: Offer | undefined = text && !online ? parseOffer(text, day(d.bonusStartDate), day(d.bonusEndDate)) : undefined;
+    const price = online ? regular : offer && offer.kind !== 'unknown' ? regular : shelf;
+    const priceCents = Math.round(price * 100);
     if (!(priceCents > 0)) continue;
-    const { sizeNorm, unit } = parseSize(p.data.salesUnitSize);
-    const offer = ahOffer(p.data);
-    out.push({ store, title: p.data.title, sizeNorm, unit, priceCents, unitPriceCents: sizeNorm ? Math.round(priceCents / sizeNorm) : null, ...(offer ? { offer } : {}), kind: 'app', sourceId: 'ah', fetchedAt: now.toISOString() });
+    const { sizeNorm, unit } = parseSize(d.salesUnitSize);
+    out.push({ store, title: d.title, sizeNorm, unit, priceCents, unitPriceCents: sizeNorm ? Math.round(priceCents / sizeNorm) : null, ...(offer ? { offer } : {}), kind: 'app', sourceId: 'ah', fetchedAt: now.toISOString() });
   }
   return out;
 }
