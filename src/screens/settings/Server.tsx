@@ -3,7 +3,7 @@ import { NotFound } from '@/components/NotFound';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
-import { Field } from '@/components/Field';
+import { TextField } from '@/components/primitives/Field';
 import { StatusCard } from '@/components/StatusCard';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/lib/theme';
@@ -45,8 +45,8 @@ function ServerScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('server', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('the-app-talks-to-your-own-kompas-server-over-tai', lang)}</Txt>
-        <Field label={t('server-url', lang)} value="https://kompas.tail4f2a.ts.net" readOnly ltr />
-        <Field label={t('api-key', lang)} value="kp_••••••••••••••••7c1e" readOnly ltr />
+        <TextField label={t('server-url', lang)} value="https://kompas.tail4f2a.ts.net" readOnly ltr />
+        <TextField label={t('api-key', lang)} value="kp_••••••••••••••••7c1e" readOnly ltr />
         <StatusCard
           variant="card"
           style={{ marginTop: 16 }}

@@ -21,7 +21,7 @@ export function SectionHeader({ title, link, meta, note, first, marginTop }: { t
         <Txt style="section" textStyle={{ flexGrow: 1, flexShrink: 1 }}>{title}</Txt>
       )}
       {link ? (
-        <Press onPress={link.onPress}>
+        <Press onPress={link.onPress} hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}>
           <Txt weight="500" color={color.brand} textStyle={{ fontSize: 14, lineHeight: 20 }}>{link.label}</Txt>
         </Press>
       ) : meta ? (

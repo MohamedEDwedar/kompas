@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Txt } from '../primitives/Txt';
-import { Field } from '../Field';
+import { TextField } from '../primitives/Field';
 import { Switch } from '../Switch';
 import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
@@ -82,13 +82,13 @@ export function Passphrase({ mode = 'set', includeImages = false, fileUri }: { m
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>
         {t(entering ? 'enter-the-passphrase-of-this-backup' : 'without-the-passphrase-a-backup-cannot-be-opened', lang)}
       </Txt>
-      <Field testID="passphrase-1" label={t('passphrase', lang)} value={first} onChange={(v) => { setFirst(v); setErrors({}); }} error={errors.first} secure ltr />
+      <TextField testID="passphrase-1-input" label={t('passphrase', lang)} value={first} onChangeText={(v) => { setFirst(v); setErrors({}); }} error={errors.first} secure ltr />
       {!entering && !errors.first && first.length > 0 && first.length < STRONG && (
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('longer-is-stronger-try-a-phrase-of-several-words', lang)}</Txt>
       )}
       {!entering && (
         <>
-          <Field testID="passphrase-2" label={t('repeat-passphrase', lang)} value={second} onChange={(v) => { setSecond(v); setErrors((e) => ({ ...e, second: undefined })); }} error={errors.second} secure ltr />
+          <TextField testID="passphrase-2-input" label={t('repeat-passphrase', lang)} value={second} onChangeText={(v) => { setSecond(v); setErrors((e) => ({ ...e, second: undefined })); }} error={errors.second} secure ltr />
           <Switch value={remember} onChange={setRemember} label={t('remember-on-this-phone', lang)} />
         </>
       )}

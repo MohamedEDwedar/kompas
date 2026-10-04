@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Txt } from '../primitives/Txt';
-import { Field } from '../Field';
+import { TextField } from '../primitives/Field';
 import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
@@ -41,8 +41,8 @@ function QuietHoursForm({ quiet }: { quiet: { from: string; to: string } }) {
     <>
       <Txt style="title">{t('quiet-hours', lang)}</Txt>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('no-notifications-except-at-risk-and-bank-connect', lang)}</Txt>
-      <Field label={t('from', lang)} value={from} onChange={setFrom} ltr />
-      <Field label={t('until', lang)} value={to} onChange={setTo} ltr />
+      <TextField label={t('from', lang)} value={from} onChangeText={setFrom} ltr />
+      <TextField label={t('until', lang)} value={to} onChangeText={setTo} ltr />
     </>
   );
 }

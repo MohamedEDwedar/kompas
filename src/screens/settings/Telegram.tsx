@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatusCard } from '@/components/StatusCard';
-import { Field } from '@/components/Field';
+import { TextField } from '@/components/primitives/Field';
 import { List } from '@/components/List';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
@@ -68,7 +68,7 @@ function TelegramScreen() {
           meta={t('chat-id-4812-last-message-today-08-00', lang)}
         />
 
-        <Field label={t('bot-token', lang)} value="7301••••••••••••:AAH••••••••••" readOnly ltr />
+        <TextField label={t('bot-token', lang)} value="7301••••••••••••:AAH••••••••••" readOnly ltr />
 
         <View style={{ marginTop: 16 }}>
           <List card>

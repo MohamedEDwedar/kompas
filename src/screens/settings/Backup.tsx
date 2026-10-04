@@ -7,7 +7,7 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
-import { Icon } from '@/components/Icon';
+import { RowChevron } from '@/components/Icon';
 import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { PickRow } from '@/components/PickRow';
@@ -147,7 +147,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
               right={
                 <>
                   <LtrText style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={1}>{backup.folder}</LtrText>
-                  <Icon name="chev-r" color={color['ink-3']} />
+                  <RowChevron />
                 </>
               }
             />
