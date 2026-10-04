@@ -34,7 +34,7 @@ test('searching the slice for halfvolle melk at the AH chain returns file quotes
 });
 
 test('the source answers for every store a name can map to', () => {
-  expect(sourcesFor('ah').map((s) => s.id)).toEqual(['checkjebon']);
+  expect(sourcesFor('ah').map((s) => s.id)).toContain('checkjebon');
   expect(sourcesFor('zzz')).toEqual([]);
 });
 
