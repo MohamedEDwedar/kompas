@@ -188,3 +188,15 @@ test('a merged row keeps the quantity or weight of its lines (A4)', async () => 
   expect(getByText('2× · 0.5 kg')).toBeTruthy();
   expect(getByText('2× · 3×')).toBeTruthy();
 });
+
+test('a discount line that carries its own discountCents is one row, not two (the demo AH receipt)', async () => {
+  useSession.setState({ lang: 'en' });
+  mockUseReceipt.mockReturnValue({ data: receipt({ items: [
+    { name: 'Cola', qty: 1, kind: 'drink', priceCents: 209, discount: false },
+    { name: 'Bonus korting', qty: 1, kind: 'other', priceCents: -120, discountCents: 120, discount: true },
+  ] }) });
+  mockUseTransaction.mockReturnValue({ data: tx() });
+  const { getAllByTestId, getAllByText } = await render(<ReceiptDetail id="2" />);
+  expect(getAllByTestId('receipt-item')).toHaveLength(2);
+  expect(getAllByText('Bonus discount')).toHaveLength(1);
+});
