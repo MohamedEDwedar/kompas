@@ -21,8 +21,7 @@ test('a provider added in config only (no code) appears everywhere it is flagged
   });
 });
 
-test('the literal id union is the config\'s ids, in order, and debtMethods carries the pay-later kinds', () => {
+test('debtMethods carries the pay-later kinds', () => {
   const p = require('../paylater');
-  expect(payLaterProviders().map((d) => d.id).sort()).toEqual([...p.PAYLATER_IDS].sort());
   expect(p.debtMethods()).toEqual(['klarna', 'riverty', 'in3', 'pay_later_30', 'pay_in_3', 'financing']);
 });

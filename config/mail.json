@@ -47,21 +47,7 @@
       "displayName": "Amazon",
       "kindHint": "purchase"
     },
-    {
-      "addressPattern": "*@klarna.com",
-      "displayName": "Klarna",
-      "kindHint": "bnpl"
-    },
-    {
-      "addressPattern": "*@riverty.com",
-      "displayName": "Riverty",
-      "kindHint": "bnpl"
-    },
-    {
-      "addressPattern": "*@in3.nl",
-      "displayName": "in3",
-      "kindHint": "bnpl"
-    },
+    { "registry": "paylater" },
     {
       "addressPattern": "no-reply@thuisbezorgd.nl",
       "displayName": "Thuisbezorgd",

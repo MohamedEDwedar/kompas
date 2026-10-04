@@ -88,13 +88,11 @@ async function judgeWithJev(db: Db, groups: ReturnType<typeof groupsFrom>, f?: t
   }));
 }
 
-/** config/mail.json's seed senders with the pay-later ones (the registry's) in the place the file lists them. */
-export function seedSenderList(): typeof cfg.seedSenders {
+type SeedSender = { addressPattern: string; displayName: string; kindHint: string | null };
+/** config/mail.json's seed senders; its `{ "registry": "paylater" }` row stands for the pay-later providers' senders (the registry's). */
+export function seedSenderList(): SeedSender[] {
   const mine = seedSenderEntries().map((e) => ({ ...e, kindHint: 'bnpl' }));
-  const isMine = (s: { addressPattern: string }) => mine.some((m) => m.addressPattern === s.addressPattern);
-  const at = cfg.seedSenders.findIndex(isMine);
-  const rest = cfg.seedSenders.filter((s) => !isMine(s));
-  return at < 0 ? [...rest, ...mine] : [...rest.slice(0, at), ...mine, ...rest.slice(at)];
+  return (cfg.seedSenders as (SeedSender | { registry: 'paylater' })[]).flatMap((s) => ('registry' in s ? mine : [s]));
 }
 
 export async function seedSenders(db: Db, accountId: number): Promise<void> {

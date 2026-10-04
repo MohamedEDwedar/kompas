@@ -3,18 +3,16 @@ import type { OptionSpec } from '@/integrations/classifier';
 import { normaliseName } from '@/normalise/merchant';
 
 // One descriptor per pay-later provider (config/paylater.json); every provider list in the app derives from here.
-export const PAYLATER_IDS = ['klarna', 'riverty', 'in3', 'afterpay', 'billink'] as const;
-/** The provider ids as a literal union, so a typo fails tsc; a test pins it equal to config/paylater.json. */
-export type PayLaterProvider = (typeof PAYLATER_IDS)[number];
+// Provider ids are plain strings validated at load against this file's own list (no parallel literal list in code).
 
 export interface PayLaterDescriptor {
-  id: PayLaterProvider; // persisted as the liability's provider key (lowercase normalised name)
+  id: string; // persisted as the liability's provider key (lowercase normalised name)
   name: string; // brand shown as written
   nameTokens: string[]; // tokens payLaterLabel() looks for in a merchant display name (uppercase compare)
   senderDomains: string[]; // BNPL sender regex and the seed senders (the first domain)
   seedSender: boolean;
   extractionMethod: boolean; // an enum member of the mail extraction's payment_method
-  methodFoldsInto?: PayLaterProvider; // the Inbox method question maps this provider to another one
+  methodFoldsInto?: string; // the Inbox method question maps this provider to another one
   plans?: ('pay_later_30' | 'pay_in_3')[]; // the other pay-later kinds the Inbox method question tells this provider apart from
   methodHint?: OptionSpec; // this provider's option in the Inbox method question (default: its name)
   jevHint?: OptionSpec; // this provider's option in Jev's provider answer (default: its name)
@@ -30,7 +28,7 @@ for (const p of list) if (p.methodFoldsInto && !ids.has(p.methodFoldsInto)) thro
 if (!ids.has(cfg.defaultProvider)) throw new Error('config/paylater.json: unknown defaultProvider');
 
 export const payLaterProviders = (): PayLaterDescriptor[] => list;
-export const defaultProviderId = (): PayLaterProvider => cfg.defaultProvider as PayLaterProvider;
+export const defaultProviderId = (): string => cfg.defaultProvider;
 /** Jev's provider answer: the flagged providers (the non-provider answer options are answerExtras()). */
 export const creditProviderIds = (): string[] => list.filter((p) => p.jevProvider).map((p) => p.id);
 export const answerExtras = (): string[] => cfg.answerExtras;
