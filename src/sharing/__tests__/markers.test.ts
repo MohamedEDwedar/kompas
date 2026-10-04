@@ -7,6 +7,7 @@ import { addManualTask } from '@/data/repos/tasks';
 import { addMember, createHouseholdRow, setPrivate, setSharedType } from '../repo';
 import { markersFor, NO_MARKER, sharedMarker } from '../markers';
 import { encodeHlc } from '../hlc';
+import { backfillStep } from '../backfill';
 import { NOW, outbox } from '../testHelpers';
 
 jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
@@ -28,6 +29,7 @@ test('a shared wish by Sara says "added" with her name and time; the same phone 
   await setSharedType(db, 'wish', false);
   const off = await addWish(db, { label: 'Lamp', amountCents: 4000 }, NOW);
   await setSharedType(db, 'wish', true);
+  await backfillStep(db, NOW, 100);
   const theirs = await addWish(db, { label: 'Sneakers', amountCents: 8000 }, NOW);
   // Sara's creation arrives: her clock, her fields.
   const sid = (await db.select().from(shareLinks).where(eq(shareLinks.localId, theirs)))[0].shareId;

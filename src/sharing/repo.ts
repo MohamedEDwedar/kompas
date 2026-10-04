@@ -1,14 +1,13 @@
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { goals, purchases, shareFields, shareHousehold, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
-import { getSetting, setSetting } from '@/data/repos/settings';
+import { goals, purchases, shareHousehold, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret } from '@/integrations/secrets/secureStore';
 import { log } from '@/lib/log';
-import { adapters } from './adapters';
 import config from '../../config/sharing.json';
-import { recordLocalChanges } from './record'; // a cycle with record.ts, harmless: both only call each other at run time
-import { switchOf, type SharedType } from './records';
+import type { SharedType } from './records';
+import { tokenKey } from './carriers/tokens';
 
 type HouseholdRow = typeof shareHousehold.$inferSelect;
 type MemberRow = typeof shareMembers.$inferSelect;
@@ -37,29 +36,17 @@ const TYPES_KEY = 'share.types';
 export async function sharedTypes(db: Db): Promise<Set<SharedType>> {
   return new Set((await getSetting<SharedType[]>(db, TYPES_KEY)) ?? []);
 }
-const BACKFILL_CHUNK = 100;
+export const backfillKey = (type: SharedType) => `share.backfill.${type}`;
 /**
- * Stores the switch. Switching ON also records every non-private row that exists already (a list's items with the list) as
- * 'created', once: a row that already carries a `_created` clock is skipped, so off and on again resends nothing. Without a
- * household nothing is recorded (the household's first sync-on is the join, not this switch).
+ * Stores the switch only. Switching ON with a household also leaves a backfill marker `{ afterId: 0 }`: the rows that exist already
+ * are sent later, a chunk per sync, by `backfillStep` (backfill.ts), never on the tap. Switching OFF clears the marker.
  */
-export async function setSharedType(db: Db, type: SharedType, on: boolean, now: Date = new Date()): Promise<void> {
+export async function setSharedType(db: Db, type: SharedType, on: boolean): Promise<void> {
   const t = await sharedTypes(db);
   if (on) t.add(type); else t.delete(type);
   await setSetting(db, TYPES_KEY, [...t].sort());
-  if (!on || !(await getHousehold(db))) return;
-  for (const a of adapters()) {
-    if (switchOf(a.type) !== type || !a.snapshot) continue;
-    const have = new Set((await db.select({ l: shareLinks.localId }).from(shareLinks).innerJoin(shareFields, and(eq(shareFields.shareId, shareLinks.shareId), eq(shareFields.field, '_created'))).where(eq(shareLinks.entityType, a.type))).map((r) => r.l));
-    let chunk: number[] = [];
-    const flush = async () => { if (chunk.length) await recordLocalChanges(db, a.type, chunk.map((id) => [id, 'created'] as const), now); chunk = []; };
-    for await (const id of a.snapshot(db)) {
-      if (have.has(id)) continue;
-      chunk.push(id);
-      if (chunk.length >= BACKFILL_CHUNK) await flush();
-    }
-    await flush();
-  }
+  if (!on) await deleteSetting(db, backfillKey(type));
+  else if (await getHousehold(db)) await setSetting(db, backfillKey(type), { afterId: 0 });
 }
 
 /** The share id of a local row: the existing one, or a new random one (a lost insert race reads the winner's). */
@@ -78,8 +65,7 @@ export async function localIdOf(db: Db, type: SharedType, shareId: string): Prom
 
 const TABLES = ['share_outbox', 'share_inbox_seen', 'share_state', 'share_fields', 'share_links', 'share_members', 'share_household'];
 const SHARED_TABLES = [wishlist, shoppingLists, shoppingItems, goals, purchases, tasks] as const;
-// The carriers' OAuth tokens live under `share.token.<carrier id>` (carriers/oauth.ts tokenKey; importing it here would pull the browser module into every repo user).
-const tokenKeys = config.carriers.filter((c) => c.id !== 'file').map((c) => `share.token.${c.id}`);
+const tokenKeys = config.carriers.filter((c) => c.id !== 'file').map((c) => tokenKey(c.id));
 
 /**
  * Forgets the household: every share table, the `share.*` settings, the `share_id` of every shared row (a restored or reset phone

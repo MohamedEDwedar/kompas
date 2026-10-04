@@ -12,6 +12,7 @@ import { loadListDetail } from '@/services/shopping/detail';
 import { loadStoreDetail } from '@/hooks/useStoreDetail';
 import { purchaseAdapter } from '@/sharing/adapters/purchase';
 import { encodeHlc } from '@/sharing/hlc';
+import { backfillStep } from '@/sharing/backfill';
 import { addMember, createHouseholdRow, setPrivate, setSharedType } from '@/sharing/repo';
 import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
@@ -74,6 +75,7 @@ test('a shared wish by Sara says "added by Sara"; a private wish has no marker; 
   const lamp = await addWish(mockDb, { label: 'Lamp', amountCents: 4000 }, NOW); // made while the switch was off, shared by the switch-on backfill
   await setPrivate(mockDb, 'wish', lamp, true); // ... unless it is Private: no marker, only the lock
   await setSharedType(mockDb, 'wish', true);
+  await backfillStep(mockDb, NOW, 100);
   const r = await wishes();
   expect(r.getAllByTestId('shared-marker')).toHaveLength(1);
   expect(r.getByText('added by')).toBeTruthy();

@@ -16,6 +16,7 @@ import { recordLocalChange } from '../record';
 import type { ChangeRecord, SharedType } from '../records';
 import { addMember, clearHousehold, createHouseholdRow, linkFor, setPrivate, setSharedType } from '../repo';
 import { encodeHlc } from '../hlc';
+import { backfillStep } from '../backfill';
 
 const deleted: string[] = [];
 jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async (k: string) => { deleted.push(k); } }));
@@ -75,6 +76,8 @@ describe('R-A: an edit of a row that was never sent is sent whole', () => {
     await db.insert(goals).values({ label: 'Holiday', targetCents: 1000, monthlyContributionCents: 100 });
     await addManualTask(db, { kind: 'action', title: 'Call' }, NOW);
     for (const t of ['list', 'wish', 'goal', 'task'] as const) await setSharedType(db, t, true);
+    expect(await out(db)).toHaveLength(0); // the tap sends nothing
+    while (await backfillStep(db, NOW, 100)) { /* a chunk per sync */ }
     const rs = await out(db);
     const created = (type: SharedType) => rs.filter((r) => r.entity.type === type && r.field === '_created').length;
     expect([created('list'), created('listItem'), created('wish'), created('goal'), created('task')]).toEqual([1, 2, 1, 1, 1]);
@@ -83,6 +86,7 @@ describe('R-A: an edit of a row that was never sent is sent whole', () => {
     // switching off and on again does not resend
     const n = rs.length;
     await setSharedType(db, 'wish', false); await setSharedType(db, 'wish', true);
+    await backfillStep(db, NOW, 100);
     expect((await out(db)).length).toBe(n);
   });
 
@@ -90,7 +94,51 @@ describe('R-A: an edit of a row that was never sent is sent whole', () => {
     const { db } = await phone();
     await db.insert(tasks).values({ source: 'mail', kind: 'action', title: 'Pay', sender: 'x@y.nl', confidence: 1, createdAt: NOW.toISOString() });
     await setSharedType(db, 'task', true);
+    await backfillStep(db, NOW, 100);
     expect(await out(db)).toHaveLength(0);
+  });
+
+  test('switching on is O(1) statements however many rows exist', async () => {
+    const count = async (rows: number) => {
+      const { db, raw } = await phone();
+      for (let i = 0; i < rows; i++) await addWish(db, { label: `w${i}`, amountCents: 1 }, NOW);
+      let n = 0;
+      const orig = raw.prepare.bind(raw);
+      (raw as any).prepare = (s: string) => { n++; return orig(s); };
+      await setSharedType(db, 'wish', true);
+      return n;
+    };
+    expect(await count(50)).toBe(await count(0));
+  });
+
+  test('backfillStep with budget 2 over 5 wishes takes 3 calls and every wish is created once; the marker is gone after', async () => {
+    const { db } = await phone();
+    for (let i = 0; i < 5; i++) await addWish(db, { label: `w${i}`, amountCents: 1 }, NOW);
+    await setSharedType(db, 'wish', true);
+    expect([await backfillStep(db, NOW, 2), await backfillStep(db, NOW, 2), await backfillStep(db, NOW, 2)]).toEqual([2, 2, 1]);
+    expect(await getSetting(db, 'share.backfill.wish')).toBeNull();
+    expect(await backfillStep(db, NOW, 2)).toBe(0);
+    const created = (await out(db)).filter((r) => r.field === '_created');
+    expect(new Set(created.map((r) => r.entity.shareId)).size).toBe(5);
+    expect(created).toHaveLength(5);
+  });
+
+  test('a wish edited mid-backfill is not sent twice; a private wish is skipped; switching off clears the marker', async () => {
+    const { db } = await phone();
+    const ids: number[] = [];
+    for (let i = 0; i < 5; i++) ids.push(await addWish(db, { label: `w${i}`, amountCents: 1 }, NOW));
+    await setPrivate(db, 'wish', ids[4], true);
+    await setSharedType(db, 'wish', true);
+    await backfillStep(db, NOW, 2);
+    await decideWish(db, ids[3], 'bought', NOW); // edited before its turn: the edit sends the whole row
+    while (await backfillStep(db, NOW, 2)) { /* drain */ }
+    const created = (await out(db)).filter((r) => r.field === '_created');
+    expect(created).toHaveLength(4);
+    expect(new Set(created.map((r) => r.entity.shareId)).size).toBe(4);
+    await setSharedType(db, 'goal', true);
+    expect(await getSetting(db, 'share.backfill.goal')).toEqual({ afterId: 0 });
+    await setSharedType(db, 'goal', false);
+    expect(await getSetting(db, 'share.backfill.goal')).toBeNull();
   });
 
   test('no household: a write costs the household lookup only', async () => {
