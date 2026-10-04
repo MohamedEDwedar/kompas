@@ -209,7 +209,7 @@ async function payLater(merchant: string, key: string) {
   const [acc] = await mockDb.select({ id: accounts.id }).from(accounts);
   const p = await insertPurchase(mockDb, { source: 'mail', merchant, merchantKey: `name:${key}`, orderId: null, purchasedAt: '2026-10-01', totalCents: 10300, paymentMethod: 'klarna', categoryId: null, messageRef: null, rawJson: null, dedupeHash: key, items: [] }, NOW);
   const [{ tx }] = await mockDb.insert(transactions).values({ accountId: acc.id, bookingDate: '2026-10-01', valueDate: '2026-10-01', amountCents: -10300, currency: 'EUR', descriptionRaw: merchant, merchantKey: `name:${key}`, source: 'manual', dedupeHash: `t:${key}`, needsReview: 0, createdAt: NOW.toISOString() }).returning({ tx: transactions.id });
-  const lid = await liabilityForProvider(mockDb, 'klarna', 'Klarna', NOW);
+  const lid = (await liabilityForProvider(mockDb, 'klarna', 'Klarna', NOW))!;
   await addLiabilityPurchase(mockDb, { liabilityId: lid, merchant, amountCents: 10300, plan: 'pay_later_30', schedule: [{ due: '2026-10-28', amountCents: 10300 }], source: 'mail', categoryId: null, transactionId: tx, purchasedAt: '2026-10-01' }, NOW);
   await setPurchaseStatus(mockDb, p, 'matched', { liabilityId: lid, transactionId: tx });
   return p;

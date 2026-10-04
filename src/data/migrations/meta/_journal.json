@@ -253,6 +253,34 @@
       "when": 1791153812311,
       "tag": "0035_auto_record_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1791156137409,
+      "tag": "0036_clarity_c1_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1791156146613,
+      "tag": "0037_c1_receipts_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1791156149838,
+      "tag": "0038_c1_fixed_costs_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1791156153194,
+      "tag": "0039_c1_outstanding_data",
+      "breakpoints": true
     }
   ]
 }

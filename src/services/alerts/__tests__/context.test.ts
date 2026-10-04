@@ -43,7 +43,7 @@ test("a liability's next instalment comes from its purchases' schedule when it h
   const { db } = makeTestDb();
   const { liabilityForProvider, addLiabilityPurchase } = require('@/data/repos/liabilities') as typeof import('@/data/repos/liabilities');
   const now = new Date('2026-09-20T12:00:00+02:00');
-  const id = await liabilityForProvider(db, 'klarna', 'Klarna', now);
+  const id = (await liabilityForProvider(db, 'klarna', 'Klarna', now))!;
   await addLiabilityPurchase(db, { liabilityId: id, merchant: 'Zalando', amountCents: 10300, plan: 'in_3', schedule: [{ due: '2026-09-05', amountCents: 3434 }, { due: '2026-10-05', amountCents: 3433 }, { due: '2026-11-04', amountCents: 3433 }], source: 'mail', categoryId: null, transactionId: null }, now);
   const ctx = await buildAlertContext(db, now, { newTransactionIds: [] });
   expect(ctx.liabilities).toEqual([expect.objectContaining({ id, label: 'Klarna', nextInstalment: { date: '2026-10-05', amountCents: 3433 } })]);

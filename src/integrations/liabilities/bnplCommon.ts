@@ -30,6 +30,7 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
     ? e.bnpl.instalments.map((i) => ({ due: i.due, amountCents: i.amount_cents }))
     : plan === 'financing' ? [] : instalmentSchedule(p.totalCents, plan, p.purchasedAt);
   const liabilityId = await liabilityForProvider(db, provider.id, provider.displayName, now);
+  if (liabilityId == null) return;
   await addLiabilityPurchase(db, { liabilityId, merchant: p.merchant, amountCents: p.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId: p.categoryId, transactionId: p.transactionId, purchasedAt: p.purchasedAt }, now);
   await settlePurchaseOffBank(db, p.id);
   await setPurchaseStatus(db, p.id, 'matched', { liabilityId });

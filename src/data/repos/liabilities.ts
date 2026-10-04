@@ -71,7 +71,7 @@ async function liabilityFor(db: Db, provider: string, label: string, merchantRul
 }
 
 /** The provider's liability, made on first sight (Phase 6c: from a BNPL e-mail, whose amount is known). */
-export async function liabilityForProvider(db: Db, provider: string, label: string, now: Date): Promise<number> {
+export async function liabilityForProvider(db: Db, provider: string, label: string, now: Date): Promise<number | null> {
   const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
   if (have) return have.id;
   const [row] = await db.insert(liabilities).values({ label, provider, openingBalanceCents: 0, currentBalanceCents: 0, updatedAt: now.toISOString() }).returning({ id: liabilities.id });
@@ -84,10 +84,10 @@ async function recordBnplVariant(db: Db, merchant: string, day: string): Promise
 }
 
 /** A purchase on the provider's account: its amount joins the balance; the schedule gives the next instalments. */
-export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string }, now: Date): Promise<number> {
+export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string; receiptId?: number | null }, now: Date): Promise<number> {
   const [p] = await db.insert(liabilityPurchases).values({
     liabilityId: i.liabilityId, merchant: i.merchant, amountCents: i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
-    remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(),
+    remainingCents: i.amountCents, source: i.source, transactionId: i.transactionId, categoryId: i.categoryId, scheduleJson: i.schedule.length ? JSON.stringify(i.schedule) : null, createdAt: now.toISOString(), receiptId: i.receiptId ?? null,
   }).returning({ id: liabilityPurchases.id });
   await recordBnplVariant(db, i.merchant, i.purchasedAt ?? amsterdamDay(now));
   const [cur] = await db.select().from(liabilities).where(eq(liabilities.id, i.liabilityId));
