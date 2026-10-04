@@ -7,6 +7,8 @@ import { MemberAvatarDot } from './MemberAvatarDot';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t, tr } from '@/i18n';
+import { sharedWithShare } from '@/i18n/compose';
+import { formatCount, sourceCents } from '@/lib/money';
 import type { MarkerView } from '@/sharing/markerView';
 
 const WORDS = { added: 'added by', ticked: 'ticked by', changed: 'changed by' } as const;
@@ -34,14 +36,17 @@ export function PrivateChip() {
   return <Chip sm ci icon="lock" label={t('private', lang)} />;
 }
 
-/** `.by[data-component=SharedMarker]` on a shared fixed cost's row: the other member's avatar, "shared · your share" and the amount. */
-export function YourShareMarker({ name, hue, cents }: { name: string; hue: string; cents: number }) {
+/**
+ * `.by[data-component=SharedMarker]` on a shared fixed cost's row: the other member's avatar, "shared · your share" and the amount.
+ * With three or more members (`others` > 1) the avatar is neutral and holds the count, so it never implies a two-way split.
+ */
+export function YourShareMarker({ name, hue, cents, others = 1 }: { name: string; hue: string; cents: number; others?: number }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const text = { fontSize: 13, lineHeight: 18 } as const;
   return (
-    <View testID="shared-marker" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-      <MemberAvatarDot name={name} hue={hue} />
+    <View testID="shared-marker" accessible accessibilityLabel={sharedWithShare(name, others, sourceCents(cents), lang)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+      {others > 0 && <MemberAvatarDot name={others > 1 ? formatCount(others, { lang }) : name} hue={others > 1 ? 'brand' : hue} />}
       <Txt color={color['ink-2']} textStyle={text}>{t('shared-your-share', lang)}</Txt>
       <MoneyText cents={cents} size="meta" color={color['ink-2']} />
     </View>

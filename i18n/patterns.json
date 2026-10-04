@@ -2063,5 +2063,30 @@
     "source": "/^Mark the transfer from (.+) as settled\\?$/",
     "nl": "Overboeking van $1 als afgerekend markeren?",
     "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
+  },
+  {
+    "source": "/^(.+) owes you (€ [\\d.,]+)$/",
+    "nl": "$1 is je $2 schuldig",
+    "ar": "يدين لك $1 بمبلغ $2"
+  },
+  {
+    "source": "/^You owe (.+) (€ [\\d.,]+)$/",
+    "nl": "Je bent $1 $2 schuldig",
+    "ar": "تدين لـ $1 بمبلغ $2"
+  },
+  {
+    "source": "/^(.+) owes you$/",
+    "nl": "$1 is je schuldig",
+    "ar": "يدين لك $1"
+  },
+  {
+    "source": "/^shared with (\\d+) members, your share (€ [\\d.,]+)$/",
+    "nl": "gedeeld met $1 leden, jouw deel $2",
+    "ar": "مشترك مع $1 أفراد، حصتك $2"
+  },
+  {
+    "source": "/^shared with (.+), your share (€ [\\d.,]+)$/",
+    "nl": "gedeeld met $1, jouw deel $2",
+    "ar": "مشترك مع $1، حصتك $2"
   }
 ]

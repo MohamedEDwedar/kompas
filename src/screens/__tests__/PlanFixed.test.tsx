@@ -60,7 +60,7 @@ test('every row opens its own detail by commitment id (final-review M6)', async 
 });
 
 // Household sharing S2: a shared row says "shared · your share €575" (the whole bill stays at the right) instead of its cadence.
-const SHARED: FixedModel = { ...MODEL, groups: [{ ...MODEL.groups[0], rows: [{ ...MODEL.groups[0].rows[0], share: { cents: 57500, name: 'Sara', hue: 'vers' } }, MODEL.groups[0].rows[1]] }] };
+const SHARED: FixedModel = { ...MODEL, groups: [{ ...MODEL.groups[0], rows: [{ ...MODEL.groups[0].rows[0], share: { cents: 57500, name: 'Sara', hue: 'vers', others: 1 } }, MODEL.groups[0].rows[1]] }] };
 
 test.each([
   ['en', 'shared · your share', '€575.00', '€1,150.00'],

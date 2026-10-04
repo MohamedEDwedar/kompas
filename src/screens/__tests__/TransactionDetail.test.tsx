@@ -190,6 +190,6 @@ test('split: the card shows the ratio, your share and what the other member owes
   expect(r.getByTestId('screen-tx-detail-split')).toBeTruthy();
   expect(r.getByText('50 / 50')).toBeTruthy();
   expect(r.getByText('Your share')).toBeTruthy();
-  expect(r.getByText('Sara owes you')).toBeTruthy();
+  expect(r.getByText('⁨Sara⁩ owes you')).toBeTruthy();
   expect(r.queryByText('Split with the household')).toBeTruthy(); // the card's own title, not an entry button
 });

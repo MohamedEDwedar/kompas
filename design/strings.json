@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T14:42:43.314Z",
+  "generated": "2026-10-04T15:40:30.070Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1652,
+  "count": 1653,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8191,6 +8191,11 @@
       "nl": "Saldo",
       "ar": "الرصيد"
     },
+    "no-one-else-is-in-the-household": {
+      "en": "No one else is in the household",
+      "nl": "Er is niemand anders in het huishouden",
+      "ar": "لا يوجد أحد غيرك في المنزل"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -10332,6 +10337,31 @@
       "source": "/^Mark the transfer from (.+) as settled\\?$/",
       "nl": "Overboeking van $1 als afgerekend markeren?",
       "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
+    },
+    {
+      "source": "/^(.+) owes you (€ [\\d.,]+)$/",
+      "nl": "$1 is je $2 schuldig",
+      "ar": "يدين لك $1 بمبلغ $2"
+    },
+    {
+      "source": "/^You owe (.+) (€ [\\d.,]+)$/",
+      "nl": "Je bent $1 $2 schuldig",
+      "ar": "تدين لـ $1 بمبلغ $2"
+    },
+    {
+      "source": "/^(.+) owes you$/",
+      "nl": "$1 is je schuldig",
+      "ar": "يدين لك $1"
+    },
+    {
+      "source": "/^shared with (\\d+) members, your share (€ [\\d.,]+)$/",
+      "nl": "gedeeld met $1 leden, jouw deel $2",
+      "ar": "مشترك مع $1 أفراد، حصتك $2"
+    },
+    {
+      "source": "/^shared with (.+), your share (€ [\\d.,]+)$/",
+      "nl": "gedeeld met $1, jouw deel $2",
+      "ar": "مشترك مع $1، حصتك $2"
     }
   ],
   "brands": [

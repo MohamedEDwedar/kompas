@@ -25,15 +25,15 @@ const defaultCarrier = (): Carrier | null => carriers()[0] ?? null;
 
 // Same Wi-Fi is a "sync now nearby" action, never a household's storage carrier (it is not in IMPLEMENTED): off until the two-phone check.
 let peer: PeerCarrier | null = null;
-let applied: ((areas: Set<ShareArea>) => void) | null = null;
+const applied = new Set<(areas: Set<ShareArea>) => void>();
 const nearby = (): PeerCarrier | null => {
   if ((config.carriers as { id: string; enabled?: boolean }[]).find((c) => c.id === 'wifi')?.enabled !== true) return null;
-  return (peer ??= createWifiCarrier({ net: nativeNet(), now: () => new Date(), onApplied: (a) => applied?.(a) }));
+  return (peer ??= createWifiCarrier({ net: nativeNet(), now: () => new Date(), onApplied: (a) => applied.forEach((fn) => fn(a)) }));
 };
 /** Who hears the areas a nearby exchange changed (the screens refresh them); returns the unsubscribe. */
 const onNearbyApplied = (fn: (areas: Set<ShareArea>) => void): (() => void) => {
-  applied = fn;
-  return () => { if (applied === fn) applied = null; };
+  applied.add(fn);
+  return () => { applied.delete(fn); };
 };
 
 export const registry = {

@@ -136,7 +136,7 @@ test('the Sharing row shows the real balance for a household and routes to the s
   await household();
   await setSplit(mockDb, rent(ME, { since: '2026-10-01' }), NOW);
   const r = await render(wrap(<Sharing />));
-  await waitFor(() => expect(r.getByText('Sara owes you €600.00')).toBeTruthy(), { timeout: 8000 });
+  await waitFor(() => expect(r.getByText('⁨Sara⁩ owes you €600.00')).toBeTruthy(), { timeout: 8000 });
   await fireEvent.press(r.getByText('Split and settle up'));
   expect(mockPush).toHaveBeenCalledWith('/settings/sharing/split');
   await act(async () => undefined);

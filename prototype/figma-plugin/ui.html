@@ -2568,7 +2568,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 <div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('Synced 3 changes')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>Phones on the same Wi-Fi sync directly</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
 <p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
         </div>
@@ -2600,7 +2600,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 <div class="list card" style="margin-top:12px" data-component="NearbySyncRow"><button class="row two" onclick="toast('Searching nearby…');setTimeout(function(){toast('No household phone found nearby')},1200)"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-wifi-off"/></svg></span><div class="main"><div class="l1"><span class="name">Sync now nearby</span></div><div class="l2"><span>No household phone found nearby</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <div class="btn-row" style="margin-top:20px"><button class="btn primary" onclick="openSheet('sh-share-send')"><svg class="i"><use href="#i-send"/></svg>Send changes</button><button class="btn secondary" onclick="openSheet('sh-share-import')"><svg class="i"><use href="#i-file"/></svg>Open a share file</button></div>
 <p class="t-meta ink-2" style="margin:8px 4px 0">12 changes are waiting for Sara.</p>
-<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="section-header"><span class="t-section">Shared costs</span></div><div class="list card"><button class="row" onclick="go('sharing-split')"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Split and settle up</span></div></div><span class="val">Sara owes you € 86,40</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-share-leave')">Leave household</button>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Kompas has no server. Changes travel between your phones, encrypted. Bank accounts, balances and e-mail are never shared.</p>
         </div>
@@ -4365,7 +4365,7 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
   d.querySelector('.btn.text').insertAdjacentHTML('beforebegin', `<button class="btn text" style="justify-content:flex-start;padding:0" onclick="openSheet('sh-share-split-purchase')" data-component="ShareEntry">Split with the household</button>`);
   s2Done(d); }
 { const d = s2Clone('tx-detail-split', 'tx-detail');
-  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k"><span translate="no">Sara</span> <span>owes you</span></span><span class="t-amount">€ 33,71</span></div></div>`);
+  d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
   s2Done(d); }
 /* design-lane end */
 </script>
@@ -5254,6 +5254,7 @@ Object.assign(NL, {
 'Searching nearby…':'Zoeken in de buurt…',
 'No household phone found nearby':'Geen huishoudtelefoon in de buurt gevonden',
 'Net balance':'Saldo',
+'No one else is in the household':'Er is niemand anders in het huishouden',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Nibud € 420':'Nibud € 420','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -5453,6 +5454,11 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^More than (.+) owes you$/, 'Meer dan $1 je schuldig is'],
   [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, '$1 ontvangen op $2'],
   [/^Mark the transfer from (.+) as settled\?$/, 'Overboeking van $1 als afgerekend markeren?'],
+  [/^(.+) owes you (€ [\d.,]+)$/, '$1 is je $2 schuldig'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'Je bent $1 $2 schuldig'],
+  [/^(.+) owes you$/, '$1 is je schuldig'],
+  [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'gedeeld met $1 leden, jouw deel $2'],
+  [/^shared with (.+), your share (€ [\d.,]+)$/, 'gedeeld met $1, jouw deel $2'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -5993,6 +5999,7 @@ Object.assign(AR, {
 'Searching nearby…':'جارٍ البحث في الجوار…',
 'No household phone found nearby':'لم يُعثر على هاتف من العائلة بالقرب',
 'Net balance':'الرصيد',
+'No one else is in the household':'لا يوجد أحد غيرك في المنزل',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -6180,6 +6187,11 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^More than (.+) owes you$/, 'أكثر مما يدين به $1 لك'],
   [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, 'وصل $1 في $2'],
   [/^Mark the transfer from (.+) as settled\?$/, 'هل تريد تأكيد تسوية التحويل من $1؟'],
+  [/^(.+) owes you (€ [\d.,]+)$/, 'يدين لك $1 بمبلغ $2'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'تدين لـ $1 بمبلغ $2'],
+  [/^(.+) owes you$/, 'يدين لك $1'],
+  [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'مشترك مع $1 أفراد، حصتك $2'],
+  [/^shared with (.+), your share (€ [\d.,]+)$/, 'مشترك مع $1، حصتك $2'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

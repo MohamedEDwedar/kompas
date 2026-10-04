@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { LtrText } from '../primitives/LtrText';
@@ -74,8 +74,11 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setup, mode, income, pct, valid, amountCents]);
 
+  const saving = useRef(false); // set at once: the sticky button's handler is only refreshed after a render, so a second tap can still reach it
   async function onSave() {
+    if (saving.current) return;
     if (demo || (!cost && !purchase) || !setup) { closeSheet(); return showToast(t('saved', lang)); }
+    saving.current = true;
     try {
       await save.mutateAsync({
         input: purchase ? {
@@ -93,9 +96,9 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
     } catch (e) {
       log.warn('share: split save failed', { error: e instanceof Error ? e.name : 'error' });
       showToast(t('couldn-t-save-try-again', lang));
-    }
+    } finally { saving.current = false; }
   }
-  useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || (!demo && !cost && !purchase)} onPress={() => { void onSave(); }} />);
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || save.isPending || (!demo && !cost && !purchase)} onPress={() => { void onSave(); }} />);
 
   const others = members.filter((m) => m.id !== me);
   return (
@@ -110,7 +113,7 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
       </View>
       {mode === 'income' && setup && (
         <FieldShell label={t('your-income-for-splitting', lang)}>
-          <AmountInput valueCents={myIncome} onChange={(c) => setIncome(c ?? undefined)} />
+          <AmountInput label={t('your-income-for-splitting', lang)} valueCents={myIncome} onChange={(c) => setIncome(c ?? undefined)} />
           <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 6, marginHorizontal: 4 }}>{t('per-month-you-enter-only-your-own-income-each-me', lang)}</Txt>
         </FieldShell>
       )}

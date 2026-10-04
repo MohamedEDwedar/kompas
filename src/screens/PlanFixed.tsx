@@ -25,7 +25,7 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500" numberOfLines={1}>{row.label}</Txt>
         {row.share
-          ? <YourShareMarker name={row.share.name} hue={row.share.hue} cents={row.share.cents} />
+          ? <YourShareMarker name={row.share.name} hue={row.share.hue} cents={row.share.cents} others={row.share.others} />
           : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{row.cadenceLabel}</Txt>}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

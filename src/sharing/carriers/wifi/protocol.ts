@@ -7,8 +7,8 @@ import type { ChangeRecord } from '../../records';
 
 export { macEqual } from '../../household';
 
-/** What the advertisement carries: 8 hex characters of SHA-256(householdId), nothing else. */
-export const hashPrefix = (householdId: string): string => bytesToHex(sha256(utf8ToBytes(householdId))).slice(0, 8);
+/** What the advertisement carries: 8 hex characters of HMAC(household key, Amsterdam day), nothing else. It changes daily, so it is no stable identifier. */
+export const dayTag = (key: Uint8Array, day: string): string => bytesToHex(hmac(sha256, key, utf8ToBytes(`kompas-wifi-tag|${day}`))).slice(0, 8);
 export const newNonce = (): string => bytesToHex(randomBytes(16));
 
 const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);

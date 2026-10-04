@@ -5,11 +5,13 @@ import { shareHousehold, shareOutbox, wishlist } from '@/data/schema';
 import { log } from '@/lib/log';
 import { recordLocalChange } from '../../../record';
 import { getHousehold } from '../../../repo';
+import { loadKeys } from '../../../household';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { runShareSync, withShareLock } from '../../../sync';
 import { NOW, on, pair2, type Phone } from '../../../testHelpers';
 import { memoryCarrier } from '../../memory';
 import { createWifiCarrier } from '..';
-import { challenge, hashPrefix, hello, newNonce, parseChallenge, proof, proofMsg } from '../protocol';
+import { challenge, dayTag, hello, newNonce, parseChallenge, proof, proofMsg } from '../protocol';
 import { socketConn } from '../native';
 import { FakeLan, secrets } from '@/test-utils/fakeLan';
 
@@ -29,7 +31,9 @@ const addWish = async (p: Phone, label: string) => {
   await as(p, () => recordLocalChange(p.db, 'wish', id, 'created', NOW));
 };
 const fast = { browseMs: 5, challengeMs: 500, exchangeMs: 5000 };
-const mk = (lan: FakeLan, p: Phone, over: Partial<typeof fast> & { maxConns?: number } = {}) => createWifiCarrier({ net: lan.net(p), now: () => NOW, limits: { ...fast, ...over } });
+const mk = (lan: FakeLan, p: Phone, over: Partial<typeof fast> & { maxConns?: number; maxPeers?: number } = {}) => createWifiCarrier({ net: lan.net(p), now: () => NOW, limits: { ...fast, ...over } });
+/** The tag a phone advertises on `day` (the Amsterdam day of NOW unless given). */
+const tagOf = async (p: Phone, day = amsterdamDay(NOW)) => dayTag((await as(p, () => loadKeys(p.db))).get((await householdOf(p)).keyGen)!, day);
 const householdOf = async (p: Phone) => (await as(p, () => getHousehold(p.db)))!;
 /** The phone that was connected to applies after the connector returns: wait for what the test expects. */
 const settle = async (ok: () => Promise<boolean>) => { for (let i = 0; i < 100 && !(await ok()); i++) await new Promise((r) => setTimeout(r, 10)); };
@@ -87,7 +91,7 @@ test('Review Focus 1: a stranger that advertises the household hash and has no k
   const { a, lan, ca } = await twoPhones();
   await addWish(a, 'Secret plan');
   const h = await householdOf(a);
-  const s = lan.stranger(hashPrefix(h.id), (n) => (n === 1 ? challenge(newNonce()) : n === 2 ? proofMsg('0'.repeat(64)) : null));
+  const s = lan.stranger(await tagOf(a), (n) => (n === 1 ? challenge(newNonce()) : n === 2 ? proofMsg('0'.repeat(64)) : null));
   await as(a, () => ca.syncNow());
   expect(s.sawFields()).toEqual(['h']);
   // what the stranger got from a: the hello and the proof over its own challenge, then nothing
@@ -102,9 +106,9 @@ test('Review Focus 1: a stranger connecting to a gets a challenge, fails it and 
   const h = await householdOf(a);
   const svc = lan.services.find((s) => s.name !== 'stranger')!;
   const c = lan.rawConnect(svc.host, svc.port);
-  await c.send(hello(hashPrefix(h.id), h.keyGen, newNonce()));
+  await c.send(hello(await tagOf(a), h.keyGen, newNonce()));
   expect(parseChallenge((await c.receive())!)).not.toBeNull();
-  await c.send(proofMsg(proof('init', new Uint8Array(32).fill(1), hashPrefix(h.id), h.keyGen, newNonce(), newNonce())));
+  await c.send(proofMsg(proof('init', new Uint8Array(32).fill(1), await tagOf(a), h.keyGen, newNonce(), newNonce())));
   expect(await c.receive()).toBeNull(); // closed, no frame after the challenge
   expect(c.bytesIn).toBe(challenge(newNonce()).length);
   expect(await wishes(a)).toEqual(['Secret plan']); // nothing was applied either
@@ -139,11 +143,12 @@ test('a replayed hello (same nonce) is refused', async () => {
   const { a, lan } = await twoPhones();
   const h = await householdOf(a);
   const svc = lan.services.find((s) => s.name !== 'stranger')!;
-  const msg = hello(hashPrefix(h.id), h.keyGen, newNonce());
+  const msg = hello(await tagOf(a), h.keyGen, newNonce());
   const first = lan.rawConnect(svc.host, svc.port);
   await first.send(msg);
   expect(await first.receive()).not.toBeNull();
   first.close();
+  await new Promise((r) => setTimeout(r, 20)); // the closed connection's pre-auth slot is released
   const second = lan.rawConnect(svc.host, svc.port);
   await second.send(msg);
   expect(await second.receive()).toBeNull();
@@ -300,4 +305,168 @@ describe('fix round 1', () => {
     await new Promise((res) => setTimeout(res, 20));
     expect(closes[0]).toHaveBeenCalled();
   });
+});
+
+describe('gate fix lane B', () => {
+  const peers = (lan: FakeLan) => lan.services.filter((s) => s.name !== 'stranger');
+
+  test('SEC4: two overlapping starts leave one listener and one advertisement', async () => {
+    const { a } = await pair2();
+    const lan = new FakeLan();
+    const ca = mk(lan, a);
+    await as(a, () => Promise.all([ca.start(a.db), ca.start(a.db)]));
+    expect(lan.listeners.size).toBe(1);
+    expect(lan.services.length).toBe(1);
+    ca.stop();
+    expect(lan.listeners.size).toBe(0);
+    expect(lan.services.length).toBe(0);
+  });
+
+  test('SEC4: stop() then start() while the first start is in flight leaves exactly one', async () => {
+    const { a } = await pair2();
+    const lan = new FakeLan();
+    const ca = mk(lan, a);
+    const first = as(a, () => ca.start(a.db));
+    ca.stop();
+    const second = as(a, () => ca.start(a.db));
+    await Promise.all([first, second]);
+    expect(lan.listeners.size).toBe(1);
+    expect(lan.services.length).toBe(1);
+    ca.stop();
+    expect(lan.listeners.size + lan.services.length).toBe(0);
+  });
+
+  test('SEC4: a stop() during start leaves nothing up', async () => {
+    const { a } = await pair2();
+    const lan = new FakeLan();
+    const ca = mk(lan, a);
+    const first = as(a, () => ca.start(a.db));
+    ca.stop();
+    await first;
+    expect(lan.listeners.size + lan.services.length).toBe(0);
+  });
+
+  test('SEC5: the manifest does not ask for NEARBY_WIFI_DEVICES', () => {
+    const app = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../../app.json'), 'utf8'));
+    expect(app.expo.android.permissions).not.toContain('android.permission.NEARBY_WIFI_DEVICES');
+    expect(app.expo.android.permissions).toEqual(expect.arrayContaining(['android.permission.INTERNET', 'android.permission.ACCESS_WIFI_STATE', 'android.permission.CHANGE_WIFI_MULTICAST_STATE']));
+  });
+
+  test('F9: patch-package is a build tool (devDependencies) and postinstall still runs it', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../../package.json'), 'utf8'));
+    expect(pkg.dependencies['patch-package']).toBeUndefined();
+    expect(pkg.devDependencies['patch-package']).toBeDefined();
+    expect(pkg.scripts.postinstall).toBe('patch-package');
+  });
+
+  test('SEC6: the advertised tag is the day tag, so it differs from one day to the next', async () => {
+    const { a } = await pair2();
+    const lan = new FakeLan();
+    const day = (iso: string) => createWifiCarrier({ net: lan.net(a), now: () => new Date(iso), limits: fast });
+    const c1 = day('2026-10-04T10:00:00Z');
+    await as(a, () => c1.start(a.db));
+    const t1 = lan.services[0].txt.h;
+    c1.stop();
+    await as(a, () => day('2026-10-05T10:00:00Z').start(a.db));
+    expect(lan.services[0].txt.h).not.toBe(t1);
+    expect(t1).toBe(await tagOf(a, '2026-10-04'));
+    expect(lan.services[0].txt.h).toBe(await tagOf(a, '2026-10-05'));
+  });
+
+  test('SEC6: the initiator accepts a peer whose tag is from yesterday, not from two days ago', async () => {
+    const { a, b } = await pair2();
+    const lan = new FakeLan();
+    const at = (l: FakeLan, p: Phone, iso: string) => createWifiCarrier({ net: l.net(p), now: () => new Date(iso), limits: fast });
+    await as(b, () => at(lan, b, '2026-10-04T10:00:00Z').start(b.db));
+    const ca = at(lan, a, '2026-10-05T10:00:00Z');
+    await as(a, () => ca.start(a.db));
+    expect((await as(a, () => ca.syncNow())).peers).toBe(1);
+    const lan2 = new FakeLan();
+    await as(b, () => at(lan2, b, '2026-10-04T10:00:00Z').start(b.db));
+    const ca2 = at(lan2, a, '2026-10-06T10:00:00Z');
+    await as(a, () => ca2.start(a.db));
+    expect((await as(a, () => ca2.syncNow())).peers).toBe(0);
+  });
+
+  test('SEC6: a responder refuses a hello carrying a tag older than yesterday', async () => {
+    const { a, lan } = await twoPhones();
+    const svc = peers(lan)[0];
+    const keyGen = (await householdOf(a)).keyGen;
+    const c = lan.rawConnect(svc.host, svc.port);
+    await c.send(hello(await tagOf(a, addDays(amsterdamDay(NOW), -2)), keyGen, newNonce()));
+    expect(await c.receive()).toBeNull();
+    const ok = lan.rawConnect(svc.host, svc.port);
+    await ok.send(hello(await tagOf(a, addDays(amsterdamDay(NOW), -1)), keyGen, newNonce()));
+    expect(await ok.receive()).not.toBeNull();
+  });
+
+  test('SEC7: a peer advertised at a public address is never connected to', async () => {
+    const { a, lan, ca } = await twoPhones();
+    const tag = await tagOf(a);
+    const hits: string[] = [];
+    for (const host of ['8.8.8.8', '1.1.1.1', '172.32.0.1', '11.0.0.1', '100.64.0.1']) {
+      lan.listeners.set(`${host}:5000`, () => { hits.push(host); });
+      lan.services.push({ name: `x${host}`, host, port: 5000, txt: { h: tag } });
+    }
+    const r = await as(a, () => ca.syncNow());
+    expect(hits).toEqual([]);
+    expect(r.peers).toBe(1); // only the real phone on 10.0.0.x
+  });
+
+  test('SEC7: private and link-local addresses are candidates', async () => {
+    const { a, lan, ca } = await twoPhones({ maxPeers: 10 });
+    const tag = await tagOf(a);
+    const hits: string[] = [];
+    for (const host of ['192.168.1.9', '172.16.0.4', '172.31.9.9', '169.254.3.3']) {
+      lan.listeners.set(`${host}:5000`, (c) => { hits.push(host); c.close(); });
+      lan.services.push({ name: `x${host}`, host, port: 5000, txt: { h: tag } });
+    }
+    await as(a, () => ca.syncNow());
+    expect(hits.sort()).toEqual(['169.254.3.3', '172.16.0.4', '172.31.9.9', '192.168.1.9']);
+  });
+
+  test('SEC8: one address holds one pre-auth slot; another address still gets in', async () => {
+    const { lan } = await twoPhones({ maxConns: 3, challengeMs: 5000 });
+    const svc = peers(lan)[0];
+    const first = lan.rawConnect(svc.host, svc.port, '10.0.7.7'); // silent, holds the slot
+    const second = lan.rawConnect(svc.host, svc.port, '10.0.7.7');
+    expect(await second.receive()).toBeNull(); // refused: that address already has a pre-auth connection
+    const other = lan.rawConnect(svc.host, svc.port, '10.0.7.8');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(other.peer.closed).toBe(false);
+    first.close(); other.close();
+  });
+
+  test('SEC8: the slot is free again once the address fails its challenge', async () => {
+    const { lan } = await twoPhones({ maxConns: 3, challengeMs: 40 });
+    const svc = peers(lan)[0];
+    const first = lan.rawConnect(svc.host, svc.port, '10.0.7.7');
+    expect(await first.receive()).toBeNull(); // challenge window closed it
+    await new Promise((r) => setTimeout(r, 10));
+    const again = lan.rawConnect(svc.host, svc.port, '10.0.7.7');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(again.peer.closed).toBe(false);
+  });
+});
+
+test('F9: a 1.5 MB frame arriving in 64-byte chunks is assembled in linear time', async () => {
+  const h: Record<string, (...a: any[]) => void> = {};
+  const c = socketConn({ on: (ev: string, fn: (...a: any[]) => void) => { h[ev] = fn; }, write: jest.fn(), destroy: jest.fn() });
+  const body = new Uint8Array(1_500_000).fill(5);
+  const wire = new Uint8Array(4 + body.length);
+  new DataView(wire.buffer).setUint32(0, body.length);
+  wire.set(body, 4);
+  const got = c.receive(2 * 1024 * 1024);
+  const t0 = Date.now();
+  for (let i = 0; i < wire.length; i += 64) h.data(wire.subarray(i, i + 64));
+  expect((await got)!.length).toBe(1_500_000);
+  expect(Date.now() - t0).toBeLessThan(1500);
+});
+
+test('F9: a length prefix split across chunks, one byte at a time, still frames', async () => {
+  const h: Record<string, (...a: any[]) => void> = {};
+  const c = socketConn({ on: (ev: string, fn: (...a: any[]) => void) => { h[ev] = fn; }, write: jest.fn(), destroy: jest.fn() });
+  const got = c.receive(10);
+  for (const b of [0, 0, 0, 3, 7, 8, 9]) h.data(Uint8Array.of(b));
+  expect(await got).toEqual(Uint8Array.of(7, 8, 9));
 });

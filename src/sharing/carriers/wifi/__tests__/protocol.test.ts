@@ -1,4 +1,4 @@
-import { challenge, hashPrefix, hello, macEqual, newerThan, openState, parseChallenge, parseHello, parseProof, proof, proofMsg, sealState, splitBySize } from '../protocol';
+import { challenge, dayTag, hello, macEqual, newerThan, openState, parseChallenge, parseHello, parseProof, proof, proofMsg, sealState, splitBySize } from '../protocol';
 import type { ChangeRecord } from '../../../records';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
@@ -6,10 +6,11 @@ jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({ getSecr
 const key = new Uint8Array(32).fill(7);
 const rec = (author: string, wall: number, n = 1): ChangeRecord => ({ id: `r${author}${wall}${n}`, entity: { type: 'wish', shareId: 's' }, field: 'label', value: 'x'.repeat(n), hlc: { wall, counter: 0, member: author }, author, keyGen: 1 });
 
-test('h is the first 8 hex characters of SHA-256 of the household id and is stable', () => {
-  expect(hashPrefix('abc')).toBe('ba7816bf');
-  expect(hashPrefix('abc')).toBe(hashPrefix('abc'));
-  expect(hashPrefix('abd')).not.toBe(hashPrefix('abc'));
+test('the tag is 8 hex characters that change with the day and the key, and are stable within a day', () => {
+  expect(dayTag(key, '2026-10-04')).toMatch(/^[0-9a-f]{8}$/);
+  expect(dayTag(key, '2026-10-04')).toBe(dayTag(key, '2026-10-04'));
+  expect(dayTag(key, '2026-10-05')).not.toBe(dayTag(key, '2026-10-04'));
+  expect(dayTag(new Uint8Array(32).fill(8), '2026-10-04')).not.toBe(dayTag(key, '2026-10-04'));
 });
 
 test('a wrong MAC of equal or of different length fails without throwing; the right one passes', () => {

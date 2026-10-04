@@ -22,16 +22,20 @@ export function YourShare({ cents, ratio, others, onStop }: { cents: number; rat
         <MoneyText cents={cents} size="l" />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-          <Txt style="meta" color={color['ink-2']}>{t('shared-with-2', lang)}</Txt>
-          {others.map((o) => (
-            <View key={o.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MemberAvatarDot name={o.name} hue={o.hue} />
-              <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{o.name}</Txt>
+        {others.length ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+              <Txt style="meta" color={color['ink-2']}>{t('shared-with-2', lang)}</Txt>
+              {others.map((o) => (
+                <View key={o.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <MemberAvatarDot name={o.name} hue={o.hue} />
+                  <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{o.name}</Txt>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-        <View style={{ direction: 'ltr' }}><Chip label={ratio} sm /></View>
+            <View style={{ direction: 'ltr' }}><Chip label={ratio} sm /></View>
+          </>
+        ) : <Txt style="meta" color={color['ink-2']}>{t('no-one-else-is-in-the-household', lang)}</Txt>}
       </View>
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('safe-to-spend-on-today-uses-your-share', lang)}</Txt>
       {onStop && <Button label={t('stop-sharing', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={onStop} />}

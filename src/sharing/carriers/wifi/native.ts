@@ -1,4 +1,4 @@
-import type { Conn, Net, Peer } from './net';
+import { isLanAddress, type Conn, type Net, type Peer } from './net';
 
 // The only file that names react-native-zeroconf and react-native-tcp-socket (AGENTS §6); native.web.ts is the web build's stub.
 // tcp-socket mixes `export default` with `module.exports`, so under Metro `require` has no `.default`: take `m.default ?? m`.
@@ -16,6 +16,7 @@ interface SocketLike {
   on(ev: string, fn: (...a: any[]) => void): unknown;
   write(data: Uint8Array, enc: undefined, cb: (err?: Error) => void): unknown;
   destroy(): unknown;
+  remoteAddress?: string;
 }
 
 /**
@@ -24,7 +25,8 @@ interface SocketLike {
  * closes the connection. Frames that queue up behind an unread one are checked when read, and everything buffered is capped.
  */
 export function socketConn(sock: SocketLike): Conn {
-  let buf = new Uint8Array(0);
+  const chunks: Uint8Array[] = []; // received bytes not yet framed; taking a frame copies only that frame
+  let have = 0;
   const queue: Uint8Array[] = [];
   let queued = 0;
   let closed = false;
@@ -37,25 +39,35 @@ export function socketConn(sock: SocketLike): Conn {
     waiter?.(null);
     waiter = null;
   };
-  const lenAt = () => new DataView(buf.buffer, buf.byteOffset).getUint32(0);
+  const byteAt = (i: number) => { for (const c of chunks) { if (i < c.length) return c[i]; i -= c.length; } return 0; };
+  const lenAt = () => ((byteAt(0) << 24) | (byteAt(1) << 16) | (byteAt(2) << 8) | byteAt(3)) >>> 0;
+  const take = (n: number): Uint8Array => {
+    const out = new Uint8Array(n);
+    for (let at = 0; at < n;) {
+      const c = chunks[0], k = Math.min(c.length, n - at);
+      out.set(c.subarray(0, k), at);
+      at += k; have -= k;
+      if (k === c.length) chunks.shift(); else chunks[0] = c.subarray(k);
+    }
+    return out;
+  };
   const pump = () => {
-    while (buf.length >= 4) {
+    while (have >= 4) {
       const n = lenAt();
       // a frame nobody has asked for yet is held to the current limit only when it is the next one to be read
       if (n > HARD_MAX || (!queue.length && n > limit)) return close();
-      if (buf.length < 4 + n) break;
-      queue.push(buf.slice(4, 4 + n));
+      if (have < 4 + n) break;
+      take(4);
+      queue.push(take(n));
       queued += n;
-      buf = buf.slice(4 + n);
     }
-    if (queued + buf.length > HARD_MAX) return close();
+    if (queued + have > HARD_MAX) return close();
     if (waiter && queue.length) { const w = waiter; waiter = null; queued -= queue[0].length; w(queue.shift()!); }
   };
   sock.on('data', (d: Uint8Array) => {
     if (closed) return;
-    const next = new Uint8Array(buf.length + d.length);
-    next.set(buf); next.set(d, buf.length);
-    buf = next;
+    chunks.push(new Uint8Array(d)); // a copy: the socket may reuse its buffer
+    have += d.length;
     pump();
   });
   sock.on('error', close);
@@ -73,14 +85,15 @@ export function socketConn(sock: SocketLike): Conn {
       const m = queue.shift();
       if (m) { queued -= m.length; return res(m.length > max ? (close(), null) : m); }
       if (closed) return res(null);
-      if (buf.length >= 4 && lenAt() > max) { close(); return res(null); }
+      if (have >= 4 && lenAt() > max) { close(); return res(null); }
       waiter = (v) => res(v && v.length > max ? (close(), null) : v);
     }),
     close,
+    remote: sock.remoteAddress,
   };
 }
 
-const ipv4 = (addresses: string[] | undefined): string | undefined => addresses?.find((a) => /^\d{1,3}(\.\d{1,3}){3}$/.test(a));
+const ipv4 = (addresses: string[] | undefined): string | undefined => addresses?.find((a) => isLanAddress(a));
 
 /** The real network: mDNS through react-native-zeroconf, TCP through react-native-tcp-socket. */
 export function nativeNet(): Net {

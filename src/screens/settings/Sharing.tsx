@@ -23,10 +23,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
 import { useBalance } from '@/hooks/useSharingSplit';
-import { formatCents } from '@/lib/money';
+import { sourceCents } from '@/lib/money';
 import type { BalanceView } from '@/sharing/settle';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, syncedChanges, youLeft } from '@/i18n/compose';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, owesYouAmount, syncedChanges, youLeft, youOweAmount } from '@/i18n/compose';
 import { useNearby } from '@/hooks/useNearby';
 import { t, tr, trStored } from '@/i18n';
 import type { Lang } from '@/state/session';
@@ -61,12 +61,13 @@ function SharingScreen({ model }: { model: SharingModel }) {
   );
 }
 
-/** The row's value: who owes what ("Sara owes you € 86,40", "You owe Sara € 86,40"), nothing when square or with more than one other member. */
-function balanceValue(v: BalanceView | null | undefined, lang: Lang): string | undefined {
-  const r = v && !v.netted ? v.rows.find((x) => x.cents !== 0) : undefined;
-  if (!r) return undefined;
-  const amount = formatCents(Math.abs(r.cents), { lang });
-  return r.cents > 0 ? `${trStored(r.name, lang)} ${t('owes-you', lang)} ${amount}` : `${t('you-owe', lang)} ${trStored(r.name, lang)} ${amount}`;
+/** The row's value: who owes what, as one sentence ("Sara owes you € 86,40", "You owe Sara € 86,40"); nothing when square or when more than one member has a balance (the screen lists them). */
+export function balanceValue(v: BalanceView | null | undefined, lang: Lang): string | undefined {
+  const open = v ? v.rows.filter((x) => x.cents !== 0) : [];
+  if (!v || v.netted || open.length !== 1) return undefined;
+  const [r] = open;
+  const name = trStored(r.name, lang), amount = sourceCents(Math.abs(r.cents));
+  return r.cents > 0 ? owesYouAmount(name, amount, lang) : youOweAmount(name, amount, lang);
 }
 
 function NoHousehold() {

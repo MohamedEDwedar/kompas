@@ -61,7 +61,7 @@ test('by income asks for my own income only, shows the split it makes and stores
   await fireEvent.press(r.getByText('By income'));
   expect(r.getByText('Your income for splitting')).toBeTruthy();
   expect(r.getByText('Per month. You enter only your own income; each member enters theirs on their phone.')).toBeTruthy();
-  await fireEvent.changeText(r.getByLabelText('Amount'), '3000');
+  await fireEvent.changeText(r.getByLabelText('Your income for splitting'), '3000');
   await fireEvent.press(r.getByText('Save'));
   await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
   const me = (await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!;
@@ -141,4 +141,18 @@ test('purchase of a plain card debit: no purchase row until Save; Save makes it 
   const [p] = await mockDb.select().from(purchases);
   expect(p).toMatchObject({ transactionId: inserted[0], status: 'matched', origin: 'own', private: 0, totalCents: 6742 });
   expect((await mockDb.select().from(shareSplits))[0]).toMatchObject({ kind: 'purchase', attachedId: p.id, amountCents: 6742 });
+});
+
+test('UI1: two quick taps on Save make one split, not two live windows', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  const save = r.getByText('Save');
+  await act(async () => { fireEvent.press(save); fireEvent.press(save); });
+  await act(async () => { await new Promise((done) => setTimeout(done, 80)); });
+  expect(await mockDb.select().from(shareSplits)).toHaveLength(1);
+});
+
+test('UI9: the income field says what it is, not just "Amount"', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('By income'));
+  expect(r.getByLabelText('Your income for splitting')).toBeTruthy();
 });

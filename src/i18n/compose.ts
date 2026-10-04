@@ -712,3 +712,10 @@ export const lastFileFailed = (name: string, lang?: Lang) => tr(`${kept(name)}'s
 export const needsSignIn = (carrier: string, lang?: Lang) => tr(`${carrier} needs you to sign in again.`, lang);
 // Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
 export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);
+// Who owes whom, one sentence each (a name and an amount inside a sentence reorder per language). `amount` is sourceCents().
+export const owesYou = (name: string, lang?: Lang) => tr(`${kept(name)} owes you`, lang);
+export const owesYouAmount = (name: string, amount: string, lang?: Lang) => tr(`${kept(name)} owes you ${amount}`, lang);
+export const youOweAmount = (name: string, amount: string, lang?: Lang) => tr(`You owe ${kept(name)} ${amount}`, lang);
+// A shared cost's screen-reader label: who it is shared with (a count from three members up) and your part. `amount` is sourceCents().
+export const sharedWithShare = (name: string, others: number, amount: string, lang?: Lang) =>
+  tr(others > 1 ? `shared with ${others} members, your share ${amount}` : `shared with ${kept(name)}, your share ${amount}`, lang);

@@ -63,15 +63,16 @@ export class FakeLan {
         this.listeners.set(key, (c) => run(() => onConn(c)));
         return { port, stop: () => { this.listeners.delete(key); } };
       },
-      connect: async (h, p) => this.rawConnect(h, p),
+      connect: async (h, p) => this.rawConnect(h, p, host),
     };
   }
 
   /** A client with no phone behind it (a stranger on the Wi-Fi). */
-  rawConnect(host: string, port: number): End {
+  rawConnect(host: string, port: number, from = '10.0.9.1'): End {
     const l = this.listeners.get(`${host}:${port}`);
     if (!l) throw new Error('refused');
     const [client, server] = pair();
+    server.remote = from;
     l(server);
     return client;
   }

@@ -29,7 +29,7 @@ import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
-import { partOfFixedCost, receiptItems } from '@/i18n/compose';
+import { owesYou, partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useDismissPurchase, useSettlePurchase } from '@/hooks/usePlanWrites';
@@ -161,7 +161,7 @@ export function TransactionDetail({ id }: { id: string }) {
           <Card padded={false} style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
             <KvRow k={t('split-with-the-household', lang)} v={<View style={{ direction: 'ltr' }}><Chip label={txSplit.split.ratio} sm /></View>} />
             <KvRow k={t('your-share', lang)} v={<MoneyText cents={txSplit.split.yourShareCents} size="m" />} />
-            {txSplit.split.owes.map((o) => <KvRow key={o.name} k={`${trStored(o.name, lang)} ${t('owes-you', lang)}`} v={<MoneyText cents={o.cents} size="m" />} />)}
+            {txSplit.split.owes.map((o) => <KvRow key={o.name} k={owesYou(trStored(o.name, lang), lang)} v={<MoneyText cents={o.cents} size="m" />} />)}
           </Card>
         )}
 
