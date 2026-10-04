@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareFields, shareLinks, tasks, wishlist } from '@/data/schema';
+import { shareFields, shareLinks, shoppingItems, tasks, wishlist } from '@/data/schema';
 import { addWish, decideWish } from '@/data/repos/wishlist';
 import { addItem, createList, updateItem } from '@/data/repos/shopping';
 import { addManualTask } from '@/data/repos/tasks';
@@ -36,7 +36,8 @@ test('a shared wish by Sara says "added" with her name and time; the same phone 
 
   expect(await sharedMarker(db, 'wish', theirs)).toEqual({ shared: true, private: false, kind: 'added', author: 'Sara', hue: 'vers', at: new Date(t0).toISOString(), first: { author: 'Sara', at: new Date(t0).toISOString() }, last: { author: 'Sara', at: new Date(t0).toISOString() } });
   expect((await sharedMarker(db, 'wish', mine)).author).toBe('Mohamed');
-  expect(await sharedMarker(db, 'wish', off)).toMatchObject({ shared: false, author: null, kind: null });
+  // made while the type was off, shared by the switch-on backfill (R-A)
+  expect(await sharedMarker(db, 'wish', off)).toMatchObject({ shared: true, author: 'Mohamed', kind: 'added' });
 });
 
 test('a later change by another member says "changed"; a tick says "ticked"', async () => {
@@ -96,6 +97,7 @@ test('a list item ticked by Sara says "ticked"; the marker needs the list switch
   expect((await sharedMarker(db, 'listItem', i)).kind).toBe('added');
   const sid = (await db.select().from(shareLinks).where(and(eq(shareLinks.entityType, 'listItem'), eq(shareLinks.localId, i))))[0].shareId;
   await db.insert(shareFields).values({ shareId: sid, field: 'checked', hlc: hlc(NOW.getTime() + 60_000, SARA) }).onConflictDoUpdate({ target: [shareFields.shareId, shareFields.field], set: { hlc: hlc(NOW.getTime() + 60_000, SARA) } });
+  await db.update(shoppingItems).set({ checked: 1 }).where(eq(shoppingItems.id, i)); // Sara's tick reached the row
   expect(await sharedMarker(db, 'listItem', i)).toMatchObject({ kind: 'ticked', author: 'Sara' });
   await updateItem(db, i, { qty: 2 }, new Date(NOW.getTime() + 120_000)); // my later edit
   expect((await sharedMarker(db, 'listItem', i)).kind).toBe('changed');

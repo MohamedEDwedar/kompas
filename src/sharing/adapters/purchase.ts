@@ -1,7 +1,7 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, purchaseItems, purchases, shareLinks } from '@/data/schema';
-import { localIdOf } from '../repo';
+import { categories, purchaseItems, purchases } from '@/data/schema';
+import { bindLink, localIdOf } from '../repo';
 import type { Adapter } from './index';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
@@ -39,12 +39,11 @@ export const purchaseAdapter: Adapter = {
     if (localId != null && !(await db.select({ id: purchases.id }).from(purchases).where(eq(purchases.id, localId)))[0]) localId = null;
     if (localId != null) await db.update(purchases).set(set).where(eq(purchases.id, localId));
     else {
-      await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId));
       localId = (await db.insert(purchases).values({
         merchant: '', purchasedAt: ctx.now.toISOString().slice(0, 10), totalCents: 0, ...set, source: 'manual', merchantKey: `member:${shareId}`, status: 'pending',
         origin: 'member', memberId: ctx.author, shareId, createdAt: ctx.now.toISOString(), // no dedupeHash, no transactionId
       }).returning({ id: purchases.id }))[0].id;
-      await db.insert(shareLinks).values({ entityType: 'purchase', localId, shareId });
+      await bindLink(db, 'purchase', localId, shareId);
     }
     if ('items' in f) {
       await db.delete(purchaseItems).where(eq(purchaseItems.purchaseId, localId));
@@ -57,5 +56,8 @@ export const purchaseAdapter: Adapter = {
     await db.delete(purchaseItems).where(eq(purchaseItems.purchaseId, localId));
     await db.delete(purchases).where(eq(purchases.id, localId));
     return { area: 'receipts' };
+  },
+  async *snapshot(db) {
+    for (const r of await db.select({ id: purchases.id }).from(purchases).where(and(eq(purchases.origin, 'own'), eq(purchases.private, 0)))) yield r.id;
   },
 };

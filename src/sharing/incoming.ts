@@ -7,10 +7,11 @@ import { adapterFor, type AdapterCtx, type ShareArea } from './adapters';
 import { MissingParentError } from './adapters/list';
 import { decodeBatch } from './batch';
 import { loadKeys } from './household';
-import { applyMemberFields, applyMemberRemoved, vetMemberRecords } from './members';
+import { applyMemberFields, applyMemberRemoved, MEMBER_ID, vetMemberRecords } from './members';
 import { compareHlc, decodeHlc, encodeHlc, receive, type Hlc } from './hlc';
 import { acceptable, applyRecords, isLive, type EntityState } from './merge';
-import type { ChangeRecord, SharedType } from './records';
+import { clampClock } from './record';
+import { switchOf, type ChangeRecord, type SharedType } from './records';
 import { getHousehold, localIdOf, sharedTypes } from './repo';
 import { shareableFields } from './shareable';
 
@@ -18,12 +19,13 @@ const DEFERRED = 'share.deferred';
 const MAX_DEFERRED = 500; // records waiting for a parent; the oldest go first
 const SHARE_ID = /^[0-9a-f]{32}$/;
 const META = new Set(['_created', '_deleted']);
-const switchOf = (t: SharedType): SharedType => (t === 'listItem' ? 'list' : t); // a list's items follow the list
 const rank = (t: SharedType) => (t === 'list' ? 0 : t === 'listItem' ? 2 : 1); // lists before items
 const keyOf = (r: ChangeRecord) => `${r.entity.type}:${r.entity.shareId}`;
+// The clock is stored as fixed-width text (hlc.ts encodeHlc): a counter past 5 digits or a fractional or negative wall would sort wrongly for ever.
 const wellFormed = (r: any): r is ChangeRecord =>
   !!r && typeof r.id === 'string' && typeof r.field === 'string' && typeof r.author === 'string' && SHARE_ID.test(r.entity?.shareId ?? '')
-  && typeof r.entity.type === 'string' && Number.isFinite(r.hlc?.wall) && Number.isFinite(r.hlc?.counter) && typeof r.hlc?.member === 'string';
+  && typeof r.entity.type === 'string' && Number.isSafeInteger(r.hlc?.wall) && r.hlc.wall >= 0 && Number.isInteger(r.hlc?.counter) && r.hlc.counter >= 0 && r.hlc.counter <= 99999
+  && typeof r.hlc?.member === 'string' && MEMBER_ID.test(r.hlc.member);
 
 type Area = Set<ShareArea>;
 const empty = (): EntityState => ({ fields: {}, deleted: null });
@@ -60,9 +62,15 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
     const t = r.entity.type;
     return (t === 'member' || (!!adapterFor(t) && on.has(switchOf(t)))) && (META.has(r.field) || shareableFields(t).includes(r.field));
   }));
-  const groups = new Map<string, ChangeRecord[]>();
-  for (const r of ok) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
   const idType = new Map(ok.map((r) => [r.entity.shareId, r.entity.type]));
+  // A share id belongs to one type: a record naming an id that is linked under another type would take that row's link over.
+  for (let i = 0, ids = [...idType.keys()]; i < ids.length; i += 500) {
+    for (const l of await db.select({ s: shareLinks.shareId, t: shareLinks.entityType }).from(shareLinks).where(inArray(shareLinks.shareId, ids.slice(i, i + 500)))) {
+      if (idType.get(l.s) !== l.t) idType.delete(l.s);
+    }
+  }
+  const groups = new Map<string, ChangeRecord[]>();
+  for (const r of ok) if (idType.get(r.entity.shareId) === r.entity.type) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
   const prior = await priorState(db, [...idType.keys()], idType);
   const merged = applyRecords(prior, ok);
   const ctx: AdapterCtx = { author: h.myMemberId, now };
@@ -91,7 +99,7 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
         // The link stays as the tombstone (type + share id + clock) so this phone's snapshot carries it and a stale edit can never revive the row.
         // No local row any more: a negative id, unique per type (the primary key is type + local id).
         const lowest = (await db.select({ m: sql<number>`min(${shareLinks.localId})` }).from(shareLinks).where(eq(shareLinks.entityType, type)))[0]?.m ?? 0;
-        await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId));
+        await db.delete(shareLinks).where(and(eq(shareLinks.shareId, shareId), eq(shareLinks.entityType, type)));
         await db.insert(shareLinks).values({ entityType: type, localId: Math.min(-1, lowest - 1), shareId, deletedHlc: encodeHlc(e.deleted!) });
       } else if (Object.keys(values).length) {
         areas.add((await adapter!.apply(db, shareId, values, ctx)).area);
@@ -99,8 +107,10 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
     } catch (err) {
       if (err instanceof MissingParentError) {
         const parent = values.listShareId;
-        const gone = typeof parent === 'string' && (await db.select({ f: shareFields.field }).from(shareFields).where(and(eq(shareFields.shareId, parent), eq(shareFields.field, '_deleted'))).limit(1))[0];
-        if (!gone) return 'deferred'; // a deleted list's items are dropped, not parked forever
+        // An edit that names no list (a tick) cannot be placed by waiting; a deleted list's items are dropped too. Only an item that says which list it is in is parked.
+        if (typeof parent !== 'string') return 'done';
+        const gone = (await db.select({ f: shareFields.field }).from(shareFields).where(and(eq(shareFields.shareId, parent), eq(shareFields.field, '_deleted'))).limit(1))[0];
+        if (!gone) return 'deferred';
       } else {
         log.warn('share: a record could not be applied', { type, error: err instanceof Error ? err.name : 'error' }); // never the values
         return 'failed';
@@ -132,7 +142,7 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
   if (seen.length) {
     const top = seen.reduce((a, b) => (compareHlc(a, b) >= 0 ? a : b));
     const mine = (await db.select({ hlc: shareState.hlc }).from(shareState).where(eq(shareState.memberId, h.myMemberId)).limit(1))[0];
-    const clock = receive(mine ? decodeHlc(mine.hlc) : { wall: 0, counter: 0, member: h.myMemberId }, top, now.getTime());
+    const clock = receive(clampClock(mine ? decodeHlc(mine.hlc) : { wall: 0, counter: 0, member: h.myMemberId }, now.getTime()), top, now.getTime());
     await db.insert(shareState).values({ memberId: h.myMemberId, hlc: encodeHlc(clock) }).onConflictDoUpdate({ target: shareState.memberId, set: { hlc: encodeHlc(clock) } });
     for (const [author, hlc] of newest) {
       if (author === h.myMemberId) continue;

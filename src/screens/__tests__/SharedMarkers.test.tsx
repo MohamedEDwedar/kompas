@@ -66,12 +66,13 @@ async function wishes(lang: Lang = 'en') {
   return r;
 }
 
-test('a shared wish by Sara says "added by Sara"; a wish with no link says nothing; the header names who it is shared with', async () => {
+test('a shared wish by Sara says "added by Sara"; a private wish has no marker; the header names who it is shared with', async () => {
   await household();
   const theirs = await addWish(mockDb, { label: 'Sneakers', amountCents: 8000 }, NOW);
   await bySara(theirs, 'wish');
   await setSharedType(mockDb, 'wish', false);
-  await addWish(mockDb, { label: 'Lamp', amountCents: 4000 }, NOW); // made while the switch was off: no link
+  const lamp = await addWish(mockDb, { label: 'Lamp', amountCents: 4000 }, NOW); // made while the switch was off, shared by the switch-on backfill
+  await setPrivate(mockDb, 'wish', lamp, true); // ... unless it is Private: no marker, only the lock
   await setSharedType(mockDb, 'wish', true);
   const r = await wishes();
   expect(r.getAllByTestId('shared-marker')).toHaveLength(1);

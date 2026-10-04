@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareOutbox, tasks } from '@/data/schema';
+import { shareFields, shareOutbox, tasks } from '@/data/schema';
 import { addManualTask, countOpenTasks, findChangeTarget, findTaskOnDay, insertTask, listTasks, setTaskStatus, taskMailLinks, updateTask } from '@/data/repos/tasks';
 import { taskLists } from '@/hooks/useTasks';
 import { createHouseholdRow, setSharedType } from '../repo';
 import { taskAdapter } from '../adapters/task';
+import { encodeHlc } from '../hlc';
 import { NOW, outbox } from '../testHelpers';
 
 async function shared() {
@@ -50,6 +51,7 @@ test('a received task shows open; ticking it records status and doneAt; applying
   const r = await taskAdapter.apply(db, 'abc123', { kind: 'action', title: 'Buy milk', sender: 'evil@x.nl' }, { author: 'p', now: NOW });
   expect((await listTasks(db, 'open'))[0]).toMatchObject({ id: r.localId, source: 'manual', sender: '', title: 'Buy milk' });
   expect(await outbox(db)).toHaveLength(0);
+  await db.insert(shareFields).values({ shareId: 'abc123', field: '_created', hlc: encodeHlc({ wall: NOW.getTime() - 1000, counter: 0, member: 'b'.repeat(32) }) }); // as applyIncoming stores it
   await setTaskStatus(db, r.localId, 'done', NOW);
   expect(new Set(await fields(db))).toEqual(new Set(['status', 'doneAt']));
 });

@@ -16,7 +16,10 @@ export interface Adapter {
   isPrivate(db: Db, localId: number): Promise<boolean>;
   apply(db: Db, shareId: string, fields: Record<string, unknown>, ctx: AdapterCtx): Promise<{ localId: number; area: ShareArea }>;
   remove(db: Db, localId: number, ctx: AdapterCtx): Promise<{ area: ShareArea }>;
+  /** The local ids that are shareable today (not private); the switch-on backfill walks them. */
   snapshot?(db: Db): AsyncIterable<number>;
+  /** The row this one cannot exist without (an item's list): it is sent as 'created' before the child. */
+  parentOf?(db: Db, localId: number): Promise<{ type: SharedType; localId: number } | null>;
 }
 
 // Each shared type registers its adapter below; tests register fakes over them.

@@ -1,7 +1,7 @@
 import { and, asc, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receiptItems, receipts, shoppingItems, shoppingLists } from '@/data/schema';
-import { recordLocalChange } from '@/sharing/record';
+import { recordLocalChanges } from '@/sharing/record';
 import { getHousehold } from '@/sharing/repo';
 
 const CHUNK = 500;
@@ -67,10 +67,11 @@ export async function checkListsFromReceipts(db: Db, receiptIds: number[], now: 
   }
   // A tick from a receipt is a shared change like a tap (checked, checkedAt); the price and receipt link stay local.
   if (changes.length && await getHousehold(db)) {
-    for (const [id] of changes) {
-      const at = (await db.select({ c: shoppingItems.checkedAt }).from(shoppingItems).where(sql`${shoppingItems.id} = ${id}`))[0]?.c ?? now.toISOString();
-      await recordLocalChange(db, 'listItem', id, { checked: 1, checkedAt: at }, now);
+    const at = new Map<number, string | null>();
+    for (const p of chunks(changes.map(([id]) => id))) {
+      for (const r of await db.select({ id: shoppingItems.id, c: shoppingItems.checkedAt }).from(shoppingItems).where(inArray(shoppingItems.id, p))) at.set(r.id, r.c);
     }
+    await recordLocalChanges(db, 'listItem', changes.map(([id]) => [id, { checked: 1, checkedAt: at.get(id) ?? now.toISOString() }] as const), now);
   }
   for (const p of chunks(recompute)) {
     await db.run(sql`UPDATE shopping_items SET paid_cents = json_extract(j.value, '$[1]'), updated_at = ${now.toISOString()}

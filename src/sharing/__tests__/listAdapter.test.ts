@@ -2,13 +2,14 @@ import { eq, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { seedTaxonomy } from '@/data/seed';
-import { receiptItems, shareOutbox, shoppingItems, shoppingLists, subcategories } from '@/data/schema';
+import { receiptItems, shareFields, shareOutbox, shoppingItems, shoppingLists, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, deleteList, listItems, removeItem, setWordLink, updateItem, updateList } from '@/data/repos/shopping';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { adapterFor } from '../adapters';
 import { MissingParentError } from '../adapters/list';
+import { encodeHlc } from '../hlc';
 import { applyRecords, isLive, type EntityState } from '../merge';
 import { createHouseholdRow, setSharedType } from '../repo';
 import type { ChangeRecord } from '../records';
@@ -35,7 +36,10 @@ async function receive(db: Db, state: Map<string, EntityState>, incoming: Change
     const e = next.get(key)!;
     const a = adapterFor(type)!;
     const fields = Object.fromEntries(Object.entries(e.fields).filter(([f]) => !f.startsWith('_')).map(([f, v]) => [f, v.value]));
-    if (isLive(e)) await a.apply(db, shareId, fields, { author: 'x', now: T(50) });
+    if (isLive(e)) {
+      await a.apply(db, shareId, fields, { author: 'x', now: T(50) });
+      for (const [f, v] of Object.entries(e.fields)) await db.insert(shareFields).values({ shareId, field: f, hlc: encodeHlc(v.hlc) }).onConflictDoNothing(); // as applyIncoming stores the clocks
+    }
     else {
       const id = (await db.all<{ local_id: number }>(sql`select local_id from share_links where share_id = ${shareId}`))[0]?.local_id;
       if (id != null) await a.remove(db, id, { author: 'x', now: T(50) });
@@ -196,15 +200,14 @@ test('a receipt tick-off shares checked and checkedAt only; closing a list share
   const p = await upsertProduct(db, 'Halfvolle melk', sub.id, 'l');
   const l = await createList(db, week, T(1));
   await addItem(db, { listId: l, text: 'melk', productId: p, origin: 'typed' }, T(2));
-  const base = (await records(db)).length;
   const r = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-10-01T10:00:00Z', totalCents: 119, imagePath: null, rawJson: null, status: 'parsed' },
     [{ name: 'MELK', qty: 1, unitPriceCents: null, lineTotalCents: 119, discountCents: 0 }]);
   await db.update(receiptItems).set({ productId: p }).where(eq(receiptItems.id, r.itemIds[0]));
   expect(await checkListsFromReceipts(db, [r.id], T(3))).toBe(1);
-  const ticked = (await records(db)).slice(base);
+  const ticked = (await records(db)).filter((x) => x.hlc.wall === T(3).getTime());
   expect(ticked.map((x) => [x.entity.type, x.field, x.value]).sort()).toEqual([['listItem', 'checked', 1], ['listItem', 'checkedAt', T(3).toISOString()]]);
   await closeList(db, l, 'done', T(5));
-  expect((await records(db)).slice(base + 2).map((x) => [x.entity.type, x.field, x.value])).toEqual([['list', 'status', 'done']]);
+  expect((await records(db)).filter((x) => x.hlc.wall === T(5).getTime()).map((x) => [x.entity.type, x.field, x.value])).toEqual([['list', 'status', 'done']]);
 });
 
 test('deleteList puts a tombstone for each item and for the list; with no household nothing is written', async () => {

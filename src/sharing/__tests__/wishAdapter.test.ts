@@ -41,7 +41,11 @@ test('wait records nothing (decideAfter is per phone); bought records status and
   await decideWish(db, id, 'wait', NOW);
   expect((await outbox(db)).length).toBe(n);
   await decideWish(db, id, 'bought', NOW);
-  expect((await outbox(db)).slice(n).map((r) => JSON.parse(r.record).field)).toEqual(['status', 'decidedAt']);
+  // the earlier unsent 'status' record gives way to the new one (one row per field)
+  const rows = (await outbox(db)).map((r) => JSON.parse(r.record));
+  expect(rows.filter((r) => r.field === 'status').map((r) => r.value)).toEqual(['bought']);
+  expect(rows.filter((r) => r.field === 'decidedAt')).toHaveLength(1);
+  expect(rows).toHaveLength(n + 1);
   expect((await db.select({ u: wishlist.updatedAt }).from(wishlist).where(eq(wishlist.id, id)))[0].u).toBe(NOW.toISOString());
 });
 

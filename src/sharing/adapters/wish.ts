@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, shareLinks, wishlist } from '@/data/schema';
+import { categories, wishlist } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { COOLOFF_DAYS, decideAfter } from '@/engine/wishlist';
 import { amsterdamDay } from '@/lib/dates';
-import { localIdOf } from '../repo';
+import { bindLink, localIdOf } from '../repo';
 import type { Adapter } from './index';
 
 const STATUSES = ['parked', 'bought', 'dropped'] as const;
@@ -20,7 +20,7 @@ async function read(db: Db, id: number): Promise<Record<string, unknown> | null>
   return { ...rest, categoryKey: w.categoryKey ?? null, ...(decidedAt ? { decidedAt } : {}) };
 }
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const str = (v: unknown): string | undefined => (typeof v === 'string' ? v.slice(0, 500) : undefined);
 
 /** Applies a member's change. Writes the row only: no outbox record (no echo). */
 export const wishAdapter: Adapter = {
@@ -29,10 +29,10 @@ export const wishAdapter: Adapter = {
   isPrivate: async (db, id) => ((await db.select({ p: wishlist.private }).from(wishlist).where(eq(wishlist.id, id)).limit(1))[0]?.p ?? 0) === 1,
   async apply(db, shareId, f, ctx) {
     const set: Partial<typeof wishlist.$inferInsert> = { updatedAt: ctx.now.toISOString() };
-    if (str(f.label) !== undefined) set.label = f.label as string;
+    if (str(f.label) !== undefined) set.label = str(f.label)!;
     if (typeof f.amountCents === 'number' && Number.isFinite(f.amountCents)) set.amountCents = Math.round(f.amountCents);
     if ('url' in f) set.url = str(f.url) ?? null;
-    if (str(f.createdAt) !== undefined) set.createdAt = f.createdAt as string;
+    if (str(f.createdAt) !== undefined) set.createdAt = str(f.createdAt)!;
     if ('decidedAt' in f) set.decidedAt = str(f.decidedAt) ?? null;
     if (STATUSES.includes(f.status as Status)) set.status = f.status as Status;
     if ('categoryKey' in f) {
@@ -50,12 +50,14 @@ export const wishAdapter: Adapter = {
       label: '', createdAt: ctx.now.toISOString(), status: 'parked', ...set, amountCents, shareId,
       decideAfter: decideAfter(amountCents, amsterdamDay(ctx.now), cooloff), // per phone: a received decideAfter is ignored
     }).returning({ id: wishlist.id });
-    await db.delete(shareLinks).where(eq(shareLinks.shareId, shareId)); // a tombstone of an earlier delete gives way to the re-added row
-      await db.insert(shareLinks).values({ entityType: 'wish', localId: row.id, shareId });
+    await bindLink(db, 'wish', row.id, shareId); // a tombstone of an earlier delete gives way to the re-added row
     return { localId: row.id, area: 'plan' };
   },
   async remove(db, id) {
     await db.delete(wishlist).where(eq(wishlist.id, id));
     return { area: 'plan' };
+  },
+  async *snapshot(db) {
+    for (const r of await db.select({ id: wishlist.id }).from(wishlist).where(eq(wishlist.private, 0))) yield r.id;
   },
 };

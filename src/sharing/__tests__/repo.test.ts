@@ -46,5 +46,5 @@ test('every key generation is deleted', async () => {
   const { db } = makeTestDb();
   await createHouseholdRow(db, { name: 'H', myMemberId: 'me', now: NOW, keyGen: 3 });
   await clearHousehold(db);
-  expect(deleted).toEqual(['share.key.1', 'share.key.2', 'share.key.3', 'share.member.private']);
+  expect(deleted).toEqual(['share.key.1', 'share.key.2', 'share.key.3', 'share.member.private', 'share.token.drive', 'share.token.onedrive']);
 });

@@ -19,7 +19,7 @@ jest.mock('@/integrations/secrets/secureStore', () => ({
 
 const SID = (n: number) => String(n).padStart(32, '0');
 let seq = 0;
-const rec = (type: SharedType, shareId: string, field: string, value: unknown, wall: number, author = 'aaaaaaaaaaaaaaaa'): ChangeRecord =>
+const rec = (type: SharedType, shareId: string, field: string, value: unknown, wall: number, author = 'a'.repeat(32)): ChangeRecord =>
   ({ id: `r${++seq}`, entity: { type, shareId }, field, value, hlc: { wall, counter: 0, member: author }, author, keyGen: 1 });
 const T0 = NOW.getTime();
 
@@ -98,7 +98,7 @@ test('records stamped past the drift limit are dropped and logged by count only;
   expect(warn).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(warn.mock.calls)).not.toContain('Secret');
   expect(warn.mock.calls[0][1]).toEqual({ dropped: 1 });
-  const clock = (await db.select().from(shareState)).find((s) => s.memberId !== 'aaaaaaaaaaaaaaaa')!;
+  const clock = (await db.select().from(shareState)).find((s) => s.memberId !== 'a'.repeat(32))!;
   expect(Number(clock.hlc.slice(0, 13))).toBeGreaterThanOrEqual(T0 + 1000);
   warn.mockRestore();
 });

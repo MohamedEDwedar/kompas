@@ -6,7 +6,7 @@ import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
 import type { SharedType } from '@/sharing/records';
-import { categories, priceQuotes, priceVerdicts, products, shareLinks, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
+import { categories, priceQuotes, priceVerdicts, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
 
 // Shopping lists (spec: shopping list). Every write takes `now` and sets updatedAt (sharing syncs by it).
 export type { Rhythm } from '@/engine/shopping';
@@ -83,9 +83,7 @@ export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[
 
 export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
   const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
-  // An item can only arrive after its list: a list made before sharing was switched on is sent first.
-  if (!(await db.select({ s: shareLinks.shareId }).from(shareLinks).where(and(eq(shareLinks.entityType, 'list'), eq(shareLinks.localId, i.listId))).limit(1))[0]) await share(db, 'list', i.listId, 'created', now);
-  await share(db, 'listItem', row.id, 'created', now);
+  await share(db, 'listItem', row.id, 'created', now); // recordLocalChange sends the list first when no phone has it yet
   return row.id;
 }
 

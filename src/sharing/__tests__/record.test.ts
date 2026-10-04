@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { shareOutbox } from '@/data/schema';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { recordLocalChange } from '../record';
 import { assertShareable } from '../shareable';
@@ -11,6 +12,8 @@ jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () 
 test('a wish edit makes one outbox record per field with a ticking HLC; a private wish none; a switched-off type none; no household none', async () => {
   const { db } = await householdDb({ types: ['wish'] });
   const id = await addTestWish(db);
+  await recordLocalChange(db, 'wish', id, 'created', NOW);
+  await db.delete(shareOutbox); // the row is out; what follows is an edit
   expect(await recordLocalChange(db, 'wish', id, { label: 'Bike', amountCents: 40000 }, NOW)).toBe(2);
   const rows = (await outbox(db)).map((r) => JSON.parse(r.record));
   expect(rows).toHaveLength(2);
@@ -64,5 +67,6 @@ test('with foreign keys off (as on the phone) a write still lands', async () => 
   const { db, raw } = await householdDb({ types: ['wish'] });
   raw.pragma('foreign_keys = OFF');
   const id = await addTestWish(db);
+  await recordLocalChange(db, 'wish', id, 'created', NOW);
   expect(await recordLocalChange(db, 'wish', id, { label: 'x' }, NOW)).toBe(1);
 });

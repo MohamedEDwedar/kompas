@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, sq
 import { sha256Hex } from '@/lib/hash';
 import type { Db } from '../db';
 import { recordLocalChange } from '@/sharing/record';
-import { onlyShareable } from '@/sharing/shareable';
+import { assertShareable, onlyShareable } from '@/sharing/shareable';
 import { mailAccounts, mailMessages, settings, tasks } from '../schema';
 
 // Mail triage (spec §4.4): the "Te doen" items read out of mail, and the triage state of each mail message.
@@ -90,8 +90,11 @@ export async function getTask(db: Db, id: number): Promise<TaskRow | null> {
 async function shareManual(db: Db, id: number, change: Record<string, unknown> | 'created', now: Date): Promise<void> {
   const [t] = await db.select({ source: tasks.source }).from(tasks).where(eq(tasks.id, id)).limit(1);
   if (t?.source !== 'manual') return;
-  if (typeof change === 'object' && !Object.keys(onlyShareable('task', change)).length) return;
-  await recordLocalChange(db, 'task', id, typeof change === 'object' ? onlyShareable('task', change) : change, now);
+  if (typeof change === 'object') {
+    assertShareable('task', change); // a forbidden field is a bug and throws, never dropped quietly
+    if (!Object.keys(onlyShareable('task', change)).length) return; // nothing shareable: no query
+  }
+  await recordLocalChange(db, 'task', id, change, now);
 }
 
 export async function updateTask(db: Db, id: number, patch: Partial<Omit<TaskRow, 'id'>>, now: Date = new Date()): Promise<void> {

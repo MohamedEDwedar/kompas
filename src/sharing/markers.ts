@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { decodeHlc, type Hlc } from './hlc';
-import type { SharedType } from './records';
+import { switchOf, type SharedType } from './records';
 
 /** What a row shows of the household: who added it, ticked it or last changed it (`kind`), and the lock when it is Private. */
 export interface Marker {
@@ -15,7 +15,6 @@ export const NO_MARKER: Marker = { shared: false, private: false, kind: null, au
 type Switchable = Exclude<SharedType, 'member'>;
 /** Where each type keeps its Private flag. A to-do has one only when the owner typed it (a mail to-do never travels). */
 const TABLE = { list: 'shopping_lists', listItem: 'shopping_items', wish: 'wishlist', purchase: 'purchases', goal: 'goals', task: 'tasks' } as const;
-const switchOf = (t: SharedType): SharedType => (t === 'listItem' ? 'list' : t);
 const CHUNK = 500;
 const BURST_MS = 5000; // a creation writes its fields in one burst: later than this is a change
 
@@ -31,9 +30,13 @@ export async function shareView(db: Db, type: Switchable, ids: number[]): Promis
   const out: ShareView = { marks: new Map(ids.map((i) => [i, NO_MARKER])), others: null };
   const table = sql.raw(TABLE[type]);
   const priv = sql.raw(type === 'task' ? "(t.private = 1 and t.source = 'manual')" : '(t.private = 1)');
+  const checked = sql.raw(type === 'listItem' ? 't.checked' : '0');
+  // The newest clock and its field are separate columns (a member id may hold any character, so no text is cut apart); `checked` tells a tick from an un-tick.
   const rowsOf = (part: number[]): SQL => sql`select 'r', t.id, ${priv}, l.share_id, l.deleted_hlc,
-      (select f.hlc || '|' || f.field from share_fields f where f.share_id = l.share_id and f.field <> '_deleted' order by f.hlc desc limit 1),
-      (select f.hlc from share_fields f where f.share_id = l.share_id and f.field = '_created')
+      (select f.hlc from share_fields f where f.share_id = l.share_id and f.field <> '_deleted' order by f.hlc desc limit 1),
+      (select f.field from share_fields f where f.share_id = l.share_id and f.field <> '_deleted' order by f.hlc desc limit 1),
+      (select f.hlc from share_fields f where f.share_id = l.share_id and f.field = '_created'),
+      ${checked}
     from ${table} t left join share_links l on l.entity_type = ${type} and l.local_id = t.id where t.id in (${sql.join(part.map((i) => sql`${i}`), sql`, `)})`;
   let members = new Map<string, { name: string; color: string }>();
   let me = '';
@@ -42,8 +45,8 @@ export async function shareView(db: Db, type: Switchable, ids: number[]): Promis
     const part = ids.slice(i, i + CHUNK);
     const first = i === 0;
     const parts: SQL[] = [];
-    if (first) parts.push(sql`select 'h', h.my_member_id, (select value from settings where key = 'share.types'), null, null, null, null from share_household h`,
-      sql`select 'm', id, name, color, removed_at, joined_at, null from share_members`);
+    if (first) parts.push(sql`select 'h', h.my_member_id, (select value from settings where key = 'share.types'), null, null, null, null, null, null from share_household h`,
+      sql`select 'm', id, name, color, removed_at, joined_at, null, null, null from share_members`);
     if (part.length) parts.push(rowsOf(part));
     if (!parts.length) break;
     const got = (await db.values<unknown[]>(sql.join(parts, sql` union all `))) as unknown as unknown[][];
@@ -66,13 +69,13 @@ export async function shareView(db: Db, type: Switchable, ids: number[]): Promis
     if (r[2] === 1) { out.marks.set(id, { ...NO_MARKER, private: true }); continue; }
     if (r[3] == null || r[4] != null) continue; // never shared, or deleted
     if (r[5] == null) { out.marks.set(id, { ...NO_MARKER, shared: true }); continue; }
-    const [hlcText, field] = [String(r[5]).slice(0, String(r[5]).indexOf('|', 20)), String(r[5]).slice(String(r[5]).indexOf('|', 20) + 1)];
-    const newest = decodeHlc(hlcText);
-    const created = r[6] != null ? decodeHlc(String(r[6])) : null;
+    const field = String(r[6]);
+    const newest = decodeHlc(String(r[5]));
+    const created = r[7] != null ? decodeHlc(String(r[7])) : null;
     const added = !!created && newest.wall - created.wall <= BURST_MS;
     const by = added ? created! : newest;
     const who = members.get(by.member);
-    const ticked = !added && type === 'listItem' && (field === 'checked' || field === 'checkedAt');
+    const ticked = !added && type === 'listItem' && r[8] === 1 && (field === 'checked' || field === 'checkedAt');
     out.marks.set(id, { shared: true, private: false, kind: added ? 'added' : ticked ? 'ticked' : 'changed', author: who?.name ?? null, hue: who?.color ?? null, at: new Date(by.wall).toISOString(), first: created ? stamp(created) : null, last: stamp(newest) });
   }
   return out;
