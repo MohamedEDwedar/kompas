@@ -424,7 +424,7 @@ export const healthScores = sqliteTable('health_scores', {
 // seen (headers only; bodies are never stored), and the purchases an e-mail announced before the bank posts.
 export const mailAccounts = sqliteTable('mail_accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  provider: text('provider', { enum: ['gmail_api', 'graph'] }).notNull(),
+  provider: text('provider').notNull(),
   address: text('address').notNull(),
   display: text('display').notNull(),
   status: text('status', { enum: ['connected', 'expired', 'error'] }).notNull(),

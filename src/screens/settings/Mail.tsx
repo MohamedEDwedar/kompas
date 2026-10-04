@@ -14,6 +14,7 @@ import { useMailSettings } from '@/hooks/useMailSettings';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { disconnectMailbox, mailConfigured, useConnectMailbox } from '@/integrations/mail/oauth';
+import { descriptors } from '@/integrations/mail/registry';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -24,15 +25,16 @@ import { invalidate } from '@/hooks/queryKeys';
 // names (no i18n id — same convention as receiptSourcesModel's store names); "Andere (IMAP)" has no
 // `onclick` in the prototype, so it renders inert with just its `alleen server` value, like the
 // Receipts screen's un-wired "Uitloggen".
-function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void, connect?: { gmail: () => void; outlook: () => void }) {
+function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void, connect?: Record<string, () => void>) {
   return {
     title: t('add-mailbox', lang),
     body: t('read-only-kompas-never-sends-moves-or-deletes-ma', lang),
     children: (
       <View style={{ marginVertical: 8 }}>
         <List>
-          <ListRow title="Gmail" chevron onPress={() => { closeDialog(); if (connect) connect.gmail(); else showToast(t('gmail-connected-read-only', lang)); }} />
-          <ListRow title="Outlook / Microsoft 365" chevron onPress={() => { closeDialog(); if (connect) connect.outlook(); else showToast(t('outlook-connected-read-only', lang)); }} />
+          {descriptors().map((d) => (
+            <ListRow key={d.id} title={d.rowLabel ?? d.name} chevron onPress={() => { closeDialog(); if (connect) connect[d.id](); else showToast(d.connectedToastId ? t(d.connectedToastId, lang) : d.name); }} />
+          ))}
           <ListRow title={t('other-imap', lang)} value={t('server-only', lang)} />
         </List>
       </View>
@@ -68,6 +70,14 @@ function MetaRow({ text }: { text: string }) {
 
 type ConnectFn = ReturnType<typeof useConnectMailbox>;
 
+// One connect function per listed provider. The list is fixed at start-up (config/mail.json), so the hooks run in the
+// same order on every render.
+function useConnectors(): ConnectFn[] {
+  const out: ConnectFn[] = [];
+  for (const d of descriptors()) out.push(useConnectMailbox(d.id)); // eslint-disable-line react-hooks/rules-of-hooks
+  return out;
+}
+
 export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -78,23 +88,22 @@ export function Mail() {
   const showToast = useOverlay((s) => s.showToast);
   const demoToast = useActionToast();
   const client = useQueryClient();
-  const connectGmail = useConnectMailbox('gmail_api');
-  const connectOutlook = useConnectMailbox('graph');
+  const connectors = useConnectors();
   const mail = useMailSettings();
   if (!mail) return null;
   const mailbox = mail.mailboxes[0];
 
   // Phase 6c Task 3: outside demo the dialogs connect and disconnect for real (read-only OAuth, §25.2).
-  const connectWith = (provider: 'gmail_api' | 'graph', run: ConnectFn, done: string) => async () => {
+  const connectWith = (provider: string, run: ConnectFn, done: string | undefined) => async () => {
     if (!mailConfigured(provider)) return showToast(t('mail-connection-is-not-set-up-yet', lang));
     try {
-      if (await run()) { showToast(t(done, lang)); void invalidate(client, 'mailboxes'); }
+      if (await run()) { if (done) showToast(t(done, lang)); void invalidate(client, 'mailboxes'); }
     } catch (e) {
       log.error('mail.connect failed', String(e));
       showToast(t('connecting-failed-try-again', lang));
     }
   };
-  const connect = demo ? undefined : { gmail: () => { void connectWith('gmail_api', connectGmail, 'gmail-connected-read-only')(); }, outlook: () => { void connectWith('graph', connectOutlook, 'outlook-connected-read-only')(); } };
+  const connect = demo ? undefined : Object.fromEntries(descriptors().map((d, i) => [d.id, () => { void connectWith(d.id, connectors[i], d.connectedToastId)(); }]));
   const disconnect = demo || mailbox?.id == null ? undefined : () => {
     disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-disconnected', lang)); void invalidate(client, 'mailboxes'); }, (e) => log.error('mail.disconnect failed', String(e)));
   };

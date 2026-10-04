@@ -9,75 +9,39 @@ import { needsRefresh as tokenNeedsRefresh, type OAuthApp, type OAuthProvider } 
 import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import { deleteSetting, setSetting } from '@/data/repos/settings';
-import { base64ToText } from './base64';
-import cfg from '../../../config/mail.json';
-import { providers } from './index';
-import { MailAuthError, type MailProvider } from './types';
+import { mailAdapter as adapterOf } from './registry';
+import { MailAuthError, type MailAccountKind } from './types';
 import { seedSenders } from './senders';
 
 // Phase 6c Task 3 (phone spec §25.2): read-only mailbox access through OAuth 2 with PKCE (no client secret).
 // Tokens live in SecureStore, one key per mailbox; the access token is refreshed a minute before it expires.
 oauthFlow('browser'); // loads the flow now: it completes a consent redirect the browser hands back to the app (as this module did at import)
 
-type ProviderId = MailProvider['id'];
+type ProviderId = string;
+export type { MailAccountKind };
+export { graphAccountKind } from './providers/graph'; // the Microsoft tenant logic lives in its adapter
 export type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number };
 export const storedTokenKey = (accountId: number) => secretKey.mailToken(accountId);
 export const needsRefresh = (t: StoredToken, now = Date.now()) => tokenNeedsRefresh(t, now);
 /** "mohamed@gmail.com" → "m•••••@gmail.com" (the Settings row shows no full address). */
 export const maskAddress = (address: string) => address.replace(/^(.)([^@]*)@/, (_m, a: string, rest: string) => `${a}${'•'.repeat(Math.min(5, Math.max(1, rest.length)))}@`);
 /** The owner has not created the OAuth client yet: config/mail.json has no client id. */
-export const mailConfigured = (p: ProviderId) => !!cfg[p].clientId;
+export const mailConfigured = (p: ProviderId) => adapterOf(p).descriptor.configured();
 
-/**
- * Where the consent page returns. Google's Android OAuth clients take only a redirect whose scheme is the app's
- * package name, in the one-slash form ("nl.kompas.app:/auth/mail-callback"); Microsoft takes the app's own
- * "kompas" scheme. app.json registers both, and both paths land on app/auth/mail-callback.tsx.
- */
-export function redirectFor(provider: ProviderId): { native?: string; scheme: string; path: string } {
-  const scheme = cfg[provider].redirectScheme;
-  const path = 'auth/mail-callback';
-  return provider === 'gmail_api' ? { native: `${scheme}:/${path}`, scheme, path } : { scheme, path };
-}
+/** Where the consent page returns (the provider's descriptor builds it from config/mail.json). */
+export const redirectFor = (provider: ProviderId) => adapterOf(provider).descriptor.oauth.redirect;
 
-// Personal or work/school Microsoft account (review B8 follow-up): "Open e-mail" needs outlook.live.com for the one
-// and Outlook on the web (outlook.office.com) for the other. The sign-in says which: the tokens' `tid` (tenant) claim
-// is this fixed id for personal accounts. Only the payload is decoded — a display choice, nothing is trusted on it.
-export const MS_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
-export type MailAccountKind = 'consumer' | 'work';
 /** The settings key holding a Microsoft mailbox's kind; mailboxes connected before it was stored have none. */
 export const accountKindKey = (accountId: number) => `mail.accountKind.${accountId}`;
 
-function jwtTenant(token: string | null | undefined): string | null {
-  const part = token?.split('.')[1];
-  if (!part) return null;
-  try {
-    const tid = (JSON.parse(base64ToText(part)) as { tid?: unknown }).tid;
-    return typeof tid === 'string' && tid ? tid : null;
-  } catch {
-    return null;
-  }
-}
-
-/** From the id token (openid), else the access token (a personal account's is often opaque); null when neither says. */
-export function graphAccountKind(t: { idToken?: string | null; accessToken?: string | null }): MailAccountKind | null {
-  const tid = jwtTenant(t.idToken) ?? jwtTenant(t.accessToken);
-  return tid === null ? null : tid === MS_CONSUMER_TENANT ? 'consumer' : 'work';
-}
-
 /** At connect: a Microsoft mailbox's kind, when the tokens tell it. */
 export async function recordAccountKind(db: Db, accountId: number, provider: ProviderId, t: { idToken?: string | null; accessToken?: string | null }): Promise<void> {
-  const kind = provider === 'graph' ? graphAccountKind(t) : null;
+  const kind = adapterOf(provider).descriptor.accountKindOf?.(t) ?? null;
   if (kind) await setSetting(db, accountKindKey(accountId), kind);
 }
 
-/** The mail provider's OAuth client as the neutral OAuthApp (config/mail.json + redirectFor). */
-export function appOf(provider: ProviderId): OAuthApp {
-  const c = cfg[provider] as typeof cfg.gmail_api & { revocationEndpoint?: string };
-  return {
-    clientId: c.clientId, authorizationEndpoint: c.authorizationEndpoint, tokenEndpoint: c.tokenEndpoint, revocationEndpoint: c.revocationEndpoint,
-    scopes: c.scopes, redirect: redirectFor(provider), extraAuthParams: provider === 'gmail_api' ? { access_type: 'offline', prompt: 'consent' } : {},
-  };
-}
+/** The mail provider's OAuth client as the neutral OAuthApp. */
+export const appOf = (provider: ProviderId): OAuthApp => adapterOf(provider).descriptor.oauth;
 
 export type ConnectDeps = {
   provider: ProviderId;
@@ -103,14 +67,14 @@ export async function connectMailbox(d: ConnectDeps): Promise<{ accountId: numbe
 }
 
 export function useConnectMailbox(provider: ProviderId) {
-  return useCallback(() => connectMailbox({ provider, app: appOf(provider), flow: oauthFlow('browser'), profile: (t) => providers[provider].profile(t), db: getDb(), setSecret }), [provider]);
+  return useCallback(() => connectMailbox({ provider, app: appOf(provider), flow: oauthFlow('browser'), profile: (t) => adapterOf(provider).provider.profile(t), db: getDb(), setSecret }), [provider]);
 }
 
 /** A valid access token; refreshes when expiring; a refused refresh marks the mailbox expired. */
 export async function tokenFor(db: Db, accountId: number): Promise<string> {
   const acct = (await listMailAccounts(db)).find((a) => a.id === accountId);
   const raw = acct ? await getSecret(acct.secretRef) : null;
-  if (!acct || !raw) throw new MailAuthError(acct?.provider ?? 'gmail_api');
+  if (!acct || !raw) throw new MailAuthError(acct?.provider ?? 'unknown');
   const t = JSON.parse(raw) as StoredToken;
   if (!needsRefresh(t)) return t.accessToken;
   try {

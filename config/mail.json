@@ -1,5 +1,9 @@
 {
   "_note": "OAuth client ids for read-only mail access (Phase 6c). Client ids are not secrets (PKCE, no client secret). Empty until the owner creates them: Google Cloud console → OAuth client of type Android (package nl.kompas.app, the SHA-1 of the APK signing key; consent screen in production status, scope gmail.readonly), redirect nl.kompas.app:/auth/mail-callback; Microsoft Entra → app registration, public client, personal + work accounts, delegated Mail.Read. Settings → E-mail says so while a client id is empty.",
+  "providers": [
+    { "id": "gmail_api" },
+    { "id": "graph" }
+  ],
   "gmail_api": {
     "clientId": "601930300936-1rlctnctdsg143dne34bfcc12n7j0vi5.apps.googleusercontent.com",
     "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",

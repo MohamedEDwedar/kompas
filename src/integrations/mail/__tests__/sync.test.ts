@@ -28,7 +28,7 @@ const header = (m: MailMessage): MailHeader => ({ id: m.id, from: m.from, subjec
 function fakeProvider(messages: MailMessage[]) {
   const read: string[] = [];
   const provider: MailProvider = {
-    id: 'gmail_api', name: 'Gmail',
+    id: 'gmail_api',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, q) => (q.subjectKeywords ? [] : messages.map(header)),
     getMessage: async (_t, id) => { read.push(id); return messages.find((m) => m.id === id)!; },
@@ -284,7 +284,7 @@ function mailbox(messages: MailMessage[], bulkTab: string[] = []) {
   const queries: MailQuery[] = [];
   const skipped: { allMail: boolean; ids: string[] }[] = []; // what the caller said it already has, per listing
   const provider: MailProvider = {
-    id: 'gmail_api', name: 'Gmail',
+    id: 'gmail_api',
     profile: async () => ({ address: 'jan@gmail.com' }),
     listHeaders: async (_t, { skip, ...q }) => {
       queries.push(q);

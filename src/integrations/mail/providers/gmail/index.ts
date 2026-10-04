@@ -1,6 +1,8 @@
-import { bareAddress, getJson, type MailAttachment, type MailHeader, type MailProvider, type MailQuery } from './types';
-import { base64ToBytes, base64ToText } from './base64';
-import { htmlToText } from './htmlToText';
+import type { OAuthApp } from '@/integrations/oauth/types';
+import cfg from '../../../../../config/mail.json';
+import { bareAddress, getJson, type MailAttachment, type MailHeader, type MailProvider, type MailProviderDescriptor, type MailQuery } from '../../types';
+import { base64ToBytes, base64ToText } from '../../base64';
+import { htmlToText } from '../../htmlToText';
 
 // Gmail REST, read-only (scope https://www.googleapis.com/auth/gmail.readonly).
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
@@ -49,7 +51,6 @@ function walk(part: GmailPart, token: string, id: string, acc: { text: string; h
 
 export const gmail: MailProvider = {
   id: 'gmail_api',
-  name: 'Gmail',
   async profile(token) {
     return { address: (await get<{ emailAddress: string }>(`${BASE}/profile`, token)).emailAddress.toLowerCase() };
   },
@@ -73,4 +74,27 @@ export const gmail: MailProvider = {
     walk(m.payload, token, id, acc);
     return { ...headerOf(m), text: acc.text || (acc.html ? htmlToText(acc.html) : ''), html: acc.html, attachments: acc.attachments };
   },
+};
+export const provider = gmail;
+
+// Google's Android OAuth clients take only a redirect whose scheme is the app's package name, in the one-slash form
+// ("nl.kompas.app:/auth/mail-callback"). app.json registers the scheme; app/auth/mail-callback.tsx receives it.
+const oauth = (): OAuthApp => {
+  const c = cfg.gmail_api;
+  const path = 'auth/mail-callback';
+  return {
+    clientId: c.clientId, authorizationEndpoint: c.authorizationEndpoint, tokenEndpoint: c.tokenEndpoint, revocationEndpoint: c.revocationEndpoint, scopes: c.scopes,
+    redirect: { native: `${c.redirectScheme}:/${path}`, scheme: c.redirectScheme, path }, extraAuthParams: { access_type: 'offline', prompt: 'consent' },
+  };
+};
+
+export const descriptor: MailProviderDescriptor = {
+  id: 'gmail_api',
+  name: 'Gmail',
+  rowLabel: 'Gmail',
+  connectedToastId: 'gmail-connected-read-only',
+  get oauth() { return oauth(); },
+  // The mailbox the mail is in (`authuser`, not whichever account is /u/0); without the address, the old link.
+  openMessageUrl: ({ address, messageId }) => address ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#all/${messageId}` : `https://mail.google.com/mail/u/0/#all/${messageId}`,
+  configured: () => !!cfg.gmail_api.clientId,
 };
