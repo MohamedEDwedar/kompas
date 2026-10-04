@@ -35,6 +35,8 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 | `api.typesafe.ai` (TypeSafe Jev, only with a key under Instellingen → AI → Snel sorteren) | sorting: categories, receipt lines, the pay-later check, the store checks of each sync (Winkels), and the mail check when switched on | merchant and item names — for a payee keyed by its account number (a transfer or direct debit) no name at all, just two cleaned description samples; for the pay-later check two cleaned description samples (IBANs and names stripped) with the latest dates and amounts; for the mail check the sender (without the address's local part), the subject and the first 600 cleaned characters; for Winkels (store matching, payee type, a store's best name and label) store names, categories, dates and amounts, and item kinds — a name that may be a private person's (a transfer payee without a legal form) is withheld — never IBANs |
 | the AI model you chose (DeepSeek, Gemini, OpenAI, …) | chat, explanations, a store's insight line, reading receipts and mail, and sorting without a TypeSafe key, when TypeSafe fails, or below its confidence | merchant names with cleaned description samples and typical amounts, item names and prices, receipt photos, the first 4,000 cleaned characters of any mail the mail check flagged as an appointment or action (whoever sent it), cleaned mail from senders you chose, for chat and explanations the figures the question needs, and for a store's insight line in Winkels its name (withheld when it may be a private person's), this period's and its monthly average spend, and its top item kinds — never IBANs |
 | `api.ah.nl`, `www.lidl.nl`, `coupons.lidlplus.com`, `www.jumbo.com`, `raw.githubusercontent.com` (shopping list, Check prices) | when you press Check prices on a list, one store at a time | the product words of a list item, as you would type them in the store's own search box (no account data besides the store login you already gave; AH prices use an anonymous token). The Checkjebon price file is downloaded **whole** (about 10 MB, at most once a day, on Wi-Fi only) and searched on the phone. Prices found are cached on the phone (6 hours per search; the file 24 hours; quotes older than 30 days are deleted). The classifier (TypeSafe Jev, else your model) receives item names, units and sizes to match words and judge whether a found product is the same kind. Details: `docs/stores.md` (Prices) |
+| Google Drive or OneDrive (household sharing, off until the carrier is set up and chosen) | when the phones sync a household | only encrypted `.kch` files in a folder the household shares; the provider cannot read them |
+| a messenger or any app you pick (household sharing, share file) | when you press Send changes | one encrypted `.kompas` file; it opens only on a phone that holds the household key |
 | none else | | backups go to a folder you pick; nothing is sent anywhere |
 
 "Cleaned" mail text has e-mail addresses, phone numbers, IBANs, BSN-like numbers, the name after a greeting
@@ -42,6 +44,9 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 the body can still reach TypeSafe and the model. For a flagged mail's task the greeting name and the address go to
 the model as numbered placeholders (`[naam-1]`, `[adres-1]`) and are put back on the phone, so the saved task still
 shows the place.
+
+Household sharing is end to end encrypted and nothing goes to a Kompas server: the phones exchange encrypted change
+records themselves. What a record may hold, Private items and the live set-up are in `docs/sharing.md`.
 
 ## Connecting a bank (Enable Banking)
 

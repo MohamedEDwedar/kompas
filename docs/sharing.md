@@ -1,8 +1,65 @@
-# Sharing carriers: live set-up
+# Sharing
 
-Task 16 polishes this page. Until then it holds what the owner must do before the Drive carrier can be switched on.
+Household sharing (plan S1) between Kompas phones, with no Kompas server. Spec: `docs/superpowers/specs/2026-09-27-sharing-design.md` (section 11 holds the 4 Oct changes); plan: `docs/superpowers/plans/2026-10-04-sharing-s1.md`. Code: `src/sharing/`; limits and carriers: `config/sharing.json`. Where the code and the plan differ, this page describes the code (for example the share tables are migration 0029, not 0027).
 
-## Google Drive (owner-gated; `config/sharing.json` -> `drive.enabled` stays false until step 4 passes)
+## What was and was not checked
+
+- Built and tested against fakes and fixtures: merge, encryption, pairing, every adapter, the share file, the Drive and OneDrive carriers (documented response shapes, not recorded ones).
+- **Not live-checked on any carrier.** Nothing has run across two real phones yet; the owner needs a second phone. The share-file open-with and share-sheet path, the Drive Picker and the OneDrive sharing link all wait for that.
+- **Drive and OneDrive are disabled** (`enabled: false`, empty client ids) until the owner registers the Google and Microsoft apps (steps below). The **share file** is the default carrier and is two-way: a join request, the welcome and rotated keys travel in the same `.kompas` file as the changes, so a household can be made and kept without any account.
+- The Wi-Fi carrier and the household split (shared costs) are plan S2 and do not exist yet.
+
+## How it works
+
+- **Household.** One random 32-byte key per household and key generation (SecureStore, `share.key.<n>`) and an X25519 key pair per member. Up to 6 members (`limits.maxMembers`), each with a name and a colour token. The keys never enter a backup.
+- **Pairing.** The inviter shows a QR code (household id, public key, nonce, expiry after 600 s). The joiner scans it and answers through the carrier. Both phones show the same 6-digit code derived from both public keys. The household key is sealed to the joiner only after the owner confirms the code matches; a wrong code cancels the pairing. Members, renames and removals travel as shared `member` records.
+- **Change records.** Each local write to a shared type becomes one record per changed field: id, entity (type and share id), field, value, hybrid logical clock (wall time, counter, member id), author, key generation. Every write goes through one helper, `recordLocalChange`, called from each repo. Only fields in `SHAREABLE_FIELDS` (`src/sharing/shareable.ts`) are recorded; a field that names a local row, a bank or a mail (`iban`, `transactionId`, `sender`, ...) throws instead of leaking.
+- **Merge** (`merge.ts`). Last writer wins per field by clock, ties by member id. A delete is a tombstone that beats every older edit; a re-add needs a newer clock. A ticked item stays ticked until someone unticks it later. Applying the same records in any order gives the same state. Records stamped more than 24 hours ahead of the receiving phone's clock are dropped (a skewed clock would win every later edit). Tombstones stay on every phone.
+- **Batch format** (`batch.ts`). `KSH1`, a version byte, household id (16 bytes), key generation (u32), batch id (16), a random 24-byte nonce, then XChaCha20-Poly1305 over the deflated JSON records; the 41-byte header is the authenticated data. A wrong household, an unknown key generation, a bad tag or a bad frame is rejected and counted, never applied. Limits: 256 KiB of plain records per batch, 2000 records per sync, an 8 s budget.
+- **Sync** (`sync.ts`, the `share` step of the orchestrator). Send: unconfirmed outbox records are packed into batches named `members/<member id>/<upload time>.kch`; an outbox row is deleted only after the carrier confirms. Receive: apply the newest unseen `snapshot-*.kch`, then every other member's files newer than the last one read. Offline, a 5xx or a rate limit leave everything queued; a refused token and a deleted folder show as problems on the Sharing screen.
+- **Compaction.** When the last snapshot is 30 days old, the active member with the lowest member id writes a snapshot of the shared state (private rows skipped, tombstones kept), then removes older batches and snapshots, only after reading every listed batch. A member who was offline longer catches up from the snapshot.
+
+## The share file
+
+A `.kompas` file (MIME `application/x-kompas`) is a run of frames, each `u32 length | frame`. A frame is an encrypted batch or a small JSON entry (a pairing message, an invite, or the sender's member id). Send changes writes a sealed snapshot of the shared state plus any queued pairing messages and opens the share sheet. Opening a file stores its entries, applies its batches and offers Send changes back. The batches are encrypted, so the messenger carrying the file sees an opaque file; pairing messages hold only public keys and sealed keys. A file over 32 MiB is refused.
+
+## What a record may contain
+
+The allowlist in `shareable.ts`, per type:
+
+- **Lists and items:** name, rhythm, dates, status, chosen plan, shopping day; item text, product name, quantity, unit, always, checked, sort. Never the stores of a list.
+- **Wishes:** label, amount, category, link, dates, status. Never the linked bank transaction; "wait" and the decide-after date stay on the phone.
+- **Purchases:** merchant, date, total, currency, category and item lines (name, quantity, line total). Never a bank row, IBAN, balance, receipt photo or mail. A purchase received from a member is stored with `origin = 'member'` and kept apart: every read that feeds spending, bank matching or store totals filters on `ownPurchases`.
+- **Goals:** label, target, monthly contribution, deadline, manual balance, active. Never the savings account or the Buffer flag. (The plan's goal contributions were dropped: no contributions table exists.)
+- **To-dos:** only to-dos the owner typed. A to-do made from a mail is never shared.
+- A private row and a type that is switched off produce no record. Turning a type off stops sending; copies already on other phones stay until someone deletes them there. Logs never hold record contents or keys.
+
+## Private, markers and deletions
+
+- Each shareable item has a **Private** toggle; a private item never produces a record. Making an item private after it was shared sends nothing: the other phones keep their copy (a retraction would itself reveal the item).
+- Shared items show a small shared marker and who added or last changed them. Deleting a shared list or item records a tombstone, so it goes from the other phones too.
+- The per-type switches (lists, wishes, purchases, goals, to-dos) default to off.
+
+## Key rotation
+
+Removing a member (or a member leaving) makes a new household key with the next generation, sealed to each remaining member's public key and delivered through the carrier (`pair-key-...`). Records after that use the new key; the removed member keeps what they already had and receives nothing new. A phone that is behind keeps a batch of a newer generation and reads it again once its key arrives. Older generations stay readable while their keys are held.
+
+## After a restore, a reset or leaving
+
+A backup never contains the household, the share tables or any key. After a restore, a reset or Leave household the phone has forgotten the household: shared rows keep their data but lose their share ids, and the owner joins again by scanning a new QR. A restored phone does not resume the old household.
+
+## Carriers
+
+| Carrier | State | Needs |
+|---|---|---|
+| Share file | default, two-way, built; open-with and share sheet not live-checked | nothing from the owner; a new dev build (`docs/STATUS.md`) |
+| Google Drive | built against fakes, disabled | owner registration and the two-account spike below |
+| OneDrive | built against fakes, disabled | Entra app registration and the live check below |
+
+Drive uses `drive.file` plus the Picker (a folder made by another install is reached by picking it); OneDrive uses `Files.ReadWrite`, not `Files.ReadWrite.AppFolder` (private to one user, cannot be shared). Both hold only encrypted `.kch` files. Reasons: `docs/DECISIONS.md` (4 Oct 2026).
+
+
+## Google Drive: live set-up (owner-gated; `config/sharing.json` -> `drive.enabled` stays false until step 4 passes)
 
 Owner prerequisites
 1. Google Cloud project (the one behind `config/mail.json`'s client, or a new one): enable the Drive API and the Picker API.
@@ -17,8 +74,6 @@ First live step: the two-account spike (before trusting `list`)
 - If B cannot see A's file, do NOT ship `list` on `files.list`: record it in `docs/DECISIONS.md` and rule with the owner.
 - Replace `tests/fixtures/sharing/drive/drive-v3.json` (documented shapes) with recorded responses.
 - Mount `<PickerHost />` (src/sharing/carriers/drive/PickerHost.tsx) once at the app root before enabling.
-
-# Sharing
 
 ## OneDrive carrier: first live step (owner)
 

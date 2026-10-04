@@ -59,7 +59,17 @@ Checkjebon file; equivalence, offers, cross-check, three plans). Docs: `docs/sto
 (calibration), `docs/DECISIONS.md` (2026-10-04). Live checks on kompas-p8 with the owner's logins ran on 4 Oct: AH, Lidl and
 Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/e1 recorded on the phone (jev-1.13.0). The
 visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
-in the Lidl Plus app, to see the "activate" hint disappear on a real coupon. Sharing stays demo-only until its branch merges.
+in the Lidl Plus app, to see the "activate" hint disappear on a real coupon. Sharing S1 is built on its own branch (below).
+
+## Household sharing S1 (built, branch `sharing`, pending merge)
+Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and
+code, key rotation, the share file (default, two-way), Drive and OneDrive carriers (disabled), settings and pairing screens,
+shared markers, Private and demo data. Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 (same Wi-Fi, shared
+costs and split) is not built. Owner-gated, all open and nothing of it live-checked:
+- A second phone: send a `.kompas` file by a messenger, open it on the other phone, pair, sync both ways, remove a member (rotation).
+- Google: Cloud project, Drive and Picker APIs, Android OAuth client, API key, then the two-account spike; Drive stays `enabled: false` until it passes.
+- Microsoft: Entra app (public client, `Files.ReadWrite`), then a two-account check; OneDrive stays `enabled: false` until it passes.
+- A new development build (intent filters for `.kompas`); the lockfile gains `@noble/curves` at merge.
 
 ## Parked
 Nothing. All other built work is in `main`.
@@ -81,7 +91,7 @@ Nothing: Task 9 is merged (#33).
    notifications copy → statement importers + bank app launcher.
    Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
 2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-3. Later, on the owner's word only: Sharing S1/S2, iOS.
+3. Later, on the owner's word only: Sharing S2, iOS.
 
 ## Needs a new dev build (sharing S1, Task 11)
 `app.json` gained Android intent filters (VIEW and SEND for `application/x-kompas` and `.kompas`) and `app/+native-intent.tsx` / `app/share-open.tsx` handle an opened share file: a new development client is required. Owner-gated live check, not done: install on kompas-p8 and a second phone, send a `.kompas` file by a messenger, open it on the other phone, confirm it applies and that Send changes returns. Result: pending.
