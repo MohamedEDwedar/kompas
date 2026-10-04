@@ -87,9 +87,10 @@ import { useDiagnostics } from '@/hooks/useDiagnostics';
 import { useSettingsSnapshot } from '@/hooks/useSettingsData';
 import { useInbox } from '@/hooks/useInbox';
 import { useStores } from '@/hooks/useStores';
+import { useLists } from '@/hooks/useLists';
 import { useStoreDetail } from '@/hooks/useStoreDetail';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail };
+const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists };
 
 jest.setTimeout(300_000);
 
@@ -258,6 +259,7 @@ function cases(): Case[] {
     { name: 'useSettingsSnapshot', hook: () => H.useSettingsSnapshot() },
     { name: 'useStores', hook: () => H.useStores('spend', ''), langs: ALL, stores: true },
     { name: 'useStoreDetail', hook: () => H.useStoreDetail('name:ALBERT HEIJN'), stores: true },
+    { name: 'useLists', hook: () => H.useLists() },
   ];
 }
 
@@ -265,7 +267,7 @@ describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
   const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useInsights: ALL, useMovers: ALL, 'useCompare(median)': ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useTasks: ALL, useReview: ALL, useStores: ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail']) {
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useInsights', 'useMovers', 'useLeaks', 'useCompare(previous)', 'useCompare(median)', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useSubcategory', 'useProduct', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useContracts', 'useConfirmQueue', 'useWishlist', 'useProposal', 'useWhatIf', 'useUnreadAlertCount', 'useTasks', 'useOpenTaskCount', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useReview', 'useDiagnostics', 'useSettingsSnapshot', 'useStores', 'useStoreDetail', 'useLists']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
@@ -321,6 +323,7 @@ describe('list pages', () => {
   // last year of the seed: the empty window is timed too).
   const LISTS: [string, Lang, () => unknown, number, boolean?][] = [
     ['Transactions: first page', 'en', () => H.useTransactions({}), 0],
+    ['Shopping lists: history first page', 'en', () => H.useLists(), 0, false],
     ['Transactions: first page', 'nl', () => H.useTransactions({}), 0],
     ['Transactions: first page', 'ar', () => H.useTransactions({}), 0],
     ['Transactions: page 20', 'nl', () => H.useTransactions({}), 20],

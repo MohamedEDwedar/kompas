@@ -669,3 +669,6 @@ export const nextInstalment = (day: string, lang?: Lang) => tr(`next instalment 
 export const lineItems = (n: number, lang?: Lang) => tr(n === 1 ? '1 item' : `${n} items`, lang);
 // Sheet/StoreMerge's question, "Merge Jumbo with Albert Heijn?" (both names as the data has them).
 export const mergeAsk = (from: string, into: string, lang?: Lang) => tr(`Merge ${kept(from)} with ${kept(into)}?`, lang);
+
+// Boodschappenlijst: "3 open lists" under the title (prototype Screen/Lists; the rules are in 10-extra-i18n.html).
+export const openListsCount = (n: number, lang?: Lang) => tr(`${n} open ${plural(n, 'list', 'lists')}`, lang);

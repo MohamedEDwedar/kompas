@@ -41,7 +41,7 @@ export const FEATURES: Feature[] = [
   { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'outstanding', group: 'commitments' },
 
   // Boodschappenlijst: spec 2026-09-27 Boodschappenlijst, built by its own plan. Winkels: stores spec §3.1.
-  { key: 'lists', route: '/lists', icon: 'list', labelId: 'shopping-list', group: 'shopping', planned: true },
+  { key: 'lists', route: '/lists', icon: 'list', labelId: 'shopping-list', group: 'shopping' },
   { key: 'stores', route: '/stores', icon: 'store', labelId: 'shops', group: 'shopping' },
   { key: 'groceries', route: '/insights/groceries', icon: 'cart', labelId: 'groceries', group: 'shopping' },
   { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wishlist', group: 'shopping' },

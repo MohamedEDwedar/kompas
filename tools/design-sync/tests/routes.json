@@ -429,13 +429,13 @@
     },
     "lists": {
       "route": "/lists",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "Shopping list"
     },
     "lists-empty": {
       "route": "/lists?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Boodschappenlijst",
       "label": "Shopping list — empty"
     },

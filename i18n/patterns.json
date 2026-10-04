@@ -1783,5 +1783,25 @@
     "source": "/^(\\d+) changes are waiting for (.+)\\.$/",
     "nl": "$1 wijzigingen wachten op $2.",
     "ar": "$1 تغييرًا بانتظار $2."
+  },
+  {
+    "source": "/^2 open lists$/",
+    "nl": "2 open lijsten",
+    "ar": "قائمتان مفتوحتان"
+  },
+  {
+    "source": "/^([3-9]|10) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قوائم مفتوحة"
+  },
+  {
+    "source": "/^(\\d+) open lists$/",
+    "nl": "$1 open lijsten",
+    "ar": "$1 قائمة مفتوحة"
+  },
+  {
+    "source": "/^1 open list$/",
+    "nl": "1 open lijst",
+    "ar": "قائمة مفتوحة واحدة"
   }
 ]

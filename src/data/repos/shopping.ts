@@ -55,6 +55,19 @@ export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
   return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
 }
 
+export interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null }
+/** The items of several lists in one grouped statement: how many, how many ticked, the planned and the paid sums (null when no item has one). */
+export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[]> {
+  if (!ids.length) return [];
+  return db.select({
+    listId: shoppingItems.listId,
+    total: sql<number>`count(*)`,
+    done: sql<number>`coalesce(sum(${shoppingItems.checked}), 0)`,
+    plannedCents: sql<number | null>`sum(${shoppingItems.plannedCents})`,
+    paidCents: sql<number | null>`sum(${shoppingItems.paidCents})`,
+  }).from(shoppingItems).where(inArray(shoppingItems.listId, ids)).groupBy(shoppingItems.listId);
+}
+
 export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
   const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
   return row.id;

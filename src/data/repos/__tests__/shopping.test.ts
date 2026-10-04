@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '../products';
 import { insertReceipt, replaceReceiptItems, deleteReceipt } from '../receipts';
-import { addItem, cachedQuotes, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink, purchaseRhythmInputs, skippedSuggestions, skipSuggestion } from '../shopping';
+import { listProgress, addItem, cachedQuotes, closedLists, closeList, createList, getList, listItems, openLists, removeItem, saveQuotes, setWordLink, updateItem, updateList, wordLink, purchaseRhythmInputs, skippedSuggestions, skipSuggestion } from '../shopping';
 import { pruneHistory } from '@/services/history';
 
 const NOW = new Date('2026-10-01T08:00:00Z');
@@ -149,4 +149,21 @@ test('purchaseRhythmInputs: one statement, distinct days ascending, products wit
   (raw as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => { stmts.push(q); return p(q); };
   expect(await purchaseRhythmInputs(db, '2026-01-01')).toEqual([{ productId: melk, dates: ['2026-09-01', '2026-09-10', '2026-09-20'] }]);
   expect(stmts).toHaveLength(1);
+});
+
+test('listProgress: one grouped statement with counts, ticks and the planned and paid sums', async () => {
+  const { db } = makeTestDb();
+  const a = await createList(db, week, NOW);
+  const b = await createList(db, { ...week, name: 'Other' }, NOW);
+  const empty = await createList(db, { ...week, name: 'Empty' }, NOW);
+  const m = await addItem(db, { listId: a, text: 'melk', productId: null, origin: 'typed' }, NOW);
+  await addItem(db, { listId: a, text: 'brood', productId: null, origin: 'typed' }, NOW);
+  await addItem(db, { listId: b, text: 'kaas', productId: null, origin: 'typed' }, NOW);
+  await updateItem(db, m, { checked: 1, plannedCents: 238, paidCents: 250 }, NOW);
+  const rows = await listProgress(db, [a, b, empty]);
+  expect(rows.sort((x, y) => x.listId - y.listId)).toEqual([
+    { listId: a, total: 2, done: 1, plannedCents: 238, paidCents: 250 },
+    { listId: b, total: 1, done: 0, plannedCents: null, paidCents: null },
+  ]);
+  expect(await listProgress(db, [])).toEqual([]);
 });
