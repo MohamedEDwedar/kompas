@@ -14,6 +14,8 @@ import { useMailSettings } from '@/hooks/useMailSettings';
 import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { disconnectMailbox, mailConfigured, useConnectMailbox } from '@/integrations/mail/oauth';
+import { descriptors } from '@/integrations/mail/registry';
+import type { MailProviderDescriptor } from '@/integrations/mail/types';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
 import { useActionToast } from '@/hooks/useActionToast';
@@ -24,15 +26,31 @@ import { invalidate } from '@/hooks/queryKeys';
 // names (no i18n id — same convention as receiptSourcesModel's store names); "Andere (IMAP)" has no
 // `onclick` in the prototype, so it renders inert with just its `alleen server` value, like the
 // Receipts screen's un-wired "Uitloggen".
-function mailDialogProps(lang: Lang, closeDialog: () => void, showToast: (text: string) => void, connect?: { gmail: () => void; outlook: () => void }) {
+// One row per listed provider; it owns its connect hook. Outside demo, a press connects for real (read-only OAuth,
+// §25.2); in demo it only toasts.
+type RowProps = { d: MailProviderDescriptor; lang: Lang; demo: boolean; closeDialog: () => void; showToast: (text: string) => void; onConnected: () => void };
+function MailProviderRow({ d, lang, demo, closeDialog, showToast, onConnected }: RowProps) {
+  const run = useConnectMailbox(d.id);
+  const connect = async () => {
+    if (!mailConfigured(d.id)) return showToast(t('mail-connection-is-not-set-up-yet', lang));
+    try {
+      if (await run()) { if (d.connectedToastId) showToast(t(d.connectedToastId, lang)); onConnected(); }
+    } catch (e) {
+      log.error('mail.connect failed', String(e));
+      showToast(t('connecting-failed-try-again', lang));
+    }
+  };
+  return <ListRow title={d.rowLabel ?? d.name} chevron onPress={() => { closeDialog(); if (demo) showToast(d.connectedToastId ? t(d.connectedToastId, lang) : d.name); else void connect(); }} />;
+}
+
+function mailDialogProps(lang: Lang, demo: boolean, closeDialog: () => void, showToast: (text: string) => void, onConnected: () => void) {
   return {
     title: t('add-mailbox', lang),
     body: t('read-only-kompas-never-sends-moves-or-deletes-ma', lang),
     children: (
       <View style={{ marginVertical: 8 }}>
         <List>
-          <ListRow title="Gmail" chevron onPress={() => { closeDialog(); if (connect) connect.gmail(); else showToast(t('gmail-connected-read-only', lang)); }} />
-          <ListRow title="Outlook / Microsoft 365" chevron onPress={() => { closeDialog(); if (connect) connect.outlook(); else showToast(t('outlook-connected-read-only', lang)); }} />
+          {descriptors().map((d) => <MailProviderRow key={d.id} {...{ d, lang, demo, closeDialog, showToast, onConnected }} />)}
           <ListRow title={t('other-imap', lang)} value={t('server-only', lang)} />
         </List>
       </View>
@@ -66,8 +84,6 @@ function MetaRow({ text }: { text: string }) {
   );
 }
 
-type ConnectFn = ReturnType<typeof useConnectMailbox>;
-
 export function Mail() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -78,23 +94,11 @@ export function Mail() {
   const showToast = useOverlay((s) => s.showToast);
   const demoToast = useActionToast();
   const client = useQueryClient();
-  const connectGmail = useConnectMailbox('gmail_api');
-  const connectOutlook = useConnectMailbox('graph');
   const mail = useMailSettings();
   if (!mail) return null;
   const mailbox = mail.mailboxes[0];
 
   // Phase 6c Task 3: outside demo the dialogs connect and disconnect for real (read-only OAuth, §25.2).
-  const connectWith = (provider: 'gmail_api' | 'graph', run: ConnectFn, done: string) => async () => {
-    if (!mailConfigured(provider)) return showToast(t('mail-connection-is-not-set-up-yet', lang));
-    try {
-      if (await run()) { showToast(t(done, lang)); void invalidate(client, 'mailboxes'); }
-    } catch (e) {
-      log.error('mail.connect failed', String(e));
-      showToast(t('connecting-failed-try-again', lang));
-    }
-  };
-  const connect = demo ? undefined : { gmail: () => { void connectWith('gmail_api', connectGmail, 'gmail-connected-read-only')(); }, outlook: () => { void connectWith('graph', connectOutlook, 'outlook-connected-read-only')(); } };
   const disconnect = demo || mailbox?.id == null ? undefined : () => {
     disconnectMailbox(getDb(), mailbox.id!).then(() => { showToast(t('mailbox-disconnected', lang)); void invalidate(client, 'mailboxes'); }, (e) => log.error('mail.disconnect failed', String(e)));
   };
@@ -109,7 +113,7 @@ export function Mail() {
 
         <SectionHeader
           title={t('mailboxes', lang)}
-          link={{ label: t('add', lang), onPress: () => openDialog('mail', mailDialogProps(lang, closeDialog, toast, connect)) }}
+          link={{ label: t('add', lang), onPress: () => openDialog('mail', mailDialogProps(lang, demo, closeDialog, toast, () => { void invalidate(client, 'mailboxes'); })) }}
         />
         <List card>
           {/* `.row.two` (ListRow `two`); its sub is long enough at 412px to wrap onto two lines

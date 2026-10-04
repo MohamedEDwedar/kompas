@@ -13,8 +13,6 @@ export type ClassifierTask = (typeof CLASSIFIER_TASKS)[number];
 const MODEL_PROMPT: ReadonlySet<string> = new Set<ClassifierTask>(['mailClassify', 'categorise', 'itemKinds']);
 const isClassifierTask = (task: string): task is ClassifierTask => (CLASSIFIER_TASKS as readonly string[]).includes(task);
 
-// The owner's model side lives in the model layer (docs/model.md); re-exported for the callers that route here.
-export { modelReady, rememberModels, visionReady } from '@/integrations/model';
 
 export async function engineFor(db: Db, task: string): Promise<Engine> {
   if (isClassifierTask(task)) {

@@ -22,11 +22,11 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: moc
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockStore.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockStore.get(k) ?? null,
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...a: unknown[]) => mockPick(...a) }));

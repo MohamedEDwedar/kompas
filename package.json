@@ -100,6 +100,7 @@
       "/data/__tests__/testDb.ts",
       "/data/__tests__/perfSeed.ts",
       "/hooks/__tests__/views.ts",
+      "/bank/__tests__/contract.ts",
       "<rootDir>/.claude/",
       "perf[.]test[.]tsx?$"
     ],

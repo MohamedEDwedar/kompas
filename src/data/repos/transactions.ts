@@ -24,7 +24,7 @@ export interface TxRowRaw {
   needsReview: boolean;
   refunded: boolean;
   externalRef: string | null;
-  source: 'camt' | 'enablebanking' | 'manual';
+  source: string; // 'camt', 'manual' or a bank aggregator's id
   accountId: number;
   accountShort: string;
   incomeSourceId: number | null;

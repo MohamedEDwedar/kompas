@@ -1,6 +1,6 @@
 import { carrierInfo, registry } from '../registry';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ get: async () => null, set: async () => undefined, delete: async () => undefined }) }));
 
 test('one lookup for a carrier row: label, icon, hue and sub come from config', () => {
   expect(carrierInfo('file')).toMatchObject({ label: 'Share file', icon: 'file', chip: 'first' });

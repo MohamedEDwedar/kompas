@@ -23,6 +23,7 @@ import { findStore, linkKeyFor } from '@/services/stores/find';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
+import { payLaterProviders } from '@/integrations/liabilities/paylater';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -206,7 +207,7 @@ defineTool({
 
 defineTool({
   name: 'get_liabilities',
-  description: 'Debts such as Klarna, Riverty, in3 or a loan: what is still owed, the instalment and the next due date. Integer cents; dates yyyy-MM-dd.',
+  description: `Debts such as ${payLaterProviders().filter((p) => p.extractionMethod).map((p) => p.name).join(', ')} or a loan: what is still owed, the instalment and the next due date. Integer cents; dates yyyy-MM-dd.`,
   input: z.object({}).strip(),
   run: async (_a, ctx) => envelope(ctx, 0, { liabilities: (await listLiabilities(ctx.db, ctx.now)).map((l) => ({ label: l.label, owed_cents: l.currentBalanceCents, opening_cents: l.openingBalanceCents, instalment_cents: l.instalmentCents, due_day: l.dueDay, next_due: l.nextDue && { date: l.nextDue.date, amount_cents: l.nextDue.cents } })) }),
 });

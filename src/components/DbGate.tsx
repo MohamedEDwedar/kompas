@@ -1,7 +1,8 @@
 import { useGlobalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type PropsWithChildren } from 'react';
-import { AppState, Platform, Text } from 'react-native';
+import { AppState, Text } from 'react-native';
+import { runtime } from '@/platform/runtime';
 import { useSession } from '@/state/session';
 import { dbNameFor, getDb, useDbReady } from '@/data/db';
 import { seedDemo } from '@/data/demo/seed';
@@ -78,7 +79,7 @@ export function DbGate({ children }: PropsWithChildren) {
   const sheetParam = useGlobalSearchParams().sheet;
   const openSheet = useOverlay((s) => s.openSheet);
   useEffect(() => {
-    if (Platform.OS !== 'web' || !demo || !seeded) return;
+    if (!runtime.isWeb || !demo || !seeded) return;
     const raw = Array.isArray(sheetParam) ? sheetParam[0] : sheetParam;
     const id = raw ? sheetIdFromPrototype(raw) : null;
     if (id) openSheet(id, undefined, true);

@@ -3,10 +3,9 @@ import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { disconnect } from '@/integrations/bank/connect';
+import { pendingConnectKey } from '@/integrations/bank/keys';
 import { disconnectMailbox } from '@/integrations/mail/oauth';
-import { receiptImageFiles } from '@/integrations/receipts/capture';
-import { platform } from '@/services/backup/platform';
-import { log } from '@/lib/log';
+import { deleteReceiptPhotos } from '@/integrations/images/registry';
 import { clearHousehold } from '@/sharing/repo';
 
 // Settings → Reset data (Oct 2026, owner request): start over per area or all at once. Each step leaves a consistent
@@ -37,11 +36,11 @@ async function resetTransactions(db: Db) {
 
 /** The bank links (the session is forgotten here; the bank lets it lapse), the accounts and their rows. */
 async function resetBanks(db: Db) {
-  // ponytail: no aggregator client here, so the Enable Banking session is not revoked remotely; it expires on its own.
+  // ponytail: no aggregator here, so the session is not revoked remotely; it expires on its own.
   for (const c of await listBankConnections(db)) await disconnect(db, null, c.id);
   await resetTransactions(db);
   await run(db, [sql`update goals set savings_account_id = null`, sql`delete from accounts`]);
-  await dropSettings(db, 'bank.calls.%', 'eb.pendingConnect');
+  await dropSettings(db, 'bank.calls.%', pendingConnectKey());
 }
 
 /** Shop names, merges and what Kompas learned; every row the owner did not file opens again for the classifier. */
@@ -93,13 +92,7 @@ async function resetPlan(db: Db) {
 async function resetReceipts(db: Db) {
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
   await run(db, [sql`update shopping_items set receipt_item_id = null, paid_cents = null`, sql`update transactions set receipt_id = null`, sql`update purchases set receipt_id = null`, sql`delete from receipt_items`, sql`delete from receipts`]);
-  for (const uri of photos.flatMap(receiptImageFiles)) {
-    try {
-      platform.deleteFile(uri);
-    } catch (e) {
-      log.warn('reset: photo delete failed', String(e)); // already gone, or web (no files)
-    }
-  }
+  await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
 }
 
 /** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */

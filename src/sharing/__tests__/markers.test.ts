@@ -10,7 +10,7 @@ import { encodeHlc } from '../hlc';
 import { backfillStep } from '../backfill';
 import { NOW, outbox } from '../testHelpers';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 
 const SARA = 'a'.repeat(32);
 async function household(types: Array<'wish' | 'task' | 'list'> = ['wish']) {

@@ -24,7 +24,7 @@ jest.mock('@/sharing/household', () => {
 });
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ get: async () => null, set: async () => undefined, delete: async () => undefined }) }));
 jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));

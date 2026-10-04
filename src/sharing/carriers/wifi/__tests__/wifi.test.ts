@@ -13,14 +13,14 @@ import { challenge, hashPrefix, hello, newNonce, parseChallenge, proof, proofMsg
 import { socketConn } from '../native';
 import { FakeLan, secrets } from '@/test-utils/fakeLan';
 
-jest.mock('@/integrations/secrets/secureStore', () => {
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => {
   const stores = () => require('@/test-utils/fakeLan').secrets.getStore() ?? require('../../../testHelpers').phoneStore();
   return {
     getSecret: async (k: string) => stores().get(k) ?? null,
     setSecret: async (k: string, v: string) => { stores().set(k, v); },
     deleteSecret: async (k: string) => { stores().delete(k); },
   };
-});
+})(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 
 const as = <T,>(p: Phone, fn: () => Promise<T>): Promise<T> => secrets.run(p.store, () => on(p, fn));
 const wishes = (p: Phone) => p.db.select({ label: wishlist.label }).from(wishlist).orderBy(wishlist.label).then((r) => r.map((w) => w.label));

@@ -1,4 +1,5 @@
 import type { ChoiceQuestion, OptionSpec } from '@/integrations/classifier';
+import { payLaterProviders } from '@/integrations/liabilities/paylater';
 
 // H1 (Jev everywhere, spec §2): the classifier questions about a recurring payment or income the detector found, in
 // one file so the wording can be reviewed and tuned in one place. Prompts and options are English (the classifier's
@@ -34,7 +35,7 @@ const OPTIONS: Record<RecurringKind, OptionSpec> = {
   utility_telecom: { what: 'Energy, water, mobile phone, home internet or television.', examples: ['Vattenfall', 'Eneco', 'Vitens', 'Ziggo', 'KPN', 'Odido'] },
   insurance: { what: 'An insurance premium: health, car, home contents, liability, travel or other.', examples: ['Zilveren Kruis', 'Centraal Beheer', 'FBTO'] },
   housing: { what: 'Rent, mortgage or service costs for the home.', examples: ['Woonstichting', 'huur', 'hypotheek'] },
-  loan_or_pay_later: { what: 'A loan repayment, a buy-now-pay-later or instalment plan, or a credit-card bill.', examples: ['DUO', 'Klarna', 'in3', 'Termijn 3 van 6'] },
+  loan_or_pay_later: { what: 'A loan repayment, a buy-now-pay-later or instalment plan, or a credit-card bill.', examples: ['DUO', ...payLaterProviders().filter((p) => p.paths.includes('bank_inference')).map((p) => p.name), 'Termijn 3 van 6'] },
   tax_or_levy: { what: 'National tax, municipal or water board levies.', examples: ['Belastingdienst', 'Gemeente', 'Waterschap'] },
   membership: { what: 'A gym, sports club, association or union membership.', examples: ['Basic-Fit', 'ANWB', 'FNV'] },
   savings_transfer: { what: "Money the account holder moves to or from their own savings or investment account.", examples: ['Oranje Spaarrekening', 'Periodieke overboeking spaarrekening'] },

@@ -2,7 +2,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { insertMailAccount, insertMessage, listMailAccounts } from '@/data/repos/mail';
 import { mailMessages, tasks } from '@/data/schema';
 import { insertTask, taskSourceRef } from '@/data/repos/tasks';
-import { accountKindKey, disconnectMailbox, graphAccountKind, maskAddress, mailConfigured, needsRefresh, recordAccountKind, redirectFor, storedTokenKey, tokenFor } from '../oauth';
+import { accountKindKey, disconnectMailbox, maskAddress, mailConfigured, needsRefresh, recordAccountKind, redirectFor, storedTokenKey, tokenFor } from '../oauth';
+import { graphAccountKind } from '../providers/graph';
 import { getSetting } from '@/data/repos/settings';
 import mailCfg from '../../../../config/mail.json';
 import appJson from '../../../../app.json';
@@ -10,11 +11,11 @@ import { MailAuthError } from '../types';
 
 // Phase 6c Task 3: tokens live in SecureStore per mailbox; refresh a minute before expiry; disconnect wipes.
 const mockSecrets = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockSecrets.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
-  deleteSecret: async (k: string) => { mockSecrets.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockSecrets.get(k) ?? null,
+  set: async (k: string, v: string) => { mockSecrets.set(k, v); },
+  delete: async (k: string) => { mockSecrets.delete(k); },
+}) }));
 const mockRefresh = jest.fn();
 const mockRevoke = jest.fn(async () => true);
 jest.mock('expo-auth-session', () => ({ refreshAsync: (...a: unknown[]) => mockRefresh(...a), revokeAsync: (...a: unknown[]) => mockRevoke(...(a as [])) }));

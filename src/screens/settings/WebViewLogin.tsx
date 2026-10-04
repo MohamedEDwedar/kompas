@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
+import { capabilities } from '@/platform/capabilities';
 import { WebView } from 'react-native-webview';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
@@ -34,7 +35,7 @@ export function WebViewLogin({ source }: { source: string }) {
   // Phase 7: a store login in progress (Lidl Plus, Albert Heijn) runs in the real WebView, incognito so no
   // session cookie outlives it (unless the source asks to keepSession: Jumbo's later calls ride on its site's cookies); the app redirect it would open ends the login instead. Demo and web show the
   // prototype's placeholder frame.
-  const useRealWebView = Platform.OS !== 'web' && !demo;
+  const useRealWebView = capabilities.webViewLogin && !demo;
   const pending = webviewLogin.current();
   const live = useRealWebView && pending?.sourceId === source ? pending : null;
   const finish = (url: string) => { webviewLogin.resolve(url); router.back(); };

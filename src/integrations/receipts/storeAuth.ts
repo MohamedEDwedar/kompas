@@ -1,12 +1,13 @@
 import type { Db } from '@/data/db';
 import { getSourceRow, upsertSourceRow } from '@/data/repos/receiptSources';
 import { log } from '@/lib/log';
+import { secretKey } from '@/integrations/secrets/keys';
+import type { SecretStore } from '@/integrations/secrets/types';
 import { NotLoggedIn, type SourceHealth } from './source';
 
 // Phase 7 (phone spec §9.2, §16.6): the refresh token and the access token (with its expiry) live in SecureStore. A 401
 // refreshes once and retries once; a second 401 (or a refused refresh) means the owner logs in again.
 export interface Tokens { accessToken: string; refreshToken: string; expiresIn: number }
-export interface SecretStore { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void>; del(key: string): Promise<void> }
 
 /** A 401 from a store API. */
 export class StoreAuthError extends Error { constructor(public sourceId: string) { super(`${sourceId}: 401`); } }
@@ -46,8 +47,8 @@ export async function asLoginError<T>(sourceId: string, run: () => Promise<T>): 
 }
 
 export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; db: () => Db; refresh: (refreshToken: string) => Promise<Tokens>; secretKey?: string; persistAccess?: boolean }) {
-  const key = o.secretKey ?? `${o.sourceId}.refreshToken`;
-  const accessKey = `${o.sourceId}.accessToken`;
+  const key = o.secretKey ?? secretKey.storeRefresh(o.sourceId);
+  const accessKey = secretKey.storeAccess(o.sourceId);
   let cache: { access: string; expiresAt: number } | null = null;
   const valid = (c: typeof cache): c is NonNullable<typeof cache> => !!c && c.expiresAt - 60_000 > Date.now();
   // The access token is persisted too (JSON {access, expiresAt}), so an app restart does not burn a rotating refresh token (opt-in: only for stores with rotating refresh tokens).
@@ -62,7 +63,7 @@ export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; d
   };
   const loggedOut = async () => {
     cache = null;
-    if (o.persistAccess) await o.secrets.del(accessKey);
+    if (o.persistAccess) await o.secrets.delete(accessKey);
     await upsertSourceRow(o.db(), { sourceId: o.sourceId, status: 'not_logged_in' });
     return new NotLoggedIn(o.sourceId);
   };
@@ -99,8 +100,8 @@ export function createTokenKeeper(o: { sourceId: string; secrets: SecretStore; d
     },
     async forget() {
       cache = null;
-      if (o.persistAccess) await o.secrets.del(accessKey);
-      await o.secrets.del(key);
+      if (o.persistAccess) await o.secrets.delete(accessKey);
+      await o.secrets.delete(key);
       await upsertSourceRow(o.db(), { sourceId: o.sourceId, status: 'not_logged_in', lastError: null, consecutiveFailures: 0 });
     },
     /** soft: for optional calls (coupons): a final 401 or refused refresh never logs the owner out; the error just propagates. */

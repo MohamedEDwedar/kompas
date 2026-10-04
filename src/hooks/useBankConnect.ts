@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Linking from 'expo-linking';
+import { urlOpener } from '@/platform/registry';
 import { getDb } from '@/data/db';
 import { setAccountInBudget } from '@/data/repos/bankConnections';
-import { bankClientFromStore } from '@/integrations/bank/credentials';
+import { aggregatorFromStore } from '@/integrations/bank/credentials';
 import { completeConnect, disconnect, applicationInfo, saveApplication, startConnect } from '@/integrations/bank/connect';
-import type { EbClient } from '@/integrations/bank/enableBanking';
+import type { BankAggregator, Credentials } from '@/integrations/bank/types';
 import { getClock } from '@/lib/clock';
 import { runAppSync } from '@/services/sync/appSync';
 import { useSession } from '@/state/session';
@@ -15,9 +15,9 @@ import { invalidate } from './queryKeys';
 // browser (kompas://bank/callback brings the owner back to app/bank/callback.tsx), renew, disconnect and
 // which accounts count toward the budget. Every write refreshes the screens.
 const now = () => getClock()();
-const appClient = () => bankClientFromStore({ fetch: (...a) => fetch(...a), now });
-async function needClient(): Promise<EbClient> {
-  const c = await appClient();
+const appAggregator = () => aggregatorFromStore({ fetch: (...a) => fetch(...a), now });
+async function needAggregator(): Promise<BankAggregator> {
+  const c = await appAggregator();
   if (!c) throw new Error('no-application');
   return c;
 }
@@ -31,26 +31,26 @@ export function useBankActions() {
   const client = useQueryClient();
   const done = () => invalidate(client, 'bank');
   return {
-    save: async (applicationId: string, privateKeyPem: string) => {
-      await saveApplication({ applicationId, privateKeyPem }, { fetch: (...a) => fetch(...a), now });
+    save: async (values: Credentials) => {
+      await saveApplication(values, { fetch: (...a) => fetch(...a), now });
       await done();
     },
     connect: async (aspsp: { name: string; country: string }) => {
-      const { authorizationUrl } = await startConnect(getDb(), await needClient(), aspsp, now());
-      await Linking.openURL(authorizationUrl);
+      const { authorizationUrl } = await startConnect(getDb(), await needAggregator(), aspsp, now());
+      await urlOpener().open(authorizationUrl);
     },
     renew: async (connectionId: number, aspsp: { name: string; country: string }) => {
-      const { authorizationUrl } = await startConnect(getDb(), await needClient(), aspsp, now(), connectionId);
-      await Linking.openURL(authorizationUrl);
+      const { authorizationUrl } = await startConnect(getDb(), await needAggregator(), aspsp, now(), connectionId);
+      await urlOpener().open(authorizationUrl);
     },
     complete: async (callbackUrl: string) => {
-      const r = await completeConnect(getDb(), await needClient(), callbackUrl, now());
+      const r = await completeConnect(getDb(), await needAggregator(), callbackUrl);
       await done();
       void runAppSync('manual'); // the new accounts' first sync, in the background
       return r;
     },
     disconnect: async (connectionId: number) => {
-      await disconnect(getDb(), await appClient(), connectionId);
+      await disconnect(getDb(), await appAggregator(), connectionId);
       await done();
     },
     setInBudget: async (accountId: number, inBudget: boolean) => {

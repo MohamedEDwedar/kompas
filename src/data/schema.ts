@@ -44,7 +44,7 @@ export const transactions = sqliteTable('transactions', {
   commitmentId: integer('commitment_id').references((): AnySQLiteColumn => commitments.id),
   incomeSourceId: integer('income_source_id').references((): AnySQLiteColumn => incomeSources.id),
   receiptId: integer('receipt_id').references((): AnySQLiteColumn => receipts.id),
-  source: text('source', { enum: ['camt', 'enablebanking', 'manual'] }).notNull(),
+  source: text('source').notNull(), // 'camt', 'manual' or the id of the bank aggregator that brought it in
   externalRef: text('external_ref'),
   dedupeHash: text('dedupe_hash').notNull().unique(),
   needsReview: integer('needs_review').notNull().default(0),
@@ -424,7 +424,7 @@ export const healthScores = sqliteTable('health_scores', {
 // seen (headers only; bodies are never stored), and the purchases an e-mail announced before the bank posts.
 export const mailAccounts = sqliteTable('mail_accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  provider: text('provider', { enum: ['gmail_api', 'graph'] }).notNull(),
+  provider: text('provider').notNull(),
   address: text('address').notNull(),
   display: text('display').notNull(),
   status: text('status', { enum: ['connected', 'expired', 'error'] }).notNull(),

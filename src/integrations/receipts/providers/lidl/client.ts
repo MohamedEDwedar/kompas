@@ -1,3 +1,4 @@
+import { codeForm, postForm, refreshForm } from '@/integrations/oauth/tokenForm';
 import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../../storeAuth';
 
 // Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
@@ -26,20 +27,16 @@ export function parseEuro(v: string | number): number {
 }
 
 async function tokenCall(cfg: LidlConfig, form: Record<string, string>, f: typeof fetch): Promise<Tokens> {
-  const r = await f(`${cfg.authBase}/connect/token`, {
-    method: 'POST',
-    headers: { Authorization: `Basic ${btoa(`${cfg.clientId}:secret`)}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: Object.entries(form).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&'),
-  });
+  const r = await postForm(`${cfg.authBase}/connect/token`, form, { Authorization: `Basic ${btoa(`${cfg.clientId}:secret`)}` }, f);
   if (r.status === 401) throw new StoreAuthError('lidl');
   if (!r.ok) throw new StoreHttpError('lidl', r.status);
   const j = (await r.json()) as { access_token: string; refresh_token?: string; expires_in: number };
   return { accessToken: j.access_token, refreshToken: j.refresh_token ?? form.refresh_token ?? '', expiresIn: j.expires_in };
 }
 export const exchangeCode = (cfg: LidlConfig, code: string, verifier: string, f: typeof fetch = fetch) =>
-  asLoginError('lidl', () => tokenCall(cfg, { grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri, code_verifier: verifier }, f));
+  asLoginError('lidl', () => tokenCall(cfg, codeForm({ code, redirectUri: cfg.redirectUri, verifier }), f));
 export const refreshTokens = (cfg: LidlConfig, refreshToken: string, f: typeof fetch = fetch) =>
-  tokenCall(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken }, f);
+  tokenCall(cfg, refreshForm({ refreshToken }), f);
 
 export async function lidlGet<T>(cfg: LidlConfig, token: string, url: string, f: typeof fetch, extra: Record<string, string> = {}): Promise<T> {
   const r = await f(url, { headers: { Authorization: `Bearer ${token}`, 'App-Version': cfg.appVersion, 'Operating-System': 'iOs', App: 'com.lidl.eci.lidl.plus', 'Accept-Language': cfg.language, ...extra } });

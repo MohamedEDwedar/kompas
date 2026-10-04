@@ -1,0 +1,6 @@
+{
+  "aggregators": [{ "id": "enablebanking" }],
+  "redirectUrl": "https://mohamedrdwedar.github.io/kompas-bank/callback/",
+  "consentDays": 180,
+  "historyDays": 180
+}

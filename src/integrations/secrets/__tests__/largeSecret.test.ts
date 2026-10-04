@@ -1,6 +1,13 @@
 import { randomBytes } from 'crypto';
-import { decryptGcm, deleteLargeSecret, encryptGcm, getLargeSecret, putLargeSecret } from '../largeSecret';
-import { deleteSecret, getSecret, setSecret } from '../secureStore';
+import { decryptGcm, encryptGcm } from '../providers/encrypted-file';
+import { largeSecretStore, secretStore } from '../registry';
+
+const putLargeSecret = (n: string, v: string) => largeSecretStore().put(n, v);
+const getLargeSecret = (n: string) => largeSecretStore().get(n);
+const deleteLargeSecret = (n: string) => largeSecretStore().delete(n);
+const setSecret = (k: string, v: string) => secretStore().set(k, v);
+const getSecret = (k: string) => secretStore().get(k);
+const deleteSecret = (k: string) => secretStore().delete(k);
 
 // In-memory keystore and documents folder.
 const mockStore = new Map<string, string>();

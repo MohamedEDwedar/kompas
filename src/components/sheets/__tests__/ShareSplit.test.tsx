@@ -18,11 +18,11 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jes
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 let mockStore = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => mockStore.get(k) ?? null,
   setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
   deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+}))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock: () => new Date('2026-10-04T10:00:00.000Z') }));
 
 const NOW = new Date('2026-10-04T10:00:00.000Z');

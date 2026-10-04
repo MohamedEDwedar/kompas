@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listMailAccounts, listSenders } from '@/data/repos/mail';
+import { mailAdapter } from '@/integrations/mail/registry';
 import { t, tr } from '@/i18n';
 import { formatTime, amsterdamDay, formatDay } from '@/lib/dates';
 import { useClock } from '@/lib/clock';
@@ -11,7 +12,6 @@ import { FORMATTED } from '@/lib/queryMeta';
 
 // Phase 6c Task 3: Settings → E-mail on real data — the connected mailboxes and the senders Kompas reads. The
 // demo keeps the prototype's rows (synchronous, for the visual gate).
-const PROVIDER_NAME = { gmail_api: 'Gmail', graph: 'Outlook' } as const; // brand names, not prose
 
 export async function loadMailData(db: ReturnType<typeof getDb>, now: Date, lang: Lang): Promise<MailData> {
   const [accounts, senders] = await Promise.all([listMailAccounts(db), listSenders(db)]);
@@ -20,7 +20,7 @@ export async function loadMailData(db: ReturnType<typeof getDb>, now: Date, lang
     mailboxes: accounts.map((a) => ({
       id: a.id,
       expired: a.status !== 'connected',
-      label: `${PROVIDER_NAME[a.provider]} · ${a.display}`,
+      label: `${mailAdapter(a.provider).descriptor.name} · ${a.display}`,
       sub: a.lastSync
         ? tr(`read-only · last sync ${amsterdamDay(new Date(a.lastSync)) === today ? formatTime(a.lastSync, lang) : formatDay(amsterdamDay(new Date(a.lastSync)), 'en')}`, lang)
         : t('read-only-not-synced-yet', lang),

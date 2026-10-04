@@ -14,7 +14,7 @@ import { applyRecords, isLive, type EntityState } from '../merge';
 import { createHouseholdRow, setSharedType } from '../repo';
 import type { ChangeRecord } from '../records';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 
 const T = (s: number) => new Date(Date.UTC(2026, 9, 4, 10, 0, s));
 const week = { name: 'This week', rhythm: 'week' as const, startsOn: '2026-09-28', endsOn: '2026-10-04', stores: ['iban:NL91ABNA0417164300', 'lidl'] };

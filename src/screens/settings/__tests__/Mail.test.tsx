@@ -128,3 +128,17 @@ test('outside demo, with a client id, Gmail runs the connect flow and says it is
   expect(mockConnect).toHaveBeenCalled();
   expect(useOverlay.getState().toast?.text).toBe('Gmail connected, read-only');
 });
+
+test('the add dialog has one row per listed provider, each connecting through its own hook', async () => {
+  useSession.setState({ demo: false });
+  mockConfigured = true;
+  const { findByText, getByText } = await render(withQueryClient(<Mail />));
+  await findByText('0 active');
+  await fireEvent.press(getByText('Add'));
+  const props = useOverlay.getState().dialog?.props as { children: ReactElement };
+  const inDialog = await render(props.children);
+  expect(inDialog.getByText('Gmail')).toBeTruthy();
+  await act(async () => { fireEvent.press(inDialog.getByText('Outlook / Microsoft 365')); });
+  expect(mockConnect).toHaveBeenCalledTimes(1);
+  expect(useOverlay.getState().toast?.text).toBe('Outlook connected, read-only');
+});

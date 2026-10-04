@@ -6,7 +6,7 @@ import { recordLocalChange } from '../record';
 import { addTestWish, householdDb, NOW } from '../testHelpers';
 
 const deleted: string[] = [];
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async (k: string) => { deleted.push(k); } }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async (k: string) => { deleted.push(k); } }) }));
 beforeEach(() => { deleted.length = 0; });
 
 test('linkFor is stable, localIdOf round-trips', async () => {

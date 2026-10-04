@@ -10,7 +10,7 @@ import { createHouseholdRow, addMember } from '@/sharing/repo';
 import { setSplit } from '@/data/repos/split';
 import { loadTxSplit } from '../useSharingSplit';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 const NOW = new Date('2026-10-04T10:00:00.000Z');
 const ME = 'a'.repeat(32), SARA = 'b'.repeat(32);
 const CYCLE = { start: '2026-09-24', end: '2026-10-23', days: 30, elapsed: 10, left: 20, nextPayday: '2026-10-24' };

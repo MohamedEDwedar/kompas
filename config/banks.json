@@ -1,0 +1,107 @@
+{
+  "banks": [
+    {
+      "id": "abnamro",
+      "name": "ABN AMRO",
+      "ibanCode": "ABNA",
+      "importSteps": [
+        "On a computer, log in to ABN AMRO Internet Banking.",
+        "Go to Self-service › Download transactions.",
+        "Choose the account, a period of at least 3 months and the format CAMT.053 or MT940."
+      ],
+      "pinFirst": true,
+      "aspspMatch": "ABN AMRO",
+      "app": {
+        "scheme": "abnamro://",
+        "storeUrl": "https://play.google.com/store/apps/details?id=com.abnamro.nl.mobile.payments"
+      }
+    },
+    {
+      "id": "ing",
+      "name": "ING",
+      "ibanCode": "INGB",
+      "importSteps": [
+        "On a computer, log in to Mijn ING.",
+        "Open the account and choose Download transactions.",
+        "Choose a period of at least 3 months and the format CSV or MT940."
+      ]
+    },
+    {
+      "id": "rabobank",
+      "name": "Rabobank",
+      "ibanCode": "RABO",
+      "importSteps": [
+        "On a computer, log in to Rabo Internet Banking.",
+        "Open the account and choose Download transactions.",
+        "Choose a period of at least 3 months and the format CSV."
+      ]
+    },
+    {
+      "id": "bunq",
+      "name": "bunq",
+      "ibanCode": "BUNQ",
+      "importSteps": [
+        "In the bunq app, open the account.",
+        "Choose Statements › Export.",
+        "Choose CSV, MT940 or CAMT.053 and a period of at least 3 months."
+      ]
+    },
+    {
+      "id": "revolut",
+      "name": "Revolut",
+      "ibanCode": "REVO",
+      "ibanPrefix": "REVOLUT-",
+      "importSteps": [
+        "In the Revolut app, open the account and tap Statement.",
+        "Choose Excel (CSV) and a period of at least 3 months."
+      ]
+    },
+    {
+      "id": "triodos",
+      "name": "Triodos",
+      "ibanCode": "TRIO",
+      "importSteps": [
+        "On a computer, log in to Triodos Internet Banking.",
+        "Open the account and choose Download transactions.",
+        "Choose a period of at least 3 months and the format CSV or MT940."
+      ]
+    },
+    {
+      "id": "asn",
+      "name": "ASN Bank",
+      "ibanCode": "ASNB",
+      "importSteps": [
+        "On a computer, log in to Mijn ASN.",
+        "Open the account and choose Download transactions.",
+        "Choose a period of at least 3 months and the format CSV."
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other bank",
+      "importSteps": [
+        "Log in to your bank's internet banking.",
+        "Look for Download transactions or Export.",
+        "Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered."
+      ]
+    },
+    {
+      "id": "sns",
+      "name": "SNS",
+      "ibanCode": "SNSB",
+      "importSteps": []
+    },
+    {
+      "id": "regiobank",
+      "name": "RegioBank",
+      "ibanCode": "RBRB",
+      "importSteps": []
+    },
+    {
+      "id": "knab",
+      "name": "Knab",
+      "ibanCode": "KNAB",
+      "importSteps": []
+    }
+  ]
+}

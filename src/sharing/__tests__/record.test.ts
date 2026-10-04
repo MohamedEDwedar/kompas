@@ -7,7 +7,7 @@ import { setSharedType } from '../repo';
 import { compareHlc } from '../hlc';
 import { addTestWish, householdDb, NOW, outbox, setPrivate } from '../testHelpers';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({ delete: async () => undefined }) }));
 
 test('a wish edit makes one outbox record per field with a ticking HLC; a private wish none; a switched-off type none; no household none', async () => {
   const { db } = await householdDb({ types: ['wish'] });

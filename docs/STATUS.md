@@ -38,6 +38,7 @@ usually points there.
 | #46, #48 | Household sharing S1 (below), plus the inflate-cap test fix. |
 | #47, #49, #50 | Bank setup on a phone: secure random numbers on Hermes, a multi-line key field, key-before-id storage, and the Enable Banking card with Edit on the bank list. |
 | #51 | List prices query ~3x faster; millisecond-budget suites run serially after the main jest run (`npm test`). |
+| adapter conversions | Every vendor family behind a neutral interface, a registry and a `config/*.json`, each with a boundary test (empty allowlist): SecretStore, OAuthProvider, BankAggregator (Enable Banking), pay-later registry, BackupStore, mail providers, ImageStore, platform shims (battery, notifications and incoming share included), statement importers, bank list and launcher. The temporary re-exports are gone. Details: `docs/DECISIONS.md` (4 Oct, adapter conversions). |
 
 ## Shops & receipts repair (merged)
 **Shops & receipts repair** (#36, merged 4 Oct), plan
@@ -90,14 +91,12 @@ Nothing: Task 9 is merged (#33).
 0. **A real bank via Enable Banking, live:** the owner's application is registered (Restricted Production, ABN AMRO linked) and
    Enable Banking accepted the app's signed request on 4 Oct; the first consent and sync on kompas-p8 are next, then scrubbed real
    fixtures, fixes for doc/real differences, consent renewal and bank rows joining their shops. (The receipt-source adapters are done.)
-1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
-   (Enable Banking) → one pay-later provider
-   registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →
-   notifications copy → statement importers + bank app launcher.
-   Done: receipt-source conversion (providers/, registry, config/receipts.json, boundary test with an empty allowlist).
-2. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-3. Sharing S2 (same Wi-Fi, shared costs and split): owner asked to build it (4 Oct); premise audit first.
-4. Later, on the owner's word only: iOS.
+1. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
+2. Sharing S2 (same Wi-Fi, shared costs and split): owner asked to build it (4 Oct); premise audit first.
+3. Later, on the owner's word only: iOS.
+
+## Owner-blocked checks after the adapter conversions
+None of these can run without the owner: Enable Banking live (application id and key, then a live session on kompas-p8), the Outlook client id (`config/mail.json` `graph.clientId` is empty), reconnecting Gmail (the stored token must still refresh through the new OAuth module), and the sessions on the phone (stores, bank, backup export and restore, receipt scan, notifications, language switch) on kompas-p8 before the next build.
 
 ## Needs a new dev build (sharing S1, Task 11)
 `app.json` gained Android intent filters (VIEW and SEND for `application/x-kompas` and `.kompas`) and `app/+native-intent.tsx` / `app/share-open.tsx` handle an opened share file: a new development client is required. Owner-gated live check, not done: install on kompas-p8 and a second phone, send a `.kompas` file by a messenger, open it on the other phone, confirm it applies and that Send changes returns. Result: pending.

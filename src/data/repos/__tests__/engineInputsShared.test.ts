@@ -13,11 +13,11 @@ import { loadCycleInputsMany } from '../cycleBatch';
 import { listCommitmentDetails, listCommitments, fixedDueAndPaid } from '../commitments';
 import { deleteSplit, removeSplit, setSplit, recordSettlement, syncCommitmentSplit } from '../split';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
   setSecret: async (k: string, v: string) => { require('@/sharing/testHelpers').phoneStore().set(k, v); },
   deleteSecret: async (k: string) => { require('@/sharing/testHelpers').phoneStore().delete(k); },
-}));
+}))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 
 const OCT = cycleFor(24, new Date('2026-10-04T10:00:00Z'));
 const SEP = cycleFor(24, new Date('2026-09-10T10:00:00Z'));

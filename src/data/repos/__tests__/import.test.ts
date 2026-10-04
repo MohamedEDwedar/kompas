@@ -5,7 +5,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount, insertTransactions, recordSyncRun } from '../import';
 import { firstImportedAt, listUncategorised, setCategory } from '../transactions';
 import { accounts, syncRuns, transactions } from '@/data/schema';
-import { parseCamt, dedupeHash } from '@/integrations/camt/parser';
+import { parseCamt } from '@/integrations/import/providers/camt053';
+import { dedupeHash } from '@/integrations/import';
 import { seedTaxonomy } from '@/data/seed';
 
 const T = '2026-09-13T00:00:00.000Z';
@@ -36,8 +37,8 @@ test('upsertAccount is idempotent on IBAN and names a new account by its last fo
 
 test('recordSyncRun writes the job, status and counts Diagnostics reads', async () => {
   const { db } = makeTestDb();
-  await recordSyncRun(db, { source: 'camt', startedAt: T, finishedAt: T, ok: false, newCount: 3, dupCount: 2, error: 'not-camt053' });
-  expect(await db.select().from(syncRuns)).toEqual([expect.objectContaining({ job: 'camt', status: 'error', inserted: 3, skipped: 2, error: 'not-camt053' })]);
+  await recordSyncRun(db, { source: 'camt', startedAt: T, finishedAt: T, ok: false, newCount: 3, dupCount: 2, error: 'unknown-format' });
+  expect(await db.select().from(syncRuns)).toEqual([expect.objectContaining({ job: 'camt', status: 'error', inserted: 3, skipped: 2, error: 'unknown-format' })]);
 });
 
 test('listUncategorised skips own transfers and categorised rows; setCategory records source and prompt version', async () => {

@@ -1,0 +1,69 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`the IBAN-code table and the eight banks' step lists are exactly today's 1`] = `
+{
+  "abnamro": {
+    "name": "ABN AMRO",
+    "steps": [
+      "On a computer, log in to ABN AMRO Internet Banking.",
+      "Go to Self-service › Download transactions.",
+      "Choose the account, a period of at least 3 months and the format CAMT.053 or MT940.",
+    ],
+  },
+  "asn": {
+    "name": "ASN Bank",
+    "steps": [
+      "On a computer, log in to Mijn ASN.",
+      "Open the account and choose Download transactions.",
+      "Choose a period of at least 3 months and the format CSV.",
+    ],
+  },
+  "bunq": {
+    "name": "bunq",
+    "steps": [
+      "In the bunq app, open the account.",
+      "Choose Statements › Export.",
+      "Choose CSV, MT940 or CAMT.053 and a period of at least 3 months.",
+    ],
+  },
+  "ing": {
+    "name": "ING",
+    "steps": [
+      "On a computer, log in to Mijn ING.",
+      "Open the account and choose Download transactions.",
+      "Choose a period of at least 3 months and the format CSV or MT940.",
+    ],
+  },
+  "other": {
+    "name": "Other bank",
+    "steps": [
+      "Log in to your bank's internet banking.",
+      "Look for Download transactions or Export.",
+      "Choose a period of at least 3 months and the format CAMT.053 or MT940 when offered.",
+    ],
+  },
+  "rabobank": {
+    "name": "Rabobank",
+    "steps": [
+      "On a computer, log in to Rabo Internet Banking.",
+      "Open the account and choose Download transactions.",
+      "Choose a period of at least 3 months and the format CSV.",
+    ],
+  },
+  "revolut": {
+    "name": "Revolut",
+    "steps": [
+      "In the Revolut app, open the account and tap Statement.",
+      "Choose Excel (CSV) and a period of at least 3 months.",
+    ],
+  },
+  "triodos": {
+    "name": "Triodos",
+    "steps": [
+      "On a computer, log in to Triodos Internet Banking.",
+      "Open the account and choose Download transactions.",
+      "Choose a period of at least 3 months and the format CSV or MT940.",
+    ],
+  },
+}
+`;

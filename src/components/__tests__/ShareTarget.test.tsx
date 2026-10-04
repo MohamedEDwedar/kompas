@@ -6,7 +6,7 @@ import { useSession } from '@/state/session';
 // Phase 6b Task 3: a share opens the check with the amount and the shared title, once.
 const mockClear = jest.fn();
 let mockText: string | null = null;
-jest.mock('@/platform/share', () => ({ useIncomingText: () => ({ text: mockText, clear: mockClear }) }));
+jest.mock('@/platform/registry', () => ({ ...jest.requireActual('@/platform/registry'), incomingShare: () => ({ useText: () => ({ text: mockText, clear: mockClear }) }) }));
 
 beforeEach(() => { useOverlay.setState({ sheet: null }); mockClear.mockClear(); });
 

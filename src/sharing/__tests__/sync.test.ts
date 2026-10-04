@@ -14,11 +14,11 @@ import { NOW, on, pair2, pairInto, phone, type Phone } from '../testHelpers';
 import config from '../../../config/sharing.json';
 
 const mockReads: string[] = [];
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => { mockReads.push(k); return require('../testHelpers').phoneStore().get(k) ?? null; },
-  setSecret: async (k: string, v: string) => { require('../testHelpers').phoneStore().set(k, v); },
-  deleteSecret: async (k: string) => { require('../testHelpers').phoneStore().delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => { mockReads.push(k); return require('../testHelpers').phoneStore().get(k) ?? null; },
+  set: async (k: string, v: string) => { require('../testHelpers').phoneStore().set(k, v); },
+  delete: async (k: string) => { require('../testHelpers').phoneStore().delete(k); },
+}) }));
 
 const sync = (p: Phone, c: Carrier | null, now = NOW) => on(p, () => runShareSync(p.db, c, now));
 const wishes = (p: Phone) => p.db.select({ label: wishlist.label, amountCents: wishlist.amountCents, shareId: wishlist.shareId }).from(wishlist).orderBy(wishlist.label);

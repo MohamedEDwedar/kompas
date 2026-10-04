@@ -3,7 +3,8 @@ import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { goals, purchases, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
-import { deleteSecret } from '@/integrations/secrets/secureStore';
+import { secretStore } from '@/integrations/secrets/registry';
+import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
 import type { SharedType } from './records';
@@ -80,8 +81,8 @@ export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });
-  for (const k of [...Array.from({ length: gens }, (_, i) => `share.key.${i + 1}`), 'share.member.private', ...tokenKeys]) {
-    try { await deleteSecret(k); } catch (e) { log.warn('share: key delete failed', String(e)); }
+  for (const k of [...Array.from({ length: gens }, (_, i) => secretKey.shareKey(i + 1)), secretKey.sharePrivate, ...tokenKeys]) {
+    try { await secretStore().delete(k); } catch (e) { log.warn('share: key delete failed', String(e)); }
   }
 }
 

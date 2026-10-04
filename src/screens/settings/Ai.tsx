@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
+import { clipboard } from '@/platform/registry';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -34,7 +34,7 @@ export function Ai() {
   const [badPaste, setBadPaste] = useState(false);
 
   async function onPaste() {
-    const text = await Clipboard.getStringAsync().catch(() => '');
+    const text = await clipboard().getText().catch(() => '');
     const ok = await triage.setKey(text);
     setBadPaste(!ok);
   }

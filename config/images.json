@@ -1,0 +1,7 @@
+{
+  "store": "documents",
+  "processor": "manipulator",
+  "source": "gallery",
+  "longestEdge": { "short": 1600, "long": 2000 },
+  "quality": 0.85
+}

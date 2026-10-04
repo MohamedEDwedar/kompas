@@ -6,7 +6,7 @@ import { getClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { recordVariant } from './stores';
-import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/normalise/payLater';
+import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/integrations/liabilities/paylater';
 import { payLaterProvider } from './payLater';
 import { setSetting } from './settings';
 import { band } from '@/integrations/classifier';
@@ -59,7 +59,7 @@ export async function listLiabilities(db: Db, now: Date = getClock()()): Promise
   });
 }
 
-// The liability of one provider ("klarna"), created on first sight with an unknown balance.
+// The liability of one pay-later provider, created on first sight with an unknown balance.
 async function liabilityFor(db: Db, provider: string, label: string, merchantRuleId: number | null): Promise<{ id: number; created: boolean }> {
   const [have] = await db.select({ id: liabilities.id }).from(liabilities).where(and(eq(liabilities.provider, provider), eq(liabilities.active, 1)));
   if (have) return { id: have.id, created: false };
@@ -93,7 +93,7 @@ export async function addLiabilityPurchase(db: Db, i: { liabilityId: number; mer
 }
 
 /**
- * §24.3 from the bank side: debits in the "openstaand" category (Klarna, Riverty, in3, ICS…) are instalments.
+ * §24.3 from the bank side: debits in the "openstaand" category (the pay-later providers, ICS…) are instalments.
  * The first one of a provider creates its liability — balance unknown, so the owner is asked (a settings
  * flag and a `liability_needs_balance` alert). Each debit is recorded once and lowers the balance (never
  * below 0); the instalment is the latest amount, the due day the day two payments share.

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useIncomingText } from '@/platform/share';
+import { incomingShare } from '@/platform/registry';
 import { parseSharedText } from '@/services/share';
 import { useOverlay } from '@/state/overlay';
 import { log } from '@/lib/log';
@@ -9,7 +9,7 @@ import { useSession } from '@/state/session';
 // Phase 6b Task 3 (§15.1): "Delen → Kompas" from a shop app or the browser opens "Kan ik dit betalen?" with the
 // shared price and title. Rendered inside DbGate (the check reads Today's figures).
 export function ShareTarget() {
-  const { text, clear } = useIncomingText();
+  const { text, clear } = incomingShare().useText();
   const openSheet = useOverlay((s) => s.openSheet);
   useEffect(() => {
     if (!text) return;

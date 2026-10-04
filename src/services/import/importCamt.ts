@@ -1,23 +1,21 @@
-import { File } from 'expo-file-system';
+import { fileReader } from '@/platform/registry';
 import { unzipSync } from 'fflate';
 import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
 import { listUnfinished } from '@/data/repos/transactions';
-import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/integrations/camt/parser';
-import { importerFor } from '@/integrations/import';
-import { decodeStatement } from '@/integrations/import/csv';
+import { statementKeys, dedupeHash, ImportError, importerFor, decodeStatement, type ParsedStatement } from '@/integrations/import';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { getSetting } from '@/data/repos/settings';
 import { refineStores } from '@/services/stores/storeAi';
-import { maybeBackup } from '@/services/backup/BackupService';
+import { maybeBackup } from '@/integrations/backup/BackupService';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { optimizeDb } from '@/data/optimize';
 
-export type ImportErrorCode = 'not-camt053' | 'malformed' | 'read';
+export type ImportErrorCode = 'unknown-format' | 'malformed' | 'read';
 /** What the picked files held: per file whether it was read, per account the period, the rows and the money in and out. */
 export interface ImportSummary {
   files: { name: string; error: ImportErrorCode | null; rows: number }[];
@@ -50,8 +48,8 @@ function texts(name: string, data: Uint8Array | string): { name: string; text: s
 // re-import, or the same days in the other format, adds nothing), then run the categorisation pipeline over the new
 // rows. A file that cannot be read is named in the summary and the rest still import; the import fails only when no
 // file could be read. One sync_runs row per import, failed or not.
-export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], onProgress: (p: ImportProgress) => void, opts: { read?: Read; fetchImpl?: typeof fetch } = {}): Promise<void> {
-  const read: Read = opts.read ?? ((uri) => new File(uri).bytes());
+export async function importStatementFiles(db: Db, picked: (PickedFile | string)[], onProgress: (p: ImportProgress) => void, opts: { read?: Read; fetchImpl?: typeof fetch } = {}): Promise<void> {
+  const read: Read = opts.read ?? ((uri) => fileReader().readBytes(uri));
   const startedAt = getClock()().toISOString();
   const summary: ImportSummary = { files: [], accounts: [], newCount: 0, dupCount: 0 };
 
@@ -71,7 +69,7 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
     for (const part of parts) {
       try {
         const importer = importerFor(part.text);
-        if (!importer) throw new CamtError('not-camt053', 'unknown statement format');
+        if (!importer) throw new ImportError('unknown-format', 'unknown statement format');
         const sts = importer.parse(part.text);
         // Keys per file: the n-th equal amount of a day is the same row in a CAMT and in an MT940 export.
         const keys = statementKeys(sts.flatMap((s) => s.entries));
@@ -83,7 +81,7 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
         summary.files.push({ name: part.name, error: null, rows: keys.length });
       } catch (e) {
         log.error('import: parse failed', { file: part.name, error: String(e) });
-        summary.files.push({ name: part.name, error: e instanceof CamtError ? e.code : 'malformed', rows: 0 });
+        summary.files.push({ name: part.name, error: e instanceof ImportError ? e.code : 'malformed', rows: 0 });
       }
     }
   }

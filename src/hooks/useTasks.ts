@@ -9,6 +9,7 @@ import { DEMO_TASKS } from '@/data/demo/tasks';
 import { dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { displayNameFor } from '@/integrations/mail/senders';
+import { mailProviderOf } from '@/integrations/mail/registry';
 import { taskDay, taskDue, taskMeta, taskOn, taskTitle, taskWhen } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { addDays, amsterdamDay, formatDay, rawDayMonth } from '@/lib/dates';
@@ -52,20 +53,9 @@ export type TaskSource = Pick<TaskRow, 'id' | 'kind' | 'title' | 'summary' | 'se
 const GROUP_ORDER: TaskGroupKey[] = ['today', 'week', 'later', 'nodate'];
 const WEEK_DAYS = 6;
 
-/** Microsoft's consumer domains (Outlook.com); any other address on Graph is a work or school account. */
-const CONSUMER_MS = /@(outlook|hotmail|live|msn|passport|windowslive)\.[a-z.]+$/i;
-
-/**
- * "Open e-mail" (review B8): Gmail in the mailbox the mail is in (`authuser`, not whichever account is /u/0); a
- * personal Microsoft account on outlook.live.com; a work or school one on Outlook on the web's deeplink (it cannot
- * open outlook.live.com). The kind comes from the sign-in (`kind`); a mailbox connected before that was stored falls
- * back to its address's domain. Without the mailbox's address, the old links.
- */
-export function mailUrl(provider: TaskMailLink['provider'], messageId: string, address?: string | null, kind?: TaskMailLink['kind']): string {
-  if (provider === 'gmail_api') return address ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#all/${messageId}` : `https://mail.google.com/mail/u/0/#all/${messageId}`;
-  const id = encodeURIComponent(messageId);
-  const work = kind ? kind === 'work' : !!address && !CONSUMER_MS.test(address);
-  return work ? `https://outlook.office.com/mail/deeplink/read/${id}` : `https://outlook.live.com/mail/0/inbox/id/${id}`;
+/** "Open e-mail" (review B8): the provider's own link for the message (its descriptor); null for a provider the registry lacks. */
+export function mailUrl(provider: TaskMailLink['provider'], messageId: string, address?: string | null, kind?: TaskMailLink['kind']): string | null {
+  return mailProviderOf(provider)?.descriptor.openMessageUrl({ address: address ?? null, messageId, accountKind: kind }) ?? null;
 }
 
 // startsAt ('YYYY-MM-DDTHH:mm') and dueAt ('YYYY-MM-DD') are Amsterdam dates already; `today` is the Amsterdam day.

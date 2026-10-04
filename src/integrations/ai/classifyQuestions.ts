@@ -1,4 +1,5 @@
-import { PAYLATER_PROVIDER_LABEL } from '@/normalise/payLater';
+import { PAYLATER_PROVIDER_LABEL } from '@/integrations/liabilities/paylater';
+import { answerExtras, optionFor, creditProviderIds, payLaterProviders } from '@/integrations/liabilities/paylater';
 import type { ChoiceQuestion, OptionSpec, YesNoQuestion } from '@/integrations/classifier';
 
 // Task 4b: the classifier questions for classification outside mail — a merchant's category, whether a merchant
@@ -21,7 +22,7 @@ export const SUBCATEGORY_JEV_VERSION = 'subcategory.jev@v1';
 
 // ─── Merchant category ───
 // Option ids are taxonomy keys (src/data/seed/taxonomy.json). `unknown` is the none-option: it is never applied.
-// `openstaand` is offered (Jev audit, 27 Sep): a Klarna or Riverty debit filed under `lening` never reached the
+// `openstaand` is offered (Jev audit, 27 Sep): a pay-later provider's debit filed under `lening` never reached the
 // bank-side debt detection. Cash (`contant`) and own transfers are decided by fixed rules before any call.
 
 const SPEND: Record<string, OptionSpec> = {
@@ -52,7 +53,7 @@ const SPEND: Record<string, OptionSpec> = {
   sportschool: { what: 'Gym and sports club memberships.', examples: ['Basic-Fit'] },
   kinderopvang: { what: 'Daycare and after-school care.' },
   lening: { what: 'Repayments of a student loan, mortgage-free personal loan or other fixed-term loan.', notFor: 'buy-now-pay-later or credit-card instalments (openstaand)', examples: ['DUO'] },
-  openstaand: { what: 'Instalments paid to a buy-now-pay-later or consumer-credit provider, or a credit-card bill.', notFor: 'a student loan (lening); a shop paid directly', examples: ['Klarna', 'Riverty', 'in3', 'AfterPay', 'Billink', 'ICS'] },
+  openstaand: { what: 'Instalments paid to a buy-now-pay-later or consumer-credit provider, or a credit-card bill.', notFor: 'a student loan (lening); a shop paid directly', examples: [...payLaterProviders().map((p) => p.name), 'ICS'] },
   belastingen: { what: 'National tax, municipal and water board levies, fines.', examples: ['Belastingdienst', 'Gemeente', 'CJIB'] },
   sparen: { what: 'Money moved to a savings or investment account.' },
   overboeking: { what: 'Money sent to a private person or moved between own accounts.', examples: ['Tikkie'] },
@@ -135,12 +136,12 @@ export function subcategoryQuestion(id: string, category: string, withheld = fal
 // Asked for every new debit merchant: a yes/no (is it a pay-later or credit provider being repaid in instalments)
 // and a Choice naming the provider. The state per merchant is its display name (NAME_WITHHELD for an `iban:` key
 // whose name carries no legal form: it may be a private person's), two PII-stripped descriptions, and its latest amounts and dates — never
-// an IBAN or a person's name. A provider such as Klarna shows in the descriptions and creditor id.
+// an IBAN or a person's name. A pay-later provider shows in the descriptions and creditor id.
 
-export const CREDIT_PROVIDERS = ['klarna', 'riverty', 'in3', 'afterpay', 'billink', 'credit_card', 'other_credit', 'none'] as const;
-export type CreditProvider = (typeof CREDIT_PROVIDERS)[number];
+export const CREDIT_PROVIDERS: readonly string[] = [...creditProviderIds(), ...answerExtras()];
+export type CreditProvider = string;
 /** The liability label per provider (its lowercase is the liability's provider key); the rest keep the merchant's name. */
-export const PROVIDER_LABEL: Partial<Record<CreditProvider, string>> = PAYLATER_PROVIDER_LABEL;
+export const PROVIDER_LABEL: Record<string, string | undefined> = PAYLATER_PROVIDER_LABEL;
 
 export function creditQuestion(id: string): YesNoQuestion {
   return {
@@ -156,11 +157,7 @@ export function providerQuestion(id: string): ChoiceQuestion<CreditProvider> {
     kind: 'choice',
     prompt: `Which pay-later or credit provider is \`${id}.payee\`? Use \`${id}.descriptions\` too.`,
     options: {
-      klarna: { what: 'Klarna.', examples: ['Klarna Bank AB', 'KLARNA'] },
-      riverty: { what: 'Riverty, formerly Arvato Financial Solutions.', notFor: 'AfterPay branding (afterpay)' },
-      in3: { what: 'in3 (pay in three parts).' },
-      afterpay: { what: 'AfterPay.' },
-      billink: { what: 'Billink.' },
+      ...Object.fromEntries(payLaterProviders().filter((p) => p.jevProvider).map((p) => [p.id, optionFor(p, 'jevHint')])),
       credit_card: { what: 'A credit-card issuer billing the monthly statement.', examples: ['ICS', 'International Card Services', 'American Express'] },
       other_credit: { what: 'Another consumer-credit or instalment provider.', examples: ['Santander Consumer Finance', 'Freo'] },
       none: 'Not a pay-later or credit provider.',

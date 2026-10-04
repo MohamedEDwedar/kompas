@@ -14,11 +14,11 @@ import { NOW } from '../testHelpers';
 // One process, one keystore mock: each "phone" owns a store and `on` switches to it before a call.
 let mockStore = new Map<string, string>();
 let mockReads = 0;
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => { mockReads++; return mockStore.get(k) ?? null; },
-  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
-  deleteSecret: async (k: string) => { mockStore.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => { mockReads++; return mockStore.get(k) ?? null; },
+  set: async (k: string, v: string) => { mockStore.set(k, v); },
+  delete: async (k: string) => { mockStore.delete(k); },
+}) }));
 
 type Phone = ReturnType<typeof makeTestDb> & { store: Map<string, string>; memberId?: string };
 const phone = (): Phone => ({ ...makeTestDb(), store: new Map() });

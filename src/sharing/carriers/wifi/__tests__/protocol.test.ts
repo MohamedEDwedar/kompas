@@ -1,7 +1,7 @@
 import { challenge, hashPrefix, hello, macEqual, newerThan, openState, parseChallenge, parseHello, parseProof, proof, proofMsg, sealState, splitBySize } from '../protocol';
 import type { ChangeRecord } from '../../../records';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }));
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 
 const key = new Uint8Array(32).fill(7);
 const rec = (author: string, wall: number, n = 1): ChangeRecord => ({ id: `r${author}${wall}${n}`, entity: { type: 'wish', shareId: 's' }, field: 'label', value: 'x'.repeat(n), hlc: { wall, counter: 0, member: author }, author, keyGen: 1 });

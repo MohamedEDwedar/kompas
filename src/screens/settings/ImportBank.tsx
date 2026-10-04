@@ -16,13 +16,14 @@ import { useSession, type Lang } from '@/state/session';
 import { t, tr } from '@/i18n';
 import { categorisedSummary, importNewCounts, moneyInOut, readingFile, transactionCount } from '@/i18n/compose';
 import { useImport } from '@/hooks/useImport';
-import { IMPORT_BANKS, IMPORT_SEND, bankOfIban, isImportBank } from '@/integrations/import/banks';
+import { IMPORT_BANKS, IMPORT_SEND, isImportBank } from '@/integrations/import/banks';
+import { bankOfIban } from '@/integrations/banks/registry';
 import type { ImportErrorCode, ImportProgress, ImportSummary } from '@/services/import/importCamt';
 
 // The demo's import (prototype runImport()): two files read, then the summary state (Screen/SettingsImportBank-Done).
 const STEP_MS = 600;
 const DEMO_SUMMARY: ImportSummary = {
-  files: [{ name: 'MT940.STA', error: null, rows: 517 }, { name: 'Rekeningoverzicht.pdf', error: 'not-camt053', rows: 0 }],
+  files: [{ name: 'MT940.STA', error: null, rows: 517 }, { name: 'Rekeningoverzicht.pdf', error: 'unknown-format', rows: 0 }],
   accounts: [
     { iban: 'NL00ABNA0000001234', from: '2026-06-01', to: '2026-09-30', rows: 508, inCents: 1248000, outCents: 1123635 },
     { iban: 'NL00ABNA0000005678', from: '2026-06-03', to: '2026-09-28', rows: 9, inCents: 0, outCents: 0 },
@@ -32,7 +33,7 @@ const DEMO_SUMMARY: ImportSummary = {
 };
 const DEMO_DONE: ImportProgress = { stage: 'done', summary: DEMO_SUMMARY, categorised: 421, toReview: 23, fixedFound: 8, skippedLlm: null };
 
-const ERROR_TEXT: Record<ImportErrorCode, string> = { 'not-camt053': 'not-a-bank-statement', read: 'could-not-be-read', malformed: 'damaged-or-incomplete-file' };
+const ERROR_TEXT: Record<ImportErrorCode, string> = { 'unknown-format': 'not-a-bank-statement', read: 'could-not-be-read', malformed: 'damaged-or-incomplete-file' };
 // Under 3 months of history the income and fixed-cost detection has too little to go on (the import screen's advice).
 const SHORT_DAYS = 84;
 

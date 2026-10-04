@@ -1,4 +1,5 @@
-import { Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { runtime } from '@/platform/runtime';
 import { useRouter } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -16,7 +17,7 @@ import { getDb } from '@/data/db';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
-import { batteryShortcut } from '@/platform/battery';
+import { batteryShortcut } from '@/platform/registry';
 
 
 // prototype/parts/4-insights-settings.html:286-302, Screen/SettingsDiagnostics.
@@ -74,10 +75,10 @@ export function Diagnostics() {
             <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{background.lastRun}</Txt>
             {/* Deferred item 5: Android only, once the background update is on — the system list where Kompas can be
                 left out of battery optimisation. */}
-            {background.enabled && batteryShortcut.available() && (
+            {background.enabled && batteryShortcut().available() && (
               <>
                 <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('android-sometimes-delays-background-work-to-save', lang)}</Txt>
-                <Button label={t('turn-off-battery-optimisation', lang)} variant="text" style={{ marginTop: 4, alignSelf: 'stretch', width: '100%' }} onPress={() => { void batteryShortcut.open(); }} />
+                <Button label={t('turn-off-battery-optimisation', lang)} variant="text" style={{ marginTop: 4, alignSelf: 'stretch', width: '100%' }} onPress={() => { void batteryShortcut().open(); }} />
               </>
             )}
           </>
@@ -117,7 +118,7 @@ export function Diagnostics() {
         )}
         {/* Native-only, persisted demo switch (Task 8 context): the prototype's own web reference never
             shows this row, so it renders only off the web platform and doesn't affect the pixel gate. */}
-        {Platform.OS !== 'web' && (
+        {!runtime.isWeb && (
           <View style={{ marginTop: 24 }}>
             <List card>
               <Switch value={demo} onChange={onToggleDemo} label={t('demo-data', lang)} />

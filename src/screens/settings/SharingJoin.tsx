@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { CameraView } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
+import { cameraAccess } from '@/platform/registry';
 import { CamControl, WHITE, WHITE_15, WHITE_70, WHITE_90 } from '@/components/CameraChrome';
 import { DIM_35, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -32,6 +32,7 @@ export function SharingJoin() {
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const { mountCamera, granted } = useScan();
+  const { Camera } = cameraAccess();
   const [torch, setTorch] = useState(false);
   const busy = useRef(false);
 
@@ -50,11 +51,7 @@ export function SharingJoin() {
   return (
     <View testID="screen-sharing-join" style={{ flex: 1, backgroundColor: color.camera }}>
       {mountCamera && granted && (
-        <CameraView
-          style={StyleSheet.absoluteFill} facing="back" enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => { void onScan(data); }}
-        />
+        <Camera style={StyleSheet.absoluteFill} torch={torch} onBarcode={(data) => { void onScan(data); }} />
       )}
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: guideTop, backgroundColor: DIM_35 }} />
       <View style={{ position: 'absolute', top: guideTop + GUIDE, left: 0, right: 0, bottom: 0, backgroundColor: DIM_35 }} />

@@ -1,4 +1,4 @@
-import * as DocumentPicker from 'expo-document-picker';
+import { filePicker } from '@/platform/registry';
 import type { QueryClient } from '@tanstack/react-query';
 import type { useRouter } from 'expo-router';
 import { getDb } from '@/data/db';
@@ -85,7 +85,6 @@ export async function openShareFile(uri: string, fileName: string, router: Route
 
 /** The picker version (Open a share file, the scanner's file button). Does nothing when the picker is cancelled. */
 export async function pickShareFile(router: Router, lang: Lang, client?: Pick<QueryClient, 'invalidateQueries'>): Promise<void> {
-  const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-  if (res.canceled || !res.assets.length) return;
-  await openShareFile(res.assets[0].uri, res.assets[0].name, router, lang, client);
+  const file = await filePicker().pick({});
+  if (file) await openShareFile(file.uri, file.name, router, lang, client);
 }

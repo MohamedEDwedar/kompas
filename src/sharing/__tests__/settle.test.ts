@@ -6,11 +6,11 @@ import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split'
 import { NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
 import { buildBalance, loadBalance, matchSettlements } from '../settle';
 
-jest.mock('@/integrations/secrets/secureStore', () => ({
+jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('../testHelpers').phoneStore().get(k) ?? null,
   setSecret: async (k: string, v: string) => { require('../testHelpers').phoneStore().set(k, v); },
   deleteSecret: async (k: string) => { require('../testHelpers').phoneStore().delete(k); },
-}));
+}))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
 
 const rent = (p: Phone, over = {}) => ({ kind: 'commitment' as const, attachedId: 7, label: 'Rent', amountCents: 120000, payerId: p.memberId!, mode: 'equal' as const, since: '2026-10-01', cadence: 'monthly' as const, dueDay: 1, dueMonth: null, categoryKey: 'wonen', ...over });
 const balanceRows = async (p: Phone, now = NOW) => (await on(p, () => loadBalance(p.db, now)))!.rows;

@@ -1,9 +1,12 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
+import { createMemoryImageStore } from '@/integrations/images/providers/memory';
+import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { applyKeepHistory, historyCutoff } from '../history';
 
 const mockDeleted: string[] = [];
-jest.mock('@/services/backup/platform', () => ({ platform: { deleteFile: (uri: string) => mockDeleted.push(uri) } }));
+beforeAll(() => __setImageStoreForTests({ ...createMemoryImageStore(), delete: async (uri: string) => void mockDeleted.push(uri) }));
+afterAll(() => __setImageStoreForTests());
 
 test('the cut-off day', () => {
   const now = new Date('2026-10-03T10:00:00Z');

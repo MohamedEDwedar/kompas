@@ -1,0 +1,7 @@
+# The one committed private key is a throwaway used only by the bank adapter's golden tests (its _note says so); no bank ever saw it.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "test-only throwaway RSA key for the Enable Banking JWT golden"
+paths = ['''tests/fixtures/bank-golden/key\.json''']

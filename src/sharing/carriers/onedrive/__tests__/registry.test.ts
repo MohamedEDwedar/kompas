@@ -5,11 +5,11 @@ import { NOW } from '../../../testHelpers';
 import { oneDriveCarrier } from '..';
 
 const mockSecrets = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockSecrets.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
-  deleteSecret: async (k: string) => { mockSecrets.delete(k); },
-}));
+jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
+  get: async (k: string) => mockSecrets.get(k) ?? null,
+  set: async (k: string, v: string) => { mockSecrets.set(k, v); },
+  delete: async (k: string) => { mockSecrets.delete(k); },
+}) }));
 jest.mock('../../oauth', () => ({ token: jest.fn(async (_p: string, refresh?: boolean) => (refresh ? 'T2' : 'T1')) }));
 
 // The registry's OneDrive: the folder's Graph path lives in share_household.carrier_config (a path, never a token) and the

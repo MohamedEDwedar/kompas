@@ -149,8 +149,8 @@ describe('ImportBank', () => {
 
   test('outside demo: no file could be read names each file and why', async () => {
     useSession.setState({ demo: false });
-    const summary = { files: [{ name: 'photo.jpg', error: 'not-camt053', rows: 0 }, { name: 'cut.xml', error: 'malformed', rows: 0 }], accounts: [], newCount: 0, dupCount: 0 };
-    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'not-camt053', summary }, pick: jest.fn() });
+    const summary = { files: [{ name: 'photo.jpg', error: 'unknown-format', rows: 0 }, { name: 'cut.xml', error: 'malformed', rows: 0 }], accounts: [], newCount: 0, dupCount: 0 };
+    mockImport.mockReturnValue({ progress: { stage: 'error', code: 'unknown-format', summary }, pick: jest.fn() });
     const { getByText, queryByText } = await render(withQueryClient(<ImportBank />));
     expect(getByText('Not a bank statement')).toBeTruthy();
     expect(getByText('Damaged or incomplete file')).toBeTruthy();
