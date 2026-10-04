@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Directory, File, Paths } from 'expo-file-system';
+import { fileWriter } from '@/platform/registry';
 import { log } from '@/lib/log';
 import { clearPendingShareUri, pendingShareUri } from '@/lib/shareOpen';
 import { useOverlay } from '@/state/overlay';
@@ -21,15 +21,12 @@ export default function ShareOpen() {
     let alive = true;
     (async () => {
       try {
-        const dir = new Directory(Paths.cache, 'share');
-        if (!dir.exists) dir.create({ intermediates: true });
-        const copy = new File(dir, `in-${Date.now()}.kompas`);
-        new File(uri).copy(copy);
+        const copy = fileWriter().copyToCache('share', `in-${Date.now()}.kompas`, uri);
         clearPendingShareUri();
         if (!alive) return;
         // Over Today first: the sheets open over it, and the pairing screens replace it.
         router.replace('/');
-        await openShareFile(copy.uri, new File(uri).name || 'share.kompas', router, useSession.getState().lang, client);
+        await openShareFile(copy.uri, copy.name || 'share.kompas', router, useSession.getState().lang, client);
       } catch (e) {
         log.warn('share: open failed', { error: e instanceof Error ? e.name : 'error' });
         if (alive) { router.replace('/'); useOverlay.getState().openSheet('share-import-error', { name: '' }); }

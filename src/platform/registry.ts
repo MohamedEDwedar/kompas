@@ -7,6 +7,7 @@ const load = {
   urlOpener: () => require('./providers/urlOpener').urlOpener,
   filePicker: () => require('./providers/filePicker').filePicker,
   fileReader: () => require('./providers/fileReader').fileReader,
+  fileWriter: () => require('./providers/fileWriter').fileWriter,
   appReload: () => require('./providers/appReload').appReload,
   fileSharer: () => require('./providers/fileSharer').fileSharer,
   backgroundTasks: () => require('./providers/backgroundTasks').backgroundTasks,
@@ -19,6 +20,7 @@ export const clipboard = () => get('clipboard');
 export const urlOpener = () => get('urlOpener');
 export const filePicker = () => get('filePicker');
 export const fileReader = () => get('fileReader');
+export const fileWriter = () => get('fileWriter');
 export const appReload = () => get('appReload');
 export const fileSharer = () => get('fileSharer');
 export const backgroundTasks = () => get('backgroundTasks');
