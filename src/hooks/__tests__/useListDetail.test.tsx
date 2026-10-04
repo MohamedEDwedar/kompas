@@ -120,17 +120,18 @@ describe('loadListDetail', () => {
 
   test('storeNames: a store known only from a document is worded as the Shops screen words it; a row or a rule still wins', async () => {
     const f = await storeDb();
-    const doc = 'name:oost-west supermarkt b', both = 'name:kruidvat 12', ruled = 'name:buurtwinkel 5';
+    const doc = 'name:oost-west supermarkt b', second = 'name:bakker de vries c', both = 'name:kruidvat 12', ruled = 'name:buurtwinkel 5';
     const purchase = (merchant: string, merchantKey: string, id: string, status: 'pending' | 'needs_review' = 'needs_review') => insertPurchase(f.db, { source: 'mail', status, merchant, merchantKey, orderId: id, purchasedAt: '2026-09-05', totalCents: 1000, paymentMethod: 'ideal', categoryId: null, messageRef: `gmail_api:1:${id}`, rawJson: null, dedupeHash: `mail:${id}`, items: [] }, NOW);
     await purchase('Oost-West Supermarkt', doc, 'a');
+    await purchase('Bakker de Vries', second, 'd');
     await purchase('Kruidvat (mail)', both, 'b', 'needs_review');
     await f.bank(both, '2026-09-11', -500, { displayName: 'Kruidvat Veghel' });
     await purchase('Buurtwinkel (mail)', ruled, 'c');
     await f.rule(ruled, 'Buurt Eigen', 'boodschappen');
-    const list = await createList(f.db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [doc, both, ruled] }, NOW);
+    const list = await createList(f.db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: [doc, second, both, ruled] }, NOW);
     const d = (await loadListDetail(f.db, list))!;
     const shops = await listStores(f.db, { cycle: { start: '2026-08-24', end: '2026-09-23' }, sort: 'spend', query: '', today: '2026-09-20' });
-    expect(d.storeNames).toEqual({ [doc]: 'Oost-West Supermarkt', [both]: 'Kruidvat Veghel', [ruled]: 'Buurt Eigen' });
+    expect(d.storeNames).toEqual({ [doc]: 'Oost-West Supermarkt', [second]: 'Bakker de Vries', [both]: 'Kruidvat Veghel', [ruled]: 'Buurt Eigen' });
     expect(shops.find((s) => s.key === doc)!.name).toBe('Oost-West Supermarkt');
   });
 

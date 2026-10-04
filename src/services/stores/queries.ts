@@ -124,11 +124,11 @@ export async function storeDisplayNames(db: Db, keys: string[]): Promise<Record<
     return identityOf(store, members(store), rules, new Map(), latest && { name: latest.name, categoryId: null }, docName).name;
   };
   // A store with no rule and no bank row is known from its documents: the ledger names it as the Shops screen does.
-  // ponytail: one unscoped ledger pass (the Shops list builds the same), only when such a store is on the list.
+  // ponytail: one scoped ledger per such store (usually one); loadDocs still reads every document once per store.
   const bare = [...new Set(stores.values())].filter((s) => !rules.has(s) && !members(s).some((k) => rules.has(k)) && !latestOf(s));
-  const ledgers = bare.length ? await buildLedgers(db) : null;
+  const ledgers = new Map((await Promise.all(bare.map((st) => buildLedgers(db, st)))).flatMap((m) => [...m]));
   const out: Record<string, string> = {};
-  for (const [key, store] of stores) out[key] = nameOf(store, ledgers?.get(store)?.docNames.find((n) => n.trim()));
+  for (const [key, store] of stores) out[key] = nameOf(store, ledgers.get(store)?.docNames.find((n) => n.trim()));
   return out;
 }
 
