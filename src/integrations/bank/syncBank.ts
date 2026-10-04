@@ -1,10 +1,11 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { accounts, bankConnections, transactions } from '@/data/schema';
 import { listConnections, setConnectionStatus } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { addDays, toIso } from '@/lib/dateMath';
 import { log } from '@/lib/log';
+import { sha256Hex } from '@/lib/hash';
 import { recordCall, shouldCall, type CallLog } from '@/services/sync/throttle';
 import { bankTransactionToRow } from './mapTransaction';
 import { bankConfig } from './registry';
@@ -53,12 +54,34 @@ export async function syncBank(db: Db, deps: { aggregator: BankAggregator; now: 
         let inserted = 0;
         let skipped = 0;
         let key: string | undefined;
+        // What the window already holds. A statement import's rows carry another hash than a sync's, and an older sync
+        // hashed without the bank's reference: a row matching one of them (same day and amount, and an equal normalised
+        // description for an import's, or the same bank reference) is the same booking, not a new one. Counted, so two
+        // equal bookings are matched by two stored ones.
+        const norm = (s: string) => s.toUpperCase().replace(/\s+/g, ' ').trim();
+        const imported = new Map<string, number>();
+        const refs = new Set<string>();
+        for (const e of await db.select({ d: transactions.bookingDate, c: transactions.amountCents, t: transactions.descriptionRaw, s: transactions.source, r: transactions.externalRef }).from(transactions).where(and(eq(transactions.accountId, a.id), gte(transactions.bookingDate, from)))) {
+          if (e.s === 'camt') imported.set(`${e.d}|${e.c}|${norm(e.t)}`, (imported.get(`${e.d}|${e.c}|${norm(e.t)}`) ?? 0) + 1);
+          if (e.r) refs.add(e.r);
+        }
+        const sameRun = new Map<string, number>(); // equal bookings without a bank reference: the n-th gets its own hash
         for (let page = 0; page < MAX_PAGES; page++) {
           const r = await agg.transactions(a.externalId, from, key);
           reached = true;
           const rows = r.items.map((t) => bankTransactionToRow(t, { id: a.id, iban: a.iban, aspspName: c.aspspName }, agg.id, now)).filter((x): x is NonNullable<typeof x> => x != null);
           skipped += r.items.length - rows.length;
           for (const x of rows) {
+            if (x.externalRef) {
+              if (refs.has(x.externalRef)) { skipped++; continue; }
+            } else {
+              const n = sameRun.get(x.dedupeHash) ?? 0;
+              sameRun.set(x.dedupeHash, n + 1);
+              if (n > 0) x.dedupeHash = sha256Hex(`${x.dedupeHash}|${n}`);
+            }
+            const k = `${x.bookingDate}|${x.amountCents}|${norm(x.descriptionRaw)}`;
+            const left = imported.get(k) ?? 0;
+            if (left > 0) { imported.set(k, left - 1); skipped++; continue; }
             const [ins] = await db.insert(transactions).values(x).onConflictDoNothing().returning({ id: transactions.id });
             if (ins) {
               inserted++;

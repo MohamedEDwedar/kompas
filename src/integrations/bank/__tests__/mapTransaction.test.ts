@@ -24,8 +24,8 @@ test('CRDT stays positive; amounts without decimals or with one decimal are exac
 test('pending rows are skipped', () => {
   expect(mapEbTransaction(fx('accounts-transactions-p2').transactions[1], acct, now)).toBeNull();
 });
-test('counterparty from the structured fields; the hash is the CAMT one on the fallback key', () => {
+test('counterparty from the structured fields; the hash is the CAMT one keyed by the bank's reference', () => {
   const row = mapEbTransaction(fx('accounts-transactions-p1').transactions[1], acct, now)!;
   expect([row.counterpartyName, row.counterpartyIban]).toEqual(['WERKGEVER B.V.', 'NL00RABO0000077777']);
-  expect(row.dedupeHash).toBe(dedupeHash({ iban: acct.iban, bookingDate: '2026-09-24', valueDate: '2026-09-24', amountCents: 245000, currency: 'EUR', counterpartyName: 'WERKGEVER B.V.', counterpartyIban: 'NL00RABO0000077777', descriptionRaw: row.descriptionRaw, externalRef: null, needsReview: false }));
+  expect(row.dedupeHash).toBe(dedupeHash({ iban: acct.iban, bookingDate: '2026-09-24', valueDate: '2026-09-24', amountCents: 245000, currency: 'EUR', counterpartyName: 'WERKGEVER B.V.', counterpartyIban: 'NL00RABO0000077777', descriptionRaw: row.descriptionRaw, externalRef: row.externalRef, needsReview: false }));
 });
