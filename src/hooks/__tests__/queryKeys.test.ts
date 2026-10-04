@@ -68,12 +68,12 @@ test('the store screens: their own write narrows to the list and one store; new 
 test('the list screens: lists and listDetail read the lists area; a sync that changed a list refreshes them', () => {
   expect(rootsReading(['lists'])).toEqual(expect.arrayContaining(['lists', 'listDetail']));
   expect(syncAreas({ ...noChanges(), lists: true })).toEqual(['lists']);
-  expect(WRITE_AREAS.listEdit).toEqual(['lists', 'sharing']); // a shared list's write also fills the outbox
+  expect(WRITE_AREAS.listEdit).toEqual(['lists', 'outbox']); // a shared list's write also fills the outbox
 });
 
 // Household sharing: the sharing screens read the sharing area and the settings; a sync that moved sharing refreshes them.
 test('the sharing screens: sharing reads sharing + settings; a sync that moved sharing refreshes it', async () => {
-  expect(QUERY_READS.sharing).toEqual(['sharing', 'settings']);
+  expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
   expect(rootsReading(['sharing']).sort()).toEqual(['goals', 'liabilities', 'listDetail', 'marker', 'settingsSnapshot', 'sharing', 'store', 'tasks', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
@@ -95,5 +95,6 @@ test('sharing gate: purchase screens read sharing; Private reaches the store; sh
   expect(QUERY_READS.marker).toContain('receipts');
   for (const kind of ['listEdit', 'taskAdd', 'taskAction', 'planEdit', 'planAlerts', 'purchase', 'liabilityEdit', 'answerQuestion'] as const) {
     expect(rootsReading(WRITE_AREAS[kind])).toContain('sharing');
+    expect(rootsReading(WRITE_AREAS[kind])).not.toContain('settingsSnapshot'); // only the waiting count, not every screen that reads sharing
   }
 });

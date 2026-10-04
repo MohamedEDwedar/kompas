@@ -1,0 +1,543 @@
+PASS src/lib/__tests__/format.test.ts (5.199 s)
+PASS src/integrations/import/__tests__/csv.test.ts (5.555 s)
+PASS src/i18n/__tests__/i18n.test.ts (5.826 s)
+PASS src/services/alerts/__tests__/copy.test.ts (7.255 s)
+PASS src/integrations/classifier/providers/__tests__/jev.test.ts (7.032 s)
+PASS src/data/repos/__tests__/tasks.test.ts (7.359 s)
+PASS src/integrations/classifier/eval/__tests__/run.test.ts (7.593 s)
+PASS src/integrations/receipts/__tests__/lidl.test.ts (7.573 s)
+FAIL src/hooks/__tests__/plan.test.ts (7.982 s)
+  ● goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.html:160,166)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 8
+
+    @@ -1,7 +1,15 @@
+      Array [
+        Object {
+    +     "edit": Object {
+    +       "deadline": null,
+    +       "id": 2,
+    +       "label": "Nieuwe laptop",
+    +       "manualBalanceCents": 0,
+    +       "monthlyContributionCents": 0,
+    +       "targetCents": 140000,
+    +     },
+          "id": 2,
+          "label": "Nieuwe laptop",
+          "sub": "€ 1.400 · na buffer",
+          "valueCents": 0,
+        },
+
+    [0m [90m 174 |[39m   [36mconst[39m m [33m=[39m buildGoals({ now[33m:[39m [33mDEMO_NOW[39m[33m,[39m lang[33m:[39m [32m'nl'[39m[33m,[39m goals[33m:[39m v[33m.[39mgoals })[33m;[39m
+     [90m 175 |[39m   expect(m[33m.[39mbuffer)[33m.[39mtoMatchObject({ label[33m:[39m [32m'Buffer'[39m[33m,[39m valueText[33m:[39m [32m'€ 960'[39m[33m,[39m pct[33m:[39m [35m32[39m[33m,[39m meta[33m:[39m [32m'van € 3.000 · 32 %'[39m[33m,[39m note[33m:[39m [32m'€ 250 per maand · op koers'[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 176 |[39m   expect(m[33m.[39mafterBuffer)[33m.[39mtoEqual([{ id[33m:[39m [35m2[39m[33m,[39m label[33m:[39m [32m'Nieuwe laptop'[39m[33m,[39m sub[33m:[39m [32m'€ 1.400 · na buffer'[39m[33m,[39m valueCents[33m:[39m [35m0[39m }])[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 177 |[39m   [90m// R3 fix #2.[39m
+     [90m 178 |[39m   [36mconst[39m en [33m=[39m buildGoals({ now[33m:[39m [33mDEMO_NOW[39m[33m,[39m lang[33m:[39m [32m'en'[39m[33m,[39m goals[33m:[39m v[33m.[39mgoals })[33m;[39m
+     [90m 179 |[39m   expect(en[33m.[39mbuffer)[33m.[39mtoMatchObject({ label[33m:[39m [32m'Buffer'[39m[33m,[39m valueText[33m:[39m [32m'€960'[39m[33m,[39m pct[33m:[39m [35m32[39m[33m,[39m meta[33m:[39m [32m'of €3,000 · 32 %'[39m[33m,[39m note[33m:[39m [32m'€250 per month · on track'[39m })[33m;[39m[0m
+
+      at Object.toEqual (src/hooks/__tests__/plan.test.ts:176:25)
+
+PASS src/services/shopping/__tests__/lists.test.ts (8.047 s)
+FAIL src/hooks/__tests__/planWrites.test.tsx (8.943 s)
+  ● confirm, dismiss and confirm-all write through the repo and refresh the screens that show the plan
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected value: not "settingsSnapshot"
+    Received set:       Set {"today", "transactions", "transactionSummary", "transaction", "merchantCount", "tasks", "plan", "budgets", "fixed", "fixedDetail", …}
+
+    [0m [90m 38 |[39m   [36mconst[39m roots [33m=[39m rootsOf(invalidate)[33m;[39m
+     [90m 39 |[39m   [36mfor[39m ([36mconst[39m r [36mof[39m [[32m'today'[39m[33m,[39m [32m'plan'[39m[33m,[39m [32m'fixed'[39m[33m,[39m [32m'confirmQueue'[39m[33m,[39m [32m'transactions'[39m[33m,[39m [32m'budgets'[39m]) expect(roots)[33m.[39mtoContain(r)[33m;[39m
+    [31m[1m>[22m[39m[90m 40 |[39m   [36mfor[39m ([36mconst[39m r [36mof[39m [[32m'chat'[39m[33m,[39m [32m'diagnostics'[39m[33m,[39m [32m'settingsSnapshot'[39m[33m,[39m [32m'backups'[39m[33m,[39m [32m'tasks'[39m]) expect(roots)[33m.[39mnot[33m.[39mtoContain(r)[33m;[39m
+     [90m    |[39m                                                                                                      [31m[1m^[22m[39m
+     [90m 41 |[39m   expect(invalidate[33m.[39mmock[33m.[39mcalls[33m.[39mevery((c) [33m=>[39m c[[35m0[39m] [33m&&[39m (c[[35m0[39m] [36mas[39m { queryKey[33m?[39m[33m:[39m unknown[] })[33m.[39mqueryKey))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// never all[39m
+     [90m 42 |[39m   [36mconst[39m perWrite [33m=[39m invalidate[33m.[39mmock[33m.[39mcalls[33m.[39mlength[33m;[39m
+     [90m 43 |[39m   [36mconst[39m dismiss [33m=[39m ([36mawait[39m renderHook(() [33m=>[39m useDismissCandidate()[33m,[39m { wrapper }))[33m.[39mresult[33m;[39m[0m
+
+      at Object.toContain (src/hooks/__tests__/planWrites.test.tsx:40:102)
+      at asyncGeneratorStep (../../Kompas/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../Kompas/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+PASS src/services/alerts/__tests__/tasks.test.ts (9.337 s)
+PASS src/integrations/prices/providers/lidl/__tests__/lidl.test.ts (9.435 s)
+PASS src/integrations/ai/__tests__/classifiers.test.ts (9.326 s)
+PASS src/integrations/receipts/__tests__/productPick.test.ts (9.476 s)
+PASS src/services/shopping/__tests__/priceCheck.test.ts (9.853 s)
+PASS src/services/recurring/__tests__/classifyRecurring.test.ts (9.933 s)
+PASS src/integrations/mail/__tests__/invoiceMatch.test.ts
+PASS src/services/stores/__tests__/queries.test.ts
+PASS src/integrations/model/providers/__tests__/wire.test.ts
+PASS src/integrations/llm/__tests__/read-tools.test.ts
+PASS src/normalise/__tests__/merchant.test.ts
+PASS src/services/sync/__tests__/postProcess.test.ts (10.543 s)
+PASS src/integrations/mail/__tests__/triage.test.ts
+PASS src/integrations/ai/__tests__/payLater.test.ts (10.665 s)
+PASS src/integrations/mail/__tests__/match.test.ts
+PASS src/services/import/__tests__/importCamt.test.ts (10.964 s)
+PASS src/services/stores/__tests__/storeAi.test.ts (11.032 s)
+PASS src/integrations/mail/__tests__/providers.test.ts
+PASS src/integrations/receipts/__tests__/classify.test.ts
+PASS src/integrations/classifier/__tests__/classify.test.ts
+PASS src/screens/__tests__/ReceiptDetail.test.tsx
+PASS src/screens/__tests__/Today.test.tsx (11.313 s)
+PASS src/integrations/prices/providers/ah/__tests__/ah.test.ts
+PASS src/services/sync/__tests__/SyncOrchestrator.test.ts
+PASS src/services/alerts/__tests__/rules.test.ts
+PASS src/services/sync/__tests__/repairStoreReceipts.test.ts (11.995 s)
+PASS src/screens/__tests__/PlanConfirm.test.tsx (5.974 s)
+PASS src/screens/__tests__/Transactions.test.tsx (11.864 s)
+PASS src/services/shopping/__tests__/prices.test.ts
+PASS src/integrations/mail/__tests__/methodCheck.test.ts
+PASS src/data/repos/__tests__/planWrite.test.ts
+PASS src/data/repos/__tests__/liabilityWrite.test.ts
+PASS src/screens/__tests__/Inbox.test.tsx (12.162 s)
+PASS src/integrations/receipts/__tests__/jumbo.test.ts
+PASS src/integrations/classifier/providers/__tests__/wireIdentity.test.ts
+PASS src/integrations/mail/__tests__/extractTask.test.ts
+PASS src/integrations/bank/__tests__/connect.test.ts
+PASS src/integrations/prices/providers/jumbo/__tests__/jumbo.test.ts
+PASS src/data/repos/__tests__/shopping.test.ts
+PASS src/data/repos/__tests__/repos.test.ts (12.609 s)
+PASS src/services/sync/__tests__/rekeyCardRows.review.test.ts
+PASS src/integrations/mail/__tests__/orderMatch.test.ts
+PASS src/integrations/mail/__tests__/refundMatch.test.ts
+PASS src/data/repos/__tests__/itemAnalytics.test.ts
+PASS src/integrations/model/__tests__/generate.test.ts
+PASS src/integrations/mail/__tests__/pipeline.test.ts
+PASS src/services/sync/__tests__/rekeyCardRows.test.ts
+PASS src/integrations/import/__tests__/importers.test.ts
+PASS src/data/repos/__tests__/stores.test.ts
+PASS src/services/sync/steps/__tests__/matchWishesJev.test.ts
+PASS src/screens/__tests__/Todo.test.tsx (7.554 s)
+PASS src/services/shopping/__tests__/checkOff.test.ts
+PASS src/data/repos/__tests__/receiptWrite.test.ts
+PASS src/services/sync/__tests__/syncReceipts.test.ts
+PASS src/integrations/mail/__tests__/oauth.test.ts
+PASS src/screens/__tests__/TransactionDetail.test.tsx
+PASS src/i18n/__tests__/identifiers.test.ts
+PASS src/integrations/receipts/providers/jumbo/__tests__/Host.test.tsx
+PASS src/services/sync/__tests__/rollover.test.ts
+PASS src/screens/__tests__/Chat.test.tsx
+PASS src/data/demo/__tests__/fixture.test.ts
+PASS src/integrations/model/providers/__tests__/openaiCompatible.test.ts
+PASS src/integrations/prices/providers/checkjebon/__tests__/checkjebon.test.ts
+PASS src/services/stores/__tests__/identity.test.ts
+PASS src/services/stores/__tests__/manual.test.ts
+PASS src/integrations/receipts/__tests__/ahBonus.test.ts
+PASS src/integrations/receipts/__tests__/ah.test.ts
+PASS src/integrations/receipts/__tests__/storeAuth.test.ts
+PASS src/screens/__tests__/PlanFixedDetail.test.tsx
+PASS src/integrations/bank/__tests__/syncBank.test.ts
+PASS src/data/repos/__tests__/transactionsPage.test.ts
+PASS src/screens/__tests__/Settings.test.tsx (15.238 s)
+PASS src/integrations/llm/__tests__/chat.test.ts
+PASS src/integrations/ai/__tests__/route.test.ts
+PASS src/integrations/ai/__tests__/samplesPrivacy.test.ts
+PASS src/integrations/llm/__tests__/narration.test.ts
+PASS src/integrations/classifier/__tests__/boundary.test.ts
+PASS src/integrations/liabilities/__tests__/klarna.test.ts
+PASS src/integrations/prices/__tests__/boundary.test.ts
+PASS src/services/stores/__tests__/purchases.test.ts
+PASS src/services/shopping/__tests__/equivalence.test.ts
+PASS src/screens/__tests__/SharedMarkers.test.tsx (15.606 s)
+PASS src/integrations/ai/__tests__/subcategory.test.ts
+PASS src/engine/__tests__/itemAnalytics.test.ts
+PASS src/screens/__tests__/InsightsProduct.test.tsx
+PASS src/integrations/llm/__tests__/chatRouting.test.ts
+PASS src/integrations/classifier/__tests__/batched.test.ts
+PASS src/navigation/__tests__/features.test.ts
+PASS src/screens/__tests__/StoreDetail.test.tsx (8.834 s)
+PASS src/data/repos/__tests__/buffer.test.ts
+PASS src/integrations/mail/__tests__/senderDiscoveryJev.test.ts
+PASS src/integrations/llm/__tests__/toneGuard.test.ts
+PASS src/integrations/model/__tests__/boundary.test.ts
+PASS src/screens/__tests__/ReceiptReview.test.tsx (5.306 s)
+PASS src/data/repos/__tests__/contracts.test.ts
+PASS src/integrations/receipts/__tests__/productNames.test.ts
+PASS src/integrations/llm/__tests__/categorise.test.ts
+PASS src/integrations/mail/__tests__/sync.test.ts (16.953 s)
+PASS src/engine/__tests__/recurring.test.ts
+PASS src/services/receipts/__tests__/pipeline.test.ts
+PASS src/integrations/camt/__tests__/parser.test.ts
+PASS src/engine/__tests__/plan.test.ts
+PASS src/data/repos/__tests__/bankConnections.test.ts
+PASS src/screens/__tests__/Insights.test.tsx
+PASS src/screens/__tests__/InsightsGroceries.test.tsx
+PASS src/state/__tests__/session.test.ts
+PASS src/engine/__tests__/cycle.test.ts
+PASS src/integrations/bank/__tests__/enableBanking.test.ts
+PASS src/screens/__tests__/Scan.test.tsx
+PASS src/engine/__tests__/offers.test.ts
+PASS src/integrations/prices/providers/__tests__/common.test.ts
+PASS src/services/stores/__tests__/personPayee.test.ts
+PASS src/integrations/llm/__tests__/validateNumbers.test.ts
+PASS src/integrations/mail/__tests__/senders.test.ts
+PASS src/screens/__tests__/Stores.test.tsx (5.805 s)
+PASS src/engine/__tests__/split.test.ts
+PASS src/services/__tests__/reset.test.ts
+PASS src/screens/__tests__/PlanProvisions.test.tsx
+PASS src/screens/__tests__/WeeklyReview.test.tsx
+PASS src/services/sync/steps/__tests__/detectRecurring.test.ts
+PASS src/data/repos/__tests__/purchases.test.ts
+PASS src/data/repos/__tests__/goals.test.ts
+PASS src/i18n/__tests__/fragmentRules.test.ts
+PASS src/services/shopping/__tests__/addItem.test.ts
+PASS src/integrations/llm/__tests__/eval.test.ts
+PASS src/services/__tests__/history.test.ts
+PASS src/services/stores/__tests__/variants.test.ts
+PASS src/data/repos/__tests__/leaks.test.ts
+PASS src/data/repos/__tests__/pricedLines.test.ts
+PASS src/services/sync/__tests__/storesSeam.review.test.ts
+PASS src/screens/__tests__/PlanContracts.test.tsx
+PASS src/data/repos/__tests__/import.test.ts
+PASS src/screens/__tests__/Lists.test.tsx
+PASS src/screens/__tests__/Plan.test.tsx
+PASS src/engine/__tests__/budget.test.ts
+PASS src/screens/__tests__/PlanProposal.test.tsx
+PASS src/screens/__tests__/PlanBudgets.test.tsx
+PASS src/screens/__tests__/PlanWhatIf.test.tsx
+PASS src/data/repos/__tests__/memberPurchases.test.ts
+PASS src/integrations/classifier/__tests__/types.test.ts
+PASS src/services/background/__tests__/task.test.ts
+PASS src/integrations/receipts/__tests__/jumboTill.test.ts
+PASS src/engine/__tests__/basket.test.ts
+PASS src/services/stores/__tests__/insight.test.ts
+PASS src/lib/__tests__/parseAmount.test.ts
+PASS src/data/repos/__tests__/wishlist.test.ts
+PASS src/i18n/__tests__/diagnoseLines.test.ts
+PASS src/services/notifications/__tests__/plan.test.ts
+PASS src/integrations/model/__tests__/switch.test.ts
+PASS src/integrations/llm/__tests__/tools.test.ts
+PASS src/integrations/model/__tests__/config.test.ts
+PASS src/services/backup/__tests__/platform.test.ts
+PASS src/data/repos/__tests__/review.test.ts
+PASS src/engine/__tests__/plans.test.ts
+PASS src/lib/__tests__/formatParity.test.ts
+PASS src/services/shopping/__tests__/listName.test.ts
+PASS src/services/receipts/__tests__/groupItems.test.ts
+PASS src/integrations/llm/__tests__/write-tools.test.ts
+PASS src/screens/__tests__/PlanIncome.test.tsx
+PASS src/screens/__tests__/InsightsCompare.test.tsx
+PASS src/services/alerts/__tests__/context.test.ts
+PASS src/services/stores/__tests__/queries.review.test.ts
+PASS src/screens/__tests__/InsightsSubcategory.test.tsx
+PASS src/integrations/receipts/__tests__/boundary.test.ts
+PASS src/screens/__tests__/ChatLive.test.tsx (5.114 s)
+PASS src/screens/__tests__/InsightsCategory.test.tsx
+PASS src/services/alerts/__tests__/evaluate.test.ts
+PASS src/integrations/classifier/__tests__/keys.test.ts
+PASS src/lib/__tests__/logFile.test.ts
+PASS src/engine/__tests__/boundary.test.ts
+PASS src/integrations/llm/__tests__/explainPlan.test.ts
+PASS src/engine/__tests__/purchaseCheck.test.ts
+PASS src/integrations/secrets/__tests__/largeSecret.test.ts
+PASS src/screens/__tests__/Reset.test.tsx
+PASS src/lib/__tests__/motion.test.tsx
+PASS src/screens/__tests__/lists.perf.test.tsx (9.545 s)
+PASS src/lib/__tests__/queryMeta.test.ts
+PASS src/state/__tests__/scanFlow.test.ts
+PASS src/lib/__tests__/dates.test.ts
+PASS src/services/sync/steps/__tests__/rematchReceipts.test.ts
+PASS src/match/__tests__/receiptValidate.test.ts
+PASS src/screens/__tests__/PlanFixed.test.tsx
+PASS src/data/repos/__tests__/mail.test.ts
+PASS src/screens/__tests__/InsightsLeaks.test.tsx
+PASS src/data/__tests__/statementKeysMigration.test.ts
+PASS src/data/__tests__/taxonomy.test.ts
+PASS src/services/sync/__tests__/repairListNames.test.ts
+PASS src/integrations/llm/__tests__/promptNotation.test.ts
+PASS src/integrations/receipts/__tests__/descriptors.test.ts
+PASS src/services/stores/__tests__/link.test.ts
+PASS src/services/shopping/__tests__/listEdits.test.ts
+PASS src/data/repos/__tests__/payday.test.ts
+PASS src/data/repos/__tests__/cashLog.test.ts
+PASS src/engine/__tests__/leaks.test.ts
+PASS src/integrations/classifier/__tests__/bands.test.ts
+PASS src/screens/__tests__/PlanWishlist.test.tsx
+PASS src/engine/__tests__/review.test.ts
+PASS src/integrations/bank/__tests__/mapTransaction.test.ts
+PASS src/integrations/bank/parsers/__tests__/parsers.test.ts
+PASS src/integrations/receipts/__tests__/registry.test.ts
+PASS src/screens/__tests__/InsightsHealth.test.tsx
+PASS src/engine/__tests__/shopping.test.ts
+PASS src/engine/__tests__/proposal.test.ts
+PASS src/services/notifications/__tests__/scheduler.test.ts
+PASS src/data/__tests__/schema.test.ts
+PASS src/data/seed/__tests__/seed.test.ts
+PASS src/i18n/__tests__/perf.test.ts
+PASS src/services/notifications/__tests__/settings.test.ts
+PASS src/i18n/__tests__/itemName.test.ts
+PASS src/integrations/receipts/__tests__/vision.test.ts
+PASS src/data/seed/__tests__/nibud.test.ts
+PASS src/integrations/bank/__tests__/credentials.test.ts
+PASS src/engine/__tests__/whatIf.test.ts
+PASS src/screens/__tests__/InsightsMovers.test.tsx
+PASS src/services/alerts/__tests__/leakSummary.test.ts
+PASS src/i18n/__tests__/stringsCheck.test.ts
+PASS src/engine/__tests__/wishlist.test.ts
+PASS src/services/sync/__tests__/appSync.test.ts
+PASS src/i18n/__tests__/memo.test.ts
+PASS src/integrations/bank/__tests__/jwt.test.ts
+PASS src/services/alerts/__tests__/phase5rules.test.ts
+PASS src/engine/__tests__/analytics.test.ts
+PASS src/lib/__tests__/prefillAmount.test.ts
+PASS src/engine/__tests__/offers.recorded.test.ts
+PASS src/state/__tests__/overlay.test.ts
+PASS src/match/__tests__/receipt-aliases.test.ts
+PASS src/services/sync/steps/__tests__/matchWishes.test.ts
+PASS src/engine/__tests__/demo.test.ts
+PASS src/integrations/receipts/__tests__/oauth.test.ts
+PASS src/lib/__tests__/datesFast.test.ts
+PASS src/engine/__tests__/payday.test.ts
+PASS src/data/__tests__/db.web.test.ts
+PASS src/services/backup/__tests__/restoreHousehold.test.ts
+PASS src/services/backup/__tests__/archive.test.ts
+PASS src/lib/__tests__/offerText.test.ts
+PASS src/data/repos/__tests__/calendar.test.ts
+PASS src/platform/__tests__/battery.test.ts
+PASS src/engine/__tests__/contracts.test.ts
+PASS src/data/repos/__tests__/refunded.test.ts
+PASS src/state/__tests__/webviewLogin.test.ts
+PASS src/lib/__tests__/theme.test.ts
+PASS src/engine/__tests__/health.test.ts
+PASS src/data/repos/__tests__/nibudProfile.test.ts
+PASS src/integrations/receipts/__tests__/ahMatcher.review.test.ts
+PASS src/normalise/__tests__/item.test.ts
+PASS src/screens/__tests__/ListDetail.test.tsx (23.298 s)
+PASS src/services/sync/__tests__/throttle.test.ts
+PASS src/integrations/receipts/__tests__/sanity.review.test.ts
+PASS src/engine/__tests__/crossCheck.test.ts
+PASS src/integrations/receipts/__tests__/newStore.test.ts
+PASS src/services/liabilities/__tests__/instalments.test.ts
+PASS src/services/shopping/__tests__/usualStore.test.ts
+PASS src/engine/__tests__/cycle.review.test.ts
+PASS src/services/__tests__/share.test.ts
+PASS src/services/alerts/__tests__/evaluateUnchanged.test.ts
+PASS src/integrations/receipts/__tests__/capture.test.ts
+PASS src/engine/__tests__/daily.test.ts
+PASS src/services/shopping/__tests__/priceText.test.ts
+PASS src/__tests__/tokenSizes.test.ts
+PASS src/engine/__tests__/cycleClose.test.ts
+PASS src/lib/__tests__/slug.test.ts
+PASS src/integrations/receipts/__tests__/mail-source.test.ts
+PASS src/integrations/receipts/__tests__/sanity.test.ts
+PASS src/services/sync/__tests__/repairListStores.test.ts
+PASS src/lib/__tests__/bankApp.test.ts
+PASS src/normalise/__tests__/similarity.test.ts
+PASS src/i18n/__tests__/basketIntro.test.ts
+PASS src/lib/__tests__/parseDay.test.ts
+PASS src/i18n/__tests__/classifierName.test.ts
+PASS src/lib/__tests__/fileName.test.ts
+PASS src/lib/__tests__/safeErr.test.ts
+PASS src/lib/__tests__/clock.test.ts
+PASS src/lib/__tests__/money.test.ts
+PASS src/__tests__/routerRoot.test.ts
+PASS src/integrations/prices/__tests__/registry.test.ts
+PASS src/match/__tests__/receipt.test.ts
+PASS src/data/repos/__tests__/settings.test.ts
+PASS src/screens/__tests__/ScanRoute.test.tsx
+PASS src/lib/__tests__/fonts.test.ts
+PASS src/services/shopping/__tests__/storeName.test.ts
+PASS src/services/shopping/__tests__/planChoice.test.ts
+PASS src/screens/settings/__tests__/Telegram.test.tsx
+PASS src/components/__tests__/rows.test.tsx
+PASS src/components/__tests__/MailSenders.test.tsx
+PASS src/components/__tests__/display.test.tsx
+PASS src/screens/settings/__tests__/BankAdd.test.tsx
+PASS src/components/__tests__/AppProviders.persisted.test.tsx
+PASS src/screens/settings/__tests__/Server.test.tsx
+PASS src/components/__tests__/AppProviders.test.tsx
+PASS src/components/__tests__/AppProviders.appearance.test.tsx
+PASS src/screens/settings/__tests__/BankCallback.test.tsx
+PASS src/screens/settings/__tests__/Mail.test.tsx
+PASS src/screens/settings/__tests__/Banks.test.tsx
+PASS src/components/charts/__tests__/charts.test.tsx
+PASS src/screens/settings/__tests__/About.test.tsx
+PASS src/components/__tests__/confirm.test.tsx
+PASS src/screens/settings/__tests__/Language.test.tsx
+PASS src/components/__tests__/redesign-new.test.tsx
+PASS src/screens/settings/__tests__/Notifications.test.tsx
+PASS src/components/__tests__/settings-primitives.test.tsx
+PASS src/screens/settings/__tests__/Hub.test.tsx
+PASS src/components/__tests__/hero-ruler.test.tsx
+PASS src/components/__tests__/AspspPicker.test.tsx
+PASS src/screens/settings/__tests__/Receipts.test.tsx
+PASS src/components/primitives/__tests__/Field.test.tsx
+PASS src/components/__tests__/primitives.test.tsx
+PASS src/components/__tests__/redesign-shared.test.tsx
+PASS src/components/__tests__/Icon.test.tsx
+PASS src/screens/settings/__tests__/WebViewLogin.test.tsx
+PASS src/components/__tests__/NotificationCard.test.tsx
+PASS src/components/__tests__/ReceiptSourceHosts.test.tsx
+PASS src/screens/settings/__tests__/Bank.test.tsx
+PASS src/components/__tests__/AmountInput.test.tsx
+PASS src/components/__tests__/LogViewer.test.tsx
+PASS src/components/primitives/__tests__/digits.test.tsx
+PASS src/components/__tests__/DbGate.test.tsx
+PASS src/components/__tests__/OverlayRouteGuard.test.tsx
+PASS src/components/__tests__/ShareTarget.test.tsx
+PASS src/components/primitives/__tests__/Txt.test.tsx
+PASS src/components/__tests__/moneyHero.test.tsx
+PASS src/hooks/__tests__/useAiSettings.test.ts
+PASS src/hooks/__tests__/useStoreLink.test.tsx
+PASS src/hooks/__tests__/useChat.test.ts
+PASS src/hooks/__tests__/useLists.test.ts
+PASS src/components/__tests__/NavDrawer.test.tsx (5.071 s)
+PASS src/hooks/__tests__/useProposalReal.test.tsx
+PASS src/hooks/__tests__/insights.test.ts
+PASS src/i18n/__tests__/idLiterals.test.ts (14.069 s)
+PASS src/screens/settings/__tests__/Log.test.tsx
+PASS src/hooks/__tests__/useTasks.test.ts
+PASS src/hooks/__tests__/useChatLive.test.tsx
+PASS src/hooks/__tests__/useProposal.test.ts
+PASS src/hooks/__tests__/useSettingsDemo.test.ts
+PASS src/hooks/__tests__/useTriageSettings.test.ts
+PASS src/hooks/__tests__/liabilitiesReal.test.ts
+PASS src/hooks/__tests__/todayOpenPurchases.test.ts
+PASS src/hooks/__tests__/useToday.test.ts
+PASS src/screens/settings/__tests__/Diagnostics.test.tsx (5.49 s)
+PASS src/hooks/__tests__/useWhatIfSave.test.ts
+PASS src/hooks/__tests__/useListDetail.test.tsx
+PASS src/components/sheets/__tests__/NewList.test.tsx
+PASS src/components/sheets/__tests__/PriceSheets.test.tsx
+PASS src/hooks/__tests__/useReview.test.ts
+PASS src/hooks/__tests__/useInbox.test.ts
+PASS src/hooks/__tests__/useBudgets.test.ts
+PASS src/screens/__tests__/PlanGoals.test.tsx
+PASS src/hooks/__tests__/useWhatIf.test.ts
+PASS src/hooks/__tests__/usePriceCheck.test.tsx
+PASS src/hooks/__tests__/useClearReview.test.tsx
+PASS src/hooks/__tests__/realEmpty.test.ts
+PASS src/hooks/__tests__/contracts.test.ts
+PASS src/hooks/__tests__/useAccounts.test.ts
+PASS src/hooks/__tests__/setCategory.test.ts
+PASS src/screens/settings/__tests__/Ai.test.tsx (6.194 s)
+PASS src/screens/__tests__/PlanLiabilities.test.tsx
+PASS src/screens/settings/__tests__/Sharing.test.tsx (6.883 s)
+PASS src/components/sheets/__tests__/goalDeadline.test.ts
+PASS src/sharing/carriers/onedrive/__tests__/onedrive.test.ts
+PASS src/sharing/__tests__/markers.test.ts
+PASS src/sharing/carriers/drive/__tests__/drive.test.ts
+PASS src/hooks/__tests__/backgroundDiagnostics.test.ts
+PASS src/components/sheets/__tests__/Task.test.tsx
+PASS src/components/sheets/__tests__/sheets.test.tsx (7.452 s)
+PASS src/sharing/__tests__/taskAdapter.test.ts
+PASS src/components/sheets/__tests__/planSheets.test.tsx
+PASS src/hooks/__tests__/backupModel.test.ts
+PASS src/hooks/__tests__/storeDetailItems.test.ts
+PASS src/hooks/__tests__/storeDetail.review.test.ts
+PASS src/sharing/carriers/__tests__/registry.test.ts
+PASS src/services/backup/__tests__/BackupService.test.ts (31.006 s)
+PASS src/sharing/carriers/file/__tests__/filePairing.test.ts
+PASS src/hooks/__tests__/queryKeys.test.ts
+PASS src/sharing/carriers/file/__tests__/file.test.ts
+PASS src/sharing/__tests__/incoming.test.ts
+PASS src/sharing/__tests__/listAdapter.test.ts
+PASS src/sharing/__tests__/goalAdapter.test.ts
+PASS src/sharing/__tests__/repo.test.ts
+PASS src/components/sheets/__tests__/contractEdit.test.tsx
+PASS src/hooks/__tests__/useHealthReal.test.ts
+PASS src/lib/__tests__/shareOpen.test.ts
+PASS src/sharing/__tests__/household.test.ts
+PASS src/hooks/__tests__/review.test.ts
+PASS src/components/sheets/__tests__/StoreSheets.test.tsx
+PASS src/sharing/__tests__/problems.test.ts
+PASS src/components/sheets/__tests__/passphrase.test.tsx
+PASS src/hooks/__tests__/useStores.test.ts
+PASS src/components/__tests__/overlay-ui.test.tsx (8.505 s)
+PASS src/components/sheets/__tests__/wishSheets.test.tsx
+PASS src/components/sheets/__tests__/candidateEdit.test.tsx
+PASS src/hooks/__tests__/useActionToast.test.ts
+PASS src/hooks/__tests__/useDiagnostics.test.ts
+PASS src/hooks/__tests__/useSharing.test.ts
+PASS src/sharing/__tests__/purchaseAdapter.test.ts
+PASS src/sharing/carriers/onedrive/__tests__/registry.test.ts
+PASS src/components/sheets/__tests__/cashSheet.test.tsx
+PASS src/sharing/carriers/__tests__/oauth.test.ts
+PASS src/sharing/__tests__/record.test.ts
+PASS src/sharing/__tests__/hlc.test.ts
+PASS src/sharing/__tests__/crypto.test.ts
+PASS src/sharing/__tests__/merge.test.ts
+PASS src/components/sheets/__tests__/registry.test.ts
+PASS src/sharing/__tests__/compact.test.ts
+PASS src/sharing/__tests__/settings.test.ts
+PASS src/sharing/__tests__/shareable.test.ts
+PASS src/sharing/__tests__/wishAdapter.test.ts
+PASS src/sharing/__tests__/batch.test.ts
+PASS src/hooks/__tests__/useScan.test.ts
+PASS src/sharing/__tests__/sync.test.ts
+PASS src/sharing/__tests__/boundary.test.ts
+PASS src/services/backup/__tests__/crypto.test.ts (15.113 s)
+PASS src/hooks/__tests__/wishlist.test.ts
+PASS src/components/sheets/__tests__/ListSheets.test.tsx (9.786 s)
+PASS src/components/sheets/__tests__/ShareSheets.test.tsx
+PASS src/hooks/__tests__/hooks.perf.test.ts (10.774 s)
+PASS src/screens/settings/__tests__/SharingPairing.test.tsx (11.761 s)
+PASS src/data/__tests__/perf.test.ts (6.243 s)
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+
+Summary of all failing tests
+FAIL src/hooks/__tests__/plan.test.ts (7.982 s)
+  ● goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.html:160,166)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 8
+
+    @@ -1,7 +1,15 @@
+      Array [
+        Object {
+    +     "edit": Object {
+    +       "deadline": null,
+    +       "id": 2,
+    +       "label": "Nieuwe laptop",
+    +       "manualBalanceCents": 0,
+    +       "monthlyContributionCents": 0,
+    +       "targetCents": 140000,
+    +     },
+          "id": 2,
+          "label": "Nieuwe laptop",
+          "sub": "€ 1.400 · na buffer",
+          "valueCents": 0,
+        },
+
+    [0m [90m 174 |[39m   [36mconst[39m m [33m=[39m buildGoals({ now[33m:[39m [33mDEMO_NOW[39m[33m,[39m lang[33m:[39m [32m'nl'[39m[33m,[39m goals[33m:[39m v[33m.[39mgoals })[33m;[39m
+     [90m 175 |[39m   expect(m[33m.[39mbuffer)[33m.[39mtoMatchObject({ label[33m:[39m [32m'Buffer'[39m[33m,[39m valueText[33m:[39m [32m'€ 960'[39m[33m,[39m pct[33m:[39m [35m32[39m[33m,[39m meta[33m:[39m [32m'van € 3.000 · 32 %'[39m[33m,[39m note[33m:[39m [32m'€ 250 per maand · op koers'[39m })[33m;[39m
+    [31m[1m>[22m[39m[90m 176 |[39m   expect(m[33m.[39mafterBuffer)[33m.[39mtoEqual([{ id[33m:[39m [35m2[39m[33m,[39m label[33m:[39m [32m'Nieuwe laptop'[39m[33m,[39m sub[33m:[39m [32m'€ 1.400 · na buffer'[39m[33m,[39m valueCents[33m:[39m [35m0[39m }])[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 177 |[39m   [90m// R3 fix #2.[39m
+     [90m 178 |[39m   [36mconst[39m en [33m=[39m buildGoals({ now[33m:[39m [33mDEMO_NOW[39m[33m,[39m lang[33m:[39m [32m'en'[39m[33m,[39m goals[33m:[39m v[33m.[39mgoals })[33m;[39m
+     [90m 179 |[39m   expect(en[33m.[39mbuffer)[33m.[39mtoMatchObject({ label[33m:[39m [32m'Buffer'[39m[33m,[39m valueText[33m:[39m [32m'€960'[39m[33m,[39m pct[33m:[39m [35m32[39m[33m,[39m meta[33m:[39m [32m'of €3,000 · 32 %'[39m[33m,[39m note[33m:[39m [32m'€250 per month · on track'[39m })[33m;[39m[0m
+
+      at Object.toEqual (src/hooks/__tests__/plan.test.ts:176:25)
+
+FAIL src/hooks/__tests__/planWrites.test.tsx (8.943 s)
+  ● confirm, dismiss and confirm-all write through the repo and refresh the screens that show the plan
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected value: not "settingsSnapshot"
+    Received set:       Set {"today", "transactions", "transactionSummary", "transaction", "merchantCount", "tasks", "plan", "budgets", "fixed", "fixedDetail", …}
+
+    [0m [90m 38 |[39m   [36mconst[39m roots [33m=[39m rootsOf(invalidate)[33m;[39m
+     [90m 39 |[39m   [36mfor[39m ([36mconst[39m r [36mof[39m [[32m'today'[39m[33m,[39m [32m'plan'[39m[33m,[39m [32m'fixed'[39m[33m,[39m [32m'confirmQueue'[39m[33m,[39m [32m'transactions'[39m[33m,[39m [32m'budgets'[39m]) expect(roots)[33m.[39mtoContain(r)[33m;[39m
+    [31m[1m>[22m[39m[90m 40 |[39m   [36mfor[39m ([36mconst[39m r [36mof[39m [[32m'chat'[39m[33m,[39m [32m'diagnostics'[39m[33m,[39m [32m'settingsSnapshot'[39m[33m,[39m [32m'backups'[39m[33m,[39m [32m'tasks'[39m]) expect(roots)[33m.[39mnot[33m.[39mtoContain(r)[33m;[39m
+     [90m    |[39m                                                                                                      [31m[1m^[22m[39m
+     [90m 41 |[39m   expect(invalidate[33m.[39mmock[33m.[39mcalls[33m.[39mevery((c) [33m=>[39m c[[35m0[39m] [33m&&[39m (c[[35m0[39m] [36mas[39m { queryKey[33m?[39m[33m:[39m unknown[] })[33m.[39mqueryKey))[33m.[39mtoBe([36mtrue[39m)[33m;[39m [90m// never all[39m
+     [90m 42 |[39m   [36mconst[39m perWrite [33m=[39m invalidate[33m.[39mmock[33m.[39mcalls[33m.[39mlength[33m;[39m
+     [90m 43 |[39m   [36mconst[39m dismiss [33m=[39m ([36mawait[39m renderHook(() [33m=>[39m useDismissCandidate()[33m,[39m { wrapper }))[33m.[39mresult[33m;[39m[0m
+
+      at Object.toContain (src/hooks/__tests__/planWrites.test.tsx:40:102)
+      at asyncGeneratorStep (../../Kompas/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../Kompas/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+
+Test Suites: 2 failed, 2 skipped, 425 passed, 427 of 429 total
+Tests:       2 failed, 3 skipped, 4205 passed, 4210 total
+Snapshots:   0 total
+Time:        37.917 s

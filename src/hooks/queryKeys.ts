@@ -19,6 +19,7 @@ export type DataArea =
   | 'cycles' // closed periods, health scores, medians
   | 'accounts' // accounts, balances, bank connections
   | 'settings' // the settings table
+  | 'outbox' // the share outbox: what a write to a shared type leaves waiting to be sent (only Settings > Sharing counts it)
   | 'mail' // mailboxes, senders, messages
   | 'categories' // the taxonomy
   | 'chat'
@@ -97,7 +98,7 @@ export const QUERY_READS = {
   lists: ['lists', 'receipts', 'settings'],
   listDetail: ['lists', 'receipts', 'stores', 'settings', 'sharing'],
   // Household sharing: members, switches, carrier and last sync.
-  sharing: ['sharing', 'settings'],
+  sharing: ['sharing', 'settings', 'outbox'],
   // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
   marker: ['sharing', 'plan', 'tasks', 'lists', 'receipts'],
   // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.
@@ -121,25 +122,25 @@ export const WRITE_AREAS = {
   muteNotifications: ['settings'],
   // An Inbox question's answer (Task 8b, Jev everywhere): a merchant to Openstaand, a fixed cost's amount, a refund, a wish
   // bought, a debt — transactions, Plan and Today.
-  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'sharing'],
+  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'outbox'],
   // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent").
-  planEdit: ['plan', 'transactions', 'sharing'],
+  planEdit: ['plan', 'transactions', 'outbox'],
   // A contract or a wish moves its reminders: the alert rules run again.
-  planAlerts: ['plan', 'alerts', 'sharing'],
+  planAlerts: ['plan', 'alerts', 'outbox'],
   cash: ['plan'],
   reviewDone: ['settings', 'alerts'],
   senders: ['mail', 'plan'],
   // A sender read from now on brings its mail in: tasks, purchases, receipts.
   senderConfirm: ['mail', 'plan', 'tasks', 'alerts', 'transactions', 'receipts'],
   nibud: ['plan', 'settings'],
-  purchase: ['transactions', 'receipts', 'plan', 'sharing'],
-  liabilityEdit: ['plan', 'transactions', 'sharing'],
+  purchase: ['transactions', 'receipts', 'plan', 'outbox'],
+  liabilityEdit: ['plan', 'transactions', 'outbox'],
   receiptEdit: ['receipts', 'transactions'],
   budgetLimits: ['plan'],
   whatIfSave: ['plan'],
-  taskAction: ['tasks', 'alerts', 'sharing'],
+  taskAction: ['tasks', 'alerts', 'outbox'],
   // A to-do the owner typed (undated: no reminder is made).
-  taskAdd: ['tasks', 'sharing'],
+  taskAdd: ['tasks', 'outbox'],
   bannerDismiss: ['settings'],
   settings: ['settings'],
   aiSettings: ['ai', 'settings'],
@@ -159,7 +160,7 @@ export const WRITE_AREAS = {
   // the one store.
   storeEdit: ['stores'],
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
-  listEdit: ['lists', 'sharing'],
+  listEdit: ['lists', 'outbox'],
   listPrices: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
