@@ -110,6 +110,23 @@ describe('onedrive carrier', () => {
     expect(e.retryAfterMs).toBe(17000);
   });
 
+  it('403 is classified by its error code: throttled waits, accessDenied means the share was revoked, anything else is not auth', async () => {
+    const run = async (code: string, headers: Record<string, string> = {}) => {
+      const { carrier } = setup(() => json({ error: { code } }, 403, headers));
+      return carrier.createFolder().catch((x) => x);
+    };
+    const limited = await run('activityLimitReached', { 'retry-after': '9' });
+    expect(limited).toBeInstanceOf(CarrierUnavailable);
+    expect(limited.retryAfterMs).toBe(9000);
+    expect(await run('throttledRequest')).toBeInstanceOf(CarrierUnavailable);
+    expect(await run('accessDenied')).toBeInstanceOf(CarrierFolderGone);
+    const other = await run('quotaLimitReached');
+    expect(other).toBeInstanceOf(CarrierUnavailable);
+    expect(other).not.toBeInstanceOf(CarrierAuthRequired);
+    const { carrier } = setup(() => ({ ...json({}, 403), json: async () => { throw new Error('not json'); } }) as unknown as Response);
+    expect(await carrier.createFolder().catch((x) => x)).toBeInstanceOf(CarrierUnavailable);
+  });
+
   it('5xx and network failures are unavailable, and no token or name reaches the logs', async () => {
     const spies = (['log', 'warn', 'error', 'info'] as const).map((k) => jest.spyOn(console, k).mockImplementation(() => undefined));
     const s500 = setup(() => json({}, 503));

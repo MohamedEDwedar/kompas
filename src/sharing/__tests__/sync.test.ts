@@ -5,7 +5,7 @@ import { log } from '@/lib/log';
 import { decodeBatch, encodeBatch } from '../batch';
 import { memoryCarrier } from '../carriers/memory';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from '../carriers/types';
-import { compactIfDue } from '../compact';
+import { compactIfDue, writeSnapshotNow } from '../compact';
 import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, pendingJoin, removeMember } from '../household';
 import { emitRecords, recordLocalChange } from '../record';
 import { getHousehold, linkFor, setSharedType } from '../repo';
@@ -329,6 +329,7 @@ test('C11: the compactor is the lowest id among the members seen within the peri
   const rows = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
   rows.sort((x, y) => x.id.localeCompare(y.id));
   const [lo, mid, hi] = rows;
+  for (let i = 0; i < 2; i++) for (const p of [a, b, c]) await sync(p, carrier); // every phone knows the whole roster
   const later = new Date(NOW.getTime() + 40 * 86_400_000);
   const seenAt = (who: typeof lo, whom: typeof lo, t: Date | null) => who.p.db.update(shareMembers).set({ lastSeenAt: t?.toISOString() ?? null }).where(eq(shareMembers.id, whom.id));
   for (const who of [mid, hi]) { await seenAt(who, lo, null); await seenAt(who, mid, later); await seenAt(who, hi, later); }
@@ -415,4 +416,26 @@ test('S11: a file that appears with the same timestamp as the last one read is s
   await sync(a, carrier); // same timestamp again
   await sync(b, carrier);
   expect(await labels(b)).toEqual(['One', 'Two']);
+});
+
+test('C3 (rotator): the phone that rotated, even when it is not the compactor, writes the new-generation snapshot at its next sync, and a member invited right after reads it', async () => {
+  const { a, others: [b, c], carrier } = await pairN(3);
+  const rows = await Promise.all([a, b, c].map(async (p) => ({ p, id: (await on(p, () => getHousehold(p.db)))!.myMemberId })));
+  rows.sort((x, y) => x.id.localeCompare(y.id));
+  const [, victim, rotator] = rows; // the highest id is never the compactor
+  for (let i = 0; i < 2; i++) for (const r of rows) await sync(r.p, carrier); // rosters converge, baseline generation 1
+  await addWish(rotator.p, 'Bike');
+  await sync(rotator.p, carrier);
+  await on(rotator.p, () => removeMember(rotator.p.db, victim.id, carrier, NOW));
+  await sync(rotator.p, carrier);
+  const e = phone();
+  await pairInto(rotator.p, e, carrier, new Date(NOW.getTime() + 600_000));
+  await sync(e, carrier);
+  expect(await labels(e)).toEqual(['Bike']);
+});
+
+test('writeSnapshotNow writes under the current generation without any due check', async () => {
+  const { a, carrier } = await pairN(1);
+  expect(await on(a, () => writeSnapshotNow(a.db, carrier, NOW))).toBe(true);
+  expect([...carrier.files.keys()].filter((k) => k.startsWith('snapshot-'))).toHaveLength(1);
 });

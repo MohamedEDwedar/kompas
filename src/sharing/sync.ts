@@ -7,7 +7,7 @@ import config from '../../config/sharing.json';
 import { type ShareArea } from './adapters';
 import { encodeBatch } from './batch';
 import { CarrierAuthRequired, CarrierFolderGone, CarrierUnavailable, type Carrier } from './carriers/types';
-import { clockName, compactIfDue, markSeen } from './compact';
+import { clockName, compactIfDue, markSeen, writeSnapshotNow } from './compact';
 import { collectKeys, loadKeys } from './household';
 import { applyBatchDetailed } from './incoming';
 import type { ChangeRecord } from './records';
@@ -16,6 +16,7 @@ import { getHousehold, randomHex } from './repo';
 
 const SINCE = 'share.listSince';
 const SNAPSHOTS = 'share.snapshotsSeen'; // names, not "the newest": a bogus name that sorts last must not hide the real snapshots
+const SYNCED_GEN = 'share.syncedGen'; // the key generation at the end of the last sync: a rise nobody sent me is a rotation I made
 const FUTURE = 'share.futureKey'; // file name -> { first, tries }: files sealed with a key that has not arrived
 const MAX_SEEN_SNAPSHOTS = 20;
 const FUTURE_TRIES = 5;
@@ -142,8 +143,15 @@ export async function runShareSync(db: Db, carrier: Carrier | null, now: Date): 
     // Receive first, so a member that was offline during a rotation reads what the others wrote under the old key before it moves to the new
     // one; then collect keys; then send, sealed with the generation the household is on by now.
     let complete = await receive(db, carrier, h, now, out, await loadKeys(db));
-    if ((await collectKeys(db, carrier)) !== null && !complete) complete = await receive(db, carrier, h, now, out, await loadKeys(db)); // files that waited for the new key
-    await send(db, carrier, (await getHousehold(db)) ?? h, now, out);
+    const collected = await collectKeys(db, carrier);
+    if (collected !== null && !complete) complete = await receive(db, carrier, h, now, out, await loadKeys(db)); // files that waited for the new key
+    const now2 = (await getHousehold(db)) ?? h;
+    await send(db, carrier, now2, now, out);
+    // This phone rotated the key (the generation rose without a key message for it): the snapshot under the new key goes up now, so a member invited next is not left with an empty household.
+    // ponytail: a rotator that never synced before rotating has no baseline; removeMember/leaveRotation call writeSnapshotNow themselves.
+    const prev = await getSetting<number | null>(db, SYNCED_GEN);
+    if (prev != null && now2.keyGen > prev && collected === null) await writeSnapshotNow(db, carrier, now);
+    if (prev !== now2.keyGen) await setSetting(db, SYNCED_GEN, now2.keyGen);
     if (complete) await compactIfDue(db, carrier, now);
     await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id));
     if ((await readProblems(db)).carrier) await clearProblem(db, 'carrier');

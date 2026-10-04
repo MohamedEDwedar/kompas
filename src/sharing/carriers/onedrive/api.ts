@@ -9,7 +9,7 @@ export interface GraphDeps {
   token(refresh?: boolean): Promise<string>;
 }
 
-/** One Graph call. 401 refreshes the token once; a second 401 or a 403 needs consent; 404 is "gone" for the caller to decide. */
+/** One Graph call. 401 refreshes the token once; a second 401 needs consent; a 403 is read by its error code; 404 is "gone" for the caller to decide. */
 export async function graph(d: GraphDeps, path: string, init: RequestInit = {}, opts: { notFound?: 'gone' | 'null' } = {}): Promise<Response | null> {
   // an absolute path is an @odata.nextLink: only the graph origin may receive the bearer token
   if (path.startsWith('http') && !path.startsWith(`${GRAPH_ORIGIN}/`)) throw new CarrierUnavailable('OneDrive returned a link to another host');
@@ -25,7 +25,13 @@ export async function graph(d: GraphDeps, path: string, init: RequestInit = {}, 
     if (res.status !== 401) break;
   }
   const r = res as Response;
-  if (r.status === 401 || r.status === 403) throw new CarrierAuthRequired('OneDrive needs sign-in again');
+  if (r.status === 401) throw new CarrierAuthRequired('OneDrive needs sign-in again');
+  if (r.status === 403) { // by the error code: only a refused sign-in needs the user
+    const code = String(((await r.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '');
+    if (/^accessDenied$/i.test(code)) throw new CarrierFolderGone('The shared OneDrive folder is no longer shared with you');
+    const secs = Number(r.headers.get('retry-after')) || 30;
+    throw new CarrierUnavailable(`OneDrive refused (${/throttl|limit/i.test(code) ? 'throttled' : 'forbidden'}); retry in ${secs}s`, /throttl|limit/i.test(code) ? secs * 1000 : undefined);
+  }
   if (r.status === 404) {
     if (opts.notFound === 'null') return null;
     throw new CarrierFolderGone('The shared OneDrive folder is gone');

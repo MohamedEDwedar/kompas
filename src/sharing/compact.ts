@@ -85,6 +85,18 @@ export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise
   const members = (await db.select().from(shareMembers).where(isNull(shareMembers.removedAt))).filter(around);
   const compactor = [...members].sort((x, y) => x.id.localeCompare(y.id))[0]; // joinedAt differs per phone; the lowest id is the same on every phone
   if (compactor?.id !== h.myMemberId) return false;
+  return writeSnapshotNow(db, carrier, now);
+}
+
+/**
+ * Writes `snapshot-<hlc>.kch` under the household's current key generation right now, with no due or compactor check, then removes the
+ * older snapshots and the batches older than the period. For the phone that just rotated the key (removeMember, the leave rotation, or
+ * runShareSync's fallback): a member invited after a removal can read nothing sealed with an older key. False when this phone has no key
+ * for the current generation.
+ */
+export async function writeSnapshotNow(db: Db, carrier: Carrier, now: Date): Promise<boolean> {
+  const h = await getHousehold(db);
+  if (!h) return false;
   const key = (await loadKeys(db)).get(h.keyGen);
   if (!key) return false;
 
