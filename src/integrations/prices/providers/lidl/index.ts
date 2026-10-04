@@ -15,16 +15,15 @@ const appVersion = () => getSetting<string>(getDb(), 'lidl.appVersion');
 // receipts (Lidl rotates refresh tokens); without a login, or when the coupons fail, the prices still answer.
 export function createLidlPriceSource(deps: { keeper?: Keeper; appVersion?: () => Promise<string | null> } = {}): PriceSource {
   const keeper = deps.keeper ?? sharedLidlKeeper();
-  // The coupons stay in memory for the process, keyed by day; a failed download is not remembered.
+  // The coupons stay in memory for the process, keyed by day; a failure is remembered too (tried once per day, never logs the owner out).
   let cache: { day: string; coupons: Promise<Coupon[]> } | null = null;
   const couponsFor = async (f: typeof fetch, now: Date): Promise<Coupon[]> => {
     const today = now.toISOString().slice(0, 10);
     if (cache?.day !== today) {
-      const coupons = keeper.withAccess(async (tok) => downloadCoupons(lidlConfig({ appVersion: await (deps.appVersion ?? appVersion)() }), tok, f));
+      const coupons = keeper.withAccess(async (tok) => downloadCoupons(lidlConfig({ appVersion: await (deps.appVersion ?? appVersion)() }), tok, f), { soft: true }).catch((): Coupon[] => []);
       cache = { day: today, coupons };
-      coupons.catch(() => { if (cache?.coupons === coupons) cache = null; });
     }
-    try { return await cache.coupons; } catch { return []; } // not logged in, a refused or unreadable download: no coupons
+    return cache.coupons; // not logged in, a refused or unreadable download: no coupons
   };
   return {
     id: 'lidl', kind: 'app', stores: ['lidl'],

@@ -1,3 +1,4 @@
+import { getSourceRow } from '@/data/repos/receiptSources';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeTestDb } from '@/data/__tests__/testDb';
@@ -170,7 +171,7 @@ test('not logged in: prices still come, no coupon request, no error', async () =
   expect(s.couponCalls()).toHaveLength(0);
 });
 
-test('a coupons failure (401 twice, 503, network) leaves the prices; the download is cached for the day, a failure is not', async () => {
+test('a coupons failure (401 twice, 503, network) leaves the prices; the download is cached for the day, a failure is tried once per day', async () => {
   for (const coupon of [[res(401), res(401)], [res(503)], [res(200, { nope: 1 })]]) {
     const q = await setup({ search: site(item('Roomyoghurt', 1.29)), coupon }).run('roomyoghurt');
     expect(q).toHaveLength(1);
@@ -180,8 +181,20 @@ test('a coupons failure (401 twice, 503, network) leaves the prices; the downloa
   expect(s.couponCalls()).toHaveLength(1);
   const f = setup({ search: site(item('Roomyoghurt', 1.29)), coupon: [res(503), res(200, coupons)] });
   await f.run('roomyoghurt');
-  expect((await f.run('roomyoghurt'))[0].offer?.kind).toBe('percent');
-  expect(f.couponCalls()).toHaveLength(2);
+  expect((await f.run('roomyoghurt'))[0].offer).toBeUndefined(); // the failure stands for the day
+  expect(f.couponCalls()).toHaveLength(1);
+});
+
+test('coupons never log the owner out: two 401s leave the login and the refresh token in place', async () => {
+  const m = new Map<string, string>([['lidl.refreshToken', 'r1']]);
+  const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); } };
+  const { db } = makeTestDb();
+  const keeper = createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets, db: () => db, refresh: async () => ({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600 }) });
+  const src = createLidlPriceSource({ keeper, appVersion: async () => null });
+  const f = jest.fn(async (url: any) => String(url).includes('/promotionslist') ? res(401) : res(200, site(item('Roomyoghurt', 1.29))));
+  expect(await src.search({ text: 'roomyoghurt' }, 'lidl', { fetch: f as any, now: NOW })).toHaveLength(1);
+  expect(m.has('lidl.refreshToken')).toBe(true);
+  expect((await getSourceRow(db, 'lidl'))?.status).not.toBe('not_logged_in');
 });
 
 test('search errors: 429, 5xx, a network error and an unexpected body are the price errors (never "not logged in")', async () => {
