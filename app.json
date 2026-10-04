@@ -18,7 +18,7 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "category": ["DEFAULT", "BROWSABLE"],
+          "category": ["DEFAULT"],
           "data": [
             { "scheme": "content", "mimeType": "application/x-kompas" },
             { "scheme": "content", "mimeType": "*/*", "pathPattern": ".*\\\\.kompas" },
