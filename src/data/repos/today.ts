@@ -86,13 +86,13 @@ export async function todayCounts(db: Db, cycle: Cycle | null, o: { onlySure?: b
  * The DayBars: variable spend per day of the cycle up to `today` — debits in a budgeted category that are neither
  * income nor a fixed cost (engine/daily.ts dailySpendCents, as one GROUP BY instead of every cycle row into JS).
  */
-export async function dailySpend(db: Db, cycleStart: string, today: string, budgetKeys: string[]): Promise<number[]> {
+export async function dailySpend(db: Db, cycleStart: string, today: string): Promise<number[]> {
   const days = Math.max(0, daysBetween(cycleStart, today) + 1);
   const out = new Array<number>(days).fill(0);
-  if (!days || !budgetKeys.length) return out;
+  if (!days) return out;
   const rows = await db.values<[string, number]>(sql`select substr(t.booking_date, 1, 10), -sum(t.amount_cents) from transactions t join categories c on c.id = t.category_id
     where t.booking_date >= ${cycleStart} and t.booking_date <= ${`${today}￿`} and t.amount_cents < 0 and t.income_source_id is null and t.commitment_id is null
-      and c.key in (${sql.join(budgetKeys.map((k) => sql`${k}`), sql`, `)})
+      and c.kind = 'variable'
     group by substr(t.booking_date, 1, 10)`);
   for (const [day, cents] of rows as unknown as [string, number][]) {
     const i = daysBetween(cycleStart, day);

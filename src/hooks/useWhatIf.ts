@@ -5,6 +5,7 @@ import { getDb } from '@/data/db';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { planTotals } from '@/data/repos/plan';
+import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
 import { fixedDueAndPaid, getWhatIfToggleCents } from '@/data/repos/commitments';
 import { listIncomeSources } from '@/data/repos/income';
 import { simulate, type WhatIfInput } from '@/engine/whatIf';
@@ -111,7 +112,7 @@ export function useWhatIf(overrides?: WhatIfOverrides) {
       const cycle = cycleFor(payday, now);
       const [totals, fixed, budgets, incomeSources, toggleCents] = await Promise.all([
         planTotals(db),
-        fixedDueAndPaid(db, cycle.start, cycle.end),
+        demo ? Promise.resolve(DEMO_FIXED_VIEW) : fixedDueAndPaid(db, cycle),
         listBudgetsWithSpend(db, cycle.start, cycle.end),
         listIncomeSources(db),
         getWhatIfToggleCents(db, demo),

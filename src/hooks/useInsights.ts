@@ -1,7 +1,7 @@
 import { rawMonthYear } from '@/lib/dates';
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { analyticsFor, getDonut, getLeaks, getReceiptCount } from '@/data/repos/analytics';
+import { analyticsFor, getDonut, getHealthSeries, getLeaks, getReceiptCount, getVariableTrend } from '@/data/repos/analytics';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -110,13 +110,15 @@ export function useInsights() {
       const db = getDb();
       const payday = (await getSetting<number>(db, 'payday')) ?? 1;
       const cycle = cycleFor(payday, now);
-      const [budgets, donutSlices, leaks, receiptsN] = await Promise.all([
+      const [budgets, donutSlices, leaks, receiptsN, health, trend] = await Promise.all([
         listBudgetsWithSpend(db, cycle.start, cycle.end),
         getDonut(db, cycle, demo),
         getLeaks(db, cycle, demo),
         getReceiptCount(db, cycle, demo),
+        getHealthSeries(db, demo, cycle),
+        getVariableTrend(db, cycle, demo),
       ]);
-      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks }, receiptsN });
+      return buildInsights({ now, lang, demo, cycle, budgets, analytics: { ...analyticsFor(demo), donut: donutSlices, leaks, health, ...trend }, receiptsN });
     },
   });
 }

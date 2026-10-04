@@ -40,7 +40,7 @@ export interface PlanHubInput {
   // Active income sources, confirmed or not — part of the "is anything in the plan yet" test below.
   incomeSourceCount: number;
   counts: { fixed: number; income: number; senders: number };
-  commitments: { amountCents: number }[];
+  commitments: { amountCents: number; confirmed?: boolean; cadence?: 'monthly' | 'quarterly' | 'yearly' }[];
   candidates: CandidateRaw[];
   provisionsCents: number;
   goals: { targetCents: number; manualBalanceCents: number; isBuffer: boolean }[];
@@ -71,12 +71,15 @@ function contractEndingRow(contracts: PlanHubInput['contracts'], alerts: PlanHub
 export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const bufferPercent = buffer && buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0;
-  const fixedTotalCents = i.commitments.reduce((a, c) => a + c.amountCents, 0);
+  // Outside demo: confirmed costs only, each as a month's share (a yearly premium / 12), like the contracts suggestions.
+  const perMonth = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+  const counted = i.demo ? i.commitments : i.commitments.filter((c) => c.confirmed !== false);
+  const fixedTotalCents = counted.reduce((a, c) => a + (i.demo ? c.amountCents : Math.round(c.amountCents / perMonth[c.cadence ?? 'monthly'])), 0);
   const wishlistParkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
 
   const rows: PlanHubModel['rows'] = [
     { key: 'income', label: t('income', i.lang), icon: 'cash', colorKey: 'inkomen', value: incomeOnPayday(formatCents(i.incomeCents, { lang: i.lang, whole: true }), i.payday, i.lang), route: '/plan/income' },
-    { key: 'fixed', label: t('fixed-costs', i.lang), icon: 'bank', colorKey: 'wonen', value: fixedMonthlyPosts(formatCents(fixedTotalCents, { lang: i.lang, whole: true }), i.commitments.length, i.lang), route: '/plan/fixed' },
+    { key: 'fixed', label: t('fixed-costs', i.lang), icon: 'bank', colorKey: 'wonen', value: fixedMonthlyPosts(formatCents(fixedTotalCents, { lang: i.lang, whole: true }), counted.length, i.lang), route: '/plan/fixed' },
     { key: 'provisions', label: t('provisions-calendar', i.lang), icon: 'plan', colorKey: 'potjes', value: setAsideMonthly(formatCents(i.provisionsCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/provisions' },
     { key: 'goals', label: t('savings-goals', i.lang), icon: 'star', colorKey: 'sparen', value: bufferPct(bufferPercent, i.lang), route: '/plan/goals' },
     { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/budgets' },

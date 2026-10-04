@@ -4,7 +4,7 @@ import { leakInputs } from './leaks';
 import { categories, products, receiptItems, receipts, subcategories, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
 import { dataStart, median, movers, patterns, ranked, spendTree, subKey, totalsBy, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
-import { addDays } from '@/lib/dateMath';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { sourceCents } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
@@ -14,6 +14,14 @@ import { demoAnalytics } from '../demo/analytics';
 import { RECEIPT_COUNT } from '../demo/insights';
 import { basketCompare, basketSince, staples } from '@/engine/basket';
 import { listStapleLines, storeLabel } from './products';
+import { listHealth } from './health';
+import { listClosedCycles } from './cycles';
+import { listGoals } from './goals';
+import { categoryActuals, loadCycleInputs, savingsMoved } from './engineInputs';
+import { categorySpendMany, loadCycleInputsMany } from './cycleBatch';
+import { cycleQuantities } from '@/engine/budget';
+import { closeCycle } from '@/engine/cycleClose';
+import { healthOfSummary, healthTrend, type HealthRow } from '@/engine/health';
 
 // ponytail: the spend-tree (subcategory/product) tables of kompas-phone-spec.md §26 don't exist before
 // Phase 4 — in demo mode every function here returns a slice of the demo analytics module regardless of
@@ -61,10 +69,18 @@ export function analyticsFor(demo: boolean): typeof demoAnalytics {
 
 // ---- Phase 4: the item analytics engine on real rows (demo mode keeps the demo module above) ----
 
+export const CHART_CYCLES = 12; // the Trend card and a category's bars
 const WINDOW = 13; // the current cycle and twelve before it: sparklines, medians and "vorig jaar"
 const SPEND_KINDS = ['variable', 'fixed'] as const;
 // Instalments repay a purchase that already counted as spend when it was bought (§24.3).
 const NOT_SPEND = 'openstaand';
+
+/** `n` consecutive payday cycles ending with `cycle`, oldest first. */
+function cyclesBack(pd: number | null | undefined, cycle: Cycle, n: number): Cycle[] {
+  const list = [cycle];
+  while (list.length < n) list.unshift(cycleContaining(pd ?? null, addDays(list[0].start, -1)));
+  return list;
+}
 
 /** The engine's input: 13 payday cycles back from `cycle`, every receipt line with a subcategory and every
  *  spend transaction in them, each tagged with its cycle. One query per table, mapped here.
@@ -72,12 +88,8 @@ const NOT_SPEND = 'openstaand';
  *  range on purchased_at (receipts_purchased_at_idx) instead of substr(), and each row's cycle by binary search. */
 export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number | null): Promise<AnalyticsInput> {
   const pd = payday === undefined ? await getSetting<number>(db, 'payday') : payday;
-  const list = [{ start: cycle.start, end: cycle.end }];
-  while (list.length < WINDOW) {
-    const prev = cycleContaining(pd, addDays(list[0].start, -1));
-    list.unshift({ start: prev.start, end: prev.end });
-  }
-  const cycles = list.map((c, idx) => ({ idx, ...c }));
+  const list = cyclesBack(pd, cycle, WINDOW);
+  const cycles = list.map((c, idx) => ({ idx, start: c.start, end: c.end }));
   // The cycles are consecutive and ascending: the last one starting on or before `d` holds it (if it ends after it).
   const idxOf = (d: string) => {
     let lo = 0, hi = cycles.length - 1, at = -1;
@@ -292,17 +304,96 @@ export async function getLeaks(db: Db, cycle: Cycle, demo: boolean): Promise<Lea
   return leakInputs(db, (await getSetting<number>(db, 'payday')) ?? null, cycle);
 }
 
-export async function getHealthSeries(_db: Db, demo: boolean): Promise<typeof demoAnalytics.health> {
-  return analyticsFor(demo).health;
+/** The four Health cards (source-notation text; the screens translate it) from a stored row per closed cycle. The labels,
+ *  meanings and colours are the demo cards' own (prototype insights-health). */
+const HEALTH_METRICS: { pick: (r: HealthRow) => number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
+  { pick: (r) => r.savingsRateBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
+  { pick: (r) => r.bufferMonthsX100, format: (v) => `${sourceNumber(v, 1)} mo`, lowerIsBetter: false },
+  { pick: (r) => r.fixedRatioBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
+  { pick: (r) => r.discretionaryRatioBps, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
+];
+const FLIP = { up: 'down', down: 'up', flat: 'flat' } as const;
+export function healthCardsOf(rows: HealthRow[]): typeof demoAnalytics.health {
+  if (!rows.length) return [];
+  return HEALTH_METRICS.map((m, i) => {
+    const series = rows.map((r) => m.pick(r) / 100);
+    const glyph = healthTrend(series);
+    const d = demoAnalytics.health[i];
+    return { value: m.format(series[series.length - 1]), label: d.label, meaning: d.meaning, tone: m.lowerIsBetter ? FLIP[glyph] : glyph, glyph, series, colorKey: d.colorKey };
+  });
 }
 
-export async function getDonut(_db: Db, _cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.donut> {
-  return analyticsFor(demo).donut;
+/** Insights/Health outside demo: the stored health of the last eleven closed cycles plus the open one, computed from the
+ *  same §11.8 inputs a close would use. No closed cycle yet: no cards (the screens hide the strip). */
+export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Promise<typeof demoAnalytics.health> {
+  if (demo || !cycle) return analyticsFor(demo).health;
+  const closed = await listHealth(db, 11);
+  if (!closed.length) return [];
+  const [q, actuals, moved, goals, lastSix] = await Promise.all([
+    loadCycleInputs(db, cycle).then(cycleQuantities),
+    categoryActuals(db, cycle),
+    savingsMoved(db, cycle),
+    listGoals(db),
+    listClosedCycles(db, 6),
+  ]);
+  const buffer = goals.find((g) => g.isBuffer);
+  const current = healthOfSummary(buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0), lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), closeCycle(q, cycle, actuals, moved));
+  return healthCardsOf([...closed, current]);
 }
 
-export async function getCategorySeries(_db: Db, key: string, demo: boolean): Promise<number[]> {
-  const a = analyticsFor(demo);
-  return key === 'boodschappen' ? a.groceries12 : a.fixedSeries;
+// Insights → Boodschappen's donut: the cycle's receipt lines by kind, grouped into the screen's six slices (the prototype's
+// KINDKEY): the key is the slice's dictionary key, the colour its category colour.
+const DONUT_SLICES: { key: string; colorKey: string; kinds: (string | null)[] }[] = [
+  { key: 'staple', colorKey: 'boodschappen', kinds: ['staple'] },
+  { key: 'vers', colorKey: 'vers', kinds: ['fresh'] },
+  { key: 'snack', colorKey: 'uiteten', kinds: ['snack'] },
+  { key: 'drank', colorKey: 'vervoer', kinds: ['drink', 'alcohol'] },
+  { key: 'kant-en-klaar', colorKey: 'kleding', kinds: ['ready_meal'] },
+  { key: 'huishouden', colorKey: 'huishouden', kinds: ['household', 'personal_care', 'nonfood', 'other', null] },
+];
+
+export async function getDonut(db: Db, cycle: Cycle, demo: boolean): Promise<typeof demoAnalytics.donut> {
+  if (demo) return analyticsFor(demo).donut;
+  const rows = (await db.values<[string | null, number]>(sql`select ri.item_kind, sum(ri.line_total_cents) from receipt_items ri join receipts r on r.id = ri.receipt_id
+    where r.purchased_at >= ${cycle.start} and r.purchased_at < ${addDays(cycle.end, 1)} group by ri.item_kind`)) as unknown as [string | null, number][];
+  const byKind = new Map(rows.map(([k, c]) => [k, Number(c)]));
+  return DONUT_SLICES.map((s) => ({ key: s.key, label: s.key, colorKey: s.colorKey, cents: s.kinds.reduce((a, k) => a + (byKind.get(k) ?? 0), 0) })).filter((s) => s.cents > 0);
+}
+
+/** A category's spend in each of the last 12 cycles, in euros, oldest first; empty while no cycle before this one has any
+ *  (a new install keeps the empty state). */
+export async function getCategorySeries(db: Db, key: string, demo: boolean, cycle?: Cycle): Promise<number[]> {
+  if (demo || !cycle) {
+    const a = analyticsFor(demo);
+    return key === 'boodschappen' ? a.groceries12 : a.fixedSeries;
+  }
+  const cents = await categorySpendMany(db, cyclesBack(await getSetting<number>(db, 'payday'), cycle, CHART_CYCLES), key);
+  return cents.slice(0, -1).some((c) => c > 0) ? cents.map((c) => Math.round(c / 100)) : [];
+}
+
+/** Insights' Trend card: the variable spend of the last 12 cycles in euros with its median and a chart maximum (rounded up
+ *  to 50). Empty while no earlier cycle has any. */
+export async function getVariableTrend(db: Db, cycle: Cycle, demo: boolean): Promise<{ variable12: number[]; variableMedian: number; variableMax: number }> {
+  if (demo) { const a = analyticsFor(true); return { variable12: a.variable12, variableMedian: a.variableMedian, variableMax: a.variableMax }; }
+  const inputs = await loadCycleInputsMany(db, cyclesBack(await getSetting<number>(db, 'payday'), cycle, CHART_CYCLES));
+  const cents = inputs.map((i) => cycleQuantities(i).variableSpentCents);
+  if (!cents.slice(0, -1).some((c) => c > 0)) return { variable12: [], variableMedian: 0, variableMax: 0 };
+  const euros = cents.map((c) => Math.round(c / 100));
+  return { variable12: euros, variableMedian: median(euros), variableMax: Math.ceil(Math.max(...euros) / 50) * 50 };
+}
+
+/** Today's balance sparkline: the in-budget accounts' balance at the end of each of the 7 days up to yesterday, the
+ *  current balance wound back through the debits and credits since. Empty without a balance.
+ *  ponytail: the balance is taken as of now; a bank that reports it with a lag shifts the line by that lag. */
+export async function getBalance7(db: Db, now: Date, demo: boolean): Promise<number[]> {
+  if (demo) return analyticsFor(true).balance7;
+  const [[balance]] = (await db.values<[number | null]>(sql`select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null`)) as unknown as [number | null][][];
+  if (balance == null) return [];
+  const today = amsterdamDay(now);
+  const days = Array.from({ length: 7 }, (_, n) => addDays(today, n - 7)); // yesterday - 6 .. yesterday
+  const moves = (await db.values<[string, number]>(sql`select t.booking_date, sum(t.amount_cents) from transactions t join accounts a on a.id = t.account_id
+    where a.in_budget = 1 and a.balance_cents is not null and t.booking_date > ${days[0]} group by t.booking_date`)) as unknown as [string, number][];
+  return days.map((d) => Number(balance) - moves.filter(([day]) => day > d).reduce((a, [, c]) => a + Number(c), 0));
 }
 
 // InsightsCategory's donut center ("7 bonnen") — task-5-fix1.md ruling R5. Demo mode reproduces the

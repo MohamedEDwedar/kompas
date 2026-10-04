@@ -94,9 +94,9 @@ export async function categoryActualsMany(db: Db, cycles: Cycle[]): Promise<Cate
   const spent = new Map<string, number>();
   const add = (idx: number, cat: number | null, cents: number) => spent.set(`${idx}:${cat}`, (spent.get(`${idx}:${cat}`) ?? 0) + Number(cents));
   for (const [idx, cat, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number | null, number]>(await db.values(sql`${periods(cs, o)}
-    select c.idx, t.category_id, -coalesce(sum(t.amount_cents), 0)
+    select c.idx, t.category_id, max(0, -coalesce(sum(t.amount_cents), 0))
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e
-    where t.amount_cents < 0 and t.commitment_id is null
+    where t.commitment_id is null
     group by c.idx, t.category_id`)))) add(idx, cat, cents);
   for (const [idx, cat, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, l.category_id, coalesce(sum(l.amount_cents), 0)
@@ -115,4 +115,21 @@ export async function savingsMovedMany(db: Db, cycles: Cycle[]): Promise<number[
     where t.amount_cents < 0 and t.counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)
     group by c.idx`)))) moved.set(idx, Number(cents));
   return cycles.map((_c, i) => moved.get(i) ?? 0);
+}
+
+/** One category's spend in each period (debits less refunds, floored at 0, plus the cash noted in it): two statements per chunk. */
+export async function categorySpendMany(db: Db, cycles: Cycle[], categoryKey: string): Promise<number[]> {
+  if (!cycles.length) return [];
+  const spent = new Map<number, number>();
+  const add = (idx: number, cents: number) => spent.set(idx, (spent.get(idx) ?? 0) + Number(cents));
+  for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
+    select c.idx, max(0, -coalesce(sum(t.amount_cents), 0))
+    from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e join categories k on k.id = t.category_id and k.key = ${categoryKey}
+    where k.kind <> 'variable' or t.commitment_id is null
+    group by c.idx`)))) add(idx, cents);
+  for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
+    select c.idx, coalesce(sum(l.amount_cents), 0)
+    from c join cash_log l on l.spent_at >= c.s and l.spent_at <= c.eod join categories k on k.id = l.category_id and k.key = ${categoryKey}
+    group by c.idx`)))) add(idx, cents);
+  return cycles.map((_c, i) => spent.get(i) ?? 0);
 }

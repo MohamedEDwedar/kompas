@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { listAccounts } from '@/data/repos/accounts';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
-import { fixedDueAndPaid, type FixedDueAndPaid } from '@/data/repos/commitments';
+import { fixedFound, fixedViewOf, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { dailySpend, firstImportAt, getSettings, salaryDates, todayCounts } from '@/data/repos/today';
 import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
@@ -23,8 +23,9 @@ import { useSession, type Lang } from '@/state/session';
 import type { SheetId } from '@/state/overlay';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
-import { analyticsFor } from '@/data/repos/analytics';
+import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
+import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
 import { TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
 import { dailySpendCents } from '@/engine/daily';
@@ -114,6 +115,7 @@ export interface TodayInput {
   // cycle-window queries); null exactly when payday is.
   cycle: Cycle | null;
   incomeCents: number;
+  variableSpentCents?: number; // the engine's, outside demo; absent: the budgets' sum (the demo's own literal)
   fixed: FixedDueAndPaid;
   budgets: BudgetWithSpend[];
   provisionsCents: number;
@@ -249,7 +251,8 @@ export function buildToday(input: TodayInput): TodayModel {
 
   let hero: TodayModel['hero'] = null;
   let explain: TodayModel['explain'] = null;
-  const variableSpentCents = input.budgets.reduce((a, b) => a + b.spentCents, 0);
+  // Real data: the engine's figure (every variable category, cash, pending purchases), not the sum of whichever categories have a budget row.
+  const variableSpentCents = input.variableSpentCents ?? input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
     const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
     const { safeCents, perDayCents, perDayEuros } = safeToSpend({
@@ -366,9 +369,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   // to where the paid/unpaid split falls (Today-NoPayday's "vaste lasten gevonden" shows this total with no payday set
   // at all). Only `next`'s occurrence math needs a real cycle, and nothing renders `next` when there is no cycle, so a
   // same-day window is a safe placeholder. With the engine's quantities (real data in a cycle) it is not needed.
-  const fixedView: FixedDueAndPaid = q
-    ? { dueCents: q.fixedRemainingCents, paidCents: q.fixedPaidCents, next: q.remaining[0] ? { label: q.remaining[0].label, date: q.remaining[0].dueDate, amountCents: q.remaining[0].amountCents } : null }
-    : await fixedDueAndPaid(db, cycle?.start ?? amsterdamDay(now), cycle?.end ?? amsterdamDay(now));
+  const fixedView: FixedDueAndPaid = q ? fixedViewOf(q) : demo && cycle ? DEMO_FIXED_VIEW : await fixedFound(db);
   const incomeCents = q ? q.incomeExpectedCents : inputs?.receivedIncomeCents ?? 0;
   const inBudget = accounts.filter((a) => a.inBudget && a.balanceCents != null);
   const balance = inBudget.length
@@ -404,6 +405,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     payday,
     cycle,
     incomeCents,
+    variableSpentCents: q?.variableSpentCents,
     fixed: fixedView,
     budgets,
     provisionsCents: counts.provisionsCents,
@@ -423,8 +425,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     reviewDue: !demo && reviewDue(amsterdamDay(now), get<string>('review.completedWeek')) ? { todo: counts.needsReviewTx } : null,
     // Demo reproduces the prototype's own series (src/data/demo/analytics.ts); real data derives the days from the
     // cycle's transactions and has no balance history yet.
-    dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, amsterdamDay(now), budgets.map((b) => b.key)) : [],
-    balanceSeries: analyticsFor(demo).balance7,
+    dailyCents: demo ? analyticsFor(true).daily : cycle ? await dailySpend(db, cycle.start, amsterdamDay(now)) : [],
+    balanceSeries: await getBalance7(db, now, demo),
     liabilityParts,
   });
 }

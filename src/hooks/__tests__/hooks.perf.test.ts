@@ -5,7 +5,7 @@
  * alone (SQL, mapping, translating) — what a screen waits for.
  *
  * Budgets (node, better-sqlite3; KOMPAS_PERF_SCALE multiplies the times on a slow machine):
- *   screen query        ≤ 10 ms, ≤ 15 statements  (Insights: ≤ 25 ms)
+ *   screen query        ≤ 10 ms, ≤ 15 statements  (Insights: ≤ 25 ms, ≤ 26 statements: the real health, donut and trend reads)
  *   list page           ≤ 5 ms,  ≤ 200 rows
  *   sync steady state   ≤ 20 ms
  *   rollover catch-up   ≤ 200 ms (59 open cycles)
@@ -103,7 +103,7 @@ const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsi
 jest.setTimeout(300_000);
 
 const SCALE = Number(process.env.KOMPAS_PERF_SCALE ?? 1) || 1;
-const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
+const BUDGET = { screenMs: 10, screenStmts: 15, insightsMs: 25, insightsStmts: 26, storesMs: 50, storesStmts: 30, pageMs: 5, pageRows: 200, syncMs: 20, rolloverMs: 200, postProcessMs: 50 };
 // Plain `SCAN <table>` (no index) on these tables fails the plan guard.
 const BIG = new Set(['transactions', 'receipts', 'receipt_items', 'alerts']);
 // Statement prefix → why a full scan is fine there. Keep this list short.
@@ -314,7 +314,7 @@ describe('screen queries', () => {
       }
       return sum;
     });
-    const budgetStmts = c.stores ? BUDGET.storesStmts : BUDGET.screenStmts;
+    const budgetStmts = c.stores ? BUDGET.storesStmts : c.insights ? BUDGET.insightsStmts : BUDGET.screenStmts;
     record(name, lang, total, budgetMs, { budgetStmts });
     // Performance B: the Winkels screens are held to their own budget (they read every store's documents).
     expect(total.stmts).toBeLessThanOrEqual(budgetStmts);

@@ -120,9 +120,9 @@ export function useFixedDetail(id: number) {
       const categoryKey = commitments.find((c) => c.id === id)?.categoryKey ?? 'wonen';
       // In demo only Huur has detail data; demoAnalytics.fixedSeries is Huur's own rent history, so any
       // other demo commitment gets no series rather than Huur's.
-      const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo);
+      const series = demo && !FIXED_DETAIL_HISTORY[id] ? [] : await getCategorySeries(db, categoryKey, demo, cycle);
       // ponytail: demoAnalytics.fixedSeries is demo-only reference data — outside demo an empty real
-      // series (getCategorySeries has no real rows yet either, this phase) stays empty rather than
+      // series (a new install has no earlier cycle with spend) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
       const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
       return buildFixedDetail({ now, lang, demo, commitments, series: filledSeries, paidThisCycle }, id);

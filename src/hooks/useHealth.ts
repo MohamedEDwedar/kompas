@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { getHealthSeries } from '@/data/repos/analytics';
-import { listHealth } from '@/data/repos/health';
-import { healthTrend, type HealthRow } from '@/engine/health';
+import { getHealthSeries, healthCardsOf } from '@/data/repos/analytics';
+import { getSetting } from '@/data/repos/settings';
+import { cycleFor } from '@/engine/cycle';
+import type { HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored } from '@/i18n';
 import { useClock } from '@/lib/clock';
-import { sourceNumber } from '@/lib/format';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
@@ -34,26 +34,10 @@ export function buildHealth(i: HealthInput): HealthCardModel[] {
   return i.cards.map((c) => ({ ...c, value: tr(c.value, i.lang), label: trStored(c.label, i.lang), meaning: trStored(c.meaning, i.lang) }));
 }
 
-// Phase 8 (§11.8): outside demo the cards come from the stored rows — the latest value, up to twelve cycles of
-// series and the trend. The printed arrow follows the number; the colour says whether that is good: a falling
-// share of fixed or discretionary spend is.
-const METRICS: { pick: (r: HealthRow) => number; scale: number; format: (v: number) => string; lowerIsBetter: boolean }[] = [
-  { pick: (r) => r.savingsRateBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: false },
-  { pick: (r) => r.bufferMonthsX100, scale: 100, format: (v) => `${sourceNumber(v, 1)} mo`, lowerIsBetter: false },
-  { pick: (r) => r.fixedRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
-  { pick: (r) => r.discretionaryRatioBps, scale: 100, format: (v) => `${Math.round(v)} %`, lowerIsBetter: true },
-];
-const flip = { up: 'down', down: 'up', flat: 'flat' } as const;
-
-export function buildHealthCards(rows: (HealthRow & { cycleStart: string })[], lang: Lang): HealthCardModel[] {
-  if (!rows.length) return [];
-  // The labels, meanings and colours are the demo cards' own (prototype insights-health).
-  return METRICS.map((m, i) => {
-    const series = rows.map((r) => m.pick(r) / m.scale);
-    const glyph = healthTrend(series);
-    const d = demoAnalytics.health[i];
-    return { value: tr(m.format(series[series.length - 1]), lang), label: trStored(d.label, lang), meaning: trStored(d.meaning, lang), tone: m.lowerIsBetter ? flip[glyph] : glyph, glyph, series, colorKey: d.colorKey };
-  });
+// Phase 8 (§11.8): outside demo the cards come from the stored rows plus the open cycle (getHealthSeries): the latest value,
+// up to twelve cycles of series and the trend. The printed arrow follows the number; the colour says whether that is good.
+export function buildHealthCards(rows: HealthRow[], lang: Lang): HealthCardModel[] {
+  return buildHealth({ now: new Date(0), lang, cards: healthCardsOf(rows) });
 }
 
 export function useHealth() {
@@ -64,8 +48,8 @@ export function useHealth() {
   return useQuery({
     queryKey: [qk.health, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<HealthCardModel[]> => {
-      if (!demo) return buildHealthCards(await listHealth(getDb(), 12), lang);
-      const cards = await getHealthSeries(getDb(), demo);
+      const payday = (await getSetting<number>(getDb(), 'payday')) ?? 1;
+      const cards = await getHealthSeries(getDb(), demo, cycleFor(payday, now));
       return buildHealth({ now, lang, cards });
     },
   });
