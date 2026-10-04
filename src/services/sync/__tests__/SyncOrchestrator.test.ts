@@ -95,8 +95,8 @@ test('the change summary: new bank rows and balances; a quiet run changes only t
 test('the change summary: the store step', async () => {
   const { db } = makeTestDb();
   const withStores = (r: Record<string, number>): SyncDeps => ({ ...deps(db, []), steps: { ...deps(db, []).steps, refineStores: async () => r } });
-  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(false);
-  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(true);
+  expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('manual')).changes?.stores).toBe(false);
+  expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('manual')).changes?.stores).toBe(true);
 });
 
 // Shops repair: the one-time repairs run right after the receipts; replaced receipt lines or re-keyed card rows
@@ -182,4 +182,16 @@ test('P6: reschedule runs only when alerts were raised or on a manual refresh', 
   expect(calls).not.toContain('reschedule');
   await createOrchestrator(withR).runSync('manual');
   expect(calls).toContain('reschedule');
+});
+
+// Deep review P5: the store catalogue is not rebuilt by a run that brought nothing.
+test('P5: refineStores is skipped on a quiet open run, runs on manual', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const d = deps(db, calls);
+  const o = { ...d, steps: { ...d.steps, refineStores: async () => { calls.push('refine'); return {}; } } };
+  await createOrchestrator(o).runSync('open');
+  expect(calls).not.toContain('refine');
+  await createOrchestrator(o).runSync('manual');
+  expect(calls).toContain('refine');
 });

@@ -24,7 +24,7 @@ import { FOREGROUND_GAP_MS, resetSyncThrottle, runAppSync, setSyncInvalidate, us
 test('a run without a bank: rollover, post-processing, alerts, backup; the screens refresh; state goes back to idle', async () => {
   const invalidate = jest.fn();
   setSyncInvalidate(invalidate);
-  const p = runAppSync('open');
+  const p = runAppSync('manual');
   expect(useSyncState.getState().running).toBe(true);
   const s = await p;
   expect(s.steps.map((x) => x.name)).toEqual(['rollover', 'bank', 'receipts', 'repairs', 'mail', 'postProcess', 'share', 'lists', 'stores', 'alerts', 'reschedule', 'backup', 'history']);

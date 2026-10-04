@@ -166,7 +166,9 @@ export function createOrchestrator(deps: SyncDeps) {
         const r = await run('lists', () => deps.steps.renewDueLists!(db, deps.now()));
         if (num(field(r, 'created')) > 0 || num(field(pp, 'listsChecked')) > 0) changes.lists = true;
       }
-      if (deps.steps.refineStores) {
+      // P5: the store catalogue is rebuilt from the whole history, so it runs only when this run brought rows (bank, receipts,
+      // mail matches, a repair) or the owner pulled to refresh (a store edit is picked up then); not on every resume.
+      if (deps.steps.refineStores && (changes.transactions > 0 || changes.receipts > 0 || changes.stores || trigger === 'manual')) {
         // Winkels: merged, named, labelled or excluded stores change the store screens (and the rows they group).
         const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
         if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
