@@ -4,12 +4,12 @@
 import { trend } from './analytics';
 import { slugify } from '@/lib/slug';
 
-export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
+export interface ItemLine { cycleIdx: number; date: string; store: string | null; categoryKey: string; subcategoryId: number; subcategoryName: string; discretionary: boolean; productId: number | null; productName: string | null; productNameEn?: string | null; productNameAr?: string | null; lineTotalCents: number; quantityNorm: number | null; unitNorm: 'kg' | 'l' | 'pc' | null; receiptId: number; transactionId: number | null }
 // `subcategoryName`/`discretionary` are set when the transaction's merchant rule names a subcategory.
 export interface TxLine { cycleIdx: number; date: string; categoryKey: string; subcategoryId: number | null; subcategoryName?: string; discretionary?: boolean; amountCents: number; receiptId: number | null }
 export interface AnalyticsInput { cycles: { idx: number; start: string; end: string }[]; current: number; items: ItemLine[]; transactions: TxLine[] }
 export interface TreeNode { key: string; label: string; totalCents: number; shareOfParent: number; count: number; discretionary?: boolean; children?: TreeNode[]; noReceipt?: boolean }
-export interface Ranked { key: string; label: string; totalCents: number; count: number; avgUnitPriceCents: number | null; unit: string | null; prevTotalCents: number; median6Cents: number; deltaPrevCents: number; deltaMedianPct: number | null; trend: 'rising' | 'stable' | 'falling'; firstSeen: string; lastSeen: string; sparkline: number[]; discretionary?: boolean }
+export interface Ranked { key: string; label: string; nameEn?: string | null; nameAr?: string | null; totalCents: number; count: number; avgUnitPriceCents: number | null; unit: string | null; prevTotalCents: number; median6Cents: number; deltaPrevCents: number; deltaMedianPct: number | null; trend: 'rising' | 'stable' | 'falling'; firstSeen: string; lastSeen: string; sparkline: number[]; discretionary?: boolean }
 type Level = 'category' | 'subcategory' | 'product';
 
 export const trendOf = trend;
@@ -42,7 +42,7 @@ export function dataStart(i: AnalyticsInput): number {
 }
 
 // One spend row per level: a transaction (category, or its own subcategory) or a receipt line.
-interface Row { cycleIdx: number; date: string; key: string; label: string; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
+interface Row { cycleIdx: number; date: string; key: string; label: string; nameEn?: string | null; nameAr?: string | null; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
 
 // Performance A: one input serves many calls (a screen ranks, compares and reads patterns from the same load), so the
 // rows of each level are made once per input.
@@ -62,7 +62,7 @@ function buildRows(i: AnalyticsInput, level: Level, parentKey: string | null): R
   }
   const items = i.items.filter((l) => (level === 'subcategory' ? parentKey == null || l.categoryKey === parentKey : (parentKey == null || subKey(l.subcategoryName) === parentKey) && l.productName != null));
   const fromItems: Row[] = items.map((l) => ({
-    cycleIdx: l.cycleIdx, date: l.date, key: level === 'subcategory' ? subKey(l.subcategoryName) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!,
+    cycleIdx: l.cycleIdx, date: l.date, key: level === 'subcategory' ? subKey(l.subcategoryName) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!, ...(level !== 'subcategory' && { nameEn: l.productNameEn, nameAr: l.productNameAr }),
     cents: l.lineTotalCents, qty: l.quantityNorm, unit: l.unitNorm, store: l.store, receiptId: l.receiptId, discretionary: l.discretionary,
   }));
   if (level !== 'subcategory') return fromItems;
@@ -113,7 +113,7 @@ function stats(g: Group, key: string, cycleIdx: number, start: number): Ranked {
   const dates = mine.map((r) => r.date).sort();
   const price = unitPrice(now);
   return {
-    key, label: mine[0]?.label ?? key, totalCents, count: now.length, avgUnitPriceCents: price.cents, unit: price.unit,
+    key, label: mine[0]?.label ?? key, nameEn: mine[0]?.nameEn, nameAr: mine[0]?.nameAr, totalCents, count: now.length, avgUnitPriceCents: price.cents, unit: price.unit,
     prevTotalCents, median6Cents, deltaPrevCents: totalCents - prevTotalCents, deltaMedianPct: median6Cents ? Math.round(((totalCents - median6Cents) / median6Cents) * 1000) / 10 : null,
     trend: trendOf(history), firstSeen: dates[0] ?? '', lastSeen: dates[dates.length - 1] ?? '', sparkline,
     ...(mine.some((r) => r.discretionary) && { discretionary: true }),

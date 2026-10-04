@@ -9,7 +9,7 @@ import type { StoreVariant } from '@/data/repos/stores';
 // transaction's store name opens its store. Demo day: Sun 13 Sep 2026, period 24 Aug – 23 Sep.
 
 const row = (key: string, name: string, categoryKey: string, cycleCents: number, yearCents: number, count: number, lastDate: string, sources: StoreRow['sources']): StoreRow =>
-  ({ key, name, categoryKey, cycleCents, yearCents, count, lastDate, sources });
+  ({ key, name, categoryKey, cycleCents, yearCents, allCents: yearCents, allCount: count, count, lastDate, sources });
 
 export const DEMO_STORES: StoreRow[] = [
   row('albert heijn', 'Albert Heijn', 'boodschappen', 16820, 180920, 48, '2026-09-12', ['bank', 'app', 'photo']),
@@ -60,7 +60,7 @@ const AH: DemoStore = {
   detail: {
     key: 'albert heijn', name: 'Albert Heijn', nameSource: 'ai', categoryKey: 'boodschappen',
     aliases: [{ key: 'name:ALBERT HEIJN', source: 'link', confidence: null }, { key: 'name:AH TO GO', source: 'ai', confidence: 0.92 }, { key: 'name:AH ONLINE', source: 'manual', confidence: null }],
-    cycleCents: 16820, yearCents: 180920, avgCents: 3769,
+    cycleCents: 16820, periodCents: 0, yearCents: 180920, avgCents: 3769,
     months: MONTHS.map((month, i) => ({ month, cents: [14200, 15100, 16900, 17500, 13800, 14400, 13100, 15600, 13900, 15000, 14600, 16820][i] })),
     open: [],
     purchases: [
@@ -94,7 +94,7 @@ const AH: DemoStore = {
 const BOL: DemoStore = {
   detail: {
     key: 'bol.com', name: 'bol.com', nameSource: 'llm', categoryKey: 'kleding', aliases: [{ key: 'name:BOL.COM B.V.', source: 'link', confidence: null }],
-    cycleCents: 10300, yearCents: 26240, avgCents: 6560,
+    cycleCents: 10300, periodCents: 0, yearCents: 26240, avgCents: 6560,
     months: MONTHS.map((month, i) => ({ month, cents: [0, 4990, 0, 0, 0, 3450, 0, 0, 7500, 0, 0, 10300][i] })),
     open: [{ label: 'Klarna', cents: 6866, dueDate: '2026-10-05' }],
     purchases: [
@@ -118,7 +118,7 @@ function fromRow(r: StoreRow): DemoStore {
   }));
   return {
     detail: {
-      key: r.key, name: r.name, nameSource: 'llm', categoryKey: r.categoryKey, aliases: [], cycleCents: r.cycleCents, yearCents: r.yearCents, avgCents: each,
+      key: r.key, name: r.name, nameSource: 'llm', categoryKey: r.categoryKey, aliases: [], cycleCents: r.cycleCents, periodCents: 0, yearCents: r.yearCents, avgCents: each,
       months: MONTHS.map((month) => ({ month, cents: purchases.filter((p) => p.date.startsWith(month)).reduce((a, p) => a + p.cents, 0) })),
       open: [], purchases, topItems: [],
     },

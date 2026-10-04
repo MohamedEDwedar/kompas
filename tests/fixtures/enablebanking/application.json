@@ -1,1 +1,1 @@
-{ "_source": "docs", "name": "Kompas", "description": "Personal budget app", "kid": "app-123", "environment": "PRODUCTION", "redirect_urls": ["kompas://bank/callback"], "active": true, "countries": ["NL"], "services": ["AIS"] }
+{ "_source": "docs", "name": "Kompas", "description": "Personal budget app", "kid": "app-123", "environment": "PRODUCTION", "redirect_urls": ["https://mohamedrdwedar.github.io/kompas-bank/callback/"], "active": true, "countries": ["NL"], "services": ["AIS"] }

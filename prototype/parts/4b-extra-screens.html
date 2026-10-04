@@ -368,12 +368,14 @@
         <div class="scroll">
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar store" style="--c:var(--cat-boodschappen)">A</span><div class="t-title" translate="no" dir="auto">Albert Heijn</div></div>
           <div class="card" style="margin-top:16px;padding:14px 16px 12px" data-component="StoreFigure">
-            <div class="t-kicker ink-2">This period</div>
-            <div class="t-amount-xl">€ 168,20</div>
+            <div class="t-kicker ink-2" id="store-fig-kicker">This period</div>
+            <div class="t-amount-xl" id="store-fig-amount">€ 168,20</div>
             <div class="t-meta ink-2">12 months € 1.809 · avg € 37,69 per purchase</div>
             <div class="bars12 store" id="store-bars" style="--c:var(--cat-boodschappen);height:72px;margin-top:14px"></div>
             <div class="t-small ink-2" style="display:flex;justify-content:space-between;margin-top:6px"><span>Oct '25</span><span>Sep '26</span></div>
           </div>
+          <!-- Period (Oct 2026): the figure's kicker and amount, the purchases and Often bought follow it (the bars and the 12-month line stay); the same pick list as Transactions' Period chip, plus the last 24 months by name. -->
+          <div style="display:flex;margin-top:12px"><button class="chip filter" id="tx-f-period-store" aria-pressed="false" onclick="openTxFilter('storePeriod', 'tx-f-period-store')"><span>Everything</span> <svg class="i" style="width:16px;height:16px"><use href="#i-chev-d"/></svg></button></div>
           <p class="t-meta ink-2" style="margin:12px 4px 0">You spent € 17 more at Albert Heijn this period than on average, mostly on snacks.</p>
           <div class="confirm" data-component="StoreSuggestion"><div class="head"><span class="who">Is 'AH XL Veghel' the same shop as Albert Heijn?</span></div><div class="actions"><button class="btn primary" onclick="this.closest('.confirm').classList.add('gone')">Yes</button><button class="btn text" onclick="this.closest('.confirm').classList.add('gone')">No</button></div></div>
           <!-- Pay-later only (the bol.com store): what is still to pay and the next due day. -->

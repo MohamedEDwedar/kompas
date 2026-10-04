@@ -1,4 +1,4 @@
-import { StoreAuthError, StoreHttpError, type Tokens } from '../storeAuth';
+import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../storeAuth';
 
 // Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
 // https://github.com/Andre0512/lidl-plus lidlplus/api.py (main, read 27 Sep 2026) and ilidl 0.2.0
@@ -37,7 +37,7 @@ async function tokenCall(cfg: LidlConfig, form: Record<string, string>, f: typeo
   return { accessToken: j.access_token, refreshToken: j.refresh_token ?? form.refresh_token ?? '', expiresIn: j.expires_in };
 }
 export const exchangeCode = (cfg: LidlConfig, code: string, verifier: string, f: typeof fetch = fetch) =>
-  tokenCall(cfg, { grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri, code_verifier: verifier }, f);
+  asLoginError('lidl', () => tokenCall(cfg, { grant_type: 'authorization_code', code, redirect_uri: cfg.redirectUri, code_verifier: verifier }, f));
 export const refreshTokens = (cfg: LidlConfig, refreshToken: string, f: typeof fetch = fetch) =>
   tokenCall(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken }, f);
 

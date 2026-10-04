@@ -4,6 +4,7 @@ import { getGroceriesTree, getProducts, getSubcategoryExtras } from '@/data/repo
 import { getSetting } from '@/data/repos/settings';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored, trName } from '@/i18n';
+import { itemName } from '@/i18n/itemName';
 import { cycleRange, shareOfParentVisits, vsPreviousPeriod, median6Periods } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
@@ -42,7 +43,7 @@ export interface SubcategoryInput {
   now: Date;
   lang: Lang;
   cycle: Cycle;
-  products: typeof demoAnalytics.products;
+  products: (typeof demoAnalytics.products[number] & { nameEn?: string | null; nameAr?: string | null })[];
   // The matched row from the level-2 tree (name/cents/pct/delta) and its detail-only extras (visits,
   // 6-period median). Only Fruit has a subcategoryExtras entry — see that const's header comment in
   // src/data/demo/analytics.ts for why the other eight are Phase-4 gaps, not oversights here.
@@ -65,7 +66,7 @@ export function buildSubcategory(i: SubcategoryInput, sub: string): SubcategoryM
     metaLabel: shareOfParentVisits(row?.pct ?? 0, 'groceries', extra.visits, i.lang),
     deltaChip: vsPreviousPeriod(row?.delta ?? '± 0', i.lang),
     medianChip: extra.medianCents != null ? median6Periods(formatCents(extra.medianCents, { lang: i.lang, whole: true }), i.lang) : null,
-    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: trName(p.name, i.lang), delta: tr(p.delta, i.lang) })),
+    products: i.products.map((p) => ({ ...p, slug: slugify(p.name), initials: p.name.slice(0, 2).toUpperCase(), name: itemName({ name: p.name, canonicalName: p.name, nameEn: p.nameEn ?? null, nameAr: p.nameAr ?? null }, i.lang).main, delta: tr(p.delta, i.lang) })),
   };
 }
 

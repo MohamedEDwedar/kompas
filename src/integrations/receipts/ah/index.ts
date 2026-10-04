@@ -13,7 +13,7 @@ export interface AhDeps { fetch: typeof fetch; secrets: SecretStore; db: () => D
 const defaults = (): AhDeps => ({ fetch: (...a) => fetch(...a), secrets: { get: getSecret, set: setSecret, del: deleteSecret }, db: getDb });
 
 export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
-  const keeper = createTokenKeeper({ sourceId: 'ah', secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
+  const keeper = createTokenKeeper({ sourceId: 'ah', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: (rt) => refreshTokens(rt, deps.fetch) });
   // The detail has no date or total: they come from the list the sync just read.
   const seen = new Map<string, ReceiptSummary>();
   const list = async (since: Date) => {
@@ -38,7 +38,7 @@ export function createAhSource(deps: AhDeps = defaults()): ReceiptSource {
       if (!seen.has(id)) await list(new Date(Date.now() - 90 * 86_400_000));
       const s = seen.get(id);
       const detail = await keeper.withAccess((tok) => getPosReceipt(tok, id, deps.fetch));
-      return normaliseAh(detail, { externalId: id, purchasedAt: s?.purchasedAt ?? new Date().toISOString().slice(0, 10), totalCents: s?.totalCents ?? null });
+      return { ...normaliseAh(detail, { externalId: id, purchasedAt: s?.purchasedAt ?? new Date().toISOString().slice(0, 10), totalCents: s?.totalCents ?? null }), raw: JSON.stringify(detail) };
     },
   };
 }

@@ -14,11 +14,11 @@ async function membersOf(db: Db, store: string): Promise<string[]> {
 }
 
 /** The store's name as it shows now: its own rule's, a member's rule's, else its latest row's, else its key. */
-async function currentName(db: Db, store: string, members: string[]): Promise<string> {
+export async function currentName(db: Db, store: string, members: string[]): Promise<string> {
   const rules = await db.select({ key: merchantRules.merchantKey, name: merchantRules.displayName }).from(merchantRules).where(inArray(merchantRules.merchantKey, members));
   const rule = rules.find((r) => r.key === store) ?? rules[0];
   if (rule) return rule.name;
-  const [row] = await db.select({ name: transactions.displayName }).from(transactions).where(inArray(transactions.merchantKey, members)).limit(1);
+  const [row] = await db.select({ name: transactions.displayName }).from(transactions).where(inArray(transactions.merchantKey, members)).orderBy(desc(transactions.bookingDate), desc(transactions.id)).limit(1);
   return row?.name?.trim() || store.replace(/^(name|iban):/, '');
 }
 

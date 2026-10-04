@@ -224,6 +224,11 @@ describe('real receipt sources', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, jumbo: { status: 'ok', lastSync: '2026-09-13T11:58:00Z', receipts: 2 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'nl', NOW)[2]).toMatchObject({ name: 'Jumbo', status: 'ingelogd', sub: 'laatste sync 13:58 · 2 bonnen', action: { kind: 'logout' }, source: 'jumbo' });
   });
+  test('a store whose saved login was refused reads "Not signed in" with Sign in', () => {
+    const snap = { ...base, receiptSources: { ...base.receiptSources, lidl: { status: 'not_logged_in', lastSync: '2026-09-12T08:00:00Z', receipts: 3 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
+    const rows = realReceiptSourcesModel(snap, 'en', NOW);
+    expect([rows[0].sub, rows[0].action?.kind]).toEqual(['not signed in', 'login']);
+  });
   test('logged in but not synced yet: no last-sync time', () => {
     const snap = { ...base, receiptSources: { ...base.receiptSources, lidl: { status: 'ok', lastSync: null, receipts: 0 } } } as unknown as Parameters<typeof realReceiptSourcesModel>[0];
     expect(realReceiptSourcesModel(snap, 'en', NOW)[0]).toMatchObject({ status: 'signed in', sub: 'last sync — · 0 receipts' });

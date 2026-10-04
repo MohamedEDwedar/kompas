@@ -19,7 +19,7 @@ const defaults = (): LidlDeps => ({
 
 export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
   const cfg = async () => lidlConfig({ appVersion: await deps.appVersion() });
-  const keeper = createTokenKeeper({ sourceId: 'lidl', secrets: deps.secrets, db: deps.db, refresh: async (rt) => refreshTokens(await cfg(), rt, deps.fetch) });
+  const keeper = createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets: deps.secrets, db: deps.db, refresh: async (rt) => refreshTokens(await cfg(), rt, deps.fetch) });
   return {
     id: 'lidl', displayName: 'Lidl Plus', auth: 'webview_oauth', merchantAliases: ['lidl', 'lidl plus'],
     async login(ctx) {
@@ -43,7 +43,8 @@ export function createLidlSource(deps: LidlDeps = defaults()): ReceiptSource {
     },
     async getReceipt(id) {
       const c = await cfg();
-      return normaliseLidl(await keeper.withAccess((tok) => getTicket(c, tok, id, deps.fetch)));
+      const ticket = await keeper.withAccess((tok) => getTicket(c, tok, id, deps.fetch));
+      return { ...normaliseLidl(ticket), raw: ticket.htmlPrintedReceipt ?? JSON.stringify(ticket) };
     },
   };
 }

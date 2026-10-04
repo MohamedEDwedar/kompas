@@ -15,6 +15,8 @@ config.transformer.getTransformOptions = async (...args) => {
   return { ...options, transform: { ...options.transform, inlineRequires: true } };
 };
 const path = require('path');
+// Agent worktrees live inside the repo (.claude/worktrees/, git-ignored): never bundle or watch their copies of the app.
+config.resolver.blockList = [...[].concat(config.resolver.blockList ?? []), /[\\/]\.claude[\\/]worktrees[\\/].*/];
 const zodLocales = path.resolve(__dirname, 'src/lib/zodLocales.js');
 const baseResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

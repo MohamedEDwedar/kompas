@@ -45,6 +45,8 @@ describe('outside demo (Phase 5)', () => {
     mockApp.mockReturnValue({ data: false });
     const { getByText, getByLabelText } = await render(withQueryClient(<BankAdd />));
     expect(getByText('Set up Enable Banking')).toBeTruthy();
+    expect(getByText('Create an application at Enable Banking with this redirect URL and paste its ID and key here.')).toBeTruthy();
+    expect(getByText('https://mohamedrdwedar.github.io/kompas-bank/callback/').props.selectable).toBe(true);
     await fireEvent.changeText(getByLabelText('Application ID'), 'app-1');
     await fireEvent.changeText(getByLabelText('Private key (PEM)'), '-----BEGIN PRIVATE KEY-----');
     await fireEvent.press(getByText('Save'));

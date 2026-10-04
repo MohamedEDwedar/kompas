@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 28 Sep 2026 (release 0.2.0 prepared; Jev everywhere Task 9 done). This file records where every piece of work stands so it can be
+Last updated: 4 Oct 2026 (shops & receipts repair done; Jumbo through jumbo.com in progress). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -26,34 +26,47 @@ usually points there.
 | #32 | Jev follow-up: invoice → fixed cost, payments ↔ orders, the Inbox questions for the ask band, Diagnose labels. |
 | #31 | AI model layer (`src/integrations/model/`: one `generate()`, provider adapters chosen by the preset's `api`, boundary test, byte-identical requests incl. the store insight) and the app version 0.2.0. |
 | #28 | Performance A: keyset pages + virtualised lists (Transactions, Inbox, Todo, Outstanding, log), SQL search, per-write/per-sync refresh (query-key registry `src/hooks/queryKeys.ts`), 15-min foreground sync throttle, indexes (migration 0021), Today 11 statements (was 52) + Outstanding bar fix, shared Insights input, batched rollover, selector re-renders, permanent perf suite (5-year seed, budgets, query-plan and render guards). Transactions first page 1.2 s → 2.5 ms; Inbox 0.3 s → 4 ms. |
+| #33 | Jev everywhere Task 9: the classifier's thresholds calibrated on live TypeSafe Jev answers (`tests/fixtures/jev/`, `docs/classifier.md` "Calibration"; `orderMatch` merges from 0.90). |
+| #34 | Import revisit: code-first ABN AMRO parsing, one key across CAMT and MT940, the bank step with download steps, a summary per account, other banks' CSV, payment method on the detail. |
+| #35 | Performance B: Winkels hooks ~78 → ~25 ms and ~72 → ~14 ms, post-processing 282 → ~83 statements, sheets and the sync graph load on first use, fonts 38 → 16 and zod locales out (JS 4.87 → 4.56 MB), backup scrypt async + 1 MiB GCM chunks (KMP2). |
+| #36 | Shops & receipts repair (below). |
 
-## In progress
-Branch `jev-tuning` (committed, not pushed): Jev everywhere **Task 9 done** (28 Sep 2026) — the classifier's
-thresholds calibrated on live TypeSafe Jev answers (model `jev-1.13.0`, 247 calls). Every area has a labelled set of
-29–42 cases and the recorded answers (`tests/fixtures/jev/`); `orderMatch` now merges from 0.90 (its act band was
-88 % at 0.80), every other area stays at 0.80 (toneGuard at 0.50). Tables: `docs/classifier.md` "Calibration",
-`docs/DECISIONS.md` (28 Sep, "Jev everywhere Task 9"). After a Jev model update, re-run
-`npx tsx tools/jev-eval.ts --record` (key from `KOMPAS_TYPESAFE_KEY`) to recheck.
-
-Branch `perf-b` (stacked on `fix/import-revisit`, PR #34; not pushed yet): **Performance B**, plan
-`docs/superpowers/plans/2026-10-03-performance-b.md`, all five tasks done —
-- Winkels store hooks: `useStores` ~78 ms → ~25 ms, `useStoreDetail` ~72 ms → ~14 ms (raw reads, migration 0023
-  indexes, no transactions scan); the perf suite now asserts the stores budget.
-- Post-processing: 200 new rows 282 → ~83 statements (one identity UPDATE, per-merchant rule writes, batched spellings).
-- First paint: the sync graph and the 31 sheets load on first use; Metro `inlineRequires` on.
-- Bundle: font files 38 → 16 (embedded on Android, none loaded at runtime there), zod locales but English out, JS
-  4.87 → 4.56 MB (`node tools/bundle-check.mjs`).
-- Backup: scrypt async and 1 MiB GCM chunks (format KMP2, KMP1 still restores) — no input freeze.
-Next (owner, 3 Oct): a deep review of shops and receipts — AH / Jumbo connections, Lidl duplicated or missing items
-and prices, store categories, receipt items in the app's language (brand names kept).
+## Shops & receipts repair (merged)
+**Shops & receipts repair** (#36, merged 4 Oct), plan
+`docs/superpowers/plans/2026-10-03-shops-receipts-repair.md`, all 14 tasks plus a four-lens final review —
+- Lidl: one printed line is one item (spans grouped by line; weighed, multi-buy, Lidl Plus and "In prijs verlaagd"
+  discounts, returned deposits as their own line, article numbers dropped from names). Real receipts as fixtures.
+- AH: bonus discounts (till codes matched to their product by shared letters, else a "Bonus" line), bottle deposits,
+  stamps and weights; a products-only fallback if AH refuses a field; sessions kept across app starts (AH, Lidl).
+- AH sign-in returns to the app; Jumbo's firewall refusal says "the shop changed its sign-in", not "wrong password".
+- Stored receipts repaired once (Lidl and AH): re-fetched per store with its own bookmark, at most 40 per sync, an
+  owner-edited receipt kept and flagged, a broken one skipped, an interrupted one redone.
+- Receipts show every line grouped; a product with a bonus keeps its row with the discount under it; items in the
+  app's language with the Dutch print under them; deposit/stamp/bonus lines translated.
+- Shops: all-time total, this period and last visit per row; a shop's page filters by any period incl. months; raw
+  card-terminal names re-keyed (owner's store-pair decisions moved with them).
+- Mail: with no AI model set up, mails wait for the next sync instead of being marked failed.
+- Live check on kompas-p8 with the owner's accounts (3–4 Oct): Lidl 22/22 and AH 31/31 receipts add up; Gmail
+  connected and read 66 mails; Lidl appears once in Shops (€1,501.13, 33 purchases).
+- Gates: 3,391 tests, perf suite serially 78/78, tsc 0, no drift; visual gate no new failure on the shop and receipt
+  screens (the 33 others are main's known baseline).
+Next: Jumbo through jumbo.com (spec `docs/superpowers/specs/2026-10-04-jumbo-web-source-design.md`, plan
+`plans/2026-10-04-jumbo-web-source.md`), in progress on branch `jumbo-web`.
 
 ## Parked
 Nothing. All other built work is in `main`.
 
 ## Remaining Jev everywhere work (not built)
-Nothing: Task 9 is on `jev-tuning` (above).
+Nothing: Task 9 is merged (#33).
 
 ## Not started (decided order)
+0. **After the shops repair (owner, 3 Oct):** (a) the receipt-source adapter conversion — spec and plan written
+   (`docs/superpowers/specs/2026-10-03-receipt-source-adapters-design.md`, `plans/2026-10-03-receipt-source-adapters.md`);
+   (b) **a real bank via Enable Banking, verified live**: the PSD2 client (`src/integrations/bank/enableBanking.ts`) has
+   never run against a bank — its fixtures are hand-written from the docs. Needs the owner's Enable Banking application
+   (application id + private key, `src/integrations/bank/credentials.ts`), then a live session like the stores': connect
+   the owner's bank on the kompas-p8 emulator, record real responses as fixtures (scrubbed), fix what differs from the
+   docs, check consent renewal (~180 days) and that bank rows join their shops.
 1. **Adapter conversions** (from the integrations audit; AGENTS §6): SecretStore → OAuthProvider → BankAggregator
    (Enable Banking) → receipt-source de-hard-coding (lidl/ah/jumbo ids in UI/i18n/schema) → one pay-later provider
    registry (5 disagreeing copies today) → BackupStore → mail polish → camera/image store → platform shims →

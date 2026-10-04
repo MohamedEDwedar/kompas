@@ -169,6 +169,13 @@
       "when": 1791050740001,
       "tag": "0023_famous_the_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1791059135299,
+      "tag": "0024_woozy_night_nurse",
+      "breakpoints": true
     }
   ]
 }

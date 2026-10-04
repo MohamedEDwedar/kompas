@@ -103,3 +103,18 @@ test('the change summary: the store step', async () => {
   expect((await createOrchestrator(withStores({ merged: 0, asked: 0, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(false);
   expect((await createOrchestrator(withStores({ merged: 1, asked: 1, named: 0, labelled: 0, excluded: 0 })).runSync('open')).changes?.stores).toBe(true);
 });
+
+// Shops repair: the one-time repairs run right after the receipts; replaced receipt lines or re-keyed card rows
+// refresh the store screens (and the receipts, or the rows they moved).
+test('the change summary: the repairs step', async () => {
+  const { db } = makeTestDb();
+  const calls: string[] = [];
+  const withRepairs = (r: { receipts: number; rekeyed: number }): SyncDeps => ({ ...deps(db, calls), steps: { ...deps(db, calls).steps, syncReceipts: async () => { calls.push('receipts'); return {}; }, repairs: async () => { calls.push('repairs'); return r; } } });
+  const quiet = (await createOrchestrator(withRepairs({ receipts: 0, rekeyed: 0 })).runSync('open')).changes!;
+  expect(calls.slice(0, 3)).toEqual(['rollover', 'receipts', 'repairs']);
+  expect([quiet.stores, quiet.receipts, quiet.transactions]).toEqual([false, 0, 0]);
+  const fixed = (await createOrchestrator(withRepairs({ receipts: 2, rekeyed: 0 })).runSync('open')).changes!;
+  expect([fixed.stores, fixed.receipts, fixed.transactions]).toEqual([true, 2, 0]);
+  const rekeyed = (await createOrchestrator(withRepairs({ receipts: 0, rekeyed: 5 })).runSync('open')).changes!;
+  expect([rekeyed.stores, rekeyed.receipts, rekeyed.transactions]).toEqual([true, 0, 5]);
+});

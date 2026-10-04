@@ -1,5 +1,5 @@
 import { amsterdamDay } from '@/lib/dates';
-import { StoreAuthError, StoreHttpError } from '../storeAuth';
+import { StoreAuthError, StoreHttpError, StoreLoginError } from '../storeAuth';
 import type { ReceiptSummary } from '../source';
 
 // Phase 9 (phone spec §9.4): Jumbo's app API, mirrored from python-jumbo-api 0.9.0 and jumbo-wrapper 2.1.0 (MIT).
@@ -28,10 +28,19 @@ async function getJson<T>(url: string, init: RequestInit, f: typeof fetch): Prom
 }
 
 export async function jumboLogin(username: string, password: string, f: typeof fetch = fetch): Promise<string> {
-  const r = await f(`${JUMBO_API}/users/login`, { method: 'POST', headers: JUMBO_HEADERS, body: JSON.stringify({ username, password }) });
-  if (!r.ok) throw new StoreHttpError('jumbo', r.status);
+  let r: Response;
+  try {
+    r = await f(`${JUMBO_API}/users/login`, { method: 'POST', headers: JUMBO_HEADERS, body: JSON.stringify({ username, password }) });
+  } catch (e) {
+    throw new StoreLoginError('jumbo', 'network', String(e).slice(0, 80));
+  }
+  // The status and the header names only (never a value): what the next "wrong password" report needs.
+  const headerNames = () => [...r.headers.keys()].join(',');
+  if (r.status === 401) throw new StoreLoginError('jumbo', 'credentials', 'HTTP 401');
+  // 403 is Akamai's firewall refusing the request before any password is checked.
+  if (!r.ok) throw new StoreLoginError('jumbo', 'changed', `HTTP ${r.status} [${headerNames()}]`);
   const token = r.headers.get('x-jumbo-token');
-  if (!token) throw new Error('jumbo: no token in the login reply');
+  if (!token) throw new StoreLoginError('jumbo', 'changed', `no x-jumbo-token [${headerNames()}]`);
   return token;
 }
 

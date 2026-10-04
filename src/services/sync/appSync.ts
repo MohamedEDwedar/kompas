@@ -11,6 +11,7 @@ import { onTaskSaved } from '@/services/alerts/tasks';
 import { useSession } from '@/state/session';
 import { log } from '@/lib/log';
 import { syncReceipts } from './syncReceipts';
+import { runRepairs } from './steps/repairs';
 import { postProcessNew } from './postProcess';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
@@ -49,6 +50,8 @@ const make = () => createOrchestrator({
     rolloverCyclesIfNeeded,
     // Phase 7: Lidl Plus and Albert Heijn receipts (every 6 h per store).
     syncReceipts: (db, now, force) => syncReceipts(db, { force, now }),
+    // Shops repair: stored card rows re-keyed and stored Lidl receipts fetched again, once each.
+    repairs: (db, now) => runRepairs(db, now),
     // Phase 6c: the mailboxes (every 2 h), then announced purchases meet the bank rows already there. Mail triage:
     // each task the step creates, moves or cancels re-evaluates its alerts (task_urgent, appointment_soon).
     syncMail: (db, now, force) => runMailStep(db, now, { force, onTask: onTaskSaved }),

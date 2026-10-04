@@ -6,7 +6,9 @@ import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
-import { formatDay } from '@/lib/dates';
+import { formatDay, monthName } from '@/lib/dates';
+import { currentDigits } from '@/lib/money';
+import { toDigits } from '@/lib/format';
 import { periodRange, type TxPeriod } from '@/engine/cycle';
 import { t } from '@/i18n';
 
@@ -20,11 +22,17 @@ const PERIODS: { key: TxPeriod; id: string; dated?: boolean }[] = [
   { key: 'all', id: 'everything' },
 ];
 /** The Period chip's choices; this and last period name their days ("24 Aug – 23 Sep"). */
-export function periodOptions(payday: number | null, now: Date, lang: Lang): TxFilterOption[] {
-  return PERIODS.map((p) => {
+export function periodOptions(payday: number | null, now: Date, lang: Lang, o: { months?: number } = {}): TxFilterOption[] {
+  const base = PERIODS.map((p) => {
     const r = p.dated ? periodRange(p.key, payday, now) : null;
     return { key: p.key, label: t(p.id, lang), sub: r ? `${formatDay(r.from, lang)} – ${formatDay(r.to, lang)}` : undefined };
   });
+  // Then the last `months` calendar months by name ("September 2026"), this one first.
+  const named = Array.from({ length: o.months ?? 0 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return { key: `month:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${monthName(d.getMonth() + 1, lang)} ${toDigits(String(d.getFullYear()), currentDigits(lang))}` };
+  });
+  return [...base, ...named];
 }
 
 // prototype/parts/5b-extra-sheets.html Sheet/TxFilter: one pick list per Transactions filter chip; a pick closes the

@@ -413,11 +413,15 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .row .chev{color:var(--color-ink-3)}
 .row.two{min-height:var(--size-row-2)}
 .row.refunded .name,.row.refunded .t-amount{text-decoration:line-through}
-/* StoreRow: this period's amount at the end, the sources the store has (bank, app, photo, e-mail, pay later) under it. */
-.row .store-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
-.src-icons{display:inline-flex;gap:4px;color:var(--color-ink-3)}
+/* StoreRow: three lines in one column: the name with the all-time total at the end, the meta, this period with the sources the store has at the end. */
+.row .store-amount{flex:none}
+.row[data-component="StoreRow"] .main .l1{justify-content:space-between}
+.row[data-component="StoreRow"] .main .l1 .name{min-width:0}
+.src-icons{display:inline-flex;gap:4px;color:var(--color-ink-3);flex:none}
 .src-icons .i{width:14px;height:14px}
 /* A store row keeps one fixed height (a virtualised list): its meta stays on one line. */
+.row[data-component="StoreRow"] .main .l3{display:flex;align-items:center;gap:8px}
+.row[data-component="StoreRow"] .main .l3 .store-period{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row[data-component="StoreRow"] .main .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* StoreFigure: the current month in the store's category colour. StorePurchaseRow: a refund comes back in `fine`, as incoming amounts. */
 .bars12.store i.cur{background:var(--c)}

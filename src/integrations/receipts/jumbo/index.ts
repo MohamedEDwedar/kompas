@@ -26,7 +26,7 @@ export function createJumboSource(deps: JumboDeps = defaults()): ReceiptSource {
     logout: () => keeper.forget(),
     health: (db) => keeper.health(db),
     listReceipts: (since) => keeper.withAccess((tok) => listOrders(tok, since, deps.fetch)),
-    getReceipt: async (id) => normaliseJumbo(await keeper.withAccess((tok) => getOrder(tok, id, deps.fetch))),
+    getReceipt: async (id) => { const order = await keeper.withAccess((tok) => getOrder(tok, id, deps.fetch)); return { ...normaliseJumbo(order), raw: JSON.stringify(order) }; },
   };
 }
 

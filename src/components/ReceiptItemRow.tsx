@@ -8,8 +8,10 @@ import { useTheme, categoryColor } from '@/lib/theme';
 // KINDKEY from prototype/parts/7-js.html: maps a receipt item's kind label to its category colour.
 const KIND_KEY: Record<string, string> = { staple: 'boodschappen', vers: 'vers', snack: 'uiteten', drank: 'vervoer', 'kant-en-klaar': 'kleding', huishouden: 'huishouden', verzorging: 'sparen', 'non-food': 'overig' };
 
-export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount, discountLabel, muted, onPress }: {
+export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, discount, discountLabel, muted, onPress }: {
   name: string;
+  // The printed receipt line, small under a translated name.
+  sub?: string;
   qty?: string;
   kind?: string | null;
   kindKey?: string | null;
@@ -27,12 +29,13 @@ export function ReceiptItemRow({ name, qty, kind, kindKey, priceCents, discount,
   const catKey = kindKey ?? (kind ? (KIND_KEY[kind] ?? 'overig') : undefined);
   const fg = discount ? categoryColor('inkomen') : muted ? color['ink-3'] : color.ink;
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
+    <View testID="receipt-item" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <Txt color={fg} numberOfLines={1}>{name}</Txt>
           {discountLabel && <Txt style="meta" color={color['ink-2']}>{discountLabel}</Txt>}
         </View>
+        {sub && <Txt style="meta" color={color['ink-2']} numberOfLines={1}>{sub}</Txt>}
         {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
       </View>
       {kind && <Chip label={kind} variant="category" categoryKey={catKey} sm />}

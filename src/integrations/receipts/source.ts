@@ -8,6 +8,8 @@ export type SourceAuth = 'webview_oauth' | 'credentials' | 'token_paste' | 'emai
 export interface SourceHealth { loggedIn: boolean; lastSyncAt: string | null; lastError: string | null; consecutiveFailures: number }
 export interface ReceiptSummary { externalId: string; purchasedAt: string; totalCents: number; store?: string | null }
 export type NormalisedReceipt = ParsedReceipt;
+/** A store receipt as its source hands it over: the §9.1 shape plus the store's raw response (kept in raw_source). */
+export type SourcedReceipt = NormalisedReceipt & { raw?: string };
 /** Opens the login page and resolves with the intercepted redirect URL. */
 export interface LoginContext {
   openWebView(opts: { startUrl: string; redirectPrefix: string; title: string }): Promise<string>;
@@ -24,7 +26,7 @@ export interface ReceiptSource {
   logout(): Promise<void>;
   health(db: Db): Promise<SourceHealth>;
   listReceipts(since: Date): Promise<ReceiptSummary[]>;
-  getReceipt(externalId: string): Promise<NormalisedReceipt>;
+  getReceipt(externalId: string): Promise<SourcedReceipt>;
 }
 
 /** The store refused the saved login (a second 401): the owner has to log in again. */

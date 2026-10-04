@@ -36,7 +36,7 @@ function receipt(overrides: Overrides = {}): ReceiptDetail {
     { name: 'Brood volkoren', qty: 1, kind: 'staple', priceCents: 219, discount: false },
     { name: 'Kaas jong belegen', qty: 1, kind: 'staple', priceCents: 527, discount: false },
   ];
-  const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, ...it }));
+  const full = (xs: LooseItem[]) => xs.map((it, n) => ({ id: n + 1, discountCents: 0, needsReview: false, productId: null, subcategoryId: null, canonicalName: null, nameEn: null, nameAr: null, ...it }));
   return { id: 1, merchant: 'Lidl', store: 'Veghel', purchasedAt: '2026-09-12T17:41:00.000Z', totalCents: 3418, transactionId: 101, status: 'parsed' as const, imagePath: null, ...overrides, items: full(overrides.items ?? items) };
 }
 

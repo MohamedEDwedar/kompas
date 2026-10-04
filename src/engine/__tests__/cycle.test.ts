@@ -73,3 +73,16 @@ test('periodRange: this and last period follow the payday, the rest the calendar
   expect(periodRange('year', 24, now)).toEqual({ from: '2026-01-01', to: '2026-09-13' });
   expect(periodRange('all', 24, now)).toBeNull();
 });
+
+test('periodRange: this and last follow the salary dates; three months clamps the day; now is the Amsterdam day', () => {
+  const now = new Date('2026-09-13T12:00:00+02:00');
+  expect(periodRange('this', 24, now, ['2026-08-22'])).toEqual({ from: '2026-08-22', to: '2026-09-23' });
+  expect(periodRange('last', 24, now, ['2026-08-22'])).toEqual({ from: '2026-07-24', to: '2026-08-21' });
+  expect(periodRange('months3', 24, new Date('2026-05-31T12:00:00+02:00'))).toEqual({ from: '2026-02-28', to: '2026-05-31' });
+  // 00:30 on 1 June in Amsterdam is still 31 May in UTC.
+  expect(periodRange('months3', 24, new Date('2026-05-31T22:30:00Z'))).toEqual({ from: '2026-03-01', to: '2026-06-01' });
+});
+
+test('a named month is its calendar days', () => {
+  expect(periodRange('month:2026-06', 24, new Date('2026-10-03T12:00:00'))).toEqual({ from: '2026-06-01', to: '2026-06-30' });
+});

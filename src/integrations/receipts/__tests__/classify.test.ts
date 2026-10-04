@@ -2,10 +2,12 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { findAlias, listProducts, subcategoryByName, upsertAlias, upsertProduct } from '@/data/repos/products';
+import { insertReceipt, getReceipt } from '@/data/repos/receipts';
 import { receiptItems, receipts, corrections } from '@/data/schema';
 import { setTaskConfig } from '@/integrations/model';
 import { nameNorm } from '@/normalise/item';
 import answer from '../../../../tests/fixtures/llm/items.json';
+import { normaliseLidl } from '../lidl/normalise';
 import { classifyItems, classifyPending, correctItem } from '../classify';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') })); // no TypeSafe key: the model classifies (Task 4b)
 
@@ -106,4 +108,37 @@ test('the normalised quantity counts the line: pack size × qty', async () => {
   ], { fetchImpl: reply([{ name_norm: 'halfvolle melk', product_canonical: 'halfvolle melk', subcategory: 'Zuivel & eieren', unit: 'l', quantity: 1.5, confidence: 0.95 }]) });
   const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
   expect(rows.map((i) => [i.quantityNorm, i.unitNorm])).toEqual([[2, 'kg'], [4.5, 'l']]);
+});
+
+// Shops repair Task 12: prices — the line total is what the item cost; a weighed line keeps its price per kg.
+test('a weighed line (the real 8683 Bananen) keeps qty in kg and its price per kg; the line total is qty x unit price within a cent', async () => {
+  const { db } = await setup(['x']);
+  const r = normaliseLidl({ id: 'real-8683', date: '2026-09-06', totalAmount: 86.83, htmlPrintedReceipt: require('fs').readFileSync(require('path').join(__dirname, '../../../../tests/fixtures/lidl/lidl-8683.html'), 'utf8') });
+  const { id } = await insertReceipt(db, { source: 'lidl', merchant: 'Lidl', store: null, purchasedAt: '2026-09-06', totalCents: r.total_cents, imagePath: null, rawJson: null, status: 'parsed' },
+    r.items.map((i) => ({ name: i.name, qty: i.qty, unitPriceCents: i.unit_price_cents, lineTotalCents: i.line_total_cents, discountCents: i.discount_cents })));
+  const item = (await getReceipt(db, id))!.items.find((i) => i.name === 'Bananen')!;
+  expect([item.qty, item.priceCents]).toEqual([1.542, 214]);
+  const [row] = await db.select({ unit: receiptItems.unitPriceCents }).from(receiptItems).where(eq(receiptItems.id, item.id));
+  expect(row.unit).toBe(139);
+  expect(Math.abs(Math.round(item.qty * row.unit!) - item.priceCents)).toBeLessThanOrEqual(1);
+});
+
+// Shops repair Task 12: the batched alias-hit write sets every field writeItem set, per row.
+test('alias hits are written in one batch with every field', async () => {
+  const { db, ids, fruit } = await setup(['Bananen 1kg', 'Halfvolle melk']);
+  const zuivel = (await subcategoryByName(db, 'boodschappen', 'Zuivel & eieren'))!;
+  const melk = await upsertProduct(db, 'halfvolle melk', zuivel, 'l');
+  await upsertAlias(db, nameNorm('Halfvolle melk'), melk, 'AH', 'llm');
+  const banaan = (await findAlias(db, 'bananen'))!.productId;
+  await db.update(receiptItems).set({ qty: 2, needsReview: 1 }).where(eq(receiptItems.id, ids[0]));
+  const r = await classifyItems(db, [
+    { receiptItemId: ids[0], name: 'Bananen 1kg', store: 'Lidl', priceCents: 358 },
+    { receiptItemId: ids[1], name: 'Halfvolle melk', store: 'AH', priceCents: 100 },
+  ]);
+  expect(r.classified).toBe(2);
+  const rows = await db.select().from(receiptItems).orderBy(receiptItems.id);
+  expect(rows.map((i) => [i.productId, i.canonicalName, i.subcategoryId, i.itemKind, i.kindSource, i.quantityNorm, i.unitNorm, i.needsReview])).toEqual([
+    [banaan, 'banaan', fruit, 'fresh', 'alias', 2, 'kg', 0],
+    [melk, 'halfvolle melk', zuivel, 'staple', 'alias', null, null, 0],
+  ]);
 });

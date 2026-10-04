@@ -25,6 +25,7 @@ import m0020 from './0020_minor_mesmero.sql';
 import m0021 from './0021_dark_gravity.sql';
 import m0022 from './0022_statement_keys.sql';
 import m0023 from './0023_famous_the_leader.sql';
+import m0024 from './0024_woozy_night_nurse.sql';
 
   export default {
     journal,
@@ -52,7 +53,8 @@ m0019,
 m0020,
 m0021,
 m0022,
-m0023
+m0023,
+m0024
     }
   }
   

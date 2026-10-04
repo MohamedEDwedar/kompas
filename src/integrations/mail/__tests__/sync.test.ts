@@ -85,6 +85,39 @@ test('an invoice from a fixed cost updates it; one failing mail is marked and th
   expect((await db.select().from(commitments))[0].amountCents).toBe(1399);
 });
 
+describe('no AI model set', () => {
+  test('mails wait: nothing is fetched or marked processed, last_sync stays, and a later sync with a model reads them', async () => {
+    const { db, account } = await setup();
+    await setSetting(db, 'ai.default', null);
+    const bol = fx('bol-order').message;
+    const netflix = fx('netflix-invoice-price-change').message;
+    const { provider, read } = fakeProvider([bol, netflix]);
+    await syncMail(db, account, NOW, { provider, tokenFor });
+    expect(read).toEqual([]);
+    expect((await db.select().from(mailMessages)).filter((m) => m.processedAt !== null)).toEqual([]);
+    expect((await listMailAccounts(db))[0].lastSync).toBeNull();
+    await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+    const r = await syncMail(db, (await listMailAccounts(db))[0], NOW, { provider, tokenFor, fetchImpl: llmFetch(bolIdeal(), llm('netflix-invoice-price-change')) });
+    expect(r.stored).toBe(1);
+    expect((await db.select().from(mailMessages)).every((m) => m.processedAt !== null)).toBe(true);
+  });
+
+  test('a key that goes missing mid-run stops the mailbox after one message: not marked, last_sync kept', async () => {
+    const { db, account } = await setup();
+    await setTaskConfig(db, 'default', { providerId: 'typesafe', baseUrl: 'https://x/v1', model: 'm' });
+    mockKeys.typesafe = null;
+    try {
+      const { provider, read } = fakeProvider([fx('bol-order').message, fx('netflix-invoice-price-change').message]);
+      await syncMail(db, account, NOW, { provider, tokenFor });
+      expect(read).toHaveLength(1);
+      expect((await db.select().from(mailMessages)).filter((m) => m.processedAt !== null)).toEqual([]);
+      expect((await listMailAccounts(db))[0].lastSync).toBeNull();
+    } finally {
+      mockKeys.typesafe = 'ts-test-key-1234';
+    }
+  });
+});
+
 test('an expired token marks the mailbox expired and raises mail_account_expired; the step goes on', async () => {
   const { db, account } = await setup();
   const { provider } = fakeProvider([]);
@@ -233,6 +266,18 @@ const fresh = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await list
 const rows = async (db: Awaited<ReturnType<typeof setup>>['db']) => (await db.select().from(mailMessages)).map((m) => ({ id: m.messageId, triaged: m.triagedAt !== null, tries: m.triageTries }));
 
 describe('mail triage', () => {
+  test('no extraction model, triage on: the triaged mail still gets its task, its payment part stays unprocessed and last_sync is kept', async () => {
+    const { db, account } = await setupTriage();
+    await setSetting(db, 'ai.default', null);
+    const m = fx('bol-order').message;
+    const { provider } = mailbox([m]);
+    const j = jev({ [m.subject]: { appointment: ['new', 0.9], action: 0.3, urgency: 1 } });
+    expect((await syncMail(db, account, NOW, { provider, tokenFor, triageFetch: j.f })).tasks).toBe(1);
+    expect(await db.select().from(tasks)).toHaveLength(1);
+    expect((await db.select().from(mailMessages)).filter((r) => r.processedAt !== null)).toEqual([]);
+    expect((await listMailAccounts(db))[0].lastSync).toBeNull();
+  });
+
   test('switch off: the same listing as before (no allMail) and no Jev call, even with a key', async () => {
     const { db, account } = await setup();
     const { provider, queries } = mailbox([fx('bol-order').message, mail('appt', 'afspraken@tandarts-zuid.nl', 'Uw afspraak')]);

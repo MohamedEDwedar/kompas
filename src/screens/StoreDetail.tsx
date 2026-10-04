@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -12,6 +12,10 @@ import { CardBackdrop, CARD_PAD } from '@/components/CardBackdrop';
 import { StoreFigure } from '@/components/StoreFigure';
 import { StoreSuggestion } from '@/components/StoreSuggestion';
 import { StorePurchaseRow, PURCHASE_ROW_HEIGHT } from '@/components/StorePurchaseRow';
+import { Chip } from '@/components/Chip';
+import { periodOptions } from '@/components/sheets/TxFilter';
+import { useClock } from '@/lib/clock';
+import type { TxPeriod } from '@/engine/cycle';
 import { Txt } from '@/components/primitives/Txt';
 import { RowChevron } from '@/components/Icon';
 import { LtrText } from '@/components/primitives/LtrText';
@@ -33,13 +37,16 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
-  const view = useStoreDetail(storeKey);
+  const [period, setPeriod] = useState<TxPeriod>('all');
+  const view = useStoreDetail(storeKey, period);
+  const now = useClock();
+  const openSheet = useOverlay((s) => s.openSheet);
   const insight = useStoreInsight(storeKey, view);
   const answer = useAnswerSuggestion(view?.key ?? storeKey);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [shown, setShown] = useState<Record<string, number>>({});
   const [namesOpen, setNamesOpen] = useState(false);
-  const open = useCallback((href: string) => router.push(href), [router]);
+  const open = useCallback((href: Href) => router.push(href), [router]);
   const back = useMemo(() => ({ label: t('shops', lang), onPress: () => (router.canGoBack?.() ? router.back() : router.push('/stores')) }), [lang, router]);
 
   const sections = useMemo(() => monthSections(view?.months ?? [], shown), [view, shown]);
@@ -68,13 +75,19 @@ export function StoreDetail({ storeKey }: { storeKey: string }) {
     answer.mutate({ otherKey, same });
   };
 
+  // The chip and the figure's kicker follow the pick at once, not the query that is still loading.
+  const periodLabel = periodOptions(view.payday, now, lang, { months: 24 }).find((o) => o.key === period)?.label ?? t('everything', lang);
   const header = (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
         <Avatar tile initials={view.badge} categoryKey={view.categoryKey} neutral={color['ink-3']} />
         <Txt testID="store-title" style="title" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{view.name}</Txt>
       </View>
-      <View testID="store-section-figure"><StoreFigure amount={view.cycleAmount} meta={view.yearMeta} bars={view.bars} categoryKey={view.categoryKey} /></View>
+      <View testID="store-section-figure"><StoreFigure kicker={period !== 'all' ? periodLabel : undefined} amount={period !== 'all' ? view.periodAmount : view.cycleAmount} meta={view.yearMeta} bars={view.bars} categoryKey={view.categoryKey} /></View>
+      <View style={{ flexDirection: 'row', marginTop: 12 }}>
+        <Chip variant="filter" iconEnd="chev-d" pressed={period !== 'all'} label={periodLabel}
+          onPress={() => openSheet('tx-filter', { title: t('period', lang), options: periodOptions(view.payday, now, lang, { months: 24 }), selected: period, onPick: (k: string) => setPeriod(k as TxPeriod) })} />
+      </View>
       {insight ? <View testID="store-section-insight"><Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{insight}</Txt></View> : null}
       {suggestions.length > 0 && (
         <View testID="store-section-suggestion">

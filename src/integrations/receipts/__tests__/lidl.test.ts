@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSourceRow } from '@/data/repos/receiptSources';
 import { lidlConfig, listTickets, parseEuro } from '../lidl/client';
-import { normaliseLidl } from '../lidl/normalise';
+import { articleName, normaliseLidl } from '../lidl/normalise';
 import { createLidlSource } from '../lidl';
 import { NotLoggedIn } from '../source';
 jest.mock('expo-crypto', () => ({
@@ -106,4 +106,50 @@ test('logout forgets the token', async () => {
   await src.logout();
   expect(secrets.m.has('lidl.refreshToken')).toBe(false);
   expect((await src.health(db)).loggedIn).toBe(false);
+});
+
+// Shops repair Task 5: real till prints (Lidl Veghel, owner's account, card/terminal data removed). Each printed
+// line is one id split over several spans; it must give one item, not one per span.
+const real = (n: string, totalAmount: number, date: string) => normaliseLidl({
+  id: `real-${n}`, date, totalAmount, htmlPrintedReceipt: require('fs').readFileSync(require('path').join(__dirname, `../../../../tests/fixtures/lidl/lidl-${n}.html`), 'utf8'),
+});
+const brief = (r: ReturnType<typeof normaliseLidl>) => r.items.map((i) => ({ name: i.name, qty: i.qty, unit: i.unit, unit_price_cents: i.unit_price_cents, line_total_cents: i.line_total_cents, discount_cents: i.discount_cents }));
+
+test.each([['4993', 49.93, '2026-10-03'], ['8683', 86.83, '2026-09-06'], ['9653', 96.53, '2026-08-22'], ['5095', 50.95, '2026-10-03']] as const)(
+  'real receipt %s: its lines minus discounts equal its total, no item without a name', (n, total, date) => {
+    const r = real(n, total, date);
+    expect(r.items.reduce((s, i) => s + i.line_total_cents - i.discount_cents, 0)).toBe(r.total_cents);
+    expect(r.items.every((i) => i.name.trim() !== '')).toBe(true);
+  });
+
+test('real receipt 4993: seven printed lines, seven items', () => {
+  const r = real('4993', 49.93, '2026-10-03');
+  expect(r.items.map((i) => [i.name, i.line_total_cents])).toEqual([
+    ['Kinder jurk', 699], ['Kinder jurk', 699], ['Kinder joggingbroek', 499], ['Kinder pyjama', 699],
+    ['Kinder pyjama', 699], ['Kinder denimjogger', 499], ['Heren jeans', 1199],
+  ]);
+});
+
+test('real receipt 8683: discounts, multi-buy, weighed and repeated lines', () => {
+  const items = brief(real('8683', 86.83, '2026-09-06'));
+  const by = (name: string) => items.filter((i) => i.name === name);
+  expect(by('Vijgen vers')[0]).toMatchObject({ line_total_cents: 399, discount_cents: 100 });
+  expect(by('Verse 35% slagroom')[0]).toMatchObject({ line_total_cents: 175, discount_cents: 6 });
+  expect(by('Cactusvijgen')).toEqual([{ name: 'Cactusvijgen', qty: 2, unit: null, unit_price_cents: 179, line_total_cents: 358, discount_cents: 0 }]);
+  expect(by('Bananen')).toEqual([{ name: 'Bananen', qty: 1.542, unit: 'kg', unit_price_cents: 139, line_total_cents: 214, discount_cents: 0 }]);
+  expect(by('Heren cargobroek').map((i) => i.line_total_cents)).toEqual([999, 999]);
+  expect(by('Heren bomberjack')[0]).toMatchObject({ line_total_cents: 1499, discount_cents: 200 });
+});
+
+test('real receipt 5095: a returned deposit is its own negative item, not a discount', () => {
+  const items = brief(real('5095', 50.95, '2026-10-03'));
+  const i = items.findIndex((x) => x.name === 'Emballage');
+  expect(items[i]).toEqual({ name: 'Emballage', qty: 1, unit: null, unit_price_cents: null, line_total_cents: -70, discount_cents: 0 });
+  expect(items[i - 1].discount_cents).toBe(0);
+});
+
+test('articleName strips a trailing article number but never a pack size', () => {
+  expect(articleName('Kinder jurk-0521900')).toBe('Kinder jurk');
+  expect(articleName('Halfvolle melk 1,5L')).toBe('Halfvolle melk 1,5L');
+  expect(articleName('Eieren 10 st')).toBe('Eieren 10 st');
 });

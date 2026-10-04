@@ -13,7 +13,9 @@ import { b64url, mintJwt } from './jwt';
 
 // Connecting a bank (phone spec §8.2): the consent opens in the browser, the bank sends the owner back to
 // kompas://bank/callback?code=…&state=…, and the code becomes an aggregator session with its accounts.
-export const REDIRECT_URL = 'kompas://bank/callback';
+// Enable Banking accepts only https redirects: REDIRECT_URL is a static page (repo MohamedRDwedar/kompas-bank) that
+// forwards its query unchanged to kompas://bank/callback. The code is useless without the app's signed requests.
+export const REDIRECT_URL = 'https://mohamedrdwedar.github.io/kompas-bank/callback/';
 const CONSENT_DAYS = 180;
 const PENDING = 'eb.pendingConnect';
 interface Pending { state: string; aspsp: { name: string; country: string }; startedAt: string; connectionId: number | null }
@@ -73,8 +75,8 @@ export function kindOf(cashAccountType: string | null): AccountKind {
 export async function completeConnect(db: Db, client: EbClient, callbackUrl: string, now: Date): Promise<{ connectionId: number; accounts: number; aspspName: string }> {
   const { code, state, error } = parseCallback(callbackUrl);
   const all = await readPending(db);
-  const pending = state ? all[state] : undefined;
-  if (!pending || !state) throw new Error('state mismatch');
+  const pending = state && Object.hasOwn(all, state) ? all[state] : undefined; // never a prototype key such as `constructor`
+  if (!pending?.aspsp || !state) throw new Error('state mismatch');
   const { [state]: _done, ...rest } = all;
   if (!code) {
     await writePending(db, rest);

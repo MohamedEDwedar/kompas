@@ -1,4 +1,4 @@
-import { addDays, toIso } from '@/lib/dateMath';
+import { addDays, amsterdamDay, toIso } from '@/lib/dateMath';
 
 // A budget cycle runs from one payday to the day before the next (phone spec §11.1). `source` says whether
 // it follows the payday or, without one, the calendar month.
@@ -49,15 +49,19 @@ export function cycleFor(payday: number | null, now: Date, salaryDates?: string[
 }
 
 // Transactions' Period chip: the days each choice covers (inclusive ISO); 'all' has none.
-export type TxPeriod = 'this' | 'last' | 'months3' | 'year' | 'all';
-export function periodRange(p: TxPeriod, payday: number | null, now: Date): { from: string; to: string } | null {
-  const today = toIso(now);
+export type TxPeriod = 'this' | 'last' | 'months3' | 'year' | 'all' | `month:${string}`;
+// `salaryDates`: as for cycleFor, so 'this' and 'last' cover the same days as the shops' cycle (storeWindow). `now` is read as
+// the Amsterdam day.
+export function periodRange(p: TxPeriod, payday: number | null, now: Date, salaryDates?: string[]): { from: string; to: string } | null {
+  const today = amsterdamDay(now);
+  if (p.startsWith('month:')) { const [y, m] = p.slice(6).split('-').map(Number); return { from: toIso(new Date(y, m - 1, 1)), to: toIso(new Date(y, m, 0)) }; }
   if (p === 'all') return null;
-  if (p === 'year') return { from: `${now.getFullYear()}-01-01`, to: today };
-  if (p === 'months3') return { from: toIso(new Date(now.getFullYear(), now.getMonth() - 3, now.getDate())), to: today };
-  const c = cycleFor(payday, now);
+  const [y, m, d] = today.split('-').map(Number);
+  if (p === 'year') return { from: `${y}-01-01`, to: today };
+  if (p === 'months3') return { from: toIso(clampedDate(y, m - 1 - 3, d)), to: today };
+  const c = cycleFor(payday, new Date(y, m - 1, d, 12), salaryDates);
   if (p === 'this') return { from: c.start, to: c.end };
-  const prev = cycleContaining(payday, addDays(c.start, -1));
+  const prev = cycleContaining(payday, addDays(c.start, -1), salaryDates);
   return { from: prev.start, to: prev.end };
 }
 

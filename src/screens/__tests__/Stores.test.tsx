@@ -35,14 +35,14 @@ async function renderStores() {
 type R = Awaited<ReturnType<typeof renderStores>>;
 const text = (children: unknown) => ([] as unknown[]).concat(children).join('');
 const names = (r: R) => r.getAllByTestId('store-name').map((n) => text(n.props.children));
-const DEMO_SPEND = ['Albert Heijn', 'Lidl', 'bol.com', 'Jumbo', 'Thuisbezorgd', 'Kruidvat', 'Netflix', 'Bakkerij Van Dijk'];
+const DEMO_SPEND = ['Albert Heijn', 'Lidl', 'Thuisbezorgd', 'Jumbo', 'bol.com', 'Netflix', 'Kruidvat', 'Bakkerij Van Dijk'];
 
-test('the demo lists its eight stores by this period\'s spend, with the meta, the amount and the sources', async () => {
+test('the demo lists its eight stores by the all-time total, with the meta, the amount and the sources', async () => {
   const r = await renderStores();
   expect(r.getByTestId('screen-stores')).toBeTruthy();
   expect(names(r)).toEqual(DEMO_SPEND);
   expect(r.getByText('48 purchases · last 12 Sep')).toBeTruthy();
-  expect(r.getByText('€168.20')).toBeTruthy();
+  expect(r.getByText('€1,809.20')).toBeTruthy();
   expect(r.getByPlaceholderText('Search a shop')).toBeTruthy();
   const ah = r.getAllByTestId('store-row')[0];
   expect(within(ah).queryAllByTestId('icon-bank').length).toBe(1);
@@ -108,7 +108,8 @@ test('real data: the stores from the database, in Dutch', async () => {
   const r = await renderStores();
   expect(names(r)).toEqual(['Albert Heijn']);
   expect(r.getByText('2 aankopen · laatst 12 sep')).toBeTruthy();
-  expect(r.getByText('€ 67,42')).toBeTruthy();
+  expect(r.getByText('€ 97,42')).toBeTruthy();
+  expect(r.getByText('€ 67,42 deze periode')).toBeTruthy();
   expect(r.getByText('Winkels')).toBeTruthy();
 });
 
@@ -145,4 +146,7 @@ test('the meta sentence: the English plural and the Dutch and Arabic rules for a
   expect(storeMeta(7, '24 Dec', 'ar')).toBe('٧ مشتريات · آخرها ٢٤ ديسمبر');
   expect(storeMeta(300, '24 Dec', 'nl')).toBe('300 aankopen · laatst 24 dec');
   expect(storeMeta(300, '24 Dec', 'ar')).toBe('٣٠٠ شراءً · آخرها ٢٤ ديسمبر');
+  const { thisPeriod } = jest.requireActual('@/i18n/compose') as typeof import('@/i18n/compose');
+  const amount = '⁦؜٥٫٠٠ يورو⁩';
+  expect(thisPeriod(amount, 'ar')).toBe(`${amount} هذه الفترة`);
 });

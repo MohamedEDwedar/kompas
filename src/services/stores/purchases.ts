@@ -22,6 +22,8 @@ export interface StorePurchase {
   status: 'charged' | 'pending' | 'refunded';
   /** What a tap opens; `liability` → the liability's screen (/plan/outstanding). */
   open: { kind: 'transaction' | 'receipt' | 'purchase' | 'liability'; id: number };
+  /** The receipts and orders whose lines belong to this entry (Often bought, for a period). */
+  docs?: { receipts: number[]; purchases: number[] };
 }
 
 const SOURCE_ORDER: PurchaseSource[] = ['bank', 'app', 'photo', 'mail', 'bnpl'];
@@ -99,22 +101,23 @@ const UNLINKED = sql`(receipt_id IS NULL AND id NOT IN ${LINKED_IDS})`;
  * Per key, the bank rows no document points at: those are one purchase each, so the list sums them in SQL. `name`
  * `categoryId` and `lastCents` are the latest row's (SQLite takes bare columns from the row of the one max() aggregate).
  */
-export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
+export interface KeyTotals { key: string; cycleCents: number; yearCents: number; yearCount: number; allCents: number; allCount: number; lastDate: string; lastCents: number; spends: number; bank: number; card: number; name: string | null; categoryId: number | null }
 export async function unlinkedTotals(db: Db, o: { cycle: { start: string; end: string }; year: { from: string; to: string } }): Promise<KeyTotals[]> {
   const inCycle = sql`booking_date >= ${o.cycle.start} AND booking_date <= ${o.cycle.end}`;
   const inYear = sql`booking_date >= ${o.year.from} AND booking_date <= ${o.year.to}`;
-  type Row = [string, number, number, number, number, number, number, string, string | null, number | null, number];
+  type Row = [string, number, number, number, number, number, number, number, string, string | null, number | null, number];
   const rows = (await db.values<Row>(sql`select merchant_key,
       coalesce(sum(CASE WHEN ${inCycle} THEN -amount_cents ELSE 0 END), 0),
       coalesce(sum(CASE WHEN ${inYear} THEN -amount_cents ELSE 0 END), 0),
       coalesce(sum(CASE WHEN ${inYear} AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
       coalesce(sum(CASE WHEN amount_cents < 0 THEN 1 ELSE 0 END), 0),
+      coalesce(sum(-amount_cents), 0),
       coalesce(sum(CASE WHEN source <> 'manual' THEN 1 ELSE 0 END), 0),
       coalesce(sum(CASE WHEN source <> 'manual' AND merchant_key LIKE 'name:%' AND amount_cents < 0 THEN 1 ELSE 0 END), 0),
       max(booking_date), display_name, category_id, amount_cents
     from transactions where ${UNLINKED} group by merchant_key`)) as unknown as Row[];
-  return rows.map(([key, cycleCents, yearCents, yearCount, spends, bank, card, lastDate, name, categoryId, lastAmount]) => ({
-    key, cycleCents: Number(cycleCents), yearCents: Number(yearCents), yearCount: Number(yearCount), spends: Number(spends), bank: Number(bank), card: Number(card), lastDate, name, categoryId, lastCents: -lastAmount,
+  return rows.map(([key, cycleCents, yearCents, yearCount, spends, allCents, bank, card, lastDate, name, categoryId, lastAmount]) => ({
+    key, cycleCents: Number(cycleCents), yearCents: Number(yearCents), yearCount: Number(yearCount), allCents: Number(allCents), allCount: Number(spends), spends: Number(spends), bank: Number(bank), card: Number(card), lastDate, name, categoryId, lastCents: -lastAmount,
   }));
 }
 
@@ -124,7 +127,7 @@ const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false
  * The ledger of one store (`only`: its store key, as resolved) or of every store. One pass over the bank rows and the
  * documents; entries newest first.
  */
-export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: boolean } = {}): Promise<Map<string, StoreLedger>> {
+export async function buildLedgers(db: Db, only?: string): Promise<Map<string, StoreLedger>> {
   const { resolve, members } = await aliasMap(db);
   const { rcs, pus, lps } = await loadDocs(db);
   // One normalisation per distinct merchant name (1 505 receipts carry a few dozen names; normaliseName costs ~8 µs).
@@ -137,7 +140,7 @@ export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: b
   // The bank and manual rows: every one, only those a document points at (the list sums the rest in SQL,
   // unlinkedTotals), or the store's own keys plus the rows its documents point at.
   let txs: Tx[];
-  if (only == null) txs = opts.linkedOnly ? await linkedRows(db) : await txRows(db, sql`1 = 1 /* stores: every row */`);
+  if (only == null) txs = await linkedRows(db);
   else {
     txs = await txRows(db, sql`merchant_key IN ${inList(members(only))}`);
     const have = new Set(txs.map((t) => t.id));
@@ -193,6 +196,7 @@ export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: b
     l.purchases.push({
       id: pending ? `purchase:${placeholderOf!.id}` : `tx:${t.id}`, date: t.date, cents: -t.amount, sources: ordered(sources), lineCount: Math.max(0, ...docs.rcs.map((r) => r.lines), ...docs.pus.map((p) => p.lines)),
       status: t.amount > 0 ? 'refunded' : pending ? 'pending' : 'charged', open,
+      docs: { receipts: docs.rcs.map((r) => r.id), purchases: docs.pus.map((p) => p.id) },
     });
     l.txs.push({ key: t.key, date: t.date, displayName: t.displayName, categoryId: t.categoryId });
     if (t.source !== 'manual' && t.key.startsWith('name:') && t.amount < 0) l.hasCard = true;
@@ -207,7 +211,7 @@ export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: b
     const store = rcStore(r);
     if (!unlinked(r.txId) || !r.merchant.trim() || !want(store)) continue;
     const l = ledger(store);
-    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [r.source === 'photo' ? 'photo' : 'app'], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id } });
+    l.purchases.push({ id: `receipt:${r.id}`, date: r.date, cents: r.cents, sources: [r.source === 'photo' ? 'photo' : 'app'], lineCount: r.lines, status: 'pending', open: { kind: 'receipt', id: r.id }, docs: { receipts: [r.id], purchases: [] } });
     l.receiptIds.push(r.id);
     l.docNames.push(r.merchant);
   }
@@ -217,7 +221,7 @@ export async function buildLedgers(db: Db, only?: string, opts: { linkedOnly?: b
     // without a bank account is its pay-later purchase's entry.
     if (!unlinked(p.txId) || !LIVE_PENDING.has(p.status) || !want(store)) continue;
     const l = ledger(store);
-    l.purchases.push({ id: `purchase:${p.id}`, date: p.date, cents: p.cents, sources: p.source === 'manual' ? [] : [p.source === 'mail' ? 'mail' : 'app'], lineCount: p.lines, status: 'pending', open: { kind: 'purchase', id: p.id } });
+    l.purchases.push({ id: `purchase:${p.id}`, date: p.date, cents: p.cents, sources: p.source === 'manual' ? [] : [p.source === 'mail' ? 'mail' : 'app'], lineCount: p.lines, status: 'pending', open: { kind: 'purchase', id: p.id }, docs: { receipts: [], purchases: [p.id] } });
     l.purchaseIds.push(p.id);
     l.docNames.push(p.merchant);
   }

@@ -95,7 +95,7 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
   const cats = new Map(((await db.values<[number, string, string]>(sql`select id, key, kind from categories`)) as unknown as [number, string, string][]).map(([id, key, kind]) => [id, { key, kind }]));
   const subs = new Map(((await db.values<[number, string, number, number]>(sql`select id, name, discretionary, category_id from subcategories`)) as unknown as [number, string, number, number][])
     .map(([id, name, disc, categoryId]) => [id, { name, discretionary: disc === 1, categoryKey: cats.get(categoryId)?.key }]));
-  const productNames = new Map(((await db.values<[number, string]>(sql`select id, canonical_name from products`)) as unknown as [number, string][]));
+  const productNames = new Map(((await db.values<[number, string, string | null, string | null]>(sql`select id, canonical_name, name_en, name_ar from products`)) as unknown as [number, string, string | null, string | null][]).map(([id, c, en, ar]) => [id, { c, en, ar }]));
 
   type TxV = [string, number, number | null, number, number | null];
   const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id from transactions
@@ -120,7 +120,7 @@ export async function loadAnalyticsInput(db: Db, cycle: Cycle, payday?: number |
     if (!sub?.categoryKey) continue; // the joins this replaces were inner joins
     items.push({
       cycleIdx: idxOf(date), date, store: store || null, categoryKey: sub.categoryKey, subcategoryId, subcategoryName: sub.name, discretionary: sub.discretionary,
-      productId, productName: productId != null ? productNames.get(productId) ?? null : null, lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
+      productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
     });
   }
   return { cycles, current: cycles.length - 1, transactions, items };
@@ -191,13 +191,13 @@ export async function getSubcategoryExtras(db: Db, cycle: Cycle, subSlug: string
   return { visits: receiptsIn(i, (l) => subKey(l.subcategoryName) === subSlug), medianCents: row && i.current > dataStart(i) ? row.median6Cents : null };
 }
 
-export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle, input?: AnalyticsInput): Promise<typeof demoAnalytics.products> {
+export async function getProducts(db: Db, sub: string, demo: boolean, cycle?: Cycle, input?: AnalyticsInput): Promise<(typeof demoAnalytics.products[number] & { nameEn?: string | null; nameAr?: string | null })[]> {
   if (demo || !cycle) return analyticsFor(demo).products;
   const i = input ?? await loadAnalyticsInput(db, cycle);
-  return ranked(i, 'product', sub, i.current).map((r) => ({ name: r.label, buys: r.count, cents: r.totalCents, delta: deltaOf(i, r), trend: TREND[r.trend] }));
+  return ranked(i, 'product', sub, i.current).map((r) => ({ name: r.label, nameEn: r.nameEn ?? null, nameAr: r.nameAr ?? null, buys: r.count, cents: r.totalCents, delta: deltaOf(i, r), trend: TREND[r.trend] }));
 }
 
-export type ProductDetail = typeof demoAnalytics.product & { latestItem?: { id: number; receiptId: number; name: string; priceCents: number; product: string } | null };
+export type ProductDetail = typeof demoAnalytics.product & { nameEn?: string | null; nameAr?: string | null; latestItem?: { id: number; receiptId: number; name: string; priceCents: number; product: string } | null };
 
 const PRICE_LABEL: Record<string, [string, string]> = { kg: ['Price per kg now', 'Price per kg 6 periods ago'], l: ['Price per litre now', 'Price per litre 6 periods ago'], pc: ['Price per piece now', 'Price per piece 6 periods ago'] };
 // A quantity to two decimals at most, in the source notation ("1,5"): the screen shows it in the language's own.
@@ -231,6 +231,7 @@ export async function getProduct(db: Db, sub: string, productName: string, demo:
     .limit(1);
   return {
     name: key,
+    nameEn: line?.productNameEn ?? null, nameAr: line?.productNameAr ?? null,
     sub: line?.subcategoryName ?? '',
     cents: now?.totalCents ?? 0,
     delta: `${delta(now?.deltaPrevCents ?? -r.totalCents)} vs last period · ${now?.trend ?? 'falling'}`,

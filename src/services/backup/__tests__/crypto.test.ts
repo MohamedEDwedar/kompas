@@ -2,6 +2,9 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { scrypt } from '@noble/hashes/scrypt.js';
 import { CHUNK, decrypt, encrypt, BackupError } from '../crypto';
 
+// scrypt runs per test: under a full parallel run it outlasts Jest's 5 s default (as in BackupService.test.ts).
+jest.setTimeout(30_000);
+
 const hello = new TextEncoder().encode('hello kompas');
 test('round trip', async () => { expect(new TextDecoder().decode(await decrypt(await encrypt(hello, 'pw'), 'pw'))).toBe('hello kompas'); });
 test('wrong passphrase', async () => { await expect(decrypt(await encrypt(hello, 'pw'), 'nope')).rejects.toThrow('wrong-passphrase'); });
@@ -55,4 +58,12 @@ test('KMP2: the chunk size travels in the file; a changed size field never resto
   const zero = blob.slice();
   new DataView(zero.buffer).setUint32(32, 0);
   await expect(decrypt(zero, 'pw')).rejects.toMatchObject({ code: 'corrupt' });
+});
+
+test('KMP2: an appended chunk, a cut inside a chunk, or a short tail never restores', async () => {
+  const blob = await encrypt(bytes(3000), 'pw', { chunk: 1024 });
+  const extra = new Uint8Array(blob.length + 1040); extra.set(blob); extra.set(blob.slice(36, 36 + 1040), blob.length);
+  await expect(decrypt(extra, 'pw')).rejects.toBeInstanceOf(BackupError);
+  await expect(decrypt(blob.slice(0, 36 + 1040 + 500), 'pw')).rejects.toBeInstanceOf(BackupError);
+  await expect(decrypt(blob.slice(0, blob.length - 5), 'pw')).rejects.toBeInstanceOf(BackupError);
 });

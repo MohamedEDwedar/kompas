@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import type { Href } from 'expo-router';
 import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
@@ -14,7 +15,7 @@ import type { PurchaseRowView } from '@/hooks/useStoreDetail';
 // a screen to open. One fixed height (a virtualised list); every text comes in made (useStoreDetail).
 export const PURCHASE_ROW_HEIGHT = 64;
 
-export const StorePurchaseRow = memo(function StorePurchaseRow({ row, first, onOpen }: { row: PurchaseRowView; first: boolean; onOpen: (href: string) => void }) {
+export const StorePurchaseRow = memo(function StorePurchaseRow({ row, first, onOpen }: { row: PurchaseRowView; first: boolean; onOpen: (href: Href) => void }) {
   const { color, size } = useTheme();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: size['row-2'], paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: color.rule }}>
