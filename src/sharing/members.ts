@@ -12,7 +12,9 @@ type Member = typeof shareMembers.$inferSelect;
 export const COLORS = ['brand', 'vers', CATEGORY_KEY.coffee, CATEGORY_KEY.subscriptions, CATEGORY_KEY.clothing, CATEGORY_KEY.delivery];
 export const validColor = (s: unknown): s is string => typeof s === 'string' && COLORS.includes(s);
 export const MEMBER_ID = /^[0-9a-f]{32}$/; // also the share id of the member's records
-export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || 'Member';
+/** What a member with no name is called until they set one. */
+export const UNNAMED = 'Member';
+export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || UNNAMED;
 /** A member's shared income for splitting: null (not shared) or whole cents, 0 to 1 000 000.00. */
 export const validIncome = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 100_000_000);
 /** When a member joined, as every phone must read it (a split's past is shared out by it): an ISO instant, never in the future; anything else is `now`. */

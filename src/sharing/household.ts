@@ -180,7 +180,15 @@ export async function cancelJoin(db: Db, carrier: Carrier, now: Date): Promise<b
 }
 
 /** Joiner side: `code` is what the owner read off the inviter's screen. A wrong code forgets everything. */
-export async function confirmPairing(db: Db, code: string, carrier: Carrier, now: Date): Promise<boolean> {
+export const confirmPairing = (db: Db, code: string, carrier: Carrier, now: Date): Promise<boolean> => {
+  // One at a time: the wait screen's poll and a welcome file opened at the same moment both finish the same join (the second would insert the household again).
+  const run = pairingQueue.then(() => confirmPairingNow(db, code, carrier, now));
+  pairingQueue = run.then(() => undefined, () => undefined);
+  return run;
+};
+let pairingQueue: Promise<void> = Promise.resolve();
+
+async function confirmPairingNow(db: Db, code: string, carrier: Carrier, now: Date): Promise<boolean> {
   const p = await getSetting<PendingPairing | null>(db, PENDING);
   if (!p) return false;
   const inviter = unb64(p.inviterPublicKey);

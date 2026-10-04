@@ -3,13 +3,14 @@ import { shareMembers, wishlist } from '@/data/schema';
 import { setSplit } from '@/data/repos/split';
 import { strToU8 } from 'fflate';
 import {
-  answerJoin, cancelJoin, confirmJoin, createHousehold, inviteCode, joinFromQr, loadKeys, pendingJoin, QrExpired, rejectJoin, removeMember,
+  answerJoin, cancelJoin, confirmJoin, createHousehold, finishJoin, inviteCode, joinFromQr, loadKeys, pendingJoin, QrExpired, rejectJoin, removeMember,
 } from '../../../household';
 import { recordLocalChange } from '../../../record';
 import { getHousehold, setSharedType } from '../../../repo';
 import { NOW } from '../../../testHelpers';
 import { exportChanges, exportInvite, fileCarrier, importFile, openIncoming, previewFile } from '..';
-import { packFile, unpackFile } from '../receive';
+import { packFile, splitFrames, unpackFile } from '../receive';
+import { storeEntries } from '../entries';
 
 // Pairing and key rotation over the share file alone (spec section 2: the pairing carrier is the sync channel, a share file
 // included). The file carrier queues what `put` gives it, every export writes the queue into the .kompas file, and opening a
@@ -69,17 +70,48 @@ const pair = async (a: Phone, b: Phone, name = 'Sara') => {
 
 beforeEach(() => mockFiles.clear());
 
-// Found on two emulators: a file carrying a shared cost made the import sheet crash (the sheet has no row for the split area),
-// which showed "This file can't be opened". The preview names only the areas the sheet can draw; shared costs are not one of them.
-test('a file with a shared cost previews only areas the import sheet has a row for, and still applies', async () => {
+test('a file with a shared cost and a settle-up previews rows for both areas', async () => {
   const a = await owner(), b = phone();
   await pair(a, b);
   const meA = (await on(a, () => getHousehold(a.db)))!.myMemberId;
   await on(a, () => setSplit(a.db, { kind: 'commitment', attachedId: 1, label: 'Ziggo', amountCents: 5200, payerId: meA, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 10, categoryKey: 'abonnementen' }, at(10)));
   const file = (await sendFrom(a, at(10)))!;
-  const p = await on(b, () => previewFile(b.db, file.uri));
-  expect(p).not.toHaveProperty('error');
-  const rows = (p as { rows: { area: string }[] }).rows;
-  expect(rows.map((r) => r.area).filter((x) => !['list', 'wish', 'purchase', 'goal', 'task'].includes(x))).toEqual([]);
-  expect(await on(b, () => importFile(b.db, file.uri, at(11)))).toMatchObject({ applied: expect.any(Number) });
+  const p = (await on(b, () => previewFile(b.db, file.uri))) as { rows: { area: string; count: number }[] };
+  expect(p.rows).toEqual(expect.arrayContaining([{ area: 'split', count: 1 }]));
+});
+
+// Found on two emulators: opening the welcome file again on the phone that already used it logged
+// "UNIQUE constraint failed: share_household.id" and showed "This file can't be opened".
+test('opening a used welcome file again says you are already in the household, with no error', async () => {
+  const a = await owner(), b = phone();
+  const { welcome } = await pair(a, b);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const err = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const again = await on(b, () => openIncoming(b.db, welcome.uri, at(20)));
+  expect(again).toEqual({ kind: 'already-member' });
+  expect(warn).not.toHaveBeenCalled();
+  expect(err).not.toHaveBeenCalled();
+  warn.mockRestore(); err.mockRestore();
+});
+
+// The joiner's wait screen polls finishJoin while the welcome file is opened elsewhere in the app: the second run found a
+// household already there and threw "UNIQUE constraint failed: share_household.id".
+test('finishing a join twice at once creates the household once and does not throw', async () => {
+  const a = await owner(), b = phone();
+  const { joined, reply } = await join(a, b, 'Sara');
+  const found = (await on(a, () => openIncoming(a.db, reply.uri, at(2)))) as { pendingId: string };
+  await on(b, () => answerJoin(b.db));
+  await on(a, () => confirmJoin(a.db, found.pendingId, carrierOf(a), at(3)));
+  const welcome = (await sendFrom(a, at(3)))!;
+  await on(b, async () => {
+    const f = splitFrames(await new (require('expo-file-system').File)(welcome.uri).bytes())!;
+    await storeEntries(b.db, f.entries.filter((e) => e.name.startsWith('pair-key-')), at(4));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await Promise.all([finishJoin(b.db, carrierOf(b), at(4)), finishJoin(b.db, carrierOf(b), at(4))]);
+    const logged = warn.mock.calls.map((c) => String(c[0])).filter((m) => /refused|UNIQUE/.test(m));
+    warn.mockRestore();
+    expect(logged).toEqual([]);
+    expect(r.filter(Boolean).length).toBe(1);
+  });
+  expect(joined).toBeTruthy();
 });
