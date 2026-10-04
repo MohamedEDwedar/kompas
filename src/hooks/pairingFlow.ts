@@ -14,7 +14,9 @@ import { loadSharing } from './useSharing';
 import { t, tr } from '@/i18n';
 
 type Router = Pick<ReturnType<typeof useRouter>, 'replace'>;
+// A file of changes goes to the import sheet in openShareFile (it needs the uri); handleIncoming sees every other kind.
 type Opened = Incoming | { error: 'other-household' | 'unreadable' };
+type Handled = Exclude<Opened, { kind: 'changes' }>;
 
 /**
  * A scanned or opened invite starts the join: this phone makes its member key, queues its reply and shows the six digits.
@@ -22,13 +24,14 @@ type Opened = Incoming | { error: 'other-household' | 'unreadable' };
  */
 export async function startJoin(payload: string, lang: Lang): Promise<string | null> {
   try {
-    const carrier = registry.carriers()[0];
+    const carrier = registry.defaultCarrier();
     if (!carrier) return t('not-available-yet', lang);
     const r = await joinFromQr(getDb(), payload, '', carrier, getClock()());
     usePairing.getState().set({ role: 'joiner', code: r.code });
     return null;
   } catch (e) {
     if (e instanceof QrExpired) return t('this-invite-expired', lang);
+    if (e instanceof Error && e.message === 'share: already in a household') return tr('You are already in a household.', lang);
     if (e instanceof Error && e.message === 'share: not a Kompas invite') return tr("This isn't a Kompas invite.", lang);
     log.warn('share: join failed', { error: e instanceof Error ? e.name : 'error' });
     return t('no-connection-try-again', lang);
@@ -46,7 +49,7 @@ export async function completeJoin(router: Router, client?: Pick<QueryClient, 'i
 }
 
 /** What to do with an opened `.kompas` file, by what it turned out to be (openIncoming). */
-export function handleIncoming(r: Opened, router: Router, lang: Lang, client?: Pick<QueryClient, 'invalidateQueries'>): void {
+export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: Pick<QueryClient, 'invalidateQueries'>): void {
   const { openSheet, showToast } = useOverlay.getState();
   if ('error' in r) return openSheet('share-import-error', { name: '' });
   switch (r.kind) {
@@ -62,8 +65,6 @@ export function handleIncoming(r: Opened, router: Router, lang: Lang, client?: P
       return;
     case 'full':
       return showToast(tr('This household is full.', lang));
-    case 'changes':
-      return openSheet('share-import', { uri: undefined, name: r.names[0] ?? '', size: r.size, rows: r.rows });
     case 'stored':
       return showToast(t('nothing-new', lang));
   }

@@ -197,7 +197,7 @@ test('the demo invite is the prototype\'s: Sara scans, the code 482 913; expired
 // The share file is a manual carrier: nothing moves until a file is sent, so the screens send the file at each step.
 const manual = () => { mockCarrier = { ...memoryCarrier('file'), manual: true } as typeof mockCarrier; };
 
-test('over the share file the joiner sends the reply on Yes, can send it again, and finishes when the welcome is in', async () => {
+test('over the share file the joiner sends the reply as soon as the screen opens, can send it again, and finishes when the welcome is in', async () => {
   manual();
   on(owner);
   const inv = await inviteCode(owner.db, NOW());
@@ -205,9 +205,10 @@ test('over the share file the joiner sends the reply on Yes, can send it again, 
   const joined = await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
   usePairing.setState({ current: { role: 'joiner', code: joined.code } });
   const r = await render(shell(<SharingConfirm />));
-  expect(mockExport).not.toHaveBeenCalled();
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1)); // the reply file, before any question (U5)
+  await waitFor(() => expect(r.getByText('Yes, it matches')).toBeTruthy());
   await fireEvent.press(r.getByText('Yes, it matches'));
-  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1)); // the reply file
+  expect(mockExport).toHaveBeenCalledTimes(1);
   expect(r.getByText('Waiting for the other phone')).toBeTruthy();
   expect(r.getByText('Open the file the other phone sends back to finish joining.')).toBeTruthy();
   await fireEvent.press(r.getByText('Send the reply again'));
@@ -271,4 +272,39 @@ test("a reply file opened on the inviter's phone goes straight to Check the code
   expect(useOverlay.getState().toast?.text).toBe('Nothing new.');
   handleIncoming({ error: 'unreadable' }, router as never, 'en');
   expect(useOverlay.getState().sheet?.id).toBe('share-import-error');
+});
+
+// U5: over the file the joiner cannot compare digits the inviter has not shown yet, so the question waits for the reply file.
+test('over the share file the joiner is not asked to compare until the reply file is out', async () => {
+  manual();
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  const joined = await joinFromQr(guest.db, inv.qrPayload, 'Sara', mockCarrier, NOW());
+  usePairing.setState({ current: { role: 'joiner', code: joined.code } });
+  let release: () => void = () => undefined;
+  mockExport.mockImplementationOnce(() => new Promise((res) => { release = () => res({ uri: 'file:///x.kompas', mime: 'x', name: 'x' }); }));
+  const r = await render(shell(<SharingConfirm />));
+  await waitFor(() => expect(mockExport).toHaveBeenCalledTimes(1));
+  expect(r.queryByText('Yes, it matches')).toBeNull();
+  expect(r.getByText('Send the file to the other phone first. It shows the same six digits once it opens the file.')).toBeTruthy();
+  await act(async () => { release(); });
+  await waitFor(() => expect(r.getByText('Yes, it matches')).toBeTruthy());
+  expect(r.getByText('Does the other phone show the same six digits?')).toBeTruthy();
+});
+
+test('over the share file the invite says where the code comes from, and that the file is for one person', async () => {
+  manual();
+  const r = await render(shell(<SharingInvite />));
+  await waitFor(() => expect(r.getByTestId('qr')).toBeTruthy());
+  expect(r.getByText('Open the file the other phone sends to see the code.')).toBeTruthy();
+  expect(r.getByText('Send the invite only to the person you are adding, not to a group.')).toBeTruthy();
+});
+
+// U11: an invite opened on a phone that already has a household says so instead of "No connection".
+test('an invite on a phone that is already in a household is told so', async () => {
+  const { startJoin } = require('@/hooks/pairingFlow') as typeof import('@/hooks/pairingFlow');
+  on(owner);
+  const inv = await inviteCode(owner.db, NOW());
+  expect(await startJoin(inv.qrPayload, 'en')).toBe('You are already in a household.'); // the owner's phone has one
 });
