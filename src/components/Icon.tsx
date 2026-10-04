@@ -12,9 +12,11 @@ export const ICON_SM = 16;
 export function Icon({ name, size, color, strokeWidth = 1.75, style }: { name: IconName; size?: number; color?: string; strokeWidth?: number; style?: ViewStyle }) {
   const { color: c, size: sizes } = useTheme();
   const px = size ?? sizes.icon;
+  // 1-head.html `.phone[dir="rtl"] use[href="#i-send"]{transform:scaleX(-1)}`: the paper plane points to the inline end.
+  const mirror = useSession((s) => s.lang) === 'ar' && name === 'send';
   const { viewBox, body } = ICONS[name];
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="${color ?? c['ink-2']}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-  return <SvgXml testID={`icon-${name}`} xml={xml} width={px} height={px} style={style} />;
+  return <SvgXml testID={`icon-${name}`} xml={xml} width={px} height={px} style={mirror ? { ...style, transform: [{ scaleX: -1 }] } : style} />;
 }
 
 // prototype `.i.chev` (every row's trailing chevron) — 1-head.html:129 `.phone[dir="rtl"] .chev

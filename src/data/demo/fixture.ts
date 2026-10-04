@@ -234,7 +234,7 @@ export const fixture: Fixture = {
      */
     { id: 12, receiptId: 2, name: 'Halfvolle melk 1,5L', qty: 2, lineTotalCents: 258, itemKind: 'staple' },
     { id: 13, receiptId: 2, name: 'Komkommer', qty: 1, lineTotalCents: 99, itemKind: 'fresh' },
-    { id: 14, receiptId: 2, name: 'Kipfilet 500g', qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
+    { id: 14, receiptId: 2, name: 'AH Kipfilet 500g', canonicalName: 'kipfilet 500g', productId: 7, qty: 1, lineTotalCents: 649, itemKind: 'fresh' },
     { id: 15, receiptId: 2, name: 'Doritos nacho', qty: 1, lineTotalCents: 219, itemKind: 'snack' },
     { id: 16, receiptId: 2, name: 'Cola zero 1,5L', qty: 1, lineTotalCents: 209, itemKind: 'drink' },
     { id: 17, receiptId: 2, name: 'Bonus korting', qty: 1, lineTotalCents: -120, discountCents: 120, itemKind: 'other' },
@@ -397,6 +397,8 @@ export const fixture: Fixture = {
     { id: 4, subcategoryId: 3, canonicalName: 'Bananen', unit: 'kg', createdAt: T },
     { id: 5, subcategoryId: 4, canonicalName: 'Kipfilet', unit: 'kg', createdAt: T },
     { id: 6, subcategoryId: 3, canonicalName: 'Komkommer', unit: 'pc', createdAt: T },
+    // The AH receipt's chicken line: prototype Screen/ReceiptDetail shows the product's name with the printed line under it.
+    { id: 7, subcategoryId: 4, canonicalName: 'Kipfilet 500g', nameEn: 'Chicken fillet 500g', nameAr: 'صدر دجاج 500 غ', unit: 'kg', createdAt: T },
   ],
   shoppingLists: [
     { id: 1, name: 'This week', rhythm: 'week', startsOn: '2026-09-07', endsOn: '2026-09-13', status: 'open', stores: '["ah","lidl"]', chosenPlan: 'two_stores', shoppingDay: '2026-09-12', createdAt: '2026-09-07T07:00:00.000Z', updatedAt: T },

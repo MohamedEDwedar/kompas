@@ -13,7 +13,7 @@ export const PickRow = Object.assign(function PickRow({ title, sub, selected, on
   // Its own `.list > * + *` border (List.tsx ownsSeparator): a two-line row grows by that 1px, as in the prototype.
   const separator = useContext(ListSeparatorContext);
   return (
-    <Press testID={testID} onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 10, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
+    <Press testID={testID} onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.row, paddingVertical: 8, width: '100%' }, separator && { borderTopWidth: 1, borderTopColor: color.rule }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         {title}
         {!!sub && (ltrSub ? <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2, alignSelf: 'flex-start' }}>{sub}</LtrText> : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{sub}</Txt>)}

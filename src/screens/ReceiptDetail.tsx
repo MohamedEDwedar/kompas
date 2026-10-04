@@ -6,6 +6,7 @@ import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Button } from '@/components/Button';
 import { ListRow } from '@/components/ListRow';
+import { RowChevron } from '@/components/Icon';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
 import { NotFound } from '@/components/NotFound';
@@ -22,7 +23,6 @@ import { t, tr, trStored } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
 import { itemCount, itemsDisappear } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
-import { formatCents } from '@/lib/money';
 import { useActionToast } from '@/hooks/useActionToast';
 import { formatCount, currentDigits } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
@@ -99,9 +99,9 @@ export function ReceiptDetail({ id }: { id: string }) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, minHeight: 32 }}>
           {storeLink ? (
             <Press accessibilityRole="link" onPress={() => router.push(storeLink)} style={{ flexShrink: 1 }}>
-              <Txt weight="500">{shop}</Txt>
+              <Txt style="title" weight="500">{shop}</Txt>
             </Press>
-          ) : <Txt weight="500">{shop}</Txt>}
+          ) : <Txt style="title" weight="500">{shop}</Txt>}
           <Txt style="meta" color={color['ink-2']}>{formatDay(receipt.purchasedAt.slice(0, 10), lang)}</Txt>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -116,8 +116,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               <ListRow
                 title={tx.name}
                 sub={tx.categoryKey ? `${tx.dateLabel} · ${trStored(tx.categoryLabel ?? '', lang)}` : tx.dateLabel}
-                value={formatCents(tx.amountCents, { lang })}
-                chevron
+                right={<><MoneyText cents={tx.amountCents} size="m" sign="none" /><RowChevron /></>}
                 onPress={() => router.push(`/transactions/${tx.id}`)}
               />
             </View>
@@ -141,7 +140,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               discount={g.item.discount}
             />
             );
-            return g.discountCents > 0
+            return g.discountCents > 0 && !g.item.discount
               ? [row, <ReceiptItemRow key={`${g.key}d`} name={t('bonus-discount', lang)} priceCents={-g.discountCents} discount />]
               : [row];
           })}
