@@ -1,0 +1,271 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`channels and scheduled messages exactly as the OS receives them today (ar): old-adapter 1`] = `
+[
+  [
+    "channel",
+    "kompas-info",
+    {
+      "importance": 3,
+      "name": "كومباس",
+    },
+  ],
+  [
+    "channel",
+    "kompas-warn",
+    {
+      "importance": 4,
+      "name": "كومباس – انتباه",
+    },
+  ],
+  [
+    "channel",
+    "kompas-critical",
+    {
+      "bypassDnd": true,
+      "importance": 5,
+      "name": "كومباس – عاجل",
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "الرصيد بعد باقي التكاليف الثابتة: ⁦؜١٬٢٠٠ يورو⁩.",
+        "data": {
+          "alertId": 4,
+          "app": "kompas",
+          "kind": "commitment_due",
+          "route": "/plan",
+        },
+        "title": "الإيجار ⁦؜٩٥٠ يورو⁩ في الثلاثاء",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "١٠ أيام حتى الراتب. التكاليف الثابتة مغطّاة.",
+        "data": {
+          "alertId": 5,
+          "app": "kompas",
+          "kind": "daily_allowance",
+          "route": "/",
+        },
+        "title": "⁦؜٢٣ يورو⁩ اليوم",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "يوم الثلاثاء ستنقصك ⁦؜٥٠ يورو⁩. افتح كومباس للخيارات.",
+        "data": {
+          "alertId": 6,
+          "app": "kompas",
+          "kind": "commitment_risk",
+          "route": "/plan",
+        },
+        "title": "الإيجار في خطر",
+      },
+      "trigger": {
+        "channelId": "kompas-critical",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+]
+`;
+
+exports[`channels and scheduled messages exactly as the OS receives them today (en): old-adapter 1`] = `
+[
+  [
+    "channel",
+    "kompas-info",
+    {
+      "importance": 3,
+      "name": "Kompas",
+    },
+  ],
+  [
+    "channel",
+    "kompas-warn",
+    {
+      "importance": 4,
+      "name": "Kompas – attention",
+    },
+  ],
+  [
+    "channel",
+    "kompas-critical",
+    {
+      "bypassDnd": true,
+      "importance": 5,
+      "name": "Kompas – urgent",
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "Balance after other fixed costs: €1,200.",
+        "data": {
+          "alertId": 4,
+          "app": "kompas",
+          "kind": "commitment_due",
+          "route": "/plan",
+        },
+        "title": "Rent €950 on Tuesday",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "10 days to payday. Fixed costs are covered.",
+        "data": {
+          "alertId": 5,
+          "app": "kompas",
+          "kind": "daily_allowance",
+          "route": "/",
+        },
+        "title": "€23 today",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "On Tuesday you are €50 short. Open Kompas for options.",
+        "data": {
+          "alertId": 6,
+          "app": "kompas",
+          "kind": "commitment_risk",
+          "route": "/plan",
+        },
+        "title": "Rent is at risk",
+      },
+      "trigger": {
+        "channelId": "kompas-critical",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+]
+`;
+
+exports[`channels and scheduled messages exactly as the OS receives them today (nl): old-adapter 1`] = `
+[
+  [
+    "channel",
+    "kompas-info",
+    {
+      "importance": 3,
+      "name": "Kompas",
+    },
+  ],
+  [
+    "channel",
+    "kompas-warn",
+    {
+      "importance": 4,
+      "name": "Kompas – aandacht",
+    },
+  ],
+  [
+    "channel",
+    "kompas-critical",
+    {
+      "bypassDnd": true,
+      "importance": 5,
+      "name": "Kompas – dringend",
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "Saldo na overige vaste lasten: € 1.200.",
+        "data": {
+          "alertId": 4,
+          "app": "kompas",
+          "kind": "commitment_due",
+          "route": "/plan",
+        },
+        "title": "Huur € 950 op dinsdag",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "Nog 10 dagen tot salaris. Vaste lasten zijn gedekt.",
+        "data": {
+          "alertId": 5,
+          "app": "kompas",
+          "kind": "daily_allowance",
+          "route": "/",
+        },
+        "title": "€ 23 vandaag",
+      },
+      "trigger": {
+        "channelId": "kompas-info",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+  [
+    "schedule",
+    {
+      "content": {
+        "body": "Op dinsdag kom je € 50 tekort. Open Kompas voor opties.",
+        "data": {
+          "alertId": 6,
+          "app": "kompas",
+          "kind": "commitment_risk",
+          "route": "/plan",
+        },
+        "title": "Huur komt in de knel",
+      },
+      "trigger": {
+        "channelId": "kompas-critical",
+        "date": 2026-10-05T07:00:00.000Z,
+        "type": "date",
+      },
+    },
+  ],
+]
+`;
