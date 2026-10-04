@@ -25,5 +25,14 @@ export async function extract(db: Db, m: MailMessage, cls: MailClass, opts: { fe
   const r = await generate(db, {
     task: 'mailExtract', promptVersion: MAIL_EXTRACT_PROMPT.version, messages: [system(MAIL_EXTRACT_PROMPT.system), userMessage(user)], output: { json: ExtractionSchema },
   }, { fetchImpl: opts.fetchImpl });
-  return r.data;
+  return r.data.filter((e) => plausible(e, m.receivedAt));
+}
+
+const DAY_MS = 24 * 3600_000;
+/** The model's money and date fields are not trusted: a non-EUR, empty or implausibly dated extraction is dropped. */
+function plausible(e: Extraction, receivedAt: string): boolean {
+  if (e.currency.toUpperCase() !== 'EUR' || e.total_cents <= 0) return false;
+  if (!e.purchased_at) return true;
+  const at = Date.parse(e.purchased_at), got = Date.parse(receivedAt.slice(0, 10));
+  return Number.isNaN(got) || (at >= got - DAY_MS && at <= got + 400 * DAY_MS);
 }

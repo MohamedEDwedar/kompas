@@ -40,6 +40,11 @@ export async function insertPurchase(db: Db, p: PurchaseInput, now: Date): Promi
     const [known] = await db.select({ id: purchases.id }).from(purchases).where(eq(purchases.dedupeHash, p.dedupeHash));
     if (known) return known.id;
   }
+  // One order announced twice (confirmation + payment mail, with differing dates) is one purchase.
+  if (p.source === 'mail' && p.orderId) {
+    const [same] = await db.select({ id: purchases.id }).from(purchases).where(and(ownPurchases, eq(purchases.merchantKey, p.merchantKey), eq(purchases.orderId, p.orderId))).limit(1);
+    if (same) return same.id;
+  }
   const [row] = await db.insert(purchases).values({
     source: p.source, merchant: p.merchant, merchantKey: p.merchantKey, orderId: p.orderId, purchasedAt: p.purchasedAt, totalCents: p.totalCents,
     paymentMethod: p.paymentMethod, categoryId: p.categoryId, status: p.status ?? 'pending', liabilityId: p.liabilityId ?? null,

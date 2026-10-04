@@ -226,6 +226,18 @@ async function refundedPurchaseByJev(db: Db, e: Extraction, day: string, f?: typ
   return a.choice === NO_PURCHASE || b === 'ignore' || !p ? undefined : { p, band: b };
 }
 
+/** A total within a third to three times the stored amount is a price change; anything else is asked, never applied. */
+const plausibleInvoice = (c: CommitmentRow, cents: number) => cents * 3 >= c.amountCents && cents <= c.amountCents * 3;
+
+/** The Inbox asks whether this invoice changes this fixed cost (once per invoice and fixed cost). */
+async function askInvoice(db: Db, e: Extraction, c: CommitmentRow, senderDisplay: string, now: Date): Promise<void> {
+  const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
+  await raiseQuestion(db, {
+    kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
+    payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
+  }, now);
+}
+
 /** The "not this one" pairs of one refund (shop, amount, day) and a purchase: `refund:<shop>:<cents>:<day>:<purchase id>`. */
 const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
@@ -273,6 +285,10 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
 
 /** The refund arithmetic for one purchase (unchanged): refunded in full, or a pending purchase counts less. */
 async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: string, now: Date): Promise<void> {
+  // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once.
+  // ponytail: not atomic with the money change; a crash between the two skips the money, wrap in a transaction if that bites.
+  const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
+  if (!fresh) return;
   const linked = await txById(db, p.transactionId);
   if (cents >= p.totalCents) {
     if (isPlaceholder(p, linked)) {
@@ -293,7 +309,6 @@ async function refundPurchase(db: Db, p: PurchaseDbRow, cents: number, day: stri
     const [l] = await db.select().from(liabilities).where(eq(liabilities.id, p.liabilityId));
     if (l) await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - Math.min(cents, p.totalCents)), updatedAt: now.toISOString() }).where(eq(liabilities.id, l.id));
   }
-  await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${p.id}:${cents}:${day}`, severity: 'info', payload: { merchant: p.merchant, cents: cents, purchasedAt: p.purchasedAt }, scheduleAt: null, route: null }, now);
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;
@@ -345,21 +360,17 @@ export async function applyInvoice(db: Db, e: Extraction, senderDisplay: string,
   const active = await db.select().from(commitments).where(eq(commitments.active, 1)).orderBy(asc(commitments.id));
   const exact = active.find((k) => merchantSimilarity(e.merchant, [k.label, k.merchantKey]) === 1) ?? active.find((k) => merchantSimilarity(senderDisplay, [k.label, k.merchantKey]) === 1);
   if (exact) {
-    if (changesAmount(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
+    if (!changesAmount(exact, e.total_cents)) return;
+    if (plausibleInvoice(exact, e.total_cents)) await updateFromInvoice(db, exact, e.total_cents, now);
+    else await askInvoice(db, e, exact, senderDisplay, now);
     return;
   }
   if (!active.some((k) => changesAmount(k, e.total_cents))) return; // nothing an answer could change: no call
   const m = await matchInvoice(db, e, senderDisplay, { fetch: opts.classifierFetch });
   const c = m ? active.find((k) => k.id === m.commitmentId) : undefined;
   if (!m || !c || !changesAmount(c, e.total_cents)) return;
-  if (m.band === 'act') await updateFromInvoice(db, c, e.total_cents, now);
-  else if (m.band === 'ask') {
-    const invoiceRef = e.order_id ?? e.subscription?.period_start ?? e.purchased_at ?? '';
-    await raiseQuestion(db, {
-      kind: 'invoice_match_question', dedupeKey: `invoice_match_question:${c.id}:${e.total_cents}:${invoiceRef}`, pair: `${invoicePairPrefix(e)}${c.id}`,
-      payload: { commitmentId: c.id, label: c.label, fromCents: c.amountCents, toCents: e.total_cents, sender: senderDisplay },
-    }, now);
-  }
+  if (m.band === 'act' && plausibleInvoice(c, e.total_cents)) await updateFromInvoice(db, c, e.total_cents, now);
+  else if (m.band !== 'ignore') await askInvoice(db, e, c, senderDisplay, now);
 }
 
 /** The owner's answer to invoice_match_question: Yes updates the fixed cost as the act band does; No keeps the pair. */

@@ -149,3 +149,23 @@ test('what points at the placeholder (a bought wish) moves to the bank row that 
   await rematchPurchases(db);
   expect((await db.select().from(wishlist))[0].transactionId).toBe(bankId);
 });
+
+test('K3: an invoice far from its fixed cost is asked, not applied; K4: one order in two mails is one purchase', async () => {
+  const { db, purchase } = await setup();
+  const [abo] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'abonnementen'));
+  const [c] = await db.insert(commitments).values({ label: 'Netflix', amountCents: 1200, cadence: 'monthly', dueDay: 6, categoryId: abo.id, confirmed: 1, merchantKey: 'name:NETFLIX.COM' }).returning({ id: commitments.id });
+  await applyInvoice(db, ext({ kind: 'invoice', merchant: 'Netflix', total_cents: 99900, refund_of_order_id: null }), 'Netflix', NOW);
+  expect((await db.select().from(commitments).where(eq(commitments.id, c.id)))[0].amountCents).toBe(1200);
+  expect((await db.select().from(alerts)).map((a) => a.kind)).toEqual(['invoice_match_question']);
+  const a = await purchase({ dedupeHash: 'mail:one', purchasedAt: '2026-09-11' });
+  const b = await purchase({ dedupeHash: 'mail:two', purchasedAt: '2026-09-12' });
+  expect(b).toBe(a);
+});
+
+test('K5: a refund read twice lowers the purchase and the Klarna balance once', async () => {
+  const { db, purchase } = await setup();
+  const id = await purchase({ totalCents: 10300 });
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  await applyRefund(db, ext({ total_cents: 1305 }), NOW);
+  expect((await getPurchase(db, id))!.totalCents).toBe(8995);
+});
