@@ -16,13 +16,12 @@ import { getClock } from '@/lib/clock';
 
 // Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
 export async function listSalaryDates(db: Db): Promise<string[]> {
-  const [primary] = await db.select({ id: incomeSources.id }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
-  if (!primary) return [];
+  // One statement: the first active primary source is a subquery, not a round trip (Q2 added this read to every screen).
   const since = monthsAgo(getClock()(), 14);
   const rows = await db
     .select({ d: transactions.bookingDate })
     .from(transactions)
-    .where(and(eq(transactions.incomeSourceId, primary.id), gte(transactions.bookingDate, since)))
+    .where(and(eq(transactions.incomeSourceId, sql`(select id from income_sources where is_primary = 1 and active = 1 limit 1)`), gte(transactions.bookingDate, since)))
     .orderBy(desc(transactions.bookingDate));
   return rows.map((r) => r.d);
 }
