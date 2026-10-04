@@ -1,4 +1,4 @@
-import { priceStoreLabel, priceStoreOf } from '@/integrations/prices/chains';
+import { priceStoreLabel, priceStoreOf, unkeyed } from '@/integrations/prices/chains';
 import { descriptorOf } from '@/integrations/receipts/descriptors';
 
 // A list's store key as the owner reads it, and the colour its badge wears. The big chains have their own colour (as in the
@@ -9,7 +9,7 @@ const OTHER = ['overig', 'kleding', 'huishouden', 'vervoer', 'abonnementen'];
 export function storeName(key: string): string {
   const chain = priceStoreOf(key);
   if (chain) return priceStoreLabel(chain);
-  return key.trim().replace(/(^|\s)(\p{L})/gu, (_, sp: string, c: string) => sp + c.toUpperCase());
+  return unkeyed(key).replace(/(^|[\s-])(\p{L})/gu, (_, sp: string, c: string) => sp + c.toUpperCase());
 }
 
 export function storeColorKey(key: string): string {

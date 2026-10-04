@@ -16,7 +16,7 @@ import { DEMO_STORE_CHOICES } from '@/data/demo/listDetail';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useStores } from '@/hooks/useStores';
 import { useUsualStore } from '@/hooks/useUsualStore';
-import { priceStoreOf } from '@/integrations/prices/chains';
+import { listStoreId, priceStoreLabel, priceStoreOf } from '@/integrations/prices/chains';
 import { storeColorKey, storeName } from '@/lib/storeName';
 import { log } from '@/lib/log';
 import { t, tr, trName } from '@/i18n';
@@ -66,7 +66,8 @@ export function ListStores({ listId }: { listId?: number } = {}) {
   const on = picked ?? (demo ? DEMO_STORE_CHOICES.filter((c) => c.on).map((c) => c.key) : d.list?.storeKeys ?? []);
   const base: Choice[] = demo
     ? DEMO_STORE_CHOICES.map((c) => ({ key: c.key, name: storeName(c.key), usual: c.usual }))
-    : (grocers.length ? grocers : all).slice(0, SHOWN).map((s) => ({ key: s.key, name: s.name, usual: s.key === usual }));
+    : (grocers.length ? grocers : all).slice(0, SHOWN).map((s) => { const chain = priceStoreOf(s.name); return { key: listStoreId(s), name: chain ? priceStoreLabel(chain) : s.name, usual: usual != null && listStoreId({ key: usual, name: usual }) === listStoreId(s) }; })
+        .filter((c, n, all) => all.findIndex((x) => x.key === c.key) === n); // two merchants of one chain are one price store
   const choices = [...base, ...on.filter((k) => !base.some((b) => b.key === k)).map((k) => ({ key: k, name: storeName(k), usual: false }))];
 
   const toggle = (key: string) => {

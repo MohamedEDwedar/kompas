@@ -83,7 +83,7 @@ async function fixture() {
   await line(melk, '2026-09-15');
   await line(penne, '2026-09-10');
   await line(spaghetti, '2026-09-11');
-  const list = await createList(s.db, { name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['name:ALBERT HEIJN', 'name:LIDL'] }, NOW);
+  const list = await createList(s.db, { name: 'Weekboodschappen', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'lidl'] }, NOW);
   useSession.setState({ demo: false, state: null });
   return { ...s, list, melk, penne, spaghetti };
 }
@@ -274,13 +274,13 @@ describe('Sheet/ListStores on real data', () => {
     const r = await mount(<ListStores listId={f.list} />);
     await waitFor(() => expect(r.getByText('Jumbo')).toBeTruthy());
     expect(r.getAllByText('usual').length).toBe(1);
-    expect(within(r.getByTestId('store-name:ALBERT HEIJN')).getByText('usual')).toBeTruthy();
+    expect(within(r.getByTestId('store-ah')).getByText('usual')).toBeTruthy();
     const on = (key: string) => within(r.getByTestId(`store-${key}`)).getByRole('switch');
-    expect(on('name:ALBERT HEIJN').props.accessibilityState.checked).toBe(true);
-    expect(on('name:JUMBO').props.accessibilityState.checked).toBe(false);
-    await act(async () => { fireEvent.press(on('name:JUMBO')); });
-    await act(async () => { fireEvent.press(on('name:LIDL')); });
+    expect(on('ah').props.accessibilityState.checked).toBe(true);
+    expect(on('jumbo').props.accessibilityState.checked).toBe(false);
+    await act(async () => { fireEvent.press(on('jumbo')); });
+    await act(async () => { fireEvent.press(on('lidl')); });
     await settle();
-    expect((await getList(f.db, f.list))!.storeKeys).toEqual(['name:ALBERT HEIJN', 'name:JUMBO']);
+    expect((await getList(f.db, f.list))!.storeKeys).toEqual(['ah', 'jumbo']);
   });
 });

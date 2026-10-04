@@ -67,7 +67,7 @@ test('real data: Create makes the chosen list in the chosen stores and opens it'
   await act(async () => { fireEvent.press(r.getByText('Create list')); });
   await settle();
   const [l] = await openLists(s.db);
-  expect([l.name, l.rhythm, l.startsOn, l.endsOn, l.storeKeys]).toEqual(['Voorraad', 'month', '2026-09-01', '2026-09-30', ['name:ALBERT HEIJN', 'name:JUMBO', 'name:PLUS']]);
+  expect([l.name, l.rhythm, l.startsOn, l.endsOn, l.storeKeys]).toEqual(['Voorraad', 'month', '2026-09-01', '2026-09-30', ['ah', 'jumbo', 'plus']]);
   expect(mockPush).toHaveBeenCalledWith(`/lists/${l.id}`);
 });
 
@@ -77,4 +77,12 @@ test('the defaults preselect the usual three stores', async () => {
   await act(async () => { fireEvent.press(r.getByText('Create list')); });
   await settle();
   expect((await openLists(s.db))[0].storeKeys).toEqual(['name:A', 'name:B', 'name:C']);
+});
+
+test('real data: a merchant that is a chain is saved as its price store, two merchants of one chain once, another store by its key', async () => {
+  const s = await seedStores([['name:ah - jan linders', 'AH - Jan Linders', 6000], ['name:albert heijn', 'Albert Heijn', 5000], ['name:oost-west supermarkt b', 'Oost-West Supermarkt B', 4000]]);
+  const r = await renderSheet();
+  await act(async () => { fireEvent.press(r.getByText('Create list')); });
+  await settle();
+  expect((await openLists(s.db))[0].storeKeys).toEqual(['ah', 'name:oost-west supermarkt b']);
 });

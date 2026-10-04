@@ -14,6 +14,7 @@ import { useClock } from '@/lib/clock';
 import { useStores } from '@/hooks/useStores';
 import { DEFAULT_NAME, USUAL_STORES, useCreateList } from '@/hooks/useLists';
 import type { Rhythm } from '@/data/repos/shopping';
+import { listStoreIds } from '@/integrations/prices/chains';
 import { log } from '@/lib/log';
 import { t, trName } from '@/i18n';
 
@@ -43,7 +44,7 @@ export function NewList() {
   const toggle = (key: string) => { const next = new Set(chosen); if (next.has(key)) next.delete(key); else next.add(key); setPicked(next); };
   async function onCreate() {
     try {
-      const id = await create.mutateAsync({ name: name.trim() || DEFAULT_NAME[rhythm], rhythm, stores: options.filter((s) => chosen.has(s.key)).map((s) => s.key), now });
+      const id = await create.mutateAsync({ name: name.trim() || DEFAULT_NAME[rhythm], rhythm, stores: listStoreIds(options.filter((s) => chosen.has(s.key))), now });
       closeSheet();
       router.push(`/lists/${id}` as Href);
     } catch (e) {

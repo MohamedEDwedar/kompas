@@ -7,6 +7,7 @@ import { getDb, type Db } from '@/data/db';
 import { DEMO_LISTS } from '@/data/demo/lists';
 import { closedLists, createList, listProgress, openLists, type List, type Rhythm } from '@/data/repos/shopping';
 import { periodFor } from '@/engine/shopping';
+import { listStoreIds } from '@/integrations/prices/chains';
 import { usualStores } from '@/services/shopping/usualStore';
 import { reuseList } from '@/services/shopping/lists';
 import { useClock } from '@/lib/clock';
@@ -45,7 +46,7 @@ export async function loadHistoryPage(db: Db, before: Cursor | null): Promise<{ 
 export async function createListFor(db: Db, rhythm: Rhythm, now: Date): Promise<number> {
   const today = amsterdamDay(now);
   const top = await usualStores(db, today);
-  return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: top.slice(0, USUAL_STORES).map((s) => s.key) }, now);
+  return createList(db, { name: DEFAULT_NAME[rhythm], rhythm, ...periodFor(rhythm, today), stores: listStoreIds(top).slice(0, USUAL_STORES) }, now);
 }
 
 /** Sheet/NewList's Create: the owner's name, rhythm and stores, for the period of today (the demo writes nothing). */
