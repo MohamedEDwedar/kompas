@@ -94,7 +94,6 @@ export function createOrchestrator(deps: SyncDeps) {
     const startedAt = deps.now().toISOString();
     if (running) return { startedAt, finishedAt: startedAt, steps: [] };
     running = true;
-    beginSyncRun(trigger === 'manual');
     const { db } = deps;
     const steps: SyncSummary['steps'] = [];
     const run = async <T>(name: string, fn: () => Promise<T>): Promise<T | undefined> => {
@@ -110,6 +109,7 @@ export function createOrchestrator(deps: SyncDeps) {
       }
     };
     const changes = noChanges();
+    beginSyncRun(trigger === 'manual'); // paired with endSyncRun in the finally below
     try {
       const rolled = await run('rollover', () => deps.steps.rolloverCyclesIfNeeded(db, deps.now()));
       changes.cycles += num(field(rolled, 'closed'));
