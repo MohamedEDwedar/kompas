@@ -125,3 +125,21 @@ Store names, categories, dates and amounts go to TypeSafe (matching, payee type,
 owner's model (the insight line: the store's name and its period and monthly figures, plus item kinds). A name that
 may be a private person's (a transfer payee without a legal form) is withheld. Never IBANs, descriptions or receipt
 lines.
+
+## Prices
+
+Price checks for the shopping list. Code: `src/integrations/prices/`; config: `config/prices.json`.
+
+- **Interface** (`types.ts`, provider-neutral): a `PriceSource` has an `id`, a `kind` (`app` for a store app, `file` for a
+  published price file), the `stores` it covers and `search(query, store, deps)` returning `Quote[]` (price in cents,
+  normalised size and unit price, optional `Offer`, `sourceId`, `fetchedAt`).
+- **Registry** (`registry.ts`): `priceSources()` (config order, `enabled !== false`), `sourcesFor(store)`,
+  `priceStoreOf(name)` (receipt-descriptor chains first, then `chains` in config for stores without a receipt adapter) and
+  `priceStoreLabel(id)`. A `sources` id with no adapter in `providers/index.ts` throws at load.
+- **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`), `sources`, `checkjebon.url`, `chains`.
+- **Failure kinds**: `PriceSourceUnavailable` (down, blocked, timeout, 5xx: the source is named as failed),
+  `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceRateLimited` (`retryAfterMs`).
+- **Boundary**: only an `integrations/*/providers/` folder names a store host or id (AGENTS.md §6; enforced by
+  `prices/__tests__/boundary.test.ts`).
+
+Per-store notes arrive with each adapter.
