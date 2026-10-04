@@ -38,7 +38,7 @@ export function Chat() {
   const { ring, inputStyle, focusProps } = useFocusRing();
   // Outside demo these actions store nothing yet: the toast says so instead of claiming a result.
   const showToast = useActionToast();
-  const { thread, suggestions, send } = useChat();
+  const { thread, suggestions, send, pending } = useChat();
   const demo = useSession((s) => s.demo);
   const [value, setValue] = useState('');
 
@@ -48,7 +48,7 @@ export function Chat() {
   // (no provider, provider down — the hook toasts why) comes back into the composer.
   async function ask(text: string) {
     const q = text.trim();
-    if (!q) return;
+    if (!q || (pending && !demo)) return; // one question at a time; the text stays in the box
     setValue('');
     if (!(await send(q))) setValue(q);
   }
