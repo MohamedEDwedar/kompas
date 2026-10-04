@@ -50,6 +50,7 @@
       "id": "revolut",
       "name": "Revolut",
       "ibanCode": "REVO",
+      "ibanPrefix": "REVOLUT-",
       "importSteps": [
         "In the Revolut app, open the account and tap Statement.",
         "Choose Excel (CSV) and a period of at least 3 months."

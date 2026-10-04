@@ -24,7 +24,8 @@ export const primaryBankId = (): string | null => pinned?.id ?? null;
 
 // The bank behind an imported account, from its IBAN's bank code (Revolut's CSV has no IBAN: "REVOLUT-EUR").
 export function bankOfIban(iban: string): string | null {
-  if (iban.startsWith('REVOLUT-')) return bankById('revolut')?.name ?? null;
+  const byPrefix = list.find((b) => b.ibanPrefix && iban.startsWith(b.ibanPrefix));
+  if (byPrefix) return byPrefix.name;
   const code = iban.slice(4, 8);
   return list.find((b) => b.ibanCode === code)?.name ?? null;
 }
