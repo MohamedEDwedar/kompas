@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { filePicker } from '@/platform/registry';
 import type { PickedFile } from '@/platform/types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,17 +11,28 @@ import { invalidate } from './queryKeys';
 export function useImport(): { progress: ImportProgress | null; pick(): Promise<void> } {
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const client = useQueryClient();
+  const running = useRef(false); // a second tap while a run is in flight is ignored (two imports at once)
   const pick = useCallback(async () => {
-    let files: PickedFile[];
+    if (running.current) return;
+    running.current = true;
     try {
-      files = await filePicker().pickMany({});
-    } catch {
-      setProgress({ stage: 'error', code: 'read', summary: { files: [], accounts: [], newCount: 0, dupCount: 0 } });
-      return;
+      let files: PickedFile[];
+      try {
+        files = await filePicker().pickMany({});
+      } catch {
+        setProgress({ stage: 'error', code: 'read', summary: { files: [], accounts: [], newCount: 0, dupCount: 0 } });
+        return;
+      }
+      if (!files.length) return;
+      try {
+        await importStatementFiles(getDb(), files, setProgress);
+      } catch {
+        setProgress({ stage: 'error', code: 'malformed', summary: { files: [], accounts: [], newCount: 0, dupCount: 0 } });
+      }
+      await invalidate(client, 'import');
+    } finally {
+      running.current = false;
     }
-    if (!files.length) return;
-    await importStatementFiles(getDb(), files, setProgress);
-    await invalidate(client, 'import');
   }, [client]);
   return { progress, pick };
 }

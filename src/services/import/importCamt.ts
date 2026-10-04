@@ -110,8 +110,16 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     const prev = latest.get(st.iban);
     if (!prev || (st.closingBalanceDate ?? '') >= (prev.closingBalanceDate ?? '')) latest.set(st.iban, st);
   }
-  for (const st of latest.values()) {
-    accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: st.closingBalanceDate }));
+  try {
+    for (const st of latest.values()) {
+      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: st.closingBalanceDate }));
+    }
+  } catch (e) {
+    // A database error ends the import cleanly (the screen leaves "reading"); nothing is inserted yet.
+    log.error('import: accounts failed', { detail: safe(e) });
+    await recordSyncRun(db, { source: 'camt', startedAt, finishedAt: getClock()().toISOString(), ok: false, newCount: 0, dupCount: 0, error: `accounts: ${safe(e)}`.slice(0, 200) }).catch(() => undefined);
+    onProgress({ stage: 'error', code: 'malformed', summary });
+    return;
   }
 
   // 3. Rows, oldest first, so ids follow the calendar whatever order the files were picked in.

@@ -223,3 +223,15 @@ test('S12: a ZIP with more than the entry cap is refused as a read error', async
   await importStatementFiles(db, ['z.zip'], (p) => seen.push(p), { read: async () => zip, fetchImpl: offline });
   expect(seen.at(-1)).toMatchObject({ stage: 'error', summary: { files: [{ error: 'read' }] } });
 });
+
+// Deep review C14: a database error while saving the accounts ends in an error stage, not a hang on "reading".
+test('C14: an upsertAccount failure reports an error stage', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const repo = require('@/data/repos/import');
+  const spy = jest.spyOn(repo, 'upsertAccount').mockRejectedValueOnce(new Error('disk I/O error'));
+  const seen = await run(db, ['full-month.xml']);
+  spy.mockRestore();
+  expect(seen.at(-1)).toMatchObject({ stage: 'error' });
+  expect((await db.select().from(syncRuns))[0]).toMatchObject({ status: 'error', error: 'accounts: unexpected' });
+});
