@@ -5,12 +5,13 @@ import { log } from '@/lib/log';
 import { clearHousehold, getHousehold } from '@/sharing/repo';
 import { pack, unpack } from './archive';
 import { BackupError, decrypt, encrypt } from './crypto';
+import { secretKey } from '@/integrations/secrets/keys';
 import { platform } from './platform';
 
 // Phase 1 Task 10: encrypted backups to the folder the owner picked (Storage Access Framework on Android).
 // Settings hold only `backup.*` facts (folder, "passphrase set", receipts switch, the last run); the
 // passphrase itself is in the keystore, and only when the owner asked it to be remembered.
-const SECRET = 'backup.passphrase';
+const SECRET = secretKey.backupPassphrase;
 const KEEP = 14;
 const NAME = /^kompas-backup-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\.enc$/;
 

@@ -1,12 +1,13 @@
 import { getSecret } from '@/integrations/secrets/secureStore';
 import { getLargeSecret } from '@/integrations/secrets/largeSecret';
+import { LARGE, secretKey } from '@/integrations/secrets/keys';
 import { makeEbClient, type EbClient } from './enableBanking';
 import { mintJwt } from './jwt';
 
 // The owner's Enable Banking application (DECISIONS #2): its id in the keystore, its RSA key encrypted in
 // documents/secrets. Neither is ever logged, synced or backed up.
-export const EB_APP_ID = 'eb.applicationId';
-export const EB_KEY = 'eb.key';
+export const EB_APP_ID = secretKey.bankApplicationId;
+export const EB_KEY = LARGE.bankKey;
 
 const TTL = 3600;
 const RENEW_BEFORE = 300;

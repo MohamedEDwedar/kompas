@@ -6,6 +6,7 @@ import { deleteConnection, insertConnection, upsertAccountsForConnection } from 
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { getLargeSecret, putLargeSecret } from '@/integrations/secrets/largeSecret';
+import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import { makeEbClient, type EbAspsp, type EbClient } from './enableBanking';
 import { EB_APP_ID, EB_KEY } from './credentials';
@@ -89,7 +90,7 @@ export async function completeConnect(db: Db, client: EbClient, callbackUrl: str
   }
   const s = await client.session(code);
   let connectionId = pending.connectionId;
-  const sessionIdRef = `eb.session.${state}`;
+  const sessionIdRef = secretKey.bankSession(state);
   if (connectionId != null) {
     const [old] = await db.select({ ref: bankConnections.sessionIdRef }).from(bankConnections).where(eq(bankConnections.id, connectionId));
     if (old) await deleteSecret(old.ref).catch(() => {});

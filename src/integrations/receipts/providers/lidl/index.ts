@@ -5,7 +5,8 @@ import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secur
 import { buildAuthUrl, parseRedirect, pkce } from '../../oauth';
 import { descriptor } from './descriptor';
 import type { ReceiptSource } from '../../source';
-import { createTokenKeeper, loginCode, type SecretStore } from '../../storeAuth';
+import { createTokenKeeper, loginCode } from '../../storeAuth';
+import type { SecretStore } from '@/integrations/secrets/types';
 import { exchangeCode, getTicket, lidlConfig, listTickets, parseEuro, refreshTokens } from './client';
 import { normaliseLidl } from './normalise';
 
@@ -13,7 +14,7 @@ import { normaliseLidl } from './normalise';
 export interface LidlDeps { fetch: typeof fetch; secrets: SecretStore; db: () => Db; appVersion: () => Promise<string | null> }
 const defaults = (): LidlDeps => ({
   fetch: (...a) => fetch(...a),
-  secrets: { get: getSecret, set: setSecret, del: deleteSecret },
+  secrets: { get: getSecret, set: setSecret, delete: deleteSecret },
   db: getDb,
   appVersion: () => getSetting<string>(getDb(), 'lidl.appVersion'),
 });

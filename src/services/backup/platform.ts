@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import * as SecureStore from 'expo-secure-store';
+import { secretStore } from '@/integrations/secrets/registry';
 import { appReload } from '@/platform/registry';
 import { replaceDb, scrubSerialized, serializeDb } from '@/data/db';
 import type { ArchiveFile } from './archive';
@@ -74,7 +74,7 @@ export const platform: BackupPlatform = {
       file.write(f.bytes);
     }
   },
-  getSecret: (key) => SecureStore.getItemAsync(key),
-  setSecret: (key, value) => (value ? SecureStore.setItemAsync(key, value) : SecureStore.deleteItemAsync(key)),
+  getSecret: (key) => secretStore().get(key),
+  setSecret: (key, value) => (value ? secretStore().set(key, value) : secretStore().delete(key)),
   reload: () => appReload().reload(),
 };

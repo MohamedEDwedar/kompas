@@ -12,7 +12,6 @@ const expoAllow: Record<string, string> = {
   'src/hooks/useReceiptWrites.ts': 'expo-file-system: image store adapter (images task)',
   'src/integrations/receipts/capture.ts': 'expo-file-system: image store adapter (images task)',
   'src/integrations/receipts/vision.ts': 'expo-file-system: image store adapter (images task)',
-  'src/integrations/secrets/largeSecret.ts': 'expo-file-system: secrets adapter',
   'src/platform/battery.ts': 'move under providers/ with the notifications task',
   'src/platform/notifications.ts': 'move under providers/ with the notifications task',
   'src/platform/share.ts': 'move under providers/ (incoming share)',

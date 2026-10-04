@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { shareHousehold, shareMembers, shareOutbox, shoppingItems, shoppingLists, goals, purchases, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretKey } from '@/integrations/secrets/keys';
 import { log, safeErr } from '@/lib/log';
 import config from '../../config/sharing.json';
 import type { Carrier } from './carriers/types';
@@ -17,8 +18,8 @@ export class HouseholdFull extends Error {}
 
 const INVITE = 'share.invite';
 const PENDING = 'share.pending';
-const PRIVATE = 'share.member.private';
-const keyName = (gen: number) => `share.key.${gen}`;
+const PRIVATE = secretKey.sharePrivate;
+const keyName = secretKey.shareKey;
 
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

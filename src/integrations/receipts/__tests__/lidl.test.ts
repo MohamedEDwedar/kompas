@@ -59,7 +59,7 @@ test('normaliseLidl turns the printed receipt into the §9.1 shape', () => {
 
 function memSecrets(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
-  return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m };
+  return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); }, m };
 }
 
 test('login: PKCE authorize URL in the WebView, the code is exchanged, the refresh token kept and the source marked ok', async () => {

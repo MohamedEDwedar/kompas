@@ -19,7 +19,7 @@ type Call = { url: string; headers: Record<string, string> };
 function setup(o: { search?: unknown; searches?: Response[]; coupon?: Response[] | unknown; token?: boolean } = {}) {
   const m = new Map<string, string>();
   if (o.token !== false) m.set('lidl.refreshToken', 'r1');
-  const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); } };
+  const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); } };
   const calls: Call[] = [];
   const couponReplies = Array.isArray(o.coupon) && o.coupon.every((r) => r instanceof Response) ? (o.coupon as Response[]) : null;
   const fetchFn = jest.fn(async (url: any, init?: any) => {
@@ -187,7 +187,7 @@ test('a coupons failure (401 twice, 503, network) leaves the prices; the downloa
 
 test('coupons never log the owner out: two 401s leave the login and the refresh token in place', async () => {
   const m = new Map<string, string>([['lidl.refreshToken', 'r1']]);
-  const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); } };
+  const secrets = { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); } };
   const { db } = makeTestDb();
   const keeper = createTokenKeeper({ sourceId: 'lidl', persistAccess: true, secrets, db: () => db, refresh: async () => ({ accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600 }) });
   const src = createLidlPriceSource({ keeper, appVersion: async () => null });

@@ -15,7 +15,7 @@ jest.mock('../providers/jumbo/bridge', () => {
 jest.mock('../providers/jumbo/till', () => ({ tillLines: jest.fn(), parseJumboTill: jest.fn() }));
 
 const get = jumboBridge.get as jest.Mock;
-const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, del: async (k: string) => { m.delete(k); }, m }; };
+const memSecrets = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => { m.set(k, v); }, delete: async (k: string) => { m.delete(k); }, m }; };
 const reply = (data: unknown, status = 200) => ({ status, body: JSON.stringify({ data }) });
 const make = () => { const { db } = makeTestDb(); const secrets = memSecrets(); return { db, secrets, src: createJumboSource({ secrets, db: () => db, get: jumboBridge.get, clearSession: jumboBridge.clearSession }) }; };
 const rcpt = (n: number, iso: string) => ({ transactionId: `t${n}`, purchaseEndOn: iso, store: { name: 'Jumbo Veghel' } });

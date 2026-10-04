@@ -5,6 +5,7 @@ import { getDb } from '@/data/db';
 import { deleteMailAccount, deleteMailboxMessages, insertMailAccount, listMailAccounts, updateMailAccount } from '@/data/repos/mail';
 import { backfillSourceRefs } from '@/data/repos/tasks';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
+import { secretKey } from '@/integrations/secrets/keys';
 import { log } from '@/lib/log';
 import { deleteSetting, setSetting } from '@/data/repos/settings';
 import { base64ToText } from './base64';
@@ -19,7 +20,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 type ProviderId = MailProvider['id'];
 export type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number };
-export const storedTokenKey = (accountId: number) => `mail.token.${accountId}`;
+export const storedTokenKey = (accountId: number) => secretKey.mailToken(accountId);
 export const needsRefresh = (t: StoredToken, now = Date.now()) => t.expiresAt - now < 60_000;
 /** "mohamed@gmail.com" → "m•••••@gmail.com" (the Settings row shows no full address). */
 export const maskAddress = (address: string) => address.replace(/^(.)([^@]*)@/, (_m, a: string, rest: string) => `${a}${'•'.repeat(Math.min(5, Math.max(1, rest.length)))}@`);
