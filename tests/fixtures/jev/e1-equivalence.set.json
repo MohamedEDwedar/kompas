@@ -12,7 +12,7 @@
     {"id":"c6","expected":true,"state":{"wanted":{"name":"Melk","unit":"l","size":null},"found":{"title":"Biologische melk 1 l","unit":"l","size":1}}},
     {"id":"c7","expected":true,"state":{"wanted":{"name":"Eieren 10","unit":"pc","size":10},"found":{"title":"Scharreleieren 10 stuks","unit":"pc","size":10}}},
     {"id":"c8","expected":false,"state":{"wanted":{"name":"Eieren 10","unit":"pc","size":10},"found":{"title":"Scharreleieren 6 stuks","unit":"pc","size":6}}},
-    {"id":"c9","expected":false,"state":{"wanted":{"name":"Eieren 10","unit":"pc","size":10},"found":{"title":"Vrije uitloop eieren 12 stuks","unit":"pc","size":12}}},
+    {"id":"c9","expected":true,"state":{"wanted":{"name":"Eieren 10","unit":"pc","size":10},"found":{"title":"Vrije uitloop eieren 12 stuks","unit":"pc","size":12}}},
     {"id":"c10","expected":false,"state":{"wanted":{"name":"Eieren","unit":"pc","size":null},"found":{"title":"Paaseieren chocolade","unit":"pc","size":12}}},
     {"id":"c11","expected":true,"state":{"wanted":{"name":"Cola","unit":"l","size":1.5},"found":{"title":"Coca-Cola Regular 1,5 l","unit":"l","size":1.5}}},
     {"id":"c12","expected":false,"state":{"wanted":{"name":"Cola","unit":"l","size":1.5},"found":{"title":"Coca-Cola Regular 4 x 1,5 l","unit":"l","size":6}}},

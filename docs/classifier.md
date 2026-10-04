@@ -162,18 +162,29 @@ is almost always right, so no area is a candidate for a lower act threshold yet.
 
 ### Calibration: listWord and equivalence
 
-The shopping list's two questions (`services/shopping/shoppingQuestions.ts`) have sets and are registered in
-`eval/areas.ts`; their answers are not recorded yet, so plain `npx jest` and `--offline` skip them.
+The shopping list's two questions (`services/shopping/shoppingQuestions.ts`) have sets, are registered in
+`eval/areas.ts`, and were recorded live on 4 Oct 2026 (jev-1.13.0) on the phone, through `recordArea` with the app's
+stored key (the key never left the phone).
 
 | Area | Set | Tests | Asked as |
 |---|---|---|---|
 | `l1` (`listWord`) | `l1-list-word.set.json`, 36 cases | which of the owner's own products a typed Dutch word means: spoken shortenings and typos ("halfvol", "pinda kaas", "wc papier", "eiren"), the question's own traps (melk / melkchocolade, kaas / kaasschaaf, pasta / pastasaus) and `none` | one request per word, as `addItem.ts` asks (`single`) |
-| `e1` (`productEquivalence`) | `e1-equivalence.set.json`, 47 cases | wanted vs found product: size traps (1 l / 1,5 l, 6 / 10 eggs), multipacks ("3-pack", "4 x 90 g"), brand vs house brand, zero / light / bio / flavour variants, different kinds | batched, as `equivalence.ts` asks |
+| `e1` (`productEquivalence`) | `e1-equivalence.set.json`, 47 cases | wanted vs found product: size traps (1 l / 1,5 l, 6 / 10 eggs), multipacks ("3-pack", "4 x 90 g"), brand vs house brand, zero / light / flavour variants (a different product), bio (the same kind), different kinds | batched, as `equivalence.ts` asks |
+
+| Area | act | ask | ignore | act ≥ 0.80 | ≥ 0.85 | ≥ 0.90 |
+|---|---|---|---|---|---|---|
+| l1 (act 0.80) | 21 · 100 % | 6 · 83 % | 9 · 78 % | 21 · 100 % | 20 · 100 % | 20 · 100 % |
+| e1 (act 0.90) | 18 · 94 % | 15 · 27 % | 14 · 100 % | 24 · 88 % | 22 · 91 % | 18 · 94 % |
+
+Thresholds: `listWord` keeps the default 0.80 (100 % right in the act band). `productEquivalence` acts at **0.90**
+(`config/classifier.json` `bands.tasks.productEquivalence`): at 0.80 Jev counted diet and flavour variants as the
+same product (Cola / Cola Zero, water / Spa Citron, appelsap / light), 88 %; at 0.90 it is 94 %. Below the act band a
+found product is shown as an alternative, never counted, so the cost of the higher threshold is more "alternative?"
+rows, not wrong totals.
 
 Recording runs through `recordArea(area, classify)` (`eval/record.ts`): it asks every case the way the call site asks and
 returns the answers in the provider's response shape, never touching a key. `tools/jev-eval.ts --record` and the app
-(with its stored key) both use it. Thresholds: to be filled after the recording (apply the rule above; today both
-tasks use the default 0.80 / 0.50).
+(with its stored key) both use it.
 
 ## Limits
 

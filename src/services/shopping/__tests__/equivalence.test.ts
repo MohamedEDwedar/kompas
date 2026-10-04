@@ -17,9 +17,9 @@ const wanted1 = new Map([[1, milk]]);
 const found1 = new Map([[1, [quote('AH Halfvolle melk')]]]);
 const db = () => makeTestDb().db;
 
-test('bands at 0.49 / 0.50 / 0.79 / 0.80 use the config thresholds, not literals', async () => {
-  expect(bandsFor(PRODUCT_EQUIVALENCE_TASK)).toEqual({ act: 0.8, ask: 0.5 });
-  for (const [yes, verdict] of [[0.49, 'drop'], [0.5, 'alternative'], [0.79, 'alternative'], [0.8, 'use']] as const) {
+test('bands at 0.49 / 0.50 / 0.89 / 0.90 use the config thresholds (act 0.90, calibrated on e1), not literals', async () => {
+  expect(bandsFor(PRODUCT_EQUIVALENCE_TASK)).toEqual({ act: 0.9, ask: 0.5 });
+  for (const [yes, verdict] of [[0.49, 'drop'], [0.5, 'alternative'], [0.89, 'alternative'], [0.9, 'use']] as const) {
     const r = await judgeEquivalence(db(), wanted1, found1, { fetch: classifierFetch(() => ({ yes }), []) });
     expect(r.get(1)![0]).toMatchObject({ verdict, yes });
   }
