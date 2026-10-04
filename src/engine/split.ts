@@ -53,11 +53,12 @@ export function shareOf(
   return { shares: apportion(amountCents, memberIds, weights, payerId), fellBack };
 }
 
-export function validateSplit(split: Split, memberIds: readonly string[]): 'ok' | 'percents-not-100' | 'unknown-member' | 'no-members' {
+export function validateSplit(split: Split, memberIds: readonly string[]): 'ok' | 'percents-not-100' | 'percents-invalid' | 'unknown-member' | 'no-members' {
   if (memberIds.length === 0) return 'no-members';
   if (split.mode !== 'custom') return 'ok';
   const p = split.percents ?? {};
   if (Object.keys(p).some((id) => !memberIds.includes(id))) return 'unknown-member';
+  if (Object.values(p).some((x) => !Number.isFinite(x) || x < 0)) return 'percents-invalid';
   const total = Object.values(p).reduce((a, b) => a + Math.round(b * PCT_SCALE), 0);
   return total === 100 * PCT_SCALE ? 'ok' : 'percents-not-100';
 }
