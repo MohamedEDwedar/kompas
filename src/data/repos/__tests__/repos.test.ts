@@ -358,7 +358,9 @@ test('listCategories returns categories in the prototype CATKEY order', async ()
 test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce the same PlanFixed model', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
-  const fromDb = await listCommitmentDetails(db);
+  const rows = await listCommitmentDetails(db);
+  expect(rows.every((r) => r.householdOn)).toBe(true); // the demo's household (Mohamed and Sara)
+  const fromDb = rows.map(({ householdOn: _on, ...r }) => r); // not part of the fixture view: only the real hook reads it
   const fromFixture = fixtureViews(fixture).commitments;
   expect(fromDb).toEqual(fromFixture);
 

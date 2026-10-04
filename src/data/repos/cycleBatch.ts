@@ -4,6 +4,7 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
+import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
 /*
  * Performance A: the rollover's catch-up (the first sync after a five-year import closes ~60 periods) read each period
@@ -36,8 +37,10 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
-    (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1)`));
-  const [balance, provisions, savings, liabilities] = globals.map((v) => (v == null ? null : Number(v)));
+    (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
+    ${SPLIT_JSON}`));
+  const [balance, provisions, savings, liabilities] = globals.slice(0, 4).map((v) => (v == null ? null : Number(v)));
+  const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement
 
   const sums = new Map<number, [number, number, number]>();
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
@@ -68,11 +71,18 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   return cycles.map((cycle, i) => {
     const [received, variable, atm] = sums.get(i) ?? [0, 0, 0];
     const [cash, wishes, pending] = other.get(i) ?? [0, 0, 0];
+    let commitments: CycleInputs['commitments'] = fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key }));
+    let paidCommitmentIds = fixed.filter(([id]) => paid.get(i)?.has(id)).map(([id]) => id);
+    if (sp) {
+      const a = applyShares(commitments, sp.lines, sp.members, sp.me, cycle, settledToPayer(sp.settles, sp.me, cycle));
+      commitments = a.commitments;
+      paidCommitmentIds = [...paidCommitmentIds, ...a.paidSyntheticIds];
+    }
     return {
       cycle,
       incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
-      commitments: fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key })),
-      paidCommitmentIds: fixed.filter(([id]) => paid.get(i)?.has(id)).map(([id]) => id),
+      commitments,
+      paidCommitmentIds,
       receivedIncomeCents: received,
       provisionsMonthlyCents: provisions ?? 0,
       savingsTargetCents: savings ?? 0,

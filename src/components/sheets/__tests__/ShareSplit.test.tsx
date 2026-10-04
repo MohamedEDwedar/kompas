@@ -1,0 +1,91 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import type { Db } from '@/data/db';
+import { shareMembers, shareSplits } from '@/data/schema';
+import { useOverlay } from '@/state/overlay';
+import { useSession } from '@/state/session';
+import { withSafeArea } from '@/test-utils/safeArea';
+import { createHousehold } from '@/sharing/household';
+import { newMemberKeyPair } from '@/sharing/crypto';
+import { addMember } from '@/sharing/repo';
+import { Sheet } from '../../Sheet';
+import { ShareSplit, type SplitCost } from '../ShareSplit';
+
+// Sheet/ShareSplit: Task 3 opens it from a fixed cost's "Mark as shared" / "Change the split".
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+let mockDb: Db;
+jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockStore = new Map<string, string>();
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => mockStore.get(k) ?? null,
+  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
+  deleteSecret: async (k: string) => { mockStore.delete(k); },
+}));
+jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), useClock: () => new Date('2026-10-04T10:00:00.000Z') }));
+
+const NOW = new Date('2026-10-04T10:00:00.000Z');
+const COST: SplitCost = { attachedId: 7, label: 'Rent', amountCents: 120000, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' };
+let client: QueryClient;
+beforeEach(async () => {
+  mockDb = makeTestDb().db;
+  mockStore = new Map();
+  client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  await createHousehold(mockDb, 'Thuis', 'Mohamed', NOW);
+  await addMember(mockDb, { id: 'a'.repeat(32), name: 'Sara', color: 'vers', publicKey: Buffer.from(newMemberKeyPair().publicKey).toString('base64'), joinedAt: NOW.toISOString() });
+});
+afterEach(() => useOverlay.getState().hideToast());
+
+async function renderSheet(node: React.ReactNode) {
+  const r = await render(<QueryClientProvider client={client}>{withSafeArea(<Sheet onClose={useOverlay.getState().closeSheet} instant>{node}</Sheet>)}</QueryClientProvider>);
+  await act(async () => { await new Promise((done) => setTimeout(done, 60)); });
+  return r;
+}
+
+test('50 / 50 shows each side, and Save writes the split through setSplit with the cost\'s own fields', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  expect(r.getByText('Rent')).toBeTruthy();
+  expect(r.getAllByText('€600.00')).toHaveLength(2); // your share and Sara's
+  expect(r.getAllByText('50 / 50')).toHaveLength(2); // the segment and the ratio
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  const [row] = await mockDb.select().from(shareSplits);
+  expect(row).toMatchObject({ kind: 'commitment', attachedId: 7, amountCents: 120000, mode: 'equal', since: '2026-10-04', cadence: 'monthly', dueDay: 1, categoryKey: 'wonen' });
+});
+
+test('by income asks for my own income only, shows the split it makes and stores that income on Save', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('By income'));
+  expect(r.getByText('Your income for splitting')).toBeTruthy();
+  expect(r.getByText('Per month. You enter only your own income; each member enters theirs on their phone.')).toBeTruthy();
+  await fireEvent.changeText(r.getByLabelText('Amount'), '3000');
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  const me = (await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!;
+  expect(me.splitIncomeCents).toBe(300000);
+  expect((await mockDb.select().from(shareSplits))[0].mode).toBe('income');
+});
+
+test('custom needs percents that make 100 before Save works', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('Custom'));
+  await fireEvent.press(r.getByText('Save'));
+  expect(await mockDb.select().from(shareSplits)).toHaveLength(0); // disabled: 0 + 0
+  await fireEvent.changeText(r.getByLabelText('Your share'), '25');
+  await fireEvent.changeText(r.getByLabelText('Sara'), '75');
+  expect(r.getByText('€300.00')).toBeTruthy();
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  expect(Object.values(JSON.parse((await mockDb.select().from(shareSplits))[0].percentsJson!)).sort()).toEqual([25, 75]);
+});
+
+test('bare, in the demo, it is the prototype\'s Internet & TV by income, 52 / 48', async () => {
+  useSession.setState({ demo: true });
+  const r = await renderSheet(<ShareSplit />);
+  expect(r.getByText('Internet & TV')).toBeTruthy();
+  expect(r.getByText('€28.57')).toBeTruthy();
+  expect(r.getByText('€26.38')).toBeTruthy();
+  expect(r.getByText('52 / 48')).toBeTruthy();
+});

@@ -101,6 +101,8 @@ export const QUERY_READS = {
   sharing: ['sharing', 'settings', 'outbox'],
   // Plan > Shared costs and the balance: the splits, settle-ups and incomes, and the bank credits that settle them. Not on today, plan or fixed (the adapters invalidate 'plan').
   sharingSplit: ['sharing', 'plan', 'transactions'],
+  // Sheet/ShareSplit: the roster, who I am and the incomes entered for splitting.
+  shareSplitSetup: ['sharing'],
   // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
   marker: ['sharing', 'plan', 'tasks', 'lists', 'receipts'],
   // What is due again for a list ([qk.listSuggestions, id, …]): rhythm over the year's purchases, read apart from the page.

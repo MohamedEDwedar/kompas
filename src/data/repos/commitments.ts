@@ -4,6 +4,15 @@ import { clampedDate } from '@/engine/cycle';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 import { GYM_CENTS, NETFLIX_CENTS } from '../demo/whatIf';
+import type { CommitmentRow as EngineRow } from '@/engine/budget';
+import { applyShares, loadSplitLines, settledToPayer, shareInfos, type ShareInfo, type SplitData } from '@/sharing/yourShare';
+
+// Ruling 12: "any splits?" rides on a statement the reader already runs (a scalar column); a reader with no rows asks once.
+const SPLITS = sql<number>`(select count(*) from share_splits where kind = 'commitment')`;
+async function splitsFor(db: Db, known: number | null | undefined): Promise<SplitData | null> {
+  const n = known ?? Number((await db.values<[number]>(sql`select count(*) from share_splits where kind = 'commitment'`))[0]?.[0] ?? 0);
+  return Number(n) ? loadSplitLines(db) : null;
+}
 
 export interface CommitmentRow {
   id: number;
@@ -33,6 +42,12 @@ export interface CommitmentDetailRow {
   lastSeenIso: string | null;
   showInFixed: boolean;
   provider: string | null;
+  /** Only for a quarterly or yearly cost. */
+  dueMonth?: number;
+  /** True when this phone is in a household with someone else to share with (the "Mark as shared" entry shows). */
+  householdOn?: true;
+  /** Set when the cost is shared with the household; amountCents stays the full amount. */
+  share?: ShareInfo;
 }
 
 export function parseDetected(json: string | null): { seen: number | null; lastSeenIso: string | null } {
@@ -59,6 +74,9 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       detectedJson: commitments.detectedJson,
       showInFixed: commitments.showInFixed,
       provider: commitments.provider,
+      dueMonth: commitments.dueMonth,
+      others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
+      splits: SPLITS,
     })
     .from(commitments)
     .innerJoin(categories, eq(commitments.categoryId, categories.id))
@@ -66,7 +84,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
     // Screen/PlanFixed's row order isn't id order (ruling R2) — sortOrder first (nulls last), id as a
     // stable tiebreak for rows that don't carry one yet.
     .orderBy(sql`${commitments.categoryId} asc, ${commitments.sortOrder} is null, ${commitments.sortOrder} asc`, asc(commitments.id));
-  return rows.map((r) => {
+  const out = rows.map((r): CommitmentDetailRow => {
     const { seen, lastSeenIso } = parseDetected(r.detectedJson);
     return {
       id: r.id,
@@ -81,8 +99,21 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       lastSeenIso,
       showInFixed: !!r.showInFixed,
       provider: r.provider,
+      ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
+      ...(r.others && { householdOn: true as const }),
     };
   });
+  const data = await splitsFor(db, rows[0]?.splits);
+  if (!data) return out;
+  // The owner's rows say "shared · your share"; a member's phone has no such commitment, so each split it was sent is a row of its own (a negative id).
+  const infos = shareInfos(data);
+  const names = new Map((await db.select({ key: categories.key, name: categories.name }).from(categories)).map((c) => [c.key, c.name]));
+  const mine = out.map((r) => (infos.has(r.id) ? { ...r, share: infos.get(r.id) } : r));
+  const synthetic = data.lines.flatMap((l, i): CommitmentDetailRow[] => l.attachedId != null || !infos.has(-(i + 1)) ? [] : [{
+    id: -(i + 1), label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
+    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, share: infos.get(-(i + 1)),
+  }]);
+  return [...mine, ...synthetic];
 }
 
 export interface FixedDueAndPaid {
@@ -100,10 +131,19 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
       dueDay: commitments.dueDay,
       active: commitments.active,
       categoryKey: categories.key,
+      cadence: commitments.cadence,
+      dueMonth: commitments.dueMonth,
+      splits: SPLITS,
     })
     .from(commitments)
     .innerJoin(categories, eq(commitments.categoryId, categories.id));
-  return rows.map((r) => ({ ...r, dueDay: r.dueDay ?? 1, active: !!r.active }));
+  const own = rows.map(({ cadence: _c, dueMonth: _m, splits: _s, ...r }) => ({ ...r, dueDay: r.dueDay ?? 1, active: !!r.active }));
+  const data = await splitsFor(db, rows[0]?.splits);
+  if (!data) return own;
+  // Your share of a shared cost (ruling 9), the active ones only: an inactive commitment's split is gone with it.
+  const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey })), data.lines, data.members, data.me, null, {});
+  const share = new Map(a.commitments.map((c) => [c.id, c.amountCents]));
+  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, categoryKey: c.categoryKey }))];
 }
 
 const CADENCE_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
@@ -131,6 +171,7 @@ export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: stri
       amountCents: commitments.amountCents,
       dueDay: commitments.dueDay,
       cadence: commitments.cadence,
+      splits: SPLITS,
     })
     .from(commitments)
     .where(eq(commitments.active, 1));
@@ -146,6 +187,15 @@ export async function fixedDueAndPaid(db: Db, cycleStart: string, cycleEnd: stri
       ),
     );
   const paidIds = new Set(paidRows.map((r) => r.commitmentId));
+
+  // Your share, not the whole bill (ruling 9); a member's synthetic lines count as paid once settled up (ruling 10).
+  const data = await splitsFor(db, active[0]?.splits);
+  if (data) {
+    const engine: EngineRow[] = active.map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: '' }));
+    const a = applyShares(engine, data.lines, data.members, data.me, null, settledToPayer(data.settles, data.me, { start: cycleStart, end: cycleEnd }));
+    active.splice(0, active.length, ...a.commitments.map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay, cadence: c.cadence, splits: 0 })));
+    for (const id of a.paidSyntheticIds) paidIds.add(id);
+  }
 
   const totalCents = active.reduce((a, c) => a + c.amountCents, 0);
   const paidCents = active.filter((c) => paidIds.has(c.id)).reduce((a, c) => a + c.amountCents, 0);

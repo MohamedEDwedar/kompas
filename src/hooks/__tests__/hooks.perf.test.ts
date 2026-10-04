@@ -96,6 +96,7 @@ import { useStoreDetail } from '@/hooks/useStoreDetail';
 import { useSharing } from '@/hooks/useSharing';
 import { addMember, clearHousehold, createHouseholdRow, setSharedType } from '@/sharing/repo';
 import { recordLocalChange } from '@/sharing/record';
+import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 
 const H = { useToday, useTransaction, useTransactions, useMerchantCount, useInsights, useMovers, useLeaks, useCompare, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useContracts, useConfirmQueue, useWishlist, useProposal, useWhatIf, useUnreadAlertCount, useTasks, useOpenTaskCount, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useReview, useDiagnostics, useSettingsSnapshot, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing };
@@ -392,6 +393,46 @@ async function pageTiming(name: string, hook: () => unknown, n: number): Promise
   const t = await within(BUDGET.pageMs, () => timeFn(name, () => list.queryFn!(ctx(list, at))));
   return { ...t, rows: rowsOf(t.result) };
 }
+
+// Sharing S2 (rulings 9 and 12): your share costs a phone with no split nothing. Today stays at 11 statements, alone or in a household; with a shared fixed cost the screens
+// stay inside their budgets (AGENTS §7) however many splits there are (one statement reads them all).
+test('your share: Today <= 11 statements with and without a household, and the fixed screens stay inside the budget with a split', async () => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  const read = async (name: string, hook: () => unknown) => {
+    const qs = (await queriesOf(hook)).filter((q) => !q.infinite);
+    const t = await within(BUDGET.screenMs, async () => {
+      let sum: Timing = { median: 0, min: 0, stmts: 0, wall: 0, cpu: 0 };
+      for (const q of qs) {
+        const x = await timeFn(name, () => q.queryFn!(ctx(q, undefined)));
+        sum = { median: sum.median + x.median, min: sum.min + x.min, stmts: sum.stmts + x.stmts, wall: sum.wall! + x.wall!, cpu: sum.cpu! + x.cpu! };
+      }
+      return sum;
+    });
+    return t;
+  };
+  const cm1 = (raw.prepare('select id from commitments where confirmed = 1 limit 1').get() as { id: number }).id;
+  const screens: [string, () => unknown][] = [['useToday', () => H.useToday()], ['useFixed', () => H.useFixed()], ['useFixedDetail', () => H.useFixedDetail(cm1)], ['usePlan', () => H.usePlan()]];
+  const alone = new Map<string, number>();
+  for (const [name, hook] of screens) alone.set(name, (await read(name, hook)).stmts);
+  expect(alone.get('useToday')!).toBeLessThanOrEqual(11);
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: NOW.toISOString() });
+  try {
+    for (const [name, hook] of screens) expect((await read(name, hook)).stmts).toBe(alone.get(name)); // a household without a split runs nothing more
+    const c = raw.prepare('select c.id, c.label, c.amount_cents a, c.cadence, c.due_day, c.due_month, k.key from commitments c join categories k on k.id = c.category_id where c.id = ?').get(cm1) as { id: number; label: string; a: number; cadence: 'monthly' | 'quarterly' | 'yearly'; due_day: number | null; due_month: number | null; key: string };
+    await setSplit(seed.db, { kind: 'commitment', attachedId: c.id, label: c.label, amountCents: c.a, payerId: 'me', mode: 'equal', since: '2020-01-01', cadence: c.cadence, dueDay: c.due_day, dueMonth: c.due_month, categoryKey: c.key }, NOW);
+    for (const [name, hook] of screens) {
+      const t = await read(name, hook);
+      record(`${name} (shared cost)`, 'en', t, BUDGET.screenMs, { budgetStmts: name === 'useToday' ? 11 : BUDGET.screenStmts });
+      expect(t.stmts).toBeLessThanOrEqual(name === 'useToday' ? 11 : BUDGET.screenStmts);
+      expect(t.median).toBeLessThanOrEqual(BUDGET.screenMs * SCALE);
+    }
+  } finally {
+    await clearHousehold(seed.db);
+    raw.prepare('delete from share_splits').run();
+  }
+});
 
 test('Insights: the shared analytics input, read cold (13 cycles of spend and receipt lines)', async () => {
   const cycle = cycleFor(24, NOW);

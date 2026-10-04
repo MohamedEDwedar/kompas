@@ -1,0 +1,121 @@
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { Txt } from '../primitives/Txt';
+import { LtrText } from '../primitives/LtrText';
+import { FieldShell, TextField } from '../primitives/Field';
+import { AmountInput } from '../AmountInput';
+import { MoneyText } from '../MoneyText';
+import { Segmented } from '../Segmented';
+import { Button } from '../Button';
+import { useSheetSticky } from '../Sheet';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+import { useOverlay } from '@/state/overlay';
+import { useSaveSplit, useShareSplitSetup } from '@/hooks/useShareSplit';
+import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
+import { shareOf, validateSplit, type SplitMode } from '@/engine/split';
+import { log } from '@/lib/log';
+import { t, trStored } from '@/i18n';
+
+// prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareSplit: one shared cost, 50 / 50, by income or custom, with each side's amount;
+// by income asks for my own income only (each member enters theirs on their phone). Bare, it is the prototype's Internet & TV.
+// Task 3 opens it for a fixed cost (`cost`); the purchase variant (Task 4) reuses the same preview and income field.
+export interface SplitCost {
+  attachedId: number; label: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; dueDay: number | null; dueMonth: number | null; categoryKey: string;
+  /** The split already saved, when this edits one. */
+  current?: { mode: SplitMode; percents?: Record<string, number>; since: string };
+}
+const MODES: SplitMode[] = ['equal', 'income', 'custom'];
+
+export function ShareSplit({ cost }: { cost?: SplitCost } = {}) {
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const { color, radius } = useTheme();
+  const now = useClock();
+  const { closeSheet, showToast } = useOverlay();
+  const setup = useShareSplitSetup().data;
+  const save = useSaveSplit();
+  const bare = !cost; // the demo's frame: Internet & TV at 54,95 by income
+  const label = cost?.label ?? 'Internet & TV';
+  const amountCents = cost?.amountCents ?? 5495;
+  const [mode, setMode] = useState<SplitMode>(cost?.current?.mode ?? (bare ? 'income' : 'equal'));
+  const me = setup?.me ?? '';
+  const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? null;
+  const [income, setIncome] = useState<number | null | undefined>(undefined); // undefined: not touched
+  const [pct, setPct] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(cost?.current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
+  const members = setup?.members ?? [];
+  const ids = members.map((m) => m.id);
+  const percents = Object.fromEntries(ids.map((id) => [id, Number((pct[id] ?? '').replace(',', '.')) || 0]));
+  const valid = mode !== 'custom' || validateSplit({ mode, percents }, ids) === 'ok';
+
+  const preview = useMemo(() => {
+    if (!setup || !valid) return null;
+    const incomes = Object.fromEntries(members.map((m) => [m.id, m.id === me && income !== undefined ? income : m.splitIncomeCents]));
+    const r = shareOf(amountCents, { mode, percents: mode === 'custom' ? percents : undefined }, ids, incomes, me);
+    const total = amountCents || 1;
+    const order = [me, ...ids.filter((id) => id !== me)];
+    return { shares: r.shares, ratio: order.map((id) => Math.round((100 * (r.shares.get(id) ?? 0)) / total)).join(' / ') };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setup, mode, income, pct, valid, amountCents]);
+
+  async function onSave() {
+    if (demo || !cost || !setup) { closeSheet(); return showToast(t('saved', lang)); }
+    try {
+      await save.mutateAsync({
+        input: {
+          kind: 'commitment', attachedId: cost.attachedId, label: cost.label, amountCents: cost.amountCents, payerId: me, mode, percents: mode === 'custom' ? percents : null,
+          since: cost.current?.since ?? amsterdamDay(now), cadence: cost.cadence, dueDay: cost.dueDay, dueMonth: cost.dueMonth, categoryKey: cost.categoryKey,
+        },
+        income: mode === 'income' ? income ?? undefined : undefined,
+      });
+      closeSheet();
+      showToast(t('saved', lang));
+    } catch (e) {
+      log.warn('share: split save failed', { error: e instanceof Error ? e.name : 'error' });
+      showToast(t('couldn-t-save-try-again', lang));
+    }
+  }
+  useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || (!demo && !cost)} onPress={() => { void onSave(); }} />);
+
+  const others = members.filter((m) => m.id !== me);
+  return (
+    <>
+      <Txt style="title">{trStored(label, lang)}</Txt>
+      <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }}>
+        <Txt style="meta" color={color['ink-2']}>{t(cost?.cadence ?? 'monthly', lang)}</Txt>
+        <MoneyText cents={amountCents} size="meta" color={color['ink-2']} />
+      </View>
+      <View style={{ marginTop: 16 }}>
+        <Segmented options={['50 / 50', t('by-income', lang), t('custom', lang)]} value={MODES.indexOf(mode)} onChange={(i) => setMode(MODES[i])} />
+      </View>
+      {mode === 'income' && setup && (
+        <FieldShell label={t('your-income-for-splitting', lang)}>
+          <AmountInput valueCents={myIncome} onChange={(c) => setIncome(c ?? undefined)} />
+          <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 6, marginHorizontal: 4 }}>{t('per-month-you-enter-only-your-own-income-each-me', lang)}</Txt>
+        </FieldShell>
+      )}
+      {mode === 'custom' && members.map((m) => (
+        <TextField key={m.id} label={m.id === me ? t('your-share', lang) : trStored(m.name, lang)} value={pct[m.id] ?? ''} onChangeText={(v) => setPct((p) => ({ ...p, [m.id]: v }))} keyboardType="decimal-pad" placeholder="%" />
+      ))}
+      {preview && (
+        <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
+          <Row k={t('your-share', lang)} cents={preview.shares.get(me) ?? 0} />
+          {others.map((m) => <Row key={m.id} k={trStored(m.name, lang)} cents={preview.shares.get(m.id) ?? 0} />)}
+          <LtrText style="meta" color={color['ink-2']}>{preview.ratio}</LtrText>
+        </View>
+      )}
+      {mode === 'income' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('by-income-uses-the-income-each-of-you-chose-to-s', lang)}</Txt>}
+    </>
+  );
+}
+
+function Row({ k, cents }: { k: string; cents: number }) {
+  const { color } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{k}</Txt>
+      <MoneyText cents={cents} size="m" />
+    </View>
+  );
+}

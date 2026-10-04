@@ -13,6 +13,7 @@ import { cycleFor } from '@/engine/cycle';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import type { CommitmentDetail } from './useFixed';
+import type { SplitCost } from '@/components/sheets/ShareSplit';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -41,6 +42,8 @@ export interface FixedDetailModel {
   seriesCaption: string;
   history: FixedDetailHistoryRow[];
   contract: FixedDetailContract | null;
+  // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
+  household: null | { shared: { yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
   candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[] };
 }
@@ -49,6 +52,7 @@ export interface FixedDetailInput {
   now: Date;
   lang: Lang;
   demo: boolean;
+  state?: string | null;
   commitments: CommitmentDetail[];
   series: number[];
   // The real "did this land in the current cycle" check (task-5-fix2.md fix #6) — computed by the hook
@@ -93,6 +97,12 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-months-eur-1-100-eur-1-150-since-july-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract: contract ? { label: t(contract.labelId, i.lang), sub: t(contract.subId, i.lang) } : null,
+    // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with.
+    household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!(c.householdOn || c.share)) ? {
+      shared: c.share ? { yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
+      // A cost another member shared (a negative id) has no commitment here to split again.
+      cost: c.id > 0 ? { attachedId: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey, ...(c.share && { current: { mode: c.share.mode, percents: c.share.percents, since: c.share.since } }) } : null,
+    } : null,
     candidate: {
       name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
       seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),
@@ -125,7 +135,7 @@ export function useFixedDetail(id: number) {
       // series (getCategorySeries has no real rows yet either, this phase) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
       const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
-      return buildFixedDetail({ now, lang, demo, commitments, series: filledSeries, paidThisCycle }, id);
+      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle }, id);
     },
   });
 }

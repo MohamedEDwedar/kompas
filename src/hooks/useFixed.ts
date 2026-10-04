@@ -19,6 +19,8 @@ export interface FixedRow {
   day: number | null; // dueDay for a monthly row (feeds cadenceLabel); null otherwise
   cadenceLabel: string;
   status: { text: string; tone: 'ink-2' | 'tight' };
+  /** Shared with the household: your part (amountCents stays the whole bill) and who it is shared with, for the marker. */
+  share?: { cents: number; name: string; hue: string };
 }
 
 export interface FixedGroup {
@@ -113,7 +115,7 @@ function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
 export function buildFixed(i: FixedInput): FixedModel {
   // "€ 1.830 per maand · deze periode betaald € 680, nog € 1.150" is the demo's own literal prototype
   // text; a real cycle composes the same shape from its own due/paid split (task-5-fix2.md ruling W4).
-  const summary = i.demo
+  const summary = i.demo && !i.commitments.some((c) => c.share)
     ? t('eur-1-830-per-month-paid-eur-680-this-period-eur', i.lang)
     : fixedSummary(
         formatCents(i.due.dueCents + i.due.paidCents, { lang: i.lang, whole: true }),
@@ -136,6 +138,7 @@ export function buildFixed(i: FixedInput): FixedModel {
         day: c.cadence === 'monthly' ? c.dueDay : null,
         cadenceLabel: cadenceLabel(c, i.lang),
         status: commitmentStatus(c, i.now, i.payday, i.lang),
+        ...(c.share && { share: { cents: c.share.yourShareCents, name: c.share.others[0]?.name ?? '', hue: c.share.others[0]?.color ?? 'brand' } }),
       })),
     }];
   });

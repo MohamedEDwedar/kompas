@@ -8,6 +8,7 @@ import { receiptKindTotals } from './leaks';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { listBudgetsWithSpend } from './budgets';
 import { getClock } from '@/lib/clock';
+import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
 // Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
 // (phone spec §19), never every transaction into JS.
@@ -51,13 +52,23 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e})`);
-  const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).map((x) => (x == null ? null : Number(x)));
+    (select coalesce(sum(total_cents), 0) from purchases where origin = 'own' and status = 'pending' and purchased_at >= ${s} and purchased_at <= ${e}),
+    ${SPLIT_JSON}`);
+  const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding, pending] = (v as unknown as (number | null)[]).slice(0, 10).map((x) => (x == null ? null : Number(x)));
+  let commitments: CycleInputs['commitments'] = fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key }));
+  let paidCommitmentIds = fixed.filter((r) => !!r[7]).map((r) => r[0]);
+  // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
+  const sp = parseSplitData((v as unknown as unknown[])[10]);
+  if (sp) {
+    const a = applyShares(commitments, sp.lines, sp.members, sp.me, cycle, settledToPayer(sp.settles, sp.me, cycle));
+    commitments = a.commitments;
+    paidCommitmentIds = [...paidCommitmentIds, ...a.paidSyntheticIds];
+  }
   return {
     cycle,
     incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
-    commitments: fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key })),
-    paidCommitmentIds: fixed.filter((r) => !!r[7]).map((r) => r[0]),
+    commitments,
+    paidCommitmentIds,
     receivedIncomeCents: received ?? 0,
     provisionsMonthlyCents: provisionsMonthly ?? 0,
     savingsTargetCents: savingsMonthly ?? 0,
