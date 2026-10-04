@@ -29,3 +29,17 @@ test('backups read and write the photos through the image store', async () => {
   await photoVault().writeAll([{ path: 'receipts/2026/b.jpg', bytes: new Uint8Array([1]) }]);
   expect(await s.exists('receipts/2026/b.jpg')).toBe(true);
 });
+
+// AGENTS.md §6 / §7: the registry loads adapters on first use, so importing it pulls no native image module.
+test('importing the registry loads no adapter; the configured one loads on first use', () => {
+  const loaded: string[] = [];
+  jest.isolateModules(() => {
+    for (const m of ['expo-image-manipulator', 'expo-image-picker', 'expo-file-system']) jest.doMock(m, () => { loaded.push(m); return {}; });
+    const r = require('../registry');
+    expect(loaded).toEqual([]);
+    r.imageProcessor();
+    expect(loaded).toEqual(['expo-image-manipulator']);
+    r.imageSource();
+    expect(loaded).toEqual(['expo-image-manipulator', 'expo-image-picker']);
+  });
+});
