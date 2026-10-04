@@ -147,3 +147,21 @@ test('documents readAll wraps a failing read in ImageStoreError', async () => {
   await expect(documents.readAll()).rejects.toMatchObject({ kind: 'failed' });
   File.prototype.bytes = orig;
 });
+
+// A restored database can carry any receipts.image_path: the store reaches only files inside the documents directory.
+test.each(['../kompas.db', 'receipts/../../kompas.db', 'receipts\\..\\x.jpg', '/data/user/0/app/x.jpg', 'file:///other/x.jpg', 'file:///docs/../other/x.jpg', 'file:///docs/%2e%2e/x.jpg', ''])(
+  'documents refuses the path %j (nothing is read, deleted or written)',
+  async (bad) => {
+    mockFs.clear();
+    mockDirs.clear();
+    const { documents } = require('../providers/documents');
+    mockFs.set('file:///other/x.jpg', new Uint8Array([1]));
+    mockFs.set('/tmp/a.jpg', new Uint8Array([2]));
+    await expect(documents.delete(bad)).rejects.toMatchObject({ kind: 'failed' });
+    await expect(documents.base64(bad)).rejects.toMatchObject({ kind: 'failed' });
+    await expect(documents.save('/tmp/a.jpg', bad)).rejects.toMatchObject({ kind: 'failed' });
+    await expect(documents.writeAll([{ path: bad, bytes: new Uint8Array([3]) }])).rejects.toMatchObject({ kind: 'failed' });
+    expect(await documents.exists(bad)).toBe(false);
+    expect([...mockFs.keys()].sort()).toEqual(['/tmp/a.jpg', 'file:///other/x.jpg']);
+  },
+);
