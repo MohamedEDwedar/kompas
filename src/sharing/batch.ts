@@ -12,15 +12,16 @@ const VERSION = 1;
 const HEADER = 4 + 1 + 16 + 4 + 16;
 const NONCE = 24;
 /** The most a batch may inflate to (and the most a batch file may weigh). A compressed bomb is aborted here, never inflated in full. */
-export const MAX_PLAIN = 64 * 1024 * 1024;
+export const MAX_PLAIN = 16 * 1024 * 1024; // a whole household's snapshot is a few MB; a batch is far smaller
 const CHUNK = 1024; // input fed per step: output per step is at most ~1 MB (deflate expands at most ~1032x), so memory stays near the cap
 
-function inflateCapped(data: Uint8Array): Uint8Array {
+/** Inflates `data`, throwing as soon as the output passes `cap` (exported for its test). */
+export function inflateCapped(data: Uint8Array, cap = MAX_PLAIN): Uint8Array {
   const parts: Uint8Array[] = [];
   let total = 0;
   const inf = new Inflate((c) => {
     total += c.length;
-    if (total > MAX_PLAIN) throw new Error('batch too large');
+    if (total > cap) throw new Error('batch too large');
     parts.push(c);
   });
   for (let i = 0; i < data.length; i += CHUNK) inf.push(data.subarray(i, i + CHUNK), i + CHUNK >= data.length);
