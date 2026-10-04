@@ -1,5 +1,16 @@
 {
   "types": { "list": true, "wish": true, "purchase": true, "goal": true, "task": true },
   "limits": { "maxMembers": 6, "qrTtlSeconds": 600, "compactAfterDays": 30, "maxBatchBytes": 262144, "maxRecordsPerSync": 2000, "syncBudgetMs": 8000 },
-  "carriers": [{ "id": "file" }, { "id": "drive", "enabled": false }, { "id": "onedrive", "enabled": false }]
+  "carriers": [
+    { "id": "file" },
+    {
+      "id": "drive", "enabled": false,
+      "clientId": "", "apiKey": "", "appId": "",
+      "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenEndpoint": "https://oauth2.googleapis.com/token",
+      "redirectUri": "nl.kompas.app:/auth/share-callback",
+      "scopes": ["https://www.googleapis.com/auth/drive.file"]
+    },
+    { "id": "onedrive", "enabled": false }
+  ]
 }

@@ -1,0 +1,59 @@
+import { authorize, forget, token, tokenKey } from '../oauth';
+import { CarrierAuthRequired } from '../types';
+import config from '../../../../config/sharing.json';
+
+const mockStore = new Map<string, string>();
+jest.mock('@/integrations/secrets/secureStore', () => ({
+  getSecret: async (k: string) => mockStore.get(k) ?? null,
+  setSecret: async (k: string, v: string) => { mockStore.set(k, v); },
+  deleteSecret: async (k: string) => { mockStore.delete(k); },
+}));
+jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
+const mockRequests: any[] = [];
+const mockRefresh = jest.fn();
+let mockPrompt: any = { type: 'success', params: { code: 'CODE' } };
+jest.mock('expo-auth-session', () => ({
+  ResponseType: { Code: 'code' },
+  AuthRequest: class { codeVerifier = 'VER'; constructor(o: any) { mockRequests.push(o); } promptAsync = async () => mockPrompt; },
+  exchangeCodeAsync: async () => ({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 }),
+  refreshAsync: (...a: any[]) => mockRefresh(...a),
+}));
+
+const drive = (config.carriers as any[]).find((c) => c.id === 'drive');
+const realClient = drive.clientId;
+beforeAll(() => { drive.clientId = 'test-client'; });
+afterAll(() => { drive.clientId = realClient; });
+beforeEach(() => { mockStore.clear(); mockRequests.length = 0; mockRefresh.mockReset(); mockPrompt = { type: 'success', params: { code: 'CODE' } }; });
+
+test('authorize asks for the drive.file scope only and stores the token under share.token.drive', async () => {
+  expect(await authorize('drive')).toBe(true);
+  expect(mockRequests[0].scopes).toEqual(['https://www.googleapis.com/auth/drive.file']);
+  expect(mockRequests[0].usePKCE).toBe(true);
+  expect(tokenKey('drive')).toBe('share.token.drive');
+  expect(JSON.parse(mockStore.get('share.token.drive')!).refreshToken).toBe('R1');
+});
+
+test('a cancelled consent stores nothing', async () => {
+  mockPrompt = { type: 'cancel' };
+  expect(await authorize('drive')).toBe(false);
+  expect(mockStore.size).toBe(0);
+});
+
+test('token: fresh one as is; forced refresh keeps the refresh token; a refused refresh needs auth', async () => {
+  await expect(token('drive')).rejects.toBeInstanceOf(CarrierAuthRequired);
+  await authorize('drive');
+  expect(await token('drive')).toBe('A1');
+  expect(mockRefresh).not.toHaveBeenCalled();
+  mockRefresh.mockResolvedValue({ accessToken: 'A2', expiresIn: 3600 });
+  expect(await token('drive', true)).toBe('A2');
+  expect(JSON.parse(mockStore.get('share.token.drive')!).refreshToken).toBe('R1');
+  mockRefresh.mockRejectedValue(new Error('invalid_grant'));
+  await expect(token('drive', true)).rejects.toBeInstanceOf(CarrierAuthRequired);
+});
+
+test('forget deletes the token; an unconfigured provider needs auth', async () => {
+  await authorize('drive');
+  await forget('drive');
+  expect(mockStore.size).toBe(0);
+  await expect(token('nope')).rejects.toBeInstanceOf(CarrierAuthRequired);
+});
