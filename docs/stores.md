@@ -17,10 +17,7 @@ change any day, so a failure only means "photograph the receipt" (one inbox aler
 | Jumbo (Phase 9) | [python-jumbo-api 0.9.0](https://pypi.org/project/python-jumbo-api/) (MIT) `jumbo_api.py` and [jumbo-wrapper 2.1.0](https://www.npmjs.com/package/jumbo-wrapper) (MIT) `order/orderModel.d.ts` | `mobileapi.jumbo.com/v17`: `POST users/login` with e-mail and password → the `x-jumbo-token` reply header; `GET users/me/orders?offset=N&count=20` (list, paged back to the last sync, at most 10 pages) and `users/me/orders/{id}` (`order.data.orderProducts`). Online orders only — in-store Jumbo receipts stay on the photo path |
 | Albert Heijn | [python-appie 0.2.2](https://pypi.org/project/python-appie/) (MIT) `auth.py`, `client.py`, `receipts.py` | login on `login.ah.nl` (client `appie-ios`, redirect `appie://login-exit`); tokens from `api.ah.nl/mobile-auth/v1/auth/token`; receipts over `api.ah.nl/graphql` (`posReceiptsPage`, `posReceiptDetails`) |
 
-Prices (shopping list): the AH price adapter (`src/integrations/prices/providers/ah/`) reuses the receipt login and posts one product-search GraphQL operation to `api.ah.nl/graphql`, which also carries the Bonus fields (`bonusMechanism`, dates). Upstream lead: python-appie. **Unverified until recorded** (Task 18): the fixtures in `tests/fixtures/prices/ah` are made up.
-Prices (Jumbo): `src/integrations/prices/providers/jumbo/` runs one product-search persisted query through the hidden jumbo.com WebView bridge (same bridge and client headers as the receipts). **Unverified until recorded** (Task 18): the sha is `null` in `config/jumbo.json` (`priceQueries.search`, the adapter reports the source unavailable until it is set) and the fixtures in `tests/fixtures/prices/jumbo` are made up.
-
-Prices (shopping list): the Lidl price adapter (`src/integrations/prices/providers/lidl/`) reuses the receipt login and token keeper and reads this week's offers and the owner's coupons (offers and coupons only; the regular price comes from Checkjebon). Upstream lead: `Andre0512/lidl-plus`. **Unverified until recorded** (Task 18): the endpoints and the fixtures in `tests/fixtures/prices/lidl` are made up.
+The price adapters (AH, Lidl, Jumbo) are recorded and documented under "Prices" below.
 
 Only three calls per store are ported: refresh the token, list the receipts, fetch one receipt.
 
@@ -147,7 +144,7 @@ Price checks for the shopping list. Code: `src/integrations/prices/`; config: `c
 - **Boundary**: only an `integrations/*/providers/` folder names a store host or id (AGENTS.md §6; enforced by
   `prices/__tests__/boundary.test.ts`).
 
-Per-store notes arrive with each adapter.
+Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and their tests run on trimmed copies of those replies (`tests/fixtures/prices/{ah,lidl,jumbo}`).
 
 ### Checkjebon (the public daily file)
 
@@ -167,3 +164,63 @@ Per-store notes arrive with each adapter.
   accent-insensitive, every query word must match.
 - **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`; a malformed
   download never replaces a good file.
+
+### Albert Heijn (prices)
+
+- **Endpoint** (recorded 4 Oct 2026): `GET https://api.ah.nl/mobile-services/product/search/v2?query=<q>&sortOn=RELEVANCE&size=10&page=0`
+  with the app headers (`AH_HEADERS`) and a bearer token. The earlier guess, a GraphQL `productSearch` on `/graphql`, answers 400.
+- **Auth**: an anonymous token, `POST https://api.ah.nl/mobile-auth/v1/auth/token/anonymous` with `{"clientId":"appie-ios"}` gives
+  `{access_token, expires_in}`. It is kept in memory until `expires_in` (one shared in-flight request); a 401 gets one fresh token and
+  one retry. The price adapter does not use the owner's login (AH rotates the owner's refresh token and prices need no account), so AH
+  prices work without AH receipts; the receipts keeper is untouched and `PriceNotLoggedIn` is never thrown.
+- **Shape**: `products[]` with `title`, `salesUnitSize` ("3 stuks", "500 g", "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Tros",
+  "24 wasbeurten"), `currentPrice` (euros, **null on a multi-buy**), `priceBeforeBonus` (the regular price), `bonusMechanism` (free text:
+  "2 VOOR 3.49", "4 voor 7.99", "1 + 1 GRATIS", "2e Halve Prijs", "VOOR 1.99", "5% volume voordeel"), `bonusStartDate`/`bonusEndDate`
+  (`2999-12-31` = no end), `isSponsored`, `isVirtualBundle`, `promotionType`/`discountType`/`labelType`.
+- **Rules**: sponsored products and virtual bundles (the "N-pack" web-shop bundles, all the volume discounts) are skipped; an
+  online-only discount (AHOO / AHONLINE / ONLINE) is no shop offer (regular price, no offer). With a readable offer the price is the
+  regular one and `priceFor` applies the offer; an unreadable text keeps the shelf price and shows the text.
+- **Failure**: 401 twice, 5xx, a network error or an unexpected body are `PriceSourceUnavailable`; 429 is `PriceRateLimited`.
+
+### Lidl (prices)
+
+- **Prices** (recorded 4 Oct 2026, no login): `GET https://www.lidl.nl/q/api/search?q=<q>&fetchsize=12&locale=nl_NL&assortment=NL&version=v2.0.0`.
+  `items[].gridbox.data`: `fullTitle`, `price.price` (euros, the price after any deal), `price.oldPrice` (0 or missing when none),
+  `price.packaging.text` ("12 stuks", "5 kilo", "Per kilo", "Halve kilo", "12x100 ml"), `price.discount.discountText` ("-25%", "Actie",
+  "44% volumevoordeel", "tot -23%", also "Elders €2.79" and "12-pack", which are no offer), `lidlPlus[]` (a member price block with its own
+  `price`/`discount`) and `stockAvailability.badgeInfo.badges[0].text`: "Alleen in de winkel vanaf 05/10 - 11/10" is an in-store deal
+  with its week (dd/mm, no year); "Leverbaar" and "Ook in de winkel ..." are the non-food online shop and are skipped.
+- **Matching**: the site's relevance is noisy ("halfvolle melk" returns a hand blender first). Every query word must be a title word or
+  (4+ letters) the start or end of one ("brood" finds "vloerbrood" and "broodjes"), accent-insensitive.
+- **Mapping**: with an `oldPrice` above the price, the quote is the regular price and the offer a fixed price with the shown price (the
+  site shows the price after the deal, so a percent text would be taken off twice); a product with only a `lidlPlus` block is priced from
+  it, text "<discount> met Lidl Plus". "tot -23%" (prices vary) and volume texts stay `unknown` (shown, never counted).
+- **Coupons** (Lidl Plus, logged in, through the shared keeper): `GET https://coupons.lidlplus.com/app/api/v2/promotionslist` with the
+  app headers plus `Country: NL`. `sections[]` named `AllStores`, `OtherStores`, `OnlineShop`, each `promotions[]`: `title`, `discount.title`
+  ("20%", "NU €1,69", "€1 KORTING", "GRATIS"), `discount.description` ("KORTING", "Van €2,69", "Bij een minimale besteding van €25,-"),
+  `validity.start/end` (ISO UTC, read as Amsterdam days), `isActivated`, `type` (`AssignablePromotion` needs activating in the app,
+  `Standard` does not), `isHappyHour`. No prices. `OnlineShop`, minimum-spend, happy hours under a day, amounts off and unreadable texts are
+  dropped; the rest become a percent or fixed-price offer on a quote whose title contains all the coupon's words and that has no offer yet,
+  text "Lidl Plus-coupon" (plus "(activeer in de app)" when it still has to be activated). Coupons are downloaded once per day.
+- **Failure**: not logged in, a refused or unreadable coupons download: no coupons, the prices still answer (`PriceNotLoggedIn` is never
+  thrown). The site search failing (429, 5xx, network, unexpected body) is `PriceSourceUnavailable` / `PriceRateLimited`. The old guesses
+  (`offers.lidlplus.com`, `coupons.lidlplus.com/.../v1/NL/promotionslist`) answered 404.
+
+### Jumbo (prices)
+
+- **Endpoint** (recorded 4 Oct 2026): the `SearchProducts` persisted query, `GET /api/graphql?operationName=SearchProducts&variables=...&extensions=...`
+  run by the hidden jumbo.com WebView bridge (Akamai needs the browser's cookies). `config/jumbo.json` `priceQueries`: `search` is the sha256
+  (`6d88ecdd...`), `clientName` is `JUMBO_WEB-search`; headers `apollographql-client-name`, `apollographql-client-version`, `x-source`,
+  `content-type: application/json`. Variables: `input {searchType: "KEYWORD", searchTerms, friendlyUrl: "?searchType=keyword&searchTerms=a+b",
+  offSet: 0, currentUrl: "/producten/<friendlyUrl>", previousUrl: "", bloomreachCookieId: ""}`, `shelfTextInput {searchType, friendlyUrl}`,
+  `withFacetChildren: false`.
+- **Shape**: `data.searchProducts.products[]` (about 24, relevance order): `title`, `subtitle` (size: "1 liter", "6 x 1.5 L", "430 gram.", often
+  empty or the single unit of a multipack), `price.price` and `price.promoPrice` in **cents**, `sponsored`, `availability.isAvailable`,
+  `promotions[].tags[0].text` ("2 voor 2,99", "5+1 gratis", "10% korting", "voor 4,49 per 350 gram", but also "€ 1,50 bezorgkorting" and
+  "Gratis bezorging", which are web-shop deals and no offer) and `promotions[].start/end {date, monthShort}` with no year (null on the
+  standing deals).
+- **Mapping**: the quote is the regular price; the offer comes from the tag. Dates: the end takes the year nearest today, the start the
+  latest year not after it ("7 jan" to "29 dec" is one calendar year). A `promoPrice` with an unreadable text is a fixed price. The size is
+  the multipack in the title when there is one ("6 x 200 ml" with subtitle "200 ml"), else the subtitle, else the end of the title.
+- **Failure**: the bridge not ready, a non-2xx (403 is Akamai), an HTML or errors-only body (for example a rotated query hash): all
+  `PriceSourceUnavailable`; 429 is `PriceRateLimited`. `PriceNotLoggedIn` is never thrown (search needs no login).
