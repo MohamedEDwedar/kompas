@@ -1,3 +1,8 @@
+import { eq } from 'drizzle-orm';
+import { getDb, type Db } from '@/data/db';
+import { shareHousehold } from '@/data/schema';
+import { getHousehold } from '../../repo';
+import { token } from '../oauth';
 import type { Carrier } from '../types';
 import { graph, type GraphDeps } from './api';
 
@@ -87,5 +92,38 @@ export function createOneDriveCarrier(d: OneDriveDeps): Carrier & {
     async remove(name) {
       await graph(d, `${root()}:/${seg(name)}`, { method: 'DELETE' });
     },
+  };
+}
+
+type OneDrive = ReturnType<typeof createOneDriveCarrier>;
+
+/**
+ * What the registry builds: the folder's Graph path is kept in share_household.carrier_config as `{ "base": ... }` (a path,
+ * never a token) and read on first use; the token comes from the shared PKCE module (src/sharing/carriers/oauth.ts).
+ */
+export function oneDriveCarrier(open?: Db, f: typeof fetch = (...a) => fetch(...a)): OneDrive {
+  const db = () => open ?? getDb();
+  const config = async (): Promise<Record<string, unknown>> => {
+    const h = await getHousehold(db());
+    try { return JSON.parse(h?.carrierConfig ?? '{}') as Record<string, unknown>; } catch { return {}; }
+  };
+  const save = async (b: string) => {
+    const h = await getHousehold(db());
+    if (h) await db().update(shareHousehold).set({ carrierConfig: JSON.stringify({ ...(await config()), base: b }) }).where(eq(shareHousehold.id, h.id));
+  };
+  let inner: Promise<OneDrive> | null = null;
+  let saving: Promise<void> = Promise.resolve(); // the folder path is stored before createFolder/openShared return
+  const get = () => (inner ??= config().then((c) => createOneDriveCarrier({
+    fetch: f, token: (refresh) => token('onedrive', refresh), base: typeof c.base === 'string' ? c.base : undefined, onBase: (b) => { saving = save(b); },
+  })));
+  return {
+    id: 'onedrive',
+    createFolder: async () => { const id = await (await get()).createFolder(); await saving; return id; },
+    shareFolder: async (email) => (await get()).shareFolder(email),
+    openShared: async (link) => { await (await get()).openShared(link); await saving; },
+    put: async (name, bytes) => (await get()).put(name, bytes),
+    list: async (prefix, since) => (await get()).list(prefix, since),
+    get: async (name) => (await get()).get(name),
+    remove: async (name) => { await (await get()).remove?.(name); },
   };
 }

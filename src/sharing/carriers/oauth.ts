@@ -42,12 +42,10 @@ export async function authorize(provider: string): Promise<boolean> {
   return true;
 }
 
-/** A valid access token (`refresh` forces a refresh: the API said 401). No token or a refused refresh: CarrierAuthRequired. */
-export async function token(provider: string, refresh = false): Promise<string> {
-  const raw = await getSecret(tokenKey(provider));
-  if (!raw) throw new CarrierAuthRequired('not signed in');
-  const t = JSON.parse(raw) as Stored;
-  if (!refresh && !needsRefresh(t)) return t.accessToken;
+// One refresh in flight per provider: Microsoft rotates the refresh token, so a second exchange would spend a dead one.
+const refreshing = new Map<string, Promise<string>>();
+
+async function refreshNow(provider: string, t: Stored): Promise<string> {
   const c = providerConfig(provider);
   try {
     const r = await authSession().refreshAsync({ clientId: c.clientId, refreshToken: t.refreshToken, scopes: c.scopes }, { tokenEndpoint: c.tokenEndpoint });
@@ -57,6 +55,21 @@ export async function token(provider: string, refresh = false): Promise<string> 
   } catch {
     throw new CarrierAuthRequired('refresh refused');
   }
+}
+
+/** A valid access token (`refresh` forces a refresh: the API said 401). No token or a refused refresh: CarrierAuthRequired. */
+export async function token(provider: string, refresh = false): Promise<string> {
+  const pending = refreshing.get(provider);
+  if (pending) return pending;
+  const raw = await getSecret(tokenKey(provider));
+  if (!raw) throw new CarrierAuthRequired('not signed in');
+  const t = JSON.parse(raw) as Stored;
+  if (!refresh && !needsRefresh(t)) return t.accessToken;
+  const again = refreshing.get(provider); // another caller started one while the secret was read
+  if (again) return again;
+  const p = refreshNow(provider, t).finally(() => refreshing.delete(provider));
+  refreshing.set(provider, p);
+  return p;
 }
 
 export const forget = (provider: string): Promise<void> => deleteSecret(tokenKey(provider));

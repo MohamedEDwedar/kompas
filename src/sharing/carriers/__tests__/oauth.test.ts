@@ -57,3 +57,15 @@ test('forget deletes the token; an unconfigured provider needs auth', async () =
   expect(mockStore.size).toBe(0);
   await expect(token('nope')).rejects.toBeInstanceOf(CarrierAuthRequired);
 });
+
+test('two refreshes at once make one exchange (Microsoft rotates refresh tokens: a second one would use a dead token)', async () => {
+  mockStore.set(tokenKey('drive'), JSON.stringify({ accessToken: 'OLD', refreshToken: 'R1', expiresAt: 0 }));
+  let release: (v: unknown) => void = () => {};
+  mockRefresh.mockImplementation(() => new Promise((r) => { release = r; }));
+  const a = token('drive', true);
+  const b = token('drive', true);
+  await new Promise((r) => setTimeout(r, 0));
+  release({ accessToken: 'NEW', refreshToken: 'R2', expiresIn: 3600 });
+  expect(await Promise.all([a, b])).toEqual(['NEW', 'NEW']);
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
