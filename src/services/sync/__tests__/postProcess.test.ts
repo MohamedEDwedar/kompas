@@ -42,8 +42,8 @@ test('three monthly debits of one merchant become a fixed-cost candidate', async
   const { inserted } = await insertTransactions(db, [month('2026-07-10', 'z1'), month('2026-08-10', 'z2'), month('2026-09-10', 'z3')]);
   const r = await postProcessNew(db, inserted, { fetchImpl: (async () => { throw new Error('offline'); }) as any });
   expect(r.candidates).toBe(1);
-  const { listCandidates } = require('@/data/repos/candidates');
-  expect((await listCandidates(db, false)).map((c: any) => [c.kind, c.amountCents, c.day])).toEqual([['commitment', 5200, 10]]);
+  const { listRecorded } = require('@/test-utils/recorded');
+  expect((await listRecorded(db)).map((c: any) => [c.kind, c.amountCents, c.day])).toEqual([['commitment', 5200, 10]]);
 });
 
 // Phase 4 Task 4: a receipt scanned before its bank row is linked once the row arrives.

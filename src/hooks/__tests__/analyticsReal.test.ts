@@ -179,8 +179,8 @@ describe('Q3: the Plan hub fixed-cost total', () => {
     await commitment('Candidate', 50000, 'monthly', 5, 'abonnementen', { confirmed: 0 });
     const rows = (await listCommitments(db)).filter((c) => c.active);
     const hub = (demo: boolean) => buildPlanHub({
-      state: null, now: DEMO_NOW, lang: 'en', demo, payday: 24, incomeCents: 0, incomeSourceCount: 0, counts: { fixed: 0, income: 0, senders: 0 }, commitments: rows,
-      candidates: [], provisionsCents: 0, goals: [], wishlist: [], liabilitiesCents: 0, budgetsTotalCents: 0, contracts: [], alerts: [],
+      state: null, now: DEMO_NOW, lang: 'en', demo, payday: 24, incomeCents: 0, incomeSourceCount: 0, commitments: rows,
+      provisionsCents: 0, goals: [], wishlist: [], liabilitiesCents: 0, budgetsTotalCents: 0, contracts: [], alerts: [],
     } as unknown as Parameters<typeof buildPlanHub>[0]).rows.find((r) => r.key === 'fixed')!.value;
     expect(hub(false)).toContain('1,100'); // 1000 + 1200 / 12, not 1500 nor 2700
     expect(hub(false)).toContain('2');

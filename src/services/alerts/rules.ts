@@ -39,7 +39,6 @@ export const rules: Record<AlertKind, Rule> = {
     const top = c.leaks[0];
     return top && top.totalCents > 7500 && c.cycle && c.cycle.elapsed >= Math.floor(c.cycle.days / 2) ? [draft({ kind: 'leak_summary', dedupeKey: `leak_summary:${c.cycle.start}`, route: '/insights/leaks', payload: { label: top.label, totalCents: top.totalCents, count: top.count, medianCents: top.medianCents } })] : [];
   },
-  new_recurring: (c) => c.newCandidates.map((k) => draft({ kind: 'new_recurring', dedupeKey: k.kind === 'income' ? `new_recurring:income:${k.id}` : `new_recurring:${k.id}`, route: '/plan/confirm', payload: { label: k.label, amountCents: k.amountCents, seen: k.seen, lastDate: k.lastDate } })),
   commitment_missing: (c) => c.missingCommitments.map((k) => draft({ kind: 'commitment_missing', dedupeKey: `commitment_missing:${k.id}:${k.expectedDate}`, route: `/plan/fixed/${k.id}`, payload: { label: k.label, amountCents: k.amountCents, expectedDate: k.expectedDate } })),
   unusual_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
   large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && t.commitmentId === null).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
@@ -70,6 +69,8 @@ export const rules: Record<AlertKind, Rule> = {
     const last = c.lastBankSyncAt.slice(0, 10);
     return daysBetween(last, c.today) > 3 ? [draft({ kind: 'stale_data', dedupeKey: `stale_data:${last}`, scheduleAt: at(addDays(c.today, 1), '09:00'), route: '/', payload: { days: daysBetween(last, c.today) } })] : [];
   },
+  // Auto-record: detection records a fixed cost or income in the plan and raises this quiet line itself (planWrite.ts upsertCandidates).
+  new_recurring: () => [],
   valid_until: () => [],   // column of bank_sessions, not a rule; kept so Record<AlertKind, Rule> is total
   decide_after: () => [],  // column of wishlist, same
   // Phase 6c: the mail step raises these itself (a refund, an invoice, a purchase the bank never showed, an

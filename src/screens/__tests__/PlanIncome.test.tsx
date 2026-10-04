@@ -19,9 +19,9 @@ function textOf(node: { props: { children?: unknown } }): string {
 const MODEL: IncomeModel = {
   meta: '€ 3.300 per month · payday the 24th',
   sources: [
-    { id: 1, name: 'Salary · Employer B.V.', initials: 'WB', meta: 'monthly, 24th', amountCents: 330000, amountMuted: false, primary: true, confirmed: true },
-    { id: 2, name: 'Holiday allowance', initials: 'VG', meta: 'yearly, May', amountCents: 196000, amountMuted: false, primary: false, confirmed: true },
-    { id: 3, name: '13th month', initials: '13', meta: 'yearly, December · not confirmed', amountCents: 245000, amountMuted: true, primary: false, confirmed: false },
+    { id: 1, name: 'Salary · Employer B.V.', initials: 'WB', meta: 'monthly, 24th', amountCents: 330000, amountMuted: false, primary: true },
+    { id: 2, name: 'Holiday allowance', initials: 'VG', meta: 'yearly, May', amountCents: 196000, amountMuted: false, primary: false },
+    { id: 3, name: '13th month', initials: '13', meta: 'yearly, December', amountCents: 245000, amountMuted: true, primary: false },
   ],
   seen: [
     { date: '2026-08-24', cents: 330000 },

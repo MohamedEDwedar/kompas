@@ -91,7 +91,6 @@ function model(overrides: Partial<TodayModel> = {}): TodayModel {
       { categoryKey: 'overig', label: 'Overig', spentCents: 1000, limitCents: 8000 },
     ],
     explain: { incomeCents: 330000, fixedCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableCents: 64270, freeCents: 41230, perDayCents: 3748, days: 11 },
-    toConfirm: { fixed: 0 },
     latest: [],
     sync: { state: 'ok', text: 'x' },
     banners: [],
@@ -341,14 +340,17 @@ test('Accounts renders rows in-budget first, excluded last (fix round 1, item 1)
   expect(names.map((n) => n.props.children)).toEqual(['ABN AMRO current', 'bunq', 'ABN AMRO savings']);
 });
 
-test('IncomeEdit shows the detected income and confirms', async () => {
+test('IncomeEdit shows the detected income and saves; Delete asks first', async () => {
   useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<IncomeEdit />);
   expect(getByText('Income')).toBeTruthy();
   expect(getByText('Found 6×, last 24 Aug')).toBeTruthy();
-  await fireEvent.press(getByText('Confirm'));
+  await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Confirmed');
+  expect(useOverlay.getState().toast?.text).toBe('Saved');
+  const again = await renderSheet(<IncomeEdit />);
+  await fireEvent.press(again.getByText('Delete'));
+  expect(useOverlay.getState().dialog?.id).toBe('delete-income');
 });
 
 test('CategoryPicker groups by kind, marks the selected row and saves + toasts on press', async () => {

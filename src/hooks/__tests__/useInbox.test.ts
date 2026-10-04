@@ -36,15 +36,15 @@ const row = (o: Partial<Parameters<typeof inboxRows>[0][number]>) => ({ id: 1, k
 test('outside demo: copy and route from the payload; future scheduled rows wait for their time', () => {
   const now = new Date('2026-09-13T12:00:00');
   const rows = inboxRows([
-    row({ id: 1, kind: 'new_recurring', payloadJson: JSON.stringify({ label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11', route: '/plan/confirm' }) }),
+    row({ id: 1, kind: 'new_recurring', payloadJson: JSON.stringify({ label: 'Disney+', amountCents: 899, seen: 3, lastDate: '2026-09-11', route: '/plan/fixed/9' }) }),
     row({ id: 2, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 10, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-14T07:30:00' }),
     row({ id: 3, kind: 'daily_allowance', payloadJson: JSON.stringify({ perDayEuros: 23, daysLeft: 11, fixedCovered: true, route: '/' }), scheduledFor: '2026-09-13T07:30:00' }),
   ], { now, lang: 'en', demo: false });
   expect(rows.map((r) => [r.id, r.title, r.link])).toEqual([
-    [1, 'New fixed cost found: Disney+ €9', '/plan/confirm'],
+    [1, 'Added to your plan: Disney+ €8.99 per month', '/plan/fixed/9'],
     [3, '€23 today', '/'],
   ]);
-  expect(rows[0].body).toBe('Seen 3×, last 11 Sep. Confirm in Plan.');
+  expect(rows[0].body).toBe('Seen 3×, last 11 Sep.');
 });
 
 // Task 8b: the pay-later question carries Yes / No while it is open; once answered (read) it is a plain row.

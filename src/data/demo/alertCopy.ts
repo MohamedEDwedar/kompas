@@ -18,11 +18,6 @@ export interface AlertCopyEntry {
 }
 
 export const ALERT_COPY: Record<string, AlertCopyEntry> = {
-  'commitment_detected:11': {
-    titleId: 'new-fixed-cost-found-disney-eur-9',
-    bodyId: 'seen-3-last-11-sep-confirm-in-plan',
-    link: '/plan/confirm',
-  },
   // The prototype's Energie row toasts instead of navigating (`onclick="toast('Energie loopt af 1
   // mrt, opzegtermijn 30 dagen')"`) — a different sentence from its own small-text body below.
   'contract_ending:1': {

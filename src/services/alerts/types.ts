@@ -45,7 +45,6 @@ export interface AlertContext {
   goal: { label: string; monthlyCents: number; accountId: number | null; transferredSincePaydayCents: number } | null;
   pace: { categoryKey: string; label: string; spentCents: number; limitCents: number; status: 'fine' | 'tight' | 'over' }[];
   leaks: { label: string; totalCents: number; count: number; medianCents: number }[];
-  newCandidates: { id: number; kind: 'commitment' | 'income'; label: string; amountCents: number; cadence: string; seen: number; lastDate: string }[];
   missingCommitments: { id: number; label: string; amountCents: number; expectedDate: string }[];
   newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null }[];
   wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];

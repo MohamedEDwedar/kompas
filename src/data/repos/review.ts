@@ -9,7 +9,6 @@ import { amsterdamDay } from '@/lib/dates';
 import { listSalaryDates, loadCycleInputs } from './engineInputs';
 import { atomic } from '../atomic';
 import { listBudgetsWithSpend } from './budgets';
-import { listCandidates } from './candidates';
 import { getSetting, setSetting } from './settings';
 
 /** Phase 6b Task 8 (§15.6): the Sunday review's inputs — this week (Monday to today), the next 7 days and the
@@ -46,7 +45,7 @@ export async function reviewInputFor(db: Db, now: Date): Promise<ReviewInput> {
     topMerchants: [...byMerchant].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents),
     upcoming,
     balanceCents: inputs.balanceNowCents,
-    housekeeping: { needsReviewTx: tx?.n ?? 0, candidates: (await listCandidates(db, false)).length, wishesToDecide: wishes?.n ?? 0 },
+    housekeeping: { needsReviewTx: tx?.n ?? 0, wishesToDecide: wishes?.n ?? 0 },
   };
 }
 

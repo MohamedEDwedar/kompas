@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type SheetId = 'explain' | 'check' | 'wish' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'contract' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'nibud' | 'receipt-store' | 'menu' | 'task' | 'store-rename' | 'store-merge' | 'store-split' | 'tx-filter' | 'new-list' | 'add-item' | 'pick-product' | 'list-settings' | 'list-item' | 'list-stores' | 'item-prices' | 'item-prices-differ' | 'plan' | 'share-import' | 'share-import-error' | 'share-types' | 'share-carrier' | 'share-send' | 'share-member' | 'share-create' | 'share-item' | 'share-split' | 'share-split-custom' | 'share-split-purchase' | 'share-settle' | 'share-settle-owe' | 'task-add';
-export type DialogId = 'delete-receipt' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm' | 'list-delete' | 'share-leave' | 'share-remove' | 'share-stop';
+export type DialogId = 'delete-receipt' | 'delete-income' | 'delete-fixed' | 'delete-contract' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm' | 'list-delete' | 'share-leave' | 'share-remove' | 'share-stop';
 
 export type ToastAction = { label: string; onPress: () => void };
 

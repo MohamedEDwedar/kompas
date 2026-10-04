@@ -16,7 +16,7 @@ import { t, tr } from '@/i18n';
 import { MONTH_ABBR } from '@/lib/dates';
 import { dayOrdinal } from '@/i18n/compose';
 import { useActionToast } from '@/hooks/useActionToast';
-import { useSaveIncome } from '@/hooks/usePlanWrites';
+import { useDeleteIncome, useSaveIncome } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 import { parseDayOfMonth } from '@/lib/parseDay';
 
@@ -38,9 +38,12 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
   const closeSheet = useOverlay((s) => s.closeSheet);
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
   const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveIncome();
+  const remove = useDeleteIncome();
   const { data: model } = useToday();
   // Outside demo nothing is prefilled from the demo income: the amount and day come from the real
   // data when there is any, the name and the "gevonden" line are the demo's own.
@@ -59,9 +62,9 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
 
   const [busy, setBusy] = useState(false);
 
-  async function confirm() {
+  async function onSave() {
     if (busy) return;
-    if (demo) { closeSheet(); return showToast(t('confirmed', lang)); }
+    if (demo) { closeSheet(); return showToast(t('saved', lang)); }
     if (amountCents == null || amountCents <= 0) return setError(t('enter-an-amount', lang));
     const d = parseDayOfMonth(day);
     // The main income's day is the payday: without one Kompas cannot start the period (owner report 27 Sep).
@@ -82,7 +85,38 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
     }
   }
 
-  useSheetSticky(<Button label={t('confirm', lang)} variant="primary" onPress={() => { void confirm(); }} />);
+  // Delete asks first ("Delete this income?", Cancel has the focus); the demo only closes and toasts.
+  function onDelete() {
+    openDialog('delete-income', {
+      title: t('delete-this-income', lang),
+      body: t('it-is-removed-from-your-plan-and-kompas-will-not', lang),
+      actions: [
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        {
+          label: t('delete', lang), variant: 'danger',
+          onPress: async () => {
+            closeDialog();
+            if (demo) { closeSheet(); return showToast(t('income-deleted', lang)); }
+            try {
+              await remove.mutateAsync(edit!.id);
+              closeSheet();
+              toast(t('income-deleted', lang));
+            } catch (e) {
+              log.error('plan.income delete failed', String(e));
+              toast(t('couldn-t-save-try-again', lang));
+            }
+          },
+        },
+      ],
+    });
+  }
+
+  useSheetSticky(
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
+      {(demo || edit) && <View style={{ flex: 1 }}><Button label={t('delete', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>}
+    </View>,
+  );
 
   return (
     <>
@@ -109,7 +143,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
       {/* prototype/parts/5-sheets.html:58 `.toggle` is a plain sibling of the `.field` rows above it —
           no margin-top of its own (only `.field{margin-top:16px}` applies, and `.toggle` isn't a
           `.field`) — so this needs no extra wrapper margin the way TextField/AmountInput's Field does. */}
-      <Switch value={mainIncome} onChange={setMainIncome} label={t('this-is-my-main-income', lang)} sub={t('sets-the-payday', lang)} />
+      <View style={{ marginTop: 6 }}><Switch value={mainIncome} onChange={setMainIncome} label={t('this-is-my-main-income', lang)} sub={t('sets-the-payday', lang)} /></View>
     </>
   );
 }

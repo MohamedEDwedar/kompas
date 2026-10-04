@@ -52,7 +52,7 @@ export const QUERY_READS = {
   goals: ['plan', 'accounts', 'sharing'],
   liabilities: ['plan', 'transactions', 'sharing', 'settings'],
   contracts: ['plan', 'alerts'],
-  confirmQueue: ['plan', 'mail'],
+  proposedSenders: ['mail'],
   wishlist: ['plan', 'sharing'],
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],

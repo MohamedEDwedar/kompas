@@ -86,8 +86,9 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
   return rows
     .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
-      const copy = o.demo ? ALERT_COPY[a.dedupeKey] : undefined;
-      const real = o.demo ? undefined : realAlertCopy(a, o.lang);
+      // The demo's "Added to your plan" line is composed from its payload, like a real one; the other demo rows have their copy table.
+      const real = !o.demo || a.kind === 'new_recurring' ? realAlertCopy(a, o.lang) : undefined;
+      const copy = o.demo && !real ? ALERT_COPY[a.dedupeKey] : undefined;
       const { title, body } = real ?? resolveCopy(copy, a, o.lang);
       return {
         id: a.id,

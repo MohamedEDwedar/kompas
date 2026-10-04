@@ -7,7 +7,6 @@ import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
-import { listCandidates } from '@/data/repos/candidates';
 import { listCommitmentDetails } from '@/data/repos/commitments';
 import { listContracts } from '@/data/repos/contracts';
 import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
@@ -118,7 +117,7 @@ defineTool({
 
 defineTool({
   name: 'get_commitments',
-  description: 'The confirmed fixed costs: label, amount (integer cents), frequency monthly|quarterly|yearly, due day of the month, category key.',
+  description: 'The fixed costs in the plan: label, amount (integer cents), frequency monthly|quarterly|yearly, due day of the month, category key.',
   input: z.object({}).strip(),
   run: async (_a, ctx) => {
     const rows = (await listCommitmentDetails(ctx.db)).filter((c) => c.confirmed);
@@ -161,13 +160,6 @@ defineTool({
   description: 'Savings goals: label, target, saved so far and monthly contribution (integer cents), and whether it is the Buffer (the emergency fund, always first).',
   input: z.object({}).strip(),
   run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
-});
-
-defineTool({
-  name: 'get_recurring_candidates',
-  description: 'Recurring payments and incomes detected on the bank but not yet confirmed by the owner: merchant, amount (integer cents), frequency, how often seen, last date seen (yyyy-MM-dd).',
-  input: z.object({}).strip(),
-  run: async (_a, ctx) => envelope(ctx, 0, { candidates: (await listCandidates(ctx.db, false)).map((c) => ({ merchant: c.name, kind: c.kind ?? 'commitment', amount_cents: c.amountCents, frequency: c.cadence, seen: c.seenCount, last: c.lastSeenIso.slice(0, 10) })) }),
 });
 
 defineTool({

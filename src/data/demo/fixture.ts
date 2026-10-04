@@ -449,7 +449,7 @@ export const fixture: Fixture = {
   // "10 sep" and Bankkoppeling's "8 sep" are a full year older than they look (formatDay drops the
   // year), so they sort after the August rows despite the later day-of-month.
   alerts: [
-    { id: 1, kind: 'commitment_detected', dedupeKey: 'commitment_detected:11', payloadJson: '{"label":"Disney+","amountCents":899}', severity: 'warn', createdAt: '2026-09-13T07:10:00.000Z' },
+    { id: 1, kind: 'new_recurring', dedupeKey: 'new_recurring:commitment:11', payloadJson: '{"label":"Disney+","amountCents":899,"seen":3,"lastDate":"2026-09-11","route":"/plan/fixed/11"}', severity: 'info', createdAt: '2026-09-13T07:10:00.000Z' },
     { id: 3, kind: 'contract_ending', dedupeKey: 'contract_ending:1', payloadJson: '{"contractId":1,"endDate":"2027-03-01","noticeBefore":"2027-01-30"}', severity: 'warn', createdAt: '2026-09-13T06:00:00.000Z' },
     { id: 4, kind: 'purchase_unmatched', dedupeKey: 'purchase_unmatched:demo-bol-103', payloadJson: '{"merchant":"bol.com","amountCents":10300}', severity: 'info', createdAt: '2026-09-12T09:00:00.000Z', acknowledgedAt: '2026-09-12T09:30:00.000Z' },
     { id: 5, kind: 'commitment_changed', dedupeKey: 'commitment_changed:9', payloadJson: '{"label":"Netflix","fromCents":1200,"toCents":1399}', severity: 'warn', createdAt: '2026-09-12T08:00:00.000Z', acknowledgedAt: '2026-09-12T08:20:00.000Z' },

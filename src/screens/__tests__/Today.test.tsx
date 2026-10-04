@@ -48,7 +48,6 @@ function baseModel(overrides: Partial<TodayModel> = {}): TodayModel {
       { categoryKey: 'uiteten', label: 'Uit eten', spentCents: 9600, limitCents: 9000, status: 'over' },
       { categoryKey: 'vervoer', label: 'Vervoer', spentCents: 2000, limitCents: 6000, status: 'fine' },
     ],
-    toConfirm: { fixed: 3 },
     latest: [
       { id: 1, kind: 'transaction', name: 'Albert Heijn', merchantKey: 'albert heijn', searchHaystack: 'albert heijn', initials: 'AH', categoryKey: 'boodschappen', categoryLabel: 'Boodschappen', commitmentLabel: null, amountCents: -2450, income: false, dateLabel: 'gisteren', hasReceipt: false, receiptId: null, needsReview: false, pending: false, mail: false, refunded: false, klarnaPlan: null, accountShort: 'Betaal' },
     ],

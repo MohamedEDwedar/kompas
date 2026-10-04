@@ -32,7 +32,6 @@ const named = (sentence: string, name: string, lang?: Lang) => {
 // placeholder and the value is put in afterwards, so the token pass never touches it ("Gemeente" stays).
 export const verbatim = (sentence: string, value: string, lang: Lang = useSession.getState().lang) => isolateAmounts(tr(sentence, lang).replace('VALUE', () => value), lang);
 
-export const toConfirm = (n: number, lang?: Lang) => tr(`${n} to confirm`, lang);
 export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`seen ${n}×, last ${lastDay}`, lang);
 
 export const itemCount = (n: number, lang?: Lang) => tr(`${n} items`, lang);
@@ -41,12 +40,9 @@ export const receiptsToCheck = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 
 export const wishesToDecide = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'wish', 'wishes')} to decide`, lang);
 export const visits = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'visit', 'visits')}`, lang);
 export const orders = (n: number, lang?: Lang) => tr(`${n} orders`, lang);
-export const senders = (n: number, lang?: Lang) => tr(`${n} senders`, lang);
 export const sendersFound = (n: number, lang?: Lang) => tr(`${n} senders found`, lang);
 export const aliases = (n: number, lang?: Lang) => tr(`${n} aliases`, lang);
-export const viewAll = (n: number, lang?: Lang) => tr(`View all ${n}`, lang);
 
-export const fixedCostsToConfirm = (n: number, lang?: Lang) => tr(`${n} fixed costs to confirm`, lang);
 export const fixedCostLabel = (label: string, lang?: Lang) => named('fixed cost NAME', label, lang);
 export const uncategorised = (n: number, lang?: Lang) => tr(`${n} transactions without a category`, lang);
 export const notSeenPeriods = (n: number, lang?: Lang) => tr(`not seen for ${n} periods`, lang);
@@ -85,18 +81,12 @@ export const paydayOn = (dayLabel: string, lang?: Lang) => tr(`payday ${dayLabel
 export const belowZero = (cents: number, lang?: Lang) => tr(`You are ${formatCents(cents, { lang: L(lang), whole: true })} below zero this period`, lang);
 export const notUpdatedSince = (days: number, lang?: Lang) => tr(days === 1 ? 'not updated for 1 day' : `not updated for ${days} days`, lang);
 export const shortfall = (cents: number, lang?: Lang) => tr(`${formatCents(cents, { lang: L(lang), whole: true })} short`, lang);
-// The Today "To confirm" chip's plain count ("3 fixed costs"), distinct from fixedCostsToConfirm's
-// longer "... to confirm" phrase used elsewhere.
-export const fixedCostsCount = (n: number, lang?: Lang) => tr(`${n} fixed costs`, lang);
-// Plan hub's own count chip (task-6-brief.md), same "plain count" shape as fixedCostsCount above.
-export const incomeCount = (n: number, lang?: Lang) => tr(`${n} income`, lang);
 // label is the commitment's stored label (e.g. "Huur"); dayLabel its English due day.
 export const commitmentDue = (label: string, dayLabel: string, lang?: Lang) => named(`NAME, ${dayLabel}`, label, lang);
 
 // Tab and filter badges: "<label> · <count>". Only these labels have a rule.
 export type BadgeLabel = 'To check' | 'Active' | 'Proposed' | 'Blocked' | 'E-mail' | 'Fixed costs';
 export const tabBadge = (label: BadgeLabel, n: number, lang?: Lang) => tr(`${label} · ${n}`, lang);
-export const confirmAllHighConfidence = (n: number, lang?: Lang) => tr(`Confirm all with high confidence (${n})`, lang);
 export const inboxUnread = (n: number, lang?: Lang) => tr(`Inbox, ${n} unread`, lang);
 export const moreItems = (n: number, lang?: Lang) => tr(`… ${n} more`, lang);
 // Settings → E-mail's Senders meta ("12 active", closeout #54); rule pair in patterns.json.
@@ -398,7 +388,7 @@ export const paidOn = (dayLabel: string, lang?: Lang) => tr(`paid ${dayLabel}`, 
 // Plan hub row values (prototype/parts/3-scan-plan.html Screen/Plan): the demo's own values are dictionary entries,
 // any other value goes through the rule of its shape (prototype/parts/10-extra-i18n.html).
 // Today's payday banner before a payday is set: the detected main income ("Found: € 3.300 on the 24th").
-export const foundOnDay = (amount: string, day: number, lang?: Lang) => tr(`Found: ${amount} on the ${ordinal(day)}`, lang);
+export const paydayFromSalary = (day: number, lang?: Lang) => tr(`Payday: the ${ordinal(day)}, from your salary`, lang);
 export const incomeOnPayday = (amount: string, day: number, lang?: Lang) => tr(`${amount} on the ${ordinal(day)}`, lang);
 export const fixedMonthlyPosts = (amount: string, n: number, lang?: Lang) => tr(`${amount} per month, ${n} ${plural(n, 'item', 'items')}`, lang);
 export const setAsideMonthly = (amount: string, lang?: Lang) => tr(`${amount} per month set aside`, lang);
@@ -445,10 +435,8 @@ export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: s
 export const contractsSummary = (n: number, endingSoon: number, lang?: Lang) =>
   tr(`${n} ${plural(n, 'contract', 'contracts')} · ${endingSoon} ends soon`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);
-// PlanIncome's per-source subtitle for a yearly source (demo: "yearly, May" / "yearly, December · not confirmed").
-// monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
-export const yearlyInMonth = (monthLabel: string, confirmed: boolean, lang?: Lang) =>
-  tr(confirmed ? `yearly, ${monthLabel}` : `yearly, ${monthLabel} · not confirmed`, lang);
+// PlanIncome's per-source subtitle for a yearly source ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
+export const yearlyInMonth = (monthLabel: string, lang?: Lang) => tr(`yearly, ${monthLabel}`, lang);
 
 // PlanGoals' Buffer kv ("€ 960" + "of € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
 // and a parked goal's "after buffer" sub-label (shown while its own monthly contribution is 0, waiting for
@@ -576,8 +564,8 @@ export const incomeExpectedOn = (amount: string, day: number, lang?: Lang) => tr
 export const aheadOfPace = (label: string, lang?: Lang) => named('NAME is ahead of pace', label, lang);
 export const overBudget = (label: string, lang?: Lang) => named('NAME over budget', label, lang);
 export const spentOf = (spent: string, limit: string, lang?: Lang) => tr(`${spent} of ${limit} spent.`, lang);
-export const newFixedCost = (label: string, amount: string, lang?: Lang) => named(`New fixed cost found: NAME ${amount}`, label, lang);
-export const seenTimesLast = (times: number, day: string, lang?: Lang) => tr(`Seen ${times}×, last ${day}. Confirm in Plan.`, lang);
+export const addedToPlan = (label: string, amount: string, lang?: Lang) => named(`Added to your plan: NAME ${amount} per month`, label, lang);
+export const seenTimesLast = (times: number, day: string, lang?: Lang) => tr(`Seen ${times}×, last ${day}.`, lang);
 export const notSeen = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} not seen`, label, lang);
 export const expectedOnDay = (day: string, lang?: Lang) => tr(`Expected on ${day}.`, lang);
 export const amountAt = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount}`, label, lang);

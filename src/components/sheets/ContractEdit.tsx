@@ -18,7 +18,7 @@ import { latinDigits, parseWholeNumber } from '@/lib/parseDay';
 import { noticeDeadline, type ContractKind } from '@/engine/contracts';
 import { useActionToast } from '@/hooks/useActionToast';
 import { useFixed } from '@/hooks/useFixed';
-import { useDeactivateContract, useSaveContract } from '@/hooks/usePlanWrites';
+import { useDeleteContract, useSaveContract } from '@/hooks/usePlanWrites';
 
 const KIND_OPTIONS = ['energie', 'zorg', 'telefoon', 'internet', 'verzekering', 'anders'] as const; // not a category key
 
@@ -53,10 +53,12 @@ export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefil
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
   const closeSheet = useOverlay((s) => s.closeSheet);
+  const openDialog = useOverlay((s) => s.openDialog);
+  const closeDialog = useOverlay((s) => s.closeDialog);
   const toast = useOverlay((s) => s.showToast);
   const showToast = useActionToast();
   const save = useSaveContract();
-  const remove = useDeactivateContract();
+  const remove = useDeleteContract();
   const { data: fixed } = useFixed();
   const init = edit ?? prefill;
   const [kind, setKind] = useState(Math.max(0, KIND_OPTIONS.indexOf((init?.kind ?? 'energie') as ContractKind))); // not a category key
@@ -93,18 +95,38 @@ export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefil
     }
   }
 
-  async function onRemove() {
-    if (!edit) return;
-    closeSheet();
-    try {
-      await remove.mutateAsync(edit.id);
-    } catch (e) {
-      log.error('plan.contract remove failed', String(e));
-      toast(t('couldn-t-save-try-again', lang));
-    }
+  // Delete asks first ("Delete this contract?", Cancel has the focus); the demo only closes and toasts.
+  function onDelete() {
+    openDialog('delete-contract', {
+      title: t('delete-this-contract', lang),
+      body: t('it-is-removed-and-its-reminders-stop-kompas-will', lang),
+      actions: [
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        {
+          label: t('delete', lang), variant: 'danger',
+          onPress: async () => {
+            closeDialog();
+            if (demo) { closeSheet(); return showToast(t('contract-deleted', lang)); }
+            try {
+              await remove.mutateAsync(edit!.id);
+              closeSheet();
+              toast(t('contract-deleted', lang));
+            } catch (e) {
+              log.error('plan.contract remove failed', String(e));
+              toast(t('couldn-t-save-try-again', lang));
+            }
+          },
+        },
+      ],
+    });
   }
 
-  useSheetSticky(<Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} />);
+  useSheetSticky(
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16, alignItems: 'center' }}>
+      <View style={{ flex: 1 }}><Button label={t('save', lang)} variant="primary" onPress={() => { void onSave(); }} /></View>
+      {(demo || edit) && <View style={{ flex: 1 }}><Button label={t('delete', lang)} variant="text" color={color.over} style={{ alignSelf: 'stretch' }} onPress={onDelete} /></View>}
+    </View>,
+  );
 
   return (
     <>
@@ -145,7 +167,6 @@ export function ContractEdit({ edit, prefill }: { edit?: ContractEditRow; prefil
             </Txt>
           )}
           {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 12 }}>{error}</Txt> : null}
-          {edit && <Button label={t('delete', lang)} variant="secondary" style={{ marginTop: 20 }} onPress={() => { void onRemove(); }} />}
         </>
       )}
     </>

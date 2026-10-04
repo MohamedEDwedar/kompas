@@ -43,8 +43,8 @@ test('leak_summary: mid-cycle when the top leak exceeds € 75', () => {
   expect(rules.leak_summary(base({ leaks: [{ label: 'Coffee Company', totalCents: 3800, count: 9, medianCents: 420 }] }))).toEqual([]);
   expect(rules.leak_summary(base({ leaks: [{ label: 'Thuisbezorgd', totalCents: 8200, count: 5, medianCents: 1640 }] }))[0].payload.label).toBe('Thuisbezorgd');
 });
-test('new_recurring and commitment_missing', () => {
-  expect(rules.new_recurring(base({ newCandidates: [{ id: 9, kind: 'commitment', label: 'Disney+', amountCents: 899, cadence: 'maandelijks', seen: 3, lastDate: '2026-09-11' }] }))[0]).toMatchObject({ dedupeKey: 'new_recurring:9', route: '/plan/confirm' });
+test('new_recurring is raised by detection (planWrite), not by a rule; commitment_missing', () => {
+  expect(rules.new_recurring(base({}))).toEqual([]);
   expect(rules.commitment_missing(base({ missingCommitments: [{ id: 5, label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' }] }))[0].dedupeKey).toBe('commitment_missing:5:2026-09-10');
 });
 test('unusual_transaction (> 2× median and > € 50) and large_transaction (> € 250, no commitment)', () => {
@@ -79,9 +79,6 @@ test('runRules concatenates in kind order and never throws on an empty context',
   expect(runRules(base({}))).toEqual(expect.any(Array));
 });
 
-test('income candidates get their own dedupe key (ids repeat across the two tables)', () => {
-  expect(rules.new_recurring(base({ newCandidates: [{ id: 9, kind: 'income', label: 'Vakantiegeld', amountCents: 250000, cadence: 'yearly', seen: 2, lastDate: '2026-05-24' }] }))[0].dedupeKey).toBe('new_recurring:income:9');
-});
 test('an expired bank connection is the critical 0-step even before its date', () => {
   expect(rules.bank_session_expiring(base({ bankSessions: [{ id: 2, provider: 'bunq', validUntil: '2026-12-01', expired: true }] }))[0]).toMatchObject({ dedupeKey: 'bank_session_expiring:2:0', severity: 'critical' });
 });
