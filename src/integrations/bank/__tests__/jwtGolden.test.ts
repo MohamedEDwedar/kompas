@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { mintJwt } from '../jwt';
+import { mintJwt } from '../providers/enablebanking/jwt';
 
 // RS256 PKCS#1 v1.5 is deterministic: a fixed key, clock and app id give fixed bytes (golden made from the pre-conversion code).
 const read = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/bank-golden/${n}.json`, 'utf8'));

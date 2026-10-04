@@ -3,13 +3,9 @@ import type { transactions } from '@/data/schema';
 import { dedupeHash } from '@/integrations/import';
 import type { EbTransaction } from './enableBanking';
 import { parserFor } from './parsers';
+import { parseCents } from './providers/enablebanking/map';
 
-// "67.42" → 6742 from the string itself (never parseFloat); more than two decimals is refused, not rounded.
-export function parseCents(amount: string): number | null {
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.trim());
-  if (!m) return null;
-  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
-}
+export { parseCents };
 
 /**
  * One booked Enable Banking transaction as a `transactions` row; pending rows wait until they are booked.

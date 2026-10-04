@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { bankConnections } from '@/data/schema';
-import { deleteConnection, insertConnection, upsertAccountsForConnection, type AccountKind } from '@/data/repos/bankConnections';
+import { deleteConnection, insertConnection, upsertAccountsForConnection } from '@/data/repos/bankConnections';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { deleteSecret, getSecret, setSecret } from '@/integrations/secrets/secureStore';
 import { getLargeSecret, putLargeSecret } from '@/integrations/secrets/largeSecret';
@@ -10,6 +10,9 @@ import { log } from '@/lib/log';
 import { makeEbClient, type EbAspsp, type EbClient } from './enableBanking';
 import { EB_APP_ID, EB_KEY } from './credentials';
 import { b64url, mintJwt } from './jwt';
+import { kindOf } from './providers/enablebanking/map';
+
+export { kindOf };
 
 // Connecting a bank (phone spec §8.2): the consent opens in the browser, the bank sends the owner back to
 // kompas://bank/callback?code=…&state=…, and the code becomes an aggregator session with its accounts.
@@ -71,14 +74,6 @@ export function parseCallback(url: string): { code: string | null; state: string
     return [decodeURIComponent(k), decodeURIComponent(v.replace(/\+/g, ' '))] as const;
   }));
   return { code: p.get('code') ?? null, state: p.get('state') ?? null, error: p.get('error') ?? null };
-}
-
-// cash_account_type (ISO 20022 ExternalCashAccountType1Code) → the account's kind.
-export function kindOf(cashAccountType: string | null): AccountKind {
-  if (!cashAccountType || cashAccountType === 'CACC') return 'current';
-  if (cashAccountType === 'SVGS') return 'savings';
-  if (cashAccountType === 'CARD') return 'card';
-  return 'other';
 }
 
 /** The bank's redirect: checks the state, turns the code into a session, stores the connection and accounts. */
