@@ -98,7 +98,8 @@
       "/hooks/__tests__/views.ts",
       "/bank/__tests__/contract.ts",
       "<rootDir>/.claude/",
-      "perf[.]test[.]tsx?$"
+      "perf[.]test[.]tsx?$",
+      "[.]tz[.]test[.]tsx?$"
     ],
     "globalSetup": "<rootDir>/src/test-utils/globalSetup.js",
     "setupFiles": [

@@ -1,8 +1,4 @@
-import { nextOccurrence } from '@/data/repos/calendar';
-import { periodOptions } from '@/components/sheets/TxFilter';
-import { switchWindow } from '@/engine/contracts';
-import { receiptPath } from '@/integrations/images/naming';
-import { nextFirstOfMonth, amsterdamStartOf, amsterdamWindow, monthlyOn, monthsAgo, nextMonthlyOccurrence } from '../dateMath';
+import { amsterdamStartOf, amsterdamWindow, monthlyOn, monthsAgo, nextMonthlyOccurrence } from '../dateMath';
 import { dayKey } from '@/services/sync/throttle';
 import { historyCutoff } from '@/services/history';
 import { cycleFor, cycleContaining } from '@/engine/cycle';
@@ -47,19 +43,4 @@ test('the cycle before the current one never overflows a short month (Compare)',
   const cycle = cycleFor(1, new Date('2026-03-31T10:00:00Z'));
   const prev = cycleContaining(1, addDays(cycle.start, -1));
   expect([prev.start, prev.end]).toEqual(['2026-02-01', '2026-02-28']);
-});
-
-// "What month is it" is the Amsterdam month: 20:00 on 31 Oct in UTC-10 is 06:00Z on 1 Nov, 1 Nov in Amsterdam. Jest cannot switch the
-// device zone in-process; the gate also ran this file as TZ=Pacific/Honolulu (see the lane report).
-describe('Amsterdam month, whatever the device zone', () => {
-  const NOV1 = new Date('2026-11-01T06:00:00Z');
-
-  test('calendar events, the Period month chips, the provision due date and the health-insurance window', () => {
-    expect(nextOccurrence(11, NOV1)).toBe('2026-11-01');
-    expect(periodOptions(25, NOV1, 'en', { months: 2 }).filter((o) => o.key.startsWith('month:')).map((o) => o.key)).toEqual(['month:2026-11', 'month:2026-10']);
-    expect(nextFirstOfMonth(10, NOV1)).toBe('2027-10-01');
-    expect(nextFirstOfMonth(11, new Date('2026-10-31T12:00:00Z'))).toBe('2026-11-01');
-    expect(switchWindow('zorg', new Date('2026-12-31T23:30:00Z'))?.to).toBe('2027-12-31'); // already 1 Jan 2027 in Amsterdam
-    expect(receiptPath(new Date('2026-12-31T23:30:00Z'), 'u')).toBe('receipts/2027/u.jpg');
-  });
 });
