@@ -74,12 +74,17 @@ Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and 
 code, key rotation, the share file (default, two-way), Drive and OneDrive carriers (disabled), settings and pairing screens,
 shared markers, Private and demo data. A four-lens gate review found 5 critical, 25 important and 29 minor issues; all were fixed
 before the merge (key generations bound into sealed keys, the join authenticated with the QR nonce, a capped inflate, backfill on
-switch-on, sync order receive → collect keys → send, Leave rotates the key). Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 (same Wi-Fi, shared
-costs and split) is not built. Owner-gated, all open and nothing of it live-checked:
+switch-on, sync order receive → collect keys → send, Leave rotates the key). Docs: `docs/sharing.md`, `docs/DECISIONS.md` (4 Oct 2026). Plan S2 follows below. Owner-gated, all open and nothing of it live-checked:
 - A second phone: send a `.kompas` file by a messenger, open it on the other phone, pair, sync both ways, remove a member (rotation).
 - Google: Cloud project, Drive and Picker APIs, Android OAuth client, API key, then the two-account spike; Drive stays `enabled: false` until it passes.
 - Microsoft: Entra app (public client, `Files.ReadWrite`), then a two-account check; OneDrive stays `enabled: false` until it passes.
 - A new development build (intent filters for `.kompas`); an EAS preview build from main carries them.
+
+## Household sharing S2 (branch `sharing-s2`, not merged)
+Shared fixed costs and purchases with split modes (equal, by income, custom), your share in Today and Plan, who owes whom (netted pairs for 3+ members), creditor-only settle-up with the bank-credit proposal, a card debit that can be split, and the same-Wi-Fi "Sync now nearby" exchange. Docs: `docs/sharing.md` (Shared costs; Same Wi-Fi), `docs/DECISIONS.md` (4 Oct 2026, two S2 entries). Budget splits do not exist. Never run on two real phones; owner-gated:
+- Two phones on one Wi-Fi with a new dev build (zeroconf and tcp-socket; Android permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`): edit on one, run Sync now nearby, watch the other converge, check a third phone sees nothing; then set `wifi.enabled` to true in `config/sharing.json` (the row stays hidden until then).
+- A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
+- Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
 
 ## Parked
 Nothing. All other built work is in `main`.
@@ -92,7 +97,7 @@ Nothing: Task 9 is merged (#33).
    Enable Banking accepted the app's signed request on 4 Oct; the first consent and sync on kompas-p8 are next, then scrubbed real
    fixtures, fixes for doc/real differences, consent renewal and bank rows joining their shops. (The receipt-source adapters are done.)
 1. Release: `app.json` is at 0.2.0. Build locally with `npx eas-cli build -p android --profile preview` (EAS project linked in `app.json`, build numbers managed remotely), or through the Android APK workflow once Actions runs.
-2. Sharing S2 (same Wi-Fi, shared costs and split): owner asked to build it (4 Oct); premise audit first.
+2. Sharing S2 is built on branch `sharing-s2` (below); the owner's two-phone check is open.
 3. Later, on the owner's word only: iOS.
 
 ## Owner-blocked checks after the adapter conversions

@@ -37,6 +37,7 @@ Keep the `.jks` outside the repository. The first build signed with it still nee
 | `api.ah.nl`, `www.lidl.nl`, `coupons.lidlplus.com`, `www.jumbo.com`, `raw.githubusercontent.com` (shopping list, Check prices) | when you press Check prices on a list, one store at a time | the product words of a list item, as you would type them in the store's own search box (no account data besides the store login you already gave; AH prices use an anonymous token). The Checkjebon price file is downloaded **whole** (about 10 MB, at most once a day, on Wi-Fi only) and searched on the phone. Prices found are cached on the phone (6 hours per search; the file 24 hours; quotes older than 30 days are deleted). The classifier (TypeSafe Jev, else your model) receives item names, units and sizes to match words and judge whether a found product is the same kind. Details: `docs/stores.md` (Prices) |
 | Google Drive or OneDrive (household sharing, off until the carrier is set up and chosen) | when the phones sync a household | only encrypted `.kch` files in a folder the household shares; the provider cannot read them |
 | a messenger or any app you pick (household sharing, share file) | when you press Send changes | one encrypted `.kompas` file; it opens only on a phone that holds the household key |
+| the other phones of your household on the same Wi-Fi ("Sync now nearby": built, off until the owner's two-phone check) | when you tap it | encrypted change batches only, between phones that hold the household key; a stranger on the network learns only a short hash of the household id. Android permissions: `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES` |
 | none else | | backups go to a folder you pick; nothing is sent anywhere |
 
 "Cleaned" mail text has e-mail addresses, phone numbers, IBANs, BSN-like numbers, the name after a greeting
@@ -46,7 +47,7 @@ the model as numbered placeholders (`[naam-1]`, `[adres-1]`) and are put back on
 shows the place.
 
 Household sharing is end to end encrypted and nothing goes to a Kompas server: the phones exchange encrypted change
-records themselves. What a record may hold, Private items and the live set-up are in `docs/sharing.md`.
+records themselves. What a record may hold, Private items, shared costs and settle-ups (amounts and member names, never an IBAN) and the live set-up are in `docs/sharing.md`.
 
 ## Connecting a bank (Enable Banking)
 
