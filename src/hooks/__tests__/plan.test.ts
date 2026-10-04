@@ -383,3 +383,11 @@ test('real liabilities: next instalment from the schedule, sources line from the
   expect(en.liabilities[0].sourcesLabel).toBe('bank ✓ · e-mail –');
   expect(en.liabilities[0].next).toBeNull();
 });
+
+// U3: a 4-weekly income reads "Every 4 weeks" and the hub's monthly figure is amount x 13 / 12.
+test('a 4-weekly primary income shows its cadence and a 13/12 monthly figure', () => {
+  const src = { id: 9, label: 'Werk', amountCents: 240000, cadence: 'fourweekly' as const, anchorDate: '2026-09-10', dayOfMonth: 10, month: null, isPrimary: true, confirmed: true, detectedSeen: null, initials: null };
+  const m = buildIncome({ now: DEMO_NOW, lang: 'en', payday: 10, incomeSources: [src], incomeSeen: [] });
+  expect(m.sources[0].meta).toBe('Every 4 weeks');
+  expect(m.meta).toContain('€2,600'); // 2.400 x 13 / 12
+});
