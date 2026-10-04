@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
 import type { SharedType } from '../records';
+import { wishAdapter } from './wish';
 
 export type ShareArea = 'plan' | 'lists' | 'tasks' | 'receipts';
 export interface AdapterCtx { author: string; now: Date }
@@ -14,8 +15,10 @@ export interface Adapter {
   snapshot?(db: Db): AsyncIterable<number>;
 }
 
-// Empty until Task 4 registers the real adapters; tests register fakes.
+// Each shared type registers its adapter below; tests register fakes over them.
 const registry = new Map<SharedType, Adapter>();
 export const registerAdapter = (a: Adapter): (() => void) => { registry.set(a.type, a); return () => { registry.delete(a.type); }; };
 export const adapters = (): Adapter[] => [...registry.values()];
 export const adapterFor = (type: SharedType): Adapter | undefined => registry.get(type);
+
+registerAdapter(wishAdapter);

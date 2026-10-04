@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { addWish, decideWish, listWishes } from '../wishlist';
 import { setSetting } from '../settings';
-import { alerts, wishlist } from '@/data/schema';
+import { alerts, shareOutbox, wishlist } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 import { loadCycleInputs } from '../engineInputs';
 
@@ -55,4 +55,12 @@ test('a wish bought by hand this cycle is a pending purchase until its debit is 
   expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(8000);
   await db.update(wishlist).set({ transactionId: null, decidedAt: '2026-08-01T10:00:00.000Z' }).where(eq(wishlist.id, a)); // bought last cycle
   expect((await loadCycleInputs(db, cycle)).pendingPurchasesCents).toBe(0);
+});
+
+test('without a household the wish repo records nothing and still stamps updated_at', async () => {
+  const { db } = makeTestDb();
+  const id = await addWish(db, { label: 'Fiets', amountCents: 45000 }, NOW);
+  await decideWish(db, id, 'dropped', NOW);
+  expect((await db.select().from(shareOutbox)).length).toBe(0);
+  expect((await db.select({ u: wishlist.updatedAt }).from(wishlist))[0].u).toBe(NOW.toISOString());
 });
