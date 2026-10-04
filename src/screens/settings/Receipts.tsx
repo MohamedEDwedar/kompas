@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -46,11 +47,14 @@ export function Receipts() {
   const demo = useSession((s) => s.demo);
   const client = useQueryClient();
   const showToast = useOverlay((s) => s.showToast);
+  const loggingIn = useRef(false); // a second tap on Sign in while the first login runs does nothing
   if (!rows) return null;
 
   // Phase 7: outside demo a store logs in through its page in the WebView, then syncs at once; the prototype's
   // "Uitloggen" (inert in the demo) logs out. Closing the login page cancels it without a message.
   const login = async (id: string) => {
+    if (loggingIn.current) return;
+    loggingIn.current = true;
     const src = sourceById(id)!;
     try {
       await src.login({ openWebView: (o) => webviewLogin.start({ ...o, sourceId: id }) });
@@ -61,6 +65,8 @@ export function Receipts() {
         showToast(t(failure === 'credentials' ? 'sign-in-was-refused-try-again' : failure === 'network' ? 'no-connection-try-again' : failure === 'unknown' ? 'connecting-failed-try-again' : 'the-shop-changed-its-sign-in-update-kompas-and-t', lang));
       }
       return;
+    } finally {
+      loggingIn.current = false;
     }
     showToast(storeConnected(src.displayName, lang));
     void invalidate(client, 'receiptSources');
@@ -68,6 +74,7 @@ export function Receipts() {
   };
   const logout = async (id: string) => {
     await sourceById(id)!.logout().catch((e) => log.error('receipts.logout failed', String(e)));
+    showToast(t('disconnected', lang));
     void invalidate(client, 'receiptSources');
   };
   const actionFor = (row: ReceiptSourceRow) => {

@@ -108,6 +108,28 @@ describe('store logins outside demo', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
+  // U13: two quick taps on Sign in run one login; a sign-out says so.
+  test('a second tap on Sign in while the login runs does nothing', async () => {
+    let finish!: () => void;
+    mockLogin.mockImplementationOnce(() => new Promise<undefined>((r) => { finish = () => r(undefined); }));
+    const { findAllByText } = await render(withQueryClient(<Receipts />));
+    const [lidl] = await findAllByText('Sign in');
+    await act(async () => { fireEvent.press(lidl); fireEvent.press(lidl); });
+    expect(mockLogin).toHaveBeenCalledTimes(1);
+    await act(async () => { finish(); });
+    await act(async () => { fireEvent.press((await findAllByText('Sign in'))[0]); });
+    expect(mockLogin).toHaveBeenCalledTimes(2); // free again once the first one ended
+  });
+
+  test('Sign out confirms with a toast', async () => {
+    const { upsertSourceRow } = require('@/data/repos/receiptSources');
+    await upsertSourceRow(mockDb, { sourceId: 'ah', status: 'ok', lastSync: '2026-09-05T08:00:00Z' });
+    const { findByText } = await render(withQueryClient(<Receipts />));
+    require('@/state/overlay').useOverlay.setState({ toast: null });
+    await act(async () => { fireEvent.press(await findByText('Sign out')); });
+    expect(require('@/state/overlay').useOverlay.getState().toast?.text).toBe('Disconnected');
+  });
+
   // Jumbo signs in on jumbo.com in the WebView (its source's auth is webview_oauth), then syncs like the others.
   test('"Sign in" on Jumbo runs its login through openWebView, syncs and says it is connected', async () => {
     const { findAllByText } = await render(withQueryClient(<Receipts />));
