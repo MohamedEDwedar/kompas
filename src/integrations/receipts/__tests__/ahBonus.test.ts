@@ -88,3 +88,16 @@ test('real receipt B: ALLEB&JENMAG stays a bonus line, BONUS BOX 0 is skipped, t
   expect(r.items.some((i) => /BOX/.test(i.name))).toBe(false);
   expect(sum(r)).toBe(1727);
 });
+
+test('a discount code sharing >= 4 letters equally with two products is a Bonus line, not a guess', () => {
+  const products = [prod('AH WITTE DRUIVEN', 2), prod('AH WITTE BONEN', 1)];
+  const tie = normaliseAh(det({ products, discounts: [{ name: 'AHWITTE', amount: money(-0.5) }] }), sm);
+  expect(tie.items.map((i) => [i.name, i.discount_cents])).toEqual([['AH WITTE DRUIVEN', 0], ['AH WITTE BONEN', 0], ['Bonus AHWITTE', 0]]);
+  const unique = normaliseAh(det({ products, discounts: [{ name: 'AHWITTEDRUIV', amount: money(-0.5) }] }), sm);
+  expect(unique.items[0].discount_cents).toBe(50);
+});
+
+test('a discount code with only 3 shared letters is a Bonus line', () => {
+  const r = normaliseAh(det({ products: [prod('KAAS', 2)], discounts: [{ name: 'KAA', amount: money(-0.5) }] }), sm);
+  expect(r.items.find((i) => i.name === 'Bonus KAA')).toBeTruthy();
+});

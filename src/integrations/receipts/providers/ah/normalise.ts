@@ -46,7 +46,7 @@ export function normaliseAh(raw: AhReceiptDetail, summary: { externalId: string;
   }
   if (!products.length) throw new Error('ah: no products in the receipt');
   // AH's discount names are till codes ("AHWITTEDRUIV"), not product names: the product sharing the longest run of
-  // letters (>= 4) takes the discount, the first on a tie; with no such product the discount is a bonus line.
+  // letters (>= 4) takes the discount when it is the only one with that run; with no such product, or a tie, the discount is a bonus line.
   const discount = (name: string | null | undefined, amount: AhMoney | undefined) => {
     const c = Math.abs(cents(amount?.amount));
     if (!c) return;
@@ -56,7 +56,7 @@ export function normaliseAh(raw: AhReceiptDetail, summary: { externalId: string;
     let best = 3;
     for (const p of products) {
       const s = shared(n, letters(p.name));
-      if (s > best) { best = s; hit = p; }
+      if (s > best) { best = s; hit = p; } else if (s === best && hit) hit = undefined; // a tie: no unique best product
     }
     if (hit) hit.discount_cents += c;
     else items.push(mk(`Bonus ${code}`.trim(), -c));

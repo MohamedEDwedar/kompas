@@ -11,7 +11,7 @@ import { parseEuro, type LidlTicket } from './client';
 const LEAF = /<span([^>]*)>([^<]*)<\/span>/g;
 const ATTR = /([\w-]+)="([^"]*)"/g;
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', pound: '£' };
-const decode = (s: string) => s.replace(/&(#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === '#' ? String.fromCharCode(Number(e.slice(1))) : ENT[e.toLowerCase()] ?? m));
+const decode = (s: string) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENT[e.toLowerCase()] ?? m));
 const AMOUNT = /-?\d+[.,]\d{2}/g;
 const WEIGHED = /([\d.,]+)\s*kg\s*x\s*([\d.,]+)/i;
 const lastAmount = (t: string) => t.match(AMOUNT)?.pop();
@@ -35,8 +35,9 @@ function printedLines(html: string): Line[] {
   return [...lines.values()];
 }
 
-/** Non-food articles print their article number after the name ("Kinder jurk-0521900"); it means nothing to the owner. */
-export const articleName = (name: string) => name.replace(/\s*-\s*\d{6,8}$/, '');
+/** Non-food articles print their article number after the name ("Kinder jurk-0521900"); it means nothing to the owner.
+ *  Stripped only when it is the line's own article id: a name that really ends in some other number keeps it. */
+export const articleName = (name: string, artId?: string) => (artId && name.endsWith(`-${artId}`) ? name.slice(0, -artId.length - 1).trimEnd() : name);
 
 export function normaliseLidl(raw: LidlTicket): NormalisedReceipt & { externalId: string } {
   const items: Item[] = [];
@@ -52,7 +53,7 @@ export function normaliseLidl(raw: LidlTicket): NormalisedReceipt & { externalId
       const qty = a['data-art-quantity'] ? Number(a['data-art-quantity'].replace(',', '.')) : 1;
       const unit = parseEuro(a['data-unit-price'] ?? '0');
       const line = printed ? parseEuro(printed) : Math.round(qty * unit);
-      items.push({ name: articleName(decode(a['data-art-description']).trim()), qty, unit: null, unit_price_cents: a['data-art-quantity'] ? unit : null, line_total_cents: line, discount_cents: 0 });
+      items.push({ name: articleName(decode(a['data-art-description']).trim(), a['data-art-id']), qty, unit: null, unit_price_cents: a['data-art-quantity'] ? unit : null, line_total_cents: line, discount_cents: 0 });
     } else if (printed && printed.startsWith('-') && !discount && /emballage|retour|statiegeld/i.test(text)) {
       // A returned deposit is its own negative item (as in classify.ts 'Statiegeld & korting'), not a discount.
       const name = text.replace(printed, '').replace(/\[\w\]/, '').trim();
