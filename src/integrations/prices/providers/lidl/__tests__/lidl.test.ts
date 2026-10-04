@@ -156,6 +156,12 @@ test('coupon request: v2 promotionslist with the app headers and Country NL; the
   expect(s.searchCalls()[0].headers).not.toHaveProperty('Authorization');
 });
 
+test('the site search asks for the media type lidl.nl serves (application/json alone is a 406)', async () => {
+  const s = setup({ search: site(item('Roomyoghurt', 1.29)) });
+  await s.run('roomyoghurt');
+  expect(s.searchCalls()[0].headers).toMatchObject({ Accept: 'application/mindshift.search+json;version=2, application/json;q=0.9' });
+});
+
 test('not logged in: prices still come, no coupon request, no error', async () => {
   const s = setup({ search: site(item('Roomyoghurt', 1.29)), token: false });
   const q = await s.run('roomyoghurt');

@@ -29,7 +29,7 @@ const RANGE = /(\d{1,2})\/(\d{1,2})\s*-\s*(\d{1,2})\/(\d{1,2})/;
 /** Only the query words go out; no login. 429 and the rest map to the price errors. */
 export async function searchSite(text: string, store: string, f: typeof fetch, now: Date): Promise<Quote[]> {
   let r: Response;
-  try { r = await f(`${SEARCH}?q=${encodeURIComponent(text)}&fetchsize=12&locale=nl_NL&assortment=NL&version=v2.0.0`, { headers: { Accept: 'application/json' } }); }
+  try { r = await f(`${SEARCH}?q=${encodeURIComponent(text)}&fetchsize=12&locale=nl_NL&assortment=NL&version=v2.0.0`, { headers: { Accept: 'application/mindshift.search+json;version=2, application/json;q=0.9' } }); }
   catch { throw new PriceSourceUnavailable('network'); }
   if (r.status === 429) { const s = parseFloat(r.headers.get('retry-after') ?? ''); throw new PriceRateLimited(Number.isFinite(s) ? s * 1000 : undefined); }
   if (!r.ok) throw new PriceSourceUnavailable(`HTTP ${r.status}`);
