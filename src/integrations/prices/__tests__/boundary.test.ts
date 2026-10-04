@@ -47,3 +47,18 @@ test('the rule flags a store host in a feature file and not under a providers/ p
   expect(violations(path.join(ROOT, 'src', 'integrations', 'prices', 'providers', 'ah', 'x.ts'), snippet)).toEqual([]);
   expect(violations(path.join(ROOT, 'src', 'features', 'x.ts'), "if (s === 'jumbo') {}")).toEqual(['store id literal']);
 });
+
+// A price adapter reaches a receipt provider only as ../../../receipts/providers/<its own folder id>/ (never the registry).
+test('price adapters import receipt providers only via their own id', () => {
+  const bad: string[] = [];
+  const dir = path.join(PRICES, 'providers');
+  for (const f of files(dir)) {
+    if (f.includes(`${path.sep}__tests__${path.sep}`)) continue;
+    const id = path.relative(dir, f).split(path.sep)[0];
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/from\s+'([^']*receipts\/[^']*)'/g)) {
+      if (/receipts\/(source|storeAuth)$/.test(m[1])) continue; // shared receipt contracts, not a provider
+      if (!m[1].includes(`/receipts/providers/${id}/`)) bad.push(`${path.relative(ROOT, f)}: ${m[1]}`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
