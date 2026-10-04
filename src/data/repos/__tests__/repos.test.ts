@@ -475,7 +475,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
     // Leaks (§11.10) are computed from the seeded rows themselves — never the demo module's five literal rows.
     const realLeaks = await getLeaks(db, cycle, false);
     expect(realLeaks).not.toBe(demoAnalytics.leaks);
-    expect(realLeaks.map((l) => [l.name, l.totalCents, l.meta])).toEqual([['Snacks & drink on receipts', 1794, undefined], ['Coffee Company', 1680, undefined]]);
+    expect(realLeaks.map((l) => [l.name, l.totalCents, l.kind])).toEqual([['Snacks & drink on receipts', 1794, 'receipt-kinds'], ['Coffee Company', 1680, 'merchant']]);
     expect(await getHealthSeries(db, false)).toEqual([]);
     // The donut is the cycle's own receipt lines by kind (A1), never the demo literal.
     const donut = await getDonut(db, cycle, false);

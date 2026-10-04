@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { HealthBlock } from '@/components/HealthBlock';
@@ -21,7 +22,7 @@ export function InsightsHealth() {
 
   return (
     <View testID={empty === 'payday' ? 'screen-insights-health-nopayday' : empty === 'data' ? 'screen-insights-health-empty' : 'screen-insights-health'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => goBack(router, '/insights') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('health', lang)}</Txt>
         {empty && <HealthEmpty reason={empty} screen />}

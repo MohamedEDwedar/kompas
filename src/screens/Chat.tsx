@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,7 +81,7 @@ export function Chat() {
       behavior="padding"
       keyboardVerticalOffset={insets.top}
     >
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24, flexGrow: 1 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('chat', lang)}</Txt>
         {isEmpty ? (

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -50,7 +51,7 @@ export function SharingSplit() {
   const id = empty ? 'sharing-split-empty' : listAll ? 'sharing-split-group' : view!.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
   return (
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('sharing', lang), onPress: () => goBack(router, '/settings/sharing') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shared-costs', lang)}</Txt>
         {empty ? (

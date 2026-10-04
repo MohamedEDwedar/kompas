@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -113,7 +114,7 @@ export function Lists() {
 
   return (
     <View testID={empty ? 'screen-lists-empty' : 'screen-lists'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       <SectionList<ListData, Section>
         testID="lists"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScrollView, TextInput, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ReviewSection } from '@/components/ReviewSection';
@@ -61,12 +62,12 @@ export function WeeklyReview() {
   const complete = useCompleteReview();
   if (review === undefined) return null; // real week loading
   if (!review) {
-    return <NotFound testID="screen-review-empty" back={{ label: t('today', lang), onPress: () => router.push('/') }} icon="insight" text={t('nothing-yet', lang)} action={{ label: t('to-today', lang), onPress: () => router.push('/') }} />;
+    return <NotFound testID="screen-review-empty" back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} icon="insight" text={t('nothing-yet', lang)} action={{ label: t('to-today', lang), onPress: () => router.push('/') }} />;
   }
 
   return (
     <View testID="screen-review" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('weekly-review', lang)}</Txt>
         <Txt style="meta" color={color['ink-2']}>{review.rangeLabel}</Txt>

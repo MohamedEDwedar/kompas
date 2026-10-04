@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { SectionList, View, type SectionListRenderItem } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -89,7 +90,7 @@ export function Todo() {
 
   return (
     <View testID={state === 'empty' ? 'screen-todo-empty' : demo && state === 'shared' ? 'screen-todo-shared' : 'screen-todo'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('today', lang), onPress: () => router.push('/') }} />
+      <ScreenHeader back={{ label: t('today', lang), onPress: () => goBack(router, '/') }} />
       <SectionList<TaskView, TodoSection>
         testID="todo-list"
         contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space['6'] }}

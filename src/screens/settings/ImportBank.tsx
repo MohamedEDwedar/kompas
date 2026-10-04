@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { ScrollView, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -73,7 +74,7 @@ export function ImportBank() {
   return (
     // the demo's summary is its own prototype frame (Screen/SettingsImportBank-Done, routes.json settings-import-done)
     <View testID={demo && state === 'done' ? 'screen-settings-import-done' : demo && state === 'error' ? 'screen-settings-import-error' : 'screen-settings-import-bank'} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('import', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('import', lang), onPress: () => goBack(router, '/settings/import') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{title}</Txt>
         {finished ? (

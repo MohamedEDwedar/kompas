@@ -1,5 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -104,7 +105,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
     return (
       <NotFound
         testID="screen-plan-fixed-detail"
-        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
+        back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
         icon="bank"
         text={t('this-fixed-cost-was-not-found', lang)}
         action={{ label: t('to-fixed-costs', lang), onPress: () => router.replace('/plan/fixed') }}
@@ -116,7 +117,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
   return (
     <View testID={`screen-plan-fixed-detail${demoState}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
-        back={{ label: t('fixed-costs', lang), onPress: () => router.back() }}
+        back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
         // A cost another member shared has no commitment here to edit.
         right={id < 0 ? undefined : <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, id })} />}
       />

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { List } from '@/components/List';
@@ -24,7 +25,7 @@ export function InsightsLeaks() {
 
   return (
     <View testID="screen-insights-leaks" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('insights', lang), onPress: () => router.back() }} />
+      <ScreenHeader back={{ label: t('insights', lang), onPress: () => goBack(router, '/insights') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('leaks', lang)}</Txt>
         {/* The demo keeps the prototype's literal; outside demo the intro is composed over the real total. */}

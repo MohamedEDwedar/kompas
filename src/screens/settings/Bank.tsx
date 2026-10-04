@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
+import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
@@ -82,7 +83,7 @@ export function Bank({ id }: { id: string }) {
 
   return (
     <View testID="screen-settings-bank" style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={{ label: t('banks', lang), onPress: () => router.push('/settings/banks') }} />
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/banks') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{bank.name}</Txt>
 
@@ -140,7 +141,7 @@ export function Bank({ id }: { id: string }) {
                   if (real) {
                     try {
                       await actions.disconnect(bank.connectionId!);
-                      router.replace('/settings/banks');
+                      router.replace('/settings/banks'); // a replace: the bank is gone, back must not return to its page
                     } catch (e) {
                       return fail(e);
                     }

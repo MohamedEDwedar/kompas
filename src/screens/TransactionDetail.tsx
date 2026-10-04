@@ -200,7 +200,7 @@ export function TransactionDetail({ id }: { id: string }) {
             <SectionHeader title={t('receipt', lang)} />
             {tx.receiptId && receipt ? (
               <Press
-                onPress={() => router.push(`/receipts/${receipt.id}`)}
+                testID="tx-receipt-link" onPress={() => router.push(`/receipts/${receipt.id}`)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule }}
               >
                 <Icon name="receipt" color={color['ink-2']} />
