@@ -2,11 +2,13 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { getPurchase, insertPurchase, pendingPurchaseCents } from '@/data/repos/purchases';
+import { pendingPurchaseCents } from '@/data/repos/purchases';
+import { insertMailReceipt } from '@/data/repos/receipts';
 import { listLiabilities, listLiabilityPurchases, updateLiabilitiesFromInstalments } from '@/data/repos/liabilities';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { upsertSender } from '@/data/repos/mail';
-import { categories } from '@/data/schema';
+import { categories, merchantRules, receipts } from '@/data/schema';
+import { storeKeyForName } from '@/normalise/merchant';
 import type { Extraction } from '@/integrations/mail/extract';
 import { instalmentSchedule } from '../bnplCommon';
 import { liabilitySources } from '../registry';
@@ -41,7 +43,8 @@ async function setup() {
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'enablebanking', currency: 'EUR' });
   const [kleding] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'kleding'));
   const [openstaand] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'openstaand'));
-  const id = await insertPurchase(db, { source: 'mail', merchant: 'Zalando', merchantKey: 'name:ZALANDO', orderId: 'Z1', purchasedAt: '2026-09-05', totalCents: 10300, paymentMethod: 'klarna', categoryId: kleding.id, messageRef: 'gmail_api:1:z', rawJson: null, dedupeHash: 'mail:z', items: [] }, NOW);
+  await db.insert(merchantRules).values({ merchantKey: storeKeyForName('Zalando'), displayName: 'Zalando', categoryId: kleding.id, confidence: 1, source: 'manual', createdAt: 't', updatedAt: 't' });
+  const id = (await insertMailReceipt(db, { merchant: 'Zalando', orderId: 'Z1', purchasedAt: '2026-09-05', totalCents: 10300, paymentMethod: 'klarna', messageRef: 'gmail_api:1:z', rawJson: '{}', items: [] }, NOW))!.id;
   return { db, accountId, id, openstaand: openstaand.id };
 }
 
@@ -52,7 +55,7 @@ test('a Klarna mail purchase raises the balance with its schedule, counts once a
   await klarna.onMailPurchase(db, id, zalando(), NOW); // a second mail about the same order changes nothing
   let [l] = await listLiabilities(db, NOW);
   expect(l).toMatchObject({ provider: 'klarna', label: 'Klarna', currentBalanceCents: 10300, needsBalance: false, nextDue: { date: '2026-10-05', cents: 3433 }, paths: { bank: false, mail: true } });
-  expect(await getPurchase(db, id)).toMatchObject({ status: 'matched', liabilityId: l.id });
+  expect((await db.select().from(receipts).where(eq(receipts.id, id)))[0]).toMatchObject({ paymentMethod: 'klarna', transactionId: expect.any(Number) });
   expect(await pendingPurchaseCents(db, cycle.start, cycle.end)).toBe(0);
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(10300);
 
@@ -77,12 +80,13 @@ test('an active Klarna sender alone marks the mail path; pay later without a tab
 
 test('a refund of a Klarna purchase lowers the Klarna balance and never looks for a bank row', async () => {
   const { db, accountId, id } = await setup();
-  const { applyRefund, rematchPurchases } = require('@/integrations/mail/match') as typeof import('@/integrations/mail/match');
+  const { applyRefund } = require('@/integrations/mail/match') as typeof import('@/integrations/mail/match');
+  const { rematchReceipts } = require('@/services/sync/steps/rematchReceipts') as typeof import('@/services/sync/steps/rematchReceipts');
   await liabilitySources.forPaymentMethod('klarna')!.onMailPurchase(db, id, zalando(), NOW);
   await applyRefund(db, { ...zalando(), kind: 'refund', order_id: null, refund_of_order_id: 'Z1', purchased_at: '2026-09-15', bnpl: null }, NOW);
   const [l] = await listLiabilities(db, NOW);
   expect(l.currentBalanceCents).toBe(0);
   expect((await loadCycleInputs(db, cycle)).variableSpentCents).toBe(0);
   await insertTransactions(db, [{ accountId, bookingDate: '2026-09-06', amountCents: -10300, currency: 'EUR', counterpartyName: 'Zalando', descriptionRaw: 'Zalando', merchantKey: 'name:ZALANDO', displayName: 'Zalando', source: 'enablebanking', dedupeHash: 'eb:z', needsReview: 0, createdAt: 't' }]);
-  expect((await rematchPurchases(db)).matched).toBe(0);
+  expect((await rematchReceipts(db, NOW)).linked).toBe(0); // the refunded order is not offered to the matcher
 });

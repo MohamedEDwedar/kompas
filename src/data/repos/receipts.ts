@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, isNull, like, lt, lte, sql } from 'driz
 import { descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
+import { accounts, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
 import { parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
@@ -152,6 +152,40 @@ export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): P
 
 export async function setReceiptPaymentMethod(db: Db, id: number, method: string): Promise<void> {
   await db.update(receipts).set({ paymentMethod: method }).where(eq(receipts.id, id));
+}
+
+/**
+ * A pay-later order's spend. No bank row will carry the order total, so one manual transaction books it on the order day in its
+ * category (never without one: a transaction with no category looks like a pending purchase), linked both ways to the receipt. It
+ * is the spend record pay-later orders always had, not a placeholder for a debit. Null without an account. Idempotent.
+ */
+export async function bookReceiptSpend(db: Db, receiptId: number, categoryId: number | null, now: Date): Promise<number | null> {
+  const [r] = await db.select().from(receipts).where(eq(receipts.id, receiptId));
+  if (!r) return null;
+  if (r.transactionId != null) return r.transactionId;
+  const [account] = await db.select({ id: accounts.id }).from(accounts).limit(1);
+  if (!account) return null;
+  const day = r.purchasedAt.slice(0, 10);
+  const [tx] = await db.insert(transactions).values({
+    accountId: account.id, bookingDate: day, valueDate: day, amountCents: -r.totalCents, currency: 'EUR', descriptionRaw: `${r.merchant}${r.orderId ? ` · ${r.orderId}` : ''}`,
+    merchantKey: storeKeyForName(r.merchant), displayName: r.merchant, categoryId, categorySource: 'manual', source: 'manual', externalRef: r.messageRef ? `mail:${r.messageRef}` : null,
+    dedupeHash: `receipt:${receiptId}`, needsReview: 0, createdAt: now.toISOString(),
+  }).returning({ id: transactions.id });
+  await linkReceipt(db, receiptId, tx.id, 1);
+  return tx.id;
+}
+
+/** Takes the spend row of a pay-later order away (a bank row is never touched): the receipt waits for its debit like any order. */
+export async function removeReceiptSpend(db: Db, receiptId: number): Promise<void> {
+  const [r] = await db.select({ txId: receipts.transactionId }).from(receipts).where(eq(receipts.id, receiptId));
+  if (r?.txId == null) return;
+  const [t] = await db.select({ h: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, r.txId));
+  if (t?.h !== `receipt:${receiptId}`) return;
+  await atomic(db, async () => {
+    await db.update(receipts).set({ transactionId: null, matchConfidence: null }).where(eq(receipts.id, receiptId));
+    await db.update(liabilityPurchases).set({ transactionId: null }).where(eq(liabilityPurchases.transactionId, r.txId!));
+    await db.delete(transactions).where(eq(transactions.id, r.txId!));
+  });
 }
 
 /**
