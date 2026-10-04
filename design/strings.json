@@ -1,8 +1,8 @@
 {
-  "generated": "2026-10-04T23:27:39.598Z",
+  "generated": "2026-10-04T23:29:34.506Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1726,
+  "count": 1731,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -8560,6 +8560,31 @@
       "en": "seen on bank 8 Sep",
       "nl": "op de bank gezien 8 sep",
       "ar": "شوهد في البنك 8 سبتمبر"
+    },
+    "bol-com-order-recorded": {
+      "en": "bol.com order recorded",
+      "nl": "bol.com-bestelling vastgelegd",
+      "ar": "تم تسجيل طلب bol.com"
+    },
+    "pay-later-eur-103-due-5-oct": {
+      "en": "Pay later · € 103 due 5 Oct",
+      "nl": "Achteraf betalen · € 103 te betalen op 5 okt",
+      "ar": "دفع لاحق · € 103 مستحقة في 5 أكتوبر"
+    },
+    "fixed-costs-ending": {
+      "en": "Fixed costs ending",
+      "nl": "Vaste lasten die aflopen",
+      "ar": "تكاليف ثابتة تنتهي"
+    },
+    "edit-balance": {
+      "en": "Edit balance",
+      "nl": "Saldo wijzigen",
+      "ar": "تعديل الرصيد"
+    },
+    "klarna-kompas-works-the-balance-out-from-the-pur": {
+      "en": "Klarna · Kompas works the balance out from the purchases and payments, unless you type it.",
+      "nl": "Klarna · Kompas berekent het saldo uit de aankopen en betalingen, tenzij je het zelf invult.",
+      "ar": "Klarna · يحسب Kompas الرصيد من المشتريات والمدفوعات، ما لم تكتبه بنفسك."
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",

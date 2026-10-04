@@ -222,7 +222,7 @@ function renderDS(){
     ['color/fine','#1E9A63','#4CCB8E','status: on plan'],['color/tight','#D98A00','#F0B24A','status: ahead of pace'],['color/over','#DA3B34','#F26B62','status: over limit'],
     ['cat/boodschappen','#1E3A8A','#A5B8FF','groceries (navy)'],['cat/uiteten','#2557D6','#7FA6FF','eating out (kompas blue)'],['cat/bezorgd','#0284C7','#38BDF8','delivery (sky)'],['cat/koffie','#4F46E5','#A5A7FA','coffee & snacks (indigo)'],['cat/vervoer','#0E7490','#67E8F9','transport (petrol)'],['cat/kleding','#3B82F6','#60A5FA','clothing (bright blue)'],['cat/overig','#64748B','#94A3B8','other (slate)'],['cat/inkomen','#1E9A63','#4CCB8E','income'],['cat/wonen','#1E40AF','#7F9CF5','housing'],['cat/abonnementen','#4338CA','#8B94F7','subscriptions'],['cat/verzekeringen','#0369A1','#7DD3FC','insurance'],['cat/openstaand','#DA3B34','#F26B62','outstanding'],['cat/sparen','#2563EB','#93C5FD','savings goals'],['cat/potjes','#075985','#38A3E0','provisions']];
   $('#swatches').innerHTML = colors.map(c=>`<div class="swatch"><div class="c"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></div><div class="n"><b>${c[0]}</b><span>${c[1]} · ${c[2]}</span><br><span translate="no">${c[3]}</span></div></div>`).join('');
-  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 412,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
+  const types = [['hero','52 / 56 · 600 · Fraunces','t-hero','€ 309,<span class="cents">30</span>'],['amount-xl','38 / 42 · 600 · Fraunces','t-amount-xl','€ 642'],['amount-l','28 / 32 · 600 · Fraunces','t-amount-l','€ 1.812,40'],['figure','24 / 28 · 600 · Fraunces','t-figure','€ 2.052,55'],['kicker','13 / 18 · 500','t-kicker','Variable this period'],['title','26 / 32 · 600 · Fraunces','t-title','Today'],['section','16 / 22 · 600','t-section','Budgets'],['body','16 / 24 · 400','t-body','Albert Heijn, yesterday'],['amount','16 / 24 · 500','t-amount','€ 67,42'],['meta','14 / 20 · 400','t-meta','nog 11 dagen tot salaris'],['small','12 / 16 · 400','t-small','3 to confirm']];
   $('#typerows').innerHTML = types.map(t=>`<div class="type-row"><code>${t[0]}</code><span class="${t[2]}" style="color:var(--sh-fg)">${t[3]}</span><code>${t[1]}</code></div>`).join('');
   const sp = [['space/1',4],['space/2',8],['space/3',12],['space/4',16],['space/screen',20],['space/sheet',24],['space/section',32],['size/row',56],['size/row-2',64],['size/button',48],['size/fab',56]];
   $('#spacing').innerHTML = sp.map(s=>`<div><code style="width:110px">${s[0]}</code><i style="width:${s[1]*3}px"></i>${s[1]} px</div>`).join('');
@@ -233,7 +233,7 @@ function renderDS(){
 }
 
 /* ===== Check sheet (spec §5.12) ===== */
-const SAFE = 412.30, DAY = SAFE / CYCLE.left;
+const SAFE = 309.30, DAY = SAFE / CYCLE.left;
 function runCheck(){
   const v = inputAmount($('#check-amt').value);
   const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
