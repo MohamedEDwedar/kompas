@@ -48,3 +48,19 @@ test('outside demo getLeaks gives this cycle\'s leaks with their last six cycles
   ]);
   expect(await getLeaks(db, cycle, true)).toHaveLength(5); // demo keeps its own list
 });
+
+// Q6: a leak's earlier bars are what was spent there, not "0 unless it qualified as a leak that cycle".
+test('the series shows the spend in an earlier cycle where the merchant did not yet qualify', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  await setSetting(db, 'payday', 24);
+  const cat = (await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen')))[0].id;
+  const acc = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+  let n = 0;
+  const visit = (d: string, cents: number) => ({ accountId: acc, bookingDate: d, amountCents: -cents, currency: 'EUR', descriptionRaw: 'KIOSK', merchantKey: 'name:KIOSK', displayName: 'Kiosk', categoryId: cat, source: 'camt' as const, dedupeHash: `k${n++}`, needsReview: 0, createdAt: 't' });
+  // this cycle (24 aug - 23 sep): six small visits make it a leak; the cycle before: only five (under the six-visit rule)
+  await insertTransactions(db, [...['2026-08-25', '2026-08-28', '2026-09-01', '2026-09-05', '2026-09-08', '2026-09-12'].map((d) => visit(d, 500)), ...['2026-07-25', '2026-07-28', '2026-08-01', '2026-08-05', '2026-08-08'].map((d) => visit(d, 400))]);
+  const [kiosk] = await getLeaks(db, cycle, false);
+  expect(kiosk.series.at(-2)).toBe(2000);
+  expect(kiosk.series.at(-1)).toBe(3000);
+});

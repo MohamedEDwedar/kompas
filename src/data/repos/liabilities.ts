@@ -218,7 +218,7 @@ export type LiabilityPurchaseRow = LiabilityPurchaseRaw;
 export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cents: number }[]> {
   const rows = await db.values<[string, number]>(sql`
     select name, cents from (
-      select 0 as grp, lp.merchant as name, lp.amount_cents as cents, lp.created_at as at, lp.id as id
+      select 0 as grp, lp.merchant as name, lp.remaining_cents as cents, lp.created_at as at, lp.id as id
         from liability_purchases lp join liabilities l on l.id = lp.liability_id
         where l.active = 1 and lp.remaining_cents > 0
       union all

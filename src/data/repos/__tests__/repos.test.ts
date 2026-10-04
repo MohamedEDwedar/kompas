@@ -570,7 +570,7 @@ describe('demo: false never leaks demo analytics (per repo/hook)', () => {
 
   test('useLeaks from the rows; useHealth / useMovers: empty lists', async () => {
     const { db } = await setup();
-    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1794 + 1680);
+    expect(buildLeaks({ now: DEMO_NOW, lang: 'nl', leaks: await getLeaks(db, cycle, false), colors: analyticsFor(false).leaksColors, demo: false }).totalCents).toBe(1680); // Q5: the receipt-kinds line (1794) is not added on top
     expect(buildHealth({ now: DEMO_NOW, lang: 'nl', cards: await getHealthSeries(db, false) })).toEqual([]);
     const { up, down } = await getMovers(db, cycle, false);
     const movers = buildMovers({ now: DEMO_NOW, lang: 'nl', cycle, up, down });

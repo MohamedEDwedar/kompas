@@ -92,3 +92,11 @@ test('cycles before the first data are not history: no zero medians or false ris
   expect(dataStart(late)).toBe(4);
   expect(totalsBy(late, 'category', null, 5)).toEqual({ boodschappen: expect.any(Number), uiteten: 2450 });
 });
+
+// Q7: a young install has one cycle with data: the rate is per cycle with data, not per loaded cycle.
+test('buysPerCycle divides by the cycles since the first data, not by six', () => {
+  const young = { ...fx, items: fx.items.filter((l) => l.cycleIdx === 6), transactions: fx.transactions.filter((t) => t.cycleIdx === 6) };
+  const buys = new Set(young.items.filter((l) => l.productName === 'banaan').map((l) => l.receiptId)).size;
+  expect(buys).toBeGreaterThan(1);
+  expect(patterns(young, 'product', 'banaan', 6).buysPerCycle).toBe(buys);
+});

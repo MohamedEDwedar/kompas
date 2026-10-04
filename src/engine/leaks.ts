@@ -18,8 +18,11 @@ export function rankLeaks(items: LeakInput[]): LeakInput[] {
   return [...items].sort((a, b) => b.totalCents - a.totalCents);
 }
 
+export const RECEIPT_KINDS_ID = 'receipt-kinds';
+
+// The receipt-kinds line is groceries already counted in the supermarket merchants' totals: shown, not added again.
 export function leaksTotal(items: LeakInput[]): number {
-  return items.reduce((sum, item) => sum + item.totalCents, 0);
+  return items.reduce((sum, item) => sum + (item.key === RECEIPT_KINDS_ID ? 0 : item.totalCents), 0);
 }
 
 // ---- Phase 3 (F18, phone spec §11.10): leaks detected from one cycle's rows ---------------------------
@@ -44,12 +47,12 @@ export function leaks(merchants: MerchantStat[], kinds: KindTotal[], groceriesCe
     .map((m) => ({ id: m.merchantKey, label: m.label, kind: 'merchant', totalCents: m.totalCents, meta: { count: m.count, medianCents: m.medianCents } }));
   const kindCents = kinds.reduce((a, k) => a + k.totalCents, 0);
   if (kindCents > 0) {
-    out.push({ id: 'receipt-kinds', label: 'receipt-kinds', kind: 'receipt-kinds', totalCents: kindCents, meta: { receipts: Math.max(...kinds.map((k) => k.receipts)), shareOfGroceriesBps: groceriesCents > 0 ? Math.round((kindCents / groceriesCents) * 10000) : 0 } });
+    out.push({ id: RECEIPT_KINDS_ID, label: 'receipt-kinds', kind: 'receipt-kinds', totalCents: kindCents, meta: { receipts: Math.max(...kinds.map((k) => k.receipts)), shareOfGroceriesBps: groceriesCents > 0 ? Math.round((kindCents / groceriesCents) * 10000) : 0 } });
   }
   return out.sort((a, b) => b.totalCents - a.totalCents).slice(0, 5);
 }
 
 // One leak's total per cycle, oldest first; 0 where it did not show up.
-export function leakSeries(byCycle: { cycleStart: string; leaks: Leak[] }[], id: string): number[] {
+export function leakSeries(byCycle: { cycleStart: string; leaks: (Pick<Leak, 'id' | 'totalCents'> & Partial<Leak>)[] }[], id: string): number[] {
   return [...byCycle].sort((a, b) => a.cycleStart.localeCompare(b.cycleStart)).slice(-6).map((c) => c.leaks.find((l) => l.id === id)?.totalCents ?? 0);
 }

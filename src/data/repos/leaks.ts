@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, isNull, lt, lte, notInArray, sql } from 'drizzle
 import type { Db } from '../db';
 import { categories, receiptItems, receipts, transactions } from '../schema';
 import { cycleContaining, type Cycle } from '@/engine/cycle';
-import { leaks, leakSeries, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
+import { leaks, leakSeries, RECEIPT_KINDS_ID, type KindTotal, type Leak, type LeakInput, type MerchantStat } from '@/engine/leaks';
 import { addDays } from '@/lib/dateMath';
 import { personPayeeKeysSql } from '@/services/stores/queries';
 import { median } from '@/lib/stats';
@@ -48,6 +48,12 @@ export async function cycleLeaks(db: Db, cycle: Cycle): Promise<Leak[]> {
   return leaks(stats, await receiptKindTotals(db, cycle), groceriesCents);
 }
 
+// What every merchant and the receipt kinds spent in a cycle, whether or not it qualified as a leak that cycle (Q6).
+async function cycleTotals(db: Db, cycle: Cycle): Promise<{ id: string; totalCents: number }[]> {
+  const [stats, kinds] = await Promise.all([merchantStats(db, cycle), receiptKindTotals(db, cycle)]);
+  return [...stats.map((s) => ({ id: s.merchantKey, totalCents: s.totalCents })), { id: RECEIPT_KINDS_ID, totalCents: kinds.reduce((a, k) => a + k.totalCents, 0) }];
+}
+
 // The receipt-kinds leak's name (the prototype's own "Snacks & drink on receipts" row).
 export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 
@@ -55,11 +61,11 @@ export const RECEIPT_KINDS_LEAK = 'Snacks & drink on receipts';
 export async function leakInputs(db: Db, payday: number | null, cycle: Cycle, salaryDates: string[] = []): Promise<LeakInput[]> {
   const current = await cycleLeaks(db, cycle);
   if (current.length === 0) return [];
-  const byCycle = [{ cycleStart: cycle.start, leaks: current }];
+  const byCycle: Parameters<typeof leakSeries>[0] = [{ cycleStart: cycle.start, leaks: current }];
   let c = cycle;
   for (let n = 0; n < 5; n++) {
     c = cycleContaining(payday, addDays(c.start, -1), salaryDates);
-    byCycle.push({ cycleStart: c.start, leaks: await cycleLeaks(db, c) });
+    byCycle.push({ cycleStart: c.start, leaks: await cycleTotals(db, c) });
   }
   return current.map((l) => {
     const visits = 'count' in l.meta ? l.meta.count : l.meta.receipts;

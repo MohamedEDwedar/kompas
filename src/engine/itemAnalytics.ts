@@ -218,7 +218,8 @@ function mode(xs: number[]): number | null {
 export function patterns(i: AnalyticsInput, level: 'product' | 'subcategory', key: string, cycleIdx: number) {
   const rows = rowsOf(i, level, null).filter((r) => r.key === key);
   const window = rows.filter((r) => r.cycleIdx <= cycleIdx && r.cycleIdx > cycleIdx - 6);
-  const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6).length || 1;
+  const first = dataStart(i); // cycles before the first data are not history (as in ranked)
+  const cyclesInWindow = i.cycles.filter((c) => c.idx <= cycleIdx && c.idx > cycleIdx - 6 && c.idx >= first).length || 1;
   const now = unitPrice(rows.filter((r) => r.cycleIdx === cycleIdx)).cents;
   const ago = unitPrice(rows.filter((r) => r.cycleIdx === cycleIdx - 6)).cents;
   const stores = new Map<string, Row[]>();
