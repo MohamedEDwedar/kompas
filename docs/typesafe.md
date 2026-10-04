@@ -83,9 +83,13 @@ made up**.
 
 JSON body on every error.
 
+Real error body (verified live, 4 Oct 2026): `{"detail":{"error_type":"authentication_error","message":"..."}}`. 422 may still send FastAPI's `detail` array.
+
 | Status | Meaning | Adapter → neutral error |
 |---|---|---|
-| 401 | missing or invalid key | `ClassifierAuthError` (the layer remembers the refusal) |
+| 403 | no `Authorization` header (seen live, 4 Oct 2026) | `ClassifierAuthError('typesafe 403')` (the layer remembers the refusal) |
+| 401 | invalid key (seen live, 4 Oct 2026) | `ClassifierAuthError('typesafe 401')` (the layer remembers the refusal) |
+| 400 | invalid request (seen live, 4 Oct 2026) | `ClassifierInvalidRequest('typesafe 400: <error_type>: <message>')` |
 | 422 | validation failed; the body names the field | `ClassifierInvalidRequest` (message carries the field) |
 | 429 | rate limit; may carry `retry-after` (seconds) | `ClassifierRateLimited` with the hint; the layer retries once after it (≤ 5 s) or 1 s |
 | 529 | overloaded | as 429 (so a sync stops after the retry, as before the layer) |
