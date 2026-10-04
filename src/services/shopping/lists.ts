@@ -39,13 +39,15 @@ export async function renewDueLists(db: Db, now: Date): Promise<number[]> {
     await closeList(db, id, 'expired', now);
     expired.push((await getList(db, id))!);
   }
-  // every expired list is closed now, so any open list left ends on or after today
-  const open = new Set((await db.select({ rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).map((o) => o.rhythm));
+  // every expired list is closed now, so any open list left ends on or after today; a series is name + rhythm
+  const key = (l: { name: string; rhythm: string }) => `${l.rhythm}|${l.name}`;
+  const open = new Set((await db.select({ name: shoppingLists.name, rhythm: shoppingLists.rhythm }).from(shoppingLists).where(eq(shoppingLists.status, 'open'))).map(key));
   const created: number[] = [];
-  for (const rhythm of ['day', 'week', 'month'] as const) {
-    const last = expired.filter((l) => l.rhythm === rhythm).sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)[0];
-    if (!last || open.has(rhythm)) continue;
-    created.push(await copyList(db, last, today, now, carry));
+  // newest first: the first expired list of a series is the one renewed, older misses of it are skipped
+  for (const l of expired.filter((x) => x.rhythm !== 'once').sort((a, b) => b.endsOn.localeCompare(a.endsOn) || b.id - a.id)) {
+    if (open.has(key(l))) continue;
+    open.add(key(l));
+    created.push(await copyList(db, l, today, now, carry));
   }
   return created;
 }
