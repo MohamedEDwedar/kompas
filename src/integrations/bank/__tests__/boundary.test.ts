@@ -12,8 +12,8 @@ function sources(dir: string): string[] {
 const posix = (p: string) => p.split(path.sep).join('/');
 const outside = [...sources('src'), ...sources('app')].map(posix).filter((p) => !p.startsWith('src/integrations/bank/providers/'));
 const read = (p: string) => fs.readFileSync(p, 'utf8');
-// The seeded demo connections carry made-up session refs; the schema and the connection repo carry the column defaults.
-const allowed = /^src\/data\/(schema\.ts|repos\/bankConnections\.ts|demo\/fixture\.ts)$/;
+// secrets/keys.ts is the one place that spells the secret names. The seeded demo connections carry made-up session refs; the schema and the connection repo carry the column defaults.
+const allowed = /^src\/data\/(schema\.ts|repos\/bankConnections\.ts|demo\/fixture\.ts)$|^src\/integrations\/secrets\/keys\.ts$/;
 
 test('no vendor name, wire type, host, JWT or storage key outside bank/providers/', () => {
   const vendor = /Eb[A-Z]\w+|api\.enablebanking\.com|mintJwt|eb\.(applicationId|key|session|aspsps|pendingConnect)|bankClientFromStore/;

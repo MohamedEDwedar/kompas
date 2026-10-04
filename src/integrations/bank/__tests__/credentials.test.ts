@@ -6,8 +6,10 @@ import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
 const mockLarge = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async (k: string) => mockSecrets.get(k) ?? null }));
-jest.mock('@/integrations/secrets/largeSecret', () => ({ getLargeSecret: async (k: string) => mockLarge.get(k) ?? null }));
+jest.mock('@/integrations/secrets/registry', () => ({
+  secretStore: () => ({ get: async (k: string) => mockSecrets.get(k) ?? null }),
+  largeSecretStore: () => ({ get: async (k: string) => mockLarge.get(k) ?? null }),
+}));
 
 const pem = testKeyPem;
 beforeEach(() => { mockSecrets.clear(); mockLarge.clear(); });

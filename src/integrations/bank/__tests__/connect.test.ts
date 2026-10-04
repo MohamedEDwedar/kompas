@@ -11,15 +11,17 @@ import { testKeyPem } from '@/test-utils/testKeys';
 
 const mockSecrets = new Map<string, string>();
 const mockLarge = new Map<string, string>();
-jest.mock('@/integrations/secrets/secureStore', () => ({
-  getSecret: async (k: string) => mockSecrets.get(k) ?? null,
-  setSecret: async (k: string, v: string) => { mockSecrets.set(k, v); },
-  deleteSecret: async (k: string) => { mockSecrets.delete(k); },
-}));
 const mockPutFails = { on: false };
-jest.mock('@/integrations/secrets/largeSecret', () => ({
-  putLargeSecret: async (k: string, v: string) => { if (mockPutFails.on) throw new Error('crypto.getRandomValues must be defined'); mockLarge.set(k, v); },
-  getLargeSecret: async (k: string) => mockLarge.get(k) ?? null,
+jest.mock('@/integrations/secrets/registry', () => ({
+  secretStore: () => ({
+    get: async (k: string) => mockSecrets.get(k) ?? null,
+    set: async (k: string, v: string) => { mockSecrets.set(k, v); },
+    delete: async (k: string) => { mockSecrets.delete(k); },
+  }),
+  largeSecretStore: () => ({
+    put: async (k: string, v: string) => { if (mockPutFails.on) throw new Error('crypto.getRandomValues must be defined'); mockLarge.set(k, v); },
+    get: async (k: string) => mockLarge.get(k) ?? null,
+  }),
 }));
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));

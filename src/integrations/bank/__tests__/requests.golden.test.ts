@@ -7,8 +7,10 @@ import { syncBank } from '../syncBank';
 
 // Every request the connect and sync flow sends (method, path, body), recorded from the pre-conversion code
 // into tests/fixtures/bank-golden/requests.json; the conversion must send the same ones.
-jest.mock('@/integrations/secrets/secureStore', () => ({ getSecret: async () => null, setSecret: async () => {}, deleteSecret: async () => {} }));
-jest.mock('@/integrations/secrets/largeSecret', () => ({ putLargeSecret: async () => {}, getLargeSecret: async () => null }));
+jest.mock('@/integrations/secrets/registry', () => ({
+  secretStore: () => ({ get: async () => null, set: async () => {}, delete: async () => {} }),
+  largeSecretStore: () => ({ get: async () => null, put: async () => {}, delete: async () => {} }),
+}));
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const now = new Date('2026-09-13T12:00:00+02:00');
