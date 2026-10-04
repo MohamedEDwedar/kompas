@@ -90,7 +90,7 @@
         </div>
       </section>
 
-      <!-- ================= TRANSACTION DETAIL: commitment + pending purchase ================= -->
+      <!-- ================= TRANSACTION DETAIL: commitment ================= -->
       <section class="screen" id="s-tx-detail-commit" data-tab="transactions" data-component="Screen/TransactionDetail-Commitment">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
@@ -106,32 +106,6 @@
           <button class="btn secondary" onclick="openSheet('sh-link-receipt')">Link receipt</button>
           <div class="section-header"><span class="t-section">Bank description</span></div>
           <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:1;word-break:break-word">SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september</span><svg class="i"><use href="#i-copy"/></svg></div>
-        </div>
-      </section>
-
-      <section class="screen" id="s-tx-detail-pending" data-tab="transactions" data-component="Screen/TransactionDetail-PendingPurchase">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
-        <div class="scroll">
-          <div class="t-amount-l" style="margin-top:8px">€ 103,00</div>
-          <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="t-title" style="font-weight:600">bol.com</div></div>
-          <div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">11 Sep · <span class="chip sm">e-mail</span><span class="chip tight sm">Pay later · due 5 Oct</span><span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span></div>
-          <div class="card" style="margin-top:20px;padding:12px 16px" data-component="PurchasePlan">
-            <div class="kv"><span class="k"><b>Pay in 3 parts</b></span><span class="t-amount">3 × € 34,33</span></div>
-            <div class="kv"><span class="k">Next instalment</span><span class="t-meta">5 Oct</span></div>
-            <div class="kv"><span class="k">Order number</span><span class="t-meta">1027 4431 88</span></div>
-          </div>
-          <p class="t-meta ink-2" style="margin:12px 0 0">Not seen on your bank account yet. Already counts in Clothing this period; merges as soon as the payment appears.</p>
-          <div class="section-header"><span class="t-section">Items</span></div>
-          <div class="list card">
-            <div class="item-row"><span class="name">Sneakers size 43</span><span class="t-amount">€ 89,95</span></div>
-            <div class="item-row"><span class="name">Socks 3-pack</span><span class="t-amount">€ 13,05</span></div>
-          </div>
-          <div class="section-header"><span class="t-section">Category</span><a href="#" onclick="openSheet('sh-category');return false">Change</a></div>
-          <div class="chips"><span class="chip cat" style="--c:var(--cat-kleding)">Clothing</span></div>
-          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px">
-            <button class="btn text" style="justify-content:flex-start;padding:0" onclick="toast('Marked as paid with gift card')">Paid with gift card or cash</button>
-            <button class="btn text danger" style="justify-content:flex-start;padding:0" onclick="toast('Purchase dismissed')">Dismiss this purchase</button>
-          </div>
         </div>
       </section>
 
@@ -233,7 +207,7 @@
           </div>
           <div class="section-header"><span class="t-section">Purchases</span></div>
           <div class="list card">
-            <button class="row two" onclick="go('tx-detail-pending')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2">3 × € 34,33 · next 5 Oct</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('receipt-detail-paylater')"><span class="avatar" style="--c:var(--cat-kleding)">BC</span><div class="main"><div class="l1"><span class="name">bol.com</span><span class="chip sm">e-mail</span></div><div class="l2">3 × € 34,33 · next 5 Oct</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two"><span class="avatar" style="--c:var(--cat-overig)">ZA</span><div class="main"><div class="l1"><span class="name">Zalando</span><span class="chip sm">e-mail</span></div><div class="l2">Pay later · due 28 Sep</div></div><span class="t-amount">€ 206,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-purchase-assign')"><span class="avatar" style="--c:var(--cat-openstaand)">KL</span><div class="main"><div class="l1"><span class="name">Klarna (purchase unknown)</span><span class="chip sm">?</span></div><div class="l2">seen on bank 5 Aug · assign a shop</div></div><span class="t-amount">€ 103,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>

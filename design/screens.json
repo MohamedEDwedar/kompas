@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-04T22:45:10.942Z",
+  "generated": "2026-10-04T23:23:07.298Z",
   "size": {
     "width": 412,
     "height": 915
@@ -220,17 +220,6 @@
       }
     },
     {
-      "id": "tx-detail-pending",
-      "label": "Detail — pending purchase (mail, Klarna)",
-      "group": "Transacties",
-      "component": "Screen/TransactionDetail-PendingPurchase",
-      "files": {
-        "en": "reference/en/tx-detail-pending.png",
-        "nl": "reference/nl/tx-detail-pending.png",
-        "ar": "reference/ar/tx-detail-pending.png"
-      }
-    },
-    {
       "id": "tx-detail-notfound",
       "label": "Detail — not found",
       "group": "Transacties",
@@ -239,6 +228,28 @@
         "en": "reference/en/tx-detail-notfound.png",
         "nl": "reference/nl/tx-detail-notfound.png",
         "ar": "reference/ar/tx-detail-notfound.png"
+      }
+    },
+    {
+      "id": "receipt-detail-mail",
+      "label": "Receipt — order e-mail, not linked",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail-Mail",
+      "files": {
+        "en": "reference/en/receipt-detail-mail.png",
+        "nl": "reference/nl/receipt-detail-mail.png",
+        "ar": "reference/ar/receipt-detail-mail.png"
+      }
+    },
+    {
+      "id": "receipt-detail-paylater",
+      "label": "Receipt — order e-mail, pay later",
+      "group": "Transacties",
+      "component": "Screen/ReceiptDetail-PayLater",
+      "files": {
+        "en": "reference/en/receipt-detail-paylater.png",
+        "nl": "reference/nl/receipt-detail-paylater.png",
+        "ar": "reference/ar/receipt-detail-paylater.png"
       }
     },
     {

@@ -82,6 +82,54 @@
         </div>
       </section>
 
+      <!-- ================= RECEIPT DETAIL: an order e-mail, not linked yet =================
+           An order announced by mail is a normal receipt (source e-mail). It is recorded at once and links to its bank debit by itself
+           when the debit arrives (same amount, within 3 days, same shop). One quiet line says it is not linked; nothing to confirm. -->
+      <section class="screen" id="s-receipt-detail-mail" data-tab="transactions" data-component="Screen/ReceiptDetail-Mail">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 61,50</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="margin-top:12px" data-component="ReceiptNote">Not linked to a payment yet</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">The bank payment has not appeared yet. It links by itself when it does.</p>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Desk lamp</span><span class="t-amount">€ 46,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Batteries AA 8-pack</span><span class="t-amount">€ 15,00</span></button>
+          </div>
+          <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
+          <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+        </div>
+      </section>
+
+      <!-- ================= RECEIPT DETAIL: an order e-mail paid later (Klarna) =================
+           The same receipt, plus what is still owed: the pay-later plan card. Its spend counts on the order day; the instalments are on
+           Outstanding and in left to spend. "Not pay later" takes the debt away (the receipt stays). -->
+      <section class="screen" id="s-receipt-detail-paylater" data-tab="transactions" data-component="Screen/ReceiptDetail-PayLater">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="scroll">
+          <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
+          <div class="kv"><span class="t-amount-l">€ 103,00</span><span class="t-meta ink-2">2 items</span></div>
+          <div class="t-meta ink-2" style="margin-top:4px" data-component="ReceiptSource">Email · bol.com</div>
+          <div class="t-meta ink-2" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="chip tight sm">Pay later · due 5 Oct</span><span class="chip sm cat" style="--c:var(--cat-openstaand)">Klarna</span></div>
+          <div class="card" style="margin-top:20px;padding:12px 16px" data-component="PurchasePlan">
+            <div class="kv"><span class="k"><b>Pay in 3 parts</b></span><span class="t-amount">3 × € 34,33</span></div>
+            <div class="kv"><span class="k">Next instalment</span><span class="t-meta">5 Oct</span></div>
+            <div class="kv"><span class="k">Order number</span><span class="t-meta">1027 4431 88</span></div>
+          </div>
+          <div class="section-header"><span class="t-section">Items</span></div>
+          <div class="list card">
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Sneakers size 43</span><span class="t-amount">€ 89,95</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Socks 3-pack</span><span class="t-amount">€ 13,05</span></button>
+          </div>
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+            <button class="btn text" style="padding:0" onclick="toast('Marked as not pay later')">Not pay later</button>
+            <button class="btn text danger" style="padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= PLAN HUB ================= -->
       <section class="screen" id="s-plan" data-tab="plan" data-component="Screen/Plan">
         <div class="header"><div class="h-left"><button class="icon-btn menu" onclick="openSheet('sh-menu')" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button><div class="t-title">Plan</div></div></div>

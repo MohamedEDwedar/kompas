@@ -139,11 +139,17 @@
       "group": "Transacties",
       "label": "Detail — fixed cost"
     },
-    "tx-detail-pending": {
-      "route": "/purchases/demo-bol-103",
-      "status": "done",
+    "receipt-detail-mail": {
+      "route": "/receipts/3",
+      "status": "planned",
       "group": "Transacties",
-      "label": "Detail — pending purchase (mail, Klarna)"
+      "label": "Receipt detail — order e-mail, not linked yet"
+    },
+    "receipt-detail-paylater": {
+      "route": "/receipts/4",
+      "status": "planned",
+      "group": "Transacties",
+      "label": "Receipt detail — order e-mail, pay later"
     },
     "tx-detail-notfound": {
       "route": "/transactions/demo-tx-missing",
