@@ -1,4 +1,4 @@
-import { CamtError, slashFields, type ParsedEntry, type ParsedStatement } from '@/integrations/camt/parser';
+import { ImportError, slashFields, type IStatementImporter, type ParsedEntry, type ParsedStatement } from '../../types';
 
 // MT940 (SWIFT customer statement), ABN AMRO's flavour: an "ABNANL2A / 940" header, :20:, :25: account, :60F: opening,
 // repeated :61: entries each followed by :86: free text, :62F: closing, "-" between statements. ING's and Rabobank's
@@ -11,7 +11,7 @@ const IBAN = /[A-Z]{2}\d{2}[A-Z0-9]{10,30}/;
 
 function amount(s: string): number {
   const m = /^(\d+),(\d{0,2})$/.exec(s.trim());
-  if (!m) throw new CamtError('malformed', `amount ${s}`);
+  if (!m) throw new ImportError('malformed', `amount ${s}`);
   return Number(m[1]) * 100 + Number(m[2].padEnd(2, '0'));
 }
 const date6 = (yymmdd: string) => `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
@@ -84,7 +84,7 @@ export function parseMt940(content: string): ParsedStatement[] {
     } else if (line.trim() === '-') open = false;
     else if (open && line.trim()) tags[tags.length - 1].lines.push(line);
   }
-  if (!tags.some((t) => t.tag === '20')) throw new CamtError('not-camt053', 'no :20:');
+  if (!tags.some((t) => t.tag === '20')) throw new ImportError('not-camt053', 'no :20:');
   const out: ParsedStatement[] = [];
   let cur: ParsedStatement | null = null;
   for (let i = 0; i < tags.length; i++) {
@@ -93,12 +93,12 @@ export function parseMt940(content: string): ParsedStatement[] {
     if (tag === '25') {
       const bare = /^\s*(\d{9,10})\s*$/.exec(value)?.[1];
       const iban = account25(value) ?? (bare ? abnIban(bare) : undefined);
-      if (!iban) throw new CamtError('malformed', `account ${value}`);
+      if (!iban) throw new ImportError('malformed', `account ${value}`);
       cur = { iban, currency: 'EUR', namespace: 'mt940', entries: [], closingBalanceCents: null, closingBalanceDate: null };
       out.push(cur);
     } else if (tag === '61' && cur) {
       const m = /^(\d{6})(\d{4})?(R?[DC])([A-Z])?(\d+,\d{0,2})([A-Z]\w{3})?([^/\n]*)(?:\/\/([^\n]*))?/.exec(lines[0]);
-      if (!m) throw new CamtError('malformed', `:61: ${value}`);
+      if (!m) throw new ImportError('malformed', `:61: ${value}`);
       const valueDate = date6(m[1]);
       // D debit, C credit; RD (reversal of a debit) is money back, RC takes it away.
       const credit = m[3] === 'C' || m[3] === 'RD';
@@ -123,3 +123,10 @@ export function parseMt940(content: string): ParsedStatement[] {
   }
   return out;
 }
+
+export const importer: IStatementImporter = {
+  id: 'mt940',
+  descriptor: { id: 'mt940', name: 'MT940', extensions: ['sta', 'mt940', 'txt'], priority: 1 },
+  sniff: (head) => /(^|\n):20:/.test(head.replace(/\r/g, '')),
+  parse: parseMt940,
+};

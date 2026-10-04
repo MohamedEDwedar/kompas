@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { mapEbTransaction } from '../mapTransaction';
-import { dedupeHash } from '@/integrations/camt/parser';
+import { dedupeHash } from '@/integrations/import';
 
 const fx = (n: string) => JSON.parse(fs.readFileSync(`tests/fixtures/enablebanking/${n}.json`, 'utf8'));
 const acct = { id: 1, iban: 'NL00ABNA0000001234', aspspName: 'ABN AMRO' };

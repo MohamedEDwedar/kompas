@@ -5,9 +5,7 @@ import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
 import { listUnfinished } from '@/data/repos/transactions';
-import { statementKeys, dedupeHash, CamtError, type ParsedStatement } from '@/integrations/camt/parser';
-import { importerFor } from '@/integrations/import';
-import { decodeStatement } from '@/integrations/import/csv';
+import { statementKeys, dedupeHash, ImportError, importerFor, decodeStatement, type ParsedStatement } from '@/integrations/import';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { historyCutoff, KEEP_HISTORY, type KeepHistory } from '@/services/history';
 import { getSetting } from '@/data/repos/settings';
@@ -71,7 +69,7 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
     for (const part of parts) {
       try {
         const importer = importerFor(part.text);
-        if (!importer) throw new CamtError('not-camt053', 'unknown statement format');
+        if (!importer) throw new ImportError('not-camt053', 'unknown statement format');
         const sts = importer.parse(part.text);
         // Keys per file: the n-th equal amount of a day is the same row in a CAMT and in an MT940 export.
         const keys = statementKeys(sts.flatMap((s) => s.entries));
@@ -83,7 +81,7 @@ export async function importCamtFiles(db: Db, picked: (PickedFile | string)[], o
         summary.files.push({ name: part.name, error: null, rows: keys.length });
       } catch (e) {
         log.error('import: parse failed', { file: part.name, error: String(e) });
-        summary.files.push({ name: part.name, error: e instanceof CamtError ? e.code : 'malformed', rows: 0 });
+        summary.files.push({ name: part.name, error: e instanceof ImportError ? e.code : 'malformed', rows: 0 });
       }
     }
   }

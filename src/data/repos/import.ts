@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { statementKeys } from '@/integrations/camt/parser';
+import { statementKeys } from '@/integrations/import';
 import { schema } from '../schema';
 import type { Db } from '../db';
 import { getClock } from '@/lib/clock';

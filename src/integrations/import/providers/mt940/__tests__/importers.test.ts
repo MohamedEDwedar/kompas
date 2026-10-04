@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { importerFor, statementImporters } from '../index';
-import { parseMt940 } from '../mt940';
+import { importerFor, importers } from '../../../registry';
+import { parseMt940 } from '..';
 
 const sta = fs.readFileSync('tests/fixtures/mt940/abnamro.sta', 'utf8');
 
@@ -10,7 +10,7 @@ test('sniffs CAMT by its namespace and MT940 by the :20: tag; anything else is r
   expect(importerFor(sta)?.id).toBe('mt940');
   expect(importerFor('hello')).toBeNull();
   expect(importerFor('hello', 'mt940')?.id).toBe('mt940');
-  expect(statementImporters.map((i) => i.id)).toEqual(['camt053', 'mt940', 'csv']);
+  expect(importers().map((i) => i.id)).toEqual(['camt053', 'mt940', 'csv']);
 });
 
 test('parses the ABN AMRO MT940 fixture into statements like the CAMT parser', () => {

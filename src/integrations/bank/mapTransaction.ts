@@ -1,6 +1,6 @@
 import type { InferInsertModel } from 'drizzle-orm';
 import type { transactions } from '@/data/schema';
-import { dedupeHash } from '@/integrations/camt/parser';
+import { dedupeHash } from '@/integrations/import';
 import type { EbTransaction } from './enableBanking';
 import { parserFor } from './parsers';
 

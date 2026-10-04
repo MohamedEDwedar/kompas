@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { statementKeys, dedupeHash } from '@/integrations/camt/parser';
-import { importerFor } from '@/integrations/import';
+import { statementKeys, dedupeHash, importerFor } from '@/integrations/import';
 
 // Every statement file under tests/fixtures, reduced to a stable summary; GOLDEN=1 rewrites the fixture.
 const root = 'tests/fixtures';

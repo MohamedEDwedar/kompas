@@ -1,6 +1,7 @@
-import { CamtError } from '@/integrations/camt/parser';
-import { csvRows, decodeStatement, parseCsv } from '../csv';
-import { importerFor } from '../index';
+import { ImportError } from '../../../types';
+import { decodeStatement } from '../../../decode';
+import { importerFor } from '../../../registry';
+import { csvRows, parseCsv } from '..';
 
 // Synthetic exports in each bank's documented layout; example IBANs with valid check digits, no real data.
 const ING = [
@@ -135,7 +136,7 @@ test('ASN Bank: headerless 19 columns, balance before the row, an unquoted comma
 test('an unknown CSV is not sniffed; a malformed amount, sign or date throws', () => {
   expect(importerFor('"Foo","Bar"\n"1","2"\n')).toBeNull();
   expect(importerFor('Date,Amount\n2026-05-30,1.00\n')).toBeNull();
-  expect(() => parseCsv('"Foo","Bar"\n"1","2"\n')).toThrow(CamtError);
+  expect(() => parseCsv('"Foo","Bar"\n"1","2"\n')).toThrow(ImportError);
   const ing = (amount: string, afBij = 'Af', datum = '20260530') => `"Datum","Naam / Omschrijving","Rekening","Tegenrekening","Code","Af Bij","Bedrag (EUR)","Mutatiesoort","Mededelingen"\n"${datum}","X","NL69INGB0123456789","","BA","${afBij}","${amount}","",""\n`;
   expect(parseCsv(ing('0,05'))[0].entries[0].amountCents).toBe(-5);
   expect(parseCsv(ing('0,00'))[0].entries[0].amountCents).toBe(0); // not -0
@@ -149,5 +150,5 @@ test('an unknown CSV is not sniffed; a malformed amount, sign or date throws', (
 
 test('csvRows: quotes, doubled quotes, separators and newlines inside quotes, CRLF, BOM, trailing blank line', () => {
   expect(csvRows('\uFEFFa,"b,c","d ""e"""\r\n"f\ng",,h\r\n\r\n', ',')).toEqual([['a', 'b,c', 'd "e"'], ['f\ng', '', 'h']]);
-  expect(() => csvRows('"a,b', ',')).toThrow(CamtError);
+  expect(() => csvRows('"a,b', ',')).toThrow(ImportError);
 });

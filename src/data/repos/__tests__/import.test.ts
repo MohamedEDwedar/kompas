@@ -5,7 +5,8 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { upsertAccount, insertTransactions, recordSyncRun } from '../import';
 import { firstImportedAt, listUncategorised, setCategory } from '../transactions';
 import { accounts, syncRuns, transactions } from '@/data/schema';
-import { parseCamt, dedupeHash } from '@/integrations/camt/parser';
+import { parseCamt } from '@/integrations/import/providers/camt053';
+import { dedupeHash } from '@/integrations/import';
 import { seedTaxonomy } from '@/data/seed';
 
 const T = '2026-09-13T00:00:00.000Z';

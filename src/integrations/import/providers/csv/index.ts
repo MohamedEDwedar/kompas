@@ -1,5 +1,4 @@
-import { strFromU8 } from 'fflate';
-import { CamtError, type ParsedEntry, type ParsedStatement } from '@/integrations/camt/parser';
+import { ImportError, type IStatementImporter, type ParsedEntry, type ParsedStatement } from '../../types';
 
 // Dutch retail banks' CSV exports (ING, Rabobank, bunq, Revolut, Triodos, ASN Bank / de Volksbank). The layout is read
 // from the header row, or for the headerless Triodos and ASN files from the first row's shape; anything else is not
@@ -9,26 +8,9 @@ import { CamtError, type ParsedEntry, type ParsedStatement } from '@/integration
 type Bank = 'ing' | 'rabobank' | 'bunq' | 'revolut' | 'triodos' | 'asn';
 type Row = ParsedEntry & { balance: number | null };
 
-const bad = (detail: string) => new CamtError('malformed', detail);
+const bad = (detail: string) => new ImportError('malformed', detail);
 const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/;
 const DMY = /^\d{2}-\d{2}-\d{4}$/;
-
-// A statement file's bytes → text: UTF-8, or latin-1 (byte → char) when that is not valid UTF-8 (Rabobank's CSV).
-// ponytail: latin-1, not Windows-1252: a 0x80–0x9F byte (€, curly quotes) becomes a control char; map them if one shows up.
-// The bytes are checked here, not by looking for U+FFFD in the result: without a TextDecoder (Hermes), fflate's own
-// decoder reads invalid UTF-8 into other characters without a replacement char.
-export function decodeStatement(bytes: Uint8Array): string {
-  return validUtf8(bytes) ? strFromU8(bytes) : strFromU8(bytes, true);
-}
-function validUtf8(b: Uint8Array): boolean {
-  for (let i = 0; i < b.length; ) {
-    const c = b[i++];
-    const n = c < 0x80 ? 0 : c >= 0xc2 && c < 0xe0 ? 1 : c >= 0xe0 && c < 0xf0 ? 2 : c >= 0xf0 && c < 0xf5 ? 3 : -1;
-    if (n < 0) return false;
-    for (let k = 0; k < n; k++) if (i >= b.length || (b[i++] & 0xc0) !== 0x80) return false;
-  }
-  return true;
-}
 
 // RFC 4180: quoted fields, "" inside quotes, separators and newlines inside quotes, CRLF, a BOM; blank lines dropped.
 export function csvRows(text: string, sep: string): string[][] {
@@ -130,7 +112,7 @@ export const sniffCsv = (head: string): boolean => detect(head) != null;
 
 export function parseCsv(content: string): ParsedStatement[] {
   const d = detect(content);
-  if (!d) throw new CamtError('not-camt053', 'unknown CSV layout');
+  if (!d) throw new ImportError('not-camt053', 'unknown CSV layout');
   const rows = csvRows(content, d.sep);
   return statements(d.bank, READERS[d.bank](rows));
 }
@@ -265,3 +247,10 @@ function statements(bank: Bank, rows: Row[]): ParsedStatement[] {
     };
   });
 }
+
+export const importer: IStatementImporter = {
+  id: 'csv',
+  descriptor: { id: 'csv', name: 'CSV', extensions: ['csv'], priority: 2 },
+  sniff: sniffCsv,
+  parse: parseCsv,
+};

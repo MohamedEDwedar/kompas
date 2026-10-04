@@ -1,6 +1,7 @@
 import fs from 'node:fs'; import path from 'node:path';
-import { parseCamt, amountToCents, statementKeys } from '../parser';
-const fx = (n: string) => fs.readFileSync(path.join(__dirname, '../../../../tests/fixtures/camt', n), 'utf8');
+import { parseCamt } from '..';
+import { amountToCents, statementKeys } from '../../../types';
+const fx = (n: string) => fs.readFileSync(path.join('tests/fixtures/camt', n), 'utf8');
 
 test('amountToCents never uses floats', () => {
   expect(amountToCents('1234.56')).toBe(123456); expect(amountToCents('12')).toBe(1200); expect(amountToCents('0.5')).toBe(50);
