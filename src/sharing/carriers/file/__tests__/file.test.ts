@@ -2,13 +2,13 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { eq } from 'drizzle-orm';
 import { shareLinks, shareOutbox, wishlist } from '@/data/schema';
 import { memoryCarrier } from '../../memory';
-import { decodeBatch } from '../../../batch';
+import { decodeBatch, encodeBatch } from '../../../batch';
 import { confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, loadKeys, pendingJoin } from '../../../household';
 import { recordLocalChange } from '../../../record';
 import { getHousehold, setSharedType } from '../../../repo';
 import { NOW } from '../../../testHelpers';
 import { exportChanges, importFile } from '..';
-import { unpackFile } from '../receive';
+import { importBytes, packFile, unpackFile } from '../receive';
 import { registry } from '../../registry';
 import type { Carrier } from '../../types';
 import config from '../../../../../config/sharing.json';
@@ -71,6 +71,22 @@ test('export then import round-trips; the second import applies nothing', async 
   expect(first.applied).toBeGreaterThan(0);
   expect(await importInto(b, file!.uri)).toMatchObject({ applied: 0, alreadySeen: first.applied });
   expect(await labels(b)).toEqual(['Bike']);
+});
+
+test('C12: a file with new batch ids but nothing new applies nothing (the count is changes made, not records read)', async () => {
+  const { a, b } = await twoPairedPhones();
+  await addWish(a, 'Bike');
+  const file = (await exportOf(a))!;
+  await importInto(b, file.uri);
+  const keys = await on(b, () => loadKeys(b.db));
+  const h = (await on(b, () => getHousehold(b.db)))!;
+  const again = unpackFile(mockFiles.get(file.uri)!)!.filter((f) => f[0] !== 0x7b).map((f, i) => {
+    const d = decodeBatch(f, keys, h.id) as { records: any[] };
+    return encodeBatch(d.records, keys.get(1)!, { householdId: h.id, keyGen: 1, batchId: String(i).padStart(32, 'c') });
+  });
+  mockFiles.set('mem:///again.kompas', packFile(again));
+  const rr = await on(b, () => importBytes(b.db, packFile(again), NOW));
+  expect(rr).toMatchObject({ applied: 0, alreadySeen: 0 });
 });
 
 test("another household's file is refused and changes nothing", async () => {
