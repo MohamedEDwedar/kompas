@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
 import { classifyPending } from '@/integrations/receipts/classify';
+import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { translateProducts } from '@/integrations/receipts/productNames';
 import { log } from '@/lib/log';
 import { rekeyCardRows } from './rekeyCardRows';
@@ -16,7 +17,8 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
   const k = await rekeyCardRows(db).catch((e) => { failed = e; return { rows: 0 }; });
   const r = await repairStoreReceipts(db, { now });
   if (r.repaired) {
-    await classifyPending(db).catch((e) => log.warn('receipts.classify failed', String(e).slice(0, 120)));
+    const classified = await classifyPending(db).catch((e) => { log.warn('receipts.classify failed', String(e).slice(0, 120)); return { receiptIds: [] as number[] }; });
+    await checkListsFromReceipts(db, classified.receiptIds, now).catch((e) => log.warn('receipts.listcheck failed', String(e).slice(0, 120)));
     await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
   }
   const counts = { receipts: r.repaired, rekeyed: k.rows };
