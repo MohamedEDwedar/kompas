@@ -2,7 +2,8 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { cachedQuotesFor, getList, listItems, purchaseCounts, pruneQuotes, pruneVerdicts, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { PriceNotLoggedIn, type PriceSource, type Quote } from '@/integrations/prices/types';
+import { log } from '@/lib/log';
+import { PriceNotLoggedIn, PriceRateLimited, PriceSourceUnavailable, type PriceSource, type Quote } from '@/integrations/prices/types';
 import { priceStoreIds, priceStoreOf, sourcesFor } from '@/integrations/prices/registry';
 import { nameNorm } from '@/normalise/item';
 import config from '../../../config/prices.json';
@@ -12,6 +13,8 @@ export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { stor
 export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void; /** Items finished at the store being asked, out of all items; restarts at 0 for each store: the bar of the store's own pass. */ onPass?: (store: string, done: number, total: number) => void }
 
 const CONCURRENCY = 4;
+/** Why a source failed, short and safe to keep: the adapters' own fixed messages ("HTTP 406", "network"), else only the error's class. */
+const reasonOf = (e: unknown) => (e instanceof PriceSourceUnavailable || e instanceof PriceRateLimited ? e.message : `unexpected ${e instanceof Error ? e.name : 'error'}`).slice(0, 80);
 export const norm = (s: string) => nameNorm(s) || s.trim().toLowerCase();
 export const toQuote = (r: QuoteRow): Quote => ({ store: r.storeKey, title: r.title, sizeNorm: r.sizeNorm, unit: r.unit, priceCents: r.priceCents, unitPriceCents: r.unitPriceCents, kind: r.kind, sourceId: r.sourceId, fetchedAt: r.fetchedAt, ...(r.offerJson ? { offer: JSON.parse(r.offerJson) } : {}), ...(r.url ? { url: r.url } : {}) });
 
@@ -91,6 +94,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
         const first = !dead.has(source.id); // several in-flight asks can fail together: name it once
         dead.add(source.id);
         if (e instanceof PriceNotLoggedIn || !first) return; // no session is silent, not an error
+        log.warn('prices.source failed', { source: source.id, store, reason: reasonOf(e) }); // never a URL, query word, token or body
         result.failed.push({ store, sourceId: source.id }); // unavailable, rate limited, or anything unexpected: named once
       }
     };

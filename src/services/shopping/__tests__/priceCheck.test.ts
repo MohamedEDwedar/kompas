@@ -7,6 +7,7 @@ import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
 import { PriceNotLoggedIn, PriceSourceUnavailable } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
+import { log } from '@/lib/log';
 import { runPriceCheck, type CheckProgress } from '../priceCheck';
 
 const NOW = new Date('2026-10-04T12:00:00Z');
@@ -111,4 +112,18 @@ test('onPass counts the items finished at the store being asked and starts again
   await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), src('lidl', [])], onPass: (s, d, t) => pass.push(`${s}:${d}/${t}`), onItem: (d, t) => items.push(d) });
   expect(pass).toEqual(['ah:0/3', 'ah:1/3', 'ah:2/3', 'ah:3/3', 'lidl:0/3', 'lidl:1/3', 'lidl:2/3', 'lidl:3/3']);
   expect(items).toEqual([1, 2, 3]); // only the last store's pass completes items
+});
+
+test('a failed source is logged once per check with its source, store and a short reason, nothing from the request', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['melkpakje', 'brood', 'eieren', 'jam', 'rijst'], ['lidl', 'jumbo', 'plus']);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const before = log.entries().length;
+  const fail = (id: string, store: string, e: Error) => fakeSource({ id, stores: [store], search: async () => { throw e; } });
+  await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [fail('lidl', 'lidl', new PriceSourceUnavailable('HTTP 406')), fail('jumbo', 'jumbo', new TypeError('Failed https://x.example/q?q=melkpakje token=abc')), src('plus', [])] });
+  warn.mockRestore();
+  const entries = log.entries().slice(before).filter((e) => e.msg === 'prices.source failed');
+  expect(entries.map((e) => e.level)).toEqual(['warn', 'warn']);
+  expect(entries.map((e) => e.data)).toEqual([{ source: 'lidl', store: 'lidl', reason: 'HTTP 406' }, { source: 'jumbo', store: 'jumbo', reason: 'unexpected TypeError' }]);
+  expect(JSON.stringify(entries)).not.toMatch(/melkpakje|token|https/);
 });
