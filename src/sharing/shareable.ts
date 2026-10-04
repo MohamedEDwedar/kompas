@@ -12,7 +12,7 @@ export const SHAREABLE_FIELDS: Record<Exclude<SharedType, 'member'>, readonly st
   task: ['kind', 'title', 'summary', 'startsAt', 'endsAt', 'dueAt', 'place', 'status', 'doneAt'], // owner-typed only
 };
 // A member's public key is public by nature; it travels so any member can seal a rotated key to them (an insider could announce a fake key, but an insider already holds the key).
-const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey', 'splitIncomeCents']; // the income only ever from its own member (members.ts vets it)
+const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey', 'splitIncomeCents', 'joinedAt']; // the income only ever from its own member (members.ts vets it)
 
 /** Names that identify a local row, a bank or a mail: a change carrying one is a bug, never silently dropped. */
 export const FORBIDDEN_FIELDS: ReadonlySet<string> = new Set([

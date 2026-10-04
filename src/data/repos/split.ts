@@ -8,6 +8,7 @@ import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate } from '@/engine/budget';
+import { behind } from '@/engine/split';
 import type { Cycle } from '@/engine/cycle';
 
 // Household sharing S2: shared fixed costs and purchases (splits) and settle-ups. Local rows are written here; every write goes
@@ -48,7 +49,7 @@ function changedFields(before: Row, after: Row): Record<string, unknown> {
 
 /** True when the split has an occurrence due before today: that window is history (Task 4 reads balances from it) and is never edited in money terms or deleted. */
 export function hasPastOccurrence(row: Pick<Row, 'since' | 'until' | 'cadence' | 'dueDay' | 'dueMonth'>, today: string): boolean {
-  if (!row.since || !row.cadence || row.since >= today) return false;
+  if (!row.since || !row.cadence || !behind(row.since, today)) return false; // the same rule as the balance (engine/split behind)
   const last = row.until && row.until < today ? addDays(row.until, -1) : addDays(today, -1);
   if (last < row.since) return false;
   return dueDate({ id: 0, label: '', amountCents: 0, cadence: row.cadence, dueDay: row.dueDay, dueMonth: row.dueMonth, categoryKey: '' }, { start: row.since, end: last } as Cycle) != null;

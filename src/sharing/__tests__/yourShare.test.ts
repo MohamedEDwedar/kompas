@@ -97,3 +97,33 @@ test('until works like since, occurrence by occurrence: before it shared, from i
   const gone = [{ id: 'a', splitIncomeCents: 1, removedAt: '2026-10-10T10:00:00.000Z' }, members[1]];
   expect(applyShares([], [line({ attachedId: null, until: '2026-10-01' })], gone, 'b', OCT, {}).commitments).toEqual([]); // until first
 });
+
+describe('COR1/COR2: each occurrence is split among the members who were in the household on its due day', () => {
+  const NOV = { start: '2026-10-24', end: '2026-11-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+  const m = (id: string, o: object = {}) => ({ id, splitIncomeCents: 1, joinedAt: '2026-01-01T09:00:00.000Z', ...o });
+  const sharesAt = (ms: ReturnType<typeof m>[], cycle: Cycle, l: Partial<SplitLine> = {}) => applyShares([rent], [line(l)], ms, 'a', cycle, {}).labelled[0].shares;
+
+  test('a non-payer who left: the occurrence before the leave keeps three shares, the one after has two', () => {
+    const ms = [m('a'), m('b', { removedAt: '2026-10-10T10:00:00.000Z' }), m('c')];
+    expect(sharesAt(ms, OCT)).toEqual({ a: 40000, b: 40000, c: 40000 });
+    expect(sharesAt(ms, NOV)).toEqual({ a: 60000, c: 60000 });
+  });
+
+  test('a member who joined later owes nothing for an occurrence before they joined', () => {
+    const ms = [m('a'), m('b'), m('c', { joinedAt: '2026-10-10T10:00:00.000Z' })];
+    expect(sharesAt(ms, OCT)).toEqual({ a: 60000, b: 60000 });
+    expect(sharesAt(ms, NOV)).toEqual({ a: 40000, b: 40000, c: 40000 });
+  });
+
+  test('a custom split whose percent-holder left: past occurrences keep the percents, later ones renormalise the rest, never skipped', () => {
+    const ms = [m('a'), m('b'), m('c', { removedAt: '2026-10-10T10:00:00.000Z' })];
+    const percents = { a: 50, b: 30, c: 20 };
+    expect(sharesAt(ms, OCT, { mode: 'custom', percents })).toEqual({ a: 60000, b: 36000, c: 24000 });
+    expect(sharesAt(ms, NOV, { mode: 'custom', percents })).toEqual({ a: 75000, b: 45000 });
+  });
+
+  test('a custom split renormalised over members with no percent falls back to equal', () => {
+    const ms = [m('a', { removedAt: '2026-10-10T10:00:00.000Z' }), m('b'), m('c')];
+    expect(sharesAt(ms, NOV, { mode: 'custom', percents: { a: 100 }, payerId: 'b' })).toEqual({ b: 60000, c: 60000 });
+  });
+});

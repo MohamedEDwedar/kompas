@@ -11,6 +11,8 @@ import { runShareSync } from './sync';
 import type { SharedType } from './records';
 
 export const NOW = new Date('2026-10-04T10:00:00.000Z');
+/** A household that existed before the first shared occurrence of these tests (pair2's joinedAt). */
+export const EARLY = new Date('2026-09-01T09:00:00.000Z');
 
 /** A test adapter: wish reads its own row (private flag included); purchase reads a fixed merchant. */
 export function testAdapter(type: SharedType) {
@@ -52,12 +54,12 @@ export async function pairInto(creator: Phone, joiner: Phone, carrier: Carrier, 
   for (const ty of types) await on(joiner, () => setSharedType(joiner.db, ty, true));
 }
 
-/** Two phones in one household ('Home', creator Sam, joiner Sara) with `types` on, over one carrier. lo is the phone that compacts. */
-export async function pair2(types: SharedType[] = ['wish']) {
+/** Two phones in one household ('Home', creator Sam, joiner Sara) with `types` on, over one carrier, joined at `joinedAt` (a split's occurrences before that are not theirs). lo is the phone that compacts. */
+export async function pair2(types: SharedType[] = ['wish'], joinedAt: Date = NOW) {
   const a = phone(), b = phone(), carrier = memoryCarrier();
-  await on(a, () => createHousehold(a.db, 'Home', 'Sam', NOW));
+  await on(a, () => createHousehold(a.db, 'Home', 'Sam', joinedAt));
   for (const ty of types) await on(a, () => setSharedType(a.db, ty, true));
-  await pairInto(a, b, carrier, new Date(NOW.getTime() + 60_000), types); // later than the creator
+  await pairInto(a, b, carrier, new Date(joinedAt.getTime() + 60_000), types); // later than the creator
   for (const p of [a, b]) p.memberId = (await on(p, () => getHousehold(p.db)))!.myMemberId;
   const [lo, hi] = a.memberId! < b.memberId! ? [a, b] : [b, a];
   return { a, b, carrier, lo, hi };

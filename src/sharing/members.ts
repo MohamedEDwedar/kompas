@@ -14,6 +14,11 @@ export const MEMBER_ID = /^[0-9a-f]{32}$/; // also the share id of the member's 
 export const cleanName = (s: unknown): string => String(s ?? '').trim().slice(0, 40) || 'Member';
 /** A member's shared income for splitting: null (not shared) or whole cents, 0 to 1 000 000.00. */
 export const validIncome = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 100_000_000);
+/** When a member joined, as every phone must read it (a split's past is shared out by it): an ISO instant, never in the future; anything else is `now`. */
+export const validJoinedAt = (v: unknown, now: Date): string => {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) && t <= now.getTime() ? new Date(t).toISOString() : now.toISOString();
+};
 export const validKey = (s: unknown): s is string => {
   try { return typeof s === 'string' && atob(s).length === 32; } catch { return false; }
 };
@@ -34,8 +39,8 @@ export async function recolorMe(db: Db, hue: string, now: Date): Promise<void> {
 }
 
 /** After a join: every other member learns the new member from the next batch. */
-export const announceMember = (db: Db, m: Pick<Member, 'id' | 'name' | 'color' | 'publicKey'>, now: Date) =>
-  emit(db, m.id, [['_created', true], ['name', m.name], ['color', m.color], ['publicKey', m.publicKey]], now);
+export const announceMember = (db: Db, m: Pick<Member, 'id' | 'name' | 'color' | 'publicKey' | 'joinedAt'>, now: Date) =>
+  emit(db, m.id, [['_created', true], ['name', m.name], ['color', m.color], ['publicKey', m.publicKey], ['joinedAt', m.joinedAt]], now);
 
 export const announceRemoved = (db: Db, memberId: string, now: Date) => emit(db, memberId, [['_deleted', true]], now);
 
@@ -82,7 +87,7 @@ export async function applyMemberFields(db: Db, id: string, f: Record<string, un
   }
   if (!validKey(f.publicKey)) return;
   if ((await db.select({ id: shareMembers.id }).from(shareMembers).where(isNull(shareMembers.removedAt))).length >= config.limits.maxMembers) return;
-  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: now.toISOString(), splitIncomeCents: validIncome(f.splitIncomeCents) ? (f.splitIncomeCents as number | null) : null });
+  await addMember(db, { id, name: cleanName(f.name), color: validColor(f.color) ? f.color : 'vers', publicKey: f.publicKey, joinedAt: validJoinedAt(f.joinedAt, now), splitIncomeCents: validIncome(f.splitIncomeCents) ? (f.splitIncomeCents as number | null) : null });
 }
 
 export const applyMemberRemoved = (db: Db, id: string, now: Date) => removeMemberRow(db, id, now);

@@ -91,7 +91,7 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
     const values = Object.fromEntries(changed.filter(([f]) => !META.has(f)).map(([f, v]) => [f, v.value]));
     try {
       if (type === 'member') { // the roster always travels and has no local row of its own
-        if (!isLive(e)) await applyMemberRemoved(db, shareId, now);
+        if (!isLive(e)) await applyMemberRemoved(db, shareId, new Date(Math.min(e.deleted!.wall, now.getTime()))); // dated by the removal's own clock: the same on every phone
         else if (Object.keys(values).length) await applyMemberFields(db, shareId, values, now);
       } else if (!isLive(e)) {
         const local = await localIdOf(db, type, shareId);

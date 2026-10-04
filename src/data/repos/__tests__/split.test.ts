@@ -7,7 +7,7 @@ import { ShareLeakError } from '@/sharing/shareable';
 import { clearHousehold, getHousehold, sharedTypes } from '@/sharing/repo';
 import { snapshotRecords } from '@/sharing/compact';
 import { backfillStep } from '@/sharing/backfill';
-import { NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
+import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
 import { vetMemberRecords } from '@/sharing/members';
 import { applyIncoming } from '@/sharing/incoming';
 import { saveCommitment, deactivateCommitment } from '../planWrite';
@@ -25,7 +25,7 @@ const clearOutbox = (...ps: Phone[]) => Promise.all(ps.map((p) => p.db.delete(sh
 const incomeOf = async (p: Phone, id: string) => (await p.db.select().from(shareMembers).where(eq(shareMembers.id, id)))[0].splitIncomeCents;
 
 test('setSplit writes whitelisted records only; a private split writes none; forbidden keys throw', async () => {
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   await clearOutbox(a);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
   const sent = await fieldsOf(a);
@@ -42,7 +42,7 @@ test('setSplit writes whitelisted records only; a private split writes none; for
 });
 
 test('two phones: the split arrives with attachedId null and no echo; snapshots carry split and settle', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
   await syncBoth(a, b, carrier);
   const got = await listSplits(b.db);
@@ -57,7 +57,7 @@ test('two phones: the split arrives with attachedId null and no echo; snapshots 
 });
 
 test('settle: only the creditor records; the other phone receives it; no transactionId on the wire', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   await expect(on(a, () => recordSettlement(a.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW))).rejects.toThrow();
   expect(await listSettlements(a.db)).toEqual([]);
   await clearOutbox(b);
@@ -69,7 +69,7 @@ test('settle: only the creditor records; the other phone receives it; no transac
 });
 
 test('setMyIncome: own record, received by the other; a forged or out-of-range value is dropped', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   await on(a, () => setMyIncome(a.db, 300000, NOW));
   expect(await incomeOf(a, a.memberId!)).toBe(300000);
   await syncBoth(a, b, carrier);
@@ -94,7 +94,7 @@ async function rentCommitment(a: Phone) {
 }
 
 test('a label-only edit re-records in place; a money edit of a window with a past occurrence ends it today and starts a new row', async () => {
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   const { input, id } = await rentCommitment(a);
   await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
   await clearOutbox(a);
@@ -111,7 +111,7 @@ test('a label-only edit re-records in place; a money edit of a window with a pas
 });
 
 test('deactivating a commitment ends its split (history stays); a mark that never had a due occurrence is retracted with a tombstone', async () => {
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   const { id } = await rentCommitment(a);
   await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, since: '2020-01-01' }), NOW));
   await clearOutbox(a);
@@ -129,7 +129,7 @@ test('deactivating a commitment ends its split (history stays); a mark that neve
 });
 
 test('removing a member leaves old splits and settles in place', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
   await on(b, () => recordSettlement(b.db, { fromId: a.memberId!, toId: b.memberId!, amountCents: 500, day: '2026-10-04' }, NOW));
   await syncBoth(a, b, carrier);
@@ -139,7 +139,7 @@ test('removing a member leaves old splits and settles in place', async () => {
 });
 
 test('clearHousehold empties both tables; split and settle are always on with no marker storm', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const types = await sharedTypes(a.db);
   expect(types.has('split') && types.has('settle')).toBe(true);
   await on(a, () => setSplit(a.db, rentInput(a), NOW));
@@ -163,7 +163,7 @@ test('a received purchase does not carry the receiver as its payer', async () =>
 });
 
 test('a split of a Private purchase is never recorded; a purchase made Private later stops further edits, nothing is retracted', async () => {
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   const buy = async (priv: number) => (await a.db.insert(purchases).values({ source: 'manual', merchant: 'Lidl', merchantKey: 'name:lidl' + priv, purchasedAt: '2026-10-01', totalCents: 1000, status: 'pending', createdAt: NOW.toISOString(), private: priv }).returning({ id: purchases.id }))[0].id;
   const input = (id: number, total = 1000) => ({ kind: 'purchase' as const, attachedId: id, label: 'Lidl', amountCents: total, payerId: a.memberId!, mode: 'equal' as const, shares: { [a.memberId!]: total }, purchaseShareId: 'd'.repeat(32) });
   const priv = await buy(1);

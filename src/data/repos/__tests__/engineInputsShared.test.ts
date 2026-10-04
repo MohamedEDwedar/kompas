@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { categories, commitments, shareMembers, shareSplits } from '@/data/schema';
-import { NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
+import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '@/sharing/testHelpers';
 import { syntheticIds } from '@/sharing/yourShare';
 import { cycleFor } from '@/engine/cycle';
 import { cycleQuantities } from '@/engine/budget';
@@ -38,7 +38,7 @@ const stmts = async (raw: { prepare: (q: string) => unknown }, fn: () => Promise
 };
 
 test('a shared 1200 rent at 50/50 counts 600 for the owner and a 600 synthetic line for the member', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
   await syncBoth(a, b, carrier);
@@ -52,7 +52,7 @@ test('a shared 1200 rent at 50/50 counts 600 for the owner and a 600 synthetic l
 });
 
 test('a closed cycle before since is unchanged; a retracted mark (deleted split) restores today', async () => {
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   const before = await on(a, () => loadCycleInputs(a.db, SEP));
   const beforeOct = await on(a, () => loadCycleInputs(a.db, OCT));
@@ -68,7 +68,7 @@ test('Review Focus 4: no split means the same statements, with or without a hous
   const solo = makeTestDb();
   expect(await stmts(solo.raw, () => loadCycleInputs(solo.db, OCT))).toBe(3);
   expect(await stmts(solo.raw, () => loadCycleInputsMany(solo.db, [OCT, SEP]))).toBe(6);
-  const { a } = await pair2([]);
+  const { a } = await pair2([], EARLY);
   await on(a, () => insertRent(a));
   expect(await stmts(rawOf(a), () => loadCycleInputs(a.db, OCT))).toBe(3);
   expect(await stmts(rawOf(a), () => loadCycleInputsMany(a.db, [OCT, SEP]))).toBe(6);
@@ -78,7 +78,7 @@ test('Review Focus 4: no split means the same statements, with or without a hous
 });
 
 test('the list readers show the share; a member sees a row of its own', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
   await syncBoth(a, b, carrier);
@@ -94,7 +94,7 @@ test('the list readers show the share; a member sees a row of its own', async ()
 });
 
 test('a settle from the member to the payer inside the cycle pays the synthetic line', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
   await syncBoth(a, b, carrier);
@@ -108,7 +108,7 @@ test('a settle from the member to the payer inside the cycle pays the synthetic 
 });
 
 test('stop sharing records until: a live recompute of a cycle before the stop keeps the share, the current cycle is whole, the other phone does the same, and a list drops it', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const STOP = new Date('2026-11-06T10:00:00Z'); // the day sharing stops: the cycle of 24 Oct to 23 Nov
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
@@ -136,7 +136,7 @@ test('stop sharing records until: a live recompute of a cycle before the stop ke
 });
 
 test('a payer who left ends the split by the same rule: a cycle before their removal day keeps the share, later ones are whole', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent), NOW));
   await syncBoth(a, b, carrier);
@@ -161,7 +161,7 @@ const rentIn = async (p: Phone, c: ReturnType<typeof cycleFor>) => {
 };
 
 test('a rent raise from 1200 to 1300 leaves an earlier cycle at the old share and the next at the new, on both phones', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
   await a.db.update(commitments).set({ amountCents: 130000 }).where(eq(commitments.id, rent));
@@ -177,7 +177,7 @@ test('a rent raise from 1200 to 1300 leaves an earlier cycle at the old share an
 });
 
 test('stop then mark again leaves both windows, and the cycle between them is whole', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
   const first = (await a.db.select().from(shareSplits))[0];
@@ -197,7 +197,7 @@ test('stop then mark again leaves both windows, and the cycle between them is wh
 });
 
 test('deactivating the commitment ends the split and keeps the past cycles shared', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
   await a.db.update(commitments).set({ active: 0 }).where(eq(commitments.id, rent));
@@ -212,7 +212,7 @@ test('deactivating the commitment ends the split and keeps the past cycles share
 });
 
 test('a mark retracted the same day before any due date leaves no row on either phone', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-10-04', dueDay: 1 }), NOW)); // first due 1 Nov
   await syncBoth(a, b, carrier);
@@ -225,7 +225,7 @@ test('a mark retracted the same day before any due date leaves no row on either 
 });
 
 test('an edit of only the label edits in place: one row on each phone', async () => {
-  const { a, b, carrier } = await pair2([]);
+  const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
   await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
   await syncBoth(a, b, carrier);

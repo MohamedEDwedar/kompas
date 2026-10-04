@@ -3,8 +3,8 @@ import { seedTaxonomy } from '@/data/seed';
 import { categories, commitments, incomeSources, purchases, receipts, transactions } from '@/data/schema';
 import { upsertAccount, insertTransactions } from '@/data/repos/import';
 import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split';
-import { NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
-import { buildBalance, loadBalance, matchSettlements } from '../settle';
+import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
+import { balanceEntries, buildBalance, loadBalance, matchSettlements, proposeCredits } from '../settle';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('../testHelpers').phoneStore().get(k) ?? null,
@@ -17,7 +17,7 @@ const balanceRows = async (p: Phone, now = NOW) => (await on(p, () => loadBalanc
 const owed = async (p: Phone, id: string) => (await balanceRows(p)).find((r) => r.memberId === id)!.cents;
 
 async function pairedWithRentOwing() {
-  const t = await pair2([]);
+  const t = await pair2([], EARLY);
   await on(t.a, () => setSplit(t.a.db, rent(t.a), NOW)); // a paid 1200 rent 50/50: b owes a 600
   await syncBoth(t.a, t.b, t.carrier);
   for (const p of [t.a, t.b]) await seedTaxonomy(p.db);
@@ -125,25 +125,27 @@ test('a bank credit equal to what a member owes is proposed, not recorded', asyn
 // The pure core.
 const members = [{ id: 'a', name: 'Sam', color: 'brand', removedAt: null, splitIncomeCents: null }, { id: 'b', name: 'Sara', color: 'vers', removedAt: null, splitIncomeCents: null }];
 const split = (o: Record<string, unknown> = {}) => ({ id: 1, shareId: 's1', private: 0, kind: 'commitment', attachedId: null, label: 'Rent', amountCents: 100000, payerId: 'a', mode: 'equal', percentsJson: null, sharesJson: null, purchaseShareId: null, since: '2026-08-01', until: null, cadence: 'monthly', dueDay: 15, dueMonth: null, categoryKey: 'wonen', updatedAt: '2026-08-01T10:00:00.000Z', ...o }) as never;
+const entriesOf = (splits: unknown[], today: string, extra: Record<string, unknown> = {}) => balanceEntries({ me: 'a', members, splits: splits as never[], today, ...extra });
 const view = (splits: unknown[], today: string, extra: Record<string, unknown> = {}) =>
   buildBalance({ me: 'a', members, splits: splits as never[], settlements: [], today, cycle: { start: '2026-09-24', end: '2026-10-23' }, ...extra });
 
 test('a shared commitment makes one entry per due occurrence from since and none before, none in the future', () => {
-  expect(view([split()], '2026-10-04').entries).toHaveLength(2); // 15 Aug, 15 Sep; 15 Oct is not due yet
-  expect(view([split()], '2026-10-15').entries).toHaveLength(3);
-  expect(view([split({ since: '2026-09-16' })], '2026-10-04').entries).toHaveLength(0); // since after the 15th
+  expect(entriesOf([split()], '2026-10-04')).toHaveLength(2); // 15 Aug, 15 Sep; 15 Oct is not due yet
+  expect(entriesOf([split()], '2026-10-15')).toHaveLength(2); // F4: an occurrence counts the day after it falls due
+  expect(entriesOf([split()], '2026-10-16')).toHaveLength(3);
+  expect(entriesOf([split({ since: '2026-09-16' })], '2026-10-04')).toHaveLength(0); // since after the 15th
   expect(view([split()], '2026-10-04').rows).toEqual([{ memberId: 'b', name: 'Sara', cents: 100000 }]);
 });
 
 test('every window honours its own dates and cadence, and a window ends the day the payer left', () => {
   const old = split({ id: 1, shareId: 's1', until: '2026-09-15', dueDay: 15 }); // 15 Aug counts, 15 Sep (until is exclusive) does not
   const next = split({ id: 2, shareId: 's2', since: '2026-09-15', amountCents: 80000, dueDay: 20 }); // 20 Sep counts
-  const v = view([old, next], '2026-10-04');
+  const v = { entries: entriesOf([old, next], '2026-10-04') };
   expect(v.entries.map((e) => [e.shareId, e.amountCents])).toEqual([['s1', 100000], ['s2', 80000]]);
   const quarterly = split({ cadence: 'quarterly', dueMonth: 8, dueDay: 15 }); // Aug, Nov ...
-  expect(view([quarterly], '2026-10-04').entries).toHaveLength(1);
+  expect(entriesOf([quarterly], '2026-10-04')).toHaveLength(1);
   const gone = [members[0], { ...members[1], removedAt: '2026-09-01T00:00:00.000Z' }];
-  expect(view([split({ payerId: 'b' })], '2026-10-04', { members: gone }).entries).toHaveLength(1); // 15 Aug counts, 15 Sep is after the payer left
+  expect(entriesOf([split({ payerId: 'b' })], '2026-10-04', { members: gone })).toHaveLength(1); // 15 Aug counts, 15 Sep is after the payer left
 });
 
 test('a purchase split is one entry from its frozen shares; yourShare and the period total count the period only', () => {
@@ -162,4 +164,71 @@ test('three members net into pairs and never claim a bilateral debt', () => {
   expect(v.rows.map((r) => r.memberId).sort()).toEqual(['b', 'c']);
   expect(v.rows.every((r) => r.cents > 0)).toBe(true);
   expect(v.netted).toBe(true);
+});
+
+describe('COR1: a leaver or a late joiner moves no past entry and no balance', () => {
+  const m3 = (o: Record<string, unknown> = {}) => [
+    { ...members[0], joinedAt: '2026-01-01T09:00:00.000Z' }, { ...members[1], joinedAt: '2026-01-01T09:00:00.000Z', ...o },
+    { id: 'c', name: 'Cas', color: 'sparen', removedAt: null, splitIncomeCents: null, joinedAt: '2026-01-01T09:00:00.000Z' },
+  ];
+  test('b leaves after paying their two thirds-of-rent shares: the old entries stay three-way and the settle still squares them', () => {
+    const settle = { fromId: 'b', toId: 'a', amountCents: 66666, day: '2026-09-20' };
+    const before = buildBalance({ me: 'a', members: m3(), splits: [split()], settlements: [settle], today: '2026-10-04' });
+    const after = buildBalance({ me: 'a', members: m3({ removedAt: '2026-10-01T09:00:00.000Z' }), splits: [split()], settlements: [settle], today: '2026-10-20' });
+    expect(entriesOf([split()], '2026-10-20', { members: m3({ removedAt: '2026-10-01T09:00:00.000Z' }) }).slice(0, 2).map((e) => e.shares)).toEqual([{ a: 33334, b: 33333, c: 33333 }, { a: 33334, b: 33333, c: 33333 }]);
+    expect(before.rows.find((r) => r.memberId === 'b')?.cents).toBe(0); // squared
+    expect(after.rows.find((r) => r.memberId === 'b')).toBeUndefined(); // still squared, not "a owes b"
+    expect(after.rows.find((r) => r.memberId === 'c')?.cents).toBe(33333 + 33333 + 50000); // 15 Oct is two-way: b had left
+  });
+  test('a member who joined on 2026-09-01 owes nothing for 15 Aug', () => {
+    const e = entriesOf([split()], '2026-10-04', { members: m3({ joinedAt: '2026-09-01T09:00:00.000Z' }) });
+    expect(e.map((x) => Object.keys(x.shares).sort())).toEqual([['a', 'c'], ['a', 'b', 'c']]);
+  });
+});
+
+describe('SEC3/F1: a crafted since cannot make the balance spin', () => {
+  test('a split from year 1 reads as fast as one from ten years back (the loop is capped at 120 months)', () => {
+    const t0 = Date.now();
+    const e = entriesOf([split({ since: '0001-01-01' })], '2026-10-04');
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(e.length).toBeLessThanOrEqual(121);
+  });
+});
+
+describe('F3: the view carries the period purchases only', () => {
+  test('a commitment never enters view.entries, a purchase outside the period does not either, sinceDay still counts everything', () => {
+    const old = split({ kind: 'purchase', id: 3, shareId: 's3', label: 'Old', amountCents: 100, sharesJson: JSON.stringify({ a: 50, b: 50 }), since: '2026-05-02', cadence: null, dueDay: null, categoryKey: null });
+    const now = split({ kind: 'purchase', id: 4, shareId: 's4', label: 'Now', amountCents: 100, sharesJson: JSON.stringify({ a: 50, b: 50 }), since: '2026-10-02', cadence: null, dueDay: null, categoryKey: null });
+    const v = view([split(), old, now], '2026-10-04');
+    expect(v.entries.map((e) => e.shareId)).toEqual(['s4']);
+    expect(v.sinceDay).toBe('2026-05-02');
+    expect(v.purchaseCount).toBe(2);
+  });
+});
+
+describe('COR8: a credit is offered to one row only', () => {
+  test('two members owing the same amount are not both offered the one credit', () => {
+    const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];
+    const credits = [{ id: 9, bookingDate: '2026-10-03', amountCents: 5000, categoryId: null, categorySource: null }, { id: 10, bookingDate: '2026-10-02', amountCents: 5000, categoryId: null, categorySource: null }];
+    expect(proposeCredits(rows, credits).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9], ['c', 10]]);
+    expect(proposeCredits(rows, credits.slice(0, 1)).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9]]);
+  });
+});
+
+test('F2: a settle-up whose credit window is long past is no longer looked up on every sync', async () => {
+  const { a, A, B, insertBankRow } = await pairedWithRentOwing();
+  await settle(a, B, A, 60000);
+  await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000 });
+  expect(await match(a, '2026-12-31T08:00:00Z')).toEqual({ linked: 0 });
+  expect((await listSettlements(a.db))[0].transactionId).toBeNull();
+  expect(await match(a, '2026-10-04T08:00:00Z')).toEqual({ linked: 1 });
+});
+
+test('COR7: the matcher leaves the category of a credit a rule or the AI filed', async () => {
+  const { a, A, B, insertBankRow, categoryKeyOf } = await pairedWithRentOwing();
+  await settle(a, B, A, 60000);
+  const wonen = (await a.db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'wonen')))[0].id;
+  const tx = await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000, categoryId: wonen, categorySource: 'rule' });
+  expect(await match(a)).toEqual({ linked: 1 });
+  expect(await categoryKeyOf(a.db, tx)).toBe('wonen');
 });
