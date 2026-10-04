@@ -17,6 +17,7 @@ import { renewDueLists } from '@/services/shopping/lists';
 import { refineStores } from '@/services/stores/storeAi';
 import { rolloverCyclesIfNeeded } from './rollover';
 import { createOrchestrator, noChanges, type SyncChanges, type SyncSummary, type SyncTrigger } from './SyncOrchestrator';
+import { runShareSync } from '@/sharing/sync';
 import { optimizeDb } from '@/data/optimize';
 
 // The app's one orchestrator (phone spec §7) over the real database: opened by DbGate on start and on
@@ -61,6 +62,8 @@ const make = () => createOrchestrator({
     refineStores: (db, now) => refineStores(db, now),
     // Shopping lists: a list past its end is closed and the next made.
     renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
+    // Household sharing: no carrier registry yet (the next task builds it from share_household.carrier); without a household this is one select.
+    share: (db, now) => runShareSync(db, null, now),
     maybeBackup,
     keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.

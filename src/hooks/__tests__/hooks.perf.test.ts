@@ -43,6 +43,8 @@ import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { renewDueLists } from '@/services/shopping/lists';
+import { runShareSync } from '@/sharing/sync';
+import { memoryCarrier } from '@/sharing/carriers/memory';
 import { classifyPending } from '@/integrations/receipts/classify';
 import { nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
@@ -352,6 +354,7 @@ describe('sync', () => {
       await postProcessNew(seed.db, []);
       await evaluateAlerts(seed.db, NOW, { newTransactionIds: [] });
       await renewDueLists(seed.db, NOW);
+      await runShareSync(seed.db, null, NOW);
     }));
     record('sync steady state', '-', t, BUDGET.syncMs);
     expect(t.median).toBeLessThanOrEqual(BUDGET.syncMs * SCALE);
@@ -360,6 +363,13 @@ describe('sync', () => {
   test('the lists step prepares one SELECT when nothing is due', async () => {
     sqlLog.length = 0;
     await renewDueLists(seed.db, NOW);
+    expect(sqlLog).toHaveLength(1);
+    expect(sqlLog[0]).toMatch(/^\s*select/i);
+  });
+
+  test('the share step prepares one SELECT when there is no household', async () => {
+    sqlLog.length = 0;
+    expect(await runShareSync(seed.db, memoryCarrier(), NOW)).toMatchObject({ sent: 0, received: 0, rejected: 0 });
     expect(sqlLog).toHaveLength(1);
     expect(sqlLog[0]).toMatch(/^\s*select/i);
   });

@@ -70,3 +70,11 @@ test('the list screens: lists and listDetail read the lists area; a sync that ch
   expect(syncAreas({ ...noChanges(), lists: true })).toEqual(['lists']);
   for (const kind of ['listEdit', 'listPrices'] as const) expect(WRITE_AREAS[kind]).toEqual(['lists']);
 });
+
+// Household sharing: the sharing screens read the sharing area and the settings; a sync that moved sharing refreshes them.
+test('the sharing screens: sharing reads sharing + settings; a sync that moved sharing refreshes it', async () => {
+  expect(QUERY_READS.sharing).toEqual(['sharing', 'settings']);
+  expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
+  expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
+  expect(rootsReading(['sharing'])).toEqual(['sharing']);
+});

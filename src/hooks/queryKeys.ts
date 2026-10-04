@@ -25,6 +25,7 @@ export type DataArea =
   | 'backups'
   | 'ai' // model keys and test results
   | 'lists' // shopping lists, their items and check-offs
+  | 'sharing' // the household, its members, carrier state and last sync
   | 'stores' // Winkels: store identity (aliases, names, labels, exclusions)
   | 'syncLog'; // sync runs, LLM calls (Diagnostics)
 
@@ -94,6 +95,8 @@ export const QUERY_READS = {
   // Shopping lists: the overview, and one list ([qk.listDetail, id, …]).
   lists: ['lists', 'receipts', 'settings'],
   listDetail: ['lists', 'receipts', 'stores', 'settings'],
+  // Household sharing: members, switches, carrier and last sync.
+  sharing: ['sharing', 'settings'],
 } as const satisfies Record<string, readonly DataArea[]>;
 
 export type QueryRoot = keyof typeof QUERY_READS;
@@ -146,6 +149,8 @@ export const WRITE_AREAS = {
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
   listEdit: ['lists'],
   listPrices: ['lists'],
+  // Sharing: join, leave, remove, rename, switches, carrier choice.
+  sharingEdit: ['sharing', 'settings'],
 } as const satisfies Record<string, readonly DataArea[]>;
 export type WriteKind = keyof typeof WRITE_AREAS;
 
@@ -186,6 +191,7 @@ export function syncAreas(c: SyncChanges): DataArea[] {
   if (c.backups) areas.push('backups');
   if (c.stores) areas.push('stores');
   if (c.lists) areas.push('lists');
+  if (c.share) areas.push('sharing');
   return areas;
 }
 

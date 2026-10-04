@@ -143,24 +143,37 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
   return { applied, areas };
 }
 
+export type BatchResult = { status: 'applied'; applied: number; records: number; areas: Set<ShareArea> } | { status: 'replay' | 'rejected' | 'future-key' };
+
 /**
  * The sync driver's entry for one downloaded batch: decodes with the household's keys, drops replays (batch ids already applied)
- * and batches of an older key generation (a removed member still holds those keys), then applies. Null = nothing applied.
- * Logs reasons and counts only, never contents.
+ * and batches of an older key generation (a removed member still holds those keys), then applies. A batch sealed with a key
+ * this phone does not hold yet ('future-key') is not marked seen: the key may arrive later. Logs reasons and counts only, never contents.
  */
-export async function applyBatch(db: Db, bytes: Uint8Array, now: Date): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
+export async function applyBatchDetailed(db: Db, bytes: Uint8Array, now: Date): Promise<BatchResult> {
   const h = await getHousehold(db);
-  if (!h) return null;
+  if (!h) return { status: 'rejected' };
   const batch = decodeBatch(bytes, await loadKeys(db), h.id);
-  if ('error' in batch) { log.warn('share: batch refused', { reason: batch.error }); return null; }
-  if ((await db.select({ b: shareInboxSeen.batchId }).from(shareInboxSeen).where(eq(shareInboxSeen.batchId, batch.batchId)).limit(1))[0]) return null;
-  const markSeen = () => db.insert(shareInboxSeen).values({ batchId: batch.batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
-  if (batch.keyGen < h.keyGen) {
-    log.warn('share: batch of an old key generation dropped', { keyGen: batch.keyGen, current: h.keyGen, records: Array.isArray(batch.records) ? batch.records.length : 0 });
-    await markSeen();
-    return null;
+  if ('error' in batch) {
+    log.warn('share: batch refused', { reason: batch.error });
+    const gen = bytes.length >= 25 ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(21) : 0;
+    return { status: batch.error === 'unknown-key' && gen > h.keyGen ? 'future-key' : 'rejected' };
   }
-  const result = await applyIncoming(db, Array.isArray(batch.records) ? batch.records : [], now);
+  if ((await db.select({ b: shareInboxSeen.batchId }).from(shareInboxSeen).where(eq(shareInboxSeen.batchId, batch.batchId)).limit(1))[0]) return { status: 'replay' };
+  const markSeen = () => db.insert(shareInboxSeen).values({ batchId: batch.batchId, appliedAt: now.toISOString() }).onConflictDoNothing();
+  const records = Array.isArray(batch.records) ? batch.records : [];
+  if (batch.keyGen < h.keyGen) {
+    log.warn('share: batch of an old key generation dropped', { keyGen: batch.keyGen, current: h.keyGen, records: records.length });
+    await markSeen();
+    return { status: 'rejected' };
+  }
+  const result = await applyIncoming(db, records, now);
   await markSeen(); // after the apply: a throw above retries the batch
-  return result;
+  return { status: 'applied', applied: result.applied, records: records.length, areas: result.areas };
+}
+
+/** Null = nothing applied (replay, refused or old key). */
+export async function applyBatch(db: Db, bytes: Uint8Array, now: Date): Promise<{ applied: number; areas: Set<ShareArea> } | null> {
+  const r = await applyBatchDetailed(db, bytes, now);
+  return r.status === 'applied' ? { applied: r.applied, areas: r.areas } : null;
 }

@@ -1,0 +1,94 @@
+import { eq, isNull } from 'drizzle-orm';
+import type { Db } from '@/data/db';
+import { shareFields, shareLinks, shareMembers } from '@/data/schema';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { log } from '@/lib/log';
+import config from '../../config/sharing.json';
+import { adapterFor, adapters } from './adapters';
+import { encodeBatch } from './batch';
+import { loadKeys } from './household';
+import { compareHlc, decodeHlc, type Hlc } from './hlc';
+import type { Carrier } from './carriers/types';
+import type { ChangeRecord, SharedType } from './records';
+import { getHousehold, randomHex, sharedTypes } from './repo';
+import { onlyShareable, shareableFields } from './shareable';
+
+const COMPACTED = 'share.compactedAt';
+const DAY = 86_400_000;
+
+/** `members/<id>/<wall>-<counter>.kch`, `snapshot-<wall>-<counter>.kch`: the clock in the name is what ages a file (a carrier's own times are not comparable). */
+export const clockName = (h: Hlc) => `${String(h.wall).padStart(13, '0')}-${String(h.counter).padStart(5, '0')}.kch`;
+export const wallOf = (name: string): number => Number(/(\d{13})-\d{5}\.kch$/.exec(name)?.[1] ?? NaN);
+
+/** Every winning field of every shared row (and the roster) as records: what a phone needs to start from nothing. Private rows are skipped. */
+async function snapshotRecords(db: Db, author: string, keyGen: number): Promise<ChangeRecord[]> {
+  const out: ChangeRecord[] = [];
+  const clocks = new Map<string, Map<string, Hlc>>();
+  for (const r of await db.select().from(shareFields)) {
+    const m = clocks.get(r.shareId) ?? clocks.set(r.shareId, new Map()).get(r.shareId)!;
+    m.set(r.field, decodeHlc(r.hlc));
+  }
+  const push = (type: SharedType, shareId: string, field: string, value: unknown, hlc: Hlc) =>
+    out.push({ id: `snap-${shareId}-${field}`, entity: { type, shareId }, field, value, hlc, author: hlc.member || author, keyGen });
+
+  const on = await sharedTypes(db);
+  const links = await db.select().from(shareLinks);
+  for (const a of adapters()) {
+    if (!on.has(a.type === 'listItem' ? 'list' : a.type)) continue;
+    for (const l of links.filter((x) => x.entityType === a.type)) {
+      const c = clocks.get(l.shareId);
+      const row = c && (await a.read(db, l.localId));
+      if (!c || !row || (await a.isPrivate(db, l.localId))) continue;
+      const fields = onlyShareable(a.type, row);
+      if (c.has('_created')) push(a.type, l.shareId, '_created', true, c.get('_created')!);
+      for (const f of shareableFields(a.type)) if (c.has(f) && f in fields) push(a.type, l.shareId, f, fields[f], c.get(f)!);
+    }
+  }
+  // Tombstones: a shared row that is gone must stay gone for a phone that never saw the delete.
+  for (const l of links) {
+    const t = clocks.get(l.shareId)?.get('_deleted');
+    if (t && adapterFor(l.entityType as SharedType)) push(l.entityType as SharedType, l.shareId, '_deleted', true, t);
+  }
+  for (const m of await db.select().from(shareMembers)) {
+    const c = clocks.get(m.id);
+    const base: Hlc = { wall: Date.parse(m.joinedAt) || 0, counter: 0, member: m.id };
+    for (const [f, v] of [['name', m.name], ['color', m.color], ['publicKey', m.publicKey]] as const) push('member', m.id, f, v, c?.get(f) ?? base);
+    push('member', m.id, '_created', true, c?.get('_created') ?? base);
+    if (c?.get('_deleted')) push('member', m.id, '_deleted', true, c.get('_deleted')!);
+  }
+  return out;
+}
+
+/**
+ * The household creator (the earliest active member: the next one when the creator is gone) writes `snapshot-<hlc>.kch` once the last
+ * one is `compactAfterDays` old, then removes the batches older than that and the older snapshots. Called by runShareSync only after
+ * it read every batch the carrier listed, so a removed batch is one this phone already applied; a member that was offline longer
+ * catches up from the snapshot (readers always apply snapshots they have not seen). Returns whether a snapshot was written.
+ */
+export async function compactIfDue(db: Db, carrier: Carrier, now: Date): Promise<boolean> {
+  const h = await getHousehold(db);
+  if (!h) return false;
+  const last = (await getSetting<string>(db, COMPACTED)) ?? h.createdAt;
+  if (now.getTime() - Date.parse(last) < config.limits.compactAfterDays * DAY) return false;
+  const members = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt));
+  const creator = [...members].sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.id.localeCompare(b.id))[0];
+  if (creator?.id !== h.myMemberId) return false;
+  const key = (await loadKeys(db)).get(h.keyGen);
+  if (!key) return false;
+
+  const records = await snapshotRecords(db, h.myMemberId, h.keyGen);
+  const top = records.map((r) => r.hlc).reduce<Hlc>((a, b) => (compareHlc(a, b) >= 0 ? a : b), { wall: now.getTime(), counter: 0, member: h.myMemberId });
+  const name = `snapshot-${clockName(top)}`;
+  await carrier.put(name, encodeBatch(records, key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
+  await setSetting(db, COMPACTED, now.toISOString());
+  if (carrier.remove) {
+    const cutoff = now.getTime() - config.limits.compactAfterDays * DAY;
+    try {
+      const old = [...(await carrier.list('members/')), ...(await carrier.list('snapshot-')).filter((f) => f.name !== name)];
+      for (const f of old) if (f.name.startsWith('snapshot-') || wallOf(f.name) < cutoff) await carrier.remove(f.name);
+    } catch (e) {
+      log.warn('share: compaction cleanup failed', { error: e instanceof Error ? e.name : 'error' }); // the snapshot is safe; the next month retries
+    }
+  }
+  return true;
+}
