@@ -1,6 +1,7 @@
 import type { ComponentType, Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { LogFileFs } from '@/lib/logFile';
+import type { NotificationsAdapter } from './notificationsTypes';
 
 export interface PickedFile { uri: string; name: string }
 export interface Clipboard { setText(text: string): Promise<void>; getText(): Promise<string> }
@@ -33,7 +34,13 @@ export interface CameraAccess {
 // The phone's rolling log files. Native only: src/lib/logStore.web.ts never touches this facility, so it has no .web adapter.
 export interface LogFiles { fs: LogFileFs; uri(name: string): string | null }
 
+// Android's battery-optimisation list (the background update may be held back); false/unavailable elsewhere.
+export interface BatteryShortcut { available(): boolean; open(): Promise<boolean> }
+// Text shared into the app (Android SEND text/plain). A hook: the web build has no share target.
+export interface IncomingShare { useText(): { text: string | null; clear: () => void } }
+
 export interface PlatformFacilities {
   clipboard: Clipboard; urlOpener: UrlOpener; filePicker: FilePicker; fileReader: FileReader; fileWriter: FileWriter;
   appReload: AppReload; fileSharer: FileSharer; backgroundTasks: BackgroundTasks; cameraAccess: CameraAccess; logFiles: LogFiles;
+  batteryShortcut: BatteryShortcut; notifications: NotificationsAdapter; incomingShare: IncomingShare;
 }

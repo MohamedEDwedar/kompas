@@ -6,7 +6,7 @@ jest.mock('expo-intent-launcher', () => ({
   ActivityAction: { IGNORE_BATTERY_OPTIMIZATION_SETTINGS: 'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS' },
   startActivityAsync: (action: string) => mockStart(action),
 }));
-import { batteryShortcut } from '../battery';
+import { batteryShortcut } from '../providers/batteryShortcut';
 
 const setOs = (os: string) => Object.defineProperty(Platform, 'OS', { get: () => os, configurable: true });
 afterEach(() => { setOs('ios'); mockStart.mockClear(); });

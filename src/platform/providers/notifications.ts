@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import type { NotificationsAdapter, NotificationTap } from './notificationsTypes';
+import type { NotificationsAdapter, NotificationTap } from '../notificationsTypes';
 
-export type { NotificationsAdapter, NotificationTap } from './notificationsTypes';
+export type { NotificationsAdapter, NotificationTap } from '../notificationsTypes';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),

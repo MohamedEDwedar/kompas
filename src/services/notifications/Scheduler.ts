@@ -2,6 +2,7 @@ import type { Db } from '@/data/db';
 import { clearNotificationIds, scheduledCandidates, setNotificationIds } from '@/data/repos/alerts';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
+import { notifications } from '@/platform/registry';
 import { CHANNELS } from '@/platform/notificationChannels';
 import type { ChannelSpec, NotificationsAdapter } from '@/platform/notificationsTypes';
 import { alertCopy } from '@/services/alerts/copy';
@@ -10,9 +11,8 @@ import { useSession, type Lang } from '@/state/session';
 import { planNotifications, type Planned } from './plan';
 import { getNotificationSettings } from './settings';
 
-// The real adapter loads expo-notifications, a native module: resolved on first use so tests and the web
-// build can pass their own.
-export const platformAdapter = (): NotificationsAdapter => (require('@/platform/notifications') as { notifications: NotificationsAdapter }).notifications;
+// The platform registry loads the real adapter (expo-notifications, a native module) on first use; tests override it.
+export const platformAdapter = (): NotificationsAdapter => notifications();
 
 const CHANNEL_NAME_KEY = { 'kompas-info': 'kompas', 'kompas-warn': 'kompas-attention', 'kompas-critical': 'kompas-urgent' } as const;
 /** The only place that names the channels: the adapter receives the strings. */
